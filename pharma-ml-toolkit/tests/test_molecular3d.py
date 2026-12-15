@@ -311,7 +311,9 @@ class TestMdPageWiring:
         assert "inferDisplayBonds" in source
         # the playback renders the validated stack's own frames
         assert "trajectory3d" in source
-        assert 'title="Trajectory playback (3D)"' in source
+        # (r562-591, the aria long-tail class: the title literal moved to
+        # the ``mdLoadTopology`` branch -- the lookup pin, intent unchanged)
+        assert "title={loadStrings.trajectory3dTitle}" in source
 
     def test_honesty_note_verbatim(self) -> None:
         source = _read(FEATURES / "md" / "MDPage.tsx")
@@ -332,7 +334,7 @@ class TestMdPageWiring:
         # title="Validate" anchor vanished); the stage gates are the
         # placement anchors now
         validate_at = source.index('{stage === "validate"')
-        playback_at = source.index('title="Trajectory playback (3D)"')
+        playback_at = source.index("title={loadStrings.trajectory3dTitle}")
         select_at = source.index('{stage === "select-analysis"')
         assert validate_at < playback_at < select_at
 

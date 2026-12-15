@@ -819,9 +819,10 @@ describe("the Validate stage lane under the live locale (phase 6 r552)", () => {
       screen.getByText(fa.generativeValidate.metricsCardDescription),
     ).toBeInTheDocument();
     // the reference select's visible label + options ride the
-    // Persian; the machine values + aria stay machine
+    // Persian; the machine values stay machine and the aria chrome
+    // follows the locale (the r562-591 aria long-tail class)
     expect(screen.getByText(fa.generativeValidate.referenceCorpusLabel)).toBeInTheDocument();
-    const referenceSelect = screen.getByLabelText("metrics reference source");
+    const referenceSelect = screen.getByLabelText(fa.generativeValidate.referenceSourceAria);
     expect(referenceSelect).toHaveValue("none");
     expect(
       screen.getByText(fa.generativeValidate.referenceNoneOption),
@@ -949,8 +950,9 @@ describe("the Validate stage lane under the live locale (phase 6 r552)", () => {
       }),
     ).toBeInTheDocument();
 
-    // drive the metrics in Persian (the inline reference fixture)
-    const referenceSelect = screen.getByLabelText("metrics reference source");
+    // drive the metrics in Persian (the inline reference fixture);
+    // the select's aria chrome follows the locale
+    const referenceSelect = screen.getByLabelText(fa.generativeValidate.referenceSourceAria);
     await userEvent.selectOptions(referenceSelect, "inline");
     await userEvent.click(
       screen.getByRole("button", {
@@ -985,7 +987,7 @@ describe("the r552 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.generativeValidate).sort()).toEqual(
       Object.keys(en.generativeValidate).sort(),
     );
-    expect(Object.keys(en.generativeValidate)).toHaveLength(29);
+    expect(Object.keys(en.generativeValidate)).toHaveLength(36);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities

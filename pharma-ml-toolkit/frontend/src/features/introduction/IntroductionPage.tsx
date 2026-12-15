@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTranslation } from "@/services/i18n";
 import { AuditTrailCard } from "@/components/system/AuditTrailCard";
 import { CapabilityCensusCard } from "@/components/system/CapabilityCensusCard";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
@@ -416,6 +417,8 @@ function _errorMessage(err: unknown): string {
  * states that plainly instead of hiding it.
  */
 function StudioDatabaseSection() {
+  const { t } = useTranslation();
+  const studioDatabase = t.systemLedger.studioDatabase;
   const [status, setStatus] = useState<DatabaseStatus | null>(null);
   const [ephemeralReason, setEphemeralReason] = useState<string | null>(null);
   const [jobs, setJobs] = useState<readonly JobHistoryRow[] | null>(null);
@@ -518,7 +521,7 @@ function StudioDatabaseSection() {
   }
 
   return (
-    <section className="mt-12" aria-label="Studio database">
+    <section className="mt-12" aria-label={studioDatabase.sectionAria}>
       <div className="flex items-center gap-2">
         <Database aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
         <h2 className="text-xl font-semibold text-[var(--color-foreground)]">
@@ -653,7 +656,7 @@ function StudioDatabaseSection() {
               id="restore-artifact-id"
               value={restoreId}
               onChange={(event) => setRestoreId(event.target.value)}
-              placeholder="backup artifact id"
+              placeholder={studioDatabase.restoreIdPlaceholder}
               className="min-w-0 flex-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
             />
             {confirmingRestore ? (

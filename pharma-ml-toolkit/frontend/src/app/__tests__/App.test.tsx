@@ -97,6 +97,12 @@ systemResourcesMock.mockResolvedValue({
     cpu_count: 8,
     cpu_percent: 23.5,
     loadavg: [1.1, 0.8, 0.6],
+    cpu_temperature: {
+      available: false,
+      celsius: null,
+      label: null,
+      reason: "no CPU sensor exposed by this provider",
+    },
     memory: {
       total: 16_000_000_000,
       available: 6_200_000_000,
@@ -212,18 +218,18 @@ describe("the application shell (§10)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("carries the part16 §8 floating resource-monitor entry in the header (every workspace's reach)", async () => {
+  it("carries the floating performance-monitoring entry in the header (every workspace's reach)", async () => {
     render(<App />);
     await screen.findByTestId("page-introduction");
 
     // the entry rides the header next to the settings gear, never the nav
-    const entry = screen.getByRole("button", { name: "Resource monitor" });
+    const entry = screen.getByRole("button", { name: "Performance monitoring" });
     const nav = screen.getByRole("navigation", { name: "Workspaces" });
     expect(nav).not.toContainElement(entry);
     expect(entry).toHaveAttribute("aria-expanded", "true");
 
     // visible by the §10 default preference -> the floating panel mounts
-    const panel = screen.getByRole("complementary", { name: "Resource monitor" });
+    const panel = screen.getByRole("complementary", { name: "Performance monitoring" });
     expect(nav).not.toContainElement(panel);
     // the compact summary carries the live snapshot values (the first
     // poll resolves async — findBy waits for it, never a race)
@@ -233,7 +239,7 @@ describe("the application shell (§10)", () => {
     // the entry closes it through the persisted preference
     await userEvent.click(entry);
     expect(
-      screen.queryByRole("complementary", { name: "Resource monitor" }),
+      screen.queryByRole("complementary", { name: "Performance monitoring" }),
     ).not.toBeInTheDocument();
     expect(entry).toHaveAttribute("aria-expanded", "false");
   });

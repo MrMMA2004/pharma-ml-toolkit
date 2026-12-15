@@ -185,22 +185,34 @@ def test_the_six_warning_codes_are_pinned() -> None:
 
 def test_the_four_visibility_toggles_exist() -> None:
     viewer = _read(COMPONENTS / "GridBoxViewer.tsx")
-    for label in ("Protein", "Grid box", "Ligand", "Binding-site highlight"):
+    # (r582, the shared-cards lane: the toggle labels moved to the
+    # ``gridBoxViewer`` branch -- the lookup pins, intent unchanged)
+    for label in (
+        "strings.toggleProtein",
+        "strings.toggleGridBox",
+        "strings.toggleLigand",
+        "strings.toggleBindingSite",
+    ):
         assert label in viewer, f"the {label} toggle is missing"
     assert viewer.count('type="checkbox"') == 4
 
 
 def test_the_readouts_and_the_unit_note_render() -> None:
     viewer = _read(COMPONENTS / "GridBoxViewer.tsx")
-    assert "receptor atoms in box" in viewer
-    assert "ligand atoms in box" in viewer
-    assert "volume" in viewer
+    # (r582, the shared-cards lane: the census readouts moved to the
+    # ``gridBoxViewer`` branch -- the lookup pins, intent unchanged)
+    assert "strings.receptorCensusTemplate" in viewer
+    assert "strings.ligandCensusTemplate" in viewer
+    assert "strings.volumeTemplate" in viewer
     assert "UNIT_NOTE" in viewer
 
 
 def test_the_webgl_fallback_is_a_stated_card_not_a_blank_canvas() -> None:
     viewer = _read(COMPONENTS / "GridBoxViewer.tsx")
-    assert "WebGL unavailable" in viewer
+    # (r582, the shared-cards lane: the fallback prose moved to the
+    # ``gridBoxViewer`` branch -- the lookup pin, intent unchanged)
+    assert "strings.webglUnavailable" in viewer
+    assert "strings.webglFallbackNote" in viewer
     assert 'role="status"' in viewer
 
 

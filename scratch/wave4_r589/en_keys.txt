@@ -1,0 +1,50 @@
+# branch: amrIsolates
+# part27 Phase 6 (r589 — the thirty-rounds firing continuing) — the AMR
+# page-body's first-half stage-table lane: the module status board, the
+# isolate registry, the antibiotic catalog, the AST interpretation
+# table, and the resistance phenotype calls. English values are
+# byte-identical to the stage regions' pre-flight literals; every
+# machine VALUE (module ids/states/scopes, isolate ids/TaxIDs/specimens/
+# subjects/dates, agent names/classes/mechanisms/AWaRe groups/
+# rule-categories, the observation rows' own data, the phenotype
+# statuses/coverage/evidence) stays machine.
+    moduleBoardLoadingLabel: "Loading the module status board…",
+    moduleBoardCaption: "The AMR module status board",
+    moduleHeader: "Module",
+    stateHeader: "State",
+    scopeHeader: "Scope",
+    moduleBoardEmpty: "No modules reported.",
+    isolatesLoadingLabel: "Loading the isolate registry…",
+    isolatesCaptionTemplate: "Isolate registry — {0} isolate(s)",
+    isolateIdHeader: "Isolate ID",
+    taxIdHeader: "TaxID",
+    specimenHeader: "Specimen",
+    subjectHeader: "Subject",
+    collectedHeader: "Collected",
+    isolatesEmpty: "No isolates registered yet — load the demo cohort or register isolates through the API.",
+    antibioticsLoadingLabel: "Loading the antibiotic catalog…",
+    antibioticsCaptionTemplate: "Antibiotic catalog — {0} agent(s)",
+    agentHeader: "Agent",
+    classHeader: "Class",
+    mechanismHeader: "Mechanism",
+    awareHeader: "AWaRe",
+    ruleCategoriesHeader: "Rule categories",
+    antibioticsEmpty: "The catalog is empty.",
+    interpretingLabel: "Interpreting…",
+    runDemoPanelButton: "Run the demo panel (EUCAST 16.1)",
+    interpretedCaption: "Interpreted observations",
+    astIsolateHeader: "Isolate",
+    astAgentHeader: "Agent",
+    reportedHeader: "Reported",
+    categoryHeader: "Category",
+    standardHeader: "Standard",
+    rowHeader: "Row",
+    explanationHeader: "Explanation",
+    interpretedEmptyNoIsolates: "No isolates yet — load the demo cohort first (Isolates stage).",
+    interpretedEmpty: "Run the demo panel to interpret a batch of raw observations.",
+    phenotypeCallsCaption: "Resistance phenotype calls",
+    phenotypeHeader: "Phenotype",
+    statusHeader: "Status",
+    coverageHeader: "Coverage",
+    evidenceHeader: "Evidence",
+    phenotypeCallsEmpty: "Run the classifier to see the honest calls with their evidence.",

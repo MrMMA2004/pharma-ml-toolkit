@@ -1,0 +1,27 @@
+# branch: dockingBindingSiteGrid — the r584 docking-tail lane (wave 3)
+#
+# part27 Phase 6 (r584 — the aria/placeholder long tail, the
+# thirty-rounds firing r562-r591): the Define Binding Site/Grid
+# stage's two sr-only aria labels ride the live locale through the
+# page's existing branch — the r544 lane's page-local machine
+# adjudication ("the part25 drift guard pins them in the page
+# source") re-judged dictionary chrome by this tail lane. English
+# values byte-identical to the page's pre-flight literals; the
+# Persian is a real translation in the branch's own register
+# (تبارشناسی follows the provenanceLead terminology, شبکهٔ خودکار
+# follows autoGridTitle). Spliced inside the ``dockingBindingSiteGrid``
+# branch of en.ts (the r544 branch — 48 keys pre-splice, 50
+# post-splice).
+    gridProvenanceAria: "grid provenance",
+    autoGridSourceAria: "auto grid source",
+
+# branch: dockingResultsExport — the r584 docking-tail lane (wave 3)
+#
+# The consensus-weights input's placeholder prose rides the branch
+# (the auditTrail "e.g." precedent — mlMultiresponse's
+# targetWeightsPlaceholder rode "e.g. 3, 1, 1" the same way): the
+# "e.g." instruction prose localizes, the "1, 1" VALUE tokens stay
+# machine. English value byte-identical to the page's pre-flight
+# literal. Spliced inside the ``dockingResultsExport`` branch of
+# en.ts (the r547 branch — 83 keys pre-splice, 84 post-splice).
+    consensusWeightsPlaceholder: "e.g. 1, 1",

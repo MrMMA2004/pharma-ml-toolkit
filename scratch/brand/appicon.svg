@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <!-- App icon derived from the authoritative source: the Mineral dark
+       brand pairing (#14232C slate tile + #79D9CF light-teal glyph),
+       tile radius 160/1024; glyph 563.2x492.8 (the source 8.32:7.28
+       ratio preserved), centered; stroke = 10% of glyph width. -->
+  <rect x="0" y="0" width="1024" height="1024" rx="160" fill="#14232C"/>
+  <path d="M512 512L230.4 265.6H793.6L512 512ZM512 512L230.4 758.4H793.6L512 512Z"
+        stroke="#79D9CF" stroke-width="56.32"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

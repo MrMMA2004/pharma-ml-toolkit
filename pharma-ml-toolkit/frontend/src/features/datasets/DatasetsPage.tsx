@@ -34,6 +34,7 @@ import {
   CHEMISTRY_MAX_SMILES,
   type DescriptorFrame,
   FEATURE_FRAME_FAMILIES,
+  type FeatureFrameEstimate,
   type FeatureFrameFamily,
   type FeatureFrameReport,
   type FingerprintMatrix,
@@ -564,6 +565,15 @@ export function DatasetsPage({
   // loader-policy chip titles + the load_dataset policy paragraph)
   // rides ``datasetsFeatureSelection`` — still mounted inside the
   // clean stage, its prose localized, the page not restructured.
+  // (r591 — the thirty-rounds firing's closing lane) the
+  // descriptor-generation stage's two surviving SuggestedValueInput
+  // label residuals ride the SAME ``datasetsDescriptorGeneration``
+  // branch the stage already owns: the fingerprint card's Morgan
+  // radius pair and Fingerprint bits pair (the label with its
+  // schema-anchored §6.4 explanation — the hillLabel/hillExplanation
+  // house pattern), while every VALUE stays machine (the Morgan
+  // engine token, the ECFP4 convention, the kind option tokens, the
+  // suggestion numbers, and the route's own bounds).
   const { locale, t } = useTranslation();
   const strings = t.datasetsImport;
   const inspectStrings = t.datasetsInspect;
@@ -692,6 +702,13 @@ export function DatasetsPage({
   const [regFeaturization, setRegFeaturization] = useState<RegisterFeaturization>("descriptors");
   const [ffFamilies, setFfFamilies] = useState<readonly FeatureFrameFamily[]>(["ecfp"]);
   const [ffReport, setFfReport] = useState<FeatureFrameReport | null>(null);
+  // part27 Phase 9 — the pre-run plan estimate for the feature-frame
+  // lane: which knobs each family actually consumes, the planned
+  // per-family widths, the total column count and the honest memory
+  // arithmetic (columns x rows x 8 — the engine's own plan, never a
+  // client-side re-derivation that could drift from the real output)
+  const [ffEstimate, setFfEstimate] = useState<FeatureFrameEstimate | null>(null);
+  const [ffEstimateError, setFfEstimateError] = useState<string | null>(null);
   const [regBusy, setRegBusy] = useState(false);
   const [regJobId, setRegJobId] = useState<string | null>(null);
   const [regError, setRegError] = useState<string | null>(null);
@@ -1465,6 +1482,43 @@ export function DatasetsPage({
       setRegBusy(false);
     }
   }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, regBusy]);
+
+  // part27 Phase 9 — the pre-run estimate for the feature-frame card:
+  // the engine's own plan answers the per-family widths, the control
+  // schema answers which knobs each family actually consumes, and the
+  // memory arithmetic rides the selected dataset's own row count.
+  // Re-runs when the card is active and the families/knobs change; an
+  // honest failure degrades the card to the note (never blocks it).
+  useEffect(() => {
+    if (regFeaturization !== "feature-frame" || ffFamilies.length === 0 || selected === null) {
+      return;
+    }
+    const nRows = selected.shape[0];
+    let cancelled = false;
+    chemistryApi
+      .featureFramesEstimate(ffFamilies, nRows, {
+        morganRadius: radius,
+        morganBits: nBits,
+        asCounts,
+        includeChirality,
+        nConformers: 3,
+      })
+      .then((estimate) => {
+        if (!cancelled) {
+          setFfEstimate(estimate);
+          setFfEstimateError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setFfEstimate(null);
+          setFfEstimateError(describeError(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [regFeaturization, ffFamilies, selected, radius, nBits, asCounts, includeChirality]);
 
   const handleRegisterFramesResult = useCallback(
     (result: unknown) => {
@@ -2794,8 +2848,8 @@ export function DatasetsPage({
                         FramesRegisterRequest: radius ge=0 le=6,
                         n_bits gt=32 le=16384). */}
                     <SuggestedValueInput
-                      label="Morgan radius"
-                      explanation="The connectivity diameter (in bonds) of each atom environment the Morgan bits encode — radius 2 is the ECFP4 convention; larger radii see rarer substructures. Only the Morgan kind reads it (the other kinds take the width alone)."
+                      label={descriptorStrings.morganRadiusLabel}
+                      explanation={descriptorStrings.morganRadiusExplanation}
                       value={radius}
                       onChange={(value) => {
                         if (value !== null) {
@@ -2809,8 +2863,8 @@ export function DatasetsPage({
                       defaultValue={2}
                     />
                     <SuggestedValueInput
-                      label="Fingerprint bits"
-                      explanation="The vector width — wider vectors collide fewer distinct substructures onto the same bit, at a linear memory cost."
+                      label={descriptorStrings.fingerprintBitsLabel}
+                      explanation={descriptorStrings.fingerprintBitsExplanation}
                       value={nBits}
                       onChange={(value) => {
                         if (value !== null) {
@@ -3045,6 +3099,44 @@ export function DatasetsPage({
                       );
                     })}
                   </div>
+                  {/* part27 Phase 9 — the pre-run plan estimate: the
+                      engine's own widths, the family-aware control
+                      schema, the honest memory arithmetic */}
+                  {ffEstimate !== null ? (
+                    <div
+                      className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-2"
+                      data-testid="ff-estimate"
+                    >
+                      <p className="text-xs text-[var(--color-muted-foreground)]">
+                        plan for {ffEstimate.nRows} rows:{" "}
+                        {ffEstimate.columns} feature columns ·{" "}
+                        {(ffEstimate.estimatedBytes / (1024 * 1024)).toFixed(1)} MB
+                        frame estimate ({ffEstimate.columns} × {ffEstimate.nRows} ×{" "}
+                        {ffEstimate.itemsizeBytes} B — transient copies excluded)
+                      </p>
+                      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
+                        {Object.entries(ffEstimate.families).map(([family, entry]) => (
+                          <li key={family}>
+                            {family}: {entry.width} columns
+                            {entry.controls.length > 0
+                              ? ` (knobs: ${entry.controls.join(", ")})`
+                              : " (fixed width — no knob)"}
+                            {entry.cost === "expensive_per_molecule"
+                              ? " — EXPENSIVE per molecule (3D embedding)"
+                              : ""}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                        {ffEstimate.note}
+                      </p>
+                    </div>
+                  ) : null}
+                  {ffEstimateError !== null ? (
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" data-testid="ff-estimate-error">
+                      estimate unavailable: {ffEstimateError}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
@@ -3071,7 +3163,16 @@ export function DatasetsPage({
                   </p>
                   <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
                     {Object.entries(ffReport.familiesColumns).map(([family, columns]) => (
-                      <li key={family}>{family}: {columns} columns</li>
+                      <li key={family}>
+                        {family}: {columns} columns
+                        {/* part27 Phase 9 — the per-family honest
+                            failure counts (the 3D convergence/failure
+                            counts): visible only when non-zero, never
+                            silently absorbed */}
+                        {(ffReport.familiesFailures[family] ?? 0) > 0
+                          ? ` — ${ffReport.familiesFailures[family]} rows failed this family's pipeline (kept as NaN)`
+                          : ""}
+                      </li>
                     ))}
                   </ul>
                   <RejectedRowsTable rejected={ffReport.rejected} />

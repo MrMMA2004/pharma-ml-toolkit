@@ -1,0 +1,16 @@
+# branch: systemLedger — the r582 audit-trail placeholder key-append
+# (the shared-cards lane, wave 2)
+#
+# part27 Phase 6 (r582 — the shared-cards lane, the thirty-rounds
+# firing r562-r591): the audit-trail browser's two filter placeholders
+# join the existing ``systemLedger`` branch's ``auditTrail``
+# sub-object — the "e.g." prose rides the live locale while the
+# machine VALUE tokens (ds-abc123, artifact.download) stay Latin
+# inside the Persian prose (the capabilityCensus detailPlaceholder
+# precedent). English values byte-identical to the component's
+# pre-flight placeholders. The main session splices these two keys
+# INSIDE the ``auditTrail`` sub-object of en.ts (the nested splice —
+# NOT a new top-level branch; the flight-8 branch gains two keys,
+# 22 keys pre-splice, 24 post-splice).
+    subjectIdPlaceholder: "e.g. ds-abc123",
+    eventTypePlaceholder: "e.g. artifact.download",

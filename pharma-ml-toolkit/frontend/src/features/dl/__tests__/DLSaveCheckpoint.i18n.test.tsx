@@ -248,8 +248,9 @@ describe("the DL Save Checkpoint / Export lane under the live locale (phase 6 ro
     }
 
     // the export-source option DISPLAYS follow while the select's VALUE
-    // stays the machine token
-    const source = screen.getByLabelText("export source");
+    // stays the machine token; the aria chrome follows the locale too
+    // (the r562-591 aria long-tail class)
+    const source = screen.getByLabelText(fa.dlSaveCheckpoint.exportSourceAria);
     expect(source).toHaveValue("predictions");
     expect(
       within(source).getByRole("option", {

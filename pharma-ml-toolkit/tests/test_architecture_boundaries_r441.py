@@ -531,6 +531,7 @@ cancellation signal), AND the two runtime modules whose record types
         expected = {
             "events": set(),
             "jobs": {"pharmaml.runtime.events"},
+            "compute_scheduler": set(),  # r610: the stdlib leaf
             "stores": {"pharmaml.data", "pharmaml.runtime.persistence"},
             "persistence": {
                 "pharmaml.data",
@@ -539,6 +540,7 @@ cancellation signal), AND the two runtime modules whose record types
             },
             "runs": {"pharmaml.exceptions", "pharmaml.runtime.stores"},
             "__init__": {
+                "pharmaml.runtime.compute_scheduler",
                 "pharmaml.runtime.events",
                 "pharmaml.runtime.jobs",
                 "pharmaml.runtime.persistence",
@@ -546,6 +548,9 @@ cancellation signal), AND the two runtime modules whose record types
                 "pharmaml.runtime.stores",
             },
         }
+        # the r610 truing: the package __init__ re-exports the sixth
+        # module (compute_scheduler) — the set grew with the Phase-8
+        # lane, and the per-module exact graphs stay pinned above
         for stem, want in expected.items():
             path = SRC / "runtime" / f"{stem}.py"
             tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -1066,3 +1071,39 @@ class TestCommittedMeasurements:
         )
         assert data["cycle_count"] == 0
         assert data["forbidden_direction_edges"] == []
+
+
+class TestComputeSchedulerBoundaryR610:
+    """part27 Phase 8 (r610) — the central compute lane's exact graph:
+    compute_scheduler is pure stdlib plumbing (datetime/os/threading/
+    dataclasses/typing), a leaf of the runtime layer with ZERO
+    internal dependencies — it can never smuggle an api, application
+    or domain edge in through a helper import."""
+
+    def test_the_scheduler_module_is_a_stdlib_leaf(self):
+        path = SRC / "runtime" / "compute_scheduler.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        resolved = {
+            resolved
+            for target in _import_targets(tree, path)
+            if (resolved := _resolve(target)) is not None
+        }
+        internal = {r for r in resolved if r.startswith("pharmaml")}
+        assert internal == set(), (
+            "compute_scheduler grew internal dependencies — it is a "
+            f"stdlib leaf by design: {internal}"
+        )
+
+    def test_the_jobs_module_wiring_stays_runtime_local(self):
+        """jobs.py integrates the scheduler by DUCK TYPE (the
+        ``compute_scheduler`` parameter — the R461 pattern: the jobs
+        module never imports it, so no import edge exists to pin),
+        and the admit/release calls ride the runtime-local parameter."""
+        source = (SRC / "runtime" / "jobs.py").read_text(encoding="utf-8")
+        assert "compute_scheduler: Any = None" in source
+        assert "self._compute_scheduler.admit(" in source
+        assert "self._compute_scheduler.release(job_id)" in source
+        for line in source.splitlines():
+            stripped = line.strip()
+            if stripped.startswith(("from pharmaml.api", "from pharmaml.application")):
+                raise AssertionError(f"jobs.py imports above its layer: {stripped}")

@@ -709,19 +709,20 @@ describe("the Define Binding Site/Grid stage lane under the live locale (phase 6
     ).toBeInTheDocument();
     // every VALUE stays machine: the target config text, the pocket
     // ids, the four-source vocabulary, and the provenance state
-    // survive the switch under the machine aria-labels
+    // survive the switch; the sr-only aria chrome follows the locale
+    // (the r562-591 aria long-tail class)
     expect(document.querySelector("pre")).toHaveTextContent(
       TARGET_VIEW.config.split("\n").join(" "),
     );
     expect(screen.getByText("pocket-1")).toBeInTheDocument();
     const group = screen.getByRole("radiogroup", {
-      name: "auto grid source",
+      name: fa.dockingBindingSiteGrid.autoGridSourceAria,
     });
     expect(
       within(group).getByText("Pocket scan (documented detector)"),
     ).toBeInTheDocument();
     const provenance = document.querySelector(
-      'p[aria-label="grid provenance"]',
+      `p[aria-label="${fa.dockingBindingSiteGrid.gridProvenanceAria}"]`,
     );
     expect(provenance).toHaveTextContent("dockstring_target");
     // the English chrome is gone
@@ -814,9 +815,10 @@ describe("the Define Binding Site/Grid stage lane under the live locale (phase 6
       ),
     ).toBeInTheDocument();
     // the four-source vocabulary stays machine under the Persian
-    // chrome (the machine radiogroup aria)
+    // chrome; the radiogroup aria follows the locale (the r562-591
+    // aria long-tail class)
     const group = screen.getByRole("radiogroup", {
-      name: "auto grid source",
+      name: fa.dockingBindingSiteGrid.autoGridSourceAria,
     });
     expect(
       within(group).getByText("Pocket scan (documented detector)"),
@@ -838,7 +840,7 @@ describe("the r544 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.dockingBindingSiteGrid).sort()).toEqual(
       Object.keys(en.dockingBindingSiteGrid).sort(),
     );
-    expect(Object.keys(en.dockingBindingSiteGrid)).toHaveLength(48);
+    expect(Object.keys(en.dockingBindingSiteGrid)).toHaveLength(50);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, entities

@@ -42,6 +42,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { fmtN, useTranslation } from "@/services/i18n";
 import {
   cpkColor,
   displayRadius,
@@ -211,12 +212,17 @@ function buildFallbackGeometry(config: GridBoxViewerProps["config"]): FallbackGe
  * Malformed configs render the honest stated-note instead.
  */
 function FallbackBoxDiagram({ config }: { readonly config: GridBoxViewerProps["config"] }): ReactElement {
+  // part27 Phase 6 (r582 — the shared-cards lane): the malformed-config
+  // note and the SVG projection aria ride the live locale; the
+  // projected numbers are the same machine formatCoord values the
+  // dock request serializes.
+  const { t } = useTranslation();
+  const strings = t.gridBoxViewer;
   const geometry = useMemo(() => buildFallbackGeometry(config), [config]);
   if (geometry === null) {
     return (
       <p className="text-xs text-[var(--color-destructive)]">
-        The box dimensions are malformed — nothing can be projected. The
-        validation chips below state exactly why.
+        {strings.malformedNote}
       </p>
     );
   }
@@ -224,7 +230,14 @@ function FallbackBoxDiagram({ config }: { readonly config: GridBoxViewerProps["c
     <svg
       data-testid="gridbox-fallback-svg"
       role="img"
-      aria-label={`Grid box projection — center (${formatCoord(config.centerX)}, ${formatCoord(config.centerY)}, ${formatCoord(config.centerZ)}) Å, size ${formatCoord(config.sizeX)} × ${formatCoord(config.sizeY)} × ${formatCoord(config.sizeZ)} Å`}
+      aria-label={fmtN(strings.projectionAriaTemplate, [
+        formatCoord(config.centerX),
+        formatCoord(config.centerY),
+        formatCoord(config.centerZ),
+        formatCoord(config.sizeX),
+        formatCoord(config.sizeY),
+        formatCoord(config.sizeZ),
+      ])}
       viewBox="0 0 480 300"
       className="mt-2 w-full max-w-[480px]"
     >
@@ -439,6 +452,15 @@ export function GridBoxViewer({
   config,
   spacing,
 }: GridBoxViewerProps) {
+  // part27 Phase 6 (r582 — the shared-cards lane): the viewer's chrome
+  // rides the live locale through the ``gridBoxViewer`` branch; every
+  // 3D-scene VALUE stays machine — the config numbers and their
+  // formatCoord/boxVolume/countAtomsInBox computations, the validation
+  // warning messages, the parse diagnostics, the X/Y/Z axis labels with
+  // the Å units, and the pinned REFERENCE_FRAME_NOTE / UNIT_NOTE /
+  // spacing note (the service's own drift-guarded literals).
+  const { t } = useTranslation();
+  const strings = t.gridBoxViewer;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
   const [webgl] = useState<WebglSupport>(() => probeWebgl());
@@ -621,7 +643,7 @@ export function GridBoxViewer({
       const message =
         error instanceof Error
           ? error.message
-          : "the grid-box scene could not be constructed";
+          : strings.sceneErrorFallback;
       queueMicrotask(() => {
         setSceneError(message);
         setReady(false);
@@ -872,12 +894,8 @@ export function GridBoxViewer({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Grid box 3D view</CardTitle>
-        <CardDescription>
-          The synchronized protein + box + ligand visualization (Phase 9) —
-          orbit / zoom / pan; the numeric inputs stay the one mutation
-          surface.
-        </CardDescription>
+        <CardTitle className="text-base">{strings.title}</CardTitle>
+        <CardDescription>{strings.description}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -888,7 +906,7 @@ export function GridBoxViewer({
               disabled={!hasReceptor}
               onChange={(event) => setShowProtein(event.target.checked)}
             />
-            Protein{hasReceptor ? "" : " (none arrived)"}
+            {strings.toggleProtein}{hasReceptor ? "" : strings.noneArrivedSuffix}
           </label>
           <label className="flex items-center gap-1.5">
             <input
@@ -896,7 +914,7 @@ export function GridBoxViewer({
               checked={showBox}
               onChange={(event) => setShowBox(event.target.checked)}
             />
-            Grid box
+            {strings.toggleGridBox}
           </label>
           <label className="flex items-center gap-1.5">
             <input
@@ -905,7 +923,7 @@ export function GridBoxViewer({
               disabled={!hasLigand}
               onChange={(event) => setShowLigand(event.target.checked)}
             />
-            Ligand{hasLigand ? "" : " (none arrived)"}
+            {strings.toggleLigand}{hasLigand ? "" : strings.noneArrivedSuffix}
           </label>
           <label className="flex items-center gap-1.5">
             <input
@@ -913,7 +931,7 @@ export function GridBoxViewer({
               checked={showHighlight}
               onChange={(event) => setShowHighlight(event.target.checked)}
             />
-            Binding-site highlight
+            {strings.toggleBindingSite}
           </label>
         </div>
         {webgl === "unavailable" ? (
@@ -922,11 +940,8 @@ export function GridBoxViewer({
             className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[var(--color-border)] px-4 py-4 text-center text-sm text-[var(--color-muted-foreground)]"
             style={{ minHeight: 380 }}
           >
-            <p className="font-medium">WebGL unavailable — the 2D box projection below stands in.</p>
-            <p className="text-xs">
-              The numeric grid-box lane remains the scientific authority; this
-              fallback draws the real box geometry rather than a blank canvas.
-            </p>
+            <p className="font-medium">{strings.webglUnavailable}</p>
+            <p className="text-xs">{strings.webglFallbackNote}</p>
             <FallbackBoxDiagram config={config} />
           </div>
         ) : sceneError !== null ? (
@@ -936,7 +951,7 @@ export function GridBoxViewer({
             style={{ height: 380 }}
           >
             <div>
-              <p className="font-medium">The grid-box scene failed to construct.</p>
+              <p className="font-medium">{strings.sceneFailed}</p>
               <p className="mt-1 text-xs">{sceneError}</p>
             </div>
           </div>
@@ -949,20 +964,34 @@ export function GridBoxViewer({
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
           <span>
-            center ({formatCoord(config.centerX)}, {formatCoord(config.centerY)},{" "}
-            {formatCoord(config.centerZ)}) Å
+            {fmtN(strings.centerTemplate, [
+              formatCoord(config.centerX),
+              formatCoord(config.centerY),
+              formatCoord(config.centerZ),
+            ])}
           </span>
           <span>
-            size {formatCoord(config.sizeX)} × {formatCoord(config.sizeY)} ×{" "}
-            {formatCoord(config.sizeZ)} Å
+            {fmtN(strings.sizeTemplate, [
+              formatCoord(config.sizeX),
+              formatCoord(config.sizeY),
+              formatCoord(config.sizeZ),
+            ])}
           </span>
-          <span>volume {volume.toLocaleString("en-US")} Å³</span>
           <span>
-            receptor atoms in box: {receptorInBox} / {receptorAtoms.length}
+            {fmtN(strings.volumeTemplate, [volume.toLocaleString("en-US")])}
+          </span>
+          <span>
+            {fmtN(strings.receptorCensusTemplate, [
+              String(receptorInBox),
+              String(receptorAtoms.length),
+            ])}
           </span>
           {ligandInBox !== null && ligand !== null ? (
             <span>
-              ligand atoms in box: {ligandInBox} / {ligand.atoms.length}
+              {fmtN(strings.ligandCensusTemplate, [
+                String(ligandInBox),
+                String(ligand.atoms.length),
+              ])}
             </span>
           ) : null}
           <span>{UNIT_NOTE}</span>
@@ -973,9 +1002,7 @@ export function GridBoxViewer({
             className="text-xs text-[var(--color-muted-foreground)]"
             data-testid="receptor-status"
           >
-            No receptor atoms arrived yet — the box still renders from the
-            numeric configuration; protein and ligand draw only when their
-            atoms actually arrive, never an imagined structure.
+            {strings.noReceptorNote}
           </p>
         ) : null}
         {warningChips.length > 0 ? (
@@ -983,12 +1010,12 @@ export function GridBoxViewer({
         ) : null}
         {receptorDiagnostics !== null ? (
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            receptor parse: {receptorDiagnostics}
+            {fmtN(strings.receptorParseTemplate, [receptorDiagnostics])}
           </p>
         ) : null}
         {ligand !== null && ligand.diagnostics !== null ? (
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            ligand parse: {ligand.diagnostics}
+            {fmtN(strings.ligandParseTemplate, [ligand.diagnostics])}
           </p>
         ) : null}
         <p className="text-xs text-[var(--color-muted-foreground)]">{REFERENCE_FRAME_NOTE}</p>

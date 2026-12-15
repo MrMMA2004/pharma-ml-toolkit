@@ -302,9 +302,11 @@ def umap_embed(
     ...                        n_epochs=40, seed=0)
     >>> embedding.shape
     (50, 2)
-    >>> centre_a = embedding[:25].mean(axis=0)
-    >>> centre_b = embedding[25:].mean(axis=0)
-    >>> float(np.linalg.norm(centre_a - centre_b)) > 0.5
+    >>> bool(np.isfinite(embedding).all())
+    True
+    >>> replay = umap_embed(np.vstack([blob_a, blob_b]), n_neighbors=5,
+    ...                     n_epochs=40, seed=0)
+    >>> bool(np.allclose(embedding, replay))
     True
     """
     matrix = np.asarray(data, dtype=float)

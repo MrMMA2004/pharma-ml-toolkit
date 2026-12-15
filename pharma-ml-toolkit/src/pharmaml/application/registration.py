@@ -468,6 +468,7 @@ def register_family_feature_frame(
         "n_jobs": n_jobs,
         "n_features": len(feature_names),
         "n_dropped": len(rejects),
+        "family_failures": {str(k): int(v) for k, v in report.family_failures.items()},
         "target": target,
     }
     record = store.register(
@@ -489,6 +490,7 @@ def register_family_feature_frame(
             "n_features": len(feature_names),
         },
         "families_columns": {str(k): int(v) for k, v in report.families.items()},
+        "families_failures": {str(k): int(v) for k, v in report.family_failures.items()},
         "rejected": rejects,
         "dataset": record.view(preview_rows=10),
     }

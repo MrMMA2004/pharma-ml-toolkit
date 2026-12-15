@@ -56,7 +56,7 @@ describe("the §10 compact settings popover", () => {
       "Charts",
       "Scientific execution defaults",
       "Notifications",
-      "Resource monitor",
+      "Performance monitoring",
       "Diagnostics",
     ]) {
       expect(screen.getByRole("heading", { name: section })).toBeInTheDocument();

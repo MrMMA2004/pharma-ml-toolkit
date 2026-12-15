@@ -1,0 +1,11 @@
+# branch: mlSemiSupervised — the r566 aria-label lane (wave 1)
+#
+# The Persian twin of the r566 key-appends (real Persian). Spliced
+# inside the ``mlSemiSupervised`` branch of fa.ts.
+    regressionBaseEstimatorAria: "برآوردگرِ پایهٔ رگرسیونِ نیمه‌نظارتی",
+    regressionMaskFractionAria: "کسرِ ماسکِ رگرسیونِ نیمه‌نظارتی",
+    regressionEnsembleSizeAria: "اندازهٔ دستهٔ رگرسیونِ نیمه‌نظارتی",
+    regressionAcceptQuantileAria: "چندکِ پذیرشِ رگرسیونِ نیمه‌نظارتی",
+    regressionMaxIterationsAria: "بیشینهٔ تکرارهای رگرسیونِ نیمه‌نظارتی",
+    regressionHoldoutFractionAria: "کسرِ کنارگذاشتهٔ رگرسیونِ نیمه‌نظارتی",
+    regressionRandomStateAria: "حالتِ تصادفیِ رگرسیونِ نیمه‌نظارتی",

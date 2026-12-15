@@ -125,13 +125,15 @@ def test_the_lane_carries_the_six_chips_and_the_pca_card() -> None:
     ):
         assert option in src, f"the method select lost its option {option}"
     for label in (
-        '"the clustering method"',
-        '"the k-means k"',
-        '"the GMM components"',
-        '"the GMM covariance type"',
-        '"the GMM criterion"',
-        '"the hierarchical linkage"',
-        '"the PCA components"',
+        '{unsupervisedStrings.clusteringMethodAria}',
+        '{unsupervisedStrings.kmeansKAria}',
+        '{unsupervisedStrings.gmmComponentsAria}',
+        '{unsupervisedStrings.gmmCovarianceTypeAria}',
+        # (r562-591, the aria long-tail class: the literals moved to
+        # the ``mlUnsupervised`` branch -- the lookup pins)
+        '{unsupervisedStrings.gmmCriterionAria}',
+        '{unsupervisedStrings.hierarchicalLinkageAria}',
+        '{unsupervisedStrings.pcaComponentsAria}',
     ):
         assert f"aria-label={label}" in src, (
             f"the lane lost its aria-labelled control {label}"

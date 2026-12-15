@@ -49,8 +49,10 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo) -> Any:
             report.longrepr = (
                 str(getattr(item, "path", "")),
                 getattr(item, "location", ("", 0, ""))[1],
-                f"Skipped: RDKit drawing needs the system library {missing}; "
-                "install it to run this test. A skip is not a pass.",
+                (
+                    f"Skipped: RDKit drawing needs the system library {missing}; "
+                    "install it to run this test. A skip is not a pass."
+                ),
             )
     return report
 

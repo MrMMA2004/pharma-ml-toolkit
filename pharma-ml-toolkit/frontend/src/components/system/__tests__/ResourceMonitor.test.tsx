@@ -1,5 +1,5 @@
 /**
- * part16 §8 — the floating Resource Monitor panel's own contract.
+ * part16 §8 — the floating Performance Monitoring panel panel's own contract.
  *
  * The interaction vocabulary of the directive, one lane per clause:
  * compact summary + detailed view, collapsible/expandable, movable by
@@ -26,8 +26,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const resourcesMock = vi.hoisted(() => vi.fn());
+const schedulerMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/system/client", () => ({
-  systemApi: { resources: () => resourcesMock() },
+  systemApi: {
+    resources: () => resourcesMock(),
+    computeScheduler: () => schedulerMock(),
+  },
 }));
 
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
@@ -67,6 +71,12 @@ function psutilSnapshot(): ResourceSnapshot {
         percent: 12.5,
       },
       disk: DISK,
+      cpu_temperature: {
+        available: true,
+        celsius: 42.5,
+        label: "coretemp",
+        reason: null,
+      },
       notes: [],
     },
     process: {
@@ -98,6 +108,7 @@ function fallbackSnapshot(): ResourceSnapshot {
       cpu_count: 8,
       cpu_percent: null,
       loadavg: [0.9, 0.7, 0.5],
+      cpu_temperature: null,
       memory: null,
       swap: null,
       disk: DISK,
@@ -139,12 +150,83 @@ afterEach(() => {
 async function renderPanel() {
   render(<ResourceMonitorHost />);
   const panel = await screen.findByRole("complementary", {
-    name: "Resource monitor",
+    name: "Performance monitoring",
   });
   return panel;
 }
 
-describe("the floating Resource Monitor (§8)", () => {
+describe("the floating Performance Monitoring panel (§8)", () => {
+  it("renders the real CPU temperature reading in the expanded System section (r656)", async () => {
+    const panel = await renderPanel();
+    // the temperature row rides the EXPANDED view — toggle it open
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+    expect(await screen.findByText("CPU temperature")).toBeInTheDocument();
+    expect(await screen.findByText("42.5 °C")).toBeInTheDocument();
+    // the honest note is absent when the reading is real
+    expect(
+      screen.queryByText(
+        "CPU temperature not available from this provider — no value is estimated",
+      ),
+    ).not.toBeInTheDocument();
+    expect(panel).toBeInTheDocument();
+  });
+
+  it("renders the user's own CPU/memory warning thresholds as labeled markers, off by default (r657)", async () => {
+    // default: the thresholds are OFF (null) — no markers, no badges
+    await renderPanel();
+    await screen.findByText("CPU 23.5%");
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+    expect(
+      screen.queryByTestId("user-threshold-marker"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("cpu-threshold-note")).not.toBeInTheDocument();
+
+    // the user sets thresholds through the store — the markers render,
+    // and the memory value (61.2) above the 50% threshold carries the
+    // honest user-set badge; the CPU value (23.5) below its 80% does not
+    getSettingsStore().update({
+      resourceMonitor: { cpuThresholdPercent: 80, memoryThresholdPercent: 50 },
+    });
+    await screen.findByText("CPU 23.5%");
+    const markers = await screen.findAllByTestId("user-threshold-marker");
+    expect(markers).toHaveLength(2);
+    const memoryNote = await screen.findByTestId("memory-threshold-note");
+    expect(memoryNote.textContent).toContain("above your threshold");
+    expect(memoryNote.textContent).toContain("50%");
+    expect(screen.queryByTestId("cpu-threshold-note")).not.toBeInTheDocument();
+  });
+
+  it("renders the honest unavailable CPU temperature with the provider's own reason (r656)", async () => {
+    const base = psutilSnapshot();
+    const unavailable = {
+      ...base,
+      system: {
+        ...base.system,
+        cpu_temperature: {
+          available: false,
+          celsius: null,
+          label: null,
+          reason: "no CPU sensor exposed by this provider",
+        },
+      },
+    };
+    resourcesMock.mockReturnValue(unavailable);
+    render(<ResourceMonitorHost />);
+    await screen.findByText("CPU 23.5%");
+    // the rows ride the EXPANDED view — toggle it open first
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+    // the em dash renders for the missing value; the honest note explains
+    // WHY — no number is ever fabricated
+    const tempRow = await screen.findByText("CPU temperature");
+    expect(tempRow).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "CPU temperature not available from this provider — no value is estimated",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/\d+\.\d °C/)).not.toBeInTheDocument();
+  });
+
   it("mounts visible by default with the compact summary from the first snapshot", async () => {
     const panel = await renderPanel();
 
@@ -224,7 +306,7 @@ describe("the floating Resource Monitor (§8)", () => {
     const panel = await renderPanel();
 
     expect(
-      screen.getByText("Resource snapshot unavailable"),
+      screen.getByText("Performance snapshot unavailable"),
     ).toBeInTheDocument();
     expect(panel.textContent).toContain("the backend endpoint is not configured yet");
     // nothing simulated: no percentage numbers anywhere
@@ -237,7 +319,7 @@ describe("the floating Resource Monitor (§8)", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByRole("complementary", { name: "Resource monitor" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Performance monitoring" })).toBeInTheDocument();
     expect(resourcesMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -269,10 +351,10 @@ describe("the floating Resource Monitor (§8)", () => {
     });
     const closedBaseline = resourcesMock.mock.calls.length;
     fireEvent.click(
-      screen.getByRole("button", { name: "Close resource monitor" }),
+      screen.getByRole("button", { name: "Close performance monitoring" }),
     );
     expect(
-      screen.queryByRole("complementary", { name: "Resource monitor" }),
+      screen.queryByRole("complementary", { name: "Performance monitoring" }),
     ).not.toBeInTheDocument();
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);
     await act(async () => {
@@ -333,7 +415,7 @@ describe("the floating Resource Monitor (§8)", () => {
   it("resizes within the clamped limits and the size survives a remount", async () => {
     const first = render(<ResourceMonitorHost />);
     const panel = await screen.findByRole("complementary", {
-      name: "Resource monitor",
+      name: "Performance monitoring",
     });
     const handle = screen.getByTestId("monitor-resize");
 
@@ -358,7 +440,7 @@ describe("the floating Resource Monitor (§8)", () => {
     first.unmount();
     render(<ResourceMonitorHost />);
     const remounted = await screen.findByRole("complementary", {
-      name: "Resource monitor",
+      name: "Performance monitoring",
     });
     expect(remounted.style.width).toBe(`${PANEL_MAX_WIDTH}px`);
   });
@@ -383,18 +465,18 @@ describe("the floating Resource Monitor (§8)", () => {
 
   it("toggles open/closed through the persisted visible preference", async () => {
     await renderPanel();
-    const entry = screen.getByRole("button", { name: "Resource monitor" });
+    const entry = screen.getByRole("button", { name: "Performance monitoring" });
 
     expect(entry).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(entry);
     expect(
-      screen.queryByRole("complementary", { name: "Resource monitor" }),
+      screen.queryByRole("complementary", { name: "Performance monitoring" }),
     ).not.toBeInTheDocument();
     expect(entry).toHaveAttribute("aria-expanded", "false");
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);
 
     await userEvent.click(entry);
-    await screen.findByRole("complementary", { name: "Resource monitor" });
+    await screen.findByRole("complementary", { name: "Performance monitoring" });
     expect(entry).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -406,7 +488,7 @@ describe("the floating Resource Monitor (§8)", () => {
     // floating panel away
     await userEvent.keyboard("{Escape}");
     expect(
-      screen.getByRole("complementary", { name: "Resource monitor" }),
+      screen.getByRole("complementary", { name: "Performance monitoring" }),
     ).toBeInTheDocument();
 
     // the panel holds focus -> its own Escape closes it
@@ -414,7 +496,7 @@ describe("the floating Resource Monitor (§8)", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(
-        screen.queryByRole("complementary", { name: "Resource monitor" }),
+        screen.queryByRole("complementary", { name: "Performance monitoring" }),
       ).not.toBeInTheDocument(),
     );
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);
@@ -515,7 +597,7 @@ describe("part25 Phase 11 items 67/68 — meters, tabular digits, last update (a
     resourcesMock.mockRejectedValue(new Error("endpoint down"));
     await renderPanel();
 
-    await screen.findByText("Resource snapshot unavailable");
+    await screen.findByText("Performance snapshot unavailable");
     expect(screen.queryByTestId("resmon-last-update")).not.toBeInTheDocument();
   });
 
@@ -589,5 +671,83 @@ describe("part25 Phase 11 items 67/68 — meters, tabular digits, last update (a
       // restore jsdom's own prototype getter for the rest of the file
       delete (document as { hidden?: boolean }).hidden;
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// part27 Phase 8 (r604/r605 — the thirty-rounds firing) — the central
+// compute lane's budget section in the expanded panel
+
+describe("part27 Phase 8 — the compute-budget section (r604/r605)", () => {
+  it("renders the live budgets from the scheduler answer when expanded", async () => {
+    resourcesMock.mockResolvedValue(psutilSnapshot());
+    schedulerMock.mockResolvedValue({
+      enabled: true,
+      measuredAt: "2026-12-15T12:00:00+00:00",
+      workerBudget: { max: 7, inUse: 3, free: 4 },
+      nativeThreadBudget: { max: 8, inUse: 6, free: 2 },
+      ramBudget: { budgetBytes: 1_600_000_000, inUseBytes: 600_000_000, freeBytes: 1_000_000_000 },
+      liveJobs: ["job-abc", "job-def"],
+      admissions: [
+        {
+          jobId: "job-abc",
+          requestedWorkers: 4,
+          admittedWorkers: 3,
+          nativeThreadsPerWorker: 2,
+          totalNativeThreads: 6,
+          ramEstimateBytes: 600_000_000,
+          advisory:
+            "worker budget clamp: requested 4, the remaining global budget admits 3",
+          admittedAt: "2026-12-15T11:59:00+00:00",
+        },
+      ],
+    });
+    await renderPanel();
+    // the section rides the EXPANDED view only — expand it
+    await userEvent.click(
+      screen.getByRole("button", { name: "Toggle detail" }),
+    );
+    const section = await screen.findByTestId("compute-budget-section");
+    expect(section).toBeInTheDocument();
+    expect(
+      screen.getByText("Worker budget (in use / max)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 / 7")).toBeInTheDocument();
+    expect(screen.getByText("6 / 8")).toBeInTheDocument();
+    expect(screen.getByText("job-abc, job-def")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "worker budget clamp: requested 4, the remaining global budget admits 3",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("the disabled scheduler renders the honest note, never a fabricated budget", async () => {
+    resourcesMock.mockResolvedValue(psutilSnapshot());
+    schedulerMock.mockResolvedValue({
+      enabled: false,
+      measuredAt: "2026-12-15T12:00:00+00:00",
+      note: "The central ComputeScheduler is not wired on this backend instance",
+    });
+    await renderPanel();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Toggle detail" }),
+    );
+    const section = await screen.findByTestId("compute-budget-section");
+    expect(section).toBeInTheDocument();
+    expect(
+      screen.getByText(/the central compute lane is not wired/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("3 / 7")).toBeNull();
+  });
+
+  it("a failed scheduler fetch never fails the resource snapshot (honest degradation)", async () => {
+    resourcesMock.mockResolvedValue(psutilSnapshot());
+    schedulerMock.mockRejectedValue(new Error("route absent"));
+    await renderPanel();
+    // the host metrics still render (the panel did not error out)
+    expect(await screen.findByText(/v1\.2\.240/)).toBeInTheDocument();
+    // and no budget section exists at all
+    expect(screen.queryByTestId("compute-budget-section")).toBeNull();
   });
 });

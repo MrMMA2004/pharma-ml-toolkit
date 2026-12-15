@@ -150,12 +150,13 @@ function describeError(error: unknown): string {
 }
 
 function ErrorBanner({ message }: { message: string }) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{t.generativeGenerate.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -2347,7 +2348,7 @@ export function GenerativePage({
               <CardContent>
                 <select
                   value={selectedPriorId}
-                  aria-label="the session registry's prior"
+                  aria-label={constraintStrings.registryPriorAria}
                   onChange={(event) => selectPrior(event.target.value)}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
@@ -2389,7 +2390,7 @@ export function GenerativePage({
               <CardContent>
                 <select
                   value={objectiveKind}
-                  aria-label="the objective kind"
+                  aria-label={constraintStrings.objectiveKindAria}
                   onChange={(event) => {
                     setObjectiveKind(event.target.value);
                     setObjectiveParams({});
@@ -2575,7 +2576,7 @@ export function GenerativePage({
                     {constraintStrings.mutationModeLabel}
                     <select
                       value={gaMutationMode}
-                      aria-label="ga mutation mode"
+                      aria-label={constraintStrings.gaMutationModeAria}
                       onChange={(event) =>
                         setGaMutationMode(
                           event.target.value as
@@ -2604,7 +2605,7 @@ export function GenerativePage({
                     {constraintStrings.crossoverModeLabel}
                     <select
                       value={gaCrossoverMode}
-                      aria-label="ga crossover mode"
+                      aria-label={constraintStrings.gaCrossoverModeAria}
                       onChange={(event) =>
                         setGaCrossoverMode(
                           event.target.value as "splice" | "scaffold_hop",
@@ -2923,7 +2924,7 @@ export function GenerativePage({
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 {generateStrings.priorSelectLabel}
                 <select
-                  aria-label="the RL lane's prior"
+                  aria-label={generateStrings.rlPriorAria}
                   value={rlPriorId}
                   onChange={(event) => setRlPriorId(event.target.value)}
                   className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -3173,7 +3174,7 @@ export function GenerativePage({
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 {generateStrings.treePolicyLabel}
                 <select
-                  aria-label="the MCTS lane's prior (the tree policy)"
+                  aria-label={generateStrings.mctsPriorAria}
                   value={mctsPriorId}
                   onChange={(event) => setMctsPriorId(event.target.value)}
                   className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -3194,7 +3195,7 @@ export function GenerativePage({
                   type="text"
                   value={mctsPrefix}
                   placeholder={generateStrings.prefixPlaceholder}
-                  aria-label="the MCTS lane's prefix"
+                  aria-label={generateStrings.mctsPrefixAria}
                   onChange={(event) => setMctsPrefix(event.target.value)}
                   className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
                 />
@@ -3221,7 +3222,7 @@ export function GenerativePage({
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 {generateStrings.treePolicyRuleLabel}
                 <select
-                  aria-label="the MCTS tree policy rule"
+                  aria-label={generateStrings.mctsTreePolicyRuleAria}
                   value={mctsTreePolicy}
                   onChange={(event) =>
                     setMctsTreePolicy(
@@ -3653,7 +3654,7 @@ export function GenerativePage({
                 {validateStrings.referenceCorpusLabel}
                 <select
                   value={metricsReference}
-                  aria-label="metrics reference source"
+                  aria-label={validateStrings.referenceSourceAria}
                   onChange={(event) =>
                     setMetricsReference(
                       event.target.value as "none" | "inline" | "dataset",
@@ -3696,7 +3697,7 @@ export function GenerativePage({
               <div className="mt-4 space-y-3">
                 <div
                   className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5"
-                  aria-label="moses headline metrics"
+                  aria-label={validateStrings.headlineMetricsAria}
                 >
                   {[
                     {
@@ -3755,7 +3756,7 @@ export function GenerativePage({
                 </div>
                 <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                   <div className="max-h-48 overflow-auto">
-                    <table className="w-full border-collapse text-xs" aria-label="moses property shifts">
+                    <table className="w-full border-collapse text-xs" aria-label={validateStrings.propertyShiftsTableAria}>
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
                           {[validateStrings.propertyHeader, validateStrings.generatedMeanHeader, validateStrings.referenceMeanHeader, validateStrings.shiftHeader].map((header) => (
@@ -3891,7 +3892,7 @@ export function GenerativePage({
                 <input
                   value={filterMin}
                   onChange={(event) => setFilterMin(event.target.value)}
-                  placeholder="no lower bound"
+                  placeholder={validateStrings.lowerBoundPlaceholder}
                   className="w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                 />
               </label>
@@ -3900,7 +3901,7 @@ export function GenerativePage({
                 <input
                   value={filterMax}
                   onChange={(event) => setFilterMax(event.target.value)}
-                  placeholder="no upper bound"
+                  placeholder={validateStrings.upperBoundPlaceholder}
                   className="w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                 />
               </label>
@@ -4241,7 +4242,7 @@ export function GenerativePage({
                     setSelfiesDatasetId(event.target.value);
                     setSelfiesSmilesColumn("");
                   }}
-                  aria-label="the SELFIES robustness dataset"
+                  aria-label={validateStrings.selfiesDatasetAria}
                   className="mt-1 block w-52 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
                 >
                   <option value="">— pick a registered dataset —</option>
@@ -4259,7 +4260,7 @@ export function GenerativePage({
                   onChange={(event) =>
                     setSelfiesSmilesColumn(event.target.value)
                   }
-                  aria-label="the SELFIES robustness smiles column"
+                  aria-label={validateStrings.selfiesSmilesColumnAria}
                   className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
                 >
                   <option value="">— the dataset&apos;s SMILES column —</option>
@@ -4614,6 +4615,7 @@ export function GenerativePage({
 
 /** The feature-sample card: rows count + the honest parity report. */
 function FeatureSampleCard({ result }: { result: FeatureSampleResponse }) {
+  const { t } = useTranslation();
   const meanMax = result.quality.meanDelta.length
     ? Math.max(...result.quality.meanDelta.map((v) => Math.abs(v)))
     : Number.NaN;
@@ -4661,7 +4663,7 @@ function FeatureSampleCard({ result }: { result: FeatureSampleResponse }) {
       {/* part25 Phase 8 — the workflow's own artifacts under the
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the generative-tagged outputs) */}
-      <WorkflowArtifactsCard workflow="generative" title="Generative workflow artifacts" />
+      <WorkflowArtifactsCard workflow="generative" title={t.generativeGenerate.artifactsCardTitle} />
     </div>
   );
 }

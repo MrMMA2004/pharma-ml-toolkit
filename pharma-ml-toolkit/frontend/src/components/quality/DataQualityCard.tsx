@@ -29,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { countedNoun, fmtN, useTranslation } from "@/services/i18n";
 import { qualityApi } from "@/services/quality/client";
 import {
   QUALITY_SEVERITIES,
@@ -52,6 +53,12 @@ const SEVERITY_BADGE: Record<QualitySeverity, string> = {
 };
 
 function FindingRow({ finding }: { finding: QualityFinding }) {
+  // part27 Phase 6 (r582) — the finding row's columns label rides the
+  // live locale; the severity word, the pinned code, the category, the
+  // message and the affected columns stay machine (the backend's own
+  // §15.4 vocabulary).
+  const { t } = useTranslation();
+  const strings = t.dataQualityCard;
   return (
     <li
       className="rounded-md border border-[var(--color-border)] p-2"
@@ -75,7 +82,7 @@ function FindingRow({ finding }: { finding: QualityFinding }) {
       </p>
       {finding.columns.length > 0 && (
         <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-          columns:{" "}
+          {strings.columnsLabel}{" "}
           <span className="font-mono text-[var(--color-foreground)]">
             {finding.columns.join(", ")}
           </span>
@@ -97,6 +104,16 @@ export function DataQualityCard({
   datasetId: string | null;
   target?: string | null;
 }) {
+  // part27 Phase 6 (r582 — the shared-cards lane): the card's chrome
+  // rides the live locale through the ``dataQualityCard`` branch;
+  // every MEASURED VALUE stays machine — the severity vocabulary and
+  // counts (the plural morphology rides countedNoun with the machine
+  // severity word as the noun slot), the pinned rule codes, the
+  // finding messages and categories, the affected columns, the
+  // executed-check labels and details, the advisory line, the
+  // rows/columns/target/smiles values, the backend error string.
+  const { locale, t } = useTranslation();
+  const strings = t.dataQualityCard;
   const [report, setReport] = useState<DataQualityReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,36 +141,32 @@ export function DataQualityCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <ShieldCheck aria-hidden className="size-4" />
-          Data Quality — Scientific Validation
+          {strings.title}
         </CardTitle>
-        <CardDescription>
-          The §15.4 read-only scan: SMILES/structure validation, duplicate
-          detection, the leakage family, class imbalance, the pinned unit
-          ranges.
-        </CardDescription>
+        <CardDescription>{strings.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
           <Button
             onClick={runScan}
             disabled={datasetId === null || busy}
-            aria-label="Run the data-quality scan"
+            aria-label={strings.scanAria}
           >
             {busy ? (
               <>
                 <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                Scanning…
+                {strings.scanning}
               </>
             ) : (
               <>
                 <ShieldAlert aria-hidden className="size-4" />
-                Run data-quality scan
+                {strings.scanButton}
               </>
             )}
           </Button>
           {datasetId === null && (
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              Select a dataset first.
+              {strings.selectDatasetFirst}
             </span>
           )}
         </div>
@@ -163,7 +176,7 @@ export function DataQualityCard({
             role="alert"
             className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm"
           >
-            <span className="font-medium">Scan failed:</span>{" "}
+            <span className="font-medium">{strings.scanFailedPrefix}</span>{" "}
             <span className="text-[var(--color-muted-foreground)]">{error}</span>
           </div>
         )}
@@ -172,16 +185,20 @@ export function DataQualityCard({
           <>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-2 py-0.5 text-[var(--color-muted-foreground)]">
-                {report.rows} rows × {report.columns} columns
+                {fmtN(strings.rowsColumnsTemplate, [
+                  String(report.rows),
+                  String(report.columns),
+                ])}
               </span>
               {report.target !== null && (
                 <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-2 py-0.5 text-[var(--color-muted-foreground)]">
-                  target: <span className="font-mono">{report.target}</span>
+                  {strings.targetLabel}{" "}
+                  <span className="font-mono">{report.target}</span>
                 </span>
               )}
               {report.smiles_column !== null && (
                 <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-2 py-0.5 text-[var(--color-muted-foreground)]">
-                  SMILES:{" "}
+                  {strings.smilesLabel}{" "}
                   <span className="font-mono">{report.smiles_column}</span>
                 </span>
               )}
@@ -190,8 +207,8 @@ export function DataQualityCard({
                   key={severity}
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${SEVERITY_BADGE[severity]}`}
                 >
-                  {report.counts[severity]} {severity}
-                  {report.counts[severity] === 1 ? "" : "s"}
+                  {report.counts[severity]}{" "}
+                  {countedNoun(locale, severity, report.counts[severity])}
                 </span>
               ))}
             </div>
@@ -201,7 +218,7 @@ export function DataQualityCard({
                 role="status"
                 className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3 text-sm text-[var(--color-muted-foreground)]"
               >
-                No issues detected — every executed §15.4 check returned clean.
+                {strings.cleanState}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -216,7 +233,9 @@ export function DataQualityCard({
 
             <details className="rounded-md border border-[var(--color-border)] p-2">
               <summary className="cursor-pointer text-xs text-[var(--color-muted-foreground)]">
-                The executed §15.4 checks ({report.checks.length})
+                {fmtN(strings.executedChecksTemplate, [
+                  String(report.checks.length),
+                ])}
               </summary>
               <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs">
                 {report.checks.map((entry) => (
@@ -252,7 +271,7 @@ export function DataQualityCard({
 
         {report === null && error === null && (
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            Not scanned yet — run the scan to see the §15.4 report.
+            {strings.notScannedYet}
           </p>
         )}
       </CardContent>

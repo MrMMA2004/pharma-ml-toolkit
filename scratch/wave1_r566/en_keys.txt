@@ -1,0 +1,19 @@
+# branch: mlSemiSupervised — the r566 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r566 — the aria-label long tail, the thirty-rounds
+# firing continuing): the part26 R21 semi-supervised regression card's
+# seven parameter controls ride the live locale — the base-estimator
+# select, the mask-fraction input, the ensemble-size input, the
+# accept-quantile input, the max-iterations input, the holdout-fraction
+# input, and the random-state input. English values byte-identical to
+# the page's pre-flight aria literals. The mask-fraction input's
+# "marker-native" PLACEHOLDER is a pure machine VALUE — untouched, no
+# key staged for it. Spliced inside the ``mlSemiSupervised`` branch of
+# en.ts (47 keys pre-splice, 54 post-splice).
+    regressionBaseEstimatorAria: "the semi-supervised regression base estimator",
+    regressionMaskFractionAria: "the semi-supervised regression mask fraction",
+    regressionEnsembleSizeAria: "the semi-supervised regression ensemble size",
+    regressionAcceptQuantileAria: "the semi-supervised regression accept quantile",
+    regressionMaxIterationsAria: "the semi-supervised regression max iterations",
+    regressionHoldoutFractionAria: "the semi-supervised regression holdout fraction",
+    regressionRandomStateAria: "the semi-supervised regression random state",

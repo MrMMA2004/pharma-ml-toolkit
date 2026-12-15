@@ -42,8 +42,21 @@ export interface SystemBlock {
   readonly memory: ResourceMemoryBlock | null;
   readonly swap: ResourceSwapBlock | null;
   readonly disk: ResourceDiskBlock;
+  /**
+   * The honest CPU temperature (part27 Phase 17 / r656): a real sensor
+   * reading or the provider's own reason — never an estimate.
+   */
+  readonly cpu_temperature: CpuTemperatureBlock | null;
   /** The fallback source's own honest explanations, verbatim. */
   readonly notes: readonly string[];
+}
+
+/** The CPU temperature's honest shape: available or explained-away. */
+export interface CpuTemperatureBlock {
+  readonly available: boolean;
+  readonly celsius: number | null;
+  readonly label: string | null;
+  readonly reason: string | null;
 }
 
 /** This backend process's own footprint. */
@@ -149,6 +162,39 @@ function parseLoadavg(raw: unknown, what: string): readonly number[] | null {
  * API responses where appropriate). The strictness is on the required
  * skeleton; the honest nulls ride through as null.
  */
+function parseCpuTemperature(
+  raw: unknown,
+  what: string,
+): CpuTemperatureBlock | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  if (!isObject(raw)) {
+    throw new ApiSchemaError(`${what} is malformed`);
+  }
+  if (typeof raw["available"] !== "boolean") {
+    throw new ApiSchemaError(`${what}.available is not a boolean`);
+  }
+  const celsius = raw["celsius"];
+  if (celsius !== null && typeof celsius !== "number") {
+    throw new ApiSchemaError(`${what}.celsius is not a number-or-null`);
+  }
+  const label = raw["label"];
+  if (label !== null && typeof label !== "string") {
+    throw new ApiSchemaError(`${what}.label is not a string-or-null`);
+  }
+  const reason = raw["reason"];
+  if (reason !== null && typeof reason !== "string") {
+    throw new ApiSchemaError(`${what}.reason is not a string-or-null`);
+  }
+  return {
+    available: raw["available"],
+    celsius: (celsius as number | null) ?? null,
+    label: (label as string | null) ?? null,
+    reason: (reason as string | null) ?? null,
+  };
+}
+
 export function parseResourceSnapshot(
   raw: unknown,
   what: string,
@@ -203,6 +249,12 @@ export function parseResourceSnapshot(
         "percent",
       ])
     : null;
+
+  const cpuTempRaw = systemRaw["cpu_temperature"];
+  const cpuTemperature = parseCpuTemperature(
+    cpuTempRaw,
+    `${what}: system.cpu_temperature`,
+  );
 
   const notesRaw = systemRaw["notes"];
   const notes = Array.isArray(notesRaw)
@@ -307,6 +359,7 @@ export function parseResourceSnapshot(
         used: diskRaw["used"] as number,
         free: diskRaw["free"] as number,
       },
+      cpu_temperature: cpuTemperature,
       notes,
     },
     process: {

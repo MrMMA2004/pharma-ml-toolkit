@@ -20,15 +20,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
 import type { PlotPoint, PlotTrace } from "@/components/charts/PlotlyFigure";
+import { seriesStyle } from "@/services/design/seriesStyle";
 import type { PrCurveSeries } from "@/services/ml/client";
-
-const SERIES_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-] as const;
 
 export interface PrCurveChartProps {
   readonly curves: readonly PrCurveSeries[];
@@ -53,7 +46,13 @@ export function PrCurveChart({ curves }: PrCurveChartProps) {
   const traces = useMemo<readonly PlotTrace[]>(() => {
     const series: PlotTrace[] = [];
     curves.forEach((curve, i) => {
-      const color = SERIES_COLORS[i % SERIES_COLORS.length];
+      // part27 Phase 7 (r594) — the series-differentiation engine:
+      // the multi-class family can exceed the palette (a 10-class
+      // problem renders 10 curves), so the hue cycle rides the
+      // seven-token set and the dash ladder engages at the period —
+      // never a bare five-token wrap with two indistinguishable
+      // curves in one hue
+      const { color, dash } = seriesStyle(i);
       series.push({
         type: "scatter",
         mode: "lines",
@@ -70,7 +69,7 @@ export function PrCurveChart({ curves }: PrCurveChartProps) {
           "%{customdata[0]}<br>recall %{customdata[1]:.4g}" +
           "<br>precision %{customdata[2]:.4g}" +
           "<br>threshold ≥ %{customdata[3]:.4g}<extra></extra>",
-        line: { color, width: 2 },
+        line: { color, width: 2, dash },
       });
       series.push({
         type: "scatter",

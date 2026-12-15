@@ -773,10 +773,11 @@ describe("the Generate stage lane under the live locale (phase 6 r550)", () => {
     await gotoStage(fa.stageVocabulary["generative-ai"].generate.label);
 
     // the tree-policy select's visible label rides the Persian; the
-    // accessible name stays the machine aria-label (English)
+    // accessible name follows the locale too (the r562-591 aria
+    // long-tail class)
     expect(screen.getByText(fa.generativeGenerate.treePolicyLabel)).toBeInTheDocument();
     const priorSelect = screen.getByLabelText(
-      "the MCTS lane's prior (the tree policy)",
+      fa.generativeGenerate.mctsPriorAria,
     );
     expect(
       within(priorSelect).getByText(fa.generativeGenerate.engineOwnPriorOption),
@@ -785,7 +786,7 @@ describe("the Generate stage lane under the live locale (phase 6 r550)", () => {
     // the prefix label + placeholder ride the Persian (the SMILES
     // example token stays Latin inside)
     expect(screen.getByText(fa.generativeGenerate.prefixLabel)).toBeInTheDocument();
-    const prefixInput = screen.getByLabelText("the MCTS lane's prefix");
+    const prefixInput = screen.getByLabelText(fa.generativeGenerate.mctsPrefixAria);
     expect(prefixInput).toHaveAttribute(
       "placeholder",
       fa.generativeGenerate.prefixPlaceholder,
@@ -793,7 +794,7 @@ describe("the Generate stage lane under the live locale (phase 6 r550)", () => {
     // the tree-policy rule select rides the Persian label; its options
     // stay the engine's own machine vocabulary
     expect(screen.getByText(fa.generativeGenerate.treePolicyRuleLabel)).toBeInTheDocument();
-    const ruleSelect = screen.getByLabelText("the MCTS tree policy rule");
+    const ruleSelect = screen.getByLabelText(fa.generativeGenerate.mctsTreePolicyRuleAria);
     expect(within(ruleSelect).getByText("UCT (v2)")).toBeInTheDocument();
     expect(within(ruleSelect).getByText("PUCT (v1)")).toBeInTheDocument();
     // the three knobs ride the Persian labels
@@ -1028,7 +1029,7 @@ describe("the r550 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.generativeGenerate).sort()).toEqual(
       Object.keys(en.generativeGenerate).sort(),
     );
-    expect(Object.keys(en.generativeGenerate)).toHaveLength(59);
+    expect(Object.keys(en.generativeGenerate)).toHaveLength(65);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities

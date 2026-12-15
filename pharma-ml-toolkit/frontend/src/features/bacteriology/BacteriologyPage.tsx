@@ -315,6 +315,16 @@ function DataTable({
 // ---------------------------------------------------------------------------
 
 function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
+  // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
+  // module status board's chrome (the loading label, the board
+  // caption, the three column headers, the empty state) rides the
+  // live locale through the ``amrIsolates`` branch while every VALUE
+  // stays machine — the module ids/states/scopes render verbatim
+  // from the status board's own payload (the engine card's title and
+  // the three guidance cards keep their page-local chrome — a
+  // neighboring lane)
+  const { t } = useTranslation();
+  const isolatesStrings = t.amrIsolates;
   const [status, setStatus] = useState<AmrStatusView | null>(null);
   const [error, setError] = useState("");
 
@@ -329,7 +339,7 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
   useEffect(load, [load]);
 
   if (error) return <ErrorSurface error={error} retry={load} />;
-  if (!status) return <LoadingCard label="Loading the module status board…" />;
+  if (!status) return <LoadingCard label={isolatesStrings.moduleBoardLoadingLabel} />;
 
   return (
     <div className="grid gap-4">
@@ -346,14 +356,18 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
         </CardHeader>
         <CardContent>
           <DataTable
-            caption="The AMR module status board"
-            headers={["Module", "State", "Scope"]}
+            caption={isolatesStrings.moduleBoardCaption}
+            headers={[
+              isolatesStrings.moduleHeader,
+              isolatesStrings.stateHeader,
+              isolatesStrings.scopeHeader,
+            ]}
             rows={Object.entries(status.modules).map(([name, m]) => [
               name.replace(/_/g, " "),
               m.state,
               m.scope,
             ])}
-            empty="No modules reported."
+            empty={isolatesStrings.moduleBoardEmpty}
           />
         </CardContent>
       </Card>
@@ -648,6 +662,18 @@ function OrganismsStage() {
 // ---------------------------------------------------------------------------
 
 function IsolatesStage() {
+  // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
+  // isolate registry table's chrome (the loading label, the
+  // count-carrying caption template, the five column headers, the
+  // empty state) rides the live locale through the ``amrIsolates``
+  // branch while every VALUE stays machine — the isolate ids, the
+  // TaxID tokens, the specimen kind/site compositions, the subject
+  // labels and the collection dates render verbatim from the
+  // registry's own rows (the card's own title/description and the
+  // demo loader buttons keep their page-local chrome — a
+  // neighboring lane)
+  const { t } = useTranslation();
+  const isolatesStrings = t.amrIsolates;
   const [rows, setRows] = useState<IsolateView[] | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -701,11 +727,17 @@ function IsolatesStage() {
         {error ? (
           <ErrorSurface error={error} retry={load} />
         ) : rows === null ? (
-          <LoadingCard label="Loading the isolate registry…" />
+          <LoadingCard label={isolatesStrings.isolatesLoadingLabel} />
         ) : (
           <DataTable
-            caption={`Isolate registry — ${rows.length} isolate(s)`}
-            headers={["Isolate ID", "TaxID", "Specimen", "Subject", "Collected"]}
+            caption={fmt(isolatesStrings.isolatesCaptionTemplate, String(rows.length))}
+            headers={[
+              isolatesStrings.isolateIdHeader,
+              isolatesStrings.taxIdHeader,
+              isolatesStrings.specimenHeader,
+              isolatesStrings.subjectHeader,
+              isolatesStrings.collectedHeader,
+            ]}
             rows={rows.map((i) => [
               i.isolate_id,
               String(i.tax_id),
@@ -713,7 +745,7 @@ function IsolatesStage() {
               i.subject_label || "—",
               i.specimen.collected_at ?? "—",
             ])}
-            empty="No isolates registered yet — load the demo cohort or register isolates through the API."
+            empty={isolatesStrings.isolatesEmpty}
           />
         )}
       </CardContent>
@@ -726,6 +758,17 @@ function IsolatesStage() {
 // ---------------------------------------------------------------------------
 
 function AntibioticsStage() {
+  // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
+  // antibiotic catalog table's chrome (the loading label, the
+  // count-carrying caption template, the five column headers, the
+  // empty state) rides the live locale through the ``amrIsolates``
+  // branch while every VALUE stays machine — the agent names with
+  // their aliases, the classes, the mechanisms, the AWaRe groups and
+  // the rule categories render verbatim from the catalog's own rows
+  // (the card's own title/description keeps its page-local chrome —
+  // a neighboring lane)
+  const { t } = useTranslation();
+  const isolatesStrings = t.amrIsolates;
   const [rows, setRows] = useState<AntimicrobialView[] | null>(null);
   const [error, setError] = useState("");
 
@@ -740,7 +783,7 @@ function AntibioticsStage() {
   useEffect(load, [load]);
 
   if (error) return <ErrorSurface error={error} retry={load} />;
-  if (rows === null) return <LoadingCard label="Loading the antibiotic catalog…" />;
+  if (rows === null) return <LoadingCard label={isolatesStrings.antibioticsLoadingLabel} />;
 
   return (
     <Card>
@@ -755,8 +798,14 @@ function AntibioticsStage() {
       </CardHeader>
       <CardContent className="grid gap-4">
         <DataTable
-          caption={`Antibiotic catalog — ${rows.length} agent(s)`}
-          headers={["Agent", "Class", "Mechanism", "AWaRe", "Rule categories"]}
+          caption={fmt(isolatesStrings.antibioticsCaptionTemplate, String(rows.length))}
+          headers={[
+            isolatesStrings.agentHeader,
+            isolatesStrings.classHeader,
+            isolatesStrings.mechanismHeader,
+            isolatesStrings.awareHeader,
+            isolatesStrings.ruleCategoriesHeader,
+          ]}
           rows={rows.map((a) => [
             <span key="n">
               <span className="font-medium">{a.generic_name}</span>
@@ -771,7 +820,7 @@ function AntibioticsStage() {
             a.aware_group === "NotClassified" ? "—" : a.aware_group,
             a.rule_categories.join(", ") || "—",
           ])}
-          empty="The catalog is empty."
+          empty={isolatesStrings.antibioticsEmpty}
         />
         <p className="text-xs text-[var(--color-muted-foreground)]">
           {rows.length > 0 ? (rows[0]?.aware_provenance ?? "") : ""}
@@ -786,6 +835,21 @@ function AntibioticsStage() {
 // ---------------------------------------------------------------------------
 
 function AstStage() {
+  // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
+  // AST interpretation table's chrome (the demo-panel button with
+  // its busy label, the caption, the seven column headers, and the
+  // two empty states) rides the live locale through the
+  // ``amrIsolates`` branch while every VALUE stays machine — the
+  // observation rows' own data (the isolate ids, the agent names, the
+  // reported value/operator/unit compositions, the S/I/R categories
+  // with their labels, the standard + table-version pair, the
+  // breakpoint row ids and the explanations) render verbatim from
+  // the interpretation lane's own answer (the card's own
+  // title/description, the demo footnote and the figure card's
+  // call-site props keep their page-local chrome — neighboring
+  // lanes)
+  const { t } = useTranslation();
+  const isolatesStrings = t.amrIsolates;
   const [rows, setRows] = useState<IsolateView[] | null>(null);
   const [interps, setInterps] = useState<InterpretationView[]>([]);
   const [error, setError] = useState("");
@@ -844,13 +908,21 @@ function AstStage() {
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap gap-3">
             <Button size="sm" onClick={runDemoPanel} disabled={busy}>
-              {busy ? "Interpreting…" : "Run the demo panel (EUCAST 16.1)"}
+              {busy ? isolatesStrings.interpretingLabel : isolatesStrings.runDemoPanelButton}
             </Button>
           </div>
           {error && <ErrorSurface error={error} retry={load} />}
           <DataTable
-            caption="Interpreted observations"
-            headers={["Isolate", "Agent", "Reported", "Category", "Standard", "Row", "Explanation"]}
+            caption={isolatesStrings.interpretedCaption}
+            headers={[
+              isolatesStrings.astIsolateHeader,
+              isolatesStrings.astAgentHeader,
+              isolatesStrings.reportedHeader,
+              isolatesStrings.categoryHeader,
+              isolatesStrings.standardHeader,
+              isolatesStrings.rowHeader,
+              isolatesStrings.explanationHeader,
+            ]}
             rows={interps.map((it) => [
               it.observation.isolate_id,
               it.observation.antimicrobial,
@@ -873,8 +945,8 @@ function AstStage() {
             ])}
             empty={
               rows !== null && rows.length === 0
-                ? "No isolates yet — load the demo cohort first (Isolates stage)."
-                : "Run the demo panel to interpret a batch of raw observations."
+                ? isolatesStrings.interpretedEmptyNoIsolates
+                : isolatesStrings.interpretedEmpty
             }
           />
           <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -916,6 +988,17 @@ function AstStage() {
 // ---------------------------------------------------------------------------
 
 function ResistanceStage() {
+  // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
+  // phenotype-calls table's chrome (the caption, the four column
+  // headers, the empty state) rides the live locale through the
+  // ``amrIsolates`` branch while every VALUE stays machine — the
+  // phenotype names, the statuses, the coverage fractions with
+  // their categories wording and the evidence statements render
+  // verbatim from the classifier's own calls (the card's own
+  // title/description and the classify button keep their
+  // page-local chrome — a neighboring lane)
+  const { t } = useTranslation();
+  const isolatesStrings = t.amrIsolates;
   const [calls, setCalls] = useState<ResistanceCallView[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -952,8 +1035,13 @@ function ResistanceStage() {
         </Button>
         {error && <ErrorSurface error={error} retry={run} />}
         <DataTable
-          caption="Resistance phenotype calls"
-          headers={["Phenotype", "Status", "Coverage", "Evidence"]}
+          caption={isolatesStrings.phenotypeCallsCaption}
+          headers={[
+            isolatesStrings.phenotypeHeader,
+            isolatesStrings.statusHeader,
+            isolatesStrings.coverageHeader,
+            isolatesStrings.evidenceHeader,
+          ]}
           rows={(calls ?? []).map((c) => [
             c.phenotype,
             <span key="s" className={STATUS_STYLES[c.status] ?? ""}>
@@ -969,7 +1057,7 @@ function ResistanceStage() {
               {c.evidence.length === 0 && <li>{c.explanation}</li>}
             </ul>,
           ])}
-          empty="Run the classifier to see the honest calls with their evidence."
+          empty={isolatesStrings.phenotypeCallsEmpty}
         />
       </CardContent>
     </Card>
@@ -1687,6 +1775,18 @@ function AmrFiguresCard({
 // ---------------------------------------------------------------------------
 
 function EpidemiologyStage() {
+  // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
+  // antibiogram rows table's chrome (the caption, the six column
+  // headers, the empty state) rides the live locale through the
+  // ``amrEpidemiology`` branch while every VALUE stays machine — the
+  // organism/agent names, the tested/susceptible counts, the
+  // Wilson-CI percent pair and the suppressed-cell wording render
+  // verbatim from the antibiogram lane's own rows (the card's own
+  // title/description, the build button and the
+  // first-isolate-policy line keep their page-local chrome — a
+  // neighboring lane)
+  const { t } = useTranslation();
+  const epidemiologyStrings = t.amrEpidemiology;
   const [data, setData] = useState<{
     rows: AntibiogramRowView[];
     methodology: Record<string, string>;
@@ -1732,8 +1832,15 @@ function EpidemiologyStage() {
                 included — {data.methodology.first_isolate_policy}
               </p>
               <DataTable
-                caption="Antibiogram rows"
-                headers={["Organism", "Agent", "n tested", "S (n)", "S %", "Wilson 95% CI"]}
+                caption={epidemiologyStrings.antibiogramCaption}
+                headers={[
+                  epidemiologyStrings.antibiogramOrganismHeader,
+                  epidemiologyStrings.antibiogramAgentHeader,
+                  epidemiologyStrings.antibiogramTestedHeader,
+                  epidemiologyStrings.antibiogramSusceptibleCountHeader,
+                  epidemiologyStrings.antibiogramSusceptiblePercentHeader,
+                  epidemiologyStrings.antibiogramCiHeader,
+                ]}
                 rows={data.rows.map((r) => [
                   r.organism,
                   r.antimicrobial,
@@ -1748,7 +1855,7 @@ function EpidemiologyStage() {
                   ),
                   r.suppressed ? "—" : `${(r.ci_low * 100).toFixed(1)}–${(r.ci_high * 100).toFixed(1)}%`,
                 ])}
-                empty="No tested organism × agent cells in the current session."
+                empty={epidemiologyStrings.antibiogramEmpty}
               />
             </>
           )}
@@ -2092,6 +2199,17 @@ const VERDICT_STYLES: Record<string, string> = {
 };
 
 function WorkspaceAuditStage() {
+  // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
+  // workspace audit board's chrome (the loading label, the board
+  // caption, the three column headers, the empty state) rides the
+  // live locale through the ``amrEpidemiology`` branch while every
+  // VALUE stays machine — the audit items, the verdicts and the
+  // findings with their titles/evidence render verbatim from the
+  // audit lane's own report (the card's own title/description, the
+  // verdict pills and the honest-gaps panel keep their page-local
+  // chrome — a neighboring lane)
+  const { t } = useTranslation();
+  const epidemiologyStrings = t.amrEpidemiology;
   const [report, setReport] = useState<WorkspaceAuditView | null>(null);
   const [error, setError] = useState("");
 
@@ -2123,7 +2241,7 @@ function WorkspaceAuditStage() {
         {error ? (
           <ErrorSurface error={error} retry={load} />
         ) : report === null ? (
-          <LoadingCard label="Running the workspace audit…" />
+          <LoadingCard label={epidemiologyStrings.auditLoadingLabel} />
         ) : (
           <>
             <div className="flex flex-wrap gap-2 text-xs" role="status">
@@ -2153,8 +2271,12 @@ function WorkspaceAuditStage() {
               </div>
             )}
             <DataTable
-              caption="The items 93–102 audit board"
-              headers={["Item", "Verdict", "Finding"]}
+              caption={epidemiologyStrings.auditBoardCaption}
+              headers={[
+                epidemiologyStrings.auditItemHeader,
+                epidemiologyStrings.auditVerdictHeader,
+                epidemiologyStrings.auditFindingHeader,
+              ]}
               rows={report.findings.map((f) => [
                 <span key="i" className="font-mono text-xs">{f.item}</span>,
                 <span
@@ -2172,7 +2294,7 @@ function WorkspaceAuditStage() {
                   )}
                 </span>,
               ])}
-              empty="No findings — the audit lane returned nothing."
+              empty={epidemiologyStrings.auditBoardEmpty}
             />
             <p className="text-xs text-[var(--color-muted-foreground)]">
               {report.boundary}
@@ -2344,6 +2466,17 @@ function TaxonomyImportCard() {
  *  its effective window and its provenance block, beside the license
  *  note that keeps the demo/licensed split honest. */
 function BreakpointProvidersCard() {
+  // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
+  // versioned provider-table card's table chrome (the caption, the
+  // five column headers, the empty state) rides the live locale
+  // through the ``amrEpidemiology`` branch while every VALUE stays
+  // machine — the provider names, the versions, the row counts with
+  // their demo shares, the effective windows and the
+  // license/attribution blocks render verbatim from the registry's
+  // own tables (the card's own title/description and the read
+  // button keep their page-local chrome — a neighboring lane)
+  const { t } = useTranslation();
+  const epidemiologyStrings = t.amrEpidemiology;
   const [data, setData] = useState<BreakpointProvidersView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -2380,8 +2513,14 @@ function BreakpointProvidersCard() {
         {data && (
           <>
             <DataTable
-              caption="Provider tables"
-              headers={["Provider", "Version", "Rows (demo)", "Effective window", "License"]}
+              caption={epidemiologyStrings.providerTablesCaption}
+              headers={[
+                epidemiologyStrings.providerHeader,
+                epidemiologyStrings.providerVersionHeader,
+                epidemiologyStrings.providerRowsHeader,
+                epidemiologyStrings.providerWindowHeader,
+                epidemiologyStrings.providerLicenseHeader,
+              ]}
               rows={data.tables.map((t) => [
                 <span key="p" className="font-medium">{t.provider}</span>,
                 t.version,
@@ -2394,7 +2533,7 @@ function BreakpointProvidersCard() {
                   </span>
                 </span>,
               ])}
-              empty="No provider tables loaded."
+              empty={epidemiologyStrings.providerTablesEmpty}
             />
             <p className="text-xs text-[var(--color-muted-foreground)]">
               {data.license_note}
@@ -2415,6 +2554,21 @@ GLASS-demo,EMR-North,2023,Escherichia coli,ciprofloxacin,120,66,,laboratory sent
 GLASS-demo,EMR-South,2023,Klebsiella pneumoniae,meropenem,80,8,,convenience sample (not population-based),country-year`;
 
 function SurveillanceImportCard() {
+  // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
+  // surveillance-import lane's table chrome (the sr-only CSV label,
+  // the imported-records caption, the eight column headers, the
+  // empty state) and the import-history card's table chrome (the
+  // caption, the six column headers, the empty state) ride the
+  // live locale through the ``amrEpidemiology`` branch while every
+  // VALUE stays machine — the source/region/period/organism/agent
+  // data cells, the tested/non-susceptible counts and the
+  // aggregation levels render verbatim from the import's own
+  // records, and the import index/source/rows/rejected/conflicts/
+  // license cells render verbatim from the history's own imports
+  // (the two cards' own titles/descriptions and buttons keep their
+  // page-local chrome — neighboring lanes)
+  const { t } = useTranslation();
+  const epidemiologyStrings = t.amrEpidemiology;
   const [csvText, setCsvText] = useState("");
   const [result, setResult] = useState<SurveillanceImportView | null>(null);
   const [error, setError] = useState("");
@@ -2455,7 +2609,7 @@ function SurveillanceImportCard() {
       <CardContent className="grid gap-4">
         <div>
           <label htmlFor="surveillance-csv" className="sr-only">
-            The aggregate surveillance CSV
+            {epidemiologyStrings.surveillanceCsvLabel}
           </label>
           <textarea
             id="surveillance-csv"
@@ -2490,8 +2644,17 @@ function SurveillanceImportCard() {
               {result.summary.aggregation_levels.join(", ") || "—"}
             </p>
             <DataTable
-              caption="Imported surveillance records"
-              headers={["Source", "Region", "Period", "Organism", "Agent", "n tested", "n NS", "Aggregation"]}
+              caption={epidemiologyStrings.surveillanceRecordsCaption}
+              headers={[
+                epidemiologyStrings.surveillanceSourceHeader,
+                epidemiologyStrings.surveillanceRegionHeader,
+                epidemiologyStrings.surveillancePeriodHeader,
+                epidemiologyStrings.surveillanceOrganismHeader,
+                epidemiologyStrings.surveillanceAgentHeader,
+                epidemiologyStrings.surveillanceTestedHeader,
+                epidemiologyStrings.surveillanceNsHeader,
+                epidemiologyStrings.surveillanceAggregationHeader,
+              ]}
               rows={result.records.map((r) => [
                 r.source,
                 r.region,
@@ -2504,7 +2667,7 @@ function SurveillanceImportCard() {
                   : String(r.n_nonsusceptible),
                 r.aggregation_level,
               ])}
-              empty="No rows parsed."
+              empty={epidemiologyStrings.surveillanceRecordsEmpty}
             />
             <ul className="list-disc pl-5 text-xs text-[var(--color-muted-foreground)]">
               {result.summary.notes.map((note) => (
@@ -2554,6 +2717,18 @@ function SurveillanceImportCard() {
  *  source licensing map (which sources may be imported under what
  *  terms — the offline owner-supplied-extract rule). */
 function TaxonomyImportsHistoryCard() {
+  // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
+  // taxonomy-import history card's table chrome (the caption, the
+  // six column headers, the empty state) rides the live locale
+  // through the ``amrEpidemiology`` branch while every VALUE stays
+  // machine — the import indices, the sources, the row counts with
+  // their merged catalog sizes, the rejected/conflict counts and
+  // the licenses render verbatim from the history's own imports
+  // (the card's own title/description, the read button and the
+  // session-count line keep their page-local chrome — a
+  // neighboring lane)
+  const { t } = useTranslation();
+  const epidemiologyStrings = t.amrEpidemiology;
   const [data, setData] = useState<TaxonomyImportsHistoryView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -2598,8 +2773,15 @@ function TaxonomyImportsHistoryCard() {
           </p>
           {data.imports.length > 0 ? (
             <DataTable
-              caption="Import history"
-              headers={["#", "Source", "Rows", "Rejected", "Conflicts", "License"]}
+              caption={epidemiologyStrings.importHistoryCaption}
+              headers={[
+                epidemiologyStrings.importIndexHeader,
+                epidemiologyStrings.importSourceHeader,
+                epidemiologyStrings.importRowsHeader,
+                epidemiologyStrings.importRejectedHeader,
+                epidemiologyStrings.importConflictsHeader,
+                epidemiologyStrings.importLicenseHeader,
+              ]}
               rows={data.imports.map((imp) => [
                 String(imp.import_index),
                 imp.source,
@@ -2608,7 +2790,7 @@ function TaxonomyImportsHistoryCard() {
                 String(imp.conflicts.length),
                 imp.license ? imp.license.license : "—",
               ])}
-              empty="No imports yet."
+              empty={epidemiologyStrings.importHistoryEmpty}
             />
           ) : (
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">

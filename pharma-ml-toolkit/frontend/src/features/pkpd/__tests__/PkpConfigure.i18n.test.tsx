@@ -737,7 +737,7 @@ describe("the r554 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.pkpdConfigure).sort()).toEqual(
       Object.keys(en.pkpdConfigure).sort(),
     );
-    expect(Object.keys(en.pkpdConfigure)).toHaveLength(55);
+    expect(Object.keys(en.pkpdConfigure)).toHaveLength(60);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities
@@ -828,8 +828,13 @@ describe("the r554 dictionaries (the data guards)", () => {
     );
 
     // the Persian branch is real Persian (every value carries
-    // Arabic-script characters)
+    // Arabic-script characters) — except the three Latin-canonical
+    // label keys (the r556 jobOptionLabel class) that stay Latin in
+    // BOTH locales
     for (const key of Object.keys(fa.pkpdConfigure)) {
+      if (key === "clintLabel" || key === "sensClLabel" || key === "sensVLabel") {
+        continue;
+      }
       expect(
         fa.pkpdConfigure[key as keyof typeof fa.pkpdConfigure],
       ).toMatch(/[\u0600-\u06FF]/);

@@ -1,0 +1,45 @@
+# branch: NONE — the r586 verification-only lane (wave 3)
+#
+# part27 Phase 6 (r586 — the placeholder long tail, the thirty-rounds
+# firing r562-r591): the Datasets page's three candidate placeholders
+# plus the full-page aria/placeholder/title sweep were judged ONE BY
+# ONE, and every one is a PURE VALUE example — a machine literal by
+# the Phase-6 rule (placeholder examples that are pure values never
+# ride the dictionary). ZERO keys are staged; the page file is
+# untouched; the lane lands as the verification-only form (guards that
+# pin the machine judgment + a twin asserting the machine state under
+# both locales).
+#
+# The judged literals, each with its reasoning:
+#   * placeholder="smiles" (~3500) — the similarity-heatmap's
+#     smiles-column input: the LITERAL column name the backend's own
+#     tables carry (the dataset fixture's own column list names it);
+#     no prose wrapper, no instruction — a value example, machine.
+#   * placeholder="MolWt, LogP" (~3511) — the descriptor-distributions'
+#     columns input: the RDKit descriptor column names, the comma list
+#     of the exact values the route's columns field takes — machine.
+#   * placeholder="mol_id" (~3538) — the table-comparison's id-column
+#     input: the literal id-column name — machine.
+#   * placeholder={"CCO\nCCC\nc1ccccc1"} (~2555) — the sweep's ONE
+#     extra find (the descriptor-generation stage's direct-SMILES
+#     textarea): three real SMILES structures, the pure-value
+#     placeholder family the wave-1 brief's machine list names
+#     (ethanol-class examples) — machine (the deep-learning page's
+#     sibling copy is pinned the same way by the r582-era guard).
+#
+# The sweep found NOTHING ELSE: every other aria-label/placeholder/
+# title in DatasetsPage.tsx is either a ridden dictionary lookup
+# (the inspect/feature-selection/clean/import lanes), a dynamic
+# machine value (title={preview.dtypes[column] ?? ""} — the backend's
+# own dtype), or the WorkflowShell title prop's machine fallback
+# (title="Datasets", overridden at runtime by the pageChrome branch —
+# machine by design). The four <option value="">select…</option>
+# literals are option labels outside the aria/placeholder/title scope
+# and are already pinned machine by three existing guards.
+#
+# Splice: NOTHING — this file is the lane's honest record that the
+# branch inventory did not grow. The surrounding labels
+# (chemSmilesLabel, chemColumnsLabel, chemIdColumnLabel,
+# directInputLabel) already ride the datasetsVisualize /
+# datasetsDescriptorGeneration branches — the chrome localizes around
+# the machine values, exactly as Phase 6 draws the line.

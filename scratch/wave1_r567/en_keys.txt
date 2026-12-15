@@ -1,0 +1,23 @@
+# branch: mlExplainability — the r567 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r567 — the aria-label long tail, the thirty-rounds
+# firing continuing): the Explainability & Uncertainty stage's conformal
+# panel rides its aria chrome through the live locale — the
+# alpha/calibration-rows/test-rows inputs, the regression model's
+# SMILES-column select, the classification model's conditional-mode
+# select, and the four result tables (the interval rows, the coverage
+# table, the label-set rows, the per-class coverage table). English
+# values byte-identical to the page's pre-flight aria literals; the
+# Persian is a real translation (the ``conformal`` machine token stays
+# Latin inside the Persian prose). Spliced inside the
+# ``mlExplainability`` branch of en.ts (49 keys pre-splice, 58
+# post-splice).
+    alphaAria: "conformal alpha",
+    calibrationRowsAria: "conformal calibration rows",
+    testRowsAria: "conformal test rows",
+    smilesColumnAria: "conformal smiles column",
+    conditionalModeAria: "conformal conditional mode",
+    intervalRowsAria: "conformal interval rows",
+    coverageTableAria: "conformal coverage table",
+    labelSetRowsAria: "conformal label-set rows",
+    perClassCoverageTableAria: "conformal per-class coverage table",

@@ -293,6 +293,58 @@ def _psutil_system() -> dict | None:
             "percent": sw.percent,
         },
         "disk": _disk_block(),
+        "cpu_temperature": _cpu_temperature_block(psutil),
+    }
+
+
+def _cpu_temperature_block(psutil_module) -> dict:
+    """The honest CPU temperature (part27 Phase 17 / r656): a real
+    sensor reading or the provider's own reason — never an estimate,
+    never a fabricated number.
+
+    Windows does not expose CPU sensors through this provider
+    (``NotImplementedError`` is psutil's own statement, surfaced
+    verbatim as the reason); a provider without the API, or an empty
+    sensor table, answers the same honest unavailable shape.
+    """
+    getter = getattr(psutil_module, "sensors_temperatures", None)
+    if getter is None:
+        return {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "this psutil build does not expose sensors_temperatures"
+            ),
+        }
+    try:
+        readings = getter()
+    except NotImplementedError:
+        return {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "the platform does not expose CPU sensors through this "
+                "provider (psutil's own NotImplementedError on Windows)"
+            ),
+        }
+    if not readings:
+        return {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": "no CPU sensor exposed by this provider",
+        }
+    family = next(iter(readings))
+    entry = readings[family][0] if readings[family] else None
+    return {
+        "available": entry is not None,
+        "celsius": float(entry.current) if entry is not None else None,
+        "label": family,
+        "reason": None if entry is not None else (
+            f"the {family} sensor family exposed no reading"
+        ),
     }
 
 
@@ -306,6 +358,15 @@ def _stdlib_system() -> dict:
         "memory": None,
         "swap": None,
         "disk": _disk_block(),
+        "cpu_temperature": {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "CPU temperature is absent without psutil "
+                "(the optional §15 reference) — never estimated"
+            ),
+        },
         "notes": [
             ("memory, swap and cpu_percent are absent without psutil "
              "(the optional §15 reference) — nulled, never fabricated"),
@@ -1363,3 +1424,56 @@ def compute_devices() -> dict:
     CUDA-less host gets exactly that statement, never a fake selector.
     """
     return _compute_devices_report()
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 8 (r603 — the thirty-rounds firing) — the ComputeScheduler
+# read-only state lane: the live budget readout the Performance
+# Monitoring panel and any honest UI surface render from.  One GET,
+# camelCase keys by the R16 contract convention.
+
+
+@router.get("/compute-scheduler")
+def compute_scheduler_state(request: Request) -> dict:
+    """part27 Phase 8 — the central compute lane's live budget state.
+
+    The global worker/native-thread/RAM budgets, what is in use right
+    now, and the admission telemetry history (requested vs admitted
+    workers per job, every clamp advisory verbatim).  When the backend
+    runs WITHOUT the scheduler wired (the standalone library lane),
+    the answer says exactly that — an honest ``enabled: false``, never
+    a fabricated budget.
+    """
+    scheduler = getattr(request.app.state, "compute_scheduler", None)
+    if scheduler is None:
+        return {
+            "enabled": False,
+            "note": (
+                "The central ComputeScheduler is not wired on this "
+                "backend instance; the per-job parallelism policy "
+                "(ml.parallelism) still governs training workers."
+            ),
+            "measuredAt": datetime.now(timezone.utc).isoformat(),
+        }
+    state = scheduler.state()
+    return {
+        "enabled": True,
+        "measuredAt": datetime.now(timezone.utc).isoformat(),
+        "workerBudget": {
+            "maxTotalWorkers": state["max_total_workers"],
+            "inUse": state["workers_in_use"],
+            "free": state["workers_free"],
+        },
+        "nativeThreadBudget": {
+            "maxTotalThreads": state["max_native_threads"],
+            "inUse": state["native_threads_in_use"],
+            "free": state["native_threads_free"],
+        },
+        "ramBudget": {
+            "budgetBytes": state["ram_budget_bytes"],
+            "inUseBytes": state["ram_in_use_bytes"],
+            "freeBytes": state["ram_free_bytes"],
+        },
+        "liveJobs": state["live_jobs"],
+        "admissions": scheduler.telemetry()[-20:],
+    }

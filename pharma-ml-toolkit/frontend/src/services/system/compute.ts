@@ -461,3 +461,137 @@ export function dockingComputeNote(report: ComputeDevicesReport): string {
     "availability is the engine catalog's own measurement above."
   );
 }
+
+// ---------------------------------------------------------------------------
+// part27 Phase 8 (r604 — the thirty-rounds firing) — the central compute
+// lane's live budget state: `GET /api/v1/system/compute-scheduler`.
+// ---------------------------------------------------------------------------
+
+/** One budget axis: the ceiling, what is in use, what remains. */
+export interface BudgetBlock {
+  readonly max: number;
+  readonly inUse: number;
+  readonly free: number;
+}
+
+/** One admission's telemetry row (requested vs admitted, the advisory). */
+export interface SchedulerAdmission {
+  readonly jobId: string;
+  readonly requestedWorkers: number;
+  readonly admittedWorkers: number;
+  readonly nativeThreadsPerWorker: number;
+  readonly totalNativeThreads: number;
+  readonly ramEstimateBytes: number;
+  readonly advisory: string | null;
+  readonly admittedAt: string;
+}
+
+/** The enabled scheduler's whole live answer. */
+export interface ComputeSchedulerState {
+  readonly enabled: true;
+  readonly measuredAt: string;
+  readonly workerBudget: BudgetBlock;
+  readonly nativeThreadBudget: BudgetBlock;
+  readonly ramBudget: { readonly budgetBytes: number; readonly inUseBytes: number; readonly freeBytes: number };
+  readonly liveJobs: readonly string[];
+  readonly admissions: readonly SchedulerAdmission[];
+}
+
+/** The honest disabled answer (the standalone-library lane). */
+export interface ComputeSchedulerDisabled {
+  readonly enabled: false;
+  readonly measuredAt: string;
+  readonly note: string;
+}
+
+export type ComputeSchedulerAnswer =
+  | ComputeSchedulerState
+  | ComputeSchedulerDisabled;
+
+function parseBudget(
+  raw: Record<string, unknown>,
+  maxField: "maxTotalWorkers" | "maxTotalThreads",
+  what: string,
+): BudgetBlock {
+  return {
+    max: requireNumber(raw, maxField, what),
+    inUse: requireNumber(raw, "inUse", what),
+    free: requireNumber(raw, "free", what),
+  };
+}
+
+function parseAdmission(
+  entry: Record<string, unknown>,
+  what: string,
+): SchedulerAdmission {
+  return {
+    jobId: requireString(entry, "jobId", what),
+    requestedWorkers: requireNumber(entry, "requestedWorkers", what),
+    admittedWorkers: requireNumber(entry, "admittedWorkers", what),
+    nativeThreadsPerWorker: requireNumber(
+      entry,
+      "nativeThreadsPerWorker",
+      what,
+    ),
+    totalNativeThreads: requireNumber(entry, "totalNativeThreads", what),
+    ramEstimateBytes: requireNumber(entry, "ramEstimateBytes", what),
+    advisory: optionalString(entry, "advisory", what),
+    admittedAt: requireString(entry, "admittedAt", what),
+  };
+}
+
+/**
+ * Validate an untrusted payload as the scheduler's live answer (§8.1).
+ * The disabled branch is a first-class answer — the standalone-library
+ * backend honestly reports it, never a fabricated budget.
+ */
+export function parseComputeSchedulerAnswer(
+  raw: unknown,
+  what: string,
+): ComputeSchedulerAnswer {
+  if (!isObject(raw)) {
+    throw new ApiSchemaError(`${what}: expected an object`);
+  }
+  const enabled = requireBoolean(raw, "enabled", what);
+  const measuredAt = requireString(raw, "measuredAt", what);
+  if (!enabled) {
+    return {
+      enabled: false,
+      measuredAt,
+      note: requireString(raw, "note", what),
+    };
+  }
+  const workerRaw = raw["workerBudget"];
+  const threadsRaw = raw["nativeThreadBudget"];
+  const ramRaw = raw["ramBudget"];
+  if (!isObject(workerRaw) || !isObject(threadsRaw) || !isObject(ramRaw)) {
+    throw new ApiSchemaError(`${what}: a budget block missing`);
+  }
+  const admissionsRaw = raw["admissions"];
+  if (!Array.isArray(admissionsRaw)) {
+    throw new ApiSchemaError(`${what}: admissions must be an array`);
+  }
+  const admissions = admissionsRaw.map((entry) => {
+    if (!isObject(entry)) {
+      throw new ApiSchemaError(`${what}: an admission entry is not an object`);
+    }
+    return parseAdmission(entry, `${what}: admission`);
+  });
+  return {
+    enabled: true,
+    measuredAt,
+    workerBudget: parseBudget(workerRaw, "maxTotalWorkers", `${what}: workerBudget`),
+    nativeThreadBudget: parseBudget(
+      threadsRaw,
+      "maxTotalThreads",
+      `${what}: nativeThreadBudget`,
+    ),
+    ramBudget: {
+      budgetBytes: requireNumber(ramRaw, "budgetBytes", what),
+      inUseBytes: requireNumber(ramRaw, "inUseBytes", what),
+      freeBytes: requireNumber(ramRaw, "freeBytes", what),
+    },
+    liveJobs: requireStringArray(raw, "liveJobs", what),
+    admissions,
+  };
+}

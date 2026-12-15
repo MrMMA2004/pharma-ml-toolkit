@@ -886,6 +886,120 @@ def feature_frames_register(req: FeatureFrameRegisterRequest, request: Request) 
     return {"mode": "job", "job": job.public()}
 
 
+# -- part27 Phase 9: the feature-frame pre-run estimate ---------------------
+
+
+class FeatureFrameEstimateRequest(BaseModel):
+    """part27 Phase 9 — ``POST /api/v1/chemistry/feature-frames/estimate``.
+
+    The pre-run plan estimate for the feature-frame lane: which knobs
+    each requested family actually consumes, the planned per-family
+    widths (the engine's own plan), the total column count and the
+    honest memory arithmetic (columns x rows x 8 -- the output frame's
+    own float64).  Sync-only: the plan touches no molecule, so there
+    is nothing to background.
+
+    ``n_rows`` is the row count the estimate scales memory against
+    (the caller's dataset size).
+    """
+
+    families: list[str] = Field(min_length=1)
+    morgan_radius: StrictInt = Field(default=2, ge=0, le=6)
+    morgan_bits: StrictInt = Field(default=2048, gt=32, le=16384)
+    as_counts: bool = False
+    include_chirality: bool = False
+    n_conformers: StrictInt = Field(default=3, ge=1, le=10)
+    n_rows: StrictInt = Field(gt=0, le=1_000_000)
+
+    @field_validator("families")
+    @classmethod
+    def _dedupe_preserving_order(cls, v: list[str]) -> list[str]:
+        seen: list[str] = []
+        for name in v:
+            if name not in seen:
+                seen.append(name)
+        return seen
+
+    @field_validator("morgan_radius", "morgan_bits", "n_conformers", "n_rows")
+    @classmethod
+    def _not_bool(cls, v: int) -> int:
+        if isinstance(v, bool):
+            raise TypeError("Booleans are not valid integer knobs.")
+        return v
+
+
+@router.post("/feature-frames/estimate")
+def feature_frames_estimate(req: FeatureFrameEstimateRequest) -> dict:
+    """part27 Phase 9 — the family-aware pre-run estimate.
+
+    The engine's own plan answers the widths (``_family_plan`` -- the
+    same column-building loop the compute runs), the control map
+    answers which knobs each family consumes, and the honest cost
+    class replaces any wall-clock fabrication.  Unknown families are
+    the engine's own typed refusal, surfaced as a 422 with the valid
+    list.
+    """
+    from pharmaml.chem.features import FeatureConfig, family_estimate
+
+    try:
+        config = FeatureConfig(
+            families=tuple(req.families),
+            morgan_radius=req.morgan_radius,
+            morgan_bits=req.morgan_bits,
+            as_counts=req.as_counts,
+            include_chirality=req.include_chirality,
+            n_conformers=req.n_conformers,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return family_estimate(config, req.n_rows)
+
+
+# -- part27 Phase 10: the 2D structure depiction -----------------------------
+
+
+class StructureSvgRequest(BaseModel):
+    """part27 Phase 10 — ``POST /api/v1/chemistry/structure/svg``.
+
+    One SMILES in, one RDKit-generated 2D SVG out (the point-click
+    inspector's structure lane).  Sync-only: a depiction is
+    sub-second.  An unparseable SMILES is the honest 422 (the
+    inspector's explicit unavailable state -- never a blank drawing or
+    a placeholder image).
+    """
+
+    smiles: str = Field(min_length=1, max_length=2000)
+    width: StrictInt = Field(default=300, ge=100, le=800)
+    height: StrictInt = Field(default=200, ge=100, le=800)
+
+    @field_validator("smiles")
+    @classmethod
+    def _bounded_smiles(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("smiles must not be blank")
+        return value
+
+    @field_validator("width", "height")
+    @classmethod
+    def _not_bool(cls, v: int) -> int:
+        if isinstance(v, bool):
+            raise TypeError("Booleans are not valid size knobs.")
+        return v
+
+
+@router.post("/structure/svg")
+def structure_svg(req: StructureSvgRequest) -> dict:
+    """part27 Phase 10 — the 2D structure depiction (RDKit's own
+    ``MolDraw2DSVG``, deterministic per SMILES on a fixed build)."""
+    from pharmaml.chem.depiction import structure_svg as depict
+
+    try:
+        svg = depict(req.smiles, width=req.width, height=req.height)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"svg": svg, "width": req.width, "height": req.height}
+
+
 # -- part25 Phase 4: Synthetic Accessibility scoring -----------------------
 
 

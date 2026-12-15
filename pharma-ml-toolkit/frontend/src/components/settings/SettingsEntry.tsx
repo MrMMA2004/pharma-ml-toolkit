@@ -48,17 +48,22 @@ export function SettingsEntry() {
 
   return (
     <div ref={wrapperRef} className="relative">
+      {/* part27 Phase 17 (r655) — the settings gear carries its visible
+          text label too; the label collapses to icon-only under sm to
+          keep the mobile header row unwrapped when possible. */}
       <Button
         variant="ghost"
-        size="icon"
+        size="sm"
         aria-label={t.settings.button}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
           setOpen((value) => !value);
         }}
+        className="gap-1.5 font-medium"
       >
         <SettingsIcon className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden text-xs sm:inline">{t.settings.button}</span>
       </Button>
       {open ? (
         <div

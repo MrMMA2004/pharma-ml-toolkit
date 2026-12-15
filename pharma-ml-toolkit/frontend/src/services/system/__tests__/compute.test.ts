@@ -18,6 +18,7 @@ import {
   dlDeviceOptions,
   dockingComputeNote,
   parseComputeDevicesReport,
+  parseComputeSchedulerAnswer,
   unmeasuredDlDeviceOptions,
 } from "@/services/system/compute";
 
@@ -288,5 +289,73 @@ describe("the read-only Compute notes (boosting / docking)", () => {
     expect(note).toContain("vina, autogrid4, autodock4");
     expect(note).toContain("AutoDock-GPU is not integrated");
     expect(note).toContain("no GPU option exists for docking");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// part27 Phase 8 (r605 — the thirty-rounds firing) — the central compute
+// lane's live-budget answer parser
+
+describe("the compute-scheduler answer parser (r604/r605)", () => {
+  const enabledPayload = () => ({
+    enabled: true,
+    measuredAt: "2026-12-15T12:00:00+00:00",
+    workerBudget: { maxTotalWorkers: 7, inUse: 3, free: 4 },
+    nativeThreadBudget: { maxTotalThreads: 8, inUse: 6, free: 2 },
+    ramBudget: { budgetBytes: 1_600_000_000, inUseBytes: 600_000_000, freeBytes: 1_000_000_000 },
+    liveJobs: ["job-a", "job-b"],
+    admissions: [
+      {
+        jobId: "job-a",
+        requestedWorkers: 4,
+        admittedWorkers: 3,
+        nativeThreadsPerWorker: 2,
+        totalNativeThreads: 6,
+        ramEstimateBytes: 600_000_000,
+        advisory: "worker budget clamp: requested 4, the remaining global budget admits 3",
+        admittedAt: "2026-12-15T11:59:00+00:00",
+      },
+    ],
+  });
+
+  it("the enabled answer parses field-for-field (the budgets, the jobs, the advisory)", () => {
+    const answer = parseComputeSchedulerAnswer(enabledPayload(), "sched");
+    if (!answer.enabled) throw new Error("expected enabled");
+    expect(answer.workerBudget).toEqual({ max: 7, inUse: 3, free: 4 });
+    expect(answer.nativeThreadBudget).toEqual({ max: 8, inUse: 6, free: 2 });
+    expect(answer.ramBudget.budgetBytes).toBe(1_600_000_000);
+    expect(answer.ramBudget.inUseBytes).toBe(600_000_000);
+    expect(answer.liveJobs).toEqual(["job-a", "job-b"]);
+    expect(answer.admissions).toHaveLength(1);
+    expect(answer.admissions[0]!.admittedWorkers).toBe(3);
+    expect(answer.admissions[0]!.advisory).toContain("worker budget clamp");
+  });
+
+  it("the disabled branch is a first-class honest answer, never an error", () => {
+    const answer = parseComputeSchedulerAnswer(
+      {
+        enabled: false,
+        measuredAt: "2026-12-15T12:00:00+00:00",
+        note: "The central ComputeScheduler is not wired on this backend instance",
+      },
+      "sched",
+    );
+    expect(answer.enabled).toBe(false);
+    if (answer.enabled) throw new Error("unreachable");
+    expect(answer.note).toContain("not wired");
+  });
+
+  it("a malformed budget block throws the schema error (§8.1)", () => {
+    const bad = { ...enabledPayload(), workerBudget: { inUse: 3 } };
+    expect(() => parseComputeSchedulerAnswer(bad, "sched")).toThrow(
+      ApiSchemaError,
+    );
+  });
+
+  it("a non-boolean enabled field throws (never guessed)", () => {
+    const bad = { ...enabledPayload(), enabled: "yes" };
+    expect(() => parseComputeSchedulerAnswer(bad, "sched")).toThrow(
+      ApiSchemaError,
+    );
   });
 });

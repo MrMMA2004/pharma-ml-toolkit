@@ -275,14 +275,15 @@ describe("the ML Algorithm Catalog lane under the live locale (r534)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("eps")).toBeInTheDocument();
 
-    // the aria-labels stay machine (the r529 discipline)
+    // the aria chrome follows the locale too (the r562-591 aria
+    // long-tail class — the r529 discipline superseded)
     expect(
       screen.getByRole("region", {
-        name: "Algorithm catalog (part25 Phase 15)",
+        name: fa.mlAlgorithmCatalog.laneSectionAria,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: "Search algorithms" }),
+      screen.getByRole("textbox", { name: fa.mlAlgorithmCatalog.searchInputAria }),
     ).toBeInTheDocument();
   });
 
@@ -364,7 +365,7 @@ describe("the ML Algorithm Catalog lane under the live locale (r534)", () => {
         }),
     );
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Search algorithms" }),
+      screen.getByRole("textbox", { name: fa.mlAlgorithmCatalog.searchInputAria }),
       "mode collapse",
     );
     await userEvent.click(

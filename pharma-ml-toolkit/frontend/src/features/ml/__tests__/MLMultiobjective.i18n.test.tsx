@@ -287,10 +287,11 @@ describe("the ML multi-objective optimization lane under the live locale (r522)"
     expect(intro.textContent ?? "").toContain("score · fit_seconds · score_seconds");
     expect(screen.queryByText(/The part13 §12 lane/)).not.toBeInTheDocument();
 
-    // the model label follows; the bare request-key labels + the aria
-    // chrome + the option values stay machine
+    // the model label follows; the bare request-key labels + the
+    // option values stay machine, and the aria chrome follows the
+    // locale too (the r562-591 aria long-tail class)
     expect(screen.getByText(fa.mlMultiobjective.modelLabel)).toBeInTheDocument();
-    expect(screen.getByLabelText("multiobjective model")).toHaveValue("random_forest");
+    expect(screen.getByLabelText(fa.mlMultiobjective.modelAria)).toHaveValue("random_forest");
     expect(screen.getByText("task")).toBeInTheDocument();
     expect(screen.getByText("sampler")).toBeInTheDocument();
     expect(screen.getByText("weights")).toBeInTheDocument();

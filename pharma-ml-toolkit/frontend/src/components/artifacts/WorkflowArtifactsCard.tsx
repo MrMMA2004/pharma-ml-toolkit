@@ -48,7 +48,10 @@ import {
   ArtifactDigestMismatchError,
   saveArtifact,
   sanitizeArtifactFilename,
+  type SaveChannel,
 } from "@/services/artifacts/download";
+import { countedNoun, fmtN, useTranslation } from "@/services/i18n";
+import type { Dictionary } from "@/services/i18n";
 import { getEventStream } from "@/services/websocket/client";
 import type { EventEnvelope } from "@/services/websocket/events";
 
@@ -69,10 +72,61 @@ export interface WorkflowArtifactsCardProps {
   readonly refreshKey?: number;
 }
 
-/** One row's per-download status (the save lane's honest answer). */
-interface RowStatus {
-  readonly kind: "saved" | "refused" | "cancelled" | "error";
-  readonly text: string;
+/**
+ * One row's per-download status (the save lane's honest answer) —
+ * part27 Phase 6 (r577): the MACHINE pieces (the channel, the
+ * filename, the path, the byte figure, the digest verdict) live
+ * here in component state and the wording composes at render time
+ * from the live dictionary (the r485 stale-closure lesson — a locale
+ * switch re-renders an existing status line without a re-download).
+ */
+type RowStatus =
+  | { readonly kind: "busy" }
+  | {
+      readonly kind: "saved";
+      readonly channel: SaveChannel;
+      readonly filename: string;
+      readonly path: string | null;
+      readonly sizeBytes: number;
+      readonly digestPrefix: string;
+      readonly digestVerified: boolean | null;
+    }
+  | { readonly kind: "refused" }
+  | { readonly kind: "cancelled" }
+  | { readonly kind: "error"; readonly message: string };
+
+/** The save-lane status wording, composed from the live branch. */
+function rowStatusText(
+  status: RowStatus,
+  strings: Dictionary["workflowArtifactsCard"],
+): string {
+  switch (status.kind) {
+    case "busy":
+      return strings.verifyingSavingLabel;
+    case "cancelled":
+      return strings.cancelledMessage;
+    case "refused":
+      return strings.digestMismatchMessage;
+    case "error":
+      return status.message;
+    case "saved": {
+      const digestNote =
+        status.digestVerified === true
+          ? fmtN(strings.digestVerifiedTemplate, [status.digestPrefix])
+          : strings.digestUnverifiedNote;
+      return status.channel === "tauri-save-dialog"
+        ? fmtN(strings.savedTauriTemplate, [
+            formatBytes(status.sizeBytes),
+            status.path ?? "",
+            digestNote,
+          ])
+        : fmtN(strings.downloadedBrowserTemplate, [
+            status.filename,
+            formatBytes(status.sizeBytes),
+            digestNote,
+          ]);
+    }
+  }
 }
 
 function formatBytes(bytes: number): string {
@@ -90,7 +144,10 @@ function formatTimestamp(iso: string): string {
 }
 
 /** The provenance line: the producing calculation's references. */
-function provenanceLine(artifact: ArtifactView): string {
+function provenanceLine(
+  artifact: ArtifactView,
+  strings: Dictionary["workflowArtifactsCard"],
+): string {
   const parts: string[] = [];
   const workflow = artifact.provenance["workflow"];
   if (typeof workflow === "string" && workflow !== "") {
@@ -98,21 +155,21 @@ function provenanceLine(artifact: ArtifactView): string {
   }
   const runId = artifact.provenance["run_id"];
   if (typeof runId === "string" && runId !== "") {
-    parts.push(`run ${runId}`);
+    parts.push(fmtN(strings.runRefTemplate, [runId]));
   }
   const jobId = artifact.provenance["job_id"];
   if (typeof jobId === "string" && jobId !== "") {
-    parts.push(`job ${jobId}`);
+    parts.push(fmtN(strings.jobRefTemplate, [jobId]));
   }
   const datasetId = artifact.provenance["dataset_id"];
   if (typeof datasetId === "string" && datasetId !== "") {
-    parts.push(`dataset ${datasetId}`);
+    parts.push(fmtN(strings.datasetRefTemplate, [datasetId]));
   }
   const modelId = artifact.provenance["model_id"];
   if (typeof modelId === "string" && modelId !== "") {
-    parts.push(`model ${modelId}`);
+    parts.push(fmtN(strings.modelRefTemplate, [modelId]));
   }
-  return parts.length > 0 ? parts.join(" · ") : "unowned";
+  return parts.length > 0 ? parts.join(" · ") : strings.unowned;
 }
 
 export function WorkflowArtifactsCard({
@@ -125,6 +182,13 @@ export function WorkflowArtifactsCard({
   modelId,
   refreshKey = 0,
 }: WorkflowArtifactsCardProps) {
+  // part27 Phase 6 (r577) — the card's chrome rides the live locale
+  // through the ``workflowArtifactsCard`` branch; every machine VALUE
+  // (the workflow token, the rows' filenames/kinds/MIME/sizes/sha256s/
+  // timestamps, the run/job/dataset/model ids, the download routes,
+  // the backend's error payload) stays machine.
+  const { locale, t } = useTranslation();
+  const strings = t.workflowArtifactsCard;
   const [artifacts, setArtifacts] = useState<readonly ArtifactView[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -201,10 +265,7 @@ export function WorkflowArtifactsCard({
   const handleDownload = useCallback(async (artifact: ArtifactView) => {
     setStatuses((prev) => ({
       ...prev,
-      [artifact.artifact_id]: {
-        kind: "saved",
-        text: "verifying + saving…",
-      },
+      [artifact.artifact_id]: { kind: "busy" },
     }));
     try {
       const result = await saveArtifact({
@@ -215,37 +276,27 @@ export function WorkflowArtifactsCard({
       if (result.cancelled) {
         setStatuses((prev) => ({
           ...prev,
-          [artifact.artifact_id]: {
-            kind: "cancelled",
-            text: "save cancelled (the dialog was closed)",
-          },
+          [artifact.artifact_id]: { kind: "cancelled" },
         }));
         return;
       }
-      const digestNote =
-        result.digest_verified === true
-          ? `digest verified ${result.sha256.slice(0, 12)}…`
-          : "route digest received; local re-computation unavailable";
       setStatuses((prev) => ({
         ...prev,
         [artifact.artifact_id]: {
           kind: "saved",
-          text:
-            result.channel === "tauri-save-dialog"
-              ? `saved ${formatBytes(result.size_bytes)} -> ${result.path} (${digestNote})`
-              : `downloaded ${result.filename} (${formatBytes(result.size_bytes)}, ${digestNote})`,
+          channel: result.channel,
+          filename: result.filename,
+          path: result.path,
+          sizeBytes: result.size_bytes,
+          digestPrefix: result.sha256.slice(0, 12),
+          digestVerified: result.digest_verified,
         },
       }));
     } catch (cause) {
       if (cause instanceof ArtifactDigestMismatchError) {
         setStatuses((prev) => ({
           ...prev,
-          [artifact.artifact_id]: {
-            kind: "refused",
-            text:
-              "DIGEST MISMATCH — the bytes differ from the registry's " +
-              "promise; the save was REFUSED",
-          },
+          [artifact.artifact_id]: { kind: "refused" },
         }));
         return;
       }
@@ -253,7 +304,7 @@ export function WorkflowArtifactsCard({
         ...prev,
         [artifact.artifact_id]: {
           kind: "error",
-          text: cause instanceof Error ? cause.message : String(cause),
+          message: cause instanceof Error ? cause.message : String(cause),
         },
       }));
     }
@@ -261,32 +312,38 @@ export function WorkflowArtifactsCard({
 
   const summary = useMemo(() => {
     const bytes = artifacts.reduce((sum, a) => sum + a.size_bytes, 0);
-    return `${artifacts.length} artifact${artifacts.length === 1 ? "" : "s"} · ${formatBytes(bytes)}`;
-  }, [artifacts]);
+    return fmtN(
+      strings.summaryTemplate,
+      [
+        String(artifacts.length),
+        countedNoun(locale, strings.artifactNoun, artifacts.length),
+        formatBytes(bytes),
+      ],
+    );
+  }, [artifacts, locale, strings]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title ?? `Workflow artifacts — ${workflow}`}</CardTitle>
+        <CardTitle>{title ?? fmtN(strings.titleTemplate, [workflow])}</CardTitle>
         <CardDescription>
-          {description ??
-            "Every artifact this workflow produced, with its run/job + dataset/model provenance, digest-verified downloads and metadata."}
+          {description ?? strings.description}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            {busy ? "loading…" : error !== null ? "unavailable" : summary}
+            {busy ? strings.loadingStatus : error !== null ? strings.unavailableStatus : summary}
           </p>
           <Button
             variant="outline"
             size="sm"
             onClick={() => void reload()}
             disabled={busy}
-            aria-label="Refresh the workflow artifacts"
+            aria-label={strings.refreshAria}
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Refresh
+            {strings.refreshButton}
           </Button>
         </div>
         {error !== null ? (
@@ -294,32 +351,31 @@ export function WorkflowArtifactsCard({
             className="mt-2 rounded border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive"
             role="alert"
           >
-            the workflow artifacts could not be loaded: {error}
+            {fmtN(strings.errorTemplate, [error])}
           </p>
         ) : null}
         {busy ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            loading the workflow's artifacts…
+            {strings.busyLine}
           </p>
         ) : artifacts.length === 0 && error === null ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            no artifacts recorded under this workflow yet — run a calculation
-            and its outputs (charts, tables, exports) will appear here.
+            {strings.emptyState}
           </p>
         ) : (
           <div className="mt-3 max-h-96 overflow-y-auto pr-1">
             <table className="w-full text-sm">
               <caption className="sr-only">
-                The artifacts produced by the {workflow} workflow
+                {fmtN(strings.captionTemplate, [workflow])}
               </caption>
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th scope="col" className="py-2 pr-2 font-medium">File</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Kind</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Size</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Created</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{strings.headerFile}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{strings.headerKind}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{strings.headerSize}</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">{strings.headerCreated}</th>
                   <th scope="col" className="py-2 pr-2 font-medium">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{strings.headerActions}</span>
                   </th>
                 </tr>
               </thead>
@@ -334,7 +390,7 @@ export function WorkflowArtifactsCard({
                           {artifact.filename}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {provenanceLine(artifact)}
+                          {provenanceLine(artifact, strings)}
                         </p>
                       </td>
                       <td className="py-2 pr-2">
@@ -357,10 +413,12 @@ export function WorkflowArtifactsCard({
                             size="sm"
                             variant="outline"
                             onClick={() => void handleDownload(artifact)}
-                            aria-label={`Download ${artifact.filename}`}
+                            aria-label={fmtN(strings.downloadAriaTemplate, [
+                              artifact.filename,
+                            ])}
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
-                            Download
+                            {strings.downloadButton}
                           </Button>
                           <Button
                             size="sm"
@@ -372,10 +430,13 @@ export function WorkflowArtifactsCard({
                               }))
                             }
                             aria-expanded={isOpen}
-                            aria-label={`View metadata for ${artifact.filename}`}
+                            aria-label={fmtN(
+                              strings.viewMetadataAriaTemplate,
+                              [artifact.filename],
+                            )}
                           >
                             <Eye className="h-4 w-4" aria-hidden="true" />
-                            {isOpen ? "Hide" : "View"}
+                            {isOpen ? strings.hideButton : strings.viewButton}
                           </Button>
                         </div>
                         {status !== undefined ? (
@@ -393,24 +454,24 @@ export function WorkflowArtifactsCard({
                                 aria-hidden="true"
                               />
                             ) : null}
-                            {status.text}
+                            {rowStatusText(status, strings)}
                           </p>
                         ) : null}
                         {isOpen ? (
                           <div className="mt-2 rounded border bg-muted/40 p-2 text-xs">
                             <p className="break-all">
-                              <span className="font-medium">sha256:</span>{" "}
+                              <span className="font-medium">{strings.shaLabel}</span>{" "}
                               {artifact.sha256}
                             </p>
                             <p>
-                              <span className="font-medium">suggested name:</span>{" "}
+                              <span className="font-medium">{strings.suggestedNameLabel}</span>{" "}
                               {sanitizeArtifactFilename(
                                 artifact.filename,
                                 artifact.artifact_id,
                               )}
                             </p>
                             <p>
-                              <span className="font-medium">download:</span>{" "}
+                              <span className="font-medium">{strings.downloadLabel}</span>{" "}
                               {artifact.download_url}
                             </p>
                             <pre className="mt-1 max-h-40 overflow-auto rounded bg-background p-2 font-mono text-[11px]">

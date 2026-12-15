@@ -1,0 +1,100 @@
+........................................................................ [  4%]
+.................................................................s...... [  8%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+..............................................................F.....F... [ 57%]
+F....................................................................... [ 61%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+..........................................                               [100%]
+=================================== FAILURES ===================================
+_____________ test_the_error_view_is_the_honest_unavailable_state ______________
+tests/test_frontend_resource_monitor.py:111: in test_the_error_view_is_the_honest_unavailable_state
+    assert "Resource snapshot unavailable" in panel
+E   AssertionError: assert 'Resource snapshot unavailable' in '/**\n * part16 §8 — the floating Resource Monitor panel.\n *\n * A compact floating panel, never a full-window surfac...onitor.title}\n        </span>\n      </Button>\n      {visible ? <ResourceMonitorPanel /> : null}\n    </>\n  );\n}\n'
+_______________ test_the_header_entry_mounts_on_every_workspace ________________
+tests/test_frontend_resource_monitor.py:189: in test_the_header_entry_mounts_on_every_workspace
+    assert "Resource monitor" in app_test, "the shell integration test carries the §8 lane"
+E   AssertionError: the shell integration test carries the §8 lane
+E   assert 'Resource monitor' in 'import { render, screen } from "@testing-library/react";\nimport userEvent from "@testing-library/user-event";\nimpor...${id}"`),\n        `the exact-section routing condition must include ${id}`,\n      ).toBe(true);\n    }\n  });\n});\n'
+________________ test_the_vitest_suites_cover_the_lane_honestly ________________
+tests/test_frontend_resource_monitor.py:242: in test_the_vitest_suites_cover_the_lane_honestly
+    assert "floating resource-monitor entry in the header" in app_test
+E   assert 'floating resource-monitor entry in the header' in 'import { render, screen } from "@testing-library/react";\nimport userEvent from "@testing-library/user-event";\nimpor...${id}"`),\n        `the exact-section routing condition must include ${id}`,\n      ).toBe(true);\n    }\n  });\n});\n'
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_resource_monitor.py::test_the_error_view_is_the_honest_unavailable_state
+FAILED tests/test_frontend_resource_monitor.py::test_the_header_entry_mounts_on_every_workspace
+FAILED tests/test_frontend_resource_monitor.py::test_the_vitest_suites_cover_the_lane_honestly
+
+[gate] leg=f-g files=78 rc=1 duration=104s log=/home/z/my-project/scratch/hk387_gate_f-g.txt
+........................................................................ [  4%]
+.................................................................s...... [  8%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+..........................................                               [100%]
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=f-g MAKEUP files=78 rc=0 duration=100s

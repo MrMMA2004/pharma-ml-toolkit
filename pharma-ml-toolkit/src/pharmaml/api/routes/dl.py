@@ -387,6 +387,14 @@ def _dl_train_body(
         raise CancelledJob(str(exc)) from exc
 
 
+
+
+def _dl_matrix_bytes(X) -> int:
+    """part27 Phase 8 (r609): the shared parallelism estimator — the
+    central lane's RAM-estimate input, one source."""
+    from pharmaml.ml.parallelism import _matrix_bytes
+
+    return int(_matrix_bytes(X))
 @router.post("/train")
 def dl_train(req: DLTrainRequest, request: Request) -> dict:
     store = request.app.state.dataset_store
@@ -483,6 +491,13 @@ def dl_train(req: DLTrainRequest, request: Request) -> dict:
             "network": req.network,
             "hyperparams": req.hyperparams or {},
         },
+        # part27 Phase 8 (r609): the heavy DL training job draws the
+        # same central budget lane — the matrix-bytes estimate from the
+        # shared parallelism estimator, one worker by default (the DL
+        # body's own execution is single-process torch; the budget
+        # reserves its native-thread cap and RAM estimate)
+        requested_workers=1,
+        matrix_bytes=_dl_matrix_bytes(dataset.X),
         dataset_id=req.dataset_id,
         dataset_X=dataset.X,
         dataset_y=dataset.y,

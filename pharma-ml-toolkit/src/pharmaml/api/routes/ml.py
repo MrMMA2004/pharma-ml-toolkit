@@ -309,6 +309,15 @@ def _resolve_parallelism(
     return resolve_training_parallelism(n_jobs, X)
 
 
+def _matrix_bytes_estimate(X: pd.DataFrame) -> int:
+    """The central lane's RAM-estimate input (Phase 8, r608): the same
+    matrix-bytes estimator ``pharmaml.ml.parallelism`` itself uses —
+    one source, never a route-local re-derivation."""
+    from pharmaml.ml.parallelism import _matrix_bytes
+
+    return int(_matrix_bytes(X))
+
+
 def _train_split_slice(
     spec: TrainSplitSpec,
     frame: pd.DataFrame,
@@ -524,6 +533,7 @@ def _ml_train_body(
     job_id: str | None = None,
     split: TrainSplitSpec | None = None,
     dataset_frame: pd.DataFrame | None = None,
+    compute_budget=None,
 ) -> dict:
     """Job/sync body: the REAL train_model call + store registration.
 
@@ -598,6 +608,20 @@ def _ml_train_body(
     effective_n_jobs, parallelism_advisory = _resolve_parallelism(
         n_jobs, dataset_X
     )
+    # part27 Phase 8 (r608) — the central lane's global cap: when the
+    # job drew a compute budget through the scheduler, the ADMITTED
+    # worker count is the honest ceiling over the per-job resolution
+    # (two heavy jobs sharing the machine, each resolved in isolation,
+    # is exactly the overcommit the scheduler exists to prevent).  The
+    # clamp lands in the advisory verbatim — the response always states
+    # the workers actually used, never a silent reduction.
+    if compute_budget is not None and compute_budget.workers < effective_n_jobs:
+        parallelism_advisory["compute_scheduler"] = {
+            "requested_workers": compute_budget.requested_workers,
+            "admitted_workers": compute_budget.workers,
+            "advisory": compute_budget.advisory,
+        }
+        effective_n_jobs = compute_budget.workers
     try:
         result = train_model(
             model_name,
@@ -742,6 +766,12 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
                 req.split.model_dump() if req.split is not None else None
             ),
         },
+        # part27 Phase 8 (r608): the heavy training job draws its worker
+        # budget through the central lane at job START — the overcommit
+        # prevention (the admitted count caps the per-job resolution
+        # inside the body, the clamp surfaces in the response advisory)
+        requested_workers=req.n_jobs,
+        matrix_bytes=_matrix_bytes_estimate(dataset.X),
         dataset_id=req.dataset_id,
         dataset_X=dataset.X,
         dataset_y=dataset.y,

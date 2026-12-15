@@ -95,6 +95,7 @@ const chemistryMocks = vi.hoisted(() => ({
   standardize: vi.fn(),
   registerFrames: vi.fn(),
   registerFeatureFrames: vi.fn(),
+  featureFramesEstimate: vi.fn(),
 }));
 vi.mock("@/services/chemistry/client", async (importOriginal) => {
   // the real module keeps its types + parsers (the page narrows
@@ -110,6 +111,7 @@ vi.mock("@/services/chemistry/client", async (importOriginal) => {
       standardize: chemistryMocks.standardize,
       registerFrames: chemistryMocks.registerFrames,
       registerFeatureFrames: chemistryMocks.registerFeatureFrames,
+      featureFramesEstimate: chemistryMocks.featureFramesEstimate,
     },
   };
 });
@@ -224,6 +226,30 @@ beforeEach(() => {
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();
   chemistryMocks.registerFeatureFrames.mockReset();
+  chemistryMocks.featureFramesEstimate.mockReset();
+  // part27 Phase 9 — the pre-run estimate's standing default (the
+  // feature-frame card fires the estimate whenever the mode is
+  // active, so every test entering the card needs a promise answer)
+  chemistryMocks.featureFramesEstimate.mockResolvedValue({
+    families: {
+      ecfp: {
+        width: 2048,
+        columnsPrefix: "ecfp_bit_",
+        controls: [
+          "as_counts",
+          "include_chirality",
+          "morgan_bits",
+          "morgan_radius",
+        ],
+        cost: "linear",
+      },
+    },
+    columns: 2048,
+    nRows: 128,
+    itemsizeBytes: 8,
+    estimatedBytes: 2048 * 128 * 8,
+    note: "arithmetic estimate: columns x rows x itemsize",
+  });
   // part23 §2.1 — the compute-lane additions exercise these lanes
   chemistryMocks.descriptors.mockReset();
   chemistryMocks.fingerprints.mockReset();
@@ -1255,6 +1281,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
         column: "smiles",
         families: ["estate", "erg"],
         families_columns: { estate: 79, erg: 315 },
+        families_failures: { estate: 0, erg: 2 },
         counts: { n_rows: 8, n_kept: 7, n_rejected: 1, n_features: 394 },
         rejected: [
           { row: 1, input: "not-a-smiles", reason: "unparseable-or-computation-failure" },
@@ -1318,10 +1345,132 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("estate: 79 columns")).toBeInTheDocument();
-    expect(screen.getByText("erg: 315 columns")).toBeInTheDocument();
+    // part27 Phase 9 — the per-family honest failure counts render
+    // only when non-zero (the zero family stays clean)
+    expect(
+      screen.getByText(
+        /erg: 315 columns — 2 rows failed this family's pipeline \(kept as NaN\)/,
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/kind "derived-feature-frame" from ds-1/),
     ).toBeInTheDocument();
+  });
+
+  it("part27 Phase 9: the pre-run estimate — the engine's plan answers the widths, the control schema rides each family, and an honest failure degrades the card (never blocks it)", async () => {
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    datasetsMocks.view.mockResolvedValue(DATASET);
+    datasetsMocks.preview.mockResolvedValue(FRAME);
+    // the standing estimate answer (the effect re-fires on every
+    // family/knob change, so a Once answer would be consumed by the
+    // first fire before the assertions)
+    chemistryMocks.featureFramesEstimate.mockResolvedValue({
+      families: {
+        ecfp: {
+          width: 2048,
+          columnsPrefix: "ecfp_bit_",
+          controls: [
+            "as_counts",
+            "include_chirality",
+            "morgan_bits",
+            "morgan_radius",
+          ],
+          cost: "linear",
+        },
+        maccs: {
+          width: 167,
+          columnsPrefix: "maccs_bit_",
+          controls: [],
+          cost: "linear",
+        },
+        shape_3d: {
+          width: 9,
+          columnsPrefix: "d3d_",
+          controls: ["n_conformers"],
+          cost: "expensive_per_molecule",
+        },
+      },
+      columns: 2048 + 167 + 9,
+      nRows: 128,
+      itemsizeBytes: 8,
+      estimatedBytes: (2048 + 167 + 9) * 128 * 8,
+      note: "arithmetic estimate: columns x rows x itemsize",
+    });
+
+    await renderAtStage("Inspect");
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
+    });
+    await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Descriptor / Fingerprint Generation");
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "featurization" }),
+      "feature-frame",
+    );
+    // the default family's estimate fires with the dataset's own row
+    // count and the card's current knobs
+    await waitFor(() => {
+      expect(chemistryMocks.featureFramesEstimate).toHaveBeenCalledWith(
+        ["ecfp"],
+        128,
+        {
+          morganRadius: 2,
+          morganBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          nConformers: 3,
+        },
+      );
+    });
+    // add the fixed-width and the 3D family: the estimate re-fires
+    await userEvent.click(screen.getByRole("checkbox", { name: "maccs" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "shape_3d" }));
+    await waitFor(() => {
+      expect(chemistryMocks.featureFramesEstimate).toHaveBeenCalledWith(
+        ["ecfp", "maccs", "shape_3d"],
+        128,
+        {
+          morganRadius: 2,
+          morganBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          nConformers: 3,
+        },
+      );
+    });
+
+    // the estimate block: the total plan, the per-family widths with
+    // the family-aware control schema, the fixed-width honesty, the
+    // EXPENSIVE 3D cost class
+    const estimate = await screen.findByTestId("ff-estimate");
+    expect(estimate).toHaveTextContent(/plan for 128 rows: 2224 feature columns/);
+    expect(estimate).toHaveTextContent(/2\.2 MB frame estimate/);
+    expect(estimate).toHaveTextContent(
+      /knobs: as_counts, include_chirality, morgan_bits, morgan_radius/,
+    );
+    expect(estimate).toHaveTextContent(
+      "maccs: 167 columns (fixed width — no knob)",
+    );
+    expect(estimate).toHaveTextContent(
+      /shape_3d: 9 columns \(knobs: n_conformers\) — EXPENSIVE per molecule/,
+    );
+
+    // the honest degradation: a failing estimate degrades to the
+    // note, never blocks the card
+    chemistryMocks.featureFramesEstimate.mockRejectedValueOnce(
+      new Error("network down"),
+    );
+    await userEvent.click(screen.getByRole("checkbox", { name: "erg" }));
+    expect(
+      await screen.findByTestId("ff-estimate-error"),
+    ).toHaveTextContent(/estimate unavailable: network down/);
+    // the register action stays enabled — the lane itself is intact
+    expect(
+      screen.getByRole("button", { name: "Register as derived dataset" }),
+    ).toBeEnabled();
   });
 
   it("gates the run honestly: no selected dataset or column — no request", async () => {

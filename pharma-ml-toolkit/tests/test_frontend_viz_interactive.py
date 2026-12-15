@@ -187,7 +187,9 @@ def test_the_page_serves_the_family_end_to_end() -> None:
     assert '"interactive"' in src, (
         "the interactive family left the FamilyKey union"
     )
-    assert "Interactive figure (traces / express" in src, (
+    # (r562-591, the aria long-tail class: the chip label moved to the
+    # ``vizVariables`` branch -- the lookup pin + the raw anchor)
+    assert "chooseStrings.familyInteractiveOption" in src, (
         "the interactive family chip left the Configure stage"
     )
     # the two source chips

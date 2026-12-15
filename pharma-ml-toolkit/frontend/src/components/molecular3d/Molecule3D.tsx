@@ -29,6 +29,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/services/i18n";
 import {
   cpkColor,
   displayRadius,
@@ -195,6 +196,29 @@ export function Molecule3D({
   description,
   onAtomSelect,
 }: Molecule3DProps) {
+  // (part27 Phase 6, r580 — the chart-family chrome lane) the 3D
+  // viewer's PROSE chrome rides the live locale through the
+  // ``chartChrome`` branch: the no-atoms note, the default
+  // description, the scene-failure title/fallback and the
+  // Play/Pause buttons localize. The 3D lane's own pinned machine
+  // chrome — the WebGL-unavailable card, the trajectory-frame aria
+  // and frame counter, the atom/bond metadata strip (the
+  // tests/test_molecular3d.py source pins) — and the caller's own
+  // title/description/bond-note props stay machine under BOTH
+  // locales (the r525-style adjudication).
+  const { t } = useTranslation();
+  const chartChrome = t.chartChrome;
+  // the scene-lifecycle effect reads the live branch's fallback
+  // message through a latest-ref — the effect's identity stays keyed
+  // on [webgl, height] so a locale switch never rebuilds (and camera-
+  // resets) a constructed scene, while any LATER failure still
+  // composes from the live dictionary; the ref write rides its own
+  // every-render effect (the react-compiler's render-may-not-write-
+  // refs rule, the CI's Studio-frontend/Web-console lint lane)
+  const chartChromeRef = useRef(chartChrome);
+  useEffect(() => {
+    chartChromeRef.current = chartChrome;
+  }, [chartChrome]);
   if (bondNote.trim() === "") {
     throw new Error("Molecule3D: the display-bond honesty note is required");
   }
@@ -364,7 +388,7 @@ export function Molecule3D({
       const message =
         error instanceof Error
           ? error.message
-          : "the 3D scene could not be constructed";
+          : chartChromeRef.current.sceneFailedFallbackMessage;
       queueMicrotask(() => {
         setSceneError(message);
         setReady(false);
@@ -508,7 +532,7 @@ export function Molecule3D({
           <CardTitle className="text-base">{title}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-[var(--color-muted-foreground)]">
-          <p>Nothing to render yet — the 3D view draws only structures that actually arrived.</p>
+          <p>{chartChrome.emptyStateNote}</p>
           {description ? <p className="mt-1">{description}</p> : null}
         </CardContent>
       </Card>
@@ -520,7 +544,7 @@ export function Molecule3D({
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          {description ?? "Ball-and-stick, interactive orbit / zoom / pan — click an atom to inspect it."}
+          {description ?? chartChrome.defaultDescription}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -546,7 +570,7 @@ export function Molecule3D({
             style={{ height }}
           >
             <div>
-              <p className="font-medium">The 3D scene failed to construct.</p>
+              <p className="font-medium">{chartChrome.sceneFailedTitle}</p>
               <p className="mt-1 text-xs">{sceneError}</p>
             </div>
           </div>
@@ -566,7 +590,7 @@ export function Molecule3D({
               disabled={frameCount < 2}
               onClick={() => setPlaying((p) => !p)}
             >
-              {playing ? "Pause" : "Play"}
+              {playing ? chartChrome.pauseButton : chartChrome.playButton}
             </Button>
             <label className="flex items-center gap-2">
               <span className="text-[var(--color-muted-foreground)]">

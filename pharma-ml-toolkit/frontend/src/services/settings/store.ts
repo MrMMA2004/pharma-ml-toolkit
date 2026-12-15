@@ -186,7 +186,10 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
       );
     }
   });
-  group("resourceMonitor", ["updateIntervalMs", "visible"], (monitor) => {
+  group(
+    "resourceMonitor",
+    ["updateIntervalMs", "visible", "cpuThresholdPercent", "memoryThresholdPercent"],
+    (monitor) => {
     const interval = monitor["updateIntervalMs"];
     if (
       !isInteger(interval) ||
@@ -200,6 +203,20 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
     }
     if (typeof monitor["visible"] !== "boolean") {
       push("monitor-visible-type", "resourceMonitor.visible must be a boolean");
+    }
+    // part27 Phase 17 (r657): the thresholds are null-or-integer 1..100 —
+    // null (off) is the shipped default, never a hardware claim
+    for (const field of ["cpuThresholdPercent", "memoryThresholdPercent"] as const) {
+      const value = monitor[field];
+      if (value === null) {
+        continue;
+      }
+      if (!isInteger(value) || value < 1 || value > 100) {
+        push(
+          "monitor-threshold-range",
+          `resourceMonitor.${field} must be null or an integer in 1..100`,
+        );
+      }
     }
   });
   if (errors.length > 0) {

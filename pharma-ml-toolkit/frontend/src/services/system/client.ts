@@ -14,7 +14,9 @@ import { api } from "@/services/api/client";
 import { parseResourceSnapshot, type ResourceSnapshot } from "./types";
 import {
   parseComputeDevicesReport,
+  parseComputeSchedulerAnswer,
   type ComputeDevicesReport,
+  type ComputeSchedulerAnswer,
 } from "./compute";
 import {
   parseCacheCleanupAnswer,
@@ -123,5 +125,19 @@ export const systemApi = {
       "/api/v1/system/compute-devices",
     );
     return parseComputeDevicesReport(raw, "system compute-devices");
+  },
+
+  /**
+   * `GET /api/v1/system/compute-scheduler` — part27 Phase 8 (r604):
+   * the central compute lane's live budget state (the global
+   * worker / native-thread / RAM budgets, the live jobs, and the
+   * admission telemetry — every clamp advisory verbatim). The
+   * disabled branch is a first-class honest answer, never an error.
+   */
+  async computeScheduler(): Promise<ComputeSchedulerAnswer> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/system/compute-scheduler",
+    );
+    return parseComputeSchedulerAnswer(raw, "system compute-scheduler");
   },
 };

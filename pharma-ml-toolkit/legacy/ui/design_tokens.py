@@ -384,14 +384,18 @@ SCIENTIFIC_CATEGORICAL: tuple[str, ...] = (
 
 # Dark-theme variant from the structured token export: each series gets
 # its lighter companion value (blue→69BDE8, orange→F49A6A, green→63D3AC,
-# purple→E4A6CF, yellow→F0CC68, sky→8DD6AC, ink→E1E7EB).
+# purple→E4A6CF, yellow→F0CC68, ink→E1E7EB) — EXCEPT the sky token,
+# which the canvas carries SHARED between the surfaces (56B4E9, the
+# canvas's own "already CVD-safe on both" note; the earlier mint
+# companion 8DD6AC was a transcription drift, trued at r598 to the
+# canvas registry + the frontend globals.css, the REQ-15 authority).
 SCIENTIFIC_CATEGORICAL_DARK: tuple[str, ...] = (
     "#69BDE8",  # Blue (dark)
     "#F49A6A",  # Orange (dark)
     "#63D3AC",  # Green (dark)
     "#E4A6CF",  # Purple (dark)
     "#F0CC68",  # Yellow (dark)
-    "#8DD6AC",  # Sky (dark)
+    "#56B4E9",  # Sky (shared — the canvas's own token, not a companion)
     "#E1E7EB",  # Ink (dark)
 )
 
@@ -399,18 +403,18 @@ SCIENTIFIC_CATEGORICAL_DARK: tuple[str, ...] = (
 # theme series colors fall below 3:1 against white surfaces, so series
 # drawn in them MUST carry a non-color encoding (marker shape or dash
 # pattern).  Programmatic, not a style comment.
-# Dark theme: the token-export companions mostly hold up, but green
-# (#63D3AC) and sky (#8DD6AC) converge to near-identical mint tints
-# (contrast 1.08, hue gap 14°) — pairwise-distinctness for that pair
-# is delivered by the same non-color encoding, so both companions join
-# the dark discipline set.
+# Dark theme: the blue companion (69BDE8) and the canvas's shared sky
+# (56B4E9) are both light blues — contrast 1.10, hue gap ~1° — so that
+# pair's pairwise distinctness is delivered by the non-color encoding
+# (the r598 truing: the old mint companion pair retired with the
+# drifted token; the discipline moved to the honest collapsed pair).
 MARKER_DISCIPLINE_LIGHT: frozenset[str] = frozenset({
     "#E69F00",  # Yellow — 2.25:1 on white
     "#56B4E9",  # Sky — 2.31:1 on white
 })
 MARKER_DISCIPLINE_DARK: frozenset[str] = frozenset({
-    "#63D3AC",  # Green companion — vs sky companion: 1.08:1, 14°
-    "#8DD6AC",  # Sky companion — the pair needs non-color encoding
+    "#69BDE8",  # Blue companion — vs the shared sky: 1.10:1, ~1°
+    "#56B4E9",  # Sky (shared) — the pair needs non-color encoding
 })
 
 

@@ -206,3 +206,27 @@ semantic values (see `DESIGN_SYSTEM_MIGRATION.md`).  It is
 maintenance-only: the quarantined legacy surface (part18 §10) adopts
 no new design features — new UI work happens in the React/Tauri app
 only.
+
+## 12. The chart-language contract (part27 Phase 7 residual — r593-r598)
+
+The Phase-7 requirement "Add chart series differentiation for more
+than five categories without relying only on hues" is now an engine:
+`frontend/src/services/design/seriesStyle.ts` (the cross-language
+carrier — the Python twin guards pin the same table).  The open-ended
+multi-series families (the multi-class PR/ROC curves) ride the
+seven-token hue cycle with the four-step dash ladder engaging exactly
+at the palette period and the seven marker symbols tracking the hue
+index (the CVD redundancy) — 28 series pairwise distinguishable, a
+hue-collapsed pair always separated by dash or symbol.  The
+contrast/CVD guards (`tests/test_chart_contrast.py`,
+`tests/test_chart_cvd_separability.py`) measure every token against
+its real surface: the dark set holds WCAG 1.4.11 3:1 whole; the light
+canvas set carries three below-bar tokens pinned at their measured
+values (the canvas's own authority — inventing darker hexes is the
+exact fabrication class this file forbids); the classic Okabe-Ito
+CVD class keeps its documented identity with its measured record.
+The legacy twin (`legacy/ui/design_tokens.py`) rides the same
+lockstep (the r598 truing: the dark sky returned to the canvas's
+shared `#56B4E9` from the drifted mint companion; the marker
+discipline moved to the honest collapsed pair — the blue companion
+vs the shared sky).

@@ -890,6 +890,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/feature-frames/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Feature Frames Estimate
+         * @description part27 Phase 9 — the family-aware pre-run estimate.
+         *
+         *     The engine's own plan answers the widths (``_family_plan`` -- the
+         *     same column-building loop the compute runs), the control map
+         *     answers which knobs each family consumes, and the honest cost
+         *     class replaces any wall-clock fabrication.  Unknown families are
+         *     the engine's own typed refusal, surfaced as a 422 with the valid
+         *     list.
+         */
+        post: operations["feature_frames_estimate_api_v1_chemistry_feature_frames_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/feature-frames/register": {
         parameters: {
             query?: never;
@@ -1011,6 +1038,27 @@ export interface paths {
          *     tests, scanned by the frontend drift guard).
          */
         post: operations["standardize_api_v1_chemistry_standardize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chemistry/structure/svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Structure Svg
+         * @description part27 Phase 10 — the 2D structure depiction (RDKit's own
+         *     ``MolDraw2DSVG``, deterministic per SMILES on a fixed build).
+         */
+        post: operations["structure_svg_api_v1_chemistry_structure_svg_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4175,6 +4223,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/compute-scheduler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compute Scheduler State
+         * @description part27 Phase 8 — the central compute lane's live budget state.
+         *
+         *     The global worker/native-thread/RAM budgets, what is in use right
+         *     now, and the admission telemetry history (requested vs admitted
+         *     workers per job, every clamp advisory verbatim).  When the backend
+         *     runs WITHOUT the scheduler wired (the standalone library lane),
+         *     the answer says exactly that — an honest ``enabled: false``, never
+         *     a fabricated budget.
+         */
+        get: operations["compute_scheduler_state_api_v1_system_compute_scheduler_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/diagnostics": {
         parameters: {
             query?: never;
@@ -6382,6 +6457,51 @@ export interface components {
             name: string;
             /** Unit */
             unit?: string | null;
+        };
+        /**
+         * FeatureFrameEstimateRequest
+         * @description part27 Phase 9 — ``POST /api/v1/chemistry/feature-frames/estimate``.
+         *
+         *     The pre-run plan estimate for the feature-frame lane: which knobs
+         *     each requested family actually consumes, the planned per-family
+         *     widths (the engine's own plan), the total column count and the
+         *     honest memory arithmetic (columns x rows x 8 -- the output frame's
+         *     own float64).  Sync-only: the plan touches no molecule, so there
+         *     is nothing to background.
+         *
+         *     ``n_rows`` is the row count the estimate scales memory against
+         *     (the caller's dataset size).
+         */
+        FeatureFrameEstimateRequest: {
+            /**
+             * As Counts
+             * @default false
+             */
+            as_counts: boolean;
+            /** Families */
+            families: string[];
+            /**
+             * Include Chirality
+             * @default false
+             */
+            include_chirality: boolean;
+            /**
+             * Morgan Bits
+             * @default 2048
+             */
+            morgan_bits: number;
+            /**
+             * Morgan Radius
+             * @default 2
+             */
+            morgan_radius: number;
+            /**
+             * N Conformers
+             * @default 3
+             */
+            n_conformers: number;
+            /** N Rows */
+            n_rows: number;
         };
         /**
          * FeatureFrameRegisterRequest
@@ -9163,6 +9283,30 @@ export interface components {
             /** Times */
             times: number[];
         };
+        /**
+         * StructureSvgRequest
+         * @description part27 Phase 10 — ``POST /api/v1/chemistry/structure/svg``.
+         *
+         *     One SMILES in, one RDKit-generated 2D SVG out (the point-click
+         *     inspector's structure lane).  Sync-only: a depiction is
+         *     sub-second.  An unparseable SMILES is the honest 422 (the
+         *     inspector's explicit unavailable state -- never a blank drawing or
+         *     a placeholder image).
+         */
+        StructureSvgRequest: {
+            /**
+             * Height
+             * @default 200
+             */
+            height: number;
+            /** Smiles */
+            smiles: string;
+            /**
+             * Width
+             * @default 300
+             */
+            width: number;
+        };
         /** StudyRequest */
         StudyRequest: {
             /**
@@ -9486,6 +9630,10 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -11106,6 +11254,41 @@ export interface operations {
             };
         };
     };
+    feature_frames_estimate_api_v1_chemistry_feature_frames_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureFrameEstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     feature_frames_register_api_v1_chemistry_feature_frames_register_post: {
         parameters: {
             query?: never;
@@ -11256,6 +11439,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StandardizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    structure_svg_api_v1_chemistry_structure_svg_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureSvgRequest"];
             };
         };
         responses: {
@@ -16495,6 +16713,28 @@ export interface operations {
         };
     };
     compute_devices_api_v1_system_compute_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    compute_scheduler_state_api_v1_system_compute_scheduler_get: {
         parameters: {
             query?: never;
             header?: never;

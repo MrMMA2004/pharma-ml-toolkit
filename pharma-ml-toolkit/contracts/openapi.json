@@ -4079,6 +4079,62 @@
         "title": "FactorSpecModel",
         "type": "object"
       },
+      "FeatureFrameEstimateRequest": {
+        "description": "part27 Phase 9 \u2014 ``POST /api/v1/chemistry/feature-frames/estimate``.\n\nThe pre-run plan estimate for the feature-frame lane: which knobs\neach requested family actually consumes, the planned per-family\nwidths (the engine's own plan), the total column count and the\nhonest memory arithmetic (columns x rows x 8 -- the output frame's\nown float64).  Sync-only: the plan touches no molecule, so there\nis nothing to background.\n\n``n_rows`` is the row count the estimate scales memory against\n(the caller's dataset size).",
+        "properties": {
+          "as_counts": {
+            "default": false,
+            "title": "As Counts",
+            "type": "boolean"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Families",
+            "type": "array"
+          },
+          "include_chirality": {
+            "default": false,
+            "title": "Include Chirality",
+            "type": "boolean"
+          },
+          "morgan_bits": {
+            "default": 2048,
+            "exclusiveMinimum": 32.0,
+            "maximum": 16384.0,
+            "title": "Morgan Bits",
+            "type": "integer"
+          },
+          "morgan_radius": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Morgan Radius",
+            "type": "integer"
+          },
+          "n_conformers": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "N Conformers",
+            "type": "integer"
+          },
+          "n_rows": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "N Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "families",
+          "n_rows"
+        ],
+        "title": "FeatureFrameEstimateRequest",
+        "type": "object"
+      },
       "FeatureFrameRegisterRequest": {
         "description": "R433, part26 Phase 6 \u2014 the retired playground's Feature factory\nover the dataset column, through the REAL 20-family engine\n(:func:`pharmaml.chem.features.compute_feature_frame`).\n\n``families`` names ENGINE families verbatim (the catalog's\n``ENGINE_FAMILIES`` vocabulary == ``FEATURE_FAMILIES``); unknown\nnames are the engine's own typed refusal, surfaced as a 422 with\nthe valid list.  The morgan knobs are the engine's global\n``FeatureConfig`` settings scoped to the Morgan-style families\n(its own docstring is the contract); the fixed-width families\n(torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)\nignore them by the engine's design.  ``n_conformers`` bounds the\nETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the\nper-molecule batch loop (threads; RDKit releases the GIL).\n\nThe registered derived dataset carries every source column (the\ntarget included) plus the family-prefixed feature columns, with\nthe ``derived-feature-frame`` provenance block; rows the engine\ndropped (unparseable or per-molecule failure) ride the response's\n``rejected`` list \u2014 never silently discarded.",
         "properties": {
@@ -9906,6 +9962,36 @@
         "title": "SteadyStateRequest",
         "type": "object"
       },
+      "StructureSvgRequest": {
+        "description": "part27 Phase 10 \u2014 ``POST /api/v1/chemistry/structure/svg``.\n\nOne SMILES in, one RDKit-generated 2D SVG out (the point-click\ninspector's structure lane).  Sync-only: a depiction is\nsub-second.  An unparseable SMILES is the honest 422 (the\ninspector's explicit unavailable state -- never a blank drawing or\na placeholder image).",
+        "properties": {
+          "height": {
+            "default": 200,
+            "maximum": 800.0,
+            "minimum": 100.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "smiles": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Smiles",
+            "type": "string"
+          },
+          "width": {
+            "default": 300,
+            "maximum": 800.0,
+            "minimum": 100.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "StructureSvgRequest",
+        "type": "object"
+      },
       "StudyRequest": {
         "properties": {
           "dihedral_bins": {
@@ -12898,6 +12984,50 @@
         ]
       }
     },
+    "/api/v1/chemistry/feature-frames/estimate": {
+      "post": {
+        "description": "part27 Phase 9 \u2014 the family-aware pre-run estimate.\n\nThe engine's own plan answers the widths (``_family_plan`` -- the\nsame column-building loop the compute runs), the control map\nanswers which knobs each family consumes, and the honest cost\nclass replaces any wall-clock fabrication.  Unknown families are\nthe engine's own typed refusal, surfaced as a 422 with the valid\nlist.",
+        "operationId": "feature_frames_estimate_api_v1_chemistry_feature_frames_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureFrameEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Feature Frames Estimate Api V1 Chemistry Feature Frames Estimate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feature Frames Estimate",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
     "/api/v1/chemistry/feature-frames/register": {
       "post": {
         "description": "R433 \u2014 ``POST /api/v1/chemistry/feature-frames/register``.\n\nThe playground-parity lane: the exact-family feature frame over\none dataset SMILES column through the 20-family engine, registered\nas a derived dataset (the DS-3 twin for the feature-frame\nvocabulary). Unknown families are typed 422s carrying the engine's\nown valid-family list.",
@@ -13112,6 +13242,50 @@
           }
         },
         "summary": "Standardize",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/structure/svg": {
+      "post": {
+        "description": "part27 Phase 10 \u2014 the 2D structure depiction (RDKit's own\n``MolDraw2DSVG``, deterministic per SMILES on a fixed build).",
+        "operationId": "structure_svg_api_v1_chemistry_structure_svg_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureSvgRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Structure Svg Api V1 Chemistry Structure Svg Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structure Svg",
         "tags": [
           "chemistry"
         ]
@@ -19756,6 +19930,30 @@
           }
         },
         "summary": "Compute Devices",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/compute-scheduler": {
+      "get": {
+        "description": "part27 Phase 8 \u2014 the central compute lane's live budget state.\n\nThe global worker/native-thread/RAM budgets, what is in use right\nnow, and the admission telemetry history (requested vs admitted\nworkers per job, every clamp advisory verbatim).  When the backend\nruns WITHOUT the scheduler wired (the standalone library lane),\nthe answer says exactly that \u2014 an honest ``enabled: false``, never\na fabricated budget.",
+        "operationId": "compute_scheduler_state_api_v1_system_compute_scheduler_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compute Scheduler State Api V1 System Compute Scheduler Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Compute Scheduler State",
         "tags": [
           "system"
         ]

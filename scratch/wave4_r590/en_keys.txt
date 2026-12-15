@@ -1,0 +1,49 @@
+# branch: amrEpidemiology
+# part27 Phase 6 (r590 — the thirty-rounds firing continuing) — the AMR
+# page-body's second-half stage-table lane: the antibiogram rows, the
+# workspace audit board, the breakpoint provider tables, the
+# surveillance-import records, and the taxonomy import history.
+# English values are byte-identical to the stage regions' pre-flight
+# literals; every machine VALUE (the source/region/period/organism/
+# agent data cells, the provider names/versions/licenses, the audit
+# items/verdicts/findings, all backend payloads) stays machine.
+    antibiogramCaption: "Antibiogram rows",
+    antibiogramOrganismHeader: "Organism",
+    antibiogramAgentHeader: "Agent",
+    antibiogramTestedHeader: "n tested",
+    antibiogramSusceptibleCountHeader: "S (n)",
+    antibiogramSusceptiblePercentHeader: "S %",
+    antibiogramCiHeader: "Wilson 95% CI",
+    antibiogramEmpty: "No tested organism × agent cells in the current session.",
+    auditLoadingLabel: "Running the workspace audit…",
+    auditBoardCaption: "The items 93–102 audit board",
+    auditItemHeader: "Item",
+    auditVerdictHeader: "Verdict",
+    auditFindingHeader: "Finding",
+    auditBoardEmpty: "No findings — the audit lane returned nothing.",
+    providerTablesCaption: "Provider tables",
+    providerHeader: "Provider",
+    providerVersionHeader: "Version",
+    providerRowsHeader: "Rows (demo)",
+    providerWindowHeader: "Effective window",
+    providerLicenseHeader: "License",
+    providerTablesEmpty: "No provider tables loaded.",
+    surveillanceCsvLabel: "The aggregate surveillance CSV",
+    surveillanceRecordsCaption: "Imported surveillance records",
+    surveillanceSourceHeader: "Source",
+    surveillanceRegionHeader: "Region",
+    surveillancePeriodHeader: "Period",
+    surveillanceOrganismHeader: "Organism",
+    surveillanceAgentHeader: "Agent",
+    surveillanceTestedHeader: "n tested",
+    surveillanceNsHeader: "n NS",
+    surveillanceAggregationHeader: "Aggregation",
+    surveillanceRecordsEmpty: "No rows parsed.",
+    importHistoryCaption: "Import history",
+    importIndexHeader: "#",
+    importSourceHeader: "Source",
+    importRowsHeader: "Rows",
+    importRejectedHeader: "Rejected",
+    importConflictsHeader: "Conflicts",
+    importLicenseHeader: "License",
+    importHistoryEmpty: "No imports yet.",

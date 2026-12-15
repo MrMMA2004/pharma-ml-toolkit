@@ -37,6 +37,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { countedNoun, fmtN, useTranslation } from "@/services/i18n";
 import { runsApi } from "@/services/runs/client";
 import type {
   RunComparisonView,
@@ -81,12 +82,16 @@ const STATUS_BADGE: Record<RunStatus, string> = {
 
 /** A dismissible-free error banner — MLPage's own markup, inline. */
 function ErrorBanner({ message }: { message: string }) {
+  // part27 Phase 6 (r579) — the banner's prefix rides the live locale;
+  // the backend's own message stays machine verbatim.
+  const { t } = useTranslation();
+  const strings = t.runLineage;
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{strings.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -150,38 +155,49 @@ function packageLine(run: ExperimentRun): string {
 
 /** The full §15.2 record as the expanded lineage blocks. */
 function RunDetail({ run }: { run: ExperimentRun }) {
+  // part27 Phase 6 (r579) — the §15.2 record's section titles, row
+  // labels, boolean words, the n_jobs template and the honest
+  // no-artifact state ride the live locale; the record's own VALUES
+  // — the lowercase field-name labels (requested, best_params,
+  // n_jobs, model_id), the sync-mode and unclamped fallback
+  // vocabularies, the honest dashes — stay machine.
+  const { t } = useTranslation();
+  const strings = t.runLineage;
   return (
     <div className="grid gap-x-6 gap-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-3 md:grid-cols-2">
-      <DetailSection title="Dataset lineage">
-        <DetailRow label="Name" value={run.dataset.name} />
+      <DetailSection title={strings.datasetLineageTitle}>
+        <DetailRow label={strings.labelName} value={run.dataset.name} />
         <DetailRow
-          label="Shape"
+          label={strings.labelShape}
           value={`${run.dataset.shape[0]} × ${run.dataset.shape[1]}`}
         />
-        <DetailRow label="Target" value={run.dataset.target ?? "—"} />
-        <DetailRow label="Source file" value={run.dataset.source_filename} />
-        <DetailRow label="Size" value={formatBytes(run.dataset.size_bytes)} />
-        <DetailRow label="Features" value={run.dataset.n_features} />
-        <DetailRow label="Created" value={run.dataset.created_at} />
+        <DetailRow label={strings.labelTarget} value={run.dataset.target ?? "—"} />
+        <DetailRow label={strings.labelSourceFile} value={run.dataset.source_filename} />
+        <DetailRow label={strings.labelSize} value={formatBytes(run.dataset.size_bytes)} />
+        <DetailRow label={strings.labelFeatures} value={run.dataset.n_features} />
+        <DetailRow label={strings.labelCreated} value={run.dataset.created_at} />
       </DetailSection>
 
-      <DetailSection title="Algorithm">
-        <DetailRow label="Name" value={run.algorithm.name} />
-        <DetailRow label="Task" value={run.algorithm.task} />
-        <DetailRow label="Toolkit" value={run.algorithm.toolkit_version} />
+      <DetailSection title={strings.algorithmTitle}>
+        <DetailRow label={strings.labelName} value={run.algorithm.name} />
+        <DetailRow label={strings.labelTask} value={run.algorithm.task} />
+        <DetailRow label={strings.labelToolkit} value={run.algorithm.toolkit_version} />
       </DetailSection>
 
-      <DetailSection title="Preprocessing">
-        <DetailRow label="Enabled" value={run.preprocessing.enabled ? "on" : "off"} />
+      <DetailSection title={strings.preprocessingTitle}>
+        <DetailRow
+          label={strings.labelEnabled}
+          value={run.preprocessing.enabled ? strings.onWord : strings.offWord}
+        />
         <p className="mt-1 break-words text-[11px] leading-snug text-[var(--color-foreground)]">
           {run.preprocessing.pipeline}
         </p>
       </DetailSection>
 
-      <DetailSection title="Hyperparameters">
+      <DetailSection title={strings.hyperparametersTitle}>
         <DetailRow
-          label="Tuned"
-          value={run.hyperparameters.tuned ? "yes" : "no"}
+          label={strings.labelTuned}
+          value={run.hyperparameters.tuned ? strings.yesWord : strings.noWord}
         />
         <p className="mt-1 text-[10px] text-[var(--color-muted-foreground)]">
           requested
@@ -193,86 +209,87 @@ function RunDetail({ run }: { run: ExperimentRun }) {
         <JsonBlock value={run.hyperparameters.best_params} />
       </DetailSection>
 
-      <DetailSection title="Cross-validation">
-        <DetailRow label="Random seed" value={run.random_seed} />
-        <DetailRow label="Folds" value={run.cross_validation.cv_folds} />
+      <DetailSection title={strings.crossValidationTitle}>
+        <DetailRow label={strings.labelRandomSeed} value={run.random_seed} />
+        <DetailRow label={strings.labelFolds} value={run.cross_validation.cv_folds} />
         <DetailRow
-          label="Tuning"
-          value={run.cross_validation.tuning ? "on" : "off"}
+          label={strings.labelTuning}
+          value={run.cross_validation.tuning ? strings.onWord : strings.offWord}
         />
         <DetailRow
           label="n_jobs"
-          value={`${run.cross_validation.n_jobs_requested} requested → ${
-            run.cross_validation.n_jobs_effective ?? "—"
-          } effective`}
+          value={fmtN(strings.nJobsTemplate, [
+            String(run.cross_validation.n_jobs_requested),
+            String(run.cross_validation.n_jobs_effective ?? "—"),
+          ])}
         />
         <DetailRow
-          label="Parallelism"
+          label={strings.labelParallelism}
           value={
             run.cross_validation.parallelism_advisory?.reason ?? "unclamped"
           }
         />
       </DetailSection>
 
-      <DetailSection title="Evaluation">
+      <DetailSection title={strings.evaluationTitle}>
         <DetailRow
-          label="CV mean"
+          label={strings.labelCvMean}
           value={run.evaluation.cv_mean === null ? "—" : run.evaluation.cv_mean.toFixed(4)}
         />
         <DetailRow
-          label="CV std"
+          label={strings.labelCvStd}
           value={run.evaluation.cv_std === null ? "—" : run.evaluation.cv_std.toFixed(4)}
         />
         <DetailRow
-          label="CV scores"
+          label={strings.labelCvScores}
           value={
             run.evaluation.cv_scores === null
               ? "—"
               : run.evaluation.cv_scores.map((score) => score.toFixed(3)).join(", ")
           }
         />
-        <DetailRow label="Primary metric" value={run.evaluation.primary_metric ?? "—"} />
+        <DetailRow label={strings.labelPrimaryMetric} value={run.evaluation.primary_metric ?? "—"} />
       </DetailSection>
 
-      <DetailSection title="Model artifact">
+      <DetailSection title={strings.modelArtifactTitle}>
         {run.model_artifact === null ? (
           <p className="text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-            No model artifact — the run never produced one (never invented).
+            {strings.noArtifactState}
           </p>
         ) : (
           <>
             <DetailRow label="model_id" value={run.model_artifact.model_id} />
-            <DetailRow label="Name" value={run.model_artifact.name} />
+            <DetailRow label={strings.labelName} value={run.model_artifact.name} />
             <DetailRow
-              label="Train rows"
+              label={strings.labelTrainRows}
               value={run.model_artifact.n_train_rows ?? "—"}
             />
             <DetailRow
-              label="Fit seconds"
+              label={strings.labelFitSeconds}
               value={
                 run.model_artifact.fit_seconds === null
                   ? "—"
                   : run.model_artifact.fit_seconds.toFixed(2)
               }
             />
-            <DetailRow label="Fetch" value={run.model_artifact.fetch} />
+            <DetailRow label={strings.labelFetch} value={run.model_artifact.fetch} />
           </>
         )}
       </DetailSection>
 
-      <DetailSection title="Environment">
-        <DetailRow label="Toolkit" value={run.environment.toolkit} />
-        <DetailRow label="Python" value={run.environment.python} />
-        <DetailRow label="Platform" value={run.environment.platform} />
-        <DetailRow label="Machine" value={run.environment.machine} />
+      <DetailSection title={strings.environmentTitle}>
+        <DetailRow label={strings.labelToolkit} value={run.environment.toolkit} />
+        <DetailRow label={strings.labelPython} value={run.environment.python} />
+        <DetailRow label={strings.labelPlatform} value={run.environment.platform} />
+        <DetailRow label={strings.labelMachine} value={run.environment.machine} />
         <p className="mt-1 break-words text-[11px] leading-snug text-[var(--color-foreground)]">
           {packageLine(run)}
         </p>
       </DetailSection>
 
-      <DetailSection title="Job reference">
-        <DetailRow label="Job" value={run.job_id ?? "sync mode"} />
-        <DetailRow label="History" value={run.logs.history} />
+      <DetailSection title={strings.jobReferenceTitle}>
+        <DetailRow label={strings.labelJob} value={run.job_id ?? "sync mode"} />
+        <DetailRow label={strings.labelHistory} value={run.logs.history} />
       </DetailSection>
 
       {run.error !== null ? (
@@ -369,6 +386,16 @@ export interface RunLineageProps {
 }
 
 export function RunLineage({ className }: RunLineageProps) {
+  // part27 Phase 6 (r579 — the runs lineage's own lane): the card's
+  // whole chrome rides the live locale through the ``runLineage``
+  // branch; every VALUE stays machine — the run ids, states, modes,
+  // timestamps and metric numbers, the backend's error payloads,
+  // notices and comparison rows, the record's own lowercase
+  // field-name labels, the sync-mode and unclamped fallback
+  // vocabularies, the counts that fill the templates' slots, and
+  // the whole G-9 environment card's own field vocabulary.
+  const { locale, t } = useTranslation();
+  const strings = t.runLineage;
   const [runs, setRuns] = useState<readonly RunSummary[] | null>(null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -553,7 +580,7 @@ export function RunLineage({ className }: RunLineageProps) {
       return (
         <p className="text-xs text-[var(--color-muted-foreground)]">
           <LoaderCircle aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-          loading the run record…
+          {strings.loadingRecordState}
         </p>
       );
     }
@@ -571,25 +598,23 @@ export function RunLineage({ className }: RunLineageProps) {
           <div className="flex flex-wrap items-center gap-2">
             <Cpu aria-hidden className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <p className="text-xs font-medium text-[var(--color-foreground)]">
-              The G-9 environment card
+              {strings.envCardTitle}
             </p>
             <Button
               size="sm"
               variant="outline"
               className="ml-auto h-6 px-2"
               disabled={envCardBusyRunId !== null || envCards[runId] !== undefined}
-              aria-label={`Read the environment card for run ${runId}`}
+              aria-label={fmtN(strings.readEnvCardAriaTemplate, [runId])}
               onClick={() => void readEnvironmentCard(runId)}
             >
-              {envCardBusyRunId === runId ? "Reading…" : "Read the card"}
+              {envCardBusyRunId === runId
+                ? strings.readingEnvCardLabel
+                : strings.readEnvCardButton}
             </Button>
           </div>
           <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-            GET /api/v1/runs/&#123;run_id&#125;/environment-card — provenance built
-            FROM the stored record (the environment captured at training
-            time, the seed, the hashed configuration echo): a card read
-            years later describes the RUN&rsquo;s environment, not the
-            reader&rsquo;s.
+            {strings.envCardDescription}
           </p>
           {envCardError !== null ? (
             <div className="mt-2">
@@ -609,29 +634,27 @@ export function RunLineage({ className }: RunLineageProps) {
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <History aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
-          Experiment log
+          {strings.cardTitle}
           <span
             className="rounded border border-[var(--color-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted-foreground)]"
-            aria-label="run count"
+            aria-label={strings.runCountAria}
           >
-            {busy ? "…" : `${count} ${count === 1 ? "run" : "runs"}`}
+            {busy
+              ? "…"
+              : `${count} ${countedNoun(locale, strings.runsCountNoun, count)}`}
           </span>
           <Button
             size="sm"
             variant="outline"
             onClick={() => void refresh()}
             disabled={busy}
-            aria-label="refresh the experiment log"
+            aria-label={strings.refreshAria}
             className="ml-auto"
           >
             <RotateCw aria-hidden className="h-3.5 w-3.5" />
           </Button>
         </CardTitle>
-        <CardDescription>
-          Every training run&apos;s lineage record — the dataset, the
-          configuration, the environment and the model artifact joined
-          per run (the record writes itself when a model trains).
-        </CardDescription>
+        <CardDescription>{strings.cardDescription}</CardDescription>
       </CardHeader>
       <CardContent>
         {error !== null ? <ErrorBanner message={error} /> : null}
@@ -662,8 +685,9 @@ export function RunLineage({ className }: RunLineageProps) {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Scale aria-hidden className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <p className="text-xs text-[var(--color-muted-foreground)]">
-              Compare the selected ({bulkSelected.length}/8) — the G-7
-              cross-workflow comparison
+              {fmtN(strings.compareSelectedNoteTemplate, [
+                String(bulkSelected.length),
+              ])}
             </p>
             <Button
               size="sm"
@@ -674,10 +698,10 @@ export function RunLineage({ className }: RunLineageProps) {
                 bulkSelected.length < 2 ||
                 bulkSelected.length > MAX_COMPARE_RUNS
               }
-              aria-label="Compare the selected runs through the G-7 lane"
+              aria-label={strings.compareButtonAria}
               onClick={() => void runComparison()}
             >
-              {compareBusy ? "Comparing…" : "Compare the selected"}
+              {compareBusy ? strings.comparingLabel : strings.compareButton}
             </Button>
           </div>
           {compareError !== null ? (
@@ -688,32 +712,39 @@ export function RunLineage({ className }: RunLineageProps) {
           {comparison !== null ? (
             <div className="mt-2 rounded-lg border border-[var(--color-border)] p-3">
               <p className="text-xs font-medium text-[var(--color-foreground)]">
-                {comparison.schema} — {comparison.runs.length} runs · task{" "}
-                {comparison.task ?? "—"} · metric{" "}
-                {comparison.primary_metric ?? "—"}
+                {fmtN(strings.comparisonSummaryTemplate, [
+                  comparison.schema,
+                  String(comparison.runs.length),
+                  comparison.task ?? "—",
+                  comparison.primary_metric ?? "—",
+                ])}
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                dataset {comparison.dataset_id ?? "—"}
+                {fmtN(strings.comparisonDatasetPrefixTemplate, [
+                  comparison.dataset_id ?? "—",
+                ])}
                 {comparison.dataset_shape
                   ? ` (${comparison.dataset_shape.join("×")})`
                   : ""}
                 {comparison.dataset_target
-                  ? ` · target ${comparison.dataset_target}`
+                  ? ` · ${fmtN(strings.comparisonDatasetTargetTemplate, [
+                      comparison.dataset_target,
+                    ])}`
                   : ""}{" "}
                 · {comparison.metric_semantics}
               </p>
               <div className="mt-2 overflow-x-auto">
                 <table
                   className="w-full text-left text-[11px]"
-                  aria-label="The G-7 run comparison"
+                  aria-label={strings.comparisonTableAria}
                 >
                   <thead className="text-[var(--color-muted-foreground)]">
                     <tr>
-                      <th scope="col" className="py-1 font-normal">run</th>
-                      <th scope="col" className="font-normal">model</th>
-                      <th scope="col" className="font-normal">cv mean ± std</th>
-                      <th scope="col" className="font-normal">seed</th>
-                      <th scope="col" className="font-normal">tuned</th>
+                      <th scope="col" className="py-1 font-normal">{strings.comparisonHeaderRun}</th>
+                      <th scope="col" className="font-normal">{strings.comparisonHeaderModel}</th>
+                      <th scope="col" className="font-normal">{strings.comparisonHeaderCvMeanStd}</th>
+                      <th scope="col" className="font-normal">{strings.comparisonHeaderSeed}</th>
+                      <th scope="col" className="font-normal">{strings.comparisonHeaderTuned}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -727,7 +758,7 @@ export function RunLineage({ className }: RunLineageProps) {
                           {comparison.best_run_id !== null &&
                           row.run_id === comparison.best_run_id ? (
                             <span className="ml-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                              best cv mean
+                              {strings.bestCvMeanChip}
                             </span>
                           ) : null}
                         </td>
@@ -741,7 +772,11 @@ export function RunLineage({ className }: RunLineageProps) {
                         </td>
                         <td className="font-mono">{row.random_seed ?? "—"}</td>
                         <td className="font-mono">
-                          {row.tuned === null ? "—" : row.tuned ? "yes" : "no"}
+                          {row.tuned === null
+                            ? "—"
+                            : row.tuned
+                              ? strings.yesWord
+                              : strings.noWord}
                         </td>
                       </tr>
                     ))}
@@ -757,19 +792,18 @@ export function RunLineage({ className }: RunLineageProps) {
         {runs === null ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
             <LoaderCircle aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-            loading the experiment log…
+            {strings.loadingLogState}
           </p>
         ) : runs.length === 0 ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            No runs recorded yet — train a model in stage 7 and the lineage
-            records itself.
+            {strings.emptyState}
           </p>
         ) : (
           <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
             <div className="max-h-96 overflow-auto">
               <table
                 className="w-full border-collapse text-xs"
-                aria-label="Experiment runs"
+                aria-label={strings.tableAria}
               >
                 <thead className="sticky top-0 bg-[var(--color-muted)]">
                   <tr>
@@ -777,20 +811,26 @@ export function RunLineage({ className }: RunLineageProps) {
                       scope="col"
                       className="px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
                     >
-                      <span className="sr-only">Select for bulk actions</span>
-                      <span aria-hidden="true">Bulk</span>
+                      <span className="sr-only">{strings.selectBulkColumnSr}</span>
+                      <span aria-hidden="true">{strings.bulkColumn}</span>
                     </th>
-                    {["Status", "Model", "Dataset", "CV mean", "Mode", "Seed", "Created"].map(
-                      (header) => (
-                        <th
-                          key={header}
-                          scope="col"
-                          className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
-                        >
-                          {header}
-                        </th>
-                      ),
-                    )}
+                    {[
+                      strings.headerStatus,
+                      strings.headerModel,
+                      strings.headerDataset,
+                      strings.headerCvMean,
+                      strings.headerMode,
+                      strings.headerSeed,
+                      strings.headerCreated,
+                    ].map((header) => (
+                      <th
+                        key={header}
+                        scope="col"
+                        className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
+                      >
+                        {header}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -805,7 +845,7 @@ export function RunLineage({ className }: RunLineageProps) {
                           }
                         }}
                         tabIndex={0}
-                        aria-label={`run ${run.run_id}`}
+                        aria-label={fmtN(strings.runRowAriaTemplate, [run.run_id])}
                         className={`cursor-pointer border-t border-[var(--color-border)] focus:outline-none focus-visible:bg-[var(--color-accent)] ${
                           openRunId === run.run_id
                             ? "bg-[var(--color-accent)]"
@@ -820,7 +860,9 @@ export function RunLineage({ className }: RunLineageProps) {
                             type="checkbox"
                             checked={bulkSelected.includes(run.run_id)}
                             onChange={() => toggleBulkRow(run.run_id)}
-                            aria-label={`Select run ${run.run_id} for bulk actions`}
+                            aria-label={fmtN(strings.selectRunAriaTemplate, [
+                              run.run_id,
+                            ])}
                           />
                         </td>
                         <td className="whitespace-nowrap px-3 py-1.5">
@@ -865,9 +907,7 @@ export function RunLineage({ className }: RunLineageProps) {
         )}
         {runs !== null && runs.length > 0 ? (
           <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-            The lineage table (newest first) — select a row for the run&apos;s
-            full record; failed runs carry their typed error, and the
-            fit-only fields stay honestly absent.
+            {strings.tableNote}
           </p>
         ) : null}
         {/* part25 Phase 9 — the analysis-result trash (restorable +
@@ -875,12 +915,13 @@ export function RunLineage({ className }: RunLineageProps) {
         {trash.length > 0 ? (
           <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
             <p className="text-sm font-medium">
-              Trash — {trash.length} analysis result{trash.length === 1 ? "" : "s"}
+              {fmtN(strings.trashHeadingTemplate, [
+                String(trash.length),
+                countedNoun(locale, strings.analysisResultNoun, trash.length),
+              ])}
             </p>
             <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-              Bulk-deleted runs stay here, restorable; the permanent purge
-              never touches the model artifact, the job history or the
-              dataset they reference.
+              {strings.trashDescription}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button
@@ -889,7 +930,7 @@ export function RunLineage({ className }: RunLineageProps) {
                 onClick={() => setTrashMode("restore")}
                 aria-pressed={trashMode === "restore"}
               >
-                Restore mode
+                {strings.restoreModeButton}
               </Button>
               <Button
                 size="sm"
@@ -897,7 +938,7 @@ export function RunLineage({ className }: RunLineageProps) {
                 onClick={() => setTrashMode("purge")}
                 aria-pressed={trashMode === "purge"}
               >
-                Permanently-delete mode
+                {strings.purgeModeButton}
               </Button>
             </div>
             <div className="mt-3">
@@ -930,7 +971,9 @@ export function RunLineage({ className }: RunLineageProps) {
                     type="checkbox"
                     checked={trashSelected.includes(run.run_id)}
                     onChange={() => toggleTrashRow(run.run_id)}
-                    aria-label={`Select trashed run ${run.run_id}`}
+                    aria-label={fmtN(strings.selectTrashRunAriaTemplate, [
+                      run.run_id,
+                    ])}
                   />
                 </li>
               ))}

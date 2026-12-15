@@ -1,0 +1,16 @@
+# branch: generativeGenerate — the r575 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r575 — the aria-label long tail, the thirty-rounds
+# firing r562-r591): the Generate stage's four selects' aria-label
+# chrome plus the page-level shared ErrorBanner's "Request failed:"
+# prefix (the datasetsImport precedent — the shared subcomponent's key
+# rides the page's first body branch) ride the live locale. English
+# values byte-identical to the page's pre-flight literals; the Persian
+# is a real translation (RL and MCTS stay Latin inside the Persian
+# prose). Spliced inside the ``generativeGenerate`` branch of en.ts
+# (the r550 branch — 59 keys pre-splice, 64 post-splice).
+    rlPriorAria: "the RL lane's prior",
+    mctsPriorAria: "the MCTS lane's prior (the tree policy)",
+    mctsPrefixAria: "the MCTS lane's prefix",
+    mctsTreePolicyRuleAria: "the MCTS tree policy rule",
+    requestFailedPrefix: "Request failed:",

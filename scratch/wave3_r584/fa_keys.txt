@@ -1,0 +1,19 @@
+# branch: dockingBindingSiteGrid — the r584 docking-tail lane (wave 3)
+#
+# The Persian twin of the r584 key-append (same key inventory as
+# en_keys.txt): real Persian in the branch's own register — the
+# provenance aria follows the branch's own provenanceLead voice
+# ("تبارشناسیِ شبکه …"), the auto-grid aria follows autoGridTitle's
+# "شبکهٔ خودکار"; no machine token rides inside either (pure prose).
+# Spliced inside the ``dockingBindingSiteGrid`` branch of fa.ts.
+    gridProvenanceAria: "تبارشناسیِ شبکه",
+    autoGridSourceAria: "منبعِ شبکهٔ خودکار",
+
+# branch: dockingResultsExport — the r584 docking-tail lane (wave 3)
+#
+# The Persian twin of the r584 key-append (same key inventory as
+# en_keys.txt): the "e.g." prose translates (مثلاً — the auditTrail
+# precedent, mlMultiresponse's targetWeightsPlaceholder "مثلاً 3, 1, 1"),
+# the "1, 1" VALUE tokens stay machine inside the Persian. Spliced
+# inside the ``dockingResultsExport`` branch of fa.ts.
+    consensusWeightsPlaceholder: "مثلاً 1, 1",

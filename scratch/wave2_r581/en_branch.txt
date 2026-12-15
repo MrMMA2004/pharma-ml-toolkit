@@ -1,0 +1,68 @@
+  /**
+   * part27 Phase 6 (r581 — the shared-cards lane, the thirty-rounds
+   * firing r562-r591 continuing): the shared Demo Data section (the
+   * shared card the r532-r561 close's honest ledger named "a shared
+   * lane for a future flight" — this is that flight) rides the live
+   * locale through this branch: the heading default (the caller's
+   * heading override stays caller-owned), the split description
+   * around the machine examples/data code token, the refresh aria,
+   * the catalog busy/failure/empty lines, the per-row kind labels,
+   * the target micro-label template, the preview gate (the
+   * Preview/Hide toggle, the busy label, the confirm note per payload
+   * kind), the text/frame preview note templates with the +N more
+   * header template, the per-kind load-result templates, the copy
+   * button and its clipboard fallback, and the honest empty state.
+   * The English values are byte-identical to the component's
+   * pre-flight literals (the JSX whitespace normalized to the
+   * rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the catalog's own titles/filenames/
+   * descriptions/targets/cleanup notes, the sample ids, the kind ids,
+   * the shapes and row counts, the SMILES payloads, the raw preview
+   * columns/rows/lines, the backend error strings, the byte units
+   * (B/KiB/MiB) — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (the machine tokens
+   * PK/PD, SMILES, sha256, examples/data stay Latin inside the
+   * Persian prose; the numerals stay machine).
+   */
+  demoDataSection: {
+    headingDefault: "Demo data",
+    descriptionA: "Sample data shipped with the application (the backend's own ",
+    descriptionB: " files) — preview first, then load one into this workflow. Nothing user-owned is ever replaced.",
+    refreshAria: "refresh the demo catalog",
+    catalogFailedTemplate: "catalog failed: {0}",
+    loadingCatalog: "loading the demo catalog…",
+    noDemoData: "no demo data",
+    emptyWorkspace: "no sample data applies to this workspace yet",
+    previewButton: "Preview",
+    hidePreview: "Hide preview",
+    loadingBusy: "loading…",
+    confirmLoad: "Confirm load",
+    cancelAria: "cancel the demo load",
+    cancel: "Cancel",
+    loadDemo: "Load demo",
+    unavailable: "Unavailable",
+    kindTabular: "table → dataset",
+    kindSeries: "series → PK/PD arrays",
+    kindLibrary: "library → SMILES list",
+    kindTextFile: "file → content",
+    targetTemplate: " · target {0}",
+    confirmTabular: "Imports this file as a NEW dataset record through the backend's own import engine — nothing you own is replaced; loaded demo datasets are removable in the Datasets workspace.",
+    confirmSeries: "Delivers the file's two numeric columns as the times/concentration arrays this workflow's forms take — nothing is registered or replaced.",
+    confirmLibrary: "Delivers the file's name + SMILES columns as the list this workflow's inputs take — nothing is registered or replaced.",
+    confirmTextFile: "Delivers the file's content verbatim (sha256-pinned) for this workflow's paste lanes — nothing is registered or replaced.",
+    loadFailedTemplate: "load failed: {0}",
+    previewFailedTemplate: "preview failed: {0}",
+    resultTabularTemplate: "registered dataset {0}",
+    resultSeriesTemplate: "delivered {0} time/concentration points",
+    resultLibraryTemplate: "delivered {0} compounds (name + SMILES)",
+    resultTextFileTemplate: "delivered {0} of {1} content ({2} lines)",
+    copied: "copied",
+    copyContent: "copy content to clipboard",
+    clipboardUnavailable: "clipboard unavailable — select the text manually",
+    loadingPreview: "loading the raw preview…",
+    textPreviewTemplate: "{0} lines total; first {1}:",
+    textPreviewTruncatedTemplate: "{0} lines total; first {1} (truncated):",
+    framePreviewTemplate: "{0} rows × {1} columns — raw head:",
+    framePreviewTruncatedTemplate: "{0} rows × {1} columns — raw head (first {2}):",
+    moreColumnsTemplate: "+{0} more",
+  },

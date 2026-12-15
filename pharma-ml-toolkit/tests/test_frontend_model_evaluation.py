@@ -152,10 +152,12 @@ def test_the_page_renders_the_honest_panel() -> None:
         "xaiStrings.empiricalCoverageTemplate",
         "xaiStrings.clsEmpiricalTemplate",
         # the bounded tables' aria labels (interval / set / coverage)
-        'aria-label="conformal interval rows"',
-        'aria-label="conformal coverage table"',
-        'aria-label="conformal label-set rows"',
-        'aria-label="conformal per-class coverage table"',
+        # (r562-591, the aria long-tail class: the labels moved to the
+        # ``mlExplainability`` branch -- the lookup pins, intent unchanged)
+        'aria-label={xaiStrings.intervalRowsAria}',
+        'aria-label={xaiStrings.coverageTableAria}',
+        'aria-label={xaiStrings.labelSetRowsAria}',
+        'aria-label={xaiStrings.perClassCoverageTableAria}',
         # the family catalog's honesty notes render beside the panel
         "cfCatalog.notes.join",
         # the bridge caps the slice sizes to the assembled rows

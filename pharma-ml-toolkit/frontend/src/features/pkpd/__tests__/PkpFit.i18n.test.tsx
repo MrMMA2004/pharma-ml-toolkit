@@ -846,7 +846,7 @@ describe("the r555 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.pkpdFit).sort()).toEqual(
       Object.keys(en.pkpdFit).sort(),
     );
-    expect(Object.keys(en.pkpdFit)).toHaveLength(45);
+    expect(Object.keys(en.pkpdFit)).toHaveLength(46);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities

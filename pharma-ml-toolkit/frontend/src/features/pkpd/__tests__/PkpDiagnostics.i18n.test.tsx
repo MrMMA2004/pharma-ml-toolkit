@@ -892,7 +892,7 @@ describe("the r553 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.pkpdDiagnostics).sort()).toEqual(
       Object.keys(en.pkpdDiagnostics).sort(),
     );
-    expect(Object.keys(en.pkpdDiagnostics)).toHaveLength(103);
+    expect(Object.keys(en.pkpdDiagnostics)).toHaveLength(106);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim)

@@ -1,0 +1,13 @@
+# branch: generativeConstraints — the r574 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r574 — the aria-label long tail, the thirty-rounds
+# firing r562-r591): the Configure Constraints/Objectives stage's four
+# selects' aria-label chrome rides the live locale. English values
+# byte-identical to the page's pre-flight aria literals; the Persian is
+# a real translation (GA stays Latin inside the Persian prose). Spliced
+# inside the ``generativeConstraints`` branch of en.ts (the r551 branch
+# — 58 keys pre-splice, 62 post-splice).
+    registryPriorAria: "the session registry's prior",
+    objectiveKindAria: "the objective kind",
+    gaMutationModeAria: "ga mutation mode",
+    gaCrossoverModeAria: "ga crossover mode",

@@ -19,15 +19,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
 import type { PlotPoint, PlotTrace } from "@/components/charts/PlotlyFigure";
+import { seriesStyle } from "@/services/design/seriesStyle";
 import type { RocCurveSeries } from "@/services/ml/client";
-
-const SERIES_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-] as const;
 
 export interface RocCurveChartProps {
   readonly curves: readonly RocCurveSeries[];
@@ -49,27 +42,36 @@ export function RocCurveChart({ curves }: RocCurveChartProps) {
     setDetail(null);
   }, [curves]);
   const traces = useMemo<readonly PlotTrace[]>(() => {
-    const series: PlotTrace[] = curves.map((curve, i) => ({
-      type: "scatter",
-      mode: "lines",
-      name: `${curve.label} (AUC ${curve.auc.toFixed(3)})`,
-      x: curve.fpr,
-      y: curve.tpr,
-      customdata: curve.fpr.map((fpr, j) => [
-        curve.label,
-        fpr,
-        curve.tpr[j],
-        curve.thresholds[j],
-      ]),
-      hovertemplate:
-        "%{customdata[0]}<br>FPR %{customdata[1]:.4g}" +
-        "<br>TPR %{customdata[2]:.4g}" +
-        "<br>threshold ≥ %{customdata[3]:.4g}<extra></extra>",
-      line: {
-        color: SERIES_COLORS[i % SERIES_COLORS.length],
-        width: 2,
-      },
-    }));
+    const series: PlotTrace[] = curves.map((curve, i) => {
+      // part27 Phase 7 (r595) — the series-differentiation engine:
+      // the one-vs-rest ROC family is the same open-ended
+      // multi-class surface as the PR curves — the seven-token
+      // hue cycle with the dash ladder at the period, never a
+      // five-token wrap
+      const { color, dash } = seriesStyle(i);
+      return {
+        type: "scatter",
+        mode: "lines",
+        name: `${curve.label} (AUC ${curve.auc.toFixed(3)})`,
+        x: curve.fpr,
+        y: curve.tpr,
+        customdata: curve.fpr.map((fpr, j) => [
+          curve.label,
+          fpr,
+          curve.tpr[j],
+          curve.thresholds[j],
+        ]),
+        hovertemplate:
+          "%{customdata[0]}<br>FPR %{customdata[1]:.4g}" +
+          "<br>TPR %{customdata[2]:.4g}" +
+          "<br>threshold ≥ %{customdata[3]:.4g}<extra></extra>",
+        line: {
+          color,
+          width: 2,
+          dash,
+        },
+      };
+    });
     series.push({
       type: "scatter",
       mode: "lines",

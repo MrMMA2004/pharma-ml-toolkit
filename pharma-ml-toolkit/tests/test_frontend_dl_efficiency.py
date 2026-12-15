@@ -113,8 +113,9 @@ def test_the_page_carries_the_efficiency_card() -> None:
     )
     # (r501-530 lanes, the r498 truing class: the title's literal moved to
     # the ``dlSaveCheckpoint`` branch -- the lookup pin, intent unchanged)
-    assert 'aria-label="the efficiency mode"' in src
-    assert 'aria-label="the pruning scope"' in src
+    # # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={saveStrings.efficiencyModeAria}' in src
+    assert 'aria-label={saveStrings.pruningScopeAria}' in src
     # the prune-only controls render conditionally
     assert 'efficiencyMode === "prune"' in src
     # the per-layer table renders the mode's own fields

@@ -863,7 +863,7 @@ describe("the r547 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.mdInspect).sort()).toEqual(
       Object.keys(en.mdInspect).sort(),
     );
-    expect(Object.keys(en.mdInspect)).toHaveLength(44);
+    expect(Object.keys(en.mdInspect)).toHaveLength(45);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities

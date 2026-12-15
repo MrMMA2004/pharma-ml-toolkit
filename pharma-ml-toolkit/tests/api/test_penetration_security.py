@@ -977,7 +977,7 @@ class TestZapStageArchitecture:
         uncovered = verify_coverage(self.CONTRACT_FILE, stages)
         assert uncovered == []
         # the partition arithmetic: the union of the stage regexes
-        # matches EVERY path of the 229-path contract (partition,
+        # matches EVERY path of the 230-path contract (partition,
         # never reduce — a new route family can never silently fall
         # outside the scan)
 

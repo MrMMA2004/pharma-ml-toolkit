@@ -118,22 +118,6 @@ function isMatrixStatKind(kind: StatKind): kind is "clustermap" | "pairgrid" {
   return kind === "clustermap" || kind === "pairgrid";
 }
 
-/**
- * part23 Stage D §6.4 — the four general-purpose families'
- * one-liners: what the lane computes and what its registered output
- * is (the workflow-specific families render in their own
- * workspaces).
- */
-const FAMILY_NOTES: Record<FamilyKey, string> = {
-  stat: "Descriptive-statistics figures (the matplotlib statplots engine) over pasted values, a pasted matrix or a registered dataset column; the computed stats dict echoes beside the figure.",
-  interactive:
-    "A self-contained offline HTML figure (Plotly) built from pasted traces or a registered dataset — hover, zoom and pan keep working outside the app.",
-  table:
-    "Writes the pasted x/y series as a real table artifact (CSV / TSV / XLSX / Markdown / JSON / HTML), registered like every other output.",
-  report:
-    "Assembles the session's metrics, tables and the stat figure into one self-contained HTML report — the reproducible record of a run.",
-};
-
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
 
 /** The express lane's own kinds (``express_figure``'s vocabulary). */
@@ -881,6 +865,38 @@ export function VisualizationPage({
   // the flight-1 rules (the machine tokens stay Latin inside the Persian
   // prose).
   const compareStrings = t.vizCompare;
+  // part27 Phase 6 (r591 — the thirty-rounds firing's closing lane) —
+  // the Visualization page-body's Choose Visualization stage lane
+  // rides the live locale through the ``vizChoose`` branch: the
+  // plot-families card's title with its inventory description, the
+  // family table's three headers, the palette/export-formats/
+  // report-themes note as a three-slot template over the machine
+  // joins, the honest loading state, the four family-selection
+  // buttons, and the four families' §6.4 one-liners (the
+  // module-frozen FAMILY_NOTES const flattened into the branch — the
+  // statKindNotes precedent). Every VALUE stays machine — the
+  // catalog's own rows (the family names, the kinds/formats joins,
+  // the backend module paths), the palette/export-format/
+  // report-theme vocabularies the backend answers, the family keys
+  // (stat/interactive/table/report), and the chart kind vocabulary
+  // inside the selection buttons — so only the chrome localizes;
+  // the Persian is a real translation under the flight-1 rules (the
+  // machine tokens — part23, chem-figures, pharma-figures,
+  // md-series, Datasets, PK/PD, MD, Statplots' kind vocabulary,
+  // traces/express, HTML, Plotly, matplotlib, CSV / TSV / XLSX /
+  // Markdown / JSON / HTML, stat — stay Latin inside the Persian
+  // prose).
+  const chooseStrings = t.vizChoose;
+  /** part23 Stage D §6.4 — the selected family's one-line scientific
+   * note, keyed by the machine FamilyKey vocabulary (the four
+   * flattened dictionary lookups the branch carries — the r591 ride
+   * of the former module-level FAMILY_NOTES). */
+  const familyNotes: Record<FamilyKey, string> = {
+    stat: chooseStrings.familyNoteStat,
+    interactive: chooseStrings.familyNoteInteractive,
+    table: chooseStrings.familyNoteTable,
+    report: chooseStrings.familyNoteReport,
+  };
   /** part23 Stage D §6.4 — the selected kind's one-line scientific
    * note, keyed by the machine StatKind vocabulary (the six
    * flattened dictionary lookups the branch carries). */
@@ -2042,14 +2058,9 @@ export function VisualizationPage({
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">The plot families</CardTitle>
+            <CardTitle className="text-base">{chooseStrings.title}</CardTitle>
             <CardDescription>
-              The backend&apos;s own inventory, each row naming the module
-              it wraps — never a client-side guess. The selection below
-              offers this workspace&apos;s general-purpose families only
-              (part23 phase 5.1); the workflow-specific rows —
-              chem-figures, pharma-figures, md-series — render in the
-              workspaces that own them (Datasets, PK/PD, MD).
+              {chooseStrings.description}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2059,9 +2070,9 @@ export function VisualizationPage({
                 <table className="w-full border-collapse text-[11px]">
                   <thead className="bg-[var(--color-muted)]">
                     <tr>
-                      <th className="px-2 py-1 text-left font-medium">family</th>
-                      <th className="px-2 py-1 text-left font-medium">kinds / formats</th>
-                      <th className="px-2 py-1 text-left font-medium">backend</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerFamily}</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerKindsFormats}</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerBackend}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2079,23 +2090,25 @@ export function VisualizationPage({
                   </tbody>
                 </table>
                 <p className="border-t border-[var(--color-border)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  palette: {catalog.palette.join(", ")} · export formats:{" "}
-                  {catalog.export_formats.join(", ")} · report themes:{" "}
-                  {catalog.report_themes.join(", ")}
+                  {fmtN(chooseStrings.catalogNoteTemplate, [
+                    catalog.palette.join(", "),
+                    catalog.export_formats.join(", "),
+                    catalog.report_themes.join(", "),
+                  ])}
                 </p>
               </div>
             ) : (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                loading the catalog…
+                {chooseStrings.loadingLabel}
               </p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {(
                 [
-                  ["stat", "Statplots (box / histogram / ecdf / regression / clustermap / pairgrid)"],
-                  ["interactive", "Interactive figure (traces / express → offline HTML)"],
-                  ["table", "Table export"],
-                  ["report", "HTML report (managed job)"],
+                  ["stat", chooseStrings.familyStatOption],
+                  ["interactive", chooseStrings.familyInteractiveOption],
+                  ["table", chooseStrings.familyTableOption],
+                  ["report", chooseStrings.familyReportOption],
                 ] as const
               ).map(([key, label]) => (
                 <Button
@@ -2111,7 +2124,7 @@ export function VisualizationPage({
             {/* part23 Stage D §6.4 — the selected family's one-line
                 scientific explanation */}
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              {FAMILY_NOTES[family]}
+              {familyNotes[family]}
             </p>
           </CardContent>
         </Card>

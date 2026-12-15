@@ -3,14 +3,20 @@
  * Extracted from the ML workspace verbatim (part21 §3.1: the proven
  * §22.5 implementation becomes the shared layer's regression anchor):
  * two traces over the aligned sample (markers + the dashed y=x line),
- * every point carrying the row's own metadata in `customdata`, and
- * the click-through sample inspector riding `onRowSelect`.
+ * and the click-through sample inspector riding `onRowSelect`.
  *
  * part23 §5.3 — the multi-trace guard: the y=x reference trace is
  * `interactive: false` (PlotlyFigure drops its points before they
  * reach this component), and the select handler additionally
  * rejects any click that positively identifies the reference trace —
  * a click on the identity line can never select a sample row.
+ *
+ * part27 Phase 10 — the hover restriction: the hover tooltip carries
+ * EXACTLY the two requested values (Actual and Predicted) — never row
+ * IDs, SMILES, residual or any other field (the spec's own rule: the
+ * rich per-sample detail belongs to the CLICK surface, the compact
+ * inspector, not to the hover).  `customdata` is trimmed to the pair
+ * so even a misconfigured template cannot leak more.
  */
 import { useMemo } from "react";
 
@@ -48,18 +54,13 @@ export function ParityChart({
         name: "samples",
         x: xs,
         y: ys,
-        customdata: rows.map((row) => [
-          row.name,
-          row.smiles ?? "—",
-          row.actual,
-          row.predicted,
-          row.residual ?? "—",
-        ]),
+        // part27 Phase 10 — customdata carries ONLY the actual/
+        // predicted pair: the hover is the two requested values, and
+        // no other field rides the wire where a template could print it
+        customdata: rows.map((row) => [row.actual, row.predicted]),
         hovertemplate:
-          "row %{customdata[0]}<br>actual %{customdata[2]:.4g}" +
-          "<br>predicted %{customdata[3]:.4g}" +
-          "<br>residual %{customdata[4]:.4g}" +
-          "<br>%{customdata[1]}<extra></extra>",
+          "actual %{customdata[0]:.4g}" +
+          "<br>predicted %{customdata[1]:.4g}<extra></extra>",
         marker: { color: "var(--chart-1)", size: 7, opacity: 0.85 },
       },
       {

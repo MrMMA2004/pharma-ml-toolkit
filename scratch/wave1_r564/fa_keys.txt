@@ -1,0 +1,9 @@
+# branch: mlMultiobjective — the r564 aria-label lane (wave 1)
+#
+# The Persian twin of the r564 key-appends (real Persian; the weight_mode
+# machine enum token stays Latin inside the Persian prose). Spliced
+# inside the ``mlMultiobjective`` branch of fa.ts.
+    modelAria: "مدلِ چندهدفه",
+    taskAria: "وظیفهٔ چندهدفه",
+    samplerAria: "نمونه‌گیرِ چندهدفه",
+    weightModeAria: "weight_modeِ چندهدفه",

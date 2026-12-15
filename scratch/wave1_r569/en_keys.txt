@@ -1,0 +1,31 @@
+# branch: mlExperimentalDesign — the r569 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r569 — the aria-label long tail, the thirty-rounds
+# firing continuing): the experimental-design (RSM) stage's fifteen
+# static aria-labelled controls ride the live locale — the design
+# select, the alpha-type select, the center-points/seed inputs, the
+# randomize/blocks checkboxes, the dataset select, the confidence
+# input, the predict model-id/points controls, and the contour
+# factor-x/factor-y/mode/grid/response controls. English values
+# byte-identical to the page's pre-flight aria literals; the Persian is
+# a real translation (the ``rsm`` machine token stays Latin inside the
+# Persian prose). The predict-points textarea's JSON placeholder is a
+# pure machine VALUE — untouched, no key staged for it. Spliced inside
+# the ``mlExperimentalDesign`` branch of en.ts (92 keys pre-splice; 107
+# after this lane, 118 after the r570 sweep's eleven factor/goal
+# templates land in the same branch).
+    designAria: "rsm design",
+    alphaTypeAria: "rsm alpha type",
+    centerPointsAria: "rsm center points",
+    seedAria: "rsm seed",
+    randomizeAria: "rsm randomize",
+    blocksAria: "rsm blocks",
+    datasetAria: "rsm dataset",
+    confidenceAria: "rsm confidence",
+    predictModelIdAria: "rsm predict model id",
+    predictPointsAria: "rsm predict points",
+    contourFactorXAria: "rsm contour factor x",
+    contourFactorYAria: "rsm contour factor y",
+    contourModeAria: "rsm contour mode",
+    contourGridAria: "rsm contour grid",
+    contourResponseAria: "rsm contour response",

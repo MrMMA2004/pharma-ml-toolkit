@@ -22,11 +22,13 @@
  */
 import { useEffect, useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import type {
   EvaluationBlock,
   EvaluationRow,
   PredictResponse,
 } from "@/services/ml/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 import { CalibrationChart } from "./CalibrationChart";
 import { ClassMetricsTable } from "./ClassMetricsTable";
@@ -83,6 +85,16 @@ export function EvaluationCharts({
   modelId,
   datasetId,
 }: EvaluationChartsProps) {
+  // (part27 Phase 6, r580 — the chart-family chrome lane) the shared
+  // evaluation visualization rides the live locale through the
+  // ``chartChrome`` branch: the six ChartPanel titles, the shared
+  // heading with the diagnostics word and the sample-bound templates,
+  // the residual summary line, and the explanatory states localize;
+  // every VALUE — the task word, the row counts, the residual stats,
+  // the class metrics — stays machine (the ChartPanel titles arrive
+  // as props from this binding — the wrapper itself stays chrome-free).
+  const { t } = useTranslation();
+  const chartChrome = t.chartChrome;
   const evaluation: EvaluationBlock | null = result.evaluation;
   const [selected, setSelected] = useState<EvaluationRow | null>(null);
   // part23 §5.3 — the sample rows this answer carries. The identity
@@ -108,8 +120,7 @@ export function EvaluationCharts({
   if (evaluation === null) {
     return (
       <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-        No evaluation block in this answer — inline-row predictions carry
-        no aligned actuals to chart (the dataset-mode lane plots them).
+        {chartChrome.noEvaluationNote}
       </p>
     );
   }
@@ -118,47 +129,77 @@ export function EvaluationCharts({
     evaluation.task === "regression" && numericRows.length >= 2;
   const hasClasses =
     evaluation.task === "classification" && evaluation.rows.length > 0;
+  const diagnosticsWord = isRegression
+    ? chartChrome.regressionDiagnosticsWord
+    : hasClasses
+      ? chartChrome.classificationDiagnosticsWord
+      : chartChrome.noPlottablePairsWord;
   const boundNote =
     evaluation.n_rows_available !== evaluation.n_rows_evaluated
-      ? ` · ${evaluation.n_rows_evaluated} of ${evaluation.n_rows_available} rows plotted (the route's own sample bound)`
-      : ` · ${evaluation.n_rows_evaluated} rows plotted`;
+      ? fmtN(chartChrome.boundSampleTemplate, [
+          String(evaluation.n_rows_evaluated),
+          String(evaluation.n_rows_available),
+        ])
+      : fmtN(chartChrome.boundAllTemplate, [String(evaluation.n_rows_evaluated)]);
 
   return (
     <div className="mt-4" data-testid="evaluation-charts">
       <p className="mb-2 text-xs font-medium text-[var(--color-foreground)]">
-        Shared evaluation charts (Plotly) — {isRegression
-          ? "regression diagnostics"
-          : hasClasses
-            ? "classification diagnostics"
-            : "no plottable pairs"}
+        {fmtN(chartChrome.sharedHeadingTemplate, [diagnosticsWord])}
         {boundNote}
       </p>
       {isRegression ? (
         <>
           <ParityChart rows={numericRows} onRowSelect={setSelected} />
+          {/* part27 Phase 10 — the keyboard path to the same rows: the
+              canvas points are pointer-only, so the SAME sample rows
+              ride as focusable buttons (each selects the same row the
+              point click would — the identical inspector opens; the
+              visible text is the accessible name) */}
+          <div className="mt-2">
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              {chartChrome.samplePickerTitle}
+            </p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {numericRows.slice(0, 8).map((row, index) => (
+                <Button
+                  key={`sample-${index}`}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelected(row)}
+                >
+                  {fmtN(chartChrome.samplePickerRowTemplate, [
+                    String(row.name),
+                    String(row.actual),
+                    String(row.predicted),
+                  ])}
+                </Button>
+              ))}
+            </div>
+          </div>
           {evaluation.residual_diagnostics !== null ? (
             <>
-              <ChartPanel title="Residual distribution (the sample's own residuals)">
+              <ChartPanel title={chartChrome.residualDistributionTitle}>
                 <ResidualHistogramChart
                   diagnostics={evaluation.residual_diagnostics}
                 />
               </ChartPanel>
               {evaluation.residual_diagnostics.qq !== null ? (
-                <ChartPanel title="Normal Q–Q of the residuals">
+                <ChartPanel title={chartChrome.qqTitle}>
                   <QqPlotChart
                     qq={evaluation.residual_diagnostics.qq}
                   />
                 </ChartPanel>
               ) : null}
               <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-                Residual summary — mean{" "}
-                {evaluation.residual_diagnostics.stats.mean.toFixed(4)} ·
-                median{" "}
-                {evaluation.residual_diagnostics.stats.median.toFixed(4)} ·
-                std {evaluation.residual_diagnostics.stats.std.toFixed(4)} ·
-                range [{evaluation.residual_diagnostics.stats.min.toFixed(4)},{" "}
-                {evaluation.residual_diagnostics.stats.max.toFixed(4)}] over{" "}
-                {evaluation.residual_diagnostics.stats.n} numeric residuals
+                {fmtN(chartChrome.residualSummaryTemplate, [
+                  evaluation.residual_diagnostics.stats.mean.toFixed(4),
+                  evaluation.residual_diagnostics.stats.median.toFixed(4),
+                  evaluation.residual_diagnostics.stats.std.toFixed(4),
+                  evaluation.residual_diagnostics.stats.min.toFixed(4),
+                  evaluation.residual_diagnostics.stats.max.toFixed(4),
+                  String(evaluation.residual_diagnostics.stats.n),
+                ])}
               </p>
             </>
           ) : null}
@@ -167,37 +208,34 @@ export function EvaluationCharts({
         <>
           <ConfusionChart rows={evaluation.rows} />
           {evaluation.class_metrics !== null ? (
-            <ChartPanel title="Per-class metrics over the sample">
+            <ChartPanel title={chartChrome.perClassMetricsTitle}>
               <ClassMetricsTable metrics={evaluation.class_metrics} />
             </ChartPanel>
           ) : null}
           {evaluation.roc_curves !== null ? (
-            <ChartPanel title="ROC curves (one-vs-rest, per class)">
+            <ChartPanel title={chartChrome.rocCurvesTitle}>
               <RocCurveChart curves={evaluation.roc_curves} />
             </ChartPanel>
           ) : null}
           {evaluation.pr_curves !== null ? (
-            <ChartPanel title="Precision–Recall curves (one-vs-rest, per class)">
+            <ChartPanel title={chartChrome.prCurvesTitle}>
               <PrCurveChart curves={evaluation.pr_curves} />
             </ChartPanel>
           ) : null}
           {evaluation.calibration !== null ? (
-            <ChartPanel title="Reliability diagram (positive class)">
+            <ChartPanel title={chartChrome.calibrationTitle}>
               <CalibrationChart calibration={evaluation.calibration} />
             </ChartPanel>
           ) : null}
           {evaluation.roc_curves === null ? (
             <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-              No ROC/PR/calibration charts — this answer carried no
-              probability block (ask for probabilities on the predict
-              call; the curves need the real class scores).
+              {chartChrome.noCurvesNote}
             </p>
           ) : null}
         </>
       ) : (
         <p className="rounded-md border border-dashed border-[var(--color-border)] px-3 py-4 text-xs text-[var(--color-muted-foreground)]">
-          No plottable numeric pairs in the evaluation sample — the parity
-          lane needs numeric actual/predicted values.
+          {chartChrome.noPairsEmptyState}
         </p>
       )}
       <EvalRowInspector
@@ -206,6 +244,11 @@ export function EvaluationCharts({
         task={evaluation.task}
         modelId={modelId}
         datasetId={datasetId}
+        // part27 Phase 10 — the target's own units when the answer
+        // carried them (the inspector's unit-labelled values), and the
+        // SMILES source column as the structure lane's provenance
+        targetUnits={evaluation.target_units}
+        smilesColumn={evaluation.smiles_col}
         // part23 §5.3 — the class-probability vector of the selected
         // row, read from the answer's own probabilities block (the
         // backend builds evaluation.rows and probabilities.rows over

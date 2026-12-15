@@ -260,11 +260,13 @@ describe("the DL GNN annex lane under the live locale (phase 6 flight 38)", () =
     expect(note.textContent ?? "").toContain("torch");
     expect(note.textContent ?? "").toContain("loss_history_");
 
-    // the machine knob labels survive verbatim (the route vocabulary)
+    // the machine knob labels survive verbatim (the route vocabulary);
+    // the conv select's aria chrome follows the locale (the r562-591
+    // aria long-tail class)
     for (const machineLabel of ["seed", "epochs", "heads (gat)", "ratio (topk/sag)"]) {
       expect(screen.getByText(machineLabel)).toBeInTheDocument();
     }
-    const convSelect = screen.getByLabelText("gnn conv");
+    const convSelect = screen.getByLabelText(fa.dlGnn.gnnConvAria);
     expect(
       Array.from(convSelect.querySelectorAll("option")).map((option) => option.value),
     ).toEqual(["gcn", "sage", "gin", "gat", "edge"]);
@@ -320,12 +322,14 @@ describe("the DL GNN annex lane under the live locale (phase 6 flight 38)", () =
     ).not.toBeInTheDocument();
 
     // the machine knob labels stand under the Persian locale too (the
-    // route's own vocabulary — seed/conv/pool stay Latin page-local)
+    // route's own vocabulary — the knob TEXT stays Latin page-local);
+    // the conv select's aria chrome follows the locale (the r562-591
+    // aria long-tail class)
     expect(screen.getByText("seed")).toBeInTheDocument();
-    expect(screen.getByLabelText("gnn conv")).toBeInTheDocument();
+    expect(screen.getByLabelText(fa.dlGnn.gnnConvAria)).toBeInTheDocument();
     expect(
       Array.from(
-        screen.getByLabelText("gnn conv").querySelectorAll("option"),
+        screen.getByLabelText(fa.dlGnn.gnnConvAria).querySelectorAll("option"),
       ).map((option) => option.value),
     ).toEqual(["gcn", "sage", "gin", "gat", "edge"]);
   });

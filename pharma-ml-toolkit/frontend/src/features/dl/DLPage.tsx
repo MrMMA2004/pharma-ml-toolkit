@@ -144,12 +144,13 @@ function describeError(error: unknown): string {
 }
 
 function ErrorBanner({ message }: { message: string }) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{t.dlSelectDataset.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -2728,7 +2729,7 @@ export function DLPage({
                       value={ttrDModel}
                       onChange={(event) => setTtrDModel(Number(event.target.value))}
                       className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      aria-label="transformer d_model"
+                      aria-label={cfgModelStrings.transformerDModelAria}
                     />
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -2740,7 +2741,7 @@ export function DLPage({
                       value={ttrHeads}
                       onChange={(event) => setTtrHeads(Number(event.target.value))}
                       className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      aria-label="transformer heads"
+                      aria-label={cfgModelStrings.transformerHeadsAria}
                     />
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -2752,7 +2753,7 @@ export function DLPage({
                       value={ttrBlocks}
                       onChange={(event) => setTtrBlocks(Number(event.target.value))}
                       className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      aria-label="transformer blocks"
+                      aria-label={cfgModelStrings.transformerBlocksAria}
                     />
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -2765,7 +2766,7 @@ export function DLPage({
                       value={ttrFeedforward}
                       onChange={(event) => setTtrFeedforward(Number(event.target.value))}
                       className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      aria-label="transformer feedforward"
+                      aria-label={cfgModelStrings.transformerFeedforwardAria}
                     />
                   </label>
                 </>
@@ -2981,7 +2982,7 @@ export function DLPage({
                 <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                   <input
                     type="checkbox"
-                    aria-label="arm the hyperparameter search"
+                    aria-label={trainStrings.tuneToggleAria}
                     checked={tuneEnabled}
                     onChange={(event) => setTuneEnabled(event.target.checked)}
                     className="h-4 w-4"
@@ -2998,7 +2999,7 @@ export function DLPage({
                     <label className="text-xs text-[var(--color-muted-foreground)]">
                       {trainStrings.searchBlockLabel}
                       <textarea
-                        aria-label="the tune search block"
+                        aria-label={trainStrings.searchBlockAria}
                         value={tuneSearchText}
                         onChange={(event) => setTuneSearchText(event.target.value)}
                         rows={7}
@@ -3021,7 +3022,7 @@ export function DLPage({
                       <label className="text-xs">
                         sampler
                         <select
-                          aria-label="the tune sampler"
+                          aria-label={trainStrings.tuneSamplerAria}
                           value={tuneSampler}
                           onChange={(event) => setTuneSampler(event.target.value as "tpe" | "random")}
                           className="mt-1 ml-2 block w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -3420,7 +3421,7 @@ export function DLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     {saveStrings.sourceLabel}
                     <select
-                      aria-label="export source"
+                      aria-label={saveStrings.exportSourceAria}
                       value={exportSource}
                       onChange={(event) =>
                         setExportSource(event.target.value as typeof exportSource)
@@ -3484,7 +3485,7 @@ export function DLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     {saveStrings.modeLabel}
                     <select
-                      aria-label="the efficiency mode"
+                      aria-label={saveStrings.efficiencyModeAria}
                       value={efficiencyMode}
                       onChange={(event) =>
                         setEfficiencyMode(
@@ -3520,7 +3521,7 @@ export function DLPage({
                       <label className="text-xs text-[var(--color-muted-foreground)]">
                         {saveStrings.scopeLabel}
                         <select
-                          aria-label="the pruning scope"
+                          aria-label={saveStrings.pruningScopeAria}
                           value={efficiencyScope}
                           onChange={(event) =>
                             setEfficiencyScope(
@@ -3703,7 +3704,7 @@ export function DLPage({
                       setGnnSource(event.target.value as typeof gnnSource)
                     }
                     className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    aria-label="gnn source"
+                    aria-label={gnnStrings.gnnSourceAria}
                   >
                     <option value="synthetic">{gnnStrings.sourceOptionSynthetic}</option>
                     <option value="inline">{gnnStrings.sourceOptionInline}</option>
@@ -3738,7 +3739,7 @@ export function DLPage({
                     value={gnnConv}
                     onChange={(event) => setGnnConv(event.target.value as GnnConv)}
                     className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    aria-label="gnn conv"
+                    aria-label={gnnStrings.gnnConvAria}
                   >
                     {(gnnVocab?.convs ?? ["gcn", "sage", "gin", "gat", "edge"]).map(
                       (token) => (
@@ -3753,7 +3754,7 @@ export function DLPage({
                     value={gnnPool}
                     onChange={(event) => setGnnPool(event.target.value as GnnPool)}
                     className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    aria-label="gnn pool"
+                    aria-label={gnnStrings.gnnPoolAria}
                   >
                     {(gnnVocab?.pools ?? ["mean", "sum", "max", "topk", "sag"]).map(
                       (token) => (
@@ -4012,7 +4013,7 @@ export function DLPage({
                     <label className="text-xs text-[var(--color-muted-foreground)]">
                       method
                       <select
-                        aria-label="the explain method"
+                        aria-label={gnnStrings.explainMethodAria}
                         value={gnnExplainMethod}
                         onChange={(event) =>
                           setGnnExplainMethod(
@@ -4053,7 +4054,7 @@ export function DLPage({
                       />
                     </label>
                     <label className="text-xs text-[var(--color-muted-foreground)]">
-                      iters (optimizer methods)
+                      {gnnStrings.itersLabel}
                       <input
                         type="number"
                         min={10}
@@ -4076,7 +4077,7 @@ export function DLPage({
                       />
                     </label>
                     <label className="text-xs text-[var(--color-muted-foreground)]">
-                      labels (pgexplainer only — JSON list)
+                      {gnnStrings.labelsInputLabel}
                       <input
                         type="text"
                         value={gnnExplainLabelsText}
@@ -4089,7 +4090,7 @@ export function DLPage({
                   <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
                     {gnnStrings.explainBlockLabel}
                     <textarea
-                      aria-label="the graphs to explain"
+                      aria-label={gnnStrings.graphsToExplainAria}
                       value={gnnExplainText}
                       onChange={(event) => setGnnExplainText(event.target.value)}
                       rows={5}
@@ -4166,7 +4167,7 @@ export function DLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {mpnnStrings.datasetLabel}
                   <select
-                    aria-label="the molecular lane's dataset"
+                    aria-label={mpnnStrings.molecularDatasetAria}
                     value={mpnnDatasetId ?? ""}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -4191,7 +4192,7 @@ export function DLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {mpnnStrings.smilesColumnLabel}
                   <select
-                    aria-label="the SMILES column"
+                    aria-label={mpnnStrings.smilesColumnAria}
                     value={mpnnSmilesColumn}
                     onChange={(event) => setMpnnSmilesColumn(event.target.value)}
                     className="mt-1 block w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -4316,7 +4317,7 @@ export function DLPage({
               <label className="block text-xs text-[var(--color-muted-foreground)]">
                 {mpnnStrings.smilesInputLabel}
                 <textarea
-                  aria-label="the SMILES to predict"
+                  aria-label={mpnnStrings.smilesPredictAria}
                   rows={4}
                   value={mpnnPredictText}
                   onChange={(event) => setMpnnPredictText(event.target.value)}
@@ -4426,7 +4427,7 @@ export function DLPage({
                       setCnnSource(event.target.value as typeof cnnSource)
                     }
                     className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    aria-label="cnn source"
+                    aria-label={seqStrings.cnnSourceAria}
                   >
                     <option value="synthetic">{seqStrings.sourceOptionSynthetic}</option>
                     <option value="inline">{seqStrings.sourceOptionInline}</option>
@@ -4453,7 +4454,7 @@ export function DLPage({
                         setCnnTask(event.target.value as typeof cnnTask)
                       }
                       className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      aria-label="cnn task"
+                      aria-label={seqStrings.cnnTaskAria}
                     >
                       <option value="classification">classification</option>
                       <option value="regression">regression</option>
@@ -4712,7 +4713,7 @@ export function DLPage({
                     value={aeLatentDim}
                     onChange={(event) => setAeLatentDim(Number(event.target.value))}
                     className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    aria-label="autoencoder latent dim"
+                    aria-label={aeStrings.latentDimAria}
                   />
                 </label>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -5058,6 +5059,7 @@ function AeLatentScatter({
 
 /** The sequence model's own honest card (the train result view). */
 function CnnModelCard({ result }: { result: CnnTrainResult }) {
+  const { t } = useTranslation();
   return (
     <div className="mt-3 rounded-lg border border-[var(--color-border)] p-3">
       <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -5080,7 +5082,7 @@ function CnnModelCard({ result }: { result: CnnTrainResult }) {
       {/* part25 Phase 8 — the workflow's own artifacts under the
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the dl-tagged outputs) */}
-      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />
+      <WorkflowArtifactsCard workflow="dl" title={t.dlSequence.workflowArtifactsTitle} />
     </div>
   );
 }

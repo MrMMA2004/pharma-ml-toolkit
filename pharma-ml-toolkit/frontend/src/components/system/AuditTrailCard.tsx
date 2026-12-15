@@ -79,9 +79,12 @@ function describeDetail(detail: Readonly<Record<string, unknown>>): string {
 
 export function AuditTrailCard() {
   const { t } = useTranslation();
-  // part27 Phase 6 (flight 8 — the system-ledger lane): the browser's
-  // chrome rides the live locale; the event types, the subject ids,
-  // the timestamps, the counts and the detail cells stay machine.
+  // part27 Phase 6 (flight 8 — the system-ledger lane; r582 — the
+  // shared-cards lane's two filter placeholders join the auditTrail
+  // branch): the browser's chrome rides the live locale; the event
+  // types, the subject ids, the timestamps, the counts and the detail
+  // cells stay machine (the "e.g." VALUE tokens stay Latin inside the
+  // Persian prose).
   const strings = t.systemLedger.auditTrail;
   const [events, setEvents] = useState<readonly AuditEventView[] | null>(null);
   const [count, setCount] = useState(0);
@@ -167,7 +170,7 @@ export function AuditTrailCard() {
             <input
               value={subjectId}
               onChange={(event) => setSubjectId(event.target.value)}
-              placeholder="e.g. ds-abc123"
+              placeholder={strings.subjectIdPlaceholder}
               className="ml-2 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
               aria-label={strings.filterSubjectIdAria}
             />
@@ -177,7 +180,7 @@ export function AuditTrailCard() {
             <input
               value={eventType}
               onChange={(event) => setEventType(event.target.value)}
-              placeholder="e.g. artifact.download"
+              placeholder={strings.eventTypePlaceholder}
               list="audit-event-types"
               className="ml-2 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
               aria-label={strings.filterEventTypeAria}
