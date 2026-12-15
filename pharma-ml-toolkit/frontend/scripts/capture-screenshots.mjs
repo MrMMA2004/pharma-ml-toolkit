@@ -26,6 +26,11 @@
  * that the Machine Learning capture was skipped. With --backend both files
  * are written, and the script exits non-zero if either one is missing. A
  * missing capture is never reported as a successful one.
+ *
+ * `--prefix` replaces the file-name stem. The default stem is `r<round>`, the
+ * name the landing page uses. CI passes `--prefix ci-r<run number>` so a CI
+ * artifact never enters the page's round sequence: a run number is not a
+ * capture round, and the page check must not treat it as a newer capture.
  */
 
 import { mkdir, access, stat } from "node:fs/promises";
@@ -38,7 +43,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = path.resolve(HERE, "../../docs/gui/screenshots");
 const USAGE =
   "usage: node scripts/capture-screenshots.mjs --round N " +
-  "[--url URL] [--backend URL] [--session-token TOKEN] [--out-dir DIR] [--force]";
+  "[--url URL] [--backend URL] [--session-token TOKEN] [--out-dir DIR] " +
+  "[--prefix STEM] [--force]";
 
 function parseArgs(argv) {
   const options = {
@@ -46,6 +52,7 @@ function parseArgs(argv) {
     backend: null,
     sessionToken: process.env.PHARMAML_SESSION_TOKEN || null,
     round: null,
+    prefix: null,
     outDir: DEFAULT_OUT,
     force: false,
     help: false,
@@ -64,6 +71,7 @@ function parseArgs(argv) {
     else if (arg === "--backend") options.backend = value().replace(/\/$/, "");
     else if (arg === "--session-token") options.sessionToken = value();
     else if (arg === "--round") options.round = value();
+    else if (arg === "--prefix") options.prefix = value();
     else if (arg === "--out-dir") options.outDir = path.resolve(value());
     else if (arg === "--force") options.force = true;
     else if (arg === "--help" || arg === "-h") options.help = true;
@@ -127,15 +135,20 @@ async function main() {
   if (!options.round || !/^\d+$/.test(options.round)) {
     throw new Error("--round N is required (the capture round number)");
   }
+  // The stem becomes a file name, so keep it to characters a file name takes.
+  const stem = options.prefix ?? `r${options.round}`;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(stem)) {
+    throw new Error(
+      "--prefix must start with a letter or digit and hold only letters, " +
+        "digits, dots, dashes and underscores",
+    );
+  }
   await mkdir(options.outDir, { recursive: true });
 
-  const introduction = path.join(
-    options.outDir,
-    `r${options.round}-introduction-desktop.png`,
-  );
+  const introduction = path.join(options.outDir, `${stem}-introduction-desktop.png`);
   const machineLearning = path.join(
     options.outDir,
-    `r${options.round}-machine-learning-desktop.png`,
+    `${stem}-machine-learning-desktop.png`,
   );
 
   const browser = await chromium.launch();

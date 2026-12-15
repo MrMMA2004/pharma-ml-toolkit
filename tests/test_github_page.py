@@ -108,6 +108,13 @@ class GitHubPageValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "round 500 is the newest capture"):
             self.validate()
 
+    def test_a_ci_capture_is_not_a_page_round(self):
+        # The CI lane names its artifact `ci-r<run number>-...`. A run number
+        # is not a capture round, so it must not make the page look stale.
+        self.png("pharma-ml-toolkit/docs/gui/screenshots/ci-r9000-introduction-desktop.png", 1280, 800)
+        self.png("pharma-ml-toolkit/docs/gui/screenshots/ci-r9000-machine-learning-desktop.png", 1600, 720)
+        self.validate()
+
     def test_unversioned_citation_is_valid(self):
         self.validate()
         self.write("CITATION.cff", 'version: "1.2.172"\n')

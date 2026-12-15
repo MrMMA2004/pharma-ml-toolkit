@@ -1,0 +1,54 @@
+name: Schedule watchdog
+
+# A scheduled workflow can stop firing without a red run. GitHub disables a
+# schedule after 60 days of repository inactivity, and a wrong cron entry shows
+# nothing at all. Silence would look like health: the Nightly badge keeps the
+# last result it had. This lane turns the silence into a failure.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  schedules:
+    name: Scheduled workflows still run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the watchdog before it judges anything
+        run: python -m unittest discover -s tests -p 'test_schedule_health.py' -v
+
+      # The Nightly runs every day at 02:00 UTC. 36 hours covers a slow queue
+      # and one missed day; anything older means the schedule stopped.
+      - name: Check the Nightly schedule
+        run: |
+          gh run list --workflow nightly.yml --event schedule --limit 20 \
+            --json workflowName,createdAt,conclusion,status,event > "$RUNNER_TEMP/nightly-runs.json"
+          python scripts/check_schedule_health.py --workflow nightly.yml \
+            --runs "$RUNNER_TEMP/nightly-runs.json" --max-age-hours 36
+
+      # dependency-freshness.yml runs monthly; 40 days leaves room for a late
+      # queue, and still fails before two cycles pass unnoticed.
+      - name: Check the dependency-freshness schedule
+        run: |
+          gh run list --workflow dependency-freshness.yml --event schedule --limit 20 \
+            --json workflowName,createdAt,conclusion,status,event > "$RUNNER_TEMP/freshness-runs.json"
+          python scripts/check_schedule_health.py --workflow dependency-freshness.yml \
+            --runs "$RUNNER_TEMP/freshness-runs.json" --max-age-hours 960
+
+      - name: Keep the run lists
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schedule-runs
+          path: ${{ runner.temp }}/*-runs.json
+          if-no-files-found: ignore

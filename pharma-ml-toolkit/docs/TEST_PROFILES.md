@@ -47,6 +47,26 @@ reproducibility across engines, or the toolkit runner. Logs and CI results, not
 this description, establish what actually ran. AutoGrid4 and AutoDock4 map
 generation and docking require separate validation. The script requires Windows.
 
+## Studio frontend component-lane timing flakes
+
+The Studio frontend component lane (`.github/workflows/ci.yml`, job
+`studio-frontend`) has recorded false reds on hosted runners. This is the
+record, so a future failure is read against it instead of guessed at.
+
+- **What failed.** A different set of vitest legs on each run: 3, then 2, then
+  3, then 7 legs across the fires recorded for v1.2.265. The set was never the
+  same twice, and the same tree was green locally and green on a re-run.
+- **Why.** Runner load, not a code change. Those legs run past vitest's 5 s
+  default timeout when the runner is busy.
+- **What the lane does now.** The CI invocation passes
+  `--testTimeout=30000 --hookTimeout=30000`. The local lane keeps the fast-fail
+  default, and no assertion is weakened anywhere.
+- **Where it is recorded.** The comment on that step in `ci.yml`, and
+  `worklog.md` round 334 (the post-ledger flake) and round 397 (the change).
+- **What this does not prove.** A green component lane does not prove the legs
+  are fast. The lane publishes no per-test durations, so the headroom is a
+  known choice, not a measurement of every run.
+
 For interrupted release publication, see
 [read-only recovery inventory](INTERRUPTED_RELEASE_RECOVERY.md).
 
