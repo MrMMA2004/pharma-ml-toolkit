@@ -126,6 +126,39 @@ class ScheduleHealthTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("time zone", err)
 
+    def test_empty_history_is_dead_without_the_flag(self):
+        self.runs([])
+        code, _, err = self.run_watch("--max-age-hours", "36")
+        self.assertEqual(code, 1)
+        self.assertIn("never have fired", err)
+
+    def test_pending_first_fire_flag_answers_zero_not_dead(self):
+        # A monthly schedule that landed on the default branch after its
+        # first cron slot has an empty history that proves nothing. The
+        # flag turns the false dead verdict into an honest pending one.
+        self.runs([])
+        code, _, err = self.run_watch(
+            "--max-age-hours", "960", "--allow-pending-first-fire"
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn("PENDING FIRST FIRE", err)
+        # a non-empty history is still judged by the age limit: the flag
+        # only covers the zero-run case
+        self.runs(
+            [
+                {
+                    "event": "schedule",
+                    "conclusion": "success",
+                    "createdAt": "2026-11-01T04:05:00Z",
+                }
+            ]
+        )
+        code, _, err = self.run_watch(
+            "--max-age-hours", "960", "--allow-pending-first-fire"
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("STALE", err)
+
 
 if __name__ == "__main__":
     unittest.main()

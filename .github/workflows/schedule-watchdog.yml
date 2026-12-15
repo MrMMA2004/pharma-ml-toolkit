@@ -40,13 +40,19 @@ jobs:
             --runs "$RUNNER_TEMP/nightly-runs.json" --max-age-hours 36
 
       # dependency-freshness.yml runs monthly; 40 days leaves room for a late
-      # queue, and still fails before two cycles pass unnoticed.
+      # queue, and still fails before two cycles pass unnoticed. The
+      # pending-first-fire flag keeps an empty history honest: the schedule
+      # landed on the default branch after its first cron slot (2026-12-15,
+      # the r704 absorb), so until the next 01-of-the-month slot a zero-run
+      # list is "pending", not dead -- while any run in the list is still
+      # judged by the same 40-day age limit as before.
       - name: Check the dependency-freshness schedule
         run: |
           gh run list --workflow dependency-freshness.yml --event schedule --limit 20 \
             --json workflowName,createdAt,conclusion,status,event > "$RUNNER_TEMP/freshness-runs.json"
           python scripts/check_schedule_health.py --workflow dependency-freshness.yml \
-            --runs "$RUNNER_TEMP/freshness-runs.json" --max-age-hours 960
+            --runs "$RUNNER_TEMP/freshness-runs.json" --max-age-hours 960 \
+            --allow-pending-first-fire
 
       - name: Keep the run lists
         if: always()

@@ -90,6 +90,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="count only green runs; by default any run proves the schedule fired",
     )
+    parser.add_argument(
+        "--allow-pending-first-fire",
+        action="store_true",
+        help="an EMPTY run history answers pending-first-fire (exit 0) instead "
+        "of dead -- for a monthly (or slower) schedule that landed on the "
+        "default branch after its first cron slot and cannot have fired yet; "
+        "a non-empty history is still judged by the age limit as usual",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -105,6 +113,17 @@ def main(argv: list[str] | None = None) -> int:
     counts = f"{len(runs)} run(s) in the list, event={args.event}"
     wanted = "successful " if args.require_success else ""
     if newest is None:
+        if args.allow_pending_first_fire:
+            message = (
+                f"{args.workflow}: no {args.event} run yet — PENDING FIRST FIRE "
+                f"({counts}). The schedule landed on the default branch after "
+                "its first cron slot and cannot have fired yet; liveness is "
+                "unverifiable, not proven dead. The next cron slot decides."
+            )
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::warning title=Schedule watchdog::{message}", file=sys.stderr)
+            print(message, file=sys.stderr)
+            return 0
         message = (
             f"{args.workflow}: no {wanted}{args.event} run in the list ({counts}). "
             "The schedule may never have fired, or it stopped firing."
