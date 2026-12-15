@@ -18,6 +18,12 @@ The default rule is liveness: a schedule that fires and then fails is the
 Nightly badge's business, not this script's. Pass `--require-success` to
 demand a green run instead.
 
+A workflow added to the default branch cannot have a scheduled run yet.
+Pass `--workflow-added-at <ISO time>` (the first commit time of the
+workflow file on the default branch): when no scheduled run exists, a
+workflow inside its first max-age window answers bootstrap, not stale.
+After that window, no run still fails.
+
 Exit status is 0 when a recent run exists, and 1 otherwise.
 """
 
@@ -97,6 +103,12 @@ def main(argv: list[str] | None = None) -> int:
         "of dead -- for a monthly (or slower) schedule that landed on the "
         "default branch after its first cron slot and cannot have fired yet; "
         "a non-empty history is still judged by the age limit as usual",
+        "--workflow-added-at",
+        help=(
+            "ISO 8601 time the workflow first entered the default branch; "
+            "with no scheduled run yet, the check allows the first max-age "
+            "window as a bootstrap grace and fails after it"
+        ),
     )
     args = parser.parse_args(argv)
 
@@ -104,15 +116,28 @@ def main(argv: list[str] | None = None) -> int:
         runs = load_runs(args.runs)
         event = None if args.event == "any" else args.event
         newest = newest_run(runs, event, args.require_success)
+        now = parse_time(args.now) if args.now else datetime.now(UTC)
+        added = (
+            parse_time(args.workflow_added_at)
+            if args.workflow_added_at
+            else None
+        )
     except (OSError, ValueError) as exc:
         print(f"::error title=Schedule watchdog::{args.workflow}: {exc}", file=sys.stderr)
         return 2
 
-    now = parse_time(args.now) if args.now else datetime.now(UTC)
     limit = timedelta(hours=args.max_age_hours)
     counts = f"{len(runs)} run(s) in the list, event={args.event}"
     wanted = "successful " if args.require_success else ""
     if newest is None:
+        if added is not None and now - added <= limit:
+            print(
+                f"{args.workflow}: no {wanted}{args.event} run yet; workflow "
+                f"entered the default branch {describe_age(now - added)} ago "
+                f"(grace {describe_age(limit)}; {counts}) — bootstrap, "
+                "not stale."
+            )
+            return 0
         if args.allow_pending_first_fire:
             message = (
                 f"{args.workflow}: no {args.event} run yet — PENDING FIRST FIRE "
@@ -123,6 +148,7 @@ def main(argv: list[str] | None = None) -> int:
             if os.environ.get("GITHUB_ACTIONS") == "true":
                 print(f"::warning title=Schedule watchdog::{message}", file=sys.stderr)
             print(message, file=sys.stderr)
+            return 0
             return 0
         message = (
             f"{args.workflow}: no {wanted}{args.event} run in the list ({counts}). "

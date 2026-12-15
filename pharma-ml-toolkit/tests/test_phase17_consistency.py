@@ -14,7 +14,8 @@ construction:
   affordances;
 * the honest CPU temperature: the backend block carries a real sensor
   reading or the provider's own reason (the stdlib fallback's own
-  honest-unavailable shape), and the panel renders the row only from
+  honest-unavailable shape), skips kernel sentinel readings (absolute
+  zero / non-finite values), and the panel renders the row only from
   the parsed DTO — never an estimate;
 * the user-set warning thresholds: the shipped defaults are null
   (off), the validation range is enforced, and the panel's markers are
@@ -117,6 +118,27 @@ class TestTheHonestCpuTemperature:
         assert "celsius" in block_src
         assert "estimate" not in block_src.lower().replace(
             "never an estimate", ""
+        )
+
+    def test_the_kernel_sentinel_reading_is_skipped_at_source(self):
+        """A kernel thermal zone may report absolute zero (-273.15 °C)
+        as an unreadable-sensor sentinel (the GitHub Actions runner's
+        acpitz family). The block must skip non-finite and implausibly
+        low readings and answer honest unavailable when none is left —
+        never return the sentinel as a temperature."""
+        route = _py("api/routes/system.py")
+        block_src = route.split("def _cpu_temperature_block")[1].split(
+            "def _stdlib_system"
+        )[0]
+        assert "math.isfinite(celsius)" in block_src, (
+            "the sentinel guard must reject non-finite readings"
+        )
+        assert "celsius > -30" in block_src, (
+            "the sentinel guard must reject implausibly low readings"
+        )
+        assert (
+            "sensor families exposed no usable CPU temperature readings"
+            in block_src
         )
 
     def test_the_stdlib_fallback_answers_honest_unavailable(self):
