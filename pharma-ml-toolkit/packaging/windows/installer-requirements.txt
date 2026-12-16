@@ -109,4 +109,4 @@ pypdf==6.21.4
 
 # ---- Packaging tools (build-venv only; never shipped in the installer) --
 pyinstaller>=6.10,<7       # version recorded into RELEASE_MANIFEST.json at build time
-pyinstaller-hooks-contrib>=2024.10
+pyinstaller-hooks-contrib>=2026.11
