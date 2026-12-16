@@ -13,6 +13,11 @@ FE_STORE=/home/z/.depstore/fe-nm
 
 store_ok() { [ -d "$1" ] && [ -n "$(ls -A "$1" 2>/dev/null)" ]; }
 
+# the r711/r712 drill gap: rollbacks can wipe /home/z/.depstore INCLUDING its
+# parent dir, which makes every store mv fail 'No such file or directory';
+# recreate the parent before the retry loop (the r711 ad-hoc fix, codified r712)
+mkdir -p /home/z/.depstore
+
 for attempt in 1 2 3 4 5; do
   echo "[depstore] attempt $attempt"
   # --- app store ---

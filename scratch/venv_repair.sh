@@ -69,6 +69,15 @@ $P install PySide6==6.8.3 pyqtgraph==0.13.7 qt-material==2.17 \
     qdarkstyle==3.2.3 pytest-qt==4.5.0 \
     -c /tmp/constraint.txt 2>&1 | tail -1
 $P install --no-deps PySide6==6.8.3 2>&1 | tail -1
+# r712 lesson: a rollback can eat the PySide6_Essentials payload (the whole
+# PySide6/Qt/ runtime dir, ~170M) while leaving the 555KB PySide6 meta wheel
+# and its metadata intact — the --no-deps line above then reinstalls only the
+# meta wheel and the Qt/ dir stays gone (libQt6Widgets.so.6 ImportError).
+# Probe the payload dir and restore the Essentials split wheel when eaten.
+if [ ! -f /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libQt6Widgets.so.6 ]; then
+  echo "[venv-repair] Qt payload MISSING — restoring PySide6_Essentials==6.8.3"
+  $P install --no-deps PySide6_Essentials==6.8.3 2>&1 | tail -1
+fi
 cp /home/z/my-project/pharma-ml-toolkit/legacy/ui/native/libEGL.so.1 \
    /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libEGL.so.1
 
