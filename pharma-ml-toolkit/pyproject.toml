@@ -46,11 +46,11 @@ dependencies = [
 # descriptor result ([H] now computes instead of being dropped by the
 # rejected-row accounting tests).
 chem = [
-    "rdkit>=2023.9,<2026.9.2",
+    "rdkit>=2023.9,<2026.9.4",
     "mordred>=1.2",
 ]
 docking = [
-    "rdkit>=2023.9,<2026.9.2",
+    "rdkit>=2023.9,<2026.9.4",
     "meeko>=0.5",
     "gemmi>=0.6",
 ]
