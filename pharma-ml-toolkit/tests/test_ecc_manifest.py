@@ -33,6 +33,7 @@ PROJECT_SKILLS = [
 ]
 
 # The curated routing set (AGENTS.md table) copied verbatim to .agents/skills/.
+# part28 Phase 2 adds the two design skills to the react lane's guidance set.
 CURATED = [
     "tdd-workflow", "verification-loop", "python-patterns", "python-testing",
     "fastapi-patterns", "api-design", "mle-workflow", "pytorch-patterns",
@@ -41,7 +42,7 @@ CURATED = [
     "rust-testing", "windows-desktop-e2e", "browser-qa", "e2e-testing",
     "security-review", "deployment-patterns", "generating-python-installer",
     "architecture-decision-records", "repo-scan", "living-docs-governance",
-    "codebase-onboarding",
+    "codebase-onboarding", "design-system", "frontend-design-direction",
 ]
 
 

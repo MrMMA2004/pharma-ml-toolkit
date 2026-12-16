@@ -72,6 +72,11 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "examples/**",
     "**/examples/**",
     "skills",
+    // .agents/skills/ carries the verbatim ECC curated copies (hash-identical
+    // to skills/ecc sources by the test_ecc_manifest parity guard) — verbatim
+    // upstream content is not root-app lint surface (the part28 design-route
+    // copy of check-evidence.js uses require() per its upstream source)
+    ".agents",
     // tmp/ is gitignored dev-server build output (the rollback-era
     // pharmaml-next-dist chunks crashed the r435 walk -- untracked
     // artifacts carry no root-app lint surface)

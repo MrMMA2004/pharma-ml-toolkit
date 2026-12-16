@@ -3127,3 +3127,21 @@ The release verified whole: the Windows Release #74 green at the terminal commit
 The part27 Phase-16/18 CI evidence: the Uninstaller Matrix #22 (the data-policy lanes A-G), the install smoke #19 (the clean-machine install/uninstall/upgrade), the Linux CI green at every push, the security scan #12 (the severity gate partial-by-policy per the P1 register). The concurrent 04:30 housekeeping close reconciled; the freebuff/followups-r706 branch absorbed with both mechanisms kept in every conflict region; the remote carries only main.
 
 Still honestly BLOCKED: signing (the owner's certificate), the GPU/CUDA desktop legs (owner hardware), F-356-02, Figma.
+
+## The R709 addendum — the part28 independent audit window (the 504th recorded run)
+
+The audit, defect, design, skills, and scratch window (MASTER_PROMPT part28): the interactive firing that re-verified the whole standing ledger from source rather than reports.
+
+**The audit's own catches (all root-caused and fixed this window):** the logistic hypermodel regression (the r707-follow-ups 351d2811 dropped the registry grid's penalty slot on a false "sklearn 1.10 removed it" premise — false for the pinned 1.5.2 stack; the classifier contract restored and the gate's a-c leg re-green); the root app's two tsc errors (the invalid turbopack filesystemCache key — an r416 repair key that Next 16.5.2 removed from its surface — and the under-typed stream chunk listener; both fixed, tsc clean); the router's missing design-system route (added with the two curated copies, parity-guarded); the AGENTS.md scratch-as-untracked misdescription (trued to the measured 1,860-file tracked census).
+
+**F-356-02 RESOLVED as a phantom defect:** the od -c byte proof shows the live ci.yml has always read branches: [main] on both triggers; the recorded "ain]" corruption was the viewing pipeline eating the [m byte pair (reproduced live); the register trued with a 4-test trigger-contract guard added.
+
+**The Design System part2 integration:** the three boards audited (board 1 = the part-1 foundations re-ship, palette delta zero; boards 2-3 = the workflow/chart/dialog catalog); two evidence-backed fixes applied — the chart axis-title contract (12 px floor, test-pinned) and the header clip (the "Download" pill clipped at every desktop width; the compact palette trigger frees the row, DOM-verified allFit). The delta matrix: docs/design/DESIGN_SYSTEM_PART2_AUDIT.md.
+
+**The scratch cleanup:** 32 proven-redundant byte-duplicates deleted (each with a retained twin + zero references); 25 referenced duplicates deferred with their citations intact: docs/QA/SCRATCH_CLEANUP_AUDIT.md.
+
+**The freebuff/followups-r706 re-absorb:** the reappeared branch (the unrecorded r709 stats re-true) absorbed by documented true merge; the remote carries main + the preserved audit/project-health-20261215 (the owner's Prisma 7 lane, CI #788 green, deliberately NOT merged pending owner reconciliation).
+
+**The carriers re-trued (measurement-last):** SHIPPED_TEST_COUNT 10,747 -> 10,751 (the +4 trigger-contract guard; verified by the continuation's fresh collection: 10,751 items / 624 files / 0 errors); SHIPPED_FILE_COUNT 2,522 -> 2,528; SHIPPED_SOURCE_LINES 744,680 -> 745,294 (the continuation window's census walk on the recovered final tree — the first pass's 2,527/745,169 undercounted the design doc, honestly trued); the component-test carrier rides the vitest battery's verified count (294 files / 2,041 tests, rc=0, in-call).
+
+Still honestly BLOCKED: signing (the owner's certificate), the GPU/CUDA desktop legs (owner hardware), Figma, the owner physical-machine install, the Prisma 7 audit-branch decision. F-356-02 is no longer on the blocked list (phantom disproved).

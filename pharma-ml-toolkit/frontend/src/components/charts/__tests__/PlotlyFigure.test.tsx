@@ -157,6 +157,30 @@ describe("PlotlyFigure", () => {
     expect(config["displaylogo"]).toBe(false);
   });
 
+  it("pins the part28 axis-title contract: both axes' titlefont is at least the documented 12 px minimum", async () => {
+    // The canvas's own SCIENTIFIC_PLOT_CONTRACT (canvasTokens.ts) says
+    // "Minimum 12 px axis labels; 5–7 major ticks; horizontal legends;
+    // unit-bearing axes" — and the Design System part2 chart board
+    // (board 3) carries the same unit-bearing-axes principle. The
+    // previous themed default let the axis titlefont inherit the
+    // layout's 11 px — below the minimum; the part28 delta audit
+    // caught it and this test pins the floor for both axes.
+    render(<PlotlyFigure data={SCATTER} ariaLabel="chart" />);
+
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(1);
+    });
+    const layout = plotlyState.reactCalls[0]!.layout as Record<string, Record<string, { size?: number }>>;
+    for (const axis of ["xaxis", "yaxis"]) {
+      const titlefont = layout[axis]?.["titlefont"] as { size?: number } | undefined;
+      expect(titlefont, `${axis} titlefont must be set (not inherited)`).toBeDefined();
+      expect(titlefont!.size, `${axis} titlefont.size must be >= 12`).toBeGreaterThanOrEqual(12);
+    }
+    // the horizontal-legend contract rides the same assertion block
+    const legend = layout["legend"] as { orientation?: string } | undefined;
+    expect(legend?.["orientation"]).toBe("h");
+  });
+
   it("hands a click back the point's OWN customdata (§22.5 — never a position or index)", async () => {
     const onPointSelect = vi.fn();
     render(

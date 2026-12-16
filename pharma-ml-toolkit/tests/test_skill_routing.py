@@ -44,6 +44,11 @@ CASES = {
             "benchmark-methodology"]),
     "react": ("fix the react chart component and its vitest lane",
               ["react-patterns", "react-testing", "frontend-a11y"]),
+    # part28 Phase 2 — the design route: a design/visual task must select
+    # the design-system guidance alongside the react implementation skills
+    "design": ("design system delta audit and visual token integration",
+               ["design-system", "frontend-design-direction", "react-patterns",
+                "frontend-a11y"]),
     "tauri": ("update the tauri rust window and the windows installer",
               ["rust-patterns", "rust-testing", "windows-desktop-e2e"]),
     "testing": ("run the end-to-end verification gate and browser qa",

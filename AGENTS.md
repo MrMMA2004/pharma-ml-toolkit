@@ -18,9 +18,9 @@ Every instruction below applies repo-wide; per-scope rules follow.
 |---|---|---|
 | **Root web app** | `src/`, `src/app/page.tsx` | The Next.js 16 web dashboard (App Router, TypeScript, Tailwind 4, shadcn/ui). The only user-visible route is `/`. |
 | **Desktop application** | `pharma-ml-toolkit/` | PharmaML Studio: the FastAPI Python sidecar (`src/`), the React+Vite frontend (`frontend/`), the Tauri/Rust host (`src-tauri/`), PyInstaller/Inno packaging (`packaging/`), tests (`tests/`), docs (`docs/`), demo data (`examples/data/`). |
-| **Shared automation** | `scripts/`, `tools/`, `worklog.md`, `scratch/` (untracked), CI `.github/` | Round automation, evidence capture, the worklog ledger. |
+| **Shared automation** | `scripts/`, `tools/`, `worklog.md`, `scratch/` (tracked — 1,828 files after the part28 32-file dedup, from the 1,860-file audit census / ~408 MB of round evidence; see docs/QA/SCRATCH_CLEANUP_AUDIT.md), CI `.github/` | Round automation, evidence capture, the worklog ledger. |
 | **Skills** | `skills/` | Project skills at the top level (ASR, LLM, TTS, VLM, charts, docx, pdf, xlsx, pptx, …), the imported ECC collection under `skills/ecc/` (328 skills, MIT, upstream-pinned — see `skills/ecc/README.md`), and the imported Superpowers process-skill collection under `skills/superpowers/` (15 skills, MIT, upstream-pinned at `22f0b46` v7.0.2 — see `skills/superpowers/MANIFEST.json`). |
-| **Codex integration** | `.agents/skills/` | The curated routing set (26 ECC skills) as REAL FILE COPIES (Windows-compatible; never symlinks). Hash-parity with `skills/ecc/` is verified by test. The Superpowers skills are NOT copied here — they are read directly from `skills/superpowers/`. |
+| **Codex integration** | `.agents/skills/` | The curated routing set (28 ECC skills — part28 Phase 2 added design-system + frontend-design-direction to the react lane) as REAL FILE COPIES (Windows-compatible; never symlinks). Hash-parity with `skills/ecc/` is verified by test. The Superpowers skills are NOT copied here — they are read directly from `skills/superpowers/`. |
 
 Rules:
 - Work on the root Next.js app NEVER edits `pharma-ml-toolkit/` and vice

@@ -55,9 +55,17 @@ LANES: dict[str, dict] = {
         "project": [],
     },
     "react-frontend": {
+        # part28 Phase 2 — the smallest useful route fix: the design-system
+        # and frontend-design-direction ECC skills join the react lane (a
+        # design/visual task previously matched react-frontend only through
+        # the "frontend" keyword and never surfaced its design guidance).
+        # Keywords "design", "visual", "palette", "typograph", "token"
+        # scope the lane to explicit design work.
         "keywords": ["react", "frontend", "component", "vitest", "tsx", "vite",
-                     "chart", "plotly", "css", "responsive", "ui", "workspace"],
-        "ecc": ["react-patterns", "react-testing", "react-performance", "frontend-a11y"],
+                     "chart", "plotly", "css", "responsive", "ui", "workspace",
+                     "design", "visual", "palette", "typograph"],
+        "ecc": ["react-patterns", "react-testing", "react-performance",
+                "frontend-a11y", "design-system", "frontend-design-direction"],
         "superpowers": ["brainstorming", "writing-plans", "executing-plans",
                         "test-driven-development", "systematic-debugging"],
         "project": [],

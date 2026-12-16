@@ -554,14 +554,19 @@ export function readToolkitFileBounded(absPath: string, maxBytes: number): Promi
       stream.destroy();
       reject(err);
     };
-    stream.on("data", (chunk: Buffer) => {
+    // The Node typings declare the `data` chunk as `string | Buffer`
+    // (the stream defaults to no encoding, so the runtime arm is always
+    // Buffer — the union is the declared surface, part28's fix for the
+    // TS2345 pin): narrow honestly instead of narrowing the declared type.
+    stream.on("data", (chunk: Buffer | string) => {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       if (settled) return;
-      total += chunk.length;
+      total += buf.length;
       if (total > maxBytes) {
         fail(new Error(FILE_TOO_LARGE));
         return;
       }
-      chunks.push(chunk);
+      chunks.push(buf);
     });
     stream.on("error", fail);
     stream.on("end", () => {

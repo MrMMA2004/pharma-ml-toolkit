@@ -394,9 +394,16 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         name="logistic_regression",
         task="classification",
         factory=lambda: LogisticRegression(max_iter=5000, random_state=42),
-        # penalty was always l2 (the default); scikit-learn 1.10 removed the
-        # parameter, so the grid carries C alone.
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0]},
+        # penalty restored (part28 audit's gate catch): the r707-follow-ups
+        # triage (351d2811) dropped the slot on the claim "scikit-learn 1.10
+        # removed LogisticRegression(penalty=)" — false for the PINNED stack
+        # (requirements.txt pins scikit-learn 1.5.2; penalty exists and the
+        # l2 constant is the default-solver-compatible entry, exactly as the
+        # pre-regression grid carried it). The removal broke the classifier
+        # hypermodel contract (test_cli_features caught it at this window's
+        # ten-chunk gate; CI's lanes never run that file, which is how the
+        # r708 absorb shipped it).
+        param_grid={"C": [0.01, 0.1, 1.0, 10.0], "penalty": ["l2"]},
         notes="Linear baseline (upgrades Logistic regression.py)",
     ),
     "ridge_classifier": ModelSpec(

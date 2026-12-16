@@ -431,14 +431,20 @@ export function PlotlyFigure({
           gridcolor: theme.border,
           zerolinecolor: theme.border,
           tickfont: { color: theme.mutedForeground, size: 10 },
-          titlefont: { color: theme.foreground },
+          // part28 Phase 4 — the canvas's own SCIENTIFIC_PLOT_CONTRACT
+          // (canvasTokens.ts) requires "Minimum 12 px axis labels" (the
+          // unit-bearing axis titles); the previous default let the
+          // titlefont inherit the layout's 11 px — below the documented
+          // minimum. The Design System part2 chart board (board 3) carries
+          // the same unit-bearing-axes principle.
+          titlefont: { color: theme.foreground, size: 12 },
           ...(layout?.xaxis ?? {}),
         },
         yaxis: {
           gridcolor: theme.border,
           zerolinecolor: theme.border,
           tickfont: { color: theme.mutedForeground, size: 10 },
-          titlefont: { color: theme.foreground },
+          titlefont: { color: theme.foreground, size: 12 },
           ...(layout?.yaxis ?? {}),
         },
       };
