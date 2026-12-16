@@ -64,6 +64,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "**/.venv/**",
     "**/venv/**",
     ".next/**",
+    "src/generated/prisma/**",
     "out/**",
     "build/**",
     "dist/**",

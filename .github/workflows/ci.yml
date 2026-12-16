@@ -648,6 +648,12 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Smoke-test Prisma SQLite adapter
+        run: npx tsx tests/prisma-client-smoke.ts
+        env:
+          DATABASE_URL: file:/tmp/prisma-client-smoke.db
+          NODE_OPTIONS: --conditions=react-server
+
       - name: Lint web console
         run: npm run lint
 
