@@ -105,3 +105,13 @@ FAILED / BLOCKED_EXTERNAL / ACCEPTED_RISK / NOT_APPLICABLE`.
 | S-3 | Figma design review access | BLOCKED_EXTERNAL |
 | S-4 | Owner physical-machine clean install/upgrade | BLOCKED_EXTERNAL (hosted Windows smoke #19 green remains the machine-verified class) |
 | S-5 | Prisma 7 audit-branch merge decision | BLOCKED_EXTERNAL (owner authorization; branch preserved, CI #788 green — see INDEPENDENT_REPOSITORY_AUDIT §4) |
+
+## P-7 (P2, fixed — the post-push catch) — the trigger-contract guard imported PyYAML, absent from the nightly core lane
+
+- **Scope**: shared automation, `pharma-ml-toolkit/tests/test_ci_trigger_contract.py` (the part28 window's own F-356-02 guard) vs `.github/workflows/nightly.yml`'s core-shard install set.
+- **Site**: the module-level `import yaml` (line 21 of the first version).
+- **Reproduction**: the Nightly #21 (the first scheduled run at the r709 terminal `b8a79c69`, 2026-12-16T13:00Z) — all four `Core suite (shard n/4)` jobs + the coverage combine RED at the **Collect the core suite** step, `pytest --collect-only` exit code 2; the step's stdout was redirected to `/tmp/collected.txt` (not visible), but the only yaml-importing test file in the collection scope is this guard, and the core lane's installer set (verified: `installer-requirements.txt` minus the Qt pins) carries no PyYAML.
+- **Root cause**: the guard was written against the local full venv (which carries pyyaml 6.0.3) and no CI lane that ran pre-push collects the file — the exact coverage-gap class the register documented for `test_cli_features.py` (only the nightly core shards and the local gate collect it; the local venv masked the missing dep).
+- **Fix**: the guard rewritten stdlib-only — a line-scoped reader over the raw workflow bytes (`_on_block_lines`), which is also the byte-level discipline the F-356-02 lesson itself prescribes (assert literals from the raw bytes, never through a re-serialization layer). The four tests keep their exact intents and count; 4/4 green locally; the collection count unchanged.
+- **Verification**: `pytest tests/test_ci_trigger_contract.py -q` → 4 passed; `grep import yaml` → zero; the fix-up push's CI recorded at close.
+- **Status**: FIXED (the r709 addendum — the post-push catch class, same-window).
