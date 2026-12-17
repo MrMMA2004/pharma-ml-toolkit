@@ -73,6 +73,7 @@ from pharmaml.ml.models import (
 from pharmaml.ml.parallelism import (
     apply_internal_parallelism,
     native_thread_limit,
+    parallel_backend_context,
     resolve_training_parallelism,
 )
 from pharmaml.ml.preprocessing import build_preprocessor, has_categorical_columns
@@ -542,7 +543,7 @@ def train_model(
             refit=True,
         )
         try:
-            with _threadpool_limits(native_limit):
+            with _threadpool_limits(native_limit), parallel_backend_context():
                 search.fit(X_train, y_train)
         except _WORKER_DEATH as exc:
             # part16 §5.2 -- translate the OS worker kill into the
@@ -562,7 +563,7 @@ def train_model(
         )
     else:
         try:
-            with _threadpool_limits(native_limit):
+            with _threadpool_limits(native_limit), parallel_backend_context():
                 pipeline.fit(X_train, y_train)
         except _WORKER_DEATH as exc:
             # the no-tune path dies the same way when the estimator
@@ -804,7 +805,7 @@ def compare_models(
             with contextlib.suppress(Exception):
                 pipeline.steps[-1][1].set_params(**_cm_params)
         try:
-            with _threadpool_limits(_cm_native_limit):
+            with _threadpool_limits(_cm_native_limit), parallel_backend_context():
                 result = cross_validate(
                     pipeline, X, y, cv=cv, scoring=metric,
                     n_jobs=effective_n_jobs,
@@ -1119,10 +1120,11 @@ def benchmark_feature_families(
                     f"cv={cv} folds exceeds the number of aligned samples "
                     f"(n_samples={len(aligned_y)}) for family {family!r}"
                 )
-            result = cross_validate(
-                pipeline, frame.to_numpy(), aligned_y.to_numpy(),
-                cv=cv, scoring=metric, n_jobs=n_jobs,
-            )
+            with parallel_backend_context():
+                result = cross_validate(
+                    pipeline, frame.to_numpy(), aligned_y.to_numpy(),
+                    cv=cv, scoring=metric, n_jobs=n_jobs,
+                )
             scores = result["test_score"]
             if np.isnan(scores).any():
                 _LOG.warning(
