@@ -11,10 +11,12 @@ running end to end over an advised space).
 
 from __future__ import annotations
 
+import inspect
 import json
 
 import numpy as np
 import pytest
+from sklearn.linear_model import LogisticRegression
 
 from pharmaml.exceptions import DataValidationError, ModelError
 from pharmaml.ml.hpo_presets import (
@@ -32,13 +34,24 @@ from pharmaml.ml.hpo_presets import (
 )
 from pharmaml.ml.tuner import HyperParameters, RandomSearch, TPESearch
 
+# scikit-learn 1.10 replaced LogisticRegression's C and penalty with
+# alpha and l1_ratio; older versions still use the legacy names.
+_LOGISTIC_USES_ALPHA = (
+    "alpha" in inspect.signature(LogisticRegression.__init__).parameters
+)
+_LOGISTIC_ESSENTIAL = (
+    {"alpha", "l1_ratio", "solver"}
+    if _LOGISTIC_USES_ALPHA
+    else {"C", "penalty", "solver"}
+)
+
 # -- the §18.3 tables, family by family ----------------------------------- #
 
 
 @pytest.mark.parametrize(
     ("model", "task", "expected_essential"),
     [
-        ("logistic_regression", "classification", {"C", "penalty", "solver"}),
+        ("logistic_regression", "classification", _LOGISTIC_ESSENTIAL),
         ("random_forest", "classification", {"n_estimators", "max_depth"}),
         ("random_forest", "regression", {"n_estimators", "max_depth"}),
         ("svm", "classification", {"C", "kernel"}),
@@ -76,11 +89,24 @@ def test_every_table_parameter_carries_a_purpose() -> None:
 def test_logistic_table_matches_the_directive_ranges() -> None:
     rec = recommend_search("logistic_regression", "classification", preset="exploratory")
     by = {p.name: p for p in rec.params}
-    assert by["C"].log and by["C"].low == pytest.approx(1e-4) and by["C"].high == pytest.approx(1e2)
-    assert set(by["penalty"].choices) == {"l2", "l1"}
-    # compatibility order: saga (all penalties) first, so preset trims
-    # never admit an invalid pair; lbfgs (l2-only) rides last
-    assert by["solver"].choices == ("saga", "liblinear", "lbfgs")
+    if _LOGISTIC_USES_ALPHA:
+        # scikit-learn 1.10+ table must not use the removed C / penalty names
+        assert not ({"C", "penalty"} & set(by))
+        assert (
+            by["alpha"].log
+            and by["alpha"].low == pytest.approx(1e-2)
+            and by["alpha"].high == pytest.approx(1e4)
+        )
+        assert set(by["l1_ratio"].choices) == {0.0, 1.0}
+        # compatibility order: auto and saga handle every l1_ratio, so
+        # preset trims never admit an invalid pair; lbfgs rides last
+        assert by["solver"].choices == ("auto", "saga", "lbfgs")
+    else:
+        assert by["C"].log and by["C"].low == pytest.approx(1e-4) and by["C"].high == pytest.approx(1e2)
+        assert set(by["penalty"].choices) == {"l2", "l1"}
+        # compatibility order: saga (all penalties) first, so preset trims
+        # never admit an invalid pair; lbfgs (l2-only) rides last
+        assert by["solver"].choices == ("saga", "liblinear", "lbfgs")
     assert by["class_weight"].choices == (None, "balanced")
     assert by["max_iter"].low == 500 and by["max_iter"].high == 3000
 
@@ -318,12 +344,13 @@ def test_validate_space_default_tables_are_clean() -> None:
 
 
 def test_validate_space_flags_the_solver_penalty_trap() -> None:
+    trap = "l1_ratio" if _LOGISTIC_USES_ALPHA else "penalty"
     issues = validate_space("logistic_regression", "classification", preset="exploratory")
-    warnings = [i for i in issues if i.parameter == "penalty"]
+    warnings = [i for i in issues if i.parameter == trap]
     assert warnings and "lbfgs" in warnings[0].message
-    # the balanced preset trims penalty to l2-only: no trap left
+    # the balanced preset trims the trap out: no incompatible pair left
     balanced = validate_space("logistic_regression", "classification", preset="balanced")
-    assert not any(i.parameter == "penalty" for i in balanced)
+    assert not any(i.parameter == trap for i in balanced)
 
 
 def test_validate_space_rejects_unknown_and_broken_parameters() -> None:
@@ -388,18 +415,22 @@ def test_validate_space_catboost_loss_matches_task() -> None:
 
 
 def test_validate_values_solver_penalty_matrix() -> None:
+    if _LOGISTIC_USES_ALPHA:
+        l1, l2 = {"l1_ratio": 1.0}, {"l1_ratio": 0.0}
+    else:
+        l1, l2 = {"penalty": "l1"}, {"penalty": "l2"}
     assert not validate_values(
         "logistic_regression", "classification",
-        {"C": 1.0, "penalty": "l1", "solver": "saga"},
+        {**l1, "alpha" if _LOGISTIC_USES_ALPHA else "C": 1.0, "solver": "saga"},
     )
     bad = validate_values(
         "logistic_regression", "classification",
-        {"C": 1.0, "penalty": "l1", "solver": "lbfgs"},
+        {**l1, "alpha" if _LOGISTIC_USES_ALPHA else "C": 1.0, "solver": "lbfgs"},
     )
     assert bad and bad[0].is_error and "lbfgs" in bad[0].message
     assert not validate_values(
         "logistic_regression", "classification",
-        {"C": 1.0, "penalty": "l2", "solver": "lbfgs"},
+        {**l2, "alpha" if _LOGISTIC_USES_ALPHA else "C": 1.0, "solver": "lbfgs"},
     )
 
 
@@ -570,12 +601,17 @@ def test_bridge_builds_every_family() -> None:
 
 
 def test_bridge_fails_incompatible_trials_loudly() -> None:
-    """The per-trial guard: l1 + lbfgs never silently trains."""
+    """The per-trial guard: L1 + lbfgs never silently trains."""
     builder = hypermodel_from_advice(
         "logistic_regression", "classification", preset="exploratory"
     )
-    hp = HyperParameters(values={"penalty": "l1", "solver": "lbfgs"})
-    with pytest.raises(ModelError, match="does not support penalty"):
+    if _LOGISTIC_USES_ALPHA:
+        hp = HyperParameters(values={"l1_ratio": 1.0, "solver": "lbfgs"})
+        pattern = "does not support l1_ratio"
+    else:
+        hp = HyperParameters(values={"penalty": "l1", "solver": "lbfgs"})
+        pattern = "does not support penalty"
+    with pytest.raises(ModelError, match=pattern):
         builder(hp)
 
 
@@ -634,8 +670,13 @@ def test_advised_tpe_search_completes_cleanly() -> None:
         t.error for t in results.trials if t.failed
     ]
     assert results.best_score is not None
+    allowed = (
+        {"alpha", "l1_ratio", "solver"}
+        if _LOGISTIC_USES_ALPHA
+        else {"C", "penalty", "solver"}
+    )
     for trial in results.trials:
-        assert set(trial.hyperparameters) <= {"C", "penalty", "solver"}
+        assert set(trial.hyperparameters) <= allowed
 
 
 def test_advised_tpe_search_end_to_end_balanced() -> None:

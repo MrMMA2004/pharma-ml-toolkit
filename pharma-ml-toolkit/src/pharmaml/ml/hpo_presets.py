@@ -88,7 +88,7 @@ Compatibility validation flags the combinations §18.2 worries about:
 >>> issues = validate_space(
 ...     "logistic_regression", "classification", preset="exploratory"
 ... )
->>> any("lbfgs" in i.message for i in issues if i.parameter == "penalty")
+>>> any("lbfgs" in i.message for i in issues if i.parameter in {"penalty", "l1_ratio"})
 True
 
 The budget estimate before running anything:
@@ -108,6 +108,7 @@ True
 
 from __future__ import annotations
 
+import inspect
 import json
 import math
 from collections.abc import Mapping, Sequence
@@ -439,32 +440,79 @@ def _fixed(name: str, value: Any, purpose: str) -> ParamAdvice:
     )
 
 
+def _logistic_uses_alpha() -> bool:
+    """True on scikit-learn >= 1.10, where ``alpha`` replaced ``C`` and
+    ``l1_ratio`` replaced ``penalty``."""
+    from sklearn.linear_model import LogisticRegression
+
+    return "alpha" in inspect.signature(LogisticRegression.__init__).parameters
+
+
+def _l1_ratio_supported(l1_ratio: Any, solver: str) -> bool:
+    """scikit-learn 1.10+ solver matrix by ``l1_ratio``."""
+    ratio = float(l1_ratio)
+    if solver in {"auto", "saga", "newton-cd", "newton-cd-gram"}:
+        return True
+    if solver == "liblinear":
+        return ratio in (0.0, 1.0)
+    # lbfgs / newton-cg / newton-cholesky / sag handle only pure L2.
+    return ratio == 0.0
+
+
 def _logistic_table(task: str) -> tuple[ParamAdvice, ...]:
-    rows = [
-        _float(
-            "C",
-            1e-4,
-            1e2,
-            "essential",
-            "inverse regularization strength -- larger fits harder, "
-            "smaller regularizes more",
-            log=True,
-        ),
-        _choice(
-            "penalty",
-            ("l2", "l1"),
-            "essential",
-            "the norm penalizing coefficients -- l1 sparsifies, l2 shrinks",
-        ),
-        _choice(
-            "solver",
-            ("saga", "liblinear", "lbfgs"),
-            "essential",
-            "the optimizer -- saga handles every penalty, liblinear is "
-            "the small-data workhorse, lbfgs is fastest for l2-only "
-            "(listed in compatibility order so preset trims stay valid)",
-        ),
-    ]
+    if _logistic_uses_alpha():
+        rows = [
+            _float(
+                "alpha",
+                1e-2,
+                1e4,
+                "essential",
+                "regularization strength -- larger penalizes harder, "
+                "smaller fits harder (alpha = 1 / C)",
+                log=True,
+            ),
+            _choice(
+                "l1_ratio",
+                (0.0, 1.0),
+                "essential",
+                "the L1 share of the penalty -- 0.0 is L2 (shrink), 1.0 "
+                "is L1 (sparsify); values between are elastic-net",
+            ),
+            _choice(
+                "solver",
+                ("auto", "saga", "lbfgs"),
+                "essential",
+                "the optimizer -- auto picks a supported solver, saga "
+                "handles every l1_ratio, lbfgs is fastest for l1_ratio=0 "
+                "(listed in compatibility order so preset trims stay valid)",
+            ),
+        ]
+    else:
+        rows = [
+            _float(
+                "C",
+                1e-4,
+                1e2,
+                "essential",
+                "inverse regularization strength -- larger fits harder, "
+                "smaller regularizes more",
+                log=True,
+            ),
+            _choice(
+                "penalty",
+                ("l2", "l1"),
+                "essential",
+                "the norm penalizing coefficients -- l1 sparsifies, l2 shrinks",
+            ),
+            _choice(
+                "solver",
+                ("saga", "liblinear", "lbfgs"),
+                "essential",
+                "the optimizer -- saga handles every penalty, liblinear is "
+                "the small-data workhorse, lbfgs is fastest for l2-only "
+                "(listed in compatibility order so preset trims stay valid)",
+            ),
+        ]
     if task == "classification":
         rows.append(
             _choice(
@@ -1428,6 +1476,26 @@ def validate_space(
                         f"liblinear/saga, elasticnet only saga)",
                     )
                 )
+    if {"solver", "l1_ratio"} <= names and token in {
+        "logistic_regression",
+        "elastic_net_logistic",
+        "lasso_logistic",
+    }:
+        solvers = _collect_choices(params, "solver")
+        ratios = _collect_choices(params, "l1_ratio")
+        for ratio in ratios:
+            bad = [s for s in solvers if not _l1_ratio_supported(ratio, str(s))]
+            if bad:
+                issues.append(
+                    SpaceIssue(
+                        "warning",
+                        "l1_ratio",
+                        f"l1_ratio={ratio!r} is incompatible with solver "
+                        f"{bad} -- trials drawing that pair will fail "
+                        f"validation (sklearn's matrix: lbfgs needs "
+                        f"l1_ratio=0.0, saga and auto handle every value)",
+                    )
+                )
     if "degree" in names:
         kernels = _collect_choices(params, "kernel")
         if kernels and "poly" not in {str(k) for k in kernels}:
@@ -1535,6 +1603,20 @@ def validate_values(
                         "solver",
                         f"solver {solver!r} does not support penalty "
                         f"{penalty!r} (sklearn's matrix)",
+                    )
+                )
+        l1_ratio = values.get("l1_ratio")
+        if (
+            l1_ratio is not None
+            and solver is not None
+            and not _l1_ratio_supported(l1_ratio, str(solver))
+        ):
+            issues.append(
+                    SpaceIssue(
+                        "error",
+                        "solver",
+                        f"solver {solver!r} does not support l1_ratio "
+                        f"{l1_ratio!r} (sklearn's matrix)",
                     )
                 )
     if token == "svm":
