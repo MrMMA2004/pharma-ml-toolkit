@@ -101,6 +101,12 @@ upload/MASTER_PROMPT.pdf
 # the 600-mode e2e session token (the r318 ghost-sweep class — never commit)
 scratch/e2e311_token.txt
 
+# the 600-mode PAT credential + its git-askpass wrapper (r716: the first
+# credential wipe of the 600-mode era proved the file needs explicit
+# coverage — a future `git add -A` must never sweep either in)
+scratch/.pat_credential
+scratch/.git_askpass*.sh
+
 # credential hygiene (r329): the owner's token uploads + the splice target stay DISK-ONLY
 upload/GitHub_token.pdf
 upload/GitHub_token.txt
