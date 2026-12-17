@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
+import warnings
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -274,6 +276,32 @@ class TestRegistry:
             assert spec.available  # plain scikit-learn
         assert "l1_ratio" in net_spec.param_grid
         assert "penalty" not in net_spec.param_grid  # fixed at the factory
+        has_alpha = "alpha" in inspect.signature(LogisticRegression.__init__).parameters
+        reg_key = "alpha" if has_alpha else "C"
+        for spec in (
+            MODEL_REGISTRY["logistic_regression"], lasso_spec, net_spec
+        ):
+            assert reg_key in spec.param_grid
+            assert ("C" if has_alpha else "alpha") not in spec.param_grid
+
+    def test_logistic_factories_and_grids_emit_no_deprecation_warnings(self) -> None:
+        rng = np.random.default_rng(2)
+        X = rng.normal(size=(60, 4))
+        y = (X[:, 0] + 0.5 * X[:, 1] > 0).astype(int)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            for key in (
+                "logistic_regression",
+                "lasso_logistic",
+                "elastic_net_logistic",
+            ):
+                grid = MODEL_REGISTRY[key].param_grid
+                first = {name: values[0] for name, values in grid.items()}
+                build_model(key, "classification", params=first).fit(X, y)
+            # legacy C callers stay warning-free on the 1.10 API
+            build_model(
+                "logistic_regression", "classification", params={"C": 0.1}
+            ).fit(X, y)
 
     def test_lasso_logistic_factory_sparsity(self) -> None:
         model = build_model("lasso_logistic", "classification")
@@ -281,10 +309,12 @@ class TestRegistry:
         params = model.get_params()
         if "penalty" in params:
             assert params["penalty"] == "l1"
+            assert model.solver == "liblinear"
         else:
-            # scikit-learn 1.10 folded penalty into l1_ratio
+            # scikit-learn 1.10 folded penalty into l1_ratio and
+            # deprecated the liblinear solver
             assert params["l1_ratio"] == 1.0
-        assert model.solver == "liblinear"
+            assert model.solver == "auto"
         rng = np.random.default_rng(0)
         X = rng.normal(size=(60, 8))
         X[:, 4:] *= 0.05  # four noise columns
@@ -293,8 +323,13 @@ class TestRegistry:
         assert int((model.coef_ == 0).sum()) >= 3  # L1 zeroes the noise
 
     def test_elastic_net_logistic_factory_and_grid_params(self) -> None:
+        grid = MODEL_REGISTRY["elastic_net_logistic"].param_grid
+        reg_key = "alpha" if "alpha" in grid else "C"
+        reg_value = 10.0 if reg_key == "alpha" else 0.1
         model = build_model(
-            "elastic_net_logistic", "classification", params={"C": 0.1, "l1_ratio": 0.2}
+            "elastic_net_logistic",
+            "classification",
+            params={reg_key: reg_value, "l1_ratio": 0.2},
         )
         params = model.get_params()
         if "penalty" in params:

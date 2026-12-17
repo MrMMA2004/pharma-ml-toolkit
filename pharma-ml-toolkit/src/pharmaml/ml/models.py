@@ -174,14 +174,26 @@ def _logistic_regression_has_alpha() -> bool:
     return "alpha" in inspect.signature(LogisticRegression.__init__).parameters
 
 
+def _logistic_regularization_grid() -> dict[str, list[Any]]:
+    """Regularization values in the API of the installed scikit-learn.
+
+    Old scikit-learn searches C (inverse strength); 1.10+ searches alpha
+    (strength, alpha = 1 / C) and deprecates C.
+    """
+    if _logistic_regression_has_alpha():
+        return {"alpha": [0.1, 1.0, 10.0, 100.0]}
+    return {"C": [0.01, 0.1, 1.0, 10.0]}
+
+
 def _lasso_logistic() -> LogisticRegression:
     if _logistic_regression_has_alpha():
         # scikit-learn 1.10 removed ``penalty``; l1_ratio=1.0 is pure L1.
         # alpha=1.0 matches the old default C=1.0 (alpha = 1 / C).
+        # solver='auto' picks the supported L1 solver (liblinear is deprecated).
         return LogisticRegression(
             alpha=1.0,
             l1_ratio=1.0,
-            solver="liblinear",
+            solver="auto",
             max_iter=5000,
             random_state=42,
         )
@@ -435,8 +447,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         task="classification",
         factory=lambda: LogisticRegression(max_iter=5000, random_state=42),
         # penalty was always l2 (the default); scikit-learn 1.10 removed the
-        # parameter, so the grid carries C alone.
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0]},
+        # parameter and deprecates C in favour of alpha.
+        param_grid=_logistic_regularization_grid(),
         notes="Linear baseline (upgrades Logistic regression.py)",
     ),
     "ridge_classifier": ModelSpec(
@@ -470,14 +482,14 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         name="lasso_logistic",
         task="classification",
         factory=_lasso_logistic,
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0]},
+        param_grid=_logistic_regularization_grid(),
         notes="L1 sparse logistic classifier (upgrades Classification/Lasso.py)",
     ),
     "elastic_net_logistic": ModelSpec(
         name="elastic_net_logistic",
         task="classification",
         factory=_elastic_net_logistic,
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0], "l1_ratio": [0.2, 0.5, 0.8]},
+        param_grid={**_logistic_regularization_grid(), "l1_ratio": [0.2, 0.5, 0.8]},
         notes=(
             "Elastic-net logistic classifier, saga solver "
             "(upgrades Classification/Elastic net.py)"
@@ -1111,6 +1123,20 @@ def build_model(
 
     if params:
         accepted = _accepted_param_names(estimator)
+        # scikit-learn 1.10 deprecates LogisticRegression's C in favour of
+        # alpha = 1 / C. Map legacy C overrides so old callers do not warn.
+        if (
+            isinstance(estimator, LogisticRegression)
+            and "alpha" in accepted
+            and "C" in params
+            and "alpha" not in params
+        ):
+            c_value = params["C"]
+            if isinstance(c_value, (int, float)) and c_value > 0:
+                params = {
+                    **{name: value for name, value in params.items() if name != "C"},
+                    "alpha": 1.0 / float(c_value),
+                }
         unknown = set(params) - accepted
         if unknown:
             raise ModelError(
