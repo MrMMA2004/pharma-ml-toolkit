@@ -278,7 +278,13 @@ class TestRegistry:
     def test_lasso_logistic_factory_sparsity(self) -> None:
         model = build_model("lasso_logistic", "classification")
         assert isinstance(model, LogisticRegression)
-        assert model.penalty == "l1" and model.solver == "liblinear"
+        params = model.get_params()
+        if "penalty" in params:
+            assert params["penalty"] == "l1"
+        else:
+            # scikit-learn 1.10 folded penalty into l1_ratio
+            assert params["l1_ratio"] == 1.0
+        assert model.solver == "liblinear"
         rng = np.random.default_rng(0)
         X = rng.normal(size=(60, 8))
         X[:, 4:] *= 0.05  # four noise columns
@@ -290,7 +296,9 @@ class TestRegistry:
         model = build_model(
             "elastic_net_logistic", "classification", params={"C": 0.1, "l1_ratio": 0.2}
         )
-        assert model.penalty == "elasticnet"
+        params = model.get_params()
+        if "penalty" in params:
+            assert params["penalty"] == "elasticnet"
         assert model.solver == "saga"
         assert model.l1_ratio == 0.2
         rng = np.random.default_rng(1)

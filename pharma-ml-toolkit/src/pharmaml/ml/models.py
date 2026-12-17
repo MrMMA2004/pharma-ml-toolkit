@@ -168,6 +168,46 @@ def _gb_reg() -> GradientBoostingRegressor:
     return GradientBoostingRegressor(random_state=42)
 
 
+def _logistic_regression_has_alpha() -> bool:
+    """True on scikit-learn >= 1.10, where ``alpha`` replaced ``C`` and
+    ``penalty`` was folded into ``l1_ratio``."""
+    return "alpha" in inspect.signature(LogisticRegression.__init__).parameters
+
+
+def _lasso_logistic() -> LogisticRegression:
+    if _logistic_regression_has_alpha():
+        # scikit-learn 1.10 removed ``penalty``; l1_ratio=1.0 is pure L1.
+        # alpha=1.0 matches the old default C=1.0 (alpha = 1 / C).
+        return LogisticRegression(
+            alpha=1.0,
+            l1_ratio=1.0,
+            solver="liblinear",
+            max_iter=5000,
+            random_state=42,
+        )
+    return LogisticRegression(
+        penalty="l1", solver="liblinear", max_iter=5000, random_state=42
+    )
+
+
+def _elastic_net_logistic() -> LogisticRegression:
+    if _logistic_regression_has_alpha():
+        return LogisticRegression(
+            alpha=1.0,
+            l1_ratio=0.5,
+            solver="saga",
+            max_iter=5000,
+            random_state=42,
+        )
+    return LogisticRegression(
+        penalty="elasticnet",
+        solver="saga",
+        l1_ratio=0.5,
+        max_iter=5000,
+        random_state=42,
+    )
+
+
 def _pls_reg() -> PLSRegression:
     # PLS1 defaults: two latent components over internally z-scored
     # columns (scale=True, its default) -- mirroring the standardisation
@@ -429,22 +469,14 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
     "lasso_logistic": ModelSpec(
         name="lasso_logistic",
         task="classification",
-        factory=lambda: LogisticRegression(
-            penalty="l1", solver="liblinear", max_iter=5000, random_state=42
-        ),
+        factory=_lasso_logistic,
         param_grid={"C": [0.01, 0.1, 1.0, 10.0]},
         notes="L1 sparse logistic classifier (upgrades Classification/Lasso.py)",
     ),
     "elastic_net_logistic": ModelSpec(
         name="elastic_net_logistic",
         task="classification",
-        factory=lambda: LogisticRegression(
-            penalty="elasticnet",
-            solver="saga",
-            l1_ratio=0.5,
-            max_iter=5000,
-            random_state=42,
-        ),
+        factory=_elastic_net_logistic,
         param_grid={"C": [0.01, 0.1, 1.0, 10.0], "l1_ratio": [0.2, 0.5, 0.8]},
         notes=(
             "Elastic-net logistic classifier, saga solver "
