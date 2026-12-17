@@ -22750,3 +22750,25 @@ counter 506 -> 507.
 **NOT DONE / HONEST LEDGER**: the git gc still undone (carried from r710 — 1.9G free this window after the sweep, better headroom than r712's 828M but the gc re-attempt stays a dedicated-window decision); the standing BLOCKED_EXTERNAL set unchanged (signing, GPU/CUDA, Figma, the owner physical-machine install, the Prisma 7 audit-branch decision); the dev server probe at close recorded below.
 
 counter 507 -> 508.
+
+**R714 — the 509th recorded run** (the interactive "Do all the queued items from previous MASTER_PROMPTs and rounds (do as many runs as needed) / Push / Answer in English" firing, 2026-12-17 — the queued-items window, opening on the fourteenth rollback).
+
+**THE ROLLBACK SHAPE — lighter, but with a SECURITY CATCH**: the sandbox arrived with a ghost UUID commit parked ONE AHEAD of the r713 close (clean worktree, disk ledger at 508, depstore + rdkit + the Qt payload + the offsite all SURVIVED — the lightest rollback of the era) — but the ghost checkpoint had COMMITTED THE PAT CREDENTIAL into its local commit (scratch/.pat_credential, +1 file). Verified NEVER PUSHED (origin/main = the r713 terminal c04e33cc; the r713 push predates the ghost), and the reset --hard swept the ref — with the drill note that such a reset DELETES the working-tree credential (it was tracked in the ghost, untracked at the target): the PAT re-spliced from the PDF two-line splice (MATCH vs GitHub_token.txt, 600-mode, API-validated 200, never printed).
+
+**THE GIT GC CLOSED — the item carried since r710, closed with the security purge as its motive**: the reflogs expired (--expire=now --expire-unreachable=now --all), the unreachable objects pruned (the credential blob 3ee39539 AND the ghost commit BOTH verified GONE from the object store — cat-file fails on each; the 600-mode file is again the only copy), then the full gc --prune=now ran GREEN: loose objects 1,818 -> 0, the two packs consolidated to ONE, .git 1.8G -> 1.5G, git fsck CLEAN, 2.0G free (the 1.2G re-downloadable browser-cache sweep first, the r708 precedent). The carried item closes after four rounds.
+
+**THE CI VERIFIED AT THE R713 TERMINAL** (part28 Phase 7's never-predict rule): CI #803 at c04e33cc completed/success + the "Push on main" required lane success + #802 at f941e1ac success — the r713 push's CI recorded at close, green whole.
+
+**THE BATCHC/WAVE CONSOLIDATION CLOSED** (the SCRATCH_CLEANUP_AUDIT §7's "future window" item — the brief's CONSOLIDATE class): the manifest built (scratch/batchc_wave_manifest_r714.json — 46 directories / 147 files / 146 distinct contents, every entry path+bytes+sha256+class), the whole family secret-scanned (ZERO token patterns), NOTHING deleted (146 of 147 contents are unique per-round bilingual-flight evidence; the one duplicate pair fa.keys==en.keys stays per the r713 referenced-evidence rule) — the artifacts stand in place with the manifest as their index, the exact shape the brief prescribes. SCRATCH_CLEANUP_AUDIT.md §9 carries the record; AGENTS.md's scratch census trued to the live count in the same commit (measurement-last).
+
+**THE CARRIERS**: SHIPPED_SOURCE_LINES 745,474 -> 745,507 (the census walk on the §9 tree: 2,529 files — the files hold; the manifest lives under scratch/, outside the toolkit walk); the test carrier holds at 10,785 and the component carrier at 2,041 (no new tests this round); the CHANGELOG r714 addendum + the RELEASE_READINESS R714 addendum carry the round.
+
+**THE GATES**: the ten-chunk gate ALL TEN LEGS GREEN FIRST-FLIGHT — the third clean first-flight of the rollback era (a-c 64, d-e 35/105s, f-g 78/100s, h-l 15/19s, m-o 19/77s benign, p 22/94s, q-s 44/116s, t-v 16/50s, w-z 7/181s, api rc=0; [gate] ALL-LEGS rc=0, scratch/r714_gate_*.txt x10); the vitest battery 294 files / 2,041 tests ALL GREEN FIRST-FLIGHT rc=0 (scratch/r714_vitest_fg.txt) + the registry import 33.
+
+**THE SAME-VERSION RE-SHIP**: the fresh build 1,873 files / 34,208,113 B, testzip OK, sha-256 697486d0 — distributed byte-identical across all six homes (the four tracked + upload + the offsite); NO-RELEASE stands — v1.2.296, no bump.
+
+**THE LEDGER + SOURCES**: the counter 508 -> 509 (the note carries the whole window); the r714 evidence set committed (scratch/r714_gate_*.txt x10 + scratch/r714_vitest_fg.txt + scratch/batchc_wave_manifest_r714.json + scratch/manifest_build_r714.py + scratch/ci_verify_r714.py) beside scripts/update_counter_r714.py; the ledger guard (test_documentation_consistency.py::TestLedgerAgreement) re-proven green at close.
+
+**NOT DONE / HONEST LEDGER**: the queued-items queue is now EMPTY on the engineering side — the carried gc closed, the §7 consolidation closed, the CI verified; what remains is the standing BLOCKED_EXTERNAL set (signing, GPU/CUDA, Figma, the owner physical-machine install, the Prisma 7 audit-branch decision — the owner's lanes, never predicted); the dev server green at close; the offsite carries the current artifact (the 34-zip historical mirror stays honestly recorded lost to the rollback era — recoverable only from git history per the r710 note, deferred under disk budget).
+
+counter 508 -> 509.

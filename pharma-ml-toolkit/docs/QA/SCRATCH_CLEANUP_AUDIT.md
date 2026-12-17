@@ -135,3 +135,25 @@ stragglers + the by-design-untracked credential.
 4. **Post-continuation census**: 1,892 tracked scratch files (1,895 + the
    5 stragglers + the sweep script − the 3 deletions), untracked = the
    credential alone (by design).
+
+## 9. The r714 continuation (2026-12-17) — the §7 deferred consolidation, executed
+
+The brief's CONSOLIDATE class for the `batchc_r544..r561` / `wave1..4_r562..591`
+bilingual-flight family, closed the "future window" way:
+
+1. **The manifest** (`scratch/batchc_wave_manifest_r714.json`, built by
+   `scratch/manifest_build_r714.py`): the full index — 46 directories /
+   147 files / 146 distinct contents, every entry with path, bytes, sha256,
+   and the KEEP_EVIDENCE class. The one duplicate group (`fa.keys` ==
+   `en.keys`) is the audit's documented referenced pair (pinned by the
+   frontend i18n test) — retained per the r713 disposition rule.
+2. **The secret scan**: all 147 files scanned for token patterns
+   (`github_pat_`/`ghp_`/`gho_`/`PRIVATE KEY`) — **zero hits** (the brief's
+   credential-like class check; the `.keys` pair stays the resolved
+   i18n-inventory class).
+3. **The disposition**: nothing deleted — 146 of 147 contents are unique
+   per-round evidence; the family is now represented by the manifest beside
+   the in-place artifacts, the exact shape §7.2 of the brief prescribes
+   ("one reusable script plus an index/manifest without losing unique
+   evidence"). The AGENTS.md census row is trued to the live count in the
+   same commit (measurement-last).
