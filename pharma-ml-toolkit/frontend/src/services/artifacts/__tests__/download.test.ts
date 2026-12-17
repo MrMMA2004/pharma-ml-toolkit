@@ -4,6 +4,7 @@ import {
   ArtifactDigestMismatchError,
   sanitizeArtifactFilename,
   saveArtifact,
+  saveDownloadedBlob,
 } from "@/services/artifacts/download";
 import type { ArtifactView } from "@/services/artifacts/client";
 
@@ -220,6 +221,92 @@ describe("saveArtifact (the browser lane)", () => {
     expect(result.saved).toBe(true);
     expect(result.digest_verified).toBeNull();
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("saveDownloadedBlob (the shared delivery lane)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    apiMock.view.mockReset().mockResolvedValue(view());
+    apiMock.download.mockReset().mockResolvedValue(downloadBody());
+    invokeMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    delete (window as unknown as Record<string, unknown>)["__TAURI_INTERNALS__"];
+  });
+
+  it("browser lane clicks an anchor and revokes on the next macrotask", async () => {
+    const clickSpy = vi.fn();
+    const revokeSpy = vi.fn();
+    const originalCreate = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
+      const element = originalCreate(tagName);
+      if (tagName === "a") {
+        element.click = clickSpy as unknown as () => void;
+      }
+      return element;
+    });
+    vi.stubGlobal("URL", {
+      createObjectURL: vi.fn(() => "blob:shared-url"),
+      revokeObjectURL: revokeSpy,
+    });
+    const result = await saveDownloadedBlob(
+      {
+        blob: downloadBody().blob,
+        filename: "probe.png",
+        sha256: ARTIFACT.sha256,
+        actual_sha256: ARTIFACT.sha256,
+        digest_verified: true,
+      },
+      "probe.png",
+    );
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeSpy).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(revokeSpy).toHaveBeenCalledWith("blob:shared-url");
+    expect(result).toMatchObject({
+      saved: true,
+      channel: "browser-anchor",
+      cancelled: false,
+    });
+  });
+
+  it("Tauri lane brokers through save_artifact, never a blob anchor", async () => {
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      value: {},
+      configurable: true,
+    });
+    invokeMock.mockResolvedValue({
+      saved: true,
+      path: "C:\\\\Users\\\\lab\\\\Downloads\\\\probe.png",
+      bytes_written: 5,
+      read_back_bytes: 5,
+    });
+    const result = await saveDownloadedBlob(
+      {
+        blob: downloadBody().blob,
+        filename: "probe.png",
+        sha256: ARTIFACT.sha256,
+        actual_sha256: ARTIFACT.sha256,
+        digest_verified: true,
+      },
+      "probe.png",
+    );
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(invokeMock).toHaveBeenCalledWith("save_artifact", {
+      filename: "probe.png",
+      bytes: [104, 101, 108, 108, 111],
+    });
+    expect(result).toMatchObject({
+      saved: true,
+      channel: "tauri-save-dialog",
+      cancelled: false,
+      read_back_verified: true,
+    });
   });
 });
 

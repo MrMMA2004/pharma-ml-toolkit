@@ -26,6 +26,7 @@ import {
   parseArtifactView,
   type ArtifactView,
 } from "@/services/artifacts/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { mlApi, type PredictResponse } from "@/services/ml/client";
 import {
   systemApi,
@@ -1686,12 +1687,7 @@ export function DLPage({
         status =
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise";
       }
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
       return status;
     },
     [],

@@ -63,6 +63,7 @@ import {
   parseArtifactView,
   type ArtifactView,
 } from "@/services/artifacts/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { EvaluationCharts, formatValue, buildPredictionExportRows } from "@/components/evaluation/EvaluationCharts";
 import {
   AD_MAX_FEATURES,
@@ -4547,12 +4548,7 @@ export function MLPage({
         status =
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise";
       }
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
       return status;
     },
     [],

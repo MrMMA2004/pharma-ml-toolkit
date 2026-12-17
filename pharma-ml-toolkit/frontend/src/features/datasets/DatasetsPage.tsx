@@ -66,6 +66,7 @@ import {
   artifactsApi,
   type ArtifactView,
 } from "@/services/artifacts/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import {
   assertChemFigureBounds,
   vizApi,
@@ -1486,12 +1487,7 @@ export function DatasetsPage({
       } else {
         setComputedDigestStatus("DIGEST MISMATCH — the downloaded bytes differ from the route's promise");
       }
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
     } catch (error) {
       setComputedDigestStatus(describeError(error));
     }
@@ -1792,12 +1788,7 @@ export function DatasetsPage({
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
         );
       }
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
     } catch (error) {
       setVizDigestStatus(describeError(error));
     }
@@ -1880,12 +1871,7 @@ export function DatasetsPage({
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
         );
       }
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
     } catch (error) {
       setChemFigureDigestStatus(describeError(error));
     }
@@ -1938,12 +1924,7 @@ export function DatasetsPage({
       } else {
         setDigestStatus("DIGEST MISMATCH — the downloaded bytes differ from the route's promise");
       }
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
     } catch (error) {
       setDigestStatus(describeError(error));
     }
