@@ -94,3 +94,44 @@ all exact duplicates whose twins are retained.
   (they are the worklog-cited bilingual-flight evidence; a future window
   can build the manifest + reference rewrite the brief describes, once
   the citing documents are versioned in the same commit).
+
+## 8. The r713 continuation (2026-12-17) — the §6 "next round's sweep", executed
+
+Opening state: the thirteenth sandbox rollback had resurrected the r709
+deletion set **as untracked ghosts** — the snapshot restored the 32 deleted
+duplicates to disk while the git index (correctly) no longer carried them.
+Untracked scratch census on arrival: 38 files = the 32 ghosts + the 5 §6
+stragglers + the by-design-untracked credential.
+
+1. **The 32 ghost resurrections — re-verified and swept from disk**
+   (`scratch/sweep_r713.py`, dry-run then `--apply`). Every ghost was
+   re-proven against its retained tracked twin (content sha256 + twin still
+   tracked + zero references outside `scratch/`) immediately before removal.
+   31 passed the mechanical proof; `p27_r493_vitest_intree.txt` carried
+   exactly one outside reference — §3's own deletion record above — which
+   is the deletion's evidence, not a live citation; removed with that
+   rationale recorded. Untracked disk sweep only (the files were never in
+   the index at this SHA); `git status` clean of unintended losses after.
+2. **The 5 §6 stragglers classified `KEEP_EVIDENCE` and committed**:
+   `pat_recover_r705.py`, `census_diff_r705.py` (both named by this audit's
+   §6 — the r705 housekeeping lanes, secret-free verified:
+   zero `github_pat_`/`ghp_`/`gho_` patterns, the never-print discipline in
+   their docstrings) and `r707_leg_daemon.py`, `r707_runs_verify.py`,
+   `r707_verify.py` (the r707 close-verification lanes, zero references).
+   The r710–r712 precedent (each round commits its scripts as evidence)
+   applied; no unique provenance lost.
+3. **The 25 deferred referenced duplicates — final disposition
+   `KEEP_EVIDENCE`** (re-measured: 19 duplicate groups / 25 extra copies).
+   22 extras are cited by documents that must not be rewritten
+   (`worklog.md` round ledgers, QA docs, the frontend i18n test's pinned
+   inventories) — the brief's rule ("deduplicated only after all references
+   are updated") makes them permanent retained evidence; recorded here as
+   closed, not pending. The 3 unreferenced extras were deleted under the
+   full proof chain: `p27_r487_gate_w-z.txt` (twin `p27_r486_gate_w-z.txt`
+   retained) and the `quarantine_r455/` v1.2.295 zip triplicate reduced to
+   its `root-download/` copy (two 31,778,904 B byte-identical extras
+   removed, 63.5 MB freed on a disk at 92%; recovery step: copy from the
+   retained twin).
+4. **Post-continuation census**: 1,892 tracked scratch files (1,895 + the
+   5 stragglers + the sweep script − the 3 deletions), untracked = the
+   credential alone (by design).

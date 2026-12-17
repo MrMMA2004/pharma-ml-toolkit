@@ -115,3 +115,11 @@ FAILED / BLOCKED_EXTERNAL / ACCEPTED_RISK / NOT_APPLICABLE`.
 - **Fix**: the guard rewritten stdlib-only — a line-scoped reader over the raw workflow bytes (`_on_block_lines`), which is also the byte-level discipline the F-356-02 lesson itself prescribes (assert literals from the raw bytes, never through a re-serialization layer). The four tests keep their exact intents and count; 4/4 green locally; the collection count unchanged.
 - **Verification**: `pytest tests/test_ci_trigger_contract.py -q` → 4 passed; `grep import yaml` → zero; the fix-up push's CI recorded at close.
 - **Status**: FIXED (the r709 addendum — the post-push catch class, same-window).
+
+## Batch B verification addendum (r713, 2026-12-17) — the registry-wide grid validity sweep
+
+- **Scope**: desktop / Python, `src/pharmaml/ml/models.py` — every `ModelSpec.param_grid` (32 grid-bearing entries of the 33-entry registry, 101 grid keys across both task lanes).
+- **Method**: the P-1 regression class generalized — every grid key checked against the estimator the registry actually builds (`build_model(name, task)`) under the toolkit's own documented validation rule: `get_params()` **union** the constructor signature (CatBoost's `get_params()` reports only explicitly-set init params; the constructor-signature lane is the documented second source, per `build_model`'s own docstring). Ad-hoc sweep first (TDD): a naive `get_params()`-only probe flagged catboost's `iterations`/`depth` — investigated and disproved as a probe artifact (the constructor accepts both; `build_model` documents the union rule for exactly this case); the union-rule sweep then ran **CLEAN — zero defects**.
+- **Result**: no sibling of the P-1 dropped-slot regression exists anywhere in the registry at the pinned stack (scikit-learn 1.5.2 et al. per `requirements.txt`).
+- **Regression lock**: `tests/test_registry_grid_validity.py` (34 tests: the two registry-wide sweeps — key validity + value-list wellformedness, with an anti-vacuity floor of ≥100 key checks — plus one parametrized per-model build-and-validate lane with the optional-backend skip pattern). Green on first landing.
+- **Status**: VERIFIED (no defect found; the class is now pinned).
