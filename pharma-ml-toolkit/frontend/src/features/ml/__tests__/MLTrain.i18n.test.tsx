@@ -34,7 +34,11 @@ import { getSettingsStore } from "@/services/settings/store";
 const jobState = vi.hoisted(() => {
   const state: {
     snapshots: Record<string, { view: Record<string, unknown> } | null>;
-    cancelMock: ReturnType<typeof vi.fn> | null;
+    // typed as a plain rejecting-callable so tsc --noEmit (the CI
+    // build gate) accepts the invocation below — a bare `vi.fn()`'s
+    // Mock<Procedure | Constructable> union is NOT callable per the
+    // TS2348 CI failure this fix closes
+    cancelMock: (() => Promise<void>) | null;
   } = { snapshots: {}, cancelMock: null };
   return state;
 });
@@ -466,7 +470,7 @@ describe("the ML Train lane under the live locale (phase 6 flight 29)", () => {
 
     // a failing cancel (the 409 race shape) surfaces through the card's
     // banner lane — pre-fix this click died as an unhandled rejection
-    jobState.cancelMock = vi.fn().mockRejectedValue(new Error("cancel refused"));
+    jobState.cancelMock = () => Promise.reject(new Error("cancel refused"));
     await userEvent.click(
       screen.getByRole("button", { name: fa.datasetsImport.cancelJob }),
     );
