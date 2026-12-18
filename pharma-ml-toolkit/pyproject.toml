@@ -126,7 +126,7 @@ polars = [
     # the toolkit's DataFrames to polars is FORBIDDEN; pandas stays
     # the table layer everywhere else.  Build size note: the wheel is
     # ~30 MB installed (the Rust engine, platform-specific).
-    "polars>=1.0,<2",
+    "polars>=1.0,<3",
 ]
 numba = [
     # item 71: JIT-compiled hot loops ONLY -- profiled first, then
