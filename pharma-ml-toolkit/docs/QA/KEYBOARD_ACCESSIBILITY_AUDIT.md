@@ -51,10 +51,18 @@ keyboard contract, not ten copies):
 shell keeps `aria-current`, Escape handling and at least three
 focus-ring classes; the shared `Button` keeps its focus-visible ring.
 
+`frontend/src/features/workflows/__tests__/keyboardInteractionAudit.test.tsx`
+(1 test) drives the shared shell with real keyboard input: Tab focuses
+the section-menu trigger and opens the menu, Escape closes it and
+returns focus to the title, and Tab + Enter activates a stage (the
+stage's `aria-current="step"` and its content change).
+The existing `WorkflowShell.test.tsx` keyboard cases remain green.
+
 ## 4. Findings
 
 No new keyboard defect was found. The shared shell is the single
-keyboard surface; the earlier per-workspace component tests continue
-to cover page-level interactions. A live browser keyboard walk on the
-packaged Windows app remains an owner acceptance check (the honest
-environment limit, never claimed as executed here).
+keyboard surface; the automatic static guards, the real keyboard
+interaction suite and the earlier per-workspace component tests cover
+the code-level contract. A live browser keyboard walk on the packaged
+Windows app remains an owner acceptance check (the honest environment
+limit, never claimed as executed here).

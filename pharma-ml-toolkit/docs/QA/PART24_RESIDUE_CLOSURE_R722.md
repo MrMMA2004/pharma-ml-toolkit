@@ -44,12 +44,15 @@ closed on main, and what remains honestly owner-blocked.
   `BacteriologyPage.test.tsx` (the PDF download case);
   `tests/test_amr_workspace_audit.py`.
 
-## 3. Part24 G-8 full-app keyboard audit — CLOSED (source + guard)
+## 3. Part24 G-8 full-app keyboard audit — CLOSED (source + guard + interaction)
 
-See `docs/QA/KEYBOARD_ACCESSIBILITY_AUDIT.md`. The guard is
+See `docs/QA/KEYBOARD_ACCESSIBILITY_AUDIT.md`. The static guard is
 `frontend/src/features/workflows/__tests__/keyboardAccessibilityAudit.test.ts`
-(4 tests). The live browser walk on the packaged Windows app remains
-an owner acceptance check.
+(4 tests), and the real keyboard interaction suite
+`frontend/src/features/workflows/__tests__/keyboardInteractionAudit.test.tsx`
+(1 test) drives Tab / Escape / Enter through the shared shell. The
+live browser walk on the packaged Windows app remains an owner
+acceptance check.
 
 ## 4. Part24 G-7 / G-9 UX residue — already CONNECTED on main (r426)
 

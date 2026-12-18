@@ -38,10 +38,13 @@ def test_paper_style_context_changes_rcparams_only_inside():
 def test_style_file_loads_through_matplotlib_style_context():
     from matplotlib import style
 
+    original_dpi = matplotlib.rcParams["figure.dpi"]
+    original_xtick = matplotlib.rcParams["xtick.labelsize"]
     with style.context(str(PAPER_STYLE_PATH)):
         assert matplotlib.rcParams["figure.dpi"] == 150
         assert matplotlib.rcParams["xtick.labelsize"] == 8
-    assert matplotlib.rcParams["figure.dpi"] != 150 or True  # restored below
+    assert matplotlib.rcParams["figure.dpi"] == original_dpi
+    assert matplotlib.rcParams["xtick.labelsize"] == original_xtick
 
 
 def test_nested_contexts_restore_cleanly():
