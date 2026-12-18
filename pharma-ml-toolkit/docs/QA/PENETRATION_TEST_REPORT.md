@@ -77,12 +77,11 @@ upload/validation/restore lanes) — all green over the repaired venv.
   terminal SHAs (376 at `dce99b1b`), and the terminal's check suite
   is **19/19 ALL SUCCESS**. The defect is cosmetic-but-unexplained
   filter parsing, not a functional outage.
-* **Remediation**: proposed (`branches: [main]`). **Corrected
-  2026-12-18 (r714): FIXED** — the durable `.github/workflows/ci.yml`
-  now reads `branches: [main]` for `push` and `pull_request` (checked
-  directly, r714). The earlier `ain]` reading was the sandbox read
-  layer's view (r705), not the durable file. See the r714 correction
-  in the register.
+* **Remediation**: none needed. **Resolved (phantom)** — the part28
+  byte-level audit shows the durable `.github/workflows/ci.yml` always
+  read `branches: [main]` for `push` and `pull_request`; the earlier
+  `ain]` reading was the sandbox read layer's view (r705), not the
+  durable file. Guarded by `tests/test_ci_trigger_contract.py`.
 
 ## 3. The ZAP workflow — NOT_EXECUTED
 

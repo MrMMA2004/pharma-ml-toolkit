@@ -1,0 +1,46 @@
+# PharmaML paper plotting style (part27 REQ-16).
+#
+# Scope: Matplotlib figures ONLY, applied through a style context
+# (pharmaml.viz.paper_style.paper_style) so the global rcParams, Plotly,
+# CSS and the GUI are never modified.
+#
+# Values: publication-safe typography and line weights for static
+# scientific figures.  Fonts stay on Matplotlib's bundled DejaVu Sans so
+# the style never depends on an owner-installed font.
+
+font.family: sans-serif
+font.sans-serif: DejaVu Sans
+font.size: 9
+axes.titlesize: 10
+axes.titleweight: normal
+axes.labelsize: 9
+xtick.labelsize: 8
+ytick.labelsize: 8
+legend.fontsize: 8
+legend.frameon: false
+
+figure.figsize: 6.4, 4.0
+figure.dpi: 150
+savefig.dpi: 300
+savefig.bbox: tight
+savefig.pad_inches: 0.05
+
+axes.linewidth: 0.8
+axes.spines.top: false
+axes.spines.right: false
+axes.grid: false
+grid.linewidth: 0.5
+grid.alpha: 0.4
+
+lines.linewidth: 1.4
+lines.markersize: 4.5
+errorbar.capsize: 3
+patch.linewidth: 0.8
+
+xtick.major.width: 0.8
+ytick.major.width: 0.8
+xtick.direction: out
+ytick.direction: out
+
+pdf.fonttype: 42
+ps.fonttype: 42

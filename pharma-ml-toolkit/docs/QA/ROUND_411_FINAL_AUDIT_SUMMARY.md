@@ -79,8 +79,10 @@ CONNECTED, 13 backend-only lanes each carrying its honest reason).
   owner-side smoke) stay **NOT TESTED** until run on a real machine.
 * Code signing stays **BLOCKED** until a certificate is provided.
 * The AMR honest gaps stand as r423 recorded them (synthetic demo
-  tables, CARD/RGI license-gated, FASTQ not implemented, the PDF lane
-  queued).
+  tables, CARD/RGI license-gated, FASTQ not implemented). **r722:
+  the PDF report lane is no longer queued — `amr/report.py` + the
+  export route register the PDF artifact and the Reports stage offers
+  the digest-verified download; see `PART24_RESIDUE_CLOSURE_R722.md`.**
 * The research/education boundary rides every lane (never clinical
   diagnosis, treatment-selection or dosing).
 

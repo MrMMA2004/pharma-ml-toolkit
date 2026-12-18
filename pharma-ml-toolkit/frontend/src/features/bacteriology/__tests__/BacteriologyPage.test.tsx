@@ -37,6 +37,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WORKSPACES, WORKSPACE_ORDER } from "@/app/workspaces";
 import { BacteriologyPage } from "@/features/bacteriology/BacteriologyPage";
 import { amrApi } from "@/services/amr/client";
+import { saveArtifact } from "@/services/artifacts/download";
+
+vi.mock("@/services/artifacts/download", () => ({ saveArtifact: vi.fn() }));
 
 vi.mock("@/services/amr/client", () => ({
   amrApi: {
@@ -545,5 +548,68 @@ describe("the global-search stage-request plumbing (part27 Phase 5, r444)", () =
       screen.getByRole("button", { name: /5 · Resistance/ }),
     ).toHaveAttribute("aria-current", "step");
     expect(onConsumed).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the Reports stage PDF lane (part24 module 10)", () => {
+  it("shows the download action for the registered PDF artifact and saves it through the real save lane", async () => {
+    const sha = "a".repeat(64);
+    vi.mocked(amrApi.exportReport).mockResolvedValue({
+      payload: {
+        report_type: "bacteriology-amr-session-export",
+        generated_at: "2026-12-19T00:00:00+00:00",
+        manifest: {
+          n_isolates: 12,
+          n_interpretations: 16,
+          n_gene_call_sets: 0,
+        },
+        boundary: "NOT a clinical diagnosis",
+      },
+      sha256: sha,
+      note: "the digest is over the canonical JSON",
+      artifact: {
+        artifact_id: "art-amr-report-0001",
+        kind: "report",
+        filename: "amr-session-report.pdf",
+        content_type: "application/pdf",
+        size_bytes: 12345,
+        sha256: sha,
+        created_at: "2026-12-19T00:00:01+00:00",
+        meta: { format: "pdf" },
+        provenance: { workflow: "bacteriology-amr" },
+        download_url: "/api/v1/artifacts/art-amr-report-0001/download",
+      },
+    });
+    vi.mocked(saveArtifact).mockResolvedValue({
+      saved: true,
+      channel: "browser-anchor",
+      filename: "amr-session-report.pdf",
+      path: null,
+      size_bytes: 12345,
+      sha256: sha,
+      actual_sha256: sha,
+      digest_verified: true,
+      read_back_verified: null,
+      cancelled: false,
+    });
+    render(<BacteriologyPage />);
+    await userEvent.click(screen.getByRole("button", { name: /Reports/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /Generate the session report/i }),
+    );
+    const download = await screen.findByRole("button", {
+      name: /Download PDF report/i,
+    });
+    await userEvent.click(download);
+    await waitFor(() =>
+      expect(saveArtifact).toHaveBeenCalledWith({
+        artifact_id: "art-amr-report-0001",
+        filename: "amr-session-report.pdf",
+        sha256: sha,
+      }),
+    );
+    expect(
+      await screen.findByText(/Saved the PDF report/i),
+    ).toBeInTheDocument();
   });
 });

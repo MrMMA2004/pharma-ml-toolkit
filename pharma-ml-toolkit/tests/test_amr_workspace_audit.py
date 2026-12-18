@@ -291,10 +291,12 @@ class TestItems100To102:
         evidence = " ".join(findings["102"]["evidence"])
         assert "hard caps" in evidence
 
-    def test_item102_pdf_lane_stays_queued(self, findings: dict) -> None:
+    def test_item102_pdf_and_aware_sync_lanes_are_implemented(self, findings: dict) -> None:
         notes = " ".join(findings["102"]["notes"])
-        assert "PDF report lane" in notes
-        assert "queued" in notes
+        assert "PDF report" in notes
+        assert "artifact-registered" in notes
+        assert "AWaRe verification sync lane is implemented" in notes
+        assert "queued" not in notes
 
 
 # ---------------------------------------------------------------------------

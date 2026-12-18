@@ -91,9 +91,11 @@ architecture:
    (`branches: ain]` — see the register, F-356-02): pushes to main
    still fired CI (verified at the original round via the Actions
    API: runs 371–376, `push`-event, all `success`). **Corrected
-   2026-12-18 (r714): FIXED** — the durable `.github/workflows/ci.yml`
-   now reads `branches: [main]` (checked directly); the earlier
-   mangled reading was the sandbox read layer's view (r705).
+   2026-12-18 (r714): RESOLVED (phantom)** — the durable
+   `.github/workflows/ci.yml` reads `branches: [main]` on both triggers
+   (checked at the byte level in the part28 audit; guard
+   `tests/test_ci_trigger_contract.py`); the earlier mangled reading
+   was the sandbox read layer's view (r705).
 
 ## 6. Out of scope (honest boundaries)
 

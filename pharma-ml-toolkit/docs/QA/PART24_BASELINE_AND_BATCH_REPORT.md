@@ -122,13 +122,18 @@ The part24 directive's own batch ledger, closed:
 2. **The standing honest blockers** (unchanged): real-GPU lanes,
    owner-desktop interactive legs, code signing, the low-disk
    controlled test, the licensed breakpoint tables' known-answer
-   suite (the clinical-validation gate), the taxonomy/AWaRe
-   verification sync, the AMR PDF report lane.
+   suite (the clinical-validation gate).
 3. **The gap register's remaining P3 residue**: the full-app
    keyboard audit (G-8 beyond the AMR workspace), the
    taxonomy/AWaRe verification sync, the AMR PDF report lane
    (G-7/G-9 code lanes closed r410 — the gap register's own rows are
    the reconciliation record).
+
+> **r722 closure addendum (2026-12-19):** the three queued follow-up
+> lanes named in item 3 are closed — see
+> `PART24_RESIDUE_CLOSURE_R722.md` and `KEYBOARD_ACCESSIBILITY_AUDIT.md`.
+> The historical rows above stay as the r410 record; the live state is
+> the closure document plus `DEFECT_REGISTER.md`'s r722 addendum.
 4. **The release ladder** stays owner-gated: the next authorized
    publish fires `windows-release.yml` at the then-current tag
    (v1.2.276 stands published; 1.2.277–1.2.279 shipped as zips only).
