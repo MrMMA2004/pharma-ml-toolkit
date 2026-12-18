@@ -1,0 +1,83 @@
+........................................................................ [ 34%]
+........................................................................ [ 68%]
+...................................................................      [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_figures.py: 19 warnings
+tests/api/test_docking_grid_site.py: 25 warnings
+tests/api/test_docking_import.py: 18 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 66 warnings
+tests/api/test_docking_receptor_format.py: 5 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_drugresponse.py: 11 warnings
+tests/api/test_dta.py: 10 warnings
+tests/api/test_generative_mcts.py: 5 warnings
+tests/api/test_generative_rl.py: 4 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:254: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/api/test_docking_campaign.py: 8 warnings
+tests/api/test_docking_figures.py: 38 warnings
+tests/api/test_docking_grid_site.py: 50 warnings
+tests/api/test_docking_import.py: 36 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 132 warnings
+tests/api/test_docking_receptor_format.py: 10 warnings
+tests/api/test_docking_spacing.py: 4 warnings
+tests/api/test_drugresponse.py: 22 warnings
+tests/api/test_dta.py: 20 warnings
+tests/api/test_generative_mcts.py: 10 warnings
+tests/api/test_generative_rl.py: 8 warnings
+tests/api/test_generative_selfies.py: 16 warnings
+tests/api/test_glossary.py: 10 warnings
+tests/api/test_md_cv.py: 28 warnings
+tests/api/test_md_hbond.py: 26 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_figures.py: 19 warnings
+tests/api/test_docking_grid_site.py: 25 warnings
+tests/api/test_docking_import.py: 18 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 66 warnings
+tests/api/test_docking_receptor_format.py: 5 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_drugresponse.py: 11 warnings
+tests/api/test_dta.py: 10 warnings
+tests/api/test_generative_mcts.py: 5 warnings
+tests/api/test_generative_rl.py: 4 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:261: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/api/test_docking_pkpd_md_viz_ad.py: 11 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2830: UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+[gate] leg=api1b1 files=15 rc=0 log=scratch/r719_gate_api1b1.txt

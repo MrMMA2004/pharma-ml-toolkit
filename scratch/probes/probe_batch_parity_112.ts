@@ -11,7 +11,7 @@ import {
   readTorsdof,
   scanVinaLogs,
   writeConfigBatch,
-} from "../src/lib/docking-configs";
+} from "../../src/lib/docking-configs";
 
 const ASPIRIN = `REMARK  Name = 01_aspirin
 REMARK  SMILES: CC(=O)OC1=CC=CC=C1C(=O)O

@@ -349,8 +349,11 @@ def _cpu_temperature_block(psutil_module) -> dict:
         }
     for family, entries in readings.items():
         for entry in entries or ():
+            current = getattr(entry, "current", None)
+            if current is None:
+                continue
             try:
-                celsius = float(getattr(entry, "current", None))
+                celsius = float(current)
             except (TypeError, ValueError):
                 continue
             if math.isfinite(celsius) and celsius > -30:

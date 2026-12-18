@@ -651,6 +651,26 @@ def _ml_train_body(
             started_at, split=split_block,
         )
         raise
+    # part29 Phase B (r717) — the fit-end stage boundary: the sklearn fit
+    # itself is uninterruptible (the honest, documented limit), but the
+    # cooperative flag MUST be honoured the moment the fit releases — a
+    # cancel requested mid-fit ends the run CANCELLED here, BEFORE the
+    # model is registered, instead of silently completing and registering
+    # (pre-fix: the flag was only observed at body entry, so a mid-fit
+    # request was discarded and the record flipped back to COMPLETED).
+    if cancel_event is not None and cancel_event.is_set():
+        _record_run(
+            run_store, "cancelled",
+            "Cancelled after the fit stage; the trained model was not "
+            "registered.",
+            mode, job_id, dataset_view, model_name, task, tune, cv,
+            n_jobs, preprocess, random_state, model_params,
+            started_at, split=split_block,
+        )
+        raise CancelledJob(
+            "Cancelled after the fit stage; the trained model was not "
+            "registered."
+        )
     record = TrainedModelRecord(
         model_id=f"mdl-{uuid.uuid4().hex[:12]}",
         model=result.model,
@@ -962,6 +982,26 @@ def ml_predict(req: PredictRequest, request: Request) -> dict:
             )
         X = dataset.X
         evaluation_dataset = dataset
+    # part29 Phase B (r717) — the rows-column contract, typed at the
+    # boundary: predict rows must carry exactly the trained feature
+    # columns; both sides of any mismatch are named (sklearn's raw
+    # feature-name mismatch message never states the expected set),
+    # and dict key order stops being part of the contract (the frame
+    # is reindexed onto the trained column order before predict).
+    expected = list(model_record.features)
+    provided = [str(c) for c in X.columns]
+    extra = [c for c in provided if c not in expected]
+    missing = [c for c in expected if c not in provided]
+    if extra or missing:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"predict rows must carry exactly the trained feature "
+                f"columns {expected}; extra: {extra}; missing: {missing} "
+                "— drop the extra columns or supply the missing ones"
+            ),
+        )
+    X = X[expected]
     if req.mode == "sync":
         try:
             return {"mode": "sync", **_predict_body(

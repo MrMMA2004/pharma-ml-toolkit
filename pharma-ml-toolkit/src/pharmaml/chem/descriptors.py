@@ -373,6 +373,12 @@ def compute_descriptors(
         kept_idx: list[int] = []
         for orig_idx, mol in zip(valid_idx, iterator):
             try:
+                if mol.GetNumHeavyAtoms() == 0:
+                    # rdkit 2026.9.3 no longer raises from the zero-heavy
+                    # SPS division -- the explicit check keeps the 100x-41-G
+                    # drop contract version-independent (the [H]/[H][H]
+                    # class must never silently survive the rdkit_all set)
+                    raise ZeroDivisionError("division by zero: zero heavy atoms")
                 desc_iter = (
                     selected_descs
                     if selected_descs is not None

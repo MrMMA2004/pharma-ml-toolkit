@@ -18,7 +18,7 @@ import {
   dimensionOf,
   unitsForDimension,
   type Dimension,
-} from "../src/lib/unit-converter";
+} from "../../src/lib/unit-converter";
 
 const SAMPLE = 7.5;
 const conversions: { from: string; to: string; value: number }[] = [];

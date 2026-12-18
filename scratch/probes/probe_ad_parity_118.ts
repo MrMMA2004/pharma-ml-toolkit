@@ -10,7 +10,7 @@
  *     bun run scratch/probes/probe_ad_parity_118.ts
  */
 import { readFileSync } from "fs";
-import { fitStandardizer, knnDomain } from "../src/lib/ml-ad";
+import { fitStandardizer, knnDomain } from "../../src/lib/ml-ad";
 
 /* The same minstd (Lehmer) generator — bit-exact with the Python side
  * (products < 2^46: doubles never lose a bit). */

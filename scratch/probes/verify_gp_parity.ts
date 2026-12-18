@@ -9,7 +9,7 @@
  * Run: bun run scratch/probes/verify_gp_parity.ts (from the web root)
  */
 
-import { fitGaussianProcess } from "../src/lib/ml-math";
+import { fitGaussianProcess } from "../../src/lib/ml-math";
 
 /* Fixed dataset — 40 train rows, 2 features, deterministic values
  * (no RNG: hand-spread numbers so both sides see identical bytes). */

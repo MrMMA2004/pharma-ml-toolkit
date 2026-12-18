@@ -24,7 +24,7 @@ import {
   collectSessionReport,
   sessionReportCensus,
   type SessionSnapshot,
-} from "../src/lib/session-report";
+} from "../../src/lib/session-report";
 
 /* -- the fixture (a fresh session after: train ridge, plot the curve) -- */
 const snapshot: SessionSnapshot = {

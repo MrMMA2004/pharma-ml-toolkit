@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
-import { fmtN, useTranslation } from "@/services/i18n";
+import { fmt2, fmtN, useTranslation } from "@/services/i18n";
 import type { Dictionary } from "@/services/i18n";
 import { api, ApiError } from "@/services/api/client";
 import { getSettingsStore } from "@/services/settings/store";
@@ -980,7 +980,15 @@ function ErrorBanner({ message }: { message: string }) {
   );
 }
 
-/** The §13 live job card: WS-driven state, progress, cancel, result relay. */
+/** The §13 live job card: WS-driven state, progress, cancel, result relay.
+ *
+ * part29 Phase B (r717): the card's chrome rides the SAME localized
+ * job-card keys the Datasets lane's twin card uses (t.datasetsImport
+ * — trackingJob / cancelJob / progressTemplate / queuedStage, present
+ * in both dictionaries since the Datasets i18n flight), and a failed
+ * cancel click surfaces through the card's existing error-banner lane
+ * instead of dying as an unhandled rejection (the 409 race when the
+ * job finishes between render and click was silent before). */
 function JobRunCard({
   jobId,
   resultLabel,
@@ -990,6 +998,8 @@ function JobRunCard({
   resultLabel: string;
   onResult: (result: unknown) => void;
 }) {
+  const { t } = useTranslation();
+  const strings = t.datasetsImport;
   const { snapshot, cancel } = useJob(jobId);
   const relayed = useRef(false);
   const [relayError, setRelayError] = useState<string | null>(null);
@@ -1011,7 +1021,7 @@ function JobRunCard({
   }, [view, jobId, onResult]);
 
   if (view === null) {
-    return <p className="text-sm text-[var(--color-muted-foreground)]">Tracking job…</p>;
+    return <p className="text-sm text-[var(--color-muted-foreground)]">{strings.trackingJob}</p>;
   }
   const terminal = view.state === "COMPLETED" || view.state === "CANCELLED" || view.state === "FAILED";
   return (
@@ -1024,8 +1034,14 @@ function JobRunCard({
           {view.operation} · {resultLabel}
         </span>
         {!terminal ? (
-          <Button size="sm" variant="outline" onClick={() => void cancel()}>
-            Cancel
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void cancel().catch((error) => setRelayError(describeError(error)))
+            }
+          >
+            {strings.cancelJob}
           </Button>
         ) : null}
       </div>
@@ -1036,7 +1052,7 @@ function JobRunCard({
         />
       </div>
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        {view.progress}% · {view.stage || "queued"}
+        {fmt2(strings.progressTemplate, String(view.progress), view.stage || strings.queuedStage)}
       </p>
       {view.error !== null ? (
         <p className="mt-2 text-xs text-[var(--color-destructive)]">{view.error}</p>

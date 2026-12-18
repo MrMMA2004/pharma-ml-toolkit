@@ -20,7 +20,13 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
+# r718 fix: the freebuff scratch reorganization moved this file one level
+# deeper (scratch/dev_daemon.py -> scratch/scripts/dev_daemon.py), which
+# silently broke the parents[1] root inference (it resolved to scratch/
+# and the daemon has been executing scratch/node_modules/.bin/next ->
+# "No such file or directory" at every launch since). parents[2] is the
+# repo root at the new depth.
+REPO = Path(__file__).resolve().parents[2]
 
 
 def _already_up() -> bool:

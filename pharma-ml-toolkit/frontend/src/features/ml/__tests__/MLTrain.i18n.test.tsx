@@ -34,14 +34,29 @@ import { getSettingsStore } from "@/services/settings/store";
 const jobState = vi.hoisted(() => {
   const state: {
     snapshots: Record<string, { view: Record<string, unknown> } | null>;
-  } = { snapshots: {} };
+    // typed as a plain rejecting-callable so tsc --noEmit (the CI
+    // build gate) accepts the invocation below — a bare `vi.fn()`'s
+    // Mock<Procedure | Constructable> union is NOT callable per the
+    // TS2348 CI failure this fix closes
+    cancelMock: (() => Promise<void>) | null;
+  } = { snapshots: {}, cancelMock: null };
   return state;
 });
 
 vi.mock("@/hooks/useJobTracking", () => ({
   useJob: (jobId: string | null) => ({
     snapshot: jobId === null ? null : jobState.snapshots[jobId] ?? null,
-    cancel: jobId === null ? vi.fn() : vi.fn(),
+    // lazily delegating so a test can install a rejecting cancel AFTER
+    // the card rendered; the return is always a Promise (the real hook
+    // is async — the pre-fix harness returned undefined, which the
+    // part29 cancel-catch fix surfaces as a TypeError)
+    cancel:
+      jobId === null
+        ? vi.fn()
+        : () => {
+            const impl = jobState.cancelMock;
+            return impl ? impl() : Promise.resolve();
+          },
     refresh: jobId === null ? vi.fn() : vi.fn(),
   }),
 }));
@@ -187,6 +202,7 @@ const TRAIN_RESULT = {
 
 beforeEach(() => {
   jobState.snapshots = {};
+  jobState.cancelMock = null;
   vi.clearAllMocks();
   datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
   datasetsMocks.view.mockReset().mockResolvedValue(DATASET);
@@ -420,6 +436,51 @@ describe("the ML Train lane under the live locale (phase 6 flight 29)", () => {
     expect(
       screen.queryByText(en.mlTrain.trainButton),
     ).not.toBeInTheDocument();
+  });
+
+  it("the live job card rides the localized chrome and a failed cancel click surfaces the banner (part29 Phase B r717)", async () => {
+    await driveToTrainReady();
+    mlMocks.train.mockResolvedValue({ mode: "job", job: JOB });
+    // the RUNNING card (the live-job shape, no relay yet; an empty
+    // stage exercises the localized queued-stage fallback)
+    jobState.snapshots["job-1"] = { view: { ...JOB, stage: "" } };
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Train the model/ }),
+    );
+
+    // the card is up with the RUNNING state chip
+    await waitFor(() => {
+      expect(screen.getByText("RUNNING")).toBeInTheDocument();
+    });
+
+    // the runtime locale switch: the card's chrome follows the LIVE
+    // dictionary — the cancel button label and the progress line ride
+    // the same localized job-card keys the Datasets twin card uses
+    getSettingsStore().update({ language: "fa" });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: fa.datasetsImport.cancelJob }),
+      ).toBeInTheDocument();
+    });
+    const progressLine = screen.getByText(/٪ · /);
+    expect(progressLine.textContent ?? "").toContain(
+      fa.datasetsImport.queuedStage,
+    );
+
+    // a failing cancel (the 409 race shape) surfaces through the card's
+    // banner lane — pre-fix this click died as an unhandled rejection
+    jobState.cancelMock = () => Promise.reject(new Error("cancel refused"));
+    await userEvent.click(
+      screen.getByRole("button", { name: fa.datasetsImport.cancelJob }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/cancel refused/)).toBeInTheDocument();
+    });
+    // and the localized error prefix rides the banner
+    expect(
+      screen.getByText(fa.mlSelectDataset.requestFailedPrefix),
+    ).toBeInTheDocument();
   });
 
   it("the data guards: the identical key inventory, the English frozen anchors, the Persian real, the tokens Latin", () => {

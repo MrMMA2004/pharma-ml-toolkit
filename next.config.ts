@@ -37,13 +37,16 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   turbopack: {
     ...(ancestorHoldsNext ? { root: "/home/z" } : {}),
-    /* r416 recovery repair: the Next 16 dev filesystem cache crashed
-       the daemon repeatedly ("Persisting failed: Another write batch
-       or compaction is already active") — the crash-loop took the
-       server down within minutes of every boot this round; dev cache
-       persistence is a boot-time optimization, not a correctness
-       feature, so it is disabled rather than tolerated. */
-    filesystemCache: false,
+    /* r416 recovery repair (historical): the Next 16 dev filesystem
+       cache crashed the daemon repeatedly ("Persisting failed: Another
+       write batch or compaction is already active"). The r416 repair
+       pinned `filesystemCache: false` — but that key was REMOVED from
+       TurbopackOptions by the Next 16.5.2 generation (tsc TS2353 + the
+       dev-boot "Unrecognized key(s)" warning — the part28 audit's fix).
+       The key was already a silent no-op in this version, so its
+       removal changes no runtime behavior; it clears the boot warning
+       and the root tsc gate. If a future Next reintroduces persistent
+       cache crashes, re-pin via the then-valid option. */
   },
 };
 

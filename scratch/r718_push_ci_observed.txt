@@ -1,0 +1,12 @@
+r718 push runs @96187e15 (OBSERVED at close, never predicted — the verdict rides its own terminal, the next firing's verification):
+
+--- second observation (45s later):
+#50289945141 'cargo in /pharma-ml-toolkit/src-tauri - Update #1800976494' event=dynamic @ 96187e15 status=queued conclusion=None
+#50289945390 'github_actions in /. - Update #1800976498' event=dynamic @ 96187e15 status=queued conclusion=None
+#50289945377 'pip in /pharma-ml-toolkit/packaging/windows - Update #1800976489' event=dynamic @ 96187e15 status=queued conclusion=None
+#50289943020 'npm_and_yarn in /pharma-ml-toolkit/frontend - Update #1800976485' event=dynamic @ 96187e15 status=queued conclusion=None
+
+--- ci.yml on main (observed at close):
+ci.yml #809 @ 96187e15 event=push status=in_progress conclusion=None
+ci.yml #808 @ 4d7bbdb8 event=push status=completed conclusion=failure
+ci.yml #807 @ 5de26e15 event=push status=completed conclusion=cancelled

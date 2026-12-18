@@ -16,7 +16,17 @@
 # ---- Core (required) -------------------------------------------------
 numpy==1.26.4
 pandas==2.3.3
-scikit-learn==1.7.2
+# r720 CI catch (the never-predict receipt: ci.yml #810/#815 install lanes):
+# scikit-learn 1.10.0 declares Requires-Python >=3.12, so the flat pin
+# resolved red on every 3.10/3.11 lane (Python 3.10/3.11, the scikit-learn
+# 1.3.0/1.5.2/1.8.0 matrix, Generative SA, Studio MD, Chemistry and docking
+# preparation — all failing at "Install ..."). The marker split keeps the
+# QA-verified 3.12 stack and gives the portability lanes the newest release
+# their interpreters accept (1.7.2; 1.8.0 already demands >=3.11). Verified
+# red-first with uv + pip dry-runs on 3.10/3.11/3.12 (the resolver
+# transcripts quote the Python>=3.12 clause verbatim).
+scikit-learn==1.10.0; python_version >= '3.12'
+scikit-learn==1.7.2; python_version < '3.12'
 scipy==1.15.3
 joblib==1.6.0
 openpyxl==3.1.5
@@ -25,11 +35,11 @@ tqdm==4.70.1
 # ---- Optional feature sets (uncomment what you need) -----------------
 
 # Cheminformatics (descriptors, fingerprints, Tanimoto scan):
-# rdkit==2026.09.1
+# rdkit==2026.9.3
 # mordred==1.2.0
 
 # Docking preparation (SMILES -> PDBQT, receptor grids):
-# rdkit==2026.09.1
+# rdkit==2026.9.3
 # meeko==0.8.0
 # gemmi==0.7.5
 
@@ -67,8 +77,8 @@ tqdm==4.70.1
 # extra installs; pydantic/starlette/anyio ride fastapi's own tree).
 # Pins match packaging/windows/installer-requirements.txt and the
 # QA-verified venv:
-# fastapi==0.166.0
-# uvicorn==0.56.0
+# fastapi==0.168.1
+# uvicorn==0.57.0
 # python-multipart==0.0.34
 # websockets==16.1.1
 
@@ -97,8 +107,8 @@ tqdm==4.70.1
 # backend; `pip install -e '.[api]'` or uncomment to run the server
 # outside the dev container. Versions verified live in the venv at the
 # r457 absorb terminal):
-# fastapi==0.166.0
-# uvicorn==0.56.0
+# fastapi==0.168.1
+# uvicorn==0.57.0
 # python-multipart==0.0.34
 # websockets==16.1.1
 

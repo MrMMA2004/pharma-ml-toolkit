@@ -27,8 +27,8 @@
  *   bun run scratch/probes/probe_rung_fold_117.ts
  * Exits non-zero on the first broken contract with a named message.
  */
-import { buildRungPoints, type RungPoint } from "../src/lib/hyperband-rungs";
-import type { MLTuneTrial } from "../src/lib/toolkit-types";
+import { buildRungPoints, type RungPoint } from "../../src/lib/hyperband-rungs";
+import type { MLTuneTrial } from "../../src/lib/toolkit-types";
 
 function fail(name: string, detail: string): never {
   console.error(`FAIL [${name}] ${detail}`);

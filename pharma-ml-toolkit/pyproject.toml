@@ -46,11 +46,11 @@ dependencies = [
 # descriptor result ([H] now computes instead of being dropped by the
 # rejected-row accounting tests).
 chem = [
-    "rdkit>=2023.9,<2026.9.2",
+    "rdkit>=2023.9,<2026.9.4",
     "mordred>=1.2",
 ]
 docking = [
-    "rdkit>=2023.9,<2026.9.2",
+    "rdkit>=2023.9,<2026.9.4",
     "meeko>=0.5",
     "gemmi>=0.6",
 ]
@@ -126,7 +126,7 @@ polars = [
     # the toolkit's DataFrames to polars is FORBIDDEN; pandas stays
     # the table layer everywhere else.  Build size note: the wheel is
     # ~30 MB installed (the Rust engine, platform-specific).
-    "polars>=1.0,<2",
+    "polars>=1.0,<3",
 ]
 numba = [
     # item 71: JIT-compiled hot loops ONLY -- profiled first, then
@@ -196,7 +196,7 @@ dev = [
     # A range let a developer resolve a newer 0.17 patch whose new
     # default rules flag code CI accepts (SIM102 was the first case), so
     # local lint disagreed with CI. An exact pin keeps the two equal.
-    "ruff==0.17.6",
+    "ruff==0.17.7",
 ]
 
 [project.scripts]

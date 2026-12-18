@@ -22,7 +22,7 @@ import {
   LC_GAP_THRESHOLD,
   lcVerdict,
   learningCurvePoints,
-} from "../src/lib/learning-curve";
+} from "../../src/lib/learning-curve";
 
 /* The verdicts: the Python probe's gaps when given (the suite passes
  * them), plus the boundary grid that pins the 0.15 cut on this side. */

@@ -244,9 +244,18 @@ class MultiResponseStrategy:
             if self.mechanism == "wrapper":
                 return MultiOutputRegressor(estimator=base, n_jobs=None)
             order = params.pop("order", None)
-            # estimator= is the current keyword; base_estimator was removed
-            # from the chain class in newer scikit-learn releases.
-            return RegressorChain(estimator=base, order=order)
+            # part28 audit's api-gate catch: the r707-follow-ups triage
+            # (351d2811) renamed the kwarg to estimator= for the claimed
+            # "newer scikit-learn" — but the PINNED stack (requirements.txt
+            # scikit-learn 1.5.2) still takes base_estimator=, so the
+            # rename threw TypeError on every chain build (two api-leg
+            # tests red). The honest fix selects the keyword the
+            # installed RegressorChain actually declares, so both the
+            # pinned stack and any future rename stay supported.
+            import inspect
+            chain_params = inspect.signature(RegressorChain.__init__).parameters
+            chain_kw = "estimator" if "estimator" in chain_params else "base_estimator"
+            return RegressorChain(**{chain_kw: base, "order": order})
         return self.factory(params, seed)
 
 

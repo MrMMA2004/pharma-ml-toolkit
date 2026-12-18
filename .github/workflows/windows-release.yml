@@ -149,7 +149,7 @@ jobs:
       # ---- 6. the Rust/MSVC toolchain ----------------------------
       # (r394: 1.92.0 -- tauri 2.13's MSRV per crates.io metadata)
       - name: "6. Set up the Rust toolchain (MSVC target)"
-        uses: dtolnay/rust-toolchain@1.92.0
+        uses: dtolnay/rust-toolchain@1.120.0
         with:
           targets: x86_64-pc-windows-msvc
 

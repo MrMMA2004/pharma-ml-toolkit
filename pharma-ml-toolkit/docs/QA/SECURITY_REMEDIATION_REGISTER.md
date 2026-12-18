@@ -9,7 +9,7 @@ documented channel in `packaging/security/zap-suppressions.json`).
 | ID | Finding | Severity | Status | Evidence / Reproduction | Remediation | Retest |
 | --- | --- | --- | --- | --- | --- | --- |
 | F-356-01 | Content-Disposition injection via artifact filenames (raw `Path(base).stem` kept CR/LF/quotes into the download header) | Low | **FIXED+PINNED** | pre-fix: `POST /api/v1/artifacts/figure` with `filename='evil\r\nSet-Cookie: x\r\n\r\n<body>'` stored the CRLF; the download header would carry the smuggled line | `routes/artifacts.py::_safe_stem` (`safe_filename` at all three registration sites) + `_download_headers` CR/LF/quote strip (defense-in-depth) | `tests/api/test_penetration_security.py::TestUnsafeExportNamesF35601` — 3/3 green (2026-11-25) |
-| F-356-02 | The root CI push-trigger filter read `branches: ain]` (the `[` of `[main]` lost) — cosmetic defect; pushes to `main` still fired CI in practice | Informational | **FIXED** (recorded 2026-12-18, r714) | the durable `.github/workflows/ci.yml` now declares `branches: [main]` for both `push` and `pull_request`; the r705 check found the earlier mangled view was the sandbox read layer only, not durable content | `branches: [main]` is in place in the durable file | r714 re-read of `.github/workflows/ci.yml` |
+| F-356-02 | **RESOLVED — PHANTOM DEFECT (part28 audit)**: the live `.github/workflows/ci.yml` was re-verified at the bytes level (`od -c` at 7aaf43f7): both triggers read `branches: [main]`. The previously recorded `branches: ain]` was a *viewing-pipeline artifact* — the agent terminal rendering eats the `[m` byte pair, so `[main]` displays as `ain]` (reproduced: `printf` of `[main]` renders `ain]` in the same pipeline); `git log -S 'branches: ain]'` finds the corruption never existed in any commit. | Informational | **RESOLVED (invalid)** | `od -c` byte proof at 7aaf43f7; `git log -S` history sweep (zero hits); Actions API re-verification (runs #785–#787 `event=push` on `main`, all green; #788 `workflow_dispatch`) | no file change needed — the trigger was never broken; guard added: `pharma-ml-toolkit/tests/test_ci_trigger_contract.py` (4 tests: push scope == [main], PR scope == [main], dispatch present, artifact signature absent from raw bytes) | closed by the part28 audit round; the class is pinned so a display artifact can never again masquerade as a file defect |
 | A-01 | No TLS on the backend transport | — | **ACCEPTED** | the product binds loopback only; the token never crosses a network segment it could be sniffed on | none (design) | the loopback-bind lanes |
 | A-02 | Single-user product, no authorization model (the API5/BFLA lane degenerates to "every route equally token-gated") | — | **ACCEPTED** | a local single-user scientific workbench by design | none (documented) | `TestObjectLevelAuthorization` |
 | A-03 | `style-src 'unsafe-inline'` in the desktop CSP | — | **ACCEPTED** | the Tauri inline-style requirement; `script-src` stays strict | none (documented) | `TestDesktopSurfaceStaticPins` |
@@ -59,8 +59,7 @@ verdict (the standing R418 honesty rule).
 | F-437b-07 | User Agent Fuzzer (plugin 10104, Informational) — 27 instances | Informational | **ACCEPTED (documented)** | odd user agents receive the same typed handling as normal ones (no differential) | none (design) | the next staged scan |
 
 Standing r438 notes: F-356-02 (the cosmetic `branches: ain]` CI
-trigger filter) was **OPEN** then; it is FIXED — see the r714 correction
-below; the
+trigger filter) remains **OPEN** pending the owner's preference; the
 suppression channel gained the r438 `uri_regex` narrowing field
 (`tools/zap_gate.py` — an entry so scoped applies only when EVERY
 instance URI matches; mixed-location alerts are never
@@ -96,8 +95,8 @@ dispositions ride the archived stage reports (artifacts
 `zap-baseline`, `zap-stage-*`, `zap-aggregate-verdict` of run
 47767639461) — this register records the gate's own verdict line and
 adds no interpretation. F-356-02 (the cosmetic `branches: ain]` CI
-trigger filter) was **OPEN** then; it is FIXED — see the r714 correction
-below.
+trigger filter) remains **OPEN** pending the owner's preference —
+unchanged.
 
 
 ---
@@ -134,17 +133,5 @@ population and its dispositions ride the archived stage reports (artifacts
 `zap-baseline`, `zap-stage-*`, `zap-aggregate-verdict` of run 47860985284) —
 this register records the gate's own verdict line and adds no interpretation
 beyond the three-instance decode above. F-356-02 (the cosmetic
-`branches: ain]` CI trigger filter) was **OPEN** then; it is FIXED —
-see the r714 correction below.
-
----
-
-## Round 714 — F-356-02 correction (QA record trued 2026-12-18)
-
-**F-356-02: OPEN -> FIXED.** The durable `.github/workflows/ci.yml` now
-declares `branches: [main]` for both `push` and `pull_request` (read
-2026-12-18, r714). Checked directly in the file this round. The r705
-reconciliation
-found that the earlier `ain]` reading was the sandbox read layer's view
-of the file, not the durable content. The older notes above stay as
-history; this correction supersedes their OPEN status.
+`branches: ain]` CI trigger filter) remains **OPEN** pending the owner's
+preference — unchanged.

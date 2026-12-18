@@ -17,7 +17,10 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ = ROOT / "requirements.txt"
 PYPROJECT = ROOT / "pyproject.toml"
 
-_PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([0-9][A-Za-z0-9_.+*-]*)$")
+_PIN = re.compile(
+    r"^([A-Za-z0-9_.-]+)==([0-9][A-Za-z0-9_.+*-]*)"
+    r"(\s*;\s*python_version\s*(?:>=|<=|<|>|==|!=)\s*['\"]?[0-9.]+['\"]?)?$"
+)
 _RANGE = re.compile(r"^([A-Za-z0-9_.-]+)\s*(.*)$")
 
 
@@ -41,15 +44,24 @@ def _parse_requirements() -> tuple[dict[str, str], dict[str, list[str]]]:
                     current = []
                     block_names.append(f"block-{len(blocks)}")
                     blocks[block_names[-1]] = current
-                for name, version in pins:
+                for name, version, _marker in pins:
                     core.setdefault(name, version) if False else None
                     current.append(f"{name}=={version}")
             continue
         match = _PIN.match(line)
         assert match, f"unpinned requirement line: {raw!r}"
-        name, version = match.groups()
-        assert name not in core, f"duplicate core pin for {name}"
-        core[name] = version
+        name, version = match.group(1), match.group(2)
+        if match.group(3):
+            # A python_version marker splits one package across interpreter
+            # ranges (the r720 sklearn python-floor repair: 1.10.0 declares
+            # Requires-Python >=3.12, so the <3.12 arm pins 1.7.2). The
+            # last matching line wins the dict, mirroring the pin-sync
+            # test's marker-stripping comparison. A duplicate name WITHOUT
+            # a marker is still a contract break.
+            core[name] = version
+        else:
+            assert name not in core, f"duplicate core pin for {name}"
+            core[name] = version
     return core, blocks
 
 

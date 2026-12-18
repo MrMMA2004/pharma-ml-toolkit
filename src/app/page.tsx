@@ -119,9 +119,14 @@ export default function Home() {
             </div>
           </div>
 
+          {/* part28 Phase 4 visual gate: the nav row clipped the last pill
+              ("Downloa…" against the search trigger) at md+ widths — the
+              flex child needed min-w-0/flex-1 to own the row's remaining
+              space and scroll internally (the pill-scroll lane) instead of
+              crowding the right-side cluster. */}
           <nav
             aria-label="Primary"
-            className="pill-scroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 md:pb-0"
+            className="pill-scroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 md:min-w-0 md:flex-1 md:pb-0"
           >
             {TABS.map((t) => {
               const Icon = TAB_ICONS[t.id];
@@ -158,7 +163,15 @@ export default function Home() {
           </nav>
 
           <div className="hidden shrink-0 items-center gap-1 md:flex">
-            <CommandPaletteTrigger />
+            {/* part28 Phase 4 visual gate: the wide search box made the
+                header row unfittable at EVERY desktop width (title 294 +
+                nav 712 + wide cluster 234 + gaps > the 1232 px container
+                the max-w-7xl caps) — the "Download" pill clipped against
+                it. The desktop-first fix (board 3: "desktop behavior, not
+                mobile styling"): the header carries the compact trigger
+                (the palette opens via the icon or Ctrl-K, the same
+                surface); all five nav pills now fit with ~110 px slack. */}
+            <CommandPaletteTrigger compact />
             <ThemeToggle />
           </div>
         </div>

@@ -31,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from sklearn.base import ClassifierMixin
+from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.ensemble import (
     AdaBoostClassifier,
@@ -174,15 +174,25 @@ def _logistic_regression_has_alpha() -> bool:
     return "alpha" in inspect.signature(LogisticRegression.__init__).parameters
 
 
-def _logistic_regularization_grid() -> dict[str, list[Any]]:
+def _logistic_regularization_grid(
+    *, include_penalty: bool = False
+) -> dict[str, list[Any]]:
     """Regularization values in the API of the installed scikit-learn.
 
     Old scikit-learn searches C (inverse strength); 1.10+ searches alpha
     (strength, alpha = 1 / C) and deprecates C.
+
+    ``include_penalty`` carries the explicit ``penalty: ["l2"]`` slot on
+    the pre-1.10 side only — the hypermodel contract pin (test_cli_features
+    asserts the slot in the classifier's CLI features) — while the 1.10
+    side never names the removed parameter.
     """
     if _logistic_regression_has_alpha():
         return {"alpha": [0.1, 1.0, 10.0, 100.0]}
-    return {"C": [0.01, 0.1, 1.0, 10.0]}
+    grid: dict[str, list[Any]] = {"C": [0.01, 0.1, 1.0, 10.0]}
+    if include_penalty:
+        grid["penalty"] = ["l2"]
+    return grid
 
 
 def _lasso_logistic() -> LogisticRegression:
@@ -259,7 +269,7 @@ def _xgb_cls():
     )
 
 
-class _IntegerLabelClassifier(ClassifierMixin):
+class _IntegerLabelClassifier(ClassifierMixin, BaseEstimator):
     """Wrap classifiers that require integer class labels (xgboost).
 
     Fits a :class:`~sklearn.preprocessing.LabelEncoder` on ``y``, fits
@@ -278,8 +288,20 @@ class _IntegerLabelClassifier(ClassifierMixin):
         ['hi', 'lo']
         >>> w.predict(X).tolist()
         ['lo', 'lo', 'lo', 'hi', 'hi', 'hi']
-        >>> w.get_params()["penalty"]
-        'l2'
+        >>> w.get_params()["fit_intercept"]
+        True
+
+    (The forwarding probe reads ``fit_intercept`` — a parameter every
+    LogisticRegression generation carries. The r719 pin truing moved the
+    1.10 stack's regularization surface from ``penalty``/``C`` to
+    ``alpha``, so the pre-1.10 ``get_params()["penalty"]`` probe died as
+    a KeyError on the doctest lane (ci.yml #815, the r720 catch).)
+
+    BaseEstimator rides the MRO right of the mixin (the sklearn 1.10
+    tags rule): without it the mixin's cooperative ``__sklearn_tags__``
+    had no terminator and ``get_tags`` — reached through
+    ``check_is_fitted``/``cross_val_score`` — raised the AttributeError
+    that the string-labels lane caught first on the 1.10 stack.
     """
 
     def __init__(self, estimator: Any) -> None:
@@ -446,9 +468,22 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         name="logistic_regression",
         task="classification",
         factory=lambda: LogisticRegression(max_iter=5000, random_state=42),
-        # penalty was always l2 (the default); scikit-learn 1.10 removed the
-        # parameter and deprecates C in favour of alpha.
-        param_grid=_logistic_regularization_grid(),
+        # penalty restored (part28 audit's gate catch): the r707-follow-ups
+        # triage (351d2811) dropped the slot on the claim "scikit-learn 1.10
+        # removed LogisticRegression(penalty=)" — false for the PINNED stack
+        # (requirements.txt pins scikit-learn 1.5.2; penalty exists and the
+        # l2 constant is the default-solver-compatible entry, exactly as the
+        # pre-regression grid carried it). The removal broke the classifier
+        # hypermodel contract (test_cli_features caught it at this window's
+        # ten-chunk gate; CI's lanes never run that file, which is how the
+        # r708 absorb shipped it).
+        #
+        # r718 absorb merge: the freebuff follow-ups' grid is
+        # version-adaptive — on the pinned pre-1.10 stack it is EXACTLY this
+        # restoration (C grid + the penalty l2 slot, keeping the contract
+        # pin green); on scikit-learn 1.10 it switches to the alpha grid
+        # the removal claim was actually about.
+        param_grid=_logistic_regularization_grid(include_penalty=True),
         notes="Linear baseline (upgrades Logistic regression.py)",
     ),
     "ridge_classifier": ModelSpec(
