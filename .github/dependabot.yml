@@ -23,8 +23,8 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
-      # migration, not an automatic PR. Review them by hand.
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
@@ -37,8 +37,8 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
-      # migration, not an automatic PR. Review them by hand.
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
@@ -51,8 +51,8 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
-      # migration, not an automatic PR. Review them by hand.
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
@@ -65,8 +65,8 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
-      # migration, not an automatic PR. Review them by hand.
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
@@ -79,8 +79,8 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
-      # migration, not an automatic PR. Review them by hand.
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
@@ -93,7 +93,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
-      # migration, not an automatic PR. Review them by hand.
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
