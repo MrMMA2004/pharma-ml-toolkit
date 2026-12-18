@@ -67,8 +67,8 @@ tqdm==4.70.1
 # extra installs; pydantic/starlette/anyio ride fastapi's own tree).
 # Pins match packaging/windows/installer-requirements.txt and the
 # QA-verified venv:
-# fastapi==0.168.0
-# uvicorn==0.56.0
+# fastapi==0.168.1
+# uvicorn==0.57.0
 # python-multipart==0.0.34
 # websockets==16.1.1
 
@@ -97,8 +97,8 @@ tqdm==4.70.1
 # backend; `pip install -e '.[api]'` or uncomment to run the server
 # outside the dev container. Versions verified live in the venv at the
 # r457 absorb terminal):
-# fastapi==0.168.0
-# uvicorn==0.56.0
+# fastapi==0.168.1
+# uvicorn==0.57.0
 # python-multipart==0.0.34
 # websockets==16.1.1
 

@@ -179,7 +179,7 @@ jobs:
           # The API stack is a commented block in requirements.txt, so the
           # pins ride the command line, exactly as the API job installs them.
           python -m pip install -c requirements.txt -e ".[api]" \
-            fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 \
+            fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 \
             websockets==16.1.1
 
       - name: Start the capture backend and the Studio dev server
@@ -573,7 +573,7 @@ jobs:
           # job died in 2s on "unrecognized arguments: --cov").
           python -m pip install -c requirements.txt -e ".[api]" \
             pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
-            fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 \
+            fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 \
             websockets==16.1.1
 
       # No optional wheel is installed yet, so the torch-backed lanes
@@ -727,7 +727,7 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install -c requirements.txt -e ".[api]" \
             pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
-            fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 \
+            fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 \
             websockets==16.1.1
           python -m pip install -c requirements.txt \
             rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
