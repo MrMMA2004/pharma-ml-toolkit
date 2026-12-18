@@ -5,7 +5,7 @@ property suite self-skipped at collection, count_suites() recorded no
 entry, the phase-6 cover test caught it honestly) is superseded by the
 re-run whole rc=0 AFTER the hypothesis install (the venv now carries the
 pyproject dev extra's floor, hypothesis==6.170.40, also carried into
-scratch/venv_repair.sh step 2 for durability).
+scratch/shell/venv_repair.sh step 2 for durability).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/chunkgate_r465_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r465_gate_q-s_rerun.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r465_gate_q-s_rerun.txt")
 
 
 def log(msg: str) -> None:

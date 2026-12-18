@@ -16,7 +16,7 @@
  *     `nca_summary` validates input and uses the last two positive points.
  *
  * ─── Selected fixture checks vs pharmaml (Python 3) ───
- * Probe: scratch/probe_pkpd_20b.py — compares the listed profiles and
+ * Probe: scratch/scripts/probe_pkpd_20b.py — compares the listed profiles and
  * PD values with the Python functions; it does not cover arbitrary input.
  *
  *  ORAL_CLEAN  t=[0,.25,.5,1,2,4,6,8,12,24,36,48]

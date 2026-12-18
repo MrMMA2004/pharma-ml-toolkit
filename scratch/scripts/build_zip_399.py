@@ -4,7 +4,7 @@
 WIP-snapshot removal -- the 95-file scratch/r315-wip/ r315 pre-reset
 backup (94,546 lines) removed after the full §8.4 reference sweep (zero
 imports/tests/CI/build references) and the §8.5 git-history
-recoverability preflight (scratch/r399_preflight_batch2.py: every one of
+recoverability preflight (scratch/scripts/r399_preflight_batch2.py: every one of
 the 95 files a tracked blob at the pre-removal commit ed6b3bbd --
 byte-for-byte restorable; the batch-1 content-duplication argument
 honestly does not apply to a point-in-time snapshot: 54 files still

@@ -54,7 +54,7 @@ behavior (the builder pair + the existing artifact-lane tests in the
 ## 3. Build results
 
 - The frontend production build: green (§1).
-- The v1.2.245 zip: built by `scratch/build_zip_373.py` (the canonical
+- The v1.2.245 zip: built by `scratch/scripts/build_zip_373.py` (the canonical
   r303..r371 recipe: the exclusion list, the §4.3 hygiene, the
   must-carry gate extended with this round's 22 proof paths, the
   composition guard, the leak scan, the version_info quadruple check,

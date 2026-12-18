@@ -5,7 +5,7 @@ records THIS firing's honest legs."""
 import json
 from pathlib import Path
 
-P = Path("/home/z/my-project/scratch/100runs-counter.json")
+P = Path("/home/z/my-project/scratch/data/100runs-counter.json")
 d = json.loads(P.read_text(encoding="utf-8"))
 assert d["runs_completed"] == 287, f"expected 287, found {d['runs_completed']}"
 d["runs_completed"] = 288

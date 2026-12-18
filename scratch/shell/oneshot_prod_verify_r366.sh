@@ -37,7 +37,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 if [ "$up" != "1" ]; then echo "SERVER NEVER CAME UP"; tail -10 /tmp/standalone.log; kill -9 $SRV 2>/dev/null; exit 6; fi
 
-/home/z/.venv/bin/python scratch/render_verify_r366.py
+/home/z/.venv/bin/python scratch/scripts/render_verify_r366.py
 RC=$?
 echo "render-verify exit: $RC"
 

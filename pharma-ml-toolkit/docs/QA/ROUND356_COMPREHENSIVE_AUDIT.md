@@ -35,15 +35,15 @@ and the remaining limitation.
 | Project version | `1.2.240` (`VERSION`) | read from the reset tree |
 | Tracked-tree state | clean, 0/0 divergence from origin/main | `git status --porcelain` → 0 lines after the reset |
 | Six-home v1.2.240 zip parity | all six byte-identical `0fadb6e5` × 23,489,390 B | the two rollback-wiped homes (root `dist-archive/` + the offsite mirror) re-seeded this round from the verified `download/` home and sha-256-compared |
-| venv | repaired at the exact pins (numpy 1.26.4 / torch 2.14.1+cpu / matplotlib 3.10.9 / openpyxl 3.1.5 / pharmaml 1.2.240 / fastapi 0.128.0 / uvicorn 0.44.0 / rdkit 2026.9.1 / PySide6 6.8.3 / pyqtgraph 0.13.7) | `scratch/venv_repair.sh` foreground exit 0 with both verification lines (VENV-REPAIR-DONE + STUDIO-REPAIR-DONE) |
-| ECC (the owner's standing directive) | GREEN — clone `4adeee67` / 2.2.3 / 328 skills; harness 14 modules / 196 skills / 8/8 domains / 4/4 capabilities | `scratch/ecc_check.sh` exit 0 after the reinstall |
+| venv | repaired at the exact pins (numpy 1.26.4 / torch 2.14.1+cpu / matplotlib 3.10.9 / openpyxl 3.1.5 / pharmaml 1.2.240 / fastapi 0.128.0 / uvicorn 0.44.0 / rdkit 2026.9.1 / PySide6 6.8.3 / pyqtgraph 0.13.7) | `scratch/shell/venv_repair.sh` foreground exit 0 with both verification lines (VENV-REPAIR-DONE + STUDIO-REPAIR-DONE) |
+| ECC (the owner's standing directive) | GREEN — clone `4adeee67` / 2.2.3 / 328 skills; harness 14 modules / 196 skills / 8/8 domains / 4/4 capabilities | `scratch/shell/ecc_check.sh` exit 0 after the reinstall |
 | Frontend deps | `npm ci` 210 packages | the repair log this round |
 
 ## 2. The previous-phase verification (part17 §3's objective 1)
 
 | Phase (the claiming round) | Status | Source | Test / execution evidence | Remaining limitation |
 | --- | --- | --- | --- | --- |
-| The nine-workspace React console (part12/part13 eras) | **VERIFIED_COMPLETE** | `frontend/src/features/*` + the App shell | the r355 sweep re-executed `scratch/r354_verify.py` over the identical tree (footer LIVE walk 1,811 files / 578,267 LOC, zero page/console errors, mobile 390 clean); vitest 287/287 over 33 files at r353–r355 | none beyond the standing Windows-box set below |
+| The nine-workspace React console (part12/part13 eras) | **VERIFIED_COMPLETE** | `frontend/src/features/*` + the App shell | the r355 sweep re-executed `scratch/scripts/r354_verify.py` over the identical tree (footer LIVE walk 1,811 files / 578,267 LOC, zero page/console errors, mobile 390 clean); vitest 287/287 over 33 files at r353–r355 | none beyond the standing Windows-box set below |
 | ML worker termination (part16 §3.4: `n_jobs=1` default, memory-aware clamp, typed worker-death) | **VERIFIED_COMPLETE** | `src/pharmaml/ml/…` worker lanes + `tests/api/test_ml_worker_termination.py` | the r344 FAIL-FIRST delivery + the standing suite | the Windows frozen-backend + memory-copy verification stays the documented environment-gated leg |
 | Data-quality lane (r351) | **VERIFIED_COMPLETE** | `src/pharmaml/data_quality.py` + `routes/datasets.py` `/quality` | 22/22 API + the vitest pair + the 9/9 drift guard | none recorded |
 | Diagnostics/recovery lane (r352) | **VERIFIED_COMPLETE** | `/api/v1/system/diagnostics` + `/cache/cleanup` | 30/30 lane suite + the vitest pair | none recorded |

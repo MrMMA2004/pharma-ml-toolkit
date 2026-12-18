@@ -586,7 +586,7 @@ print("OK: test_molecular3d.py — the 3D placement pin carried to the stage gat
 # --------------------------- 15. the healer's node_modules self-refill
 # (the first flight's own catch: the reaper now wipes node_modules
 # full-scale mid-round; the healer refills it before restarting)
-HL = Path("/home/z/my-project/scratch/dev_healer.py")
+HL = Path("/home/z/my-project/scratch/scripts/dev_healer.py")
 hl = HL.read_text()
 old_heal = """    subprocess.run(["rm", "-rf", os.path.join(ROOT, ".next")], timeout=60)
     ok = full_start()"""

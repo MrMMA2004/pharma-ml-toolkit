@@ -3,7 +3,7 @@
 110s when the concurrent collection census tipped the machine over --
 the r436 double-session class).  Same 58 paths, in-tree, quiet machine.
 State /tmp/ac_r476_state.txt with DONE, evidence
-scratch/p27_r476_gate_a-c_rerun.txt."""
+scratch/logs/p27_r476_gate_a-c_rerun.txt."""
 from __future__ import annotations
 
 import os
@@ -15,7 +15,7 @@ from pathlib import Path
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/ac_r476_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r476_gate_a-c_rerun.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r476_gate_a-c_rerun.txt")
 
 import string
 letters = set(string.ascii_lowercase[

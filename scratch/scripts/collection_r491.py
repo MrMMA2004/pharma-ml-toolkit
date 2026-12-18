@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
-OUT = Path("/home/z/my-project/scratch/p27_r491_collection.txt")
+OUT = Path("/home/z/my-project/scratch/logs/p27_r491_collection.txt")
 
 
 def main() -> int:

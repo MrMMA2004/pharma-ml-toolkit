@@ -9,7 +9,7 @@ The demo campaign tree is *synthetic but structurally identical* to real
 AutoDock4 output (same cluster-table format the parsers expect), so every
 cell runs end-to-end without a docking engine installed.
 
-Run:  PYTHONPATH=src python scratch/build_docking_notebook.py
+Run:  PYTHONPATH=src python scratch/scripts/build_docking_notebook.py
 """
 import nbformat
 from nbclient import NotebookClient

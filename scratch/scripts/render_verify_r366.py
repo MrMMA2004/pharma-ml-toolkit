@@ -147,7 +147,7 @@ def main():
     import subprocess
 
     rep = subprocess.run(
-        ["/home/z/.venv/bin/python", "scratch/census.py"],
+        ["/home/z/.venv/bin/python", "scratch/scripts/census.py"],
         capture_output=True,
         text=True,
         cwd="/home/z/my-project",

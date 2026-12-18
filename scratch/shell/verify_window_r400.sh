@@ -11,7 +11,7 @@ echo "=== install ==="
 bun install 2>&1 | tail -1
 
 echo "=== boot daemon ==="
-python3 scratch/dev_daemon.py start
+python3 scratch/scripts/dev_daemon.py start
 for i in $(seq 1 12); do
   sleep 6
   code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)

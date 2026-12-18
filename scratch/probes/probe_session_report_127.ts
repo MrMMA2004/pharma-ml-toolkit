@@ -17,7 +17,7 @@
  * produces: 4 figures (parity, learning curve, PK, PD), 2 tables
  * (NCA rows, run history), 2 metric cards.
  *
- * Run: bun run scratch/probe_session_report_127.ts
+ * Run: bun run scratch/probes/probe_session_report_127.ts
  */
 import { writeFileSync } from "fs";
 import {
@@ -113,7 +113,7 @@ const snapshot: SessionSnapshot = {
   // (100x-131) the collector's snapshot gained the surgery slot; this
   // legacy fixture pins the NO-surgery walk (the 127 contract: same
   // census as before) — the surgery-on round trip lives in
-  // scratch/probe_session_report_131.ts.
+  // scratch/probes/probe_session_report_131.ts.
   surgery: null,
   ligands: null,
 };

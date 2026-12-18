@@ -17,9 +17,9 @@ The r414 recovery ritual ran verbatim:
 | `git reset origin/main` (mixed, index only) — the working tree byte-identity proof | **IDENTICAL** (only the expected untracked ship artifacts/evidence pngs remain) |
 | Root `dist-archive/` rebuilt | 7 zips (105–283) |
 | Offsite (`~/pharma-ml-toolkit-zips`) rebuilt | **10 zips** (85/103/105/106/227/279–283) — NOT the pre-rollback 12 (the two offsite-only history zips are gone; recorded honestly) |
-| `scratch/venv_repair.sh FOREGROUND` | rdkit 2026.9.1 / torch 2.14.1+cpu / pyinstaller 6.22.3 / pharmaml 1.2.283 editable — DONE |
+| `scratch/shell/venv_repair.sh FOREGROUND` | rdkit 2026.9.1 / torch 2.14.1+cpu / pyinstaller 6.22.3 / pharmaml 1.2.283 editable — DONE |
 | Rollback junk swept | the malformed nested `pharma-ml-toolkit/.github/workflows/ci.yml` (the known r302 removal, resurrected by the rollback) + the newline-named `dev.log (…)` artifact |
-| Dev daemon (`scratch/dev_daemon.py`, double-fork) | up; `GET / 200` (one cache-persistence 500 on first boot — the stale `.next` cleared, clean 200 after) |
+| Dev daemon (`scratch/scripts/dev_daemon.py`, double-fork) | up; `GET / 200` (one cache-persistence 500 on first boot — the stale `.next` cleared, clean 200 after) |
 
 ## §1 The r415 close-out verdicts (live GitHub API)
 

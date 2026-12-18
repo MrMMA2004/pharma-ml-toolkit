@@ -1,6 +1,6 @@
 """Tests for ``pharmaml.ml.quantization`` -- NF4 / int8 / LLM.int8() engines.
 
-The lost round-188/189 engine rebuilt per ``scratch/round189_state_after_rollback.md``
+The lost round-188/189 engine rebuilt per ``scratch/reports/round189_state_after_rollback.md``
 §3: the 16-level NF4 grid with block-64 absmax scaling and double-quantized
 scales, symmetric int8 absmax (per-tensor and per-row), the LLM.int8()
 outlier-split matmul with the 6.0 threshold, and the report bookkeeping.

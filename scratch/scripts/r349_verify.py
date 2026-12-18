@@ -5,7 +5,7 @@ the footer carrying the LIVE walk (the live post-ledger walk == the
 page render), the footer geometry exact at page end, zero horizontal
 overflow at 390px, the zip-size API pin exact.
 
-Usage: /home/z/.venv/bin/python scratch/r349_verify.py
+Usage: /home/z/.venv/bin/python scratch/scripts/r349_verify.py
 """
 from __future__ import annotations
 

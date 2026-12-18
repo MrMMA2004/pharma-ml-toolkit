@@ -2,7 +2,7 @@
 """R478 api chunk, DETACHED (the r474 authoritative pattern): pytest
 tests/api in one foreground-within-the-daemon run, state in
 /tmp/apigate_r478_state.txt with DONE, evidence
-scratch/p27_r478_gate_api.txt."""
+scratch/logs/p27_r478_gate_api.txt."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ from pathlib import Path
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/apigate_r478_state.txt"
-EVID = Path("/home/z/my-project/scratch") / "p27_r478_gate_api.txt"
+EVID = Path("/home/z/my-project/scratch/logs") / "p27_r478_gate_api.txt"
 
 
 def main() -> int:

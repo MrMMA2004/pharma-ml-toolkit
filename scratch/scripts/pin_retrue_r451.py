@@ -12,7 +12,7 @@ the R450-recorded 703,357 was derived from a pre-addenda diff snapshot
   2. edits src/lib/toolkit-stats.ts: SHIPPED_SOURCE_LINES value + the
      r451 re-true comment head, plus brief r451 UNCHANGED notes on the
      other three pins.
-Step 2 of the ritual (scratch/r451_pin_final.py) re-measures and sets
+Step 2 of the ritual (scratch/scripts/r451_pin_final.py) re-measures and sets
 the final digits everywhere if the walk differs from the provisional.
 """
 import re

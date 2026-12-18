@@ -2,7 +2,7 @@
 """hk387 makeup legs — re-run specific gate legs on the repaired tree and
 append to the same hk387 evidence files (the first flight stays recorded,
 the makeup trailer rides below it). Usage:
-  python3 scratch/hk387_makeup.py q-s w-z"""
+  python3 scratch/scripts/hk387_makeup.py q-s w-z"""
 from __future__ import annotations
 
 import subprocess

@@ -63,7 +63,7 @@ literals for lookups.
    helpers `_read`, `_ts_branch`, `SRC`, `I18N`, `FRONTEND` exist —
    reuse, never redefine; your guard functions' names must not already
    exist — grep first).
-4. `scratch/agent_brief_batchC.md` — the prior firing's brief (the
+4. `scratch/reports/agent_brief_batchC.md` — the prior firing's brief (the
    staging + reporting conventions you follow here).
 
 ## Your four deliverables per lane

@@ -12,7 +12,7 @@ and a DONE marker closes the file when every leg finished.  Legs:
   5. doctests   src/pharmaml --doctest-modules
   6. collection pin measurement (tests + api + doctests)
 
-Usage: python3 scratch/suite_runner_r407.py start
+Usage: python3 scratch/scripts/suite_runner_r407.py start
 """
 from __future__ import annotations
 

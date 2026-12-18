@@ -37,7 +37,7 @@ scientific or clinical validity of a method or result.
 * **Safety**: pharmaceutical functions validate every input (positive doses, ordered time series,
   bounded fractions) and raise `DataValidationError` on bad values rather than returning nonsense.
 * **Docs stay in sync with code**: `docs/INDEX.md` is auto-generated from each module's `__all__`
-  and docstrings (`python scratch/build_docs_index.py` from the repo root); a drift-guard test
+  and docstrings (`python scratch/scripts/build_docs_index.py` from the repo root); a drift-guard test
   (`tests/test_docs_index.py`) fails whenever the index and the live package diverge, so the
   documented symbol list can never silently rot.
 * **The companion app is the Studio**: the supported React/Tauri desktop ships the

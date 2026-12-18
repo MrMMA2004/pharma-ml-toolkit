@@ -2,7 +2,7 @@
 """R493 vitest battery, DETACHED (the r488-r492 escape-home pattern):
 run the whole battery from /home/z/.fe-r493 (provisioned fresh, the
 flight-17 files carried by the copy). State in
-/tmp/vitest_r493_state.txt with DONE; evidence scratch/p27_r493_vitest.txt."""
+/tmp/vitest_r493_state.txt with DONE; evidence scratch/logs/p27_r493_vitest.txt."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ from pathlib import Path
 FRONTEND = Path("/home/z/my-project/pharma-ml-toolkit/frontend")
 ESCAPE = Path.home() / ".fe-r493"
 STATE = "/tmp/vitest_r493_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r493_vitest.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r493_vitest.txt")
 
 
 def log(msg: str) -> None:

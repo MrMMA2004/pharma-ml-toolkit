@@ -5,7 +5,7 @@ SIGKILL'd at 485s (rc=-9) when the healer's bun install spiked RAM on
 the 3GB box while vitest also ran; this re-run rides a quiet window:
 the healer paused, vitest finished, nothing else heavy.
 
-Evidence: scratch/p27_r456_gate_api_rerun.txt (full pytest output +
+Evidence: scratch/logs/p27_r456_gate_api_rerun.txt (full pytest output +
 the [gate] footer).  State marker: DONE rc=<n> line at the end.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import time
 
 TOOLKIT = "/home/z/my-project/pharma-ml-toolkit"
 PY = "/home/z/.venv/bin/python"
-EVID = "/home/z/my-project/scratch/p27_r456_gate_api_rerun.txt"
+EVID = "/home/z/my-project/scratch/logs/p27_r456_gate_api_rerun.txt"
 
 
 def run() -> int:

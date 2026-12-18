@@ -6,7 +6,7 @@ screenshots` duplicate class (the r399 census) resolved: one canonical
 copy kept per group, the 10 byte-identical round-artifact twins retired
 after the full §8.4 reference sweep (current builders/tests/CI/docs
 markdown: zero live references) and the §8.5 git-history recoverability
-preflight (scratch/r400_preflight_batch3.py: every retired file a
+preflight (scratch/scripts/r400_preflight_batch3.py: every retired file a
 tracked blob at the pre-removal commit 62bd6136 -- byte-for-byte
 restorable). The owner's upload/ screenshot pair explicitly out of
 scope (user data). The census regenerated measurement-last

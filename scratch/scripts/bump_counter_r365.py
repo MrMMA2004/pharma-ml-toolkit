@@ -4,7 +4,7 @@ completion). The last_run_note records THIS firing's honest legs."""
 import json
 from pathlib import Path
 
-P = Path("/home/z/my-project/scratch/100runs-counter.json")
+P = Path("/home/z/my-project/scratch/data/100runs-counter.json")
 d = json.loads(P.read_text(encoding="utf-8"))
 assert d["runs_completed"] == 156, f"expected 156, found {d['runs_completed']}"
 d["runs_completed"] = 157

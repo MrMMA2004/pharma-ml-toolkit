@@ -2,7 +2,7 @@
 """R476 vitest lane, DETACHED, from the escape home's frontend (the
 r475 precedent -- the mirror frontend carries the node_modules).  State
 in /tmp/vitest_r476_state.txt with DONE, evidence
-scratch/p27_r476_vitest.txt."""
+scratch/logs/p27_r476_vitest.txt."""
 from __future__ import annotations
 
 import os
@@ -13,7 +13,7 @@ from pathlib import Path
 
 FRONTEND = "/home/z/.fe-r466/pharma-ml-toolkit/frontend"
 STATE = "/tmp/vitest_r476_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r476_vitest.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r476_vitest.txt")
 
 
 def main() -> int:

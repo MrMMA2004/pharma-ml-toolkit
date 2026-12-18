@@ -67,7 +67,7 @@ No credentials or sensitive values appear in this file (by design, §12.8).
 7. Test clone performed: YES → `/tmp/backup_verify_clone`, clean checkout.
 8. Token-leak scan on clone: CLEAN (`git grep github_pat_` → no matches).
 9. Project reconstructability: requirements.txt + pyproject.toml + docs
-   pushed; venv rebuild scripted in `scratch/venv_repair.sh`.
+   pushed; venv rebuild scripted in `scratch/shell/venv_repair.sh`.
 
 ## Restore-from-backup verification (2026-11-05 — the 6th rollback)
 
@@ -189,7 +189,7 @@ tests**; fresh walk pins **882 files / 333,040 lines** at v1.2.114.
 
 `pharma-ml-toolkit-v1.2.120.zip` — 19,755,438 bytes, sha-256
 `9cf93f9015c7c7be8c1d543f01bab51ce97c5d59c024025328a413395f136429`,
-built with the standing builder (`scratch/build_zip_183.py`: 967 entries /
+built with the standing builder (`scratch/scripts/build_zip_183.py`: 967 entries /
 921 files / nested zips NONE / real leaks 0 — the first build leaked one
 `/home/z/` path my own `docs/gui/GUI_REDESIGN.md` carried in its test
 command; generalized to `python -m pytest` and rebuilt), placed in all
@@ -215,9 +215,9 @@ installed package; Data Explorer reads real CSV/TSV/XLSX through
 `read_table`; Model Analysis trains real registry models with real
 held-out metrics. 36 new offscreen tests (`tests/ui/`, pytest-qt 4.5.0)
 — honest count: **4,551 + 778 = 5,329 tests**; fresh walk pins **937
-files / 342,548 lines** at v1.2.120 (`scratch/census.py`, the
+files / 342,548 lines** at v1.2.120 (`scratch/scripts/census.py`, the
 toolkit-fs.ts-exact walk). The recovery layer carries the stack:
-`scratch/venv_repair.sh` step 6b installs the five pinned GUI packages
+`scratch/shell/venv_repair.sh` step 6b installs the five pinned GUI packages
 under the numpy constraint and re-copies the EGL stub
 (`ui/native/libEGL.so.1`, SONAME-correct, committed) into the wheel's
 Qt/lib — RUNPATH $ORIGIN makes plain pytest runs survive pytest-qt's
@@ -229,7 +229,7 @@ absorbed by the standing drill before the round started.
 
 `pharma-ml-toolkit-v1.2.119.zip` — 19,275,451 bytes, sha-256
 `0c78934edd1b1327ec8d6fd0212bb7cec2b7895dae8d52b6b2fb4d0cc3851f44`,
-built with the standing builder (`scratch/build_zip_182.py`: 925 entries /
+built with the standing builder (`scratch/scripts/build_zip_182.py`: 925 entries /
 887 files / nested zips NONE / real leaks 0 — the first build leaked one
 `/home/z/` path a peer session's notebook re-execution had embedded in
 `examples/complete_ml_workflow.ipynb`'s sklearn warning outputs; sanitized
@@ -255,7 +255,7 @@ refusing with its own arithmetic) and ML n_jobs memory cap (768 MB per
 loky worker, the reduction riding the job label). 26 new tests
 (`tests/test_job_safety.py`) — honest count: **4,515 + 778 = 5,293
 tests**; fresh walk pins **901 files / 339,748 lines** at v1.2.119
-(`scratch/census.py`, the toolkit-fs.ts-exact walk). The owner also
+(`scratch/scripts/census.py`, the toolkit-fs.ts-exact walk). The owner also
 uploaded `upload/MASTER_PROMPT part2.pdf` — directive #16, the complete
 PySide6 (Qt for Python) GUI redesign, the next multi-round mandate.
 
@@ -263,7 +263,7 @@ PySide6 (Qt for Python) GUI redesign, the next multi-round mandate.
 
 `pharma-ml-toolkit-v1.2.118.zip` — 19,255,469 bytes, sha-256
 `5e7e07b0f3377acc3b20f60fbeec285f8d075cc263666427864c85794c12d7e1`,
-built with the standing builder (`scratch/build_zip_181.py`: 923 entries /
+built with the standing builder (`scratch/scripts/build_zip_181.py`: 923 entries /
 885 files / nested zips NONE / real leaks 0), placed in all four homes:
 
 - `download/pharma-ml-toolkit-v1.2.118.zip` (repo root)
@@ -292,7 +292,7 @@ re-executed at 1.2.118, 204 s).
 
 `pharma-ml-toolkit-v1.2.117.zip` — 19,251,057 bytes, sha-256
 `6b5c93e4b5d2677f994230e522f7123511f614cea01778944d32393557df1785`,
-built with the standing builder (`scratch/build_zip_180.py`: 921 entries /
+built with the standing builder (`scratch/scripts/build_zip_180.py`: 921 entries /
 883 files / nested zips NONE / real leaks 0), placed in all four homes:
 
 - `download/pharma-ml-toolkit-v1.2.117.zip` (repo root)
@@ -319,7 +319,7 @@ fresh walk pins **893 files / 337,231 lines** at v1.2.117.
 
 `pharma-ml-toolkit-v1.2.116.zip` — 19,233,206 bytes, sha-256
 `cc4eabb50c72d5cc57fb244c4d20385dc87cdc209919628901fe53f27efaa6d8`,
-built with the standing builder (`scratch/build_zip_180.py`: 920 entries /
+built with the standing builder (`scratch/scripts/build_zip_180.py`: 920 entries /
 882 files / nested zips NONE / real leaks 0), placed in all four homes:
 
 - `download/pharma-ml-toolkit-v1.2.116.zip` (repo root)
@@ -372,7 +372,7 @@ byte-absorbed into main (stale, no merge needed).
 
 `pharma-ml-toolkit-v1.2.121.zip` — 19,764,621 bytes, sha-256
 `0986dc2c4078b5768b0cb6156dd4062af962252dd98c26aa7ad37b43e9bb12d8`,
-built with the standing builder (`scratch/build_zip_183.py`: 969 entries /
+built with the standing builder (`scratch/scripts/build_zip_183.py`: 969 entries /
 923 files / real leaks 0), placed in all four homes:
 
 - `download/pharma-ml-toolkit-v1.2.121.zip` (repo root)
@@ -638,7 +638,7 @@ repair; the 0777 mode smear swept again — 383 files back to 0644).
 `pharma-ml-toolkit-v1.2.136.zip` — 20,406,407 bytes, sha-256
 `2ff1fb348772de53e70428ad7eeaeda9095fbc95d46da4474d1bcf85183ce0a7`,
 1008 entries / 962 files, built with the standing four-home builder
-(`scratch/build_zip_223.py`, the round-217 recipe verbatim) — testzip
+(`scratch/scripts/build_zip_223.py`, the round-217 recipe verbatim) — testzip
 OK per home, **real leaks 0** (fifth consecutive zero-drop round;
 twin scrub 0 drops), predecessor v1.2.135 swept from all four homes.
 Byte-identical copies ship to all four homes (repo-root `download/`,
@@ -672,7 +672,7 @@ census **982 files / 358,388 lines**, zip endpoint `exact:true`.
 `pharma-ml-toolkit-v1.2.135.zip` — 20,408,163 bytes, sha-256
 `d150ff7d5451770b856bb63743650a2858c40c9fe69e04f6c92d302e56e4e136`,
 1008 entries / 962 files, built with the standing four-home builder
-(`scratch/build_zip_222.py`, the round-217 recipe verbatim) — testzip
+(`scratch/scripts/build_zip_222.py`, the round-217 recipe verbatim) — testzip
 OK per home, **real leaks 0** (fifth consecutive zero-drop round),
 predecessor v1.2.134 swept from all four homes. Byte-identical copies
 ship to all four homes (repo-root `download/`,
@@ -712,7 +712,7 @@ foreground.
 `pharma-ml-toolkit-v1.2.134.zip` — 20,370,596 bytes, sha-256
 `7e817d3611b1bd8f983f2fc14484630d275141d0696cf29ed0bd62d4a6bc4776`,
 1002 entries / 956 files, built with the standing four-home builder
-(`scratch/build_zip_221.py`, the round-217 recipe verbatim) — testzip
+(`scratch/scripts/build_zip_221.py`, the round-217 recipe verbatim) — testzip
 OK per home, **real leaks 0** (fourth consecutive zero-drop round),
 predecessor v1.2.133 swept from all four homes. Byte-identical copies
 ship to all four homes (repo-root `download/`,
@@ -740,7 +740,7 @@ three touched ui files, notebooks re-executed 204 s (8/8, all print
 `pharma-ml-toolkit-v1.2.133.zip` — 20,348,595 bytes, sha-256
 `eac9c60af3f76662cb7d17b7915441587d531539569e65575cdcd4cc219e9f7f`,
 998 entries / 952 files, built with the standing four-home builder
-(`scratch/build_zip_220.py`, the round-217 recipe verbatim) — testzip
+(`scratch/scripts/build_zip_220.py`, the round-217 recipe verbatim) — testzip
 OK per home, **real leaks 0** (third consecutive zero-drop round),
 predecessor v1.2.132 swept from all four homes. Byte-identical copies
 ship to all four homes (repo-root `download/`,
@@ -770,7 +770,7 @@ notebooks re-executed 204 s (8/8, zero errors, all print
 `pharma-ml-toolkit-v1.2.132.zip` — 20,288,273 bytes, sha-256
 `8ae2c2487be43b96c8619dc08168400536604a0bac9b48389aa70f96907dcf27`,
 997 entries / 951 files, built with the standing four-home builder
-(`scratch/build_zip_219.py`, the round-217 recipe verbatim) — testzip
+(`scratch/scripts/build_zip_219.py`, the round-217 recipe verbatim) — testzip
 OK per home, **real leaks 0** (a zero-drop scrub round: the leak
 sources fixed in rounds 216/217 hold), predecessor v1.2.131 swept
 from all four homes. Byte-identical copies ship to all four homes
@@ -805,7 +805,7 @@ job 512508.
 `pharma-ml-toolkit-v1.2.131.zip` — 20,078,596 bytes, sha-256
 `6243f110c8e719a3fd7ff9561d5b752ad9d6c92b6b9a6403cc3e86bfcc069eac`,
 994 entries / 948 files, built with the standing four-home builder
-(`scratch/build_zip_217.py`, the round-216 recipe plus the predecessor
+(`scratch/scripts/build_zip_217.py`, the round-216 recipe plus the predecessor
 sweep and per-home testzip verification); the first build's leak scan
 caught the round-216 venv-repair wrapper carrying a hardcoded
 `/home/z/` path (the first zip to include it — the scan doing exactly
@@ -825,7 +825,7 @@ green under it, one increment one owner).
 
 `pharma-ml-toolkit-v1.2.130.zip` — 19,862,379 bytes, sha-256
 `0d8571ce98ea8b244e16787433754efc317423ca609787265ebedf130f5e28f6`,
-built with the standing four-home builder (`scratch/build_zip_216.py`,
+built with the standing four-home builder (`scratch/scripts/build_zip_216.py`,
 the round-180/212/213/214/215 recipe plus the predecessor sweep and
 per-home testzip verification); the first build's leak scan caught the
 round's own probe docstring carrying an absolute `/home/z/` path —
@@ -861,7 +861,7 @@ committed probe; notebooks re-executed (205 s, all eight print
 
 `pharma-ml-toolkit-v1.2.129.zip` — 19,848,910 bytes, sha-256
 `3f7da583f7716040facd1817289751d4df211571f28c711b88156ef021220d51`,
-built with the standing four-home builder (`scratch/build_zip_215.py`,
+built with the standing four-home builder (`scratch/scripts/build_zip_215.py`,
 the round-180/212/213/214 recipe plus the predecessor sweep and
 per-home testzip verification); the re-executed notebooks scrubbed
 clean on the first pass this round (0 dropped — the fifth round of the
@@ -901,7 +901,7 @@ print 1.2.129) + the 7 twins regenerated.
 the rebuild-stable pin — the endpoint serves it exactly — while zip's
 directory walk order varies the digest between otherwise-identical
 builds), built with the standing four-home builder
-(`scratch/build_zip_214.py`, the round-180/212/213 recipe plus the
+(`scratch/scripts/build_zip_214.py`, the round-180/212/213 recipe plus the
 predecessor sweep and per-home testzip verification);
 scrub-before-build caught the re-executed ML notebook's warning stderr
 AGAIN (the fourth-round streak: 210 / 212 / 213 / 214 — four sklearn
@@ -955,14 +955,14 @@ re-execution, restarted via the double-fork daemon after, GET / 200);
 honest totals 5,462 (4,684 collect-only + 778 doctests); web pins
 5,441 → 5,462 (page.tsx hero + FALLBACK_STATS 957/348,207 →
 959/349,352, download-panel 3 lines, overview 3 lines) + census
-957/348,207 → 959/349,352 (`scratch/census.py`, the toolkit-fs.ts-
+957/348,207 → 959/349,352 (`scratch/scripts/census.py`, the toolkit-fs.ts-
 exact walk, run on the post-ship tree).
 
 ## v1.2.127 release-zip homes (2026-11-07, round 213 — the Deep Learning Workbench, the Studio's increment 7)
 
 `pharma-ml-toolkit-v1.2.127.zip` — 19,833,253 bytes, sha-256
 `9ccabfd3a66953947070891e1d1d2923ac5b08b5ac54c9e3b7aba72ed87cdcd3`,
-built with the standing four-home builder (`scratch/build_zip_213.py`,
+built with the standing four-home builder (`scratch/scripts/build_zip_213.py`,
 the round-180/212 recipe plus the predecessor sweep and per-home
 testzip verification; this round had a two-agent race — while the
 IM continuation session was mid-flight, the 2-hour cron fired its
@@ -1031,14 +1031,14 @@ daemon after, GET / 200); honest totals 5,441 (4,663 collect-only +
 FALLBACK_STATS census mirror + download-panel 3 lines + overview 3
 lines — the comma-less `5441` literals; the census fix rode
 FALLBACK_STATS: 349,558 → 348,207) + census
-955/347,988 → 957/348,207 (`scratch/census.py`, the toolkit-fs.ts-
+955/347,988 → 957/348,207 (`scratch/scripts/census.py`, the toolkit-fs.ts-
 exact walk, run on the post-ship tree).
 
 ## v1.2.126 release-zip homes (2026-11-07, round 212 — the Unsupervised Workbench, the Studio's increment 6)
 
 `pharma-ml-toolkit-v1.2.126.zip` — 19,823,465 bytes, sha-256
 `0a7eeea27571950d5846e2f1d0bb691f26e43df91f02379b82dfa17df076061e`,
-built with the standing four-home builder (`scratch/build_zip_212.py`,
+built with the standing four-home builder (`scratch/scripts/build_zip_212.py`,
 the round-180/183 recipe with VERSION read dynamically);
 scrub-before-build caught TWO real leaks this round — the re-executed
 ML notebook's warning stderr (a FutureWarning traceback carrying the
@@ -1113,7 +1113,7 @@ first since round 210 recorded "no new cron trigger").
 re-executed ML notebook's ConvergenceWarning traceback — scrubbed by
 the standing `scratch/scrub_home_paths_137.py` pass, rebuild
 supersedes it), built with the standing builder
-(`scratch/build_zip_183.py`: 972 entries / 926 files / real leaks 0),
+(`scratch/scripts/build_zip_183.py`: 972 entries / 926 files / real leaks 0),
 placed in all four homes:
 
 - `download/pharma-ml-toolkit-v1.2.123.zip` (repo root)
@@ -1133,8 +1133,8 @@ and when the X server went away (a per-class/per-module Xvfb fixture
 teardown) the next Tk event pump touched the broken connection — Tk
 9's X error handler terminated the whole process (`X connection to :N
 broken` → `exit(1)`, rc=1, zero output).  Reproduced deterministically
-outside pytest (`scratch/probe_kill_between.py`; the `exit()` call
-site captured via an LD_PRELOAD shim, `scratch/exit-shim.c`:
+outside pytest (`scratch/scripts/probe_kill_between.py`; the `exit()` call
+site captured via an LD_PRELOAD shim, `scratch/misc/exit-shim.c`:
 `Tk_RestackWindow → TkWmRestackToplevel → TkWmMapWindow →
 TkUnixDoOneXEvent → exit(1)`).  The fix: a real three-arm teardown
 (registries cleared at build+destroy, afters cancelled, 2,147
@@ -1154,7 +1154,7 @@ self-test green; web pins 5,362 → 5,364 + census 946/344,354 → 946 /
 `702a83dc876885b5ee3334d4d94e84ceee8425feeac22e36503a405b2350037e`
 (the Run 8 addendum rebuild after the lost-update race fix — the
 pre-addendum build at 19,777,011 / `7cc737a1…` is superseded),
-built with the standing builder (`scratch/build_zip_183.py`: 972 entries /
+built with the standing builder (`scratch/scripts/build_zip_183.py`: 972 entries /
 926 files / real leaks 0), placed in all four homes:
 
 - `download/pharma-ml-toolkit-v1.2.122.zip` (repo root)
@@ -1400,7 +1400,7 @@ doctest** (+4).
 `pharma-ml-toolkit-v1.2.149.zip` — 20,325,624 bytes, sha-256
 `654da9e9a099a50701483c236ae568077408cedda8a817953b89941333d7d493`,
 1044 entries / 997 files, built with the standing four-home builder
-recipe (`scratch/build_zip_237.py`, predecessor v1.2.148 swept from
+recipe (`scratch/scripts/build_zip_237.py`, predecessor v1.2.148 swept from
 all four homes) — testzip OK per home, **real leaks 0** (the
 re-executed ML notebook's sandbox venv paths scrubbed by the
 round-137 cleaner before the rebuild), nested zips NONE.  *(Rebuilt
@@ -1427,7 +1427,7 @@ doctest** (+7).
 (1046 entries / 999 files, testzip OK per home, real leaks 0 — the
 re-executed ML notebook's sandbox venv paths scrubbed by the
 round-137 cleaner before the build, nested zips NONE).  Built with
-the standing four-home builder recipe (`scratch/build_zip_238.py`,
+the standing four-home builder recipe (`scratch/scripts/build_zip_238.py`,
 predecessor v1.2.149 swept from all four homes).  *(Rebuilt once
 intra-round: the first build predated the `[1.2.150]` CHANGELOG
 entry, so the archive's CHANGELOG head still read 1.2.149 — the
@@ -1446,7 +1446,7 @@ byte-identical in `download/`, `pharma-ml-toolkit/dist-archive/`,
 (1048 entries / 1001 files, testzip OK per home, real leaks 0 — the
 re-executed ML notebook's sandbox venv paths scrubbed by the
 round-137 cleaner before the build, nested zips NONE).  Built with
-the standing four-home builder recipe (`scratch/build_zip_239.py`,
+the standing four-home builder recipe (`scratch/scripts/build_zip_239.py`,
 predecessor v1.2.150 swept from all four homes; the CHANGELOG
 `[1.2.151]` entry predated the build — no intra-round rebuild).
 Placed byte-identical in `download/`, `pharma-ml-toolkit/dist-archive/`,
@@ -1526,7 +1526,7 @@ dimred, enm, plif, study, `__init__`), the 55-test
 `tests/test_md_analysis.py`, the docs INDEX `pharmaml.md` section
 (+112 lines), the CHANGELOG round-249 entry, and the eight notebooks
 re-executed at 1.2.161).  Built with the standing four-home builder
-recipe (`scratch/build_zip_249.py`, predecessor v1.2.160 swept from
+recipe (`scratch/scripts/build_zip_249.py`, predecessor v1.2.160 swept from
 all four homes).  The round-249 feature productionizes the user's own
 GROMACS post-processing script (`upload/MD_analysis.py`) against the
 reference stack the user linked (MDAnalysis/mdtraj, GROMACS,
@@ -1843,7 +1843,7 @@ at 32; five new tests + two new doctests in
 `tests/test_md_analysis.py`; INDEX regenerated at 901 symbols; the
 missing CHANGELOG `[1.2.164]` entry backfilled).  Notebooks re-executed
 at 1.2.165 (8/8, home-path-survivors=0 — the reconstructed
-round-209 scrubber contract, `scratch/reexec_notebooks_257.py`).
+round-209 scrubber contract, `scratch/scripts/reexec_notebooks_257.py`).
 Nine-chunk gate green 0 failing chunks (first pass caught the two
 expected ordering races — the INDEX regen and the notebook version
 prints — both resolved by the release ritual itself, second pass 9/9

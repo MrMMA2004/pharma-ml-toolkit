@@ -4,7 +4,7 @@ the round record rides last_run_note)."""
 import json
 from pathlib import Path
 
-P = Path("/home/z/my-project/scratch/100runs-counter.json")
+P = Path("/home/z/my-project/scratch/data/100runs-counter.json")
 d = json.loads(P.read_text())
 assert d["runs_completed"] == 289, d["runs_completed"]
 d["runs_completed"] = 291

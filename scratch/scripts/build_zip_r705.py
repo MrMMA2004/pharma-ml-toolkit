@@ -4,7 +4,7 @@
 The owner's authorized ship ("release new exe and msi files"): the zip homes
 re-trued from the r704-close tree (the r307 same-version rule — the homes
 stood honestly stale at the r623 archive 33bfeea1/33,733,156 B since no ship
-was authorized), the tracked-ghost PAT literal swept from scratch/mp_text.txt
+was authorized), the tracked-ghost PAT literal swept from scratch/logs/mp_text.txt
 (byte-level, never printed), and the Windows release lane re-tagged at this
 terminal for the new EXE/MSI build. Version stays 1.2.296 — no bump.
 """

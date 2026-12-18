@@ -28,7 +28,7 @@ SRC = ROOT / "src" / "pharmaml" / "chem"
 MOLGRAPH = SRC / "molgraph.py"
 CORE = SRC / "_molgraph_core.py"
 DESC = SRC / "_molgraph_descriptors.py"
-EV = Path("/home/z/my-project/scratch/p27_r472_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r472_split_evidence.txt")
 
 orig_lines = MOLGRAPH.read_text().splitlines()
 N = len(orig_lines)

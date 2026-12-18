@@ -4,7 +4,7 @@ the repo-root node_modules reap superseded -- the mirror carries the
 gate).  The seven w-z test files, cwd = the mirror toolkit so the bun
 probes resolve REPO_ROOT into ~/.fe-r466 (node_modules present).
 State /tmp/wz_r476_state.txt with DONE, evidence
-scratch/p27_r476_gate_w-z_rerun.txt."""
+scratch/logs/p27_r476_gate_w-z_rerun.txt."""
 from __future__ import annotations
 
 import os
@@ -16,7 +16,7 @@ from pathlib import Path
 ESC_TOOLKIT = Path("/home/z/.fe-r466/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/wz_r476_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r476_gate_w-z_rerun.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r476_gate_w-z_rerun.txt")
 
 PATHS = [
     "tests/test_web_parity.py",

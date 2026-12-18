@@ -67,7 +67,7 @@ agent-browser console 2>&1 | grep -iE "error|warn" | head -4
 echo "(empty = zero)"
 
 step "9. screenshots + mobile"
-agent-browser screenshot scratch/r258-cv-desktop.png 2>&1 | tail -1
+agent-browser screenshot scratch/images/r258-cv-desktop.png 2>&1 | tail -1
 agent-browser set viewport 390 844 2>&1 | tail -1
 sleep 2
 agent-browser eval "(() => { const d = document.documentElement; return {
@@ -75,7 +75,7 @@ agent-browser eval "(() => { const d = document.documentElement; return {
   noHScroll: d.scrollWidth <= d.clientWidth,
   footer: !!document.querySelector('footer'),
 }; })()" 2>&1
-agent-browser screenshot scratch/r258-cv-mobile.png 2>&1 | tail -1
+agent-browser screenshot scratch/images/r258-cv-mobile.png 2>&1 | tail -1
 
 step "10. theme toggle both ways"
 agent-browser set viewport 1280 900 >/dev/null 2>&1

@@ -47,7 +47,7 @@ Playground = playground.py cards; Web = Next.js API routes / explorer cards.
   quantization (NF4 16-level double-quant block 64, int8 absmax, LLM.int8()
   outlier split at |x|≥6.0), harness (ZeRO stages 0-3, EarlyStopping 5
   branches). Solution: rebuild per preserved specs
-  (`scratch/round189_state_after_rollback.md` §3) + tests + DL cards.
+  (`scratch/reports/round189_state_after_rollback.md` §3) + tests + DL cards.
   Complexity: high (4 engines × engine+tests+card).
 
 ### High

@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 FE = Path("/home/z/my-project/pharma-ml-toolkit/frontend/src/services/i18n")
-EV = json.loads(Path("/home/z/my-project/scratch/r481_intro_evidence.json").read_text())
+EV = json.loads(Path("/home/z/my-project/scratch/data/r481_intro_evidence.json").read_text())
 
 T: dict[str, list[str]] = {
     "introduction": [

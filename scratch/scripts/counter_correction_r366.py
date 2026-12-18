@@ -3,7 +3,7 @@
 last_run_note (the no-unsupported-claims close-out)."""
 import json
 
-P = "/home/z/my-project/scratch/100runs-counter.json"
+P = "/home/z/my-project/scratch/data/100runs-counter.json"
 d = json.load(open(P))
 d["last_run_note"] = (
     d["last_run_note"]
@@ -22,7 +22,7 @@ d["last_run_note"] = (
     "intact, CI at HEAD green, the six-home zip parity 9522afdf at "
     "27,950,886 B); the render verification re-flown over the "
     "production build (bun run build exit 0 + the standalone serve "
-    "via the new scratch/standalone_daemon.py) 13/13 PASS incl. the "
+    "via the new scratch/scripts/standalone_daemon.py) 13/13 PASS incl. the "
     "three-way pin = walk = paint re-true (the walk 594,843 lines at "
     "1,860 files after this continuation's own +7 counted ledger "
     "delta, SHIPPED_SOURCE_LINES re-trued measurement-last); the "

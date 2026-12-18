@@ -12,13 +12,13 @@ Statuses use part25 §18's vocabulary.
 
 | Step | Evidence |
 | --- | --- |
-| PAT | re-spliced from `upload/MASTER_PROMPT.pdf` (93 chars, masked output only), API-validated, stored 600-mode + the 700-mode askpass shim (`scratch/pat_recover_r414.py`) |
+| PAT | re-spliced from `upload/MASTER_PROMPT.pdf` (93 chars, masked output only), API-validated, stored 600-mode + the 700-mode askpass shim (`scratch/scripts/pat_recover_r414.py`) |
 | Remote | `origin` re-added (`https://github.com/MrMMA2004/pharma-ml-toolkit.git`, token never in the URL); fetch landed the 1.17 GB pack |
 | Sync | local HEAD (round 186) is an ancestor of `origin/main`; a mixed reset showed the working tree **byte-identical** to `origin/main` (`5fbaa19c`, the r413 fix-2 housekeeping pass the 04:30 cron had already pushed in its own session) — zero modified/deleted tracked files |
 | Homes | root `dist-archive/pharma-ml-toolkit-v1.2.281.zip` restored (sha `11b30471…` = the other four homes); the offsite rebuilt from the git-tracked + surviving zips (10 versions — the 44-zip history was wiped, honestly recorded) |
 | Ghosts | the round-186-era untracked files moved to `/tmp/rollback-aside-r414` (the stale `.github/`, `playground.py`, its test, six evidence pngs); a too-broad png sweep was reverted from the index before anything was committed |
-| venv | `scratch/venv_repair.sh` foreground: rdkit 2026.09.1 / torch 2.14.1+cpu / numpy 1.26.4 / PySide6 6.8.3 / pyinstaller 6.22.3 / pharmaml 1.2.281 → re-installed at 1.2.282 after the bump |
-| Dev server | `scratch/dev_daemon.py` (GET / 200); restarted once after the root `bun install` that restored the reaper-lost `zustand` |
+| venv | `scratch/shell/venv_repair.sh` foreground: rdkit 2026.09.1 / torch 2.14.1+cpu / numpy 1.26.4 / PySide6 6.8.3 / pyinstaller 6.22.3 / pharmaml 1.2.281 → re-installed at 1.2.282 after the bump |
+| Dev server | `scratch/scripts/dev_daemon.py` (GET / 200); restarted once after the root `bun install` that restored the reaper-lost `zustand` |
 
 ## 1. Phase 4 deliverables (items 25–29)
 
@@ -106,7 +106,7 @@ rides again.
 
 The twelve-carrier bump 1.2.281 → 1.2.282, the notebooks re-executed at
 1.2.282 (8/8 in 225 s, 7 stripped twins, the variants guard green), then
-`scratch/ship_r414.sh`: every older zip swept from the five tracked
+`scratch/shell/ship_r414.sh`: every older zip swept from the five tracked
 homes, `tools/build_zip.py` at the terminal tree, published to
 `download/`, root `dist-archive/`, `pharma-ml-toolkit/download/`,
 `pharma-ml-toolkit/dist-archive/`, `upload/` and the offsite, sha256 +
@@ -118,7 +118,7 @@ the root `worklog.md` Round 414 entry and the counter note — the one
 place a change to them does not change them.
 
 The web pins (`src/lib/toolkit-stats.ts`) were re-trued measurement-last
-at this terminal: the walk replica (`scratch/walk_replica_r399.py`) for
+at this terminal: the walk replica (`scratch/scripts/walk_replica_r399.py`) for
 files/lines, `pytest --collect-only tests tests/api` + the doctest
 collection for the backend count, vitest for the component count (the
 r410 pins had never been re-trued for r413 — this round carries both

@@ -4,7 +4,7 @@ run of job MASTER_PROMPT-2h-sync-100x / job 533878)."""
 import json
 from pathlib import Path
 
-P = Path("/home/z/my-project/scratch/100runs-counter.json")
+P = Path("/home/z/my-project/scratch/data/100runs-counter.json")
 d = json.loads(P.read_text())
 assert d["runs_completed"] == 89, f"expected 89, found {d['runs_completed']}"
 d["runs_completed"] = 90

@@ -16,8 +16,8 @@
 #
 # Usage (at the top of any call that needs the dev server, vitest,
 # tsc, or any node_modules binary):
-#   bash scratch/nm_restore.sh          # restore both trees
-#   bash scratch/nm_restore.sh --dev    # restore + (re)start the dev daemon
+#   bash scratch/shell/nm_restore.sh          # restore both trees
+#   bash scratch/shell/nm_restore.sh --dev    # restore + (re)start the dev daemon
 set -euo pipefail
 
 APP_STORE=/home/z/.depstore/app-nm
@@ -45,8 +45,8 @@ restore_tree "$APP_STORE" "$APP_NM" "app"
 restore_tree "$FE_STORE" "$FE_NM" "frontend"
 
 if [ "${1:-}" = "--dev" ]; then
-  /home/z/.venv/bin/python "$HOME/my-project/scratch/dev_daemon.py" stop >/dev/null 2>&1 || true
-  /home/z/.venv/bin/python "$HOME/my-project/scratch/dev_daemon.py" start
+  /home/z/.venv/bin/python "$HOME/my-project/scratch/scripts/dev_daemon.py" stop >/dev/null 2>&1 || true
+  /home/z/.venv/bin/python "$HOME/my-project/scratch/scripts/dev_daemon.py" start
   for i in $(seq 1 10); do
     sleep 12
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:3000/ || true)

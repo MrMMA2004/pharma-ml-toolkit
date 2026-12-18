@@ -119,7 +119,7 @@ and [frontend guide](../frontend/README.md) for current user-facing scope.
   the owner's first token channel (the PDF) arrived TRUNCATED at
   74/93 chars (the upload pipeline's redaction marker at the cut
   point; diagnosed, four-lane-tested, evidence
-  `scratch/p14_r329_token_analysis.txt`); the owner's second
+  `scratch/logs/p14_r329_token_analysis.txt`); the owner's second
   channel (the plain-text file) delivered the complete 93-char
   PAT — API-validated as MrMMA2004 with push permission, spliced
   to `.credentials/github_pat` (600, masked discipline, never in
@@ -301,7 +301,7 @@ and [frontend guide](../frontend/README.md) for current user-facing scope.
   harness install at `~/.claude` (core profile no-hooks + the four
   project-relevant capabilities machine-learning/research/security/
   documentation-governance — 14 modules, 196 skills, 628 operations)
-  with the standing round-check `scratch/ecc_check.sh` GREEN — and
+  with the standing round-check `scratch/shell/ecc_check.sh` GREEN — and
   the r334-addendum CI verdict closed GREEN on arrival: `494a7ab5`
   19/19 check-runs success; the release assets re-verified
   byte-exact via the authenticated API; counter 126 -> 127 — and the
@@ -1103,7 +1103,7 @@ and [frontend guide](../frontend/README.md) for current user-facing scope.
 | Census | 1,706 files / 567,800 lines / v1.2.240 (the r325 re-true over the r324 1,704/567,706: +2 files — the r325 pins pair — +94 the round's counted doc deltas — live-walk semantics; the Python replica's +98 counts the four 0-byte `__init__.py` files as 1 line each, the r309-documented bias; the pin equals the live walk; verified three-way: walk = live API = page render) | this round's census walk |
 | Source archive | v1.2.240 — re-shipped same-version at r319, r321, r322, r323, r324 AND r325 (the r303/r304/r317 convention: the §15/§17/§18 remainder lanes + this row's re-true ride the r324 rebuilt archive — terminal-of-record `19aa2d3f` at 22,092,317 B, six-home parity ALL OK + the offsite mirror at 18 zips; the r325 Phase-7 verification round re-shipped at the trued fixed point — the terminal sha/bytes live in the repo-root worklog per the §7/r312 convention, never in-archive) | sha256 across the homes + offsite |
 | venv pins | numpy 1.26.4 · torch 2.14.1+cpu · rdkit 2026.09.1 · sklearn 1.5.2 · pandas 2.2.3 · pharmaml 1.2.240 — zero drift vs `requirements.txt` (re-probed at the r325 Phase-7 opening — all pins exact, zero repair, the first clean venv arrival) | import probes (r319: rdkit was found missing after the eleventh rollback's partial hydration — `venv_repair.sh` ran FOREGROUND and the full import surface + the Studio GUI stack verified) |
-| part14 trusted-origin incident (D-1..D-5) | **FIXED at r327** (the r326 audit's Gate B FAIL closed at source level): the packaged WebView2 origin `http(s)://tauri.localhost` is a scheme-strict host-exact trusted app origin (`security.py` `TRUSTED_APP_ORIGINS`); the scoped CORS lane answers preflights for the trusted + loopback-dev origins only (anchored regex, exact-origin echo, `allow_credentials=False`); the health-failure classification is typed (`StartupFailureCause`: auth/network/http/protocol) with a cause-aware gate headline; the Rust handshake path redacts the raw line and field-validates port/token/pid/version. Auth NOT bypassed (the 401 lane pinned), Host stays loopback-only (P7/P8 pinned), lookalikes/subdomains/ports stay 403 + no-CORS-grant. Rust compile verification BLOCKED (no cargo in this sandbox) — the `#[cfg(test)]` malformed-handshake suite rides the first Rust toolchain | `tests/api/test_trusted_origins.py` (34 green), `scratch/p14_r327_origin_probe_postfix.txt` (P1/P2 403→200, P3/P4 405→200, P5–P8 unchanged), vitest 119/119 incl. the 9-test D-3 suite, tsc clean, ruff/mypy clean |
+| part14 trusted-origin incident (D-1..D-5) | **FIXED at r327** (the r326 audit's Gate B FAIL closed at source level): the packaged WebView2 origin `http(s)://tauri.localhost` is a scheme-strict host-exact trusted app origin (`security.py` `TRUSTED_APP_ORIGINS`); the scoped CORS lane answers preflights for the trusted + loopback-dev origins only (anchored regex, exact-origin echo, `allow_credentials=False`); the health-failure classification is typed (`StartupFailureCause`: auth/network/http/protocol) with a cause-aware gate headline; the Rust handshake path redacts the raw line and field-validates port/token/pid/version. Auth NOT bypassed (the 401 lane pinned), Host stays loopback-only (P7/P8 pinned), lookalikes/subdomains/ports stay 403 + no-CORS-grant. Rust compile verification BLOCKED (no cargo in this sandbox) — the `#[cfg(test)]` malformed-handshake suite rides the first Rust toolchain | `tests/api/test_trusted_origins.py` (34 green), `scratch/logs/p14_r327_origin_probe_postfix.txt` (P1/P2 403→200, P3/P4 405→200, P5–P8 unchanged), vitest 119/119 incl. the 9-test D-3 suite, tsc clean, ruff/mypy clean |
 
 ## 3. The six previously-open audit items — CLOSED (re-verified in-tree this round)
 
@@ -1726,7 +1726,7 @@ queue: **upkeep alone** — and the upkeep found real work.
   style reset applies ONCE per process. With the deadlock bypassed the
   whole file OOM'd at test ~22 (exit 137) — the known r352 whole-file
   fragility — so the r352 six-class split was made STRUCTURAL in the
-  new `scratch/run_suite_chunks_363.py` runner (the file excluded from
+  new `scratch/scripts/run_suite_chunks_363.py` runner (the file excluded from
   the size-balanced chunks; its six classes run as chunk-9f1..f6 legs).
 - **The gate**: `failures=0` — all 17 legs rc=0 (chunks 1–8; chunk-9;
   chunk-9f1..f6; chunk-10 doctests; chunk-11 api suite; chunk-12a/b
@@ -1768,7 +1768,7 @@ queue: **upkeep alone** — and the upkeep found real work.
   `src/lib/toolkit-version.ts`, the `docs/FEATURES.md` freeze stamp,
   the SettingsPanel vitest pin, and the CHANGELOG lead — every
   carrier guard green at close-out.
-- **The eight-notebook re-execution**: `scratch/reexec_notebooks_257.py`
+- **The eight-notebook re-execution**: `scratch/scripts/reexec_notebooks_257.py`
   — 8/8 in 235s, home-path-survivors 0, every executed workflow
   printing `pharmaml 1.2.241`; the freshness + portability + twins
   guards re-run rc=0.
@@ -1779,7 +1779,7 @@ queue: **upkeep alone** — and the upkeep found real work.
   github-page zip-missing leg), each re-run green at close-out;
   every other leg rc=0 (see the QA report's r364 section for the
   full leg table).
-- **The ship**: the v1.2.241 zip built by `scratch/build_zip_364.py`
+- **The ship**: the v1.2.241 zip built by `scratch/scripts/build_zip_364.py`
   and seeded byte-identical across the six homes + the offsite
   mirror; the lightweight tag `v1.2.241` re-pinned at the third
   build triggering the Windows release workflow — run 45789513105

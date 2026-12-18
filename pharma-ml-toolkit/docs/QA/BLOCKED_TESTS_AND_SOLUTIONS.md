@@ -31,7 +31,7 @@ Seeded: round 329 (2026-11-22).
 
 | Former blocker | How it cleared |
 | --- | --- |
-| Push lane (PAT credential gone, 22+ rounds) | the owner re-supplied the token via the plain-text channel (the PDF channel had truncated at 74/93 chars — diagnosed, evidence `scratch/p14_r329_token_analysis.txt`); token API-validated as MrMMA2004 with push permission; the r328 payload pushed `ad5f00a7..a75f98eb` + the r329 hardening commit |
+| Push lane (PAT credential gone, 22+ rounds) | the owner re-supplied the token via the plain-text channel (the PDF channel had truncated at 74/93 chars — diagnosed, evidence `scratch/logs/p14_r329_token_analysis.txt`); token API-validated as MrMMA2004 with push permission; the r328 payload pushed `ad5f00a7..a75f98eb` + the r329 hardening commit |
 | CI verification at HEAD | the authenticated API now reachable — 19 check-runs live at both pushed commits (verdict closes asynchronously) |
 | The machinery token-sweep hazard | first push attempt was REFUSED by GitHub push protection (a machinery UUID commit had swept `upload/GitHub_token.txt` into history); the ghost was reset away per convention and `upload/GitHub_token.*` + `.credentials/` gitignored disk-only — recurrence prevented |
 

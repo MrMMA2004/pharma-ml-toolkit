@@ -4,10 +4,10 @@ dev_daemon lesson — the sandbox reaps per-call subtrees at every tool
 boundary, so the long vitest/gate flights must reparent to PID 1).
 
 Usage:
-  python3 scratch/hk387_flight.py measure   # vitest battery + registry verify
-  python3 scratch/hk387_flight.py gate      # the ten-chunk gate, sequential legs
+  python3 scratch/scripts/hk387_flight.py measure   # vitest battery + registry verify
+  python3 scratch/scripts/hk387_flight.py gate      # the ten-chunk gate, sequential legs
 
-Evidence: scratch/hk387_vitest.txt + scratch/hk387_gate_<leg>.txt with
+Evidence: scratch/logs/hk387_vitest.txt + scratch/hk387_gate_<leg>.txt with
 [flight]/[gate] trailer lines; the stage log scratch/hk387_<stage>.log
 carries one line per finished step (the polling surface)."""
 from __future__ import annotations

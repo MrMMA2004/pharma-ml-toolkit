@@ -11,7 +11,7 @@ from pathlib import Path
 
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
-EVID = Path("/home/z/my-project/scratch/p27_r477_gate_api.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r477_gate_api.txt")
 STATE = "/tmp/api_rerun_r477_state.txt"
 
 

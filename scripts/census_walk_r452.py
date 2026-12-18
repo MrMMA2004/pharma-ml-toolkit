@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """R452 census walk — exact replica of the web walk (src/lib/toolkit-fs.ts
 buildTree) measuring SHIPPED_FILE_COUNT / SHIPPED_SOURCE_LINES.
-Rules mirrored from scratch/walk_replica_r399.py (the r399 codification):
+Rules mirrored from scratch/scripts/walk_replica_r399.py (the r399 codification):
 lines = content.split("\n").length on a strict utf-8 read (read failure ->
 not counted), empty file -> 0.
 """

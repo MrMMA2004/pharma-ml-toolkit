@@ -20,7 +20,7 @@
  * asserts the image section composes into a real embedded figure)
  * and /tmp/sr_ts_131.json (the assertion data the suite pins).
  *
- * Run: bun run scratch/probe_session_report_131.ts
+ * Run: bun run scratch/probes/probe_session_report_131.ts
  */
 import { writeFileSync } from "fs";
 import {

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 FE = Path("/home/z/my-project/pharma-ml-toolkit/frontend/src/services/i18n")
-EV = json.loads(Path("/home/z/my-project/scratch/r480_stage_evidence.json").read_text())
+EV = json.loads(Path("/home/z/my-project/scratch/data/r480_stage_evidence.json").read_text())
 
 T: dict[str, list[tuple[str, str, str]]] = {
     "introduction": [

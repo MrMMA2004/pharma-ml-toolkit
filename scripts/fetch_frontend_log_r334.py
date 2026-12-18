@@ -22,9 +22,9 @@ req = urllib.request.Request(
 with opener.open(req, timeout=60) as r:
     log = r.read().decode(errors="replace")
 
-Path("/home/z/my-project/scratch/p14_r334_frontend_fail_log.txt").write_text(log)
+Path("/home/z/my-project/scratch/logs/p14_r334_frontend_fail_log.txt").write_text(log)
 lines = log.splitlines()
-print(f"log: {len(lines)} lines, saved to scratch/p14_r334_frontend_fail_log.txt")
+print(f"log: {len(lines)} lines, saved to scratch/logs/p14_r334_frontend_fail_log.txt")
 # error-centric excerpt
 for i, ln in enumerate(lines):
     low = ln.lower()

@@ -29,7 +29,7 @@ SRC = ROOT / "src" / "pharmaml" / "ml"
 XAI = SRC / "xai.py"
 CORE = SRC / "_xai_core.py"
 METHODS = SRC / "_xai_methods.py"
-EV = Path("/home/z/my-project/scratch/p27_r470_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r470_split_evidence.txt")
 
 orig_lines = XAI.read_text().splitlines()
 N = len(orig_lines)

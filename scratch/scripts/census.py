@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""scratch/census.py -- replicate toolkit-fs.ts's census walk exactly.
+"""scratch/scripts/census.py -- replicate toolkit-fs.ts's census walk exactly.
 
 files  = every file under pharma-ml-toolkit/ outside EXCLUDED_DIRS
          (+ *.egg-info); the .zip homes inside the tree count as files
@@ -8,7 +8,7 @@ lines  = only viewable source files (.py/.toml/.txt/.md/.yml/.yaml/
          .cfg/.ini/.ipynb/.json + Dockerfile/.dockerignore/.gitignore);
          data nodes (.csv/.pdb/.dlg/.glg/.gpf/.dpf) are never counted.
 
-Usage:  python scratch/census.py [tree-root]   (default: the live toolkit)
+Usage:  python scratch/scripts/census.py [tree-root]   (default: the live toolkit)
 """
 
 from __future__ import annotations

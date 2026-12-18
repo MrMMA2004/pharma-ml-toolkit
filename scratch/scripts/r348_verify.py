@@ -5,7 +5,7 @@ the footer carrying the LIVE walk (the offline replica == the page
 render, the three-way true), the footer geometry exact at page end,
 zero horizontal overflow at 390px, the zip-size API pin exact.
 
-Usage: python3 scratch/r348_verify.py
+Usage: python3 scratch/scripts/r348_verify.py
 """
 from __future__ import annotations
 

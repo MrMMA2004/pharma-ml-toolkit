@@ -127,7 +127,7 @@ class TestDeliverableSet:
 class TestLedgerAgreement:
     def test_worklog_newest_round_matches_the_counter(self):
         counter = json.loads(
-            (ROOT / "scratch" / "100runs-counter.json").read_text(
+            (ROOT / "scratch" / "data" / "100runs-counter.json").read_text(
                 encoding="utf-8"
             )
         )

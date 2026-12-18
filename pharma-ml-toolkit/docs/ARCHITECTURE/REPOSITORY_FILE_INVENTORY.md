@@ -7,7 +7,7 @@ tree at `bf6ee41ec2ec` (the ECC collection imported: 328 skills /
 .agents/skills/ + AGENTS.md + the tested router; the r396/r398/
 r399/r404 censuses remain in git history as baselines),
 2026-12-01 23:38 UTC. Generator:
-`scratch/build_file_inventory_r406.py` (rerun to regenerate). Method:
+`scratch/scripts/build_file_inventory_r406.py` (rerun to regenerate). Method:
 `git ls-files -z` (every tracked file, unicode paths verbatim) +
 content-sha256 duplicate detection (§8.5). The per-file `purpose`
 column is derived from the file's own content (first module
@@ -26,7 +26,7 @@ for the path-critical carriers.
 
 | Owning surface | Files | Section reference note (import/build/CI) |
 | --- | ---: | --- |
-| sandbox-env | 1234 | The working-environment layer (scratch/ round tooling, scripts/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
+| sandbox-env | 1234 | The working-environment layer (scratch/ round tooling, scripts/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/data/100runs-counter.json is pinned by the ledger-agreement guard. |
 | skills-ecc | 663 | The imported ECC skill collection (skills/ecc/ -- 328 skills, 660 files, MIT, upstream-pinned at 4adeee67, part23 Stage E section 8.1). Content hash-verified against skills/ecc/MANIFEST.json by tests/test_ecc_manifest.py; synchronized per skills/ecc/README.md. |
 | ship-homes | 438 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
 | toolkit-backend | 320 | Imported as the `pharmaml` package (pyproject entry). Build: the PyInstaller sidecar spec (`packaging/`). CI: ci.yml backend gates + the release runner's unit/API gates + the freeze verification. Tests: `tests/` discovers via testpaths; doctests collected from these modules (931 items at r395). |
@@ -194,22 +194,22 @@ The reviewable groups fall into these named classes:
 | `019e501a6b10df51…` | 1250 | extracted/کدهای ماشین لرنینگ/others/General/extaacter.py; extracted/کدهای ماشین لرنینگ/others/dlg_extracter.py |
 | `9df09cfd589207fd…` | 2032 | extracted/کدهای ماشین لرنینگ/others/Vina/vinar.py; upload/extracted_newfolder/Vina_contol/vinar.py |
 | `4e809cb4e24b6cf0…` | 227349 | pharma-ml-toolkit/docs/assets/web-console-v1.2.160.png; pharma-ml-toolkit/scratch/r248_web_verify.png |
-| `568110c8a6fae4d5…` | 134273 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-desktop.png; scratch/p13r322-phase6-desktop.png |
-| `b3e1c22de27669d9…` | 135106 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-mobile.png; scratch/p13r322-phase6-mobile.png |
-| `ee7c96343e69f0e3…` | 193894 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-desktop.png; scratch/p13r322-recovery-desktop.png |
-| `208f391f3c9dc193…` | 135061 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-mobile.png; scratch/p13r322-recovery-mobile.png |
+| `568110c8a6fae4d5…` | 134273 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-desktop.png; scratch/images/p13r322-phase6-desktop.png |
+| `b3e1c22de27669d9…` | 135106 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-mobile.png; scratch/images/p13r322-phase6-mobile.png |
+| `ee7c96343e69f0e3…` | 193894 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-desktop.png; scratch/images/p13r322-recovery-desktop.png |
+| `208f391f3c9dc193…` | 135061 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-mobile.png; scratch/images/p13r322-recovery-mobile.png |
 | `d6a6b33828711bd9…` | 205 | pharma-ml-toolkit/download/pg137-shared-order.json; pharma-ml-toolkit/download/pg138-shared-order.json |
 | `4fe2558cdfabedc9…` | 24370 | pharma-ml-toolkit/download/pg145-chem-ecfp3.png; pharma-ml-toolkit/scratch/pg145-chem-ecfp3.png |
 | `cc88661a993832ed…` | 48980 | pharma-ml-toolkit/download/pg145-ml-permutation.png; pharma-ml-toolkit/scratch/pg145-ml-permutation.png |
 | `e8e748b51cf96af0…` | 24950 | pharma-ml-toolkit/download/pg145-ml-prep.png; pharma-ml-toolkit/scratch/pg145-ml-prep.png |
 | `ba22a6fb9f001121…` | 5614 | pharma-ml-toolkit/scratch/scrub_home_paths_137.py; pharma-ml-toolkit/tools/scrub_home_paths.py |
 | `d5558cd419c8d46b…` | 14 | repo-clones/pymol.tgz; repo-clones/pymol2.tgz |
-| `82b3e6a6c090a576…` | 19 | scratch/p14_r328_ruff_run.txt; scratch/p15_r342_ruff3.txt |
-| `ee0df463bdd1c8d9…` | 1705 | scratch/p14_r329_push_attempt.txt; scratch/p14_r329_token_analysis.txt |
-| `1e96f5ec2cb861f4…` | 16 | scratch/p14_r329_root_bun_install4.txt; scratch/p14_r329_root_bun_install7.txt |
-| `8ee5d01b9c54d43c…` | 11 | scratch/p14_r330_frontend_tsc_run.txt; scratch/p14_r331_frontend_tsc_run.txt |
-| `050c69da23536758…` | 11 | scratch/p15_r342_root_lint.txt; scratch/p15_r343_root_lint.txt |
-| `bd1c2dfcfced1749…` | 87 | scratch/p15_r343_consistency.txt; scratch/p15_r343_consistency_pre.txt |
+| `82b3e6a6c090a576…` | 19 | scratch/logs/p14_r328_ruff_run.txt; scratch/logs/p15_r342_ruff3.txt |
+| `ee0df463bdd1c8d9…` | 1705 | scratch/logs/p14_r329_push_attempt.txt; scratch/logs/p14_r329_token_analysis.txt |
+| `1e96f5ec2cb861f4…` | 16 | scratch/logs/p14_r329_root_bun_install4.txt; scratch/logs/p14_r329_root_bun_install7.txt |
+| `8ee5d01b9c54d43c…` | 11 | scratch/logs/p14_r330_frontend_tsc_run.txt; scratch/logs/p14_r331_frontend_tsc_run.txt |
+| `050c69da23536758…` | 11 | scratch/logs/p15_r342_root_lint.txt; scratch/logs/p15_r343_root_lint.txt |
+| `bd1c2dfcfced1749…` | 87 | scratch/logs/p15_r343_consistency.txt; scratch/logs/p15_r343_consistency_pre.txt |
 | `4f52f720cc8a6107…` | 3035 | scripts/scrub_twins_221.py; scripts/scrub_twins_225.py |
 | `326146379f01bb13…` | 1071 | skills/ecc/LICENSE; skills/ecc/taste-application/scripts/LICENSE |
 | `a8e7f5b9077814b7…` | 20283 | skills/ecc/taste-application/scripts/distill.py; skills/ecc/taste-distillation/scripts/distill.py |
@@ -2577,7 +2577,7 @@ worklog R399 entry; every future move batch must do the same:
 
 ### 4.21 sandbox-env (1234 files)
 
-*References:* The working-environment layer (scratch/ round tooling, scripts/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard.
+*References:* The working-environment layer (scratch/ round tooling, scripts/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/data/100runs-counter.json is pinned by the ledger-agreement guard.
 
 | Path | Ext | Bytes | Class | Runtime | Verdict | Purpose (derived) |
 | --- | --- | ---: | --- | --- | --- | --- |
@@ -2625,8 +2625,8 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/scratch/browser_verify_startup_r289.sh` | sh | 5,699 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_cellline_notebook.py` | py | 17,523 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_deep_learning_notebook_63.py` | py | 16,681 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
-| `pharma-ml-toolkit/scratch/build_docking_notebook.py` | py | 17,507 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
-| `pharma-ml-toolkit/scratch/build_docs_index.py` | py | 260 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/scripts/build_docking_notebook.py` | py | 17,507 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/scripts/build_docs_index.py` | py | 260 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_example_data.py` | py | 262 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_generative_notebook.py` | py | 27,988 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_pk_notebook.py` | py | 30,862 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
@@ -2637,9 +2637,9 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/scratch/build_zip_179.py` | py | 5,799 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_zip_210.py` | py | 618 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_zip_218.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
-| `pharma-ml-toolkit/scratch/build_zip_219.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
-| `pharma-ml-toolkit/scratch/build_zip_220.py` | py | 6,475 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
-| `pharma-ml-toolkit/scratch/build_zip_221.py` | py | 6,436 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/scripts/build_zip_219.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/scripts/build_zip_220.py` | py | 6,475 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/scripts/build_zip_221.py` | py | 6,436 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_zip_232.py` | py | 3,569 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_zip_233.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/build_zip_235.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
@@ -3057,7 +3057,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/scratch/strip_notebook_outputs.py` | py | 266 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/tree_129.json` | json | 46,937 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/vc_371.txt` | txt | 80 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
-| `pharma-ml-toolkit/scratch/venv_repair.sh` | sh | 508 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shell/venv_repair.sh` | sh | 508 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/venv_repair_9.sh` | sh | 984 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/verify_acquisition_parity_114.py` | py | 5,312 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `pharma-ml-toolkit/scratch/verify_corr_parity_153.py` | py | 7,407 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
@@ -3121,7 +3121,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/scratch/xvfb_daemon_158.py` | py | 1,525 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `repo-clones/pymol.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `repo-clones/pymol2.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/100runs-counter.json` | json | 3,203 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/100runs-counter.json` | json | 3,203 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/body.pdf` | pdf | 105,628 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/build_body.py` | py | 49,957 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 Blocker Register — body PDF (ReportLab, Report brief). |
 | `scratch/blocker_register/cover.html` | html | 4,023 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3130,334 +3130,334 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/blocker_register/web-verify-r293.png` | png | 195,398 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/brand/appicon.svg` | svg | 649 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/brand/logo_1024.png` | png | 27,809 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/bridge_r30a.py` | py | 2,829 | tooling/env | dev-only | keep (dev-only, never shipped) | R30-a end-to-end: the report bridge renders the ligands group. |
-| `scratch/build_docking_notebook.py` | py | 20,773 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_docking_workflow.ipynb with nbclient. |
-| `scratch/build_docs_index.py` | py | 3,723 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate docs/INDEX.md from the package's public API (module __all__ exports).""" |
-| `scratch/build_file_inventory_r396.py` | py | 30,584 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r396.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
-| `scratch/build_file_inventory_r398.py` | py | 31,753 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r398.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
-| `scratch/build_file_inventory_r399.py` | py | 32,413 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
-| `scratch/build_file_inventory_r400.py` | py | 33,307 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
-| `scratch/build_file_inventory_r404.py` | py | 33,307 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
-| `scratch/build_file_inventory_r406.py` | py | 37,181 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
-| `scratch/build_ml_notebook.py` | py | 27,222 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_ml_workflow.ipynb with nbclient. |
-| `scratch/build_notebook.py` | py | 10,057 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/pharmaml_walkthrough.ipynb with nbclient.""" |
-| `scratch/build_sbom_304.py` | py | 4,036 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 (part12 Phase-3) -- the SBOM builder (FEATURE_GAP item #8). |
-| `scratch/build_zip_180.py` | py | 3,291 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_180 -- the round-201 release archive builder. |
-| `scratch/build_zip_181.py` | py | 3,393 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_181 -- the round-204 release archive builder (the |
-| `scratch/build_zip_182.py` | py | 3,393 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_182 -- the round-205 release archive builder (the |
-| `scratch/build_zip_183.py` | py | 3,397 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_183 -- the round-206 release archive builder (the |
-| `scratch/build_zip_212.py` | py | 3,397 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_212 -- the round-212 release archive builder (the |
-| `scratch/build_zip_213.py` | py | 3,520 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_213 -- the round-213 release archive builder (the |
-| `scratch/build_zip_214.py` | py | 3,520 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_214 -- the round-214 release archive builder (the |
-| `scratch/build_zip_215.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-215 -- the round-214 release archive builder (the |
-| `scratch/build_zip_216.py` | py | 5,155 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the v1.2.216 release archive builder (the |
-| `scratch/build_zip_217.py` | py | 6,336 | tooling/env | dev-only | keep (dev-only, never shipped) | round-273 -- the v1.2.217 release archive builder (the r272 recipe |
-| `scratch/build_zip_219.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-219 -- the round-218 release archive builder (the |
-| `scratch/build_zip_220.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-220 -- the round-219 release archive builder (the |
-| `scratch/build_zip_221.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-221 -- the round-220 release archive builder (the |
-| `scratch/build_zip_222.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-222 -- the round-221 release archive builder (the |
-| `scratch/build_zip_223.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-222 release archive builder (the |
-| `scratch/build_zip_237.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-222 release archive builder (the |
-| `scratch/build_zip_238.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-238 release archive builder (the |
-| `scratch/build_zip_239.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-239 release archive builder (the |
-| `scratch/build_zip_249.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-249 release archive builder (the |
-| `scratch/build_zip_257.py` | py | 3,505 | tooling/env | dev-only | keep (dev-only, never shipped) | round-257 -- the release archive builder (the |
-| `scratch/build_zip_258.py` | py | 3,505 | tooling/env | dev-only | keep (dev-only, never shipped) | round-258 -- the release archive builder (the |
-| `scratch/build_zip_263.py` | py | 4,214 | tooling/env | dev-only | keep (dev-only, never shipped) | round-263 -- the release archive builder (the §4.3-fixed recipe). |
-| `scratch/build_zip_264.py` | py | 4,214 | tooling/env | dev-only | keep (dev-only, never shipped) | round-263 -- the release archive builder (the §4.3-fixed recipe). |
-| `scratch/build_zip_265.py` | py | 4,308 | tooling/env | dev-only | keep (dev-only, never shipped) | round-265 -- the release archive builder (the r264 recipe, the |
-| `scratch/build_zip_299.py` | py | 4,975 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 -- the release archive builder for v1.2.230 (the r265 |
-| `scratch/build_zip_300.py` | py | 5,997 | tooling/env | dev-only | keep (dev-only, never shipped) | round-300 -- the release archive builder for v1.2.231 (the r265/r299 |
-| `scratch/build_zip_301.py` | py | 5,649 | tooling/env | dev-only | keep (dev-only, never shipped) | round-301 -- the release archive RE-SHIP for v1.2.231 (the eighth-carrier |
-| `scratch/build_zip_302.py` | py | 8,895 | tooling/env | dev-only | keep (dev-only, never shipped) | round-302 -- the part12 audit-round archive RE-SHIP for v1.2.231. |
-| `scratch/build_zip_303.py` | py | 9,342 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 -- the part12 Phase-2 archive RE-SHIP for v1.2.231. |
-| `scratch/build_zip_304.py` | py | 10,263 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 -- the part12 Phase-3 archive RE-SHIP for v1.2.231. |
-| `scratch/build_zip_307.py` | py | 9,916 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the part13 Phase-1 archive RE-SHIP for v1.2.231. |
-| `scratch/build_zip_309.py` | py | 8,498 | tooling/env | dev-only | keep (dev-only, never shipped) | round-309 -- the part13 Phase-2 archive RE-SHIP for v1.2.231. |
-| `scratch/build_zip_310.py` | py | 9,516 | tooling/env | dev-only | keep (dev-only, never shipped) | round-310 -- the part13 Phase-3 archive SHIP for v1.2.232. |
-| `scratch/build_zip_311.py` | py | 9,781 | tooling/env | dev-only | keep (dev-only, never shipped) | round-311 -- the part13 archive SHIP for v1.2.233. |
-| `scratch/build_zip_312.py` | py | 10,165 | tooling/env | dev-only | keep (dev-only, never shipped) | round-312 -- the part13 archive SHIP for v1.2.234. |
-| `scratch/build_zip_313.py` | py | 9,996 | tooling/env | dev-only | keep (dev-only, never shipped) | round-313 -- the part13 archive SHIP for v1.2.235. |
-| `scratch/build_zip_314.py` | py | 10,313 | tooling/env | dev-only | keep (dev-only, never shipped) | round-314 -- the part13 archive SHIP for v1.2.236. |
-| `scratch/build_zip_315.py` | py | 11,033 | tooling/env | dev-only | keep (dev-only, never shipped) | round-315 -- the part13 archive SHIP for v1.2.237. |
-| `scratch/build_zip_316.py` | py | 11,223 | tooling/env | dev-only | keep (dev-only, never shipped) | round-316 -- the part13 archive SHIP for v1.2.238. |
-| `scratch/build_zip_317.py` | py | 11,699 | tooling/env | dev-only | keep (dev-only, never shipped) | round-317 -- the part13 archive SHIP for v1.2.239. |
-| `scratch/build_zip_321.py` | py | 12,432 | tooling/env | dev-only | keep (dev-only, never shipped) | round-321 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
-| `scratch/build_zip_322.py` | py | 13,363 | tooling/env | dev-only | keep (dev-only, never shipped) | round-322 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
-| `scratch/build_zip_323.py` | py | 13,575 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
-| `scratch/build_zip_324.py` | py | 14,184 | tooling/env | dev-only | keep (dev-only, never shipped) | round-324 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
-| `scratch/build_zip_325.py` | py | 14,342 | tooling/env | dev-only | keep (dev-only, never shipped) | round-325 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
-| `scratch/build_zip_329.py` | py | 9,284 | tooling/env | dev-only | keep (dev-only, never shipped) | round-329 -- the part14 SAME-VERSION re-ship for v1.2.240 (the |
-| `scratch/build_zip_364.py` | py | 9,193 | tooling/env | dev-only | keep (dev-only, never shipped) | round-364 (the 156th recorded run) -- the v1.2.241 NEW-VERSION ship |
-| `scratch/build_zip_365.py` | py | 10,246 | tooling/env | dev-only | keep (dev-only, never shipped) | round-365 (the 157th recorded run, the part18 campaign, trace |
-| `scratch/build_zip_367.py` | py | 11,631 | tooling/env | dev-only | keep (dev-only, never shipped) | round-367 (the 159th recorded run, the part18 campaign, trace |
-| `scratch/build_zip_371.py` | py | 13,443 | tooling/env | dev-only | keep (dev-only, never shipped) | round-371 (the 163rd recorded run, the owner-directed release cycle, |
-| `scratch/build_zip_373.py` | py | 15,026 | tooling/env | dev-only | keep (dev-only, never shipped) | round-373 (the 166th recorded run, MASTER_PROMPT part21, trace |
-| `scratch/build_zip_375.py` | py | 16,114 | tooling/env | dev-only | keep (dev-only, never shipped) | round-375 (the 168th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_376.py` | py | 16,711 | tooling/env | dev-only | keep (dev-only, never shipped) | round-376 (the 169th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_377.py` | py | 17,096 | tooling/env | dev-only | keep (dev-only, never shipped) | round-377 (the 170th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_378.py` | py | 17,281 | tooling/env | dev-only | keep (dev-only, never shipped) | round-378 (the 171st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_379.py` | py | 17,679 | tooling/env | dev-only | keep (dev-only, never shipped) | round-378 (the 171st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_384.py` | py | 19,645 | tooling/env | dev-only | keep (dev-only, never shipped) | round-384 (the 177th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_385.py` | py | 20,654 | tooling/env | dev-only | keep (dev-only, never shipped) | round-385 (the 178th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_387.py` | py | 21,890 | tooling/env | dev-only | keep (dev-only, never shipped) | round-387 (the 180th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_388.py` | py | 22,762 | tooling/env | dev-only | keep (dev-only, never shipped) | round-388 (the 181st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_391.py` | py | 24,357 | tooling/env | dev-only | keep (dev-only, never shipped) | round-391 (the 184th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_395.py` | py | 24,354 | tooling/env | dev-only | keep (dev-only, never shipped) | round-395 (the 184th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
-| `scratch/build_zip_399.py` | py | 24,547 | tooling/env | dev-only | keep (dev-only, never shipped) | round-399 (the 192nd recorded run, the MASTER_PROMPT part22 continuation) |
-| `scratch/build_zip_r400.py` | py | 24,761 | tooling/env | dev-only | keep (dev-only, never shipped) | round-400 (the 193rd recorded run, the MASTER_PROMPT part22 continuation) |
-| `scratch/build_zip_r404.py` | py | 24,780 | tooling/env | dev-only | keep (dev-only, never shipped) | round-404 (the 197th recorded run, the MASTER_PROMPT part23 Stage-C completion) |
-| `scratch/build_zip_r405.py` | py | 25,190 | tooling/env | dev-only | keep (dev-only, never shipped) | round-405 close-out -- the v1.2.275 SAME-VERSION RE-SHIP (the lead |
-| `scratch/bump_counter_r365.py` | py | 3,798 | tooling/env | dev-only | keep (dev-only, never shipped) | Bump the 100-runs counter 156 -> 157 (round 365, the part18 release |
-| `scratch/census.py` | py | 2,514 | tooling/env | dev-only | keep (dev-only, never shipped) | scratch/census.py -- replicate toolkit-fs.ts's census walk exactly. |
-| `scratch/census_r340.py` | py | 3,462 | tooling/env | dev-only | keep (dev-only, never shipped) | r340 offline census — an exact replica of src/lib/toolkit-fs.ts's walk() |
-| `scratch/census_replica_371.py` | py | 3,186 | tooling/env | dev-only | keep (dev-only, never shipped) | r371 offline census replica — the exact /api/toolkit/tree?fresh=1 walk |
-| `scratch/census_walk_303.py` | py | 2,452 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of src/lib/toolkit-fs.ts walk() census with |
-| `scratch/census_walk_309.py` | py | 3,028 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of src/lib/toolkit-fs.ts walk() census with |
-| `scratch/changelog_228_draft.md` | md | 3,120 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ci_verdict_r398.py` | py | 1,561 | tooling/env | dev-only | keep (dev-only, never shipped) | r398: report the live CI verdict for the r397-addendum push (ecf6df5d) |
-| `scratch/collision_audit_part12.py` | py | 1,781 | tooling/env | dev-only | keep (dev-only, never shipped) | Collision audit before ff-only sync: compare every file in the working tree |
-| `scratch/collision_audit_r301.py` | py | 3,957 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-301 pre-ff-sync collision audit (the round-300 procedure). |
-| `scratch/console-supervisor.sh` | sh | 292 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/counter_correction_r366.py` | py | 2,064 | tooling/env | dev-only | keep (dev-only, never shipped) | r366 continuation: append the correction sentence to the counter's |
-| `scratch/debug_roundtrip.py` | py | 2,005 | tooling/env | dev-only | keep (dev-only, never shipped) | Debug the cancellable-job roundtrip under Xvfb (round 205).""" |
-| `scratch/debug_roundtrip2.py` | py | 2,252 | tooling/env | dev-only | keep (dev-only, never shipped) | Debug the cancellable-job roundtrip under Xvfb (round 205).""" |
-| `scratch/dev_daemon.py` | py | 3,198 | tooling/env | dev-only | keep (dev-only, never shipped) | The round-258 lesson, codified: the dev server must be launched via |
-| `scratch/dev_r303.py` | py | 1,110 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 browser-verification daemon v2: fd-clean double-fork.""" |
-| `scratch/dev_r303b.py` | py | 498 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 vite daemon (the backend stands; vite needs the abs path).""" |
-| `scratch/dev_r323.py` | py | 1,265 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 browser-E2E daemons: the fd-clean double-forked FastAPI |
-| `scratch/dev_r324.py` | py | 1,230 | tooling/env | dev-only | keep (dev-only, never shipped) | r324 dev-server daemon — the double-fork shape of |
-| `scratch/devserver_318.py` | py | 1,588 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork the Next.js dev server (port 3000) so it survives the |
-| `scratch/diag_r371.py` | py | 2,740 | tooling/env | dev-only | keep (dev-only, never shipped) | r371: diagnose the failed windows-release run — jobs, steps, log tail. |
-| `scratch/dispatch_smoke_r365.py` | py | 1,436 | tooling/env | dev-only | keep (dev-only, never shipped) | Dispatch windows-install-smoke on the published v1.2.242 release |
-| `scratch/e2e-r266-desktop.png` | png | 258,953 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r266-mobile.png` | png | 131,872 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r267-desktop.png` | png | 207,553 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r267-mobile.png` | png | 612,007 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r270-dark.png` | png | 68,162 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r270-desktop.png` | png | 76,984 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r270-mobile.png` | png | 61,784 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r275c-desktop.png` | png | 193,772 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r275c-mobile.png` | png | 131,758 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r277-desktop.png` | png | 222,249 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e-r277-mobile.png` | png | 132,012 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e283-dl-page.png` | png | 81,315 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e311_daemons.py` | py | 5,465 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 311 browser-E2E daemons (the r291 pattern, rewritten after the |
-| `scratch/e2e_admet_314.py` | py | 4,285 | tooling/env | dev-only | keep (dev-only, never shipped) | round-314 browser E2E — the ADMET lane golden path over the REAL |
-| `scratch/e2e_drugresponse_317.py` | py | 5,193 | tooling/env | dev-only | keep (dev-only, never shipped) | round-317 browser E2E — the Cancer Cell-Line Drug Response lane golden |
-| `scratch/e2e_dta_315.py` | py | 4,959 | tooling/env | dev-only | keep (dev-only, never shipped) | round-315 browser E2E — the DTA lane golden path over the REAL |
-| `scratch/e2e_multiobjective_321.py` | py | 5,505 | tooling/env | dev-only | keep (dev-only, never shipped) | round-321 browser E2E — the Multi-objective Optimization lane golden |
-| `scratch/e2e_pgx_318.py` | py | 5,307 | tooling/env | dev-only | keep (dev-only, never shipped) | round-318 browser E2E — the Pharmacogenomics lane golden path over |
-| `scratch/e2e_r258.sh` | sh | 3,837 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/e2e_r258b.sh` | sh | 3,859 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/e2e_r258c.sh` | sh | 2,322 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/e2e_r258d.sh` | sh | 4,031 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/e2e_repurposing_316.py` | py | 4,739 | tooling/env | dev-only | keep (dev-only, never shipped) | round-316 browser E2E — the Drug Repurposing lane golden path over |
-| `scratch/e2e_round189_ml_tab.png` | png | 66,942 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/e2e_workflowbuilder_323.py` | py | 6,730 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 browser E2E — the §8 Workflow Builder lane golden path |
-| `scratch/ecc_check.sh` | sh | 2,674 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/exit-shim.c` | c | 1,652 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/fix_file_modes_r354.py` | py | 1,853 | tooling/env | dev-only | keep (dev-only, never shipped) | R354 file-mode realignment drill (the 108-flag EXE001/EXE002 class). |
-| `scratch/fix_logging_leak_249.py` | py | 2,479 | tooling/env | dev-only | keep (dev-only, never shipped) | round-249 -- convert the eight module-level ``logging.disable(CRITICAL)`` |
-| `scratch/g5_preflight_r398.py` | py | 2,102 | tooling/env | dev-only | keep (dev-only, never shipped) | r398 G-5 pre-flight: verify every tracked file under scratch/ml-codes-extract |
+| `scratch/scripts/bridge_r30a.py` | py | 2,829 | tooling/env | dev-only | keep (dev-only, never shipped) | R30-a end-to-end: the report bridge renders the ligands group. |
+| `scratch/scripts/build_docking_notebook.py` | py | 20,773 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_docking_workflow.ipynb with nbclient. |
+| `scratch/scripts/build_docs_index.py` | py | 3,723 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate docs/INDEX.md from the package's public API (module __all__ exports).""" |
+| `scratch/scripts/build_file_inventory_r396.py` | py | 30,584 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r396.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/scripts/build_file_inventory_r398.py` | py | 31,753 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r398.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/scripts/build_file_inventory_r399.py` | py | 32,413 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/scripts/build_file_inventory_r400.py` | py | 33,307 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/scripts/build_file_inventory_r404.py` | py | 33,307 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/scripts/build_file_inventory_r406.py` | py | 37,181 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/scripts/build_ml_notebook.py` | py | 27,222 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_ml_workflow.ipynb with nbclient. |
+| `scratch/scripts/build_notebook.py` | py | 10,057 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/pharmaml_walkthrough.ipynb with nbclient.""" |
+| `scratch/scripts/build_sbom_304.py` | py | 4,036 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 (part12 Phase-3) -- the SBOM builder (FEATURE_GAP item #8). |
+| `scratch/scripts/build_zip_180.py` | py | 3,291 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_180 -- the round-201 release archive builder. |
+| `scratch/scripts/build_zip_181.py` | py | 3,393 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_181 -- the round-204 release archive builder (the |
+| `scratch/scripts/build_zip_182.py` | py | 3,393 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_182 -- the round-205 release archive builder (the |
+| `scratch/scripts/build_zip_183.py` | py | 3,397 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_183 -- the round-206 release archive builder (the |
+| `scratch/scripts/build_zip_212.py` | py | 3,397 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_212 -- the round-212 release archive builder (the |
+| `scratch/scripts/build_zip_213.py` | py | 3,520 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_213 -- the round-213 release archive builder (the |
+| `scratch/scripts/build_zip_214.py` | py | 3,520 | tooling/env | dev-only | keep (dev-only, never shipped) | build_zip_214 -- the round-214 release archive builder (the |
+| `scratch/scripts/build_zip_215.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-215 -- the round-214 release archive builder (the |
+| `scratch/scripts/build_zip_216.py` | py | 5,155 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the v1.2.216 release archive builder (the |
+| `scratch/scripts/build_zip_217.py` | py | 6,336 | tooling/env | dev-only | keep (dev-only, never shipped) | round-273 -- the v1.2.217 release archive builder (the r272 recipe |
+| `scratch/scripts/build_zip_219.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-219 -- the round-218 release archive builder (the |
+| `scratch/scripts/build_zip_220.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-220 -- the round-219 release archive builder (the |
+| `scratch/scripts/build_zip_221.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-221 -- the round-220 release archive builder (the |
+| `scratch/scripts/build_zip_222.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-222 -- the round-221 release archive builder (the |
+| `scratch/scripts/build_zip_223.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-222 release archive builder (the |
+| `scratch/scripts/build_zip_237.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-222 release archive builder (the |
+| `scratch/scripts/build_zip_238.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-238 release archive builder (the |
+| `scratch/scripts/build_zip_239.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-239 release archive builder (the |
+| `scratch/scripts/build_zip_249.py` | py | 3,515 | tooling/env | dev-only | keep (dev-only, never shipped) | round-223 -- the round-249 release archive builder (the |
+| `scratch/scripts/build_zip_257.py` | py | 3,505 | tooling/env | dev-only | keep (dev-only, never shipped) | round-257 -- the release archive builder (the |
+| `scratch/scripts/build_zip_258.py` | py | 3,505 | tooling/env | dev-only | keep (dev-only, never shipped) | round-258 -- the release archive builder (the |
+| `scratch/scripts/build_zip_263.py` | py | 4,214 | tooling/env | dev-only | keep (dev-only, never shipped) | round-263 -- the release archive builder (the §4.3-fixed recipe). |
+| `scratch/scripts/build_zip_264.py` | py | 4,214 | tooling/env | dev-only | keep (dev-only, never shipped) | round-263 -- the release archive builder (the §4.3-fixed recipe). |
+| `scratch/scripts/build_zip_265.py` | py | 4,308 | tooling/env | dev-only | keep (dev-only, never shipped) | round-265 -- the release archive builder (the r264 recipe, the |
+| `scratch/scripts/build_zip_299.py` | py | 4,975 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 -- the release archive builder for v1.2.230 (the r265 |
+| `scratch/scripts/build_zip_300.py` | py | 5,997 | tooling/env | dev-only | keep (dev-only, never shipped) | round-300 -- the release archive builder for v1.2.231 (the r265/r299 |
+| `scratch/scripts/build_zip_301.py` | py | 5,649 | tooling/env | dev-only | keep (dev-only, never shipped) | round-301 -- the release archive RE-SHIP for v1.2.231 (the eighth-carrier |
+| `scratch/scripts/build_zip_302.py` | py | 8,895 | tooling/env | dev-only | keep (dev-only, never shipped) | round-302 -- the part12 audit-round archive RE-SHIP for v1.2.231. |
+| `scratch/scripts/build_zip_303.py` | py | 9,342 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 -- the part12 Phase-2 archive RE-SHIP for v1.2.231. |
+| `scratch/scripts/build_zip_304.py` | py | 10,263 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 -- the part12 Phase-3 archive RE-SHIP for v1.2.231. |
+| `scratch/scripts/build_zip_307.py` | py | 9,916 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the part13 Phase-1 archive RE-SHIP for v1.2.231. |
+| `scratch/scripts/build_zip_309.py` | py | 8,498 | tooling/env | dev-only | keep (dev-only, never shipped) | round-309 -- the part13 Phase-2 archive RE-SHIP for v1.2.231. |
+| `scratch/scripts/build_zip_310.py` | py | 9,516 | tooling/env | dev-only | keep (dev-only, never shipped) | round-310 -- the part13 Phase-3 archive SHIP for v1.2.232. |
+| `scratch/scripts/build_zip_311.py` | py | 9,781 | tooling/env | dev-only | keep (dev-only, never shipped) | round-311 -- the part13 archive SHIP for v1.2.233. |
+| `scratch/scripts/build_zip_312.py` | py | 10,165 | tooling/env | dev-only | keep (dev-only, never shipped) | round-312 -- the part13 archive SHIP for v1.2.234. |
+| `scratch/scripts/build_zip_313.py` | py | 9,996 | tooling/env | dev-only | keep (dev-only, never shipped) | round-313 -- the part13 archive SHIP for v1.2.235. |
+| `scratch/scripts/build_zip_314.py` | py | 10,313 | tooling/env | dev-only | keep (dev-only, never shipped) | round-314 -- the part13 archive SHIP for v1.2.236. |
+| `scratch/scripts/build_zip_315.py` | py | 11,033 | tooling/env | dev-only | keep (dev-only, never shipped) | round-315 -- the part13 archive SHIP for v1.2.237. |
+| `scratch/scripts/build_zip_316.py` | py | 11,223 | tooling/env | dev-only | keep (dev-only, never shipped) | round-316 -- the part13 archive SHIP for v1.2.238. |
+| `scratch/scripts/build_zip_317.py` | py | 11,699 | tooling/env | dev-only | keep (dev-only, never shipped) | round-317 -- the part13 archive SHIP for v1.2.239. |
+| `scratch/scripts/build_zip_321.py` | py | 12,432 | tooling/env | dev-only | keep (dev-only, never shipped) | round-321 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
+| `scratch/scripts/build_zip_322.py` | py | 13,363 | tooling/env | dev-only | keep (dev-only, never shipped) | round-322 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
+| `scratch/scripts/build_zip_323.py` | py | 13,575 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
+| `scratch/scripts/build_zip_324.py` | py | 14,184 | tooling/env | dev-only | keep (dev-only, never shipped) | round-324 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
+| `scratch/scripts/build_zip_325.py` | py | 14,342 | tooling/env | dev-only | keep (dev-only, never shipped) | round-325 -- the part13 SAME-VERSION re-ship for v1.2.240 (the |
+| `scratch/scripts/build_zip_329.py` | py | 9,284 | tooling/env | dev-only | keep (dev-only, never shipped) | round-329 -- the part14 SAME-VERSION re-ship for v1.2.240 (the |
+| `scratch/scripts/build_zip_364.py` | py | 9,193 | tooling/env | dev-only | keep (dev-only, never shipped) | round-364 (the 156th recorded run) -- the v1.2.241 NEW-VERSION ship |
+| `scratch/scripts/build_zip_365.py` | py | 10,246 | tooling/env | dev-only | keep (dev-only, never shipped) | round-365 (the 157th recorded run, the part18 campaign, trace |
+| `scratch/scripts/build_zip_367.py` | py | 11,631 | tooling/env | dev-only | keep (dev-only, never shipped) | round-367 (the 159th recorded run, the part18 campaign, trace |
+| `scratch/scripts/build_zip_371.py` | py | 13,443 | tooling/env | dev-only | keep (dev-only, never shipped) | round-371 (the 163rd recorded run, the owner-directed release cycle, |
+| `scratch/scripts/build_zip_373.py` | py | 15,026 | tooling/env | dev-only | keep (dev-only, never shipped) | round-373 (the 166th recorded run, MASTER_PROMPT part21, trace |
+| `scratch/scripts/build_zip_375.py` | py | 16,114 | tooling/env | dev-only | keep (dev-only, never shipped) | round-375 (the 168th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_376.py` | py | 16,711 | tooling/env | dev-only | keep (dev-only, never shipped) | round-376 (the 169th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_377.py` | py | 17,096 | tooling/env | dev-only | keep (dev-only, never shipped) | round-377 (the 170th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_378.py` | py | 17,281 | tooling/env | dev-only | keep (dev-only, never shipped) | round-378 (the 171st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_379.py` | py | 17,679 | tooling/env | dev-only | keep (dev-only, never shipped) | round-378 (the 171st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_384.py` | py | 19,645 | tooling/env | dev-only | keep (dev-only, never shipped) | round-384 (the 177th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_385.py` | py | 20,654 | tooling/env | dev-only | keep (dev-only, never shipped) | round-385 (the 178th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_387.py` | py | 21,890 | tooling/env | dev-only | keep (dev-only, never shipped) | round-387 (the 180th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_388.py` | py | 22,762 | tooling/env | dev-only | keep (dev-only, never shipped) | round-388 (the 181st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_391.py` | py | 24,357 | tooling/env | dev-only | keep (dev-only, never shipped) | round-391 (the 184th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_395.py` | py | 24,354 | tooling/env | dev-only | keep (dev-only, never shipped) | round-395 (the 184th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/scripts/build_zip_399.py` | py | 24,547 | tooling/env | dev-only | keep (dev-only, never shipped) | round-399 (the 192nd recorded run, the MASTER_PROMPT part22 continuation) |
+| `scratch/scripts/build_zip_r400.py` | py | 24,761 | tooling/env | dev-only | keep (dev-only, never shipped) | round-400 (the 193rd recorded run, the MASTER_PROMPT part22 continuation) |
+| `scratch/scripts/build_zip_r404.py` | py | 24,780 | tooling/env | dev-only | keep (dev-only, never shipped) | round-404 (the 197th recorded run, the MASTER_PROMPT part23 Stage-C completion) |
+| `scratch/scripts/build_zip_r405.py` | py | 25,190 | tooling/env | dev-only | keep (dev-only, never shipped) | round-405 close-out -- the v1.2.275 SAME-VERSION RE-SHIP (the lead |
+| `scratch/scripts/bump_counter_r365.py` | py | 3,798 | tooling/env | dev-only | keep (dev-only, never shipped) | Bump the 100-runs counter 156 -> 157 (round 365, the part18 release |
+| `scratch/scripts/census.py` | py | 2,514 | tooling/env | dev-only | keep (dev-only, never shipped) | scratch/scripts/census.py -- replicate toolkit-fs.ts's census walk exactly. |
+| `scratch/scripts/census_r340.py` | py | 3,462 | tooling/env | dev-only | keep (dev-only, never shipped) | r340 offline census — an exact replica of src/lib/toolkit-fs.ts's walk() |
+| `scratch/scripts/census_replica_371.py` | py | 3,186 | tooling/env | dev-only | keep (dev-only, never shipped) | r371 offline census replica — the exact /api/toolkit/tree?fresh=1 walk |
+| `scratch/scripts/census_walk_303.py` | py | 2,452 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of src/lib/toolkit-fs.ts walk() census with |
+| `scratch/scripts/census_walk_309.py` | py | 3,028 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of src/lib/toolkit-fs.ts walk() census with |
+| `scratch/reports/changelog_228_draft.md` | md | 3,120 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/ci_verdict_r398.py` | py | 1,561 | tooling/env | dev-only | keep (dev-only, never shipped) | r398: report the live CI verdict for the r397-addendum push (ecf6df5d) |
+| `scratch/scripts/collision_audit_part12.py` | py | 1,781 | tooling/env | dev-only | keep (dev-only, never shipped) | Collision audit before ff-only sync: compare every file in the working tree |
+| `scratch/scripts/collision_audit_r301.py` | py | 3,957 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-301 pre-ff-sync collision audit (the round-300 procedure). |
+| `scratch/shell/console-supervisor.sh` | sh | 292 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/counter_correction_r366.py` | py | 2,064 | tooling/env | dev-only | keep (dev-only, never shipped) | r366 continuation: append the correction sentence to the counter's |
+| `scratch/scripts/debug_roundtrip.py` | py | 2,005 | tooling/env | dev-only | keep (dev-only, never shipped) | Debug the cancellable-job roundtrip under Xvfb (round 205).""" |
+| `scratch/scripts/debug_roundtrip2.py` | py | 2,252 | tooling/env | dev-only | keep (dev-only, never shipped) | Debug the cancellable-job roundtrip under Xvfb (round 205).""" |
+| `scratch/scripts/dev_daemon.py` | py | 3,198 | tooling/env | dev-only | keep (dev-only, never shipped) | The round-258 lesson, codified: the dev server must be launched via |
+| `scratch/scripts/dev_r303.py` | py | 1,110 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 browser-verification daemon v2: fd-clean double-fork.""" |
+| `scratch/scripts/dev_r303b.py` | py | 498 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 vite daemon (the backend stands; vite needs the abs path).""" |
+| `scratch/scripts/dev_r323.py` | py | 1,265 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 browser-E2E daemons: the fd-clean double-forked FastAPI |
+| `scratch/scripts/dev_r324.py` | py | 1,230 | tooling/env | dev-only | keep (dev-only, never shipped) | r324 dev-server daemon — the double-fork shape of |
+| `scratch/scripts/devserver_318.py` | py | 1,588 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork the Next.js dev server (port 3000) so it survives the |
+| `scratch/scripts/diag_r371.py` | py | 2,740 | tooling/env | dev-only | keep (dev-only, never shipped) | r371: diagnose the failed windows-release run — jobs, steps, log tail. |
+| `scratch/scripts/dispatch_smoke_r365.py` | py | 1,436 | tooling/env | dev-only | keep (dev-only, never shipped) | Dispatch windows-install-smoke on the published v1.2.242 release |
+| `scratch/images/e2e-r266-desktop.png` | png | 258,953 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r266-mobile.png` | png | 131,872 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r267-desktop.png` | png | 207,553 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r267-mobile.png` | png | 612,007 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r270-dark.png` | png | 68,162 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r270-desktop.png` | png | 76,984 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r270-mobile.png` | png | 61,784 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r275c-desktop.png` | png | 193,772 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r275c-mobile.png` | png | 131,758 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r277-desktop.png` | png | 222,249 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e-r277-mobile.png` | png | 132,012 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/e2e283-dl-page.png` | png | 81,315 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/e2e311_daemons.py` | py | 5,465 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 311 browser-E2E daemons (the r291 pattern, rewritten after the |
+| `scratch/scripts/e2e_admet_314.py` | py | 4,285 | tooling/env | dev-only | keep (dev-only, never shipped) | round-314 browser E2E — the ADMET lane golden path over the REAL |
+| `scratch/scripts/e2e_drugresponse_317.py` | py | 5,193 | tooling/env | dev-only | keep (dev-only, never shipped) | round-317 browser E2E — the Cancer Cell-Line Drug Response lane golden |
+| `scratch/scripts/e2e_dta_315.py` | py | 4,959 | tooling/env | dev-only | keep (dev-only, never shipped) | round-315 browser E2E — the DTA lane golden path over the REAL |
+| `scratch/scripts/e2e_multiobjective_321.py` | py | 5,505 | tooling/env | dev-only | keep (dev-only, never shipped) | round-321 browser E2E — the Multi-objective Optimization lane golden |
+| `scratch/scripts/e2e_pgx_318.py` | py | 5,307 | tooling/env | dev-only | keep (dev-only, never shipped) | round-318 browser E2E — the Pharmacogenomics lane golden path over |
+| `scratch/shell/e2e_r258.sh` | sh | 3,837 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/shell/e2e_r258b.sh` | sh | 3,859 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/shell/e2e_r258c.sh` | sh | 2,322 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/shell/e2e_r258d.sh` | sh | 4,031 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/e2e_repurposing_316.py` | py | 4,739 | tooling/env | dev-only | keep (dev-only, never shipped) | round-316 browser E2E — the Drug Repurposing lane golden path over |
+| `scratch/images/e2e_round189_ml_tab.png` | png | 66,942 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/e2e_workflowbuilder_323.py` | py | 6,730 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 browser E2E — the §8 Workflow Builder lane golden path |
+| `scratch/shell/ecc_check.sh` | sh | 2,674 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/misc/exit-shim.c` | c | 1,652 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/fix_file_modes_r354.py` | py | 1,853 | tooling/env | dev-only | keep (dev-only, never shipped) | R354 file-mode realignment drill (the 108-flag EXE001/EXE002 class). |
+| `scratch/scripts/fix_logging_leak_249.py` | py | 2,479 | tooling/env | dev-only | keep (dev-only, never shipped) | round-249 -- convert the eight module-level ``logging.disable(CRITICAL)`` |
+| `scratch/scripts/g5_preflight_r398.py` | py | 2,102 | tooling/env | dev-only | keep (dev-only, never shipped) | r398 G-5 pre-flight: verify every tracked file under scratch/ml-codes-extract |
 | `scratch/github_links_registry/build_body.py` | py | 33,265 | tooling/env | dev-only | keep (dev-only, never shipped) | Build the body PDF for 'The GitHub Link Registry' (Report route, ReportLab). |
 | `scratch/github_links_registry/cover.html` | html | 3,759 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/github_links_registry/merge.py` | py | 1,029 | tooling/env | dev-only | keep (dev-only, never shipped) | Merge cover + body into the final registry PDF (normalize to A4).""" |
-| `scratch/gp-desktop-r264.png` | png | 209,690 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/gp-mobile-r264.png` | png | 132,309 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/gp-r102-mobile.png` | png | 44,374 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/gp-vip-trajectory-r102.png` | png | 116,095 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/isolate_chunk7_271.py` | py | 2,086 | tooling/env | dev-only | keep (dev-only, never shipped) | round-271 -- isolate the chunk-7 OOM: run its 28 files as FOUR fresh |
-| `scratch/lint_r406.txt` | txt | 296 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/lint_r406b.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/master_prompt_audit.md` | md | 7,957 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/master_prompt_full.txt` | txt | 41,031 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/master_prompt_part11_1.txt` | txt | 110,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/master_prompt_part11_2.txt` | txt | 12,019 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/master_prompt_part13.txt` | txt | 31,374 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/mp_text.txt` | txt | 41,992 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/images/gp-desktop-r264.png` | png | 209,690 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/gp-mobile-r264.png` | png | 132,309 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/gp-r102-mobile.png` | png | 44,374 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/gp-vip-trajectory-r102.png` | png | 116,095 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/isolate_chunk7_271.py` | py | 2,086 | tooling/env | dev-only | keep (dev-only, never shipped) | round-271 -- isolate the chunk-7 OOM: run its 28 files as FOUR fresh |
+| `scratch/logs/lint_r406.txt` | txt | 296 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/lint_r406b.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/reports/master_prompt_audit.md` | md | 7,957 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/master_prompt_full.txt` | txt | 41,031 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/master_prompt_part11_1.txt` | txt | 110,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/master_prompt_part11_2.txt` | txt | 12,019 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/master_prompt_part13.txt` | txt | 31,374 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/mp_text.txt` | txt | 41,992 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/nbreview/fak_ml_cells.txt` | txt | 28,824 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/nbreview/xxx_cells.txt` | txt | 80,559 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/nm_reader.py` | py | 2,664 | tooling/env | dev-only | keep (dev-only, never shipped) | round-277 -- the node_modules READER. The box's diskguard spares |
-| `scratch/node_modules_keeper.py` | py | 1,710 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the node_modules keeper.  The sandbox's janitor wipes |
-| `scratch/notebook_battery_r392.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
-| `scratch/notebook_battery_r393.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
-| `scratch/notebook_battery_r395.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
-| `scratch/notebook_battery_r396.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 notebook battery (the r395 pattern): the 8 notebooks |
-| `scratch/notebook_battery_r397.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 notebook battery (the r395 pattern): the 8 notebooks |
-| `scratch/notebook_battery_r399.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399 notebook battery (the r395 pattern): the 8 notebooks |
-| `scratch/notebook_battery_r400.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 notebook battery (the r399 pattern): the 8 notebooks |
-| `scratch/notebook_cells_verification.py` | py | 4,461 | tooling/env | dev-only | keep (dev-only, never shipped) | Verification script — mirrors examples/pharmaml_walkthrough.ipynb code cells exactly.""" |
-| `scratch/o-MLPage.tsx` | tsx | 161,683 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/o-arch.py` | py | 15,404 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-304 (part12 Phase-3) — the architecture-hygiene guard. |
-| `scratch/o-cl.md` | md | 822,058 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/o-client.ts` | ts | 49,403 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/o-f.md` | md | 32,871 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/o-ps.md` | md | 16,182 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/o-ri.py` | py | 1,699 | tooling/env | dev-only | keep (dev-only, never shipped) | Route aggregation — organised by domain (part10 §9.1). |
-| `scratch/offsite_rebuild_r391.py` | py | 3,194 | tooling/env | dev-only | keep (dev-only, never shipped) | R391 offsite rebuild (fifth rollback drill), v3: per-path add-commit lookup. |
-| `scratch/offsite_rebuild_r406.py` | py | 4,406 | tooling/env | dev-only | keep (dev-only, never shipped) | R406 offsite rebuild, v4 (corrected): final-content blobs, no A-filter gaps. |
-| `scratch/oneshot_prod_verify_r366.sh` | sh | 1,921 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/origin-test-ml-workspace.py` | py | 12,863 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 §11.2, the ML workspace row — the drift guards. |
-| `scratch/p12r305-desktop.png` | png | 131,981 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p12r305-mobile.png` | png | 131,958 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r307-desktop.png` | png | 723,873 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r307-mobile.png` | png | 623,936 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r309-desktop.png` | png | 195,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r309-mobile.png` | png | 131,845 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r322-phase6-desktop.png` | png | 134,273 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r322-phase6-mobile.png` | png | 135,106 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r322-recovery-desktop.png` | png | 193,894 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p13r322-recovery-mobile.png` | png | 135,061 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/p14_r326_origin_probe.py` | py | 3,449 | tooling/env | dev-only | keep (dev-only, never shipped) | Part14 round-326 §18.5 reproduction — the Tauri/WebView2 <-> FastAPI |
-| `scratch/p14_r326_origin_probe.txt` | txt | 1,028 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_api_suite_run.txt` | txt | 5,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_collection_census.txt` | txt | 16,039 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_frontend_tsc_run.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_frontend_vitest_run.txt` | txt | 58 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_origin_probe_postfix.txt` | txt | 1,079 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_trusted_origins_run.txt` | txt | 1,204 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r327_venv_pins.txt` | txt | 159 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_api_suite_run.txt` | txt | 5,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_browser_verify.txt` | txt | 755 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_collection_census.txt` | txt | 16,009 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_frontend_npm_ci.txt` | txt | 143 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_frontend_tsc_run.txt` | txt | 108 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_frontend_vitest_run.txt` | txt | 1,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_mypy_run.txt` | txt | 43 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_pins.txt` | txt | 445 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_push_attempt.txt` | txt | 107 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_root_bun_install.txt` | txt | 2,099 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_root_bun_install2.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_root_bun_install3.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_ruff_run.txt` | txt | 19 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_trusted_origins_run.txt` | txt | 1,053 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r328_web_console_run.txt` | txt | 219 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_api_suite_run.txt` | txt | 5,614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_collection_census.txt` | txt | 16,016 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_frontend_npm_ci.txt` | txt | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_frontend_vitest_run.txt` | txt | 1,620 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_mypy_run.txt` | txt | 50 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_push_attempt.txt` | txt | 1,705 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_push_success.txt` | txt | 102 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_reship_run.txt` | txt | 928 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install.txt` | txt | 27 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install2.txt` | txt | 27 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install3.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install4.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install5.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install6.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_root_bun_install7.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_ruff_run.txt` | txt | 26 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_token_analysis.txt` | txt | 1,705 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_web_console_run.txt` | txt | 259 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r329_zip_ritual.txt` | txt | 285 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_api_suite_run.txt` | txt | 5,614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_browser_e2e.txt` | txt | 29,345 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_console_restore.txt` | txt | 614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_frontend_npm_ci.txt` | txt | 153 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_frontend_vitest_run.txt` | txt | 1,620 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_push_result.txt` | txt | 90 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_root_bun_install.txt` | txt | 2,114 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_root_bun_install2.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_root_bun_install3.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r330_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_api_suite_run.txt` | txt | 5,811 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_api_suite_run2.txt` | txt | 5,614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_browser_e2e.txt` | txt | 19,984 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_collection_census.txt` | txt | 708,334 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_console_restore.txt` | txt | 183 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_failed_test_rerun.txt` | txt | 1,162 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_frontend_npm_ci.txt` | txt | 153 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_frontend_vitest_run.txt` | txt | 2,061 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_mypy_run.txt` | txt | 55 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_root_bun_install.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_ruff_run.txt` | txt | 9,417 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_ruff_run2.txt` | txt | 31 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r331_venv_repair.txt` | txt | 7,493 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_browser_e2e.txt` | txt | 2,231 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_ci_verdict.txt` | txt | 345 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_console_restore.txt` | txt | 829 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_root_bun_install.txt` | txt | 2,099 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_root_bun_install2.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_root_bun_install3.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_root_bun_install4.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_root_bun_install5.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_root_bun_install6.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r332_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_SHA256SUMS.txt` | txt | 368 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_browser_e2e.txt` | txt | 2,138 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_build_fail_log.txt` | txt | 170,641 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_ci_verdict.txt` | txt | 151 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_ci_verdict2.txt` | txt | 236 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_console_restore.txt` | txt | 335 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_docs_consistency_final.txt` | txt | 99 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_final_docs.txt` | txt | 7 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_fix_verification.txt` | txt | 105 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_freeze_standalone.txt` | txt | 818 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_post_recovery_gates.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_root_bun_install.txt` | txt | 113 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_root_bun_install2.txt` | txt | 97 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_tag_push.txt` | txt | 98 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_unit_gate_run.txt` | txt | 28,606 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_unit_gate_run2.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_unit_gate_run3.txt` | txt | 14,203 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r333_venv_repair.txt` | txt | 3,376 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r334_frontend_fail_log.txt` | txt | 41,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_release_poll.txt` | txt | 604 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail2_log.txt` | txt | 38,157 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail3_log.txt` | txt | 43,811 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail4_log.txt` | txt | 61,129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail5_log.txt` | txt | 88,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail6_log.txt` | txt | 89,799 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail7_log.txt` | txt | 104,309 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail8_log.txt` | txt | 107,890 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_fail_log.txt` | txt | 29,059 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p14_r336_smoke_green_log.txt` | txt | 113,124 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_api_suite.txt` | txt | 5,683 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_backend_perf.py` | py | 4,439 | tooling/env | dev-only | keep (dev-only, never shipped) | r342 (part15 roadmap #4) — the backend performance lanes, sandbox venv. |
-| `scratch/p15_r342_backend_perf.txt` | txt | 2,127 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_census.txt` | txt | 16,092 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_consistency.txt` | txt | 80 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_frontend_services.txt` | txt | 80 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_mypy.txt` | txt | 349 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_portable_scripts.txt` | txt | 1,064 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_quick_chunk.txt` | txt | 209 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_root_lint.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_ruff.txt` | txt | 6,530 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_ruff2.txt` | txt | 4,158 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_ruff3.txt` | txt | 19 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_supply_chain.txt` | txt | 129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_trusted_origins.txt` | txt | 1,072 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r342_zip_size.txt` | txt | 95 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_collection.txt` | txt | 89 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_consistency.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_consistency_pre.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_frontend_services.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_mypy.txt` | txt | 204 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_quick_chunk.txt` | txt | 209 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_root_lint.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_ruff.txt` | txt | 31 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_supply_chain.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_tsc.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_vitest.txt` | txt | 142 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_walk_pins.txt` | txt | 630 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/p15_r343_walkdiff.txt` | txt | 40 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/pat_recover_222.py` | py | 1,703 | tooling/env | dev-only | keep (dev-only, never shipped) | PAT recovery from upload/MASTER_PROMPT.pdf -- pdftotext backend. |
-| `scratch/pat_recover_part12.py` | py | 2,288 | tooling/env | dev-only | keep (dev-only, never shipped) | Part12 session recovery: PAT from upload/MASTER_PROMPT.pdf -> ~/.github_token |
-| `scratch/pat_recover_r319.py` | py | 3,693 | tooling/env | dev-only | keep (dev-only, never shipped) | R319 PAT recovery (twelfth rollback): upload/MASTER_PROMPT.pdf is gone, |
-| `scratch/pat_recover_r320.py` | py | 5,074 | tooling/env | dev-only | keep (dev-only, never shipped) | R320 PAT recovery (the 04:30 2h-sync housekeeping firing). |
-| `scratch/pat_recover_r349.py` | py | 4,941 | tooling/env | dev-only | keep (dev-only, never shipped) | R349 PAT recovery (the tenth-rollback recovery drill). |
-| `scratch/pat_recover_r352.py` | py | 4,943 | tooling/env | dev-only | keep (dev-only, never shipped) | R352 PAT recovery (the twelfth-rollback recovery drill). |
-| `scratch/pat_recover_r365.py` | py | 5,443 | tooling/env | dev-only | keep (dev-only, never shipped) | R365 PAT recovery (the eighteenth-rollback recovery drill). |
-| `scratch/pat_recover_r68.py` | py | 2,193 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-68 PAT recovery (rollback-safe): pdftotext -layout backend. |
-| `scratch/pat_validate_311.py` | py | 2,441 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 311 PAT validation: re-derive the 93-char splice candidates from |
+| `scratch/scripts/nm_reader.py` | py | 2,664 | tooling/env | dev-only | keep (dev-only, never shipped) | round-277 -- the node_modules READER. The box's diskguard spares |
+| `scratch/scripts/node_modules_keeper.py` | py | 1,710 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the node_modules keeper.  The sandbox's janitor wipes |
+| `scratch/scripts/notebook_battery_r392.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_battery_r393.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_battery_r395.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_battery_r396.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 notebook battery (the r395 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_battery_r397.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 notebook battery (the r395 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_battery_r399.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399 notebook battery (the r395 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_battery_r400.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 notebook battery (the r399 pattern): the 8 notebooks |
+| `scratch/scripts/notebook_cells_verification.py` | py | 4,461 | tooling/env | dev-only | keep (dev-only, never shipped) | Verification script — mirrors examples/pharmaml_walkthrough.ipynb code cells exactly.""" |
+| `scratch/probes/o-MLPage.tsx` | tsx | 161,683 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/o-arch.py` | py | 15,404 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-304 (part12 Phase-3) — the architecture-hygiene guard. |
+| `scratch/reports/o-cl.md` | md | 822,058 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/o-client.ts` | ts | 49,403 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/reports/o-f.md` | md | 32,871 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/reports/o-ps.md` | md | 16,182 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/o-ri.py` | py | 1,699 | tooling/env | dev-only | keep (dev-only, never shipped) | Route aggregation — organised by domain (part10 §9.1). |
+| `scratch/scripts/offsite_rebuild_r391.py` | py | 3,194 | tooling/env | dev-only | keep (dev-only, never shipped) | R391 offsite rebuild (fifth rollback drill), v3: per-path add-commit lookup. |
+| `scratch/scripts/offsite_rebuild_r406.py` | py | 4,406 | tooling/env | dev-only | keep (dev-only, never shipped) | R406 offsite rebuild, v4 (corrected): final-content blobs, no A-filter gaps. |
+| `scratch/shell/oneshot_prod_verify_r366.sh` | sh | 1,921 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/origin-test-ml-workspace.py` | py | 12,863 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 §11.2, the ML workspace row — the drift guards. |
+| `scratch/images/p12r305-desktop.png` | png | 131,981 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p12r305-mobile.png` | png | 131,958 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r307-desktop.png` | png | 723,873 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r307-mobile.png` | png | 623,936 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r309-desktop.png` | png | 195,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r309-mobile.png` | png | 131,845 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r322-phase6-desktop.png` | png | 134,273 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r322-phase6-mobile.png` | png | 135,106 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r322-recovery-desktop.png` | png | 193,894 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/p13r322-recovery-mobile.png` | png | 135,061 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/p14_r326_origin_probe.py` | py | 3,449 | tooling/env | dev-only | keep (dev-only, never shipped) | Part14 round-326 §18.5 reproduction — the Tauri/WebView2 <-> FastAPI |
+| `scratch/logs/p14_r326_origin_probe.txt` | txt | 1,028 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_api_suite_run.txt` | txt | 5,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_collection_census.txt` | txt | 16,039 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_frontend_tsc_run.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_frontend_vitest_run.txt` | txt | 58 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_origin_probe_postfix.txt` | txt | 1,079 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_trusted_origins_run.txt` | txt | 1,204 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r327_venv_pins.txt` | txt | 159 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_api_suite_run.txt` | txt | 5,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_browser_verify.txt` | txt | 755 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_collection_census.txt` | txt | 16,009 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_frontend_npm_ci.txt` | txt | 143 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_frontend_tsc_run.txt` | txt | 108 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_frontend_vitest_run.txt` | txt | 1,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_mypy_run.txt` | txt | 43 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_pins.txt` | txt | 445 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_push_attempt.txt` | txt | 107 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_root_bun_install.txt` | txt | 2,099 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_root_bun_install2.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_root_bun_install3.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_ruff_run.txt` | txt | 19 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_trusted_origins_run.txt` | txt | 1,053 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r328_web_console_run.txt` | txt | 219 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_api_suite_run.txt` | txt | 5,614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_collection_census.txt` | txt | 16,016 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_frontend_npm_ci.txt` | txt | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_frontend_vitest_run.txt` | txt | 1,620 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_mypy_run.txt` | txt | 50 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_push_attempt.txt` | txt | 1,705 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_push_success.txt` | txt | 102 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_reship_run.txt` | txt | 928 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install.txt` | txt | 27 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install2.txt` | txt | 27 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install3.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install4.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install5.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install6.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_root_bun_install7.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_ruff_run.txt` | txt | 26 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_token_analysis.txt` | txt | 1,705 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_web_console_run.txt` | txt | 259 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r329_zip_ritual.txt` | txt | 285 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_api_suite_run.txt` | txt | 5,614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_browser_e2e.txt` | txt | 29,345 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_console_restore.txt` | txt | 614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_frontend_npm_ci.txt` | txt | 153 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_frontend_vitest_run.txt` | txt | 1,620 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_push_result.txt` | txt | 90 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_root_bun_install.txt` | txt | 2,114 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_root_bun_install2.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_root_bun_install3.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r330_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_api_suite_run.txt` | txt | 5,811 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_api_suite_run2.txt` | txt | 5,614 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_browser_e2e.txt` | txt | 19,984 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_collection_census.txt` | txt | 708,334 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_console_restore.txt` | txt | 183 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_failed_test_rerun.txt` | txt | 1,162 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_frontend_npm_ci.txt` | txt | 153 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_frontend_vitest_run.txt` | txt | 2,061 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_mypy_run.txt` | txt | 55 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_root_bun_install.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_ruff_run.txt` | txt | 9,417 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_ruff_run2.txt` | txt | 31 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r331_venv_repair.txt` | txt | 7,493 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_browser_e2e.txt` | txt | 2,231 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_ci_verdict.txt` | txt | 345 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_console_restore.txt` | txt | 829 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_root_bun_install.txt` | txt | 2,099 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_root_bun_install2.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_root_bun_install3.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_root_bun_install4.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_root_bun_install5.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_root_bun_install6.txt` | txt | 2,100 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r332_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_SHA256SUMS.txt` | txt | 368 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_browser_e2e.txt` | txt | 2,138 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_build_fail_log.txt` | txt | 170,641 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_ci_verdict.txt` | txt | 151 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_ci_verdict2.txt` | txt | 236 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_console_restore.txt` | txt | 335 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_docs_consistency_final.txt` | txt | 99 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_final_docs.txt` | txt | 7 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_fix_verification.txt` | txt | 105 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_freeze_standalone.txt` | txt | 818 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_post_recovery_gates.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_root_bun_install.txt` | txt | 113 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_root_bun_install2.txt` | txt | 97 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_tag_push.txt` | txt | 98 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_unit_gate_run.txt` | txt | 28,606 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_unit_gate_run2.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_unit_gate_run3.txt` | txt | 14,203 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r333_venv_repair.txt` | txt | 3,376 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r334_frontend_fail_log.txt` | txt | 41,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_release_poll.txt` | txt | 604 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail2_log.txt` | txt | 38,157 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail3_log.txt` | txt | 43,811 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail4_log.txt` | txt | 61,129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail5_log.txt` | txt | 88,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail6_log.txt` | txt | 89,799 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail7_log.txt` | txt | 104,309 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail8_log.txt` | txt | 107,890 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_fail_log.txt` | txt | 29,059 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p14_r336_smoke_green_log.txt` | txt | 113,124 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_api_suite.txt` | txt | 5,683 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/p15_r342_backend_perf.py` | py | 4,439 | tooling/env | dev-only | keep (dev-only, never shipped) | r342 (part15 roadmap #4) — the backend performance lanes, sandbox venv. |
+| `scratch/logs/p15_r342_backend_perf.txt` | txt | 2,127 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_census.txt` | txt | 16,092 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_consistency.txt` | txt | 80 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_frontend_services.txt` | txt | 80 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_mypy.txt` | txt | 349 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_portable_scripts.txt` | txt | 1,064 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_quick_chunk.txt` | txt | 209 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_root_lint.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_ruff.txt` | txt | 6,530 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_ruff2.txt` | txt | 4,158 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_ruff3.txt` | txt | 19 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_supply_chain.txt` | txt | 129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_trusted_origins.txt` | txt | 1,072 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r342_zip_size.txt` | txt | 95 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_collection.txt` | txt | 89 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_consistency.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_consistency_pre.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_frontend_services.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_mypy.txt` | txt | 204 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_quick_chunk.txt` | txt | 209 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_root_lint.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_ruff.txt` | txt | 31 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_supply_chain.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_tsc.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_vitest.txt` | txt | 142 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_walk_pins.txt` | txt | 630 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/logs/p15_r343_walkdiff.txt` | txt | 40 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/pat_recover_222.py` | py | 1,703 | tooling/env | dev-only | keep (dev-only, never shipped) | PAT recovery from upload/MASTER_PROMPT.pdf -- pdftotext backend. |
+| `scratch/scripts/pat_recover_part12.py` | py | 2,288 | tooling/env | dev-only | keep (dev-only, never shipped) | Part12 session recovery: PAT from upload/MASTER_PROMPT.pdf -> ~/.github_token |
+| `scratch/scripts/pat_recover_r319.py` | py | 3,693 | tooling/env | dev-only | keep (dev-only, never shipped) | R319 PAT recovery (twelfth rollback): upload/MASTER_PROMPT.pdf is gone, |
+| `scratch/scripts/pat_recover_r320.py` | py | 5,074 | tooling/env | dev-only | keep (dev-only, never shipped) | R320 PAT recovery (the 04:30 2h-sync housekeeping firing). |
+| `scratch/scripts/pat_recover_r349.py` | py | 4,941 | tooling/env | dev-only | keep (dev-only, never shipped) | R349 PAT recovery (the tenth-rollback recovery drill). |
+| `scratch/scripts/pat_recover_r352.py` | py | 4,943 | tooling/env | dev-only | keep (dev-only, never shipped) | R352 PAT recovery (the twelfth-rollback recovery drill). |
+| `scratch/scripts/pat_recover_r365.py` | py | 5,443 | tooling/env | dev-only | keep (dev-only, never shipped) | R365 PAT recovery (the eighteenth-rollback recovery drill). |
+| `scratch/scripts/pat_recover_r68.py` | py | 2,193 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-68 PAT recovery (rollback-safe): pdftotext -layout backend. |
+| `scratch/scripts/pat_validate_311.py` | py | 2,441 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 311 PAT validation: re-derive the 93-char splice candidates from |
 | `scratch/pdf-extract/GitHub_Links_Registry.txt` | txt | 21,236 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/pdf-extract/Prompt_Registry.txt` | txt | 26,158 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/pdf-extract/collisions.txt` | txt | 687 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3474,127 +3474,127 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/pg51/selftest_clean.py` | py | 744 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/pg51/shoot.py` | py | 878 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/pg51/shoot2.py` | py | 952 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/pins_314.py` | py | 3,304 | tooling/env | dev-only | keep (dev-only, never shipped) | round-314 pins pair -- the terminal three-way render evidence |
-| `scratch/pins_315.py` | py | 4,047 | tooling/env | dev-only | keep (dev-only, never shipped) | round-315 pins pair -- the terminal three-way render evidence |
-| `scratch/pins_316.py` | py | 3,304 | tooling/env | dev-only | keep (dev-only, never shipped) | round-316 pins pair -- the terminal three-way render evidence |
-| `scratch/pins_317.py` | py | 3,304 | tooling/env | dev-only | keep (dev-only, never shipped) | round-317 pins pair -- the terminal three-way render evidence |
-| `scratch/pins_321.py` | py | 2,931 | tooling/env | dev-only | keep (dev-only, never shipped) | round-321 pins pair — the web console page render at the terminal |
-| `scratch/pins_r323.py` | py | 2,555 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 pins pair — the web-app page render at the trued fixed |
-| `scratch/pins_r325.py` | py | 2,851 | tooling/env | dev-only | keep (dev-only, never shipped) | round-325 pins pair — the web-app page render at the trued fixed |
-| `scratch/poll_r371.py` | py | 3,053 | tooling/env | dev-only | keep (dev-only, never shipped) | r371 close-out poller: watch the tag-triggered workflows and the |
-| `scratch/prereset_315.py` | py | 2,402 | tooling/env | dev-only | keep (dev-only, never shipped) | r315 pre-reset safety check: compare every origin/main tree file against |
-| `scratch/probe_ad_parity_118.ts` | ts | 4,070 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_batch_parity_112.ts` | ts | 7,223 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_card_directory_129.ts` | ts | 5,212 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_const_154.ts` | ts | 342 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_corr_adversarial_154.ts` | ts | 1,129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_kill_between.py` | py | 3,236 | tooling/env | dev-only | keep (dev-only, never shipped) | Probe v5: exact pytest shape outside pytest. |
-| `scratch/probe_lc_parity_125.ts` | ts | 2,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_mad_parity_124.ts` | ts | 2,568 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_mlb_scroll_235.py` | py | 1,513 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-235 probe: which ML Workbench tabs overflow vertically at the |
-| `scratch/probe_pkpd_20b.py` | py | 3,377 | tooling/env | dev-only | keep (dev-only, never shipped) | Cross-validation probe for the PK/PD Explorer frontend (Task 100x-20-b). |
-| `scratch/probe_rung_fold_117.ts` | ts | 9,500 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_127.ts` | ts | 4,132 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_131.ts` | ts | 6,164 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_132.ts` | ts | 6,244 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_133.ts` | ts | 5,901 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_134.ts` | ts | 4,333 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_136.ts` | ts | 6,947 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_137.ts` | ts | 4,530 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_138.ts` | ts | 5,512 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_139.ts` | ts | 5,743 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_140.ts` | ts | 5,393 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_session_report_r30a.ts` | ts | 7,245 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/probe_units_parity_123.ts` | ts | 2,071 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/pins_314.py` | py | 3,304 | tooling/env | dev-only | keep (dev-only, never shipped) | round-314 pins pair -- the terminal three-way render evidence |
+| `scratch/scripts/pins_315.py` | py | 4,047 | tooling/env | dev-only | keep (dev-only, never shipped) | round-315 pins pair -- the terminal three-way render evidence |
+| `scratch/scripts/pins_316.py` | py | 3,304 | tooling/env | dev-only | keep (dev-only, never shipped) | round-316 pins pair -- the terminal three-way render evidence |
+| `scratch/scripts/pins_317.py` | py | 3,304 | tooling/env | dev-only | keep (dev-only, never shipped) | round-317 pins pair -- the terminal three-way render evidence |
+| `scratch/scripts/pins_321.py` | py | 2,931 | tooling/env | dev-only | keep (dev-only, never shipped) | round-321 pins pair — the web console page render at the terminal |
+| `scratch/scripts/pins_r323.py` | py | 2,555 | tooling/env | dev-only | keep (dev-only, never shipped) | round-323 pins pair — the web-app page render at the trued fixed |
+| `scratch/scripts/pins_r325.py` | py | 2,851 | tooling/env | dev-only | keep (dev-only, never shipped) | round-325 pins pair — the web-app page render at the trued fixed |
+| `scratch/scripts/poll_r371.py` | py | 3,053 | tooling/env | dev-only | keep (dev-only, never shipped) | r371 close-out poller: watch the tag-triggered workflows and the |
+| `scratch/scripts/prereset_315.py` | py | 2,402 | tooling/env | dev-only | keep (dev-only, never shipped) | r315 pre-reset safety check: compare every origin/main tree file against |
+| `scratch/probes/probe_ad_parity_118.ts` | ts | 4,070 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_batch_parity_112.ts` | ts | 7,223 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_card_directory_129.ts` | ts | 5,212 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_const_154.ts` | ts | 342 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_corr_adversarial_154.ts` | ts | 1,129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/probe_kill_between.py` | py | 3,236 | tooling/env | dev-only | keep (dev-only, never shipped) | Probe v5: exact pytest shape outside pytest. |
+| `scratch/probes/probe_lc_parity_125.ts` | ts | 2,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_mad_parity_124.ts` | ts | 2,568 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/probe_mlb_scroll_235.py` | py | 1,513 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-235 probe: which ML Workbench tabs overflow vertically at the |
+| `scratch/scripts/probe_pkpd_20b.py` | py | 3,377 | tooling/env | dev-only | keep (dev-only, never shipped) | Cross-validation probe for the PK/PD Explorer frontend (Task 100x-20-b). |
+| `scratch/probes/probe_rung_fold_117.ts` | ts | 9,500 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_127.ts` | ts | 4,132 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_131.ts` | ts | 6,164 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_132.ts` | ts | 6,244 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_133.ts` | ts | 5,901 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_134.ts` | ts | 4,333 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_136.ts` | ts | 6,947 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_137.ts` | ts | 4,530 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_138.ts` | ts | 5,512 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_139.ts` | ts | 5,743 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_140.ts` | ts | 5,393 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_session_report_r30a.ts` | ts | 7,245 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/probe_units_parity_123.ts` | ts | 2,071 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/prompt_registry/body.pdf` | pdf | 98,880 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/prompt_registry/build_body.py` | py | 42,607 | tooling/env | dev-only | keep (dev-only, never shipped) | Build the body PDF for 'The Prompt Registry' (Report route, ReportLab). |
 | `scratch/prompt_registry/cover.html` | html | 3,788 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/prompt_registry/cover.pdf` | pdf | 77,030 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/prompt_registry/merge.py` | py | 1,038 | tooling/env | dev-only | keep (dev-only, never shipped) | Merge cover + body into the final Prompt Registry PDF (strict A4 normalize).""" |
-| `scratch/qa_section_r365.md` | md | 6,024 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/qa_section_r366.md` | md | 6,826 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r257-saltbridge-desktop.png` | png | 121,292 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r257-saltbridge-mobile.png` | png | 63,244 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r258-cv-desktop.png` | png | 92,022 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r258-cv-mobile.png` | png | 61,073 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r262-verify-desktop.png` | png | 219,479 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r263-verify-desktop.png` | png | 194,463 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r263-verify-mobile.png` | png | 132,045 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r278-desktop.png` | png | 220,867 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r278-mobile-bottom.png` | png | 80,649 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r278-mobile.png` | png | 130,427 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r279-desktop.png` | png | 215,671 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r298-web-desktop.png` | png | 204,264 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r298-web-footer.png` | png | 154,333 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r298-web-mobile.png` | png | 133,687 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r301-web-final-verify.png` | png | 115,729 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r307_chunk2_decode.py` | py | 3,101 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the chunk-2 OOM decode (the r275/r304 drill). |
-| `scratch/r307_chunks12.py` | py | 2,999 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the fresh chunk-1/chunk-2 legs of the ten-chunk gate. |
-| `scratch/r320-pins-desktop.png` | png | 221,542 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r320-pins-mobile.png` | png | 131,446 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r337-web-verify.png` | png | 84,636 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/reports/qa_section_r365.md` | md | 6,024 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/reports/qa_section_r366.md` | md | 6,826 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/images/r257-saltbridge-desktop.png` | png | 121,292 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r257-saltbridge-mobile.png` | png | 63,244 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r258-cv-desktop.png` | png | 92,022 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r258-cv-mobile.png` | png | 61,073 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r262-verify-desktop.png` | png | 219,479 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r263-verify-desktop.png` | png | 194,463 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r263-verify-mobile.png` | png | 132,045 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r278-desktop.png` | png | 220,867 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r278-mobile-bottom.png` | png | 80,649 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r278-mobile.png` | png | 130,427 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r279-desktop.png` | png | 215,671 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r298-web-desktop.png` | png | 204,264 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r298-web-footer.png` | png | 154,333 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r298-web-mobile.png` | png | 133,687 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r301-web-final-verify.png` | png | 115,729 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r307_chunk2_decode.py` | py | 3,101 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the chunk-2 OOM decode (the r275/r304 drill). |
+| `scratch/scripts/r307_chunks12.py` | py | 2,999 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the fresh chunk-1/chunk-2 legs of the ten-chunk gate. |
+| `scratch/images/r320-pins-desktop.png` | png | 221,542 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r320-pins-mobile.png` | png | 131,446 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r337-web-verify.png` | png | 84,636 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r337-wip/playground.py` | py | 1,345,918 | tooling/env | dev-only | keep (dev-only, never shipped) | PharmaML Playground -- the whole toolkit behind one window. |
 | `scratch/r337-wip/test_playground.py` | py | 691,549 | tooling/env | dev-only | keep (dev-only, never shipped) | Tests for playground.py -- the toolkit's single-file graphical front end. |
-| `scratch/r338-web-verify.png` | png | 84,752 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r339-web-verify.png` | png | 193,422 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r340-mobile-verify.png` | png | 133,879 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r340-web-verify.png` | png | 744,671 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r341-mobile-verify.png` | png | 626,913 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r341-web-verify.png` | png | 723,305 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r342-mobile-verify.png` | png | 629,229 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r342-web-verify.png` | png | 725,365 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r343-mobile-verify.png` | png | 628,131 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r343-web-verify.png` | png | 743,266 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r344-mobile-verify.png` | png | 627,846 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r344-web-verify.png` | png | 726,857 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r345-mobile-verify.png` | png | 628,491 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r345-web-verify.png` | png | 744,486 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r346-mobile-verify.png` | png | 627,715 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r346-web-verify.png` | png | 725,903 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r348-mobile-verify.png` | png | 597,012 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r348-web-verify.png` | png | 702,810 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r348_verify.py` | py | 3,905 | tooling/env | dev-only | keep (dev-only, never shipped) | r348 browser verification pass — the resource-monitor round's web |
-| `scratch/r349-mobile-verify.png` | png | 597,075 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r349-web-verify.png` | png | 703,472 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r349_verify.py` | py | 3,911 | tooling/env | dev-only | keep (dev-only, never shipped) | r349 browser verification pass — the experiment-tracking round's web |
-| `scratch/r350-mobile-verify.png` | png | 626,735 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r350-web-verify.png` | png | 723,545 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r351-mobile-verify.png` | png | 630,441 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r351-web-verify.png` | png | 727,285 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r352-mobile-verify.png` | png | 597,578 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r352-web-verify.png` | png | 130,383 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r352_verify.py` | py | 4,509 | tooling/env | dev-only | keep (dev-only, never shipped) | r352 browser verification pass — the diagnostics/recovery round's web |
-| `scratch/r353-mobile-verify.png` | png | 597,439 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r353-web-verify.png` | png | 130,093 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r353_verify.py` | py | 4,501 | tooling/env | dev-only | keep (dev-only, never shipped) | r353 browser verification pass — the grid-box round's web evidence |
-| `scratch/r354-mobile-verify.png` | png | 597,412 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r354-web-verify.png` | png | 130,060 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r354_verify.py` | py | 4,501 | tooling/env | dev-only | keep (dev-only, never shipped) | r353 browser verification pass — the grid-box round's web evidence |
-| `scratch/r356-mobile-verify.png` | png | 597,432 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r356-web-verify.png` | png | 130,140 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r356_verify.py` | py | 4,508 | tooling/env | dev-only | keep (dev-only, never shipped) | r356 browser verification pass -- the part17 opening round's web |
-| `scratch/r357-mobile-verify.png` | png | 597,257 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r357-web-verify.png` | png | 130,274 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r357_verify.py` | py | 4,509 | tooling/env | dev-only | keep (dev-only, never shipped) | r357 browser verification pass -- the part17 first P1 round's web |
-| `scratch/r358-mobile-verify.png` | png | 597,684 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r358-web-verify.png` | png | 130,251 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r358_verify.py` | py | 4,503 | tooling/env | dev-only | keep (dev-only, never shipped) | r358 browser verification pass -- the part17 M1 round's web |
-| `scratch/r359-mobile-verify.png` | png | 597,383 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r359-web-verify.png` | png | 130,262 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r359_verify.py` | py | 4,474 | tooling/env | dev-only | keep (dev-only, never shipped) | r359 browser verification pass -- the part17 R1 round's web |
-| `scratch/r368-console-mobile.png` | png | 61,340 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r368-console-playground.png` | png | 81,634 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r369-mobile-verify.png` | png | 134,637 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r369-web-verify.png` | png | 191,199 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r371-mobile-verify.png` | png | 4,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r371-web-verify.png` | png | 5,232 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r375-mobile-verify.png` | png | 135,994 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r375-web-verify.png` | png | 746,838 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/r389_ledger.py` | py | 11,719 | tooling/env | dev-only | keep (dev-only, never shipped) | R389 ledger: append the worklog entry + bump the 100-runs counter. |
-| `scratch/r390_ledger.py` | py | 14,885 | tooling/env | dev-only | keep (dev-only, never shipped) | R390 ledger: append the worklog entry + bump the 100-runs counter. |
-| `scratch/r391_ledger.py` | py | 15,123 | tooling/env | dev-only | keep (dev-only, never shipped) | R391 ledger: append the worklog entry + bump the 100-runs counter. |
-| `scratch/r399_preflight_batch2.py` | py | 6,484 | tooling/env | dev-only | keep (dev-only, never shipped) | r399 G-5 batch-2 pre-flight: the scratch/r315-wip WIP snapshot removal. |
-| `scratch/r400_preflight_batch3.py` | py | 3,101 | tooling/env | dev-only | keep (dev-only, never shipped) | round-400 part22 Stage D batch-3 preflight -- the evidence screenshot |
+| `scratch/images/r338-web-verify.png` | png | 84,752 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r339-web-verify.png` | png | 193,422 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r340-mobile-verify.png` | png | 133,879 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r340-web-verify.png` | png | 744,671 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r341-mobile-verify.png` | png | 626,913 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r341-web-verify.png` | png | 723,305 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r342-mobile-verify.png` | png | 629,229 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r342-web-verify.png` | png | 725,365 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r343-mobile-verify.png` | png | 628,131 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r343-web-verify.png` | png | 743,266 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r344-mobile-verify.png` | png | 627,846 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r344-web-verify.png` | png | 726,857 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r345-mobile-verify.png` | png | 628,491 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r345-web-verify.png` | png | 744,486 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r346-mobile-verify.png` | png | 627,715 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r346-web-verify.png` | png | 725,903 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r348-mobile-verify.png` | png | 597,012 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r348-web-verify.png` | png | 702,810 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r348_verify.py` | py | 3,905 | tooling/env | dev-only | keep (dev-only, never shipped) | r348 browser verification pass — the resource-monitor round's web |
+| `scratch/images/r349-mobile-verify.png` | png | 597,075 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r349-web-verify.png` | png | 703,472 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r349_verify.py` | py | 3,911 | tooling/env | dev-only | keep (dev-only, never shipped) | r349 browser verification pass — the experiment-tracking round's web |
+| `scratch/images/r350-mobile-verify.png` | png | 626,735 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r350-web-verify.png` | png | 723,545 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r351-mobile-verify.png` | png | 630,441 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r351-web-verify.png` | png | 727,285 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r352-mobile-verify.png` | png | 597,578 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r352-web-verify.png` | png | 130,383 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r352_verify.py` | py | 4,509 | tooling/env | dev-only | keep (dev-only, never shipped) | r352 browser verification pass — the diagnostics/recovery round's web |
+| `scratch/images/r353-mobile-verify.png` | png | 597,439 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r353-web-verify.png` | png | 130,093 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r353_verify.py` | py | 4,501 | tooling/env | dev-only | keep (dev-only, never shipped) | r353 browser verification pass — the grid-box round's web evidence |
+| `scratch/images/r354-mobile-verify.png` | png | 597,412 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r354-web-verify.png` | png | 130,060 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r354_verify.py` | py | 4,501 | tooling/env | dev-only | keep (dev-only, never shipped) | r353 browser verification pass — the grid-box round's web evidence |
+| `scratch/images/r356-mobile-verify.png` | png | 597,432 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r356-web-verify.png` | png | 130,140 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r356_verify.py` | py | 4,508 | tooling/env | dev-only | keep (dev-only, never shipped) | r356 browser verification pass -- the part17 opening round's web |
+| `scratch/images/r357-mobile-verify.png` | png | 597,257 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r357-web-verify.png` | png | 130,274 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r357_verify.py` | py | 4,509 | tooling/env | dev-only | keep (dev-only, never shipped) | r357 browser verification pass -- the part17 first P1 round's web |
+| `scratch/images/r358-mobile-verify.png` | png | 597,684 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r358-web-verify.png` | png | 130,251 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r358_verify.py` | py | 4,503 | tooling/env | dev-only | keep (dev-only, never shipped) | r358 browser verification pass -- the part17 M1 round's web |
+| `scratch/images/r359-mobile-verify.png` | png | 597,383 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r359-web-verify.png` | png | 130,262 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r359_verify.py` | py | 4,474 | tooling/env | dev-only | keep (dev-only, never shipped) | r359 browser verification pass -- the part17 R1 round's web |
+| `scratch/images/r368-console-mobile.png` | png | 61,340 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r368-console-playground.png` | png | 81,634 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r369-mobile-verify.png` | png | 134,637 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r369-web-verify.png` | png | 191,199 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r371-mobile-verify.png` | png | 4,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r371-web-verify.png` | png | 5,232 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r375-mobile-verify.png` | png | 135,994 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/r375-web-verify.png` | png | 746,838 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/r389_ledger.py` | py | 11,719 | tooling/env | dev-only | keep (dev-only, never shipped) | R389 ledger: append the worklog entry + bump the 100-runs counter. |
+| `scratch/scripts/r390_ledger.py` | py | 14,885 | tooling/env | dev-only | keep (dev-only, never shipped) | R390 ledger: append the worklog entry + bump the 100-runs counter. |
+| `scratch/scripts/r391_ledger.py` | py | 15,123 | tooling/env | dev-only | keep (dev-only, never shipped) | R391 ledger: append the worklog entry + bump the 100-runs counter. |
+| `scratch/scripts/r399_preflight_batch2.py` | py | 6,484 | tooling/env | dev-only | keep (dev-only, never shipped) | r399 G-5 batch-2 pre-flight: the scratch/r315-wip WIP snapshot removal. |
+| `scratch/scripts/r400_preflight_batch3.py` | py | 3,101 | tooling/env | dev-only | keep (dev-only, never shipped) | round-400 part22 Stage D batch-3 preflight -- the evidence screenshot |
 | `scratch/r405-svg/dir3.png` | png | 62,252 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r405-svg/full.png` | png | 150,319 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r405-svg/full1.png` | png | 3,102,093 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
@@ -3617,108 +3617,108 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/r405-svg/tl_bot.png` | png | 59,613 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r405-svg/tl_top.png` | png | 114,457 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r405-svg/topleft.png` | png | 367,727 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/reconcile_r273.py` | py | 2,633 | tooling/env | dev-only | keep (dev-only, never shipped) | r273 untracked/modified reconcile vs origin/main (rollback recovery). |
-| `scratch/reexec_daemon_371.py` | py | 1,006 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork launcher for the r371 notebook re-execution. |
-| `scratch/reexec_daemon_373.py` | py | 1,006 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork launcher for the r373 notebook re-execution. |
-| `scratch/reexec_notebooks_257.py` | py | 4,416 | tooling/env | dev-only | keep (dev-only, never shipped) | round-257 -- the notebook re-executor (the round-209 scrubber contract, |
-| `scratch/reexec_notebooks_299_cont.py` | py | 3,402 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 continuation -- the reexec driver for the seven notebooks |
-| `scratch/reexec_notebooks_388.py` | py | 4,870 | tooling/env | dev-only | keep (dev-only, never shipped) | round-388 -- the notebook re-executor at v1.2.259 (the r257 |
-| `scratch/reexec_walkthrough_only_299.py` | py | 3,441 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 continuation -- the reexec driver for the seven notebooks |
-| `scratch/release_poll_r365.py` | py | 2,083 | tooling/env | dev-only | keep (dev-only, never shipped) | r365 continuation: poll the third Windows Release build (run 45856387513), |
-| `scratch/render_verify_r366.py` | py | 6,058 | tooling/env | dev-only | keep (dev-only, never shipped) | r366 render-verification in ONE shot: fetch SSR HTML, verify the |
-| `scratch/renumber_qa_r365.py` | py | 1,957 | tooling/env | dev-only | keep (dev-only, never shipped) | Insert the r365 continuation section as the new section 1 of |
-| `scratch/renumber_qa_r366.py` | py | 2,063 | tooling/env | dev-only | keep (dev-only, never shipped) | Insert the r366 verification-pass section as the new section 1 of |
-| `scratch/renumber_qa_r367.py` | py | 8,985 | tooling/env | dev-only | keep (dev-only, never shipped) | r367 QA-section insert + the cascade renumber (the r366 precedent). |
-| `scratch/rerun_chunks_3456_304.py` | py | 2,687 | tooling/env | dev-only | keep (dev-only, never shipped) | r304 gate follow-up: chunks 3-6 of the ten-chunk gate lost their log |
-| `scratch/rerun_chunks_56_304_daemon.py` | py | 2,628 | tooling/env | dev-only | keep (dev-only, never shipped) | r304: chunks 5-6 re-run, daemonized (double fork) because chunk-5's |
-| `scratch/round189_state_after_rollback.md` | md | 4,561 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/round206-e2e-download.png` | png | 61,571 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/run39_log_r365.py` | py | 1,481 | tooling/env | dev-only | keep (dev-only, never shipped) | Fetch the failing job log for run 45856387513 and show step 20's failure region. |
-| `scratch/run39_steps_r365.py` | py | 976 | tooling/env | dev-only | keep (dev-only, never shipped) | Inspect jobs/steps of Windows Release run 45864554708 (token never printed).""" |
-| `scratch/run_suite_chunks_249.py` | py | 2,784 | tooling/env | dev-only | keep (dev-only, never shipped) | round-249 -- the nine-chunk gate runner (reconstruction of the lost |
-| `scratch/run_suite_chunks_263.py` | py | 3,414 | tooling/env | dev-only | keep (dev-only, never shipped) | round-263 -- the TEN-chunk gate runner (reconstruction of the lost |
-| `scratch/run_suite_chunks_271_rerun.py` | py | 3,088 | tooling/env | dev-only | keep (dev-only, never shipped) | round-271 -- the failed-chunk re-run (the r263 gate at 22:09 ended |
-| `scratch/run_suite_chunks_272.py` | py | 4,602 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the TEN-chunk gate runner (the r263 recipe verbatim) |
-| `scratch/run_suite_chunks_272_cont.py` | py | 3,184 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the gate CONTINUATION (the sibling r272 runner died |
-| `scratch/run_suite_chunks_272_fix.py` | py | 2,634 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the chunk-6 diagnosis re-run + the chunk-7 sub-batch |
-| `scratch/run_suite_chunks_273.py` | py | 4,603 | tooling/env | dev-only | keep (dev-only, never shipped) | round-273 -- the TEN-chunk gate runner (the r272 recipe verbatim, |
-| `scratch/run_suite_chunks_275.py` | py | 4,385 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the TEN-chunk gate runner (the r273 recipe verbatim: |
-| `scratch/run_suite_chunks_275_cont.py` | py | 4,979 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the gate CONTINUATION (the sibling r275 runner died |
-| `scratch/run_suite_chunks_275_makeup.py` | py | 3,872 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the chunk-4 MAKEUP leg.  chunk-4 went red at 403s on |
-| `scratch/run_suite_chunks_277.py` | py | 4,837 | tooling/env | dev-only | keep (dev-only, never shipped) | round-277 -- the canonical chunked gate for the part10 row-four |
-| `scratch/run_suite_chunks_278.py` | py | 4,848 | tooling/env | dev-only | keep (dev-only, never shipped) | round-278 -- the canonical chunked gate for the part11 Phase Eleven row |
-| `scratch/run_suite_chunks_279.py` | py | 4,854 | tooling/env | dev-only | keep (dev-only, never shipped) | round-279 -- the canonical chunked gate for the part11 Phase Three foundation row |
-| `scratch/run_suite_chunks_299_cont.py` | py | 5,213 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 continuation -- the r279 gate's second half. |
-| `scratch/run_suite_chunks_300.py` | py | 6,215 | tooling/env | dev-only | keep (dev-only, never shipped) | round-300 (90th recorded run) -- the ten-chunk gate over the POST-MERGE |
-| `scratch/run_suite_chunks_301.py` | py | 6,525 | tooling/env | dev-only | keep (dev-only, never shipped) | round-301 (91st recorded run) -- the ten-chunk gate over the POST-REPAIR |
-| `scratch/run_suite_chunks_303.py` | py | 6,525 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 (93rd recorded run) -- the ten-chunk gate over the POST-REPAIR |
-| `scratch/run_suite_chunks_304.py` | py | 6,412 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 (94th recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_325.py` | py | 5,958 | tooling/env | dev-only | keep (dev-only, never shipped) | round-325 (117th recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_348.py` | py | 5,685 | tooling/env | dev-only | keep (dev-only, never shipped) | round-348 (140th recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_349.py` | py | 5,696 | tooling/env | dev-only | keep (dev-only, never shipped) | round-349 (141st recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_350.py` | py | 5,698 | tooling/env | dev-only | keep (dev-only, never shipped) | round-350 (142nd recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_351.py` | py | 5,698 | tooling/env | dev-only | keep (dev-only, never shipped) | round-351 (143rd recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_352.py` | py | 5,793 | tooling/env | dev-only | keep (dev-only, never shipped) | round-352 (144th recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_352_resume.py` | py | 6,154 | tooling/env | dev-only | keep (dev-only, never shipped) | round-352 (144th recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_353.py` | py | 5,793 | tooling/env | dev-only | keep (dev-only, never shipped) | round-353 (145th recorded run) -- the ten-chunk gate over the |
-| `scratch/run_suite_chunks_361.py` | py | 5,942 | tooling/env | dev-only | keep (dev-only, never shipped) | round-361 (the 153rd recorded run of job 533878) -- the ten-chunk |
-| `scratch/run_suite_chunks_363.py` | py | 7,321 | tooling/env | dev-only | keep (dev-only, never shipped) | round-363 (the 155th recorded run of job 533878) -- the ten-chunk |
-| `scratch/shoot110.py` | py | 1,024 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/smoke_steps_r365.py` | py | 800 | tooling/env | dev-only | keep (dev-only, never shipped) | Capture the install-smoke run 45869621772's step ladder (token masked).""" |
-| `scratch/standalone_daemon.py` | py | 1,950 | tooling/env | dev-only | keep (dev-only, never shipped) | The standalone-server daemon: same double-fork pattern as |
-| `scratch/start_dev_server.py` | py | 768 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork daemonized `bun run dev` (the r263 suite-runner pattern -- |
-| `scratch/stress_playground.py` | py | 10,549 | tooling/env | dev-only | keep (dev-only, never shipped) | scratch/stress_playground.py — the round-205 heavy-work verification. |
-| `scratch/suite387_chunks.py` | py | 3,535 | tooling/env | dev-only | keep (dev-only, never shipped) | round-387 — the ten-chunk test gate over the seventh 3-item set. |
-| `scratch/suite387b.py` | py | 3,537 | tooling/env | dev-only | keep (dev-only, never shipped) | round-387 — the ten-chunk test gate over the seventh 3-item set. |
-| `scratch/suite_rerun_r400.py` | py | 1,877 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RE-RUN (the three legs that carried pre-fix failures: |
-| `scratch/suite_runner_r391.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
-| `scratch/suite_runner_r392.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
-| `scratch/suite_runner_r393.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
-| `scratch/suite_runner_r394.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
-| `scratch/suite_runner_r395.py` | py | 3,265 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 395 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
-| `scratch/suite_runner_r396.py` | py | 3,205 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
-| `scratch/suite_runner_r397.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
-| `scratch/suite_runner_r398.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 398 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
-| `scratch/suite_runner_r399.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399 gate runner (the r398 leg set unchanged: the ten-chunk gate |
-| `scratch/suite_runner_r400.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate runner (the r399 leg set unchanged: the ten-chunk gate |
-| `scratch/suite_runner_r400_retry.py` | py | 2,590 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RETRY runner -- re-runs exactly the three legs that |
-| `scratch/suite_runner_r400_retry2.py` | py | 2,534 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RETRY runner -- re-runs exactly the three legs that |
-| `scratch/suite_runner_r405.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 405 gate runner (the r399 leg set unchanged: the ten-chunk gate |
-| `scratch/suite_runner_r406.py` | py | 3,150 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 405 gate runner (the r399 leg set unchanged: the ten-chunk gate |
-| `scratch/suite_rz_final_r400.py` | py | 1,226 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 FINAL r-z leg (the web-parity recycle class re-ride: the |
-| `scratch/supervisor_daemon.py` | py | 2,157 | tooling/env | dev-only | keep (dev-only, never shipped) | Launch scratch/console-supervisor.sh with the dev_daemon double-fork |
-| `scratch/svg_board1.png` | png | 405,262 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_board2.png` | png | 212,396 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_brandrow.png` | png | 63,120 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_header.png` | png | 49,899 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_home.png` | png | 177,688 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_home2.png` | png | 178,435 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_icons.png` | png | 22,448 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_map.png` | png | 123,652 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/venv_repair.sh` | sh | 6,771 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/verify_acquisition_parity_114.ts` | ts | 2,766 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/verify_corr_parity_153.ts` | ts | 2,602 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/verify_corr_parity_154.ts` | ts | 3,682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/verify_gp_parity.ts` | ts | 1,510 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/verify_gpc_parity.ts` | ts | 1,873 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/verify_r320.py` | py | 4,801 | tooling/env | dev-only | keep (dev-only, never shipped) | R320 verify -- the 04:30 2h-sync housekeeping firing's evidence pass |
-| `scratch/verify_window_r400.sh` | sh | 1,893 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_boards.json` | json | 4,167 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_brand.json` | json | 2,144 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_header.json` | json | 1,678 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_home.json` | json | 3,004 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_home2.json` | json | 4,799 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_icons.json` | json | 2,381 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_logo.json` | json | 2,277 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_map.json` | json | 2,214 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_r405_home.json` | json | 2,295 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_r405_ml.json` | json | 2,906 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/vlm_r405_mobile.json` | json | 1,989 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/walk_replica_r399.py` | py | 3,417 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399: a Python replica of the web walk (src/lib/toolkit-fs.ts |
-| `scratch/web_hero_109.png` | png | 222,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/web_stacking_109.png` | png | 106,482 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/web_voting_109.png` | png | 108,727 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/web_voting_cls_109.png` | png | 102,296 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/reconcile_r273.py` | py | 2,633 | tooling/env | dev-only | keep (dev-only, never shipped) | r273 untracked/modified reconcile vs origin/main (rollback recovery). |
+| `scratch/scripts/reexec_daemon_371.py` | py | 1,006 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork launcher for the r371 notebook re-execution. |
+| `scratch/scripts/reexec_daemon_373.py` | py | 1,006 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork launcher for the r373 notebook re-execution. |
+| `scratch/scripts/reexec_notebooks_257.py` | py | 4,416 | tooling/env | dev-only | keep (dev-only, never shipped) | round-257 -- the notebook re-executor (the round-209 scrubber contract, |
+| `scratch/scripts/reexec_notebooks_299_cont.py` | py | 3,402 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 continuation -- the reexec driver for the seven notebooks |
+| `scratch/scripts/reexec_notebooks_388.py` | py | 4,870 | tooling/env | dev-only | keep (dev-only, never shipped) | round-388 -- the notebook re-executor at v1.2.259 (the r257 |
+| `scratch/scripts/reexec_walkthrough_only_299.py` | py | 3,441 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 continuation -- the reexec driver for the seven notebooks |
+| `scratch/scripts/release_poll_r365.py` | py | 2,083 | tooling/env | dev-only | keep (dev-only, never shipped) | r365 continuation: poll the third Windows Release build (run 45856387513), |
+| `scratch/scripts/render_verify_r366.py` | py | 6,058 | tooling/env | dev-only | keep (dev-only, never shipped) | r366 render-verification in ONE shot: fetch SSR HTML, verify the |
+| `scratch/scripts/renumber_qa_r365.py` | py | 1,957 | tooling/env | dev-only | keep (dev-only, never shipped) | Insert the r365 continuation section as the new section 1 of |
+| `scratch/scripts/renumber_qa_r366.py` | py | 2,063 | tooling/env | dev-only | keep (dev-only, never shipped) | Insert the r366 verification-pass section as the new section 1 of |
+| `scratch/scripts/renumber_qa_r367.py` | py | 8,985 | tooling/env | dev-only | keep (dev-only, never shipped) | r367 QA-section insert + the cascade renumber (the r366 precedent). |
+| `scratch/scripts/rerun_chunks_3456_304.py` | py | 2,687 | tooling/env | dev-only | keep (dev-only, never shipped) | r304 gate follow-up: chunks 3-6 of the ten-chunk gate lost their log |
+| `scratch/scripts/rerun_chunks_56_304_daemon.py` | py | 2,628 | tooling/env | dev-only | keep (dev-only, never shipped) | r304: chunks 5-6 re-run, daemonized (double fork) because chunk-5's |
+| `scratch/reports/round189_state_after_rollback.md` | md | 4,561 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/images/round206-e2e-download.png` | png | 61,571 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/scripts/run39_log_r365.py` | py | 1,481 | tooling/env | dev-only | keep (dev-only, never shipped) | Fetch the failing job log for run 45856387513 and show step 20's failure region. |
+| `scratch/scripts/run39_steps_r365.py` | py | 976 | tooling/env | dev-only | keep (dev-only, never shipped) | Inspect jobs/steps of Windows Release run 45864554708 (token never printed).""" |
+| `scratch/scripts/run_suite_chunks_249.py` | py | 2,784 | tooling/env | dev-only | keep (dev-only, never shipped) | round-249 -- the nine-chunk gate runner (reconstruction of the lost |
+| `scratch/scripts/run_suite_chunks_263.py` | py | 3,414 | tooling/env | dev-only | keep (dev-only, never shipped) | round-263 -- the TEN-chunk gate runner (reconstruction of the lost |
+| `scratch/scripts/run_suite_chunks_271_rerun.py` | py | 3,088 | tooling/env | dev-only | keep (dev-only, never shipped) | round-271 -- the failed-chunk re-run (the r263 gate at 22:09 ended |
+| `scratch/scripts/run_suite_chunks_272.py` | py | 4,602 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the TEN-chunk gate runner (the r263 recipe verbatim) |
+| `scratch/scripts/run_suite_chunks_272_cont.py` | py | 3,184 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the gate CONTINUATION (the sibling r272 runner died |
+| `scratch/scripts/run_suite_chunks_272_fix.py` | py | 2,634 | tooling/env | dev-only | keep (dev-only, never shipped) | round-272 -- the chunk-6 diagnosis re-run + the chunk-7 sub-batch |
+| `scratch/scripts/run_suite_chunks_273.py` | py | 4,603 | tooling/env | dev-only | keep (dev-only, never shipped) | round-273 -- the TEN-chunk gate runner (the r272 recipe verbatim, |
+| `scratch/scripts/run_suite_chunks_275.py` | py | 4,385 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the TEN-chunk gate runner (the r273 recipe verbatim: |
+| `scratch/scripts/run_suite_chunks_275_cont.py` | py | 4,979 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the gate CONTINUATION (the sibling r275 runner died |
+| `scratch/scripts/run_suite_chunks_275_makeup.py` | py | 3,872 | tooling/env | dev-only | keep (dev-only, never shipped) | round-275 -- the chunk-4 MAKEUP leg.  chunk-4 went red at 403s on |
+| `scratch/scripts/run_suite_chunks_277.py` | py | 4,837 | tooling/env | dev-only | keep (dev-only, never shipped) | round-277 -- the canonical chunked gate for the part10 row-four |
+| `scratch/scripts/run_suite_chunks_278.py` | py | 4,848 | tooling/env | dev-only | keep (dev-only, never shipped) | round-278 -- the canonical chunked gate for the part11 Phase Eleven row |
+| `scratch/scripts/run_suite_chunks_279.py` | py | 4,854 | tooling/env | dev-only | keep (dev-only, never shipped) | round-279 -- the canonical chunked gate for the part11 Phase Three foundation row |
+| `scratch/scripts/run_suite_chunks_299_cont.py` | py | 5,213 | tooling/env | dev-only | keep (dev-only, never shipped) | round-299 continuation -- the r279 gate's second half. |
+| `scratch/scripts/run_suite_chunks_300.py` | py | 6,215 | tooling/env | dev-only | keep (dev-only, never shipped) | round-300 (90th recorded run) -- the ten-chunk gate over the POST-MERGE |
+| `scratch/scripts/run_suite_chunks_301.py` | py | 6,525 | tooling/env | dev-only | keep (dev-only, never shipped) | round-301 (91st recorded run) -- the ten-chunk gate over the POST-REPAIR |
+| `scratch/scripts/run_suite_chunks_303.py` | py | 6,525 | tooling/env | dev-only | keep (dev-only, never shipped) | round-303 (93rd recorded run) -- the ten-chunk gate over the POST-REPAIR |
+| `scratch/scripts/run_suite_chunks_304.py` | py | 6,412 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 (94th recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_325.py` | py | 5,958 | tooling/env | dev-only | keep (dev-only, never shipped) | round-325 (117th recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_348.py` | py | 5,685 | tooling/env | dev-only | keep (dev-only, never shipped) | round-348 (140th recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_349.py` | py | 5,696 | tooling/env | dev-only | keep (dev-only, never shipped) | round-349 (141st recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_350.py` | py | 5,698 | tooling/env | dev-only | keep (dev-only, never shipped) | round-350 (142nd recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_351.py` | py | 5,698 | tooling/env | dev-only | keep (dev-only, never shipped) | round-351 (143rd recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_352.py` | py | 5,793 | tooling/env | dev-only | keep (dev-only, never shipped) | round-352 (144th recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_352_resume.py` | py | 6,154 | tooling/env | dev-only | keep (dev-only, never shipped) | round-352 (144th recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_353.py` | py | 5,793 | tooling/env | dev-only | keep (dev-only, never shipped) | round-353 (145th recorded run) -- the ten-chunk gate over the |
+| `scratch/scripts/run_suite_chunks_361.py` | py | 5,942 | tooling/env | dev-only | keep (dev-only, never shipped) | round-361 (the 153rd recorded run of job 533878) -- the ten-chunk |
+| `scratch/scripts/run_suite_chunks_363.py` | py | 7,321 | tooling/env | dev-only | keep (dev-only, never shipped) | round-363 (the 155th recorded run of job 533878) -- the ten-chunk |
+| `scratch/scripts/shoot110.py` | py | 1,024 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/smoke_steps_r365.py` | py | 800 | tooling/env | dev-only | keep (dev-only, never shipped) | Capture the install-smoke run 45869621772's step ladder (token masked).""" |
+| `scratch/scripts/standalone_daemon.py` | py | 1,950 | tooling/env | dev-only | keep (dev-only, never shipped) | The standalone-server daemon: same double-fork pattern as |
+| `scratch/scripts/start_dev_server.py` | py | 768 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork daemonized `bun run dev` (the r263 suite-runner pattern -- |
+| `scratch/scripts/stress_playground.py` | py | 10,549 | tooling/env | dev-only | keep (dev-only, never shipped) | scratch/scripts/stress_playground.py — the round-205 heavy-work verification. |
+| `scratch/scripts/suite387_chunks.py` | py | 3,535 | tooling/env | dev-only | keep (dev-only, never shipped) | round-387 — the ten-chunk test gate over the seventh 3-item set. |
+| `scratch/scripts/suite387b.py` | py | 3,537 | tooling/env | dev-only | keep (dev-only, never shipped) | round-387 — the ten-chunk test gate over the seventh 3-item set. |
+| `scratch/scripts/suite_rerun_r400.py` | py | 1,877 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RE-RUN (the three legs that carried pre-fix failures: |
+| `scratch/scripts/suite_runner_r391.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
+| `scratch/scripts/suite_runner_r392.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
+| `scratch/scripts/suite_runner_r393.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
+| `scratch/scripts/suite_runner_r394.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
+| `scratch/scripts/suite_runner_r395.py` | py | 3,265 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 395 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/scripts/suite_runner_r396.py` | py | 3,205 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/scripts/suite_runner_r397.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/scripts/suite_runner_r398.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 398 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/scripts/suite_runner_r399.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399 gate runner (the r398 leg set unchanged: the ten-chunk gate |
+| `scratch/scripts/suite_runner_r400.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate runner (the r399 leg set unchanged: the ten-chunk gate |
+| `scratch/scripts/suite_runner_r400_retry.py` | py | 2,590 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RETRY runner -- re-runs exactly the three legs that |
+| `scratch/scripts/suite_runner_r400_retry2.py` | py | 2,534 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RETRY runner -- re-runs exactly the three legs that |
+| `scratch/scripts/suite_runner_r405.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 405 gate runner (the r399 leg set unchanged: the ten-chunk gate |
+| `scratch/scripts/suite_runner_r406.py` | py | 3,150 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 405 gate runner (the r399 leg set unchanged: the ten-chunk gate |
+| `scratch/scripts/suite_rz_final_r400.py` | py | 1,226 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 FINAL r-z leg (the web-parity recycle class re-ride: the |
+| `scratch/scripts/supervisor_daemon.py` | py | 2,157 | tooling/env | dev-only | keep (dev-only, never shipped) | Launch scratch/shell/console-supervisor.sh with the dev_daemon double-fork |
+| `scratch/images/svg_board1.png` | png | 405,262 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_board2.png` | png | 212,396 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_brandrow.png` | png | 63,120 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_header.png` | png | 49,899 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_home.png` | png | 177,688 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_home2.png` | png | 178,435 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_icons.png` | png | 22,448 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/svg_map.png` | png | 123,652 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/shell/venv_repair.sh` | sh | 6,771 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/verify_acquisition_parity_114.ts` | ts | 2,766 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/verify_corr_parity_153.ts` | ts | 2,602 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/verify_corr_parity_154.ts` | ts | 3,682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/verify_gp_parity.ts` | ts | 1,510 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/probes/verify_gpc_parity.ts` | ts | 1,873 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/verify_r320.py` | py | 4,801 | tooling/env | dev-only | keep (dev-only, never shipped) | R320 verify -- the 04:30 2h-sync housekeeping firing's evidence pass |
+| `scratch/shell/verify_window_r400.sh` | sh | 1,893 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_boards.json` | json | 4,167 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_brand.json` | json | 2,144 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_header.json` | json | 1,678 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_home.json` | json | 3,004 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_home2.json` | json | 4,799 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_icons.json` | json | 2,381 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_logo.json` | json | 2,277 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_map.json` | json | 2,214 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_r405_home.json` | json | 2,295 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_r405_ml.json` | json | 2,906 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/data/vlm_r405_mobile.json` | json | 1,989 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/scripts/walk_replica_r399.py` | py | 3,417 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399: a Python replica of the web walk (src/lib/toolkit-fs.ts |
+| `scratch/images/web_hero_109.png` | png | 222,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/web_stacking_109.png` | png | 106,482 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/web_voting_109.png` | png | 108,727 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
+| `scratch/images/web_voting_cls_109.png` | png | 102,296 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `screenshots/e2e_r272_mobile_390.png` | png | 58,913 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `screenshots/e2e_r272_responseai_desktop.png` | png | 96,471 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `screenshots/e2e_r273_dark.png` | png | 189,500 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
@@ -3739,7 +3739,7 @@ worklog R399 entry; every future move batch must do the same:
 | `scripts/census_worktree.py` | py | 3,194 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of the web app's /api/toolkit/tree walk |
 | `scripts/check_github_page.py` | py | 12,876 | tooling/env | dev-only | keep (dev-only, never shipped) | Validate the repository landing page and citation metadata without dependencies. |
 | `scripts/chem_features_bridge.py` | py | 6,490 | tooling/env | dev-only | keep (dev-only, never shipped) | Stdin -> stdout JSON bridge for the Next.js ``/api/chem/features`` route. |
-| `scripts/chunk1_list_r308.py` | py | 877 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 308: recompute chunk-1 exactly as scratch/run_suite_chunks_304.py |
+| `scripts/chunk1_list_r308.py` | py | 877 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 308: recompute chunk-1 exactly as scratch/scripts/run_suite_chunks_304.py |
 | `scripts/copy-standalone.mjs` | mjs | 1,133 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scripts/counter_300.py` | py | 3,278 | tooling/env | dev-only | keep (dev-only, never shipped) | Advance the 100runs counter: 89 -> 90 (round 300, the 90th recorded |
 | `scripts/docking_prep_bridge.py` | py | 7,271 | tooling/env | dev-only | keep (dev-only, never shipped) | Stdin -> stdout JSON bridge for the Next.js ``/api/docking/prep`` route. |
@@ -3804,7 +3804,7 @@ worklog R399 entry; every future move batch must do the same:
 | `tests/python-runtime-container.sh` | sh | 837 | test/demo (web-console lane) | dev-only | keep | - |
 | `tests/test_github_page.py` | py | 13,481 | test/demo (web-console lane) | dev-only | keep | Regression tests for the offline GitHub landing-page validator.""" |
 
-— generated by `scratch/build_file_inventory_r399.py`, round 399
+— generated by `scratch/scripts/build_file_inventory_r399.py`, round 399
 (post the batch-2 WIP-snapshot removal; batch 1 = the r398 mirror
 removal); the navigation layer is
 `REPOSITORY_STRUCTURE.md` (r395); the part22 execution ledger +

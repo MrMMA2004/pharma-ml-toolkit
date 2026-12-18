@@ -8,7 +8,7 @@ P = Performance, S = Security. `✓` = has coverage (evidence named);
 fabricated).
 
 Re-pinned: round 329 (2026-11-22) — the trusted-origin/API legs at
-`scratch/p14_r329_*`, vitest/tsc at the same prefix, census
+`scratch/logs/p14_r329_*`, vitest/tsc at the same prefix, census
 8,589/471/0 (r328 byte-parity), CI live at a75f98eb/013b3ff4.
 
 | Component | A | I | E | M | W | P | S |

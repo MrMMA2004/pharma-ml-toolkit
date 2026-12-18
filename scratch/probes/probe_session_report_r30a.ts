@@ -5,7 +5,7 @@
  *   2. the collector's ligands group (metrics + per-bucket tables)
  *   3. the group's availability + toggle + walking-order behaviour
  *
- * Run with: bunx tsx scratch/probe_session_report_r30a.ts
+ * Run with: bunx tsx scratch/probes/probe_session_report_r30a.ts
  */
 import {
   collectSessionReport,

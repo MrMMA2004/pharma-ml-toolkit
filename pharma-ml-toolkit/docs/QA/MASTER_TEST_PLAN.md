@@ -18,11 +18,11 @@ matrixes below it.
 
 | Leg | Scope | Status (r329) | Evidence |
 | --- | --- | --- | --- |
-| API regression | `tests/api/` — the FastAPI surface incl. the D-1/D-2 trusted-origin + CORS matrix | **449 passed + 1 skipped, 0 failed** (107.05s) | `scratch/p14_r329_api_suite_run.txt` |
-| Focused security regression | `tests/api/test_trusted_origins.py` (34 legs: P1–P8 + lookalikes + preflight-then-401) | **34 passed** (5.67s) | `scratch/p14_r329_trusted_origins_run.txt` |
-| Collection census | full tree | **8,589 tests / 471 files / 0 collection errors** (r328 byte-parity: per-file counts diff-clean) | `scratch/p14_r329_collection_census.txt` |
-| Studio frontend unit/component | `frontend/` vitest (incl. the 9-test D-3 startup-classification suite + the 6 StartupGate tests) | **119 passed / 16 files** | `scratch/p14_r329_frontend_vitest_run.txt` |
-| Type checking | `frontend/` tsc --noEmit | **clean (0 output, exit 0)** | `scratch/p14_r329_frontend_tsc_run.txt` |
+| API regression | `tests/api/` — the FastAPI surface incl. the D-1/D-2 trusted-origin + CORS matrix | **449 passed + 1 skipped, 0 failed** (107.05s) | `scratch/logs/p14_r329_api_suite_run.txt` |
+| Focused security regression | `tests/api/test_trusted_origins.py` (34 legs: P1–P8 + lookalikes + preflight-then-401) | **34 passed** (5.67s) | `scratch/logs/p14_r329_trusted_origins_run.txt` |
+| Collection census | full tree | **8,589 tests / 471 files / 0 collection errors** (r328 byte-parity: per-file counts diff-clean) | `scratch/logs/p14_r329_collection_census.txt` |
+| Studio frontend unit/component | `frontend/` vitest (incl. the 9-test D-3 startup-classification suite + the 6 StartupGate tests) | **119 passed / 16 files** | `scratch/logs/p14_r329_frontend_vitest_run.txt` |
+| Type checking | `frontend/` tsc --noEmit | **clean (0 output, exit 0)** | `scratch/logs/p14_r329_frontend_tsc_run.txt` |
 | Lint + types (Python) | ruff 0.17.1 / mypy 2.4.0 on the changed fix surface | **clean** | `scratch/p14_r329_{ruff,mypy}_run.txt` |
 | CI (the 19-job matrix) | on every push | **live at a75f98eb + 013b3ff4** (verdict closes asynchronously; checked at round close) | GitHub check-runs API, authenticated |
 | Rust host unit | `src-tauri` `#[cfg(test)]` (D-4/D-5: 11 malformed-handshake cases) | **BLOCKED — no cargo/rustc in this sandbox** (written, never marked passed; §16.14) | `DEFECT_REGISTER.md` rows D-4/D-5 |

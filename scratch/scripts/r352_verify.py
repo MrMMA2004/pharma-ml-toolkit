@@ -6,7 +6,7 @@ lane's six inside-tree files, +1,260 LOC), the console nav exercised
 (the Code Explorer click), the footer geometry exact at page end, zero
 horizontal overflow at 390px, the zip-size API pin exact.
 
-Usage: /home/z/.venv/bin/python scratch/r352_verify.py
+Usage: /home/z/.venv/bin/python scratch/scripts/r352_verify.py
 """
 from __future__ import annotations
 

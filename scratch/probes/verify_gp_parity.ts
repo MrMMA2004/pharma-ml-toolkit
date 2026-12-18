@@ -6,7 +6,7 @@
  * grid, and dumps predictions + sigmas + LML as JSON for the Python side
  * to compare against sklearn to machine precision.
  *
- * Run: bun run scratch/verify_gp_parity.ts (from the web root)
+ * Run: bun run scratch/probes/verify_gp_parity.ts (from the web root)
  */
 
 import { fitGaussianProcess } from "../src/lib/ml-math";

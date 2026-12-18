@@ -7,7 +7,7 @@
  *
  * Run AFTER the python side:
  *     python ../pharma-ml-toolkit/scratch/probe_ad_parity_118.py
- *     bun run scratch/probe_ad_parity_118.ts
+ *     bun run scratch/probes/probe_ad_parity_118.ts
  */
 import { readFileSync } from "fs";
 import { fitStandardizer, knnDomain } from "../src/lib/ml-ad";

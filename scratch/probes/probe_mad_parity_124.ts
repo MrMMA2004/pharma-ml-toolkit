@@ -10,7 +10,7 @@
  * tie-break drift in either language fails CI with the diverging row
  * named.
  *
- * Run: bun run scratch/probe_mad_parity_124.ts
+ * Run: bun run scratch/probes/probe_mad_parity_124.ts
  */
 import { writeFileSync } from "fs";
 import { rankVariableGenes } from "../src/lib/variable-genes";

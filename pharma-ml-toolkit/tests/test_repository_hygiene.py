@@ -8,7 +8,7 @@ git history at the pre-removal commit; the evidence:
 ``docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`` batches 1-2); round 400
 (batch 3) consolidated the 8-group evidence-screenshot duplicate class
 (one canonical copy kept per group, the round-artifact twins retired --
-preflight ``scratch/r400_preflight_batch3.py``; every retired file a
+preflight ``scratch/scripts/r400_preflight_batch3.py``; every retired file a
 tracked blob at the pre-removal commit ``62bd6136``). These pins keep
 all three batches honest in BOTH directions:
 
@@ -47,7 +47,7 @@ def test_owner_research_mirror_stays_removed():
 
     Every one of the 118 removed files was sha256-identical to a
     canonical copy under extracted/ or upload/ (the r398 preflight,
-    scratch/g5_preflight_r398.py) — so a re-appearance is always a
+    scratch/scripts/g5_preflight_r398.py) — so a re-appearance is always a
     resurrection artifact or a reverted batch, never new content.
     """
     mirror = _tracked("scratch/ml-codes-extract")
@@ -92,10 +92,10 @@ def test_wip_snapshot_stays_removed():
     """G-5 batch 2: the scratch/r315-wip snapshot must stay gone.
 
     The 95-file snapshot was the r315 pre-reset WIP backup
-    (scratch/prereset_315.py), superseded by 84 subsequent rounds of
+    (scratch/scripts/prereset_315.py), superseded by 84 subsequent rounds of
     the live tree. Every file was a tracked blob at the pre-removal
     commit `ed6b3bbdc3f5...` (the r399 preflight,
-    scratch/r399_preflight_batch2.py): `git checkout ed6b3bbd --
+    scratch/scripts/r399_preflight_batch2.py): `git checkout ed6b3bbd --
     scratch/r315-wip` restores it byte-for-byte, so a re-appearance is
     always a resurrection artifact or a reverted batch, never lost
     content.

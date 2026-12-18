@@ -6,7 +6,7 @@ nav exercised (the Code Explorer click), the footer geometry exact at
 page end, zero horizontal overflow at 390px, the zip-size API pin
 exact. Generated over the measured live walk (the r353-r358 precedent).
 
-Usage: /home/z/.venv/bin/python scratch/r359_verify.py
+Usage: /home/z/.venv/bin/python scratch/scripts/r359_verify.py
 """
 from __future__ import annotations
 

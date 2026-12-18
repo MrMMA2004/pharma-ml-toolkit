@@ -4,8 +4,8 @@ a DOUBLE FORK (parent exits at birth -> the grandchild reparents to
 PID 1 instantly) or the sandbox's per-call subtree reaping kills it at
 every tool-call boundary -- setsid/nohup/disown all died.  Usage:
 
-    python3 scratch/dev_daemon.py start   # double-fork + reparent
-    python3 scratch/dev_daemon.py stop    # kill the next/tee tree
+    python3 scratch/scripts/dev_daemon.py start   # double-fork + reparent
+    python3 scratch/scripts/dev_daemon.py stop    # kill the next/tee tree
 
 The launched tree reproduces the original: bun run dev ->
 bash -c "next dev -p 3000 2>&1 | tee dev.log" (dev.log keeps its

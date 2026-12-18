@@ -5,9 +5,9 @@ reads); the r275 dir-touch keeper is no longer enough this session.
 This double-forked daemon holds real file descriptors and re-reads a
 panel of sentinel packages every 2 s, and whenever the panel is wiped
 it reinstalls (``bun install --ignore-scripts``) and relaunches the
-dev server (scratch/dev_daemon.py).  Usage:
+dev server (scratch/scripts/dev_daemon.py).  Usage:
 
-    /home/z/.venv/bin/python scratch/nm_reader.py start|stop
+    /home/z/.venv/bin/python scratch/scripts/nm_reader.py start|stop
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def reinstall() -> bool:
 
 def relaunch_dev() -> None:
     subprocess.run(
-        [sys.executable, str(REPO / "scratch" / "dev_daemon.py"), "start"],
+        [sys.executable, str(REPO / "scratch" / "scripts" / "dev_daemon.py"), "start"],
         cwd=REPO, capture_output=True, timeout=60,
     )
 

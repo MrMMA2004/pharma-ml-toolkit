@@ -3,11 +3,11 @@
 fifth rollback wiped scratch/e2e291_daemons.py): the FastAPI backend on
 8017 + the Vite dev server on 5174 with the /api proxy + the dev startup
 token — both double-forked so the sandbox's per-call subtree reaper
-cannot kill them (the r258 lesson, same as scratch/dev_daemon.py).
+cannot kill them (the r258 lesson, same as scratch/scripts/dev_daemon.py).
 
 Usage:
-    python3 scratch/e2e311_daemons.py start   # boot both, wait for health
-    python3 scratch/e2e311_daemons.py stop    # kill both trees
+    python3 scratch/scripts/e2e311_daemons.py start   # boot both, wait for health
+    python3 scratch/scripts/e2e311_daemons.py stop    # kill both trees
 
 The session token (a localhost-only API gate token, NOT any persistent
 credential) is generated once, stored 600-mode at scratch/e2e311_token.txt,

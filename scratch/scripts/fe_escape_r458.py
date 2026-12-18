@@ -3,7 +3,7 @@
 reaper's node_modules eats make the in-tree run flaky, so the whole
 frontend tree (minus node_modules) is copied to the dot-named escape
 home ~/.fe-r458, provisioned there, and the FULL vitest suite runs
-from the copy — evidence to scratch/p27_r458_fe_escape_full.txt.
+from the copy — evidence to scratch/logs/p27_r458_fe_escape_full.txt.
 
 Double-forked; state in /tmp/fe_r458_state.txt with DONE."""
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 FRONTEND = Path("/home/z/my-project/pharma-ml-toolkit/frontend")
 ESCAPE = Path.home() / ".fe-r458"
-EVID = Path("/home/z/my-project/scratch/p27_r458_fe_escape_full.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r458_fe_escape_full.txt")
 STATE = "/tmp/fe_r458_state.txt"
 
 

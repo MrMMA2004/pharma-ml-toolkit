@@ -15,7 +15,7 @@
  * NaN on both sides, never a fake 0.
  *
  * Run AFTER the python twin:
- *   bun run scratch/verify_corr_parity_153.ts
+ *   bun run scratch/probes/verify_corr_parity_153.ts
  */
 import { pearsonCorrelation } from "../src/lib/ml-math";
 import { readFileSync, writeFileSync } from "node:fs";

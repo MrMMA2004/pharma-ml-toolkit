@@ -14,9 +14,9 @@ Also defeats the double-stack memory class: two concurrent dev stacks on the
 before starting, so it can never stack duplicates.
 
 Usage:
-    python3 scratch/dev_healer.py start    # double-fork daemon (reparents to PID 1)
-    python3 scratch/dev_healer.py stop
-    python3 scratch/dev_healer.py status
+    python3 scratch/scripts/dev_healer.py start    # double-fork daemon (reparents to PID 1)
+    python3 scratch/scripts/dev_healer.py stop
+    python3 scratch/scripts/dev_healer.py status
 
 State: /tmp/dev_healer_state.txt  (heals count, last heal time, last probe)
 Log:   scratch/dev_healer.log
@@ -29,9 +29,9 @@ import time
 
 ROOT = "/home/z/my-project"
 STATE = "/tmp/dev_healer_state.txt"
-LOG = os.path.join(ROOT, "scratch", "dev_healer.log")
+LOG = os.path.join(ROOT, "scratch", "logs", "dev_healer.log")
 PIDFILE = "/tmp/dev_healer.pid"
-DAEMON = os.path.join(ROOT, "scratch", "dev_daemon.py")
+DAEMON = os.path.join(ROOT, "scratch", "scripts", "dev_daemon.py")
 PY = "/home/z/.venv/bin/python"
 
 PROBE_EVERY = 10          # seconds between health probes

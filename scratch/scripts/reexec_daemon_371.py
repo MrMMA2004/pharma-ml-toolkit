@@ -3,10 +3,10 @@
 
 The sandbox's per-call subtree reaping kills setsid/nohup/disown
 children at every tool-call boundary (the round-258 lesson, codified
-in scratch/dev_daemon.py) -- only a DOUBLE FORK that reparents the
+in scratch/scripts/dev_daemon.py) -- only a DOUBLE FORK that reparents the
 grandchild to PID 1 survives.  Usage:
 
-    python3 scratch/reexec_daemon_371.py
+    python3 scratch/scripts/reexec_daemon_371.py
 """
 from __future__ import annotations
 

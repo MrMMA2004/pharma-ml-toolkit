@@ -1,7 +1,7 @@
 """Tests for ``pharmaml.ml.hpo`` -- the TPE / SHA / Hyperband engines.
 
 The lost round-188/189 engines rebuilt per the preserved specifications in
-``scratch/round189_state_after_rollback.md`` §3: this file pins the TPE split
+``scratch/reports/round189_state_after_rollback.md`` §3: this file pins the TPE split
 rule (γ = min(⌈0.1·n⌉, 25)), the Parzen estimator contract, the hyperband
 bracket arithmetic (the classic R=27/η=3 table), successive halving's walk,
 the study bookkeeping, and the sklearn adapter.

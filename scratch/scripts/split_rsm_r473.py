@@ -30,7 +30,7 @@ SRC = ROOT / "src" / "pharmaml" / "ml"
 RSM = SRC / "rsm.py"
 CORE = SRC / "_rsm_core.py"
 DESC = SRC / "_rsm_desirability.py"
-EV = Path("/home/z/my-project/scratch/p27_r473_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r473_split_evidence.txt")
 
 orig_lines = RSM.read_text().splitlines()
 N = len(orig_lines)

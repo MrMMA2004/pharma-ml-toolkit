@@ -4,7 +4,7 @@ The notebook is the single "complete ML process — zero to one hundred"
 artifact: every stage of a QSAR machine-learning project in structured
 order, from importing your own data file to a published HTML report.
 
-Run:  PYTHONPATH=src python scratch/build_ml_notebook.py
+Run:  PYTHONPATH=src python scratch/scripts/build_ml_notebook.py
 """
 import nbformat
 from nbclient import NotebookClient

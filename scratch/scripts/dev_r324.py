@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """r324 dev-server daemon — the double-fork shape of
-scratch/start_dev_server.py with the one fix the fifteenth rollback
+scratch/scripts/start_dev_server.py with the one fix the fifteenth rollback
 surfaced: the package.json "dev" script pipes through tee, and bun
 delegates piped scripts to bash WITHOUT node_modules/.bin on PATH
 ("next: command not found" — the server dies instantly inside the

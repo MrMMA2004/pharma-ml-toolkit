@@ -12,7 +12,7 @@ from pathlib import Path
 
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
-EVID = Path("/home/z/my-project/scratch/p27_r478_collection.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r478_collection.txt")
 
 t0 = time.time()
 proc = subprocess.run(

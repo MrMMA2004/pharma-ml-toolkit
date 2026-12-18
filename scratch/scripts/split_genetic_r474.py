@@ -33,7 +33,7 @@ SRC = ROOT / "src" / "pharmaml" / "generative"
 GENETIC = SRC / "genetic.py"
 SCAFFOLD = SRC / "_genetic_scaffold.py"
 OPTIMIZER = SRC / "_genetic_optimizer.py"
-EV = Path("/home/z/my-project/scratch/p27_r474_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r474_split_evidence.txt")
 
 orig_lines = GENETIC.read_text().splitlines()
 N = len(orig_lines)

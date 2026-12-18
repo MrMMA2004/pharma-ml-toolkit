@@ -17,7 +17,7 @@
  *
  * Emits /tmp/sr_ts_134.json (the assertion data the suite pins).
  *
- * Run: bun run scratch/probe_session_report_134.ts
+ * Run: bun run scratch/probes/probe_session_report_134.ts
  */
 import { writeFileSync } from "fs";
 import {

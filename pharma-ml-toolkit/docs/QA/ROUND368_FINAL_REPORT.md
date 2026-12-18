@@ -156,7 +156,7 @@ re-trues them at the next version).
 | penetration suite | 67 green |
 | check_github_page.py | **validation passed** |
 | bun run lint (root) | clean |
-| browser E2E (web console) | **GREEN — the r366 harness wedge has healed**: nav + Download panel + Playground rendered, the seven constrained extra chips live, overview pins painting, zero console errors, desktop + 390×844 mobile screenshots saved (`scratch/r368-console-*.png`) |
+| browser E2E (web console) | **GREEN — the r366 harness wedge has healed**: nav + Download panel + Playground rendered, the seven constrained extra chips live, overview pins painting, zero console errors, desktop + 390×844 mobile screenshots saved (`scratch/images/r368-console-*.png`) |
 | render probe | GET / 200 (0.23 s warm); zip-size API exact 28,052,601 B @ 1.2.243 |
 
 **Tests not executed and why:** the full 972-test legacy GUI lane (the r367 precedent — a

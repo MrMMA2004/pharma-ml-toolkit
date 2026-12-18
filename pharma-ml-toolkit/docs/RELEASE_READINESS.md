@@ -214,7 +214,7 @@ session; full detail in `docs/part12_audit/`):
   reset now applies once per process; the known r352 whole-file
   nine-card-first OOM fragility made structural in the r363 runner
   (the six-class chunk-9f1..f6 legs).
-- **The gate**: `scratch/run_suite_chunks_363.py` — `failures=0`, all
+- **The gate**: `scratch/scripts/run_suite_chunks_363.py` — `failures=0`, all
   17 legs rc=0 (the first full-clean gate verdict since the r353
   lineage).
 - **Pins (r363 re-true)**: collection 9,017 / 0 errors / 495 files
@@ -311,7 +311,7 @@ session; full detail in `docs/part12_audit/`):
   fourth builds; the ZAP full-breadth deep scan rides the standing
   360-minute weekly Monday 04:30 UTC slot (the honest pending).
 - **The fixed-tree zip re-ship**: `pharma-ml-toolkit-v1.2.242.zip`
-  re-shipped by `scratch/build_zip_365.py` so the archive carries the
+  re-shipped by `scratch/scripts/build_zip_365.py` so the archive carries the
   at-source fix the release builds on — **1,332 entries / 1,178 files
   / 27,950,886 B, sha-256 `9522afdf…`**, all gates green, seeded
   byte-identical across the five disk homes + the offsite mirror.
@@ -763,14 +763,14 @@ deep-scan slot stands.
   honestly closed by the continuation firing) with the DTO pin 167 →
   168 (`SemiSupervisedRegressionTrainRequest`), the notebook battery
   re-executed (8 notebooks at 1.2.293, 349s, zero error outputs, the
-  twins stripped). The fresh full gate (scratch/chunk_gate_r430.py,
+  twins stripped). The fresh full gate (scratch/scripts/chunk_gate_r430.py,
   restarted clean at 18:48:30Z after the sandbox's OOM event killed
   the first restart — the dev-server respawn was the memory hog, the
   r428 stop-the-server ritual applied): **10/10 GREEN** (a-c 54 / d-e
   34 / f-g 75 / h-l 14 / m-o 19 / p 13 / q-s 40 / t-v 16 / w-z 6
   paths all rc=0 + the api leg rc=0 at 728s); state
   `/tmp/chunkgate_r430_state.txt` archived as
-  `scratch/chunkgate_r430_final_state.txt`.
+  `scratch/logs/chunkgate_r430_final_state.txt`.
 - **Ride 11's verdict (47546163268, concluded failure — the most
   informative leg-G run yet)**: legs A/B/C/D/E/F green again; leg G
   red, and the r429 Probe-Safe belt DECODED it: **the ELEVENTH FIND —
@@ -1593,10 +1593,10 @@ own terms. The release ships at the round's terminal.
   (origin/main == main, no arena refs), the six zip homes re-verified
   byte-identical at `f0c312ea…` with the canvas durability copy
   restored (`417bd670…`), the venv pin-repair via the canonical
-  `scratch/venv_repair.sh` (numpy 1.26.4 / torch 2.14.1+cpu /
+  `scratch/shell/venv_repair.sh` (numpy 1.26.4 / torch 2.14.1+cpu /
   matplotlib 3.10.9 / pharmaml 1.2.296 editable, the rdkit-stub patch,
   the Studio headless check), and — the new lesson codified —
-  `scratch/nm_restore.sh`: this sandbox instance reaps every
+  `scratch/shell/nm_restore.sh`: this sandbox instance reaps every
   `node_modules` tree inside the project at each tool-call boundary,
   so the dependency trees live durably at `~/.depstore/`
   (outside the project, the `.venv` precedent) and every call that
@@ -2249,7 +2249,7 @@ own terms. The release ships at the round's terminal.
 - **The session-opening rollback recovery (the r462 class again)**:
   the local `.git` parked at the round-186-era platform UUID
   checkpoint with the working tree holding the r462 end-state; PAT
-  re-spliced via the canonical `scratch/pat_recover_r433.py`
+  re-spliced via the canonical `scratch/scripts/pat_recover_r433.py`
   (API-validated, masked, 600-mode + the askpass shim, never printed),
   the token-free remote re-added, the fetch + `git reset --hard` onto
   the durable `origin/main` `5d546a57` (local HEAD a confirmed
@@ -2313,7 +2313,7 @@ own terms. The release ships at the round's terminal.
 - **The session-opening rollback recovery (the deepest variant yet)**:
   the local `.git` parked at a round-186-era platform UUID checkpoint
   with the working tree holding the r461 end-state; PAT re-spliced via
-  the canonical `scratch/pat_recover_r433.py` (API-validated, masked,
+  the canonical `scratch/scripts/pat_recover_r433.py` (API-validated, masked,
   600-mode + the askpass shim, never printed), the token-free remote
   re-added, the fetch + `git reset --hard` onto the durable
   `origin/main` `03af446d` (local HEAD a confirmed ancestor — zero
@@ -2561,7 +2561,7 @@ own terms. The release ships at the round's terminal.
   **2,346 files / 710,615 lines**; the CLI surface 145 passed, the
   hygiene pair 499 passed, the ten-chunk letter gate + api chunk rc=0
   (w-z's first flight superseded by the escape-home re-run, the r466
-  sweeper class; evidence in scratch/p27_r467_gate_*.txt); the live API
+  sweeper class; evidence in scratch/logs/p27_r467_gate_*.txt); the live API
   census paints exactly the trued pins (2,346 / 710,615); `bun run lint`
   rc=0 from the escape home; the six zip homes re-verified
   byte-identical + testzip x6 at the terminal re-ship.
@@ -2583,7 +2583,7 @@ own terms. The release ships at the round's terminal.
   (the selection half verbatim + FeatureSelection + family_of_column);
   the ONE trued seam (the cli_commands_ml lazy-import precedent) in
   `recalculate_selected_features`; seven sha-asserted verbatim regions
-  substring-proven (scratch/p27_r468_split_evidence.txt); the
+  substring-proven (scratch/logs/p27_r468_split_evidence.txt); the
   doctest parity 6 items = 6 items, 74 example lines = 74.
 - The measurement fresh: **380 modules / 1,085 edges / 0 cycles /
   0 forbidden / duplicate groups 0** (features.py leaves the
@@ -2599,7 +2599,7 @@ own terms. The release ships at the round's terminal.
   flight caught the stale committed-measurement — re-committed fresh;
   w-z superseded by the escape-home re-run whole rc=0, the sweeper's
   node_modules reap; api leg nohup'd to 100% with zero
-  FAILED/ERROR; evidence scratch/p27_r468_gate_*.txt); ruff src+tests
+  FAILED/ERROR; evidence scratch/logs/p27_r468_gate_*.txt); ruff src+tests
   clean after the EXE002 mode re-cure (85 files); `bun run lint` rc=0
   and vitest 170/1,207 green from the escape home; the live API census
   paints exactly the trued pins (2,350 / 710,931).
@@ -2649,7 +2649,7 @@ own terms. The release ships at the round's terminal.
   post-carriers; cured openly at this close; w-z superseded by the
   escape-home re-run whole rc=0 — the sweeper reaped the repo-root
   node_modules again; api leg detached-green; evidence
-  scratch/p27_r469_gate_*.txt); ruff src+tests clean; `bun run lint`
+  scratch/logs/p27_r469_gate_*.txt); ruff src+tests clean; `bun run lint`
   rc=0 + vitest 170/1,207 from the escape home; the live API census
   painting exactly the trued pins (2,353 / 711,203).
 - Honest limits: the queue's remainder (xai 2,491 next); Phases
@@ -2679,7 +2679,7 @@ own terms. The release ships at the round's terminal.
   verbatim — gradient SHAP, DeepLIFT, the kernel/LIME regressions,
   Shapley, permutation, the noise tunnel, LRP, conductance, CAV, the
   FGSM/PGD attackers, the validators); three sha-asserted verbatim
-  regions substring-proven (scratch/p27_r470_split_evidence.txt);
+  regions substring-proven (scratch/logs/p27_r470_split_evidence.txt);
   doctest parity 96 = 96 lines; the methods half imports thirteen core
   names one-directionally (three of them doctest-referenced bare — the
   resource_bounds precedent); the probed privates `_demo_network` /
@@ -2702,7 +2702,7 @@ own terms. The release ships at the round's terminal.
   re-run whole rc=0** — the sweeper reaped the repo-root node_modules
   again mid-round (zustand unresolvable at first flight); the escape
   home rebuilt (scripts/escape_home_r466.sh) and the dev server
-  restarted from it, port 200; evidence scratch/p27_r470_gate_*.txt;
+  restarted from it, port 200; evidence scratch/logs/p27_r470_gate_*.txt;
   ruff src+tests clean after the EXE002 exec-bit re-cure (85
   refresh-chmodded files swept back to 644); `bun run lint` rc=0;
   **vitest 170 / 1,207** green; the legacy consumer import green through
@@ -2736,7 +2736,7 @@ own terms. The release ships at the round's terminal.
   now RUN post-venv-repair — shap 0.54.1 reinstalled by the r470
   recovery, so the gated class executes for the first time since r469)
   + the split pair's doctests **10 green** + the hygiene pair 499 green +
-  the ten-chunk letter gate (evidence scratch/p27_r471_gate_*.txt) + ruff
+  the ten-chunk letter gate (evidence scratch/logs/p27_r471_gate_*.txt) + ruff
   src+tests clean (the r470 noqa-placement lesson applied at first
   flight: the re-export comment rides the opening import line, and no
   F401 fires at all when every name rides `__all__`) + `bun run lint` +
@@ -2773,7 +2773,7 @@ own terms. The release ships at the round's terminal.
 - The gates: the consumer battery green (test_gnn + test_stress +
   test_features 184 + the pre-existing skip) + the split trio's doctests
   green + the hygiene pair 499 green + the ten-chunk letter gate
-  (evidence scratch/p27_r472_gate_*.txt) + ruff src+tests clean + `bun
+  (evidence scratch/logs/p27_r472_gate_*.txt) + ruff src+tests clean + `bun
   run lint` + vitest + the re-ship per the round close.
 - Honest limits: the queue's remainder (rsm 2,037 / genetic 2,020);
   Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
@@ -2804,7 +2804,7 @@ own terms. The release ships at the round's terminal.
   **10,179 / 0 errors unchanged** (the split adds ZERO members).
 - The gates: the consumer battery green (tests/api/test_rsm.py +
   tests/test_frontend_rsm.py 54) + the hygiene pair 499 green + the
-  ten-chunk letter gate (evidence scratch/p27_r473_gate_*.txt) +
+  ten-chunk letter gate (evidence scratch/logs/p27_r473_gate_*.txt) +
   ruff src+tests clean (the 84-file EXE002 exec-bit re-cure, the
   refresh class) + `bun run lint` rc=0 + vitest 170/1,207 green +
   the re-ship per the round close.
@@ -3035,9 +3035,9 @@ own terms. The release ships at the round's terminal.
 ## The R592 addendum — the 02:30 housekeeping firing (MASTER_PROMPT-2h-sync-100x, job 533878), the 387th recorded run
 
 - The housekeeping close on the recovered lane: the sandbox rolled `.git` back to the round-186-era platform checkpoint (no remote, no credential) — the PAT re-spliced disk-only per the canonical drill (upload/GitHub_token.txt primary, API-validated login=MrMMA2004, 600-mode at `.credentials/github_pat`, never printed), the token-free remote re-added, the fetch green, the pre-reset ancestor check, the mixed reset onto the durable tip `242bf311` (the r562-591 close's CI-verified terminal), the tracked-but-missing scratch evidence restored file-for-file from the tip (531 paths) with the eight drifted probe twins trued to the tip content, and the rollback-resurrected ghosts swept (the old zip trio 103/105/106 across the homes, the resurrected playground pair, the nested `.github/`, the stale evidence pngs) — the working tree byte-aligned to origin/main before any edit.
-- The environment: the venv rebuilt foreground to the pinned stack (rdkit reaped; the full import surface green; fastapi==0.166.0 + uvicorn==0.56.0 + python-multipart==0.0.34 = the installer set the contract-parity guard pins, now codified into `scratch/venv_repair.sh`'s 6c step); both node trees rebuilt through the depstore hardlink drill (`.depstore/app-nm` 537 entries, `.depstore/fe-nm` 151 entries).
+- The environment: the venv rebuilt foreground to the pinned stack (rdkit reaped; the full import surface green; fastapi==0.166.0 + uvicorn==0.56.0 + python-multipart==0.0.34 = the installer set the contract-parity guard pins, now codified into `scratch/shell/venv_repair.sh`'s 6c step); both node trees rebuilt through the depstore hardlink drill (`.depstore/app-nm` 537 entries, `.depstore/fe-nm` 151 entries).
 - The pins re-trued measurement-last on the final tree: the collection **605 / 10,580 / 0** (367 test files + 238 src doctest files, 9,614 backend + 966 doctests; the +380 over the r479 pin 10,200 = the r480-r591 rounds' guard/drift-guard additions); the vitest battery **292 / 2,010** all passed (the pair pin re-trued 1,242 -> 2,010); the model registry re-verified at 33 by import; the census walk re-measured at the close (the files/lines pins re-trued with the fresh walk).
-- The gates: the ten-chunk gate re-flown on the final tree, every leg green (the evidence under `scratch/hk387_gate_*`); ruff clean on the touched scripts; the dev server live via `scratch/dev_daemon.py`.
+- The gates: the ten-chunk gate re-flown on the final tree, every leg green (the evidence under `scratch/logs/hk387_gate_*`); ruff clean on the touched scripts; the dev server live via `scratch/scripts/dev_daemon.py`.
 - The re-ship rides this addendum (the same-version v1.2.296 rule): the zip rebuilt at the firing's terminal, the four tracked homes + the offsite mirror byte-identical, testzip x6. NO-RELEASE stands.
 
 
@@ -3051,8 +3051,8 @@ own terms. The release ships at the round's terminal.
 
 ## The R623 addendum — the 04:30 housekeeping firing (MASTER_PROMPT-2h-sync-100x, job 533878), the 418th recorded run
 
-- The housekeeping close over the r593-r622 firing's staged tree: the lane verified whole — the ten-chunk gate's second flight all ten legs green on the final tree (a-c 61 / d-e 35 / f-g 77 / h-l 15 / m-o 19 / p 16 / q-s 42 / t-v 16 / w-z 7 files + api 595s, rc=0 every leg, the evidence under `scratch/hk387_gate_*`); the fresh collection **611 / 10,620 / 0** (373 test files + 238 src doctest files, 9,654 backend + 966 doctests; the +40 over the r592 measurement = the firing's new suites).
-- The environment: the app depstore reaped by the sandbox recycle and rebuilt through the hardlink drill (`bun install` + `.depstore/app-nm` 537 entries, `nm_restore` green); the `.next` turbocache corruption cleared before the daemon boot; the dev server live via `scratch/dev_daemon.py` (GET / -> 200 in 20.6s).
+- The housekeeping close over the r593-r622 firing's staged tree: the lane verified whole — the ten-chunk gate's second flight all ten legs green on the final tree (a-c 61 / d-e 35 / f-g 77 / h-l 15 / m-o 19 / p 16 / q-s 42 / t-v 16 / w-z 7 files + api 595s, rc=0 every leg, the evidence under `scratch/logs/hk387_gate_*`); the fresh collection **611 / 10,620 / 0** (373 test files + 238 src doctest files, 9,654 backend + 966 doctests; the +40 over the r592 measurement = the firing's new suites).
+- The environment: the app depstore reaped by the sandbox recycle and rebuilt through the hardlink drill (`bun install` + `.depstore/app-nm` 537 entries, `nm_restore` green); the `.next` turbocache corruption cleared before the daemon boot; the dev server live via `scratch/scripts/dev_daemon.py` (GET / -> 200 in 20.6s).
 - The pins re-trued measurement-last at this close: the vitest pair 293 / 2,027 (the firing's battery evidence); the census re-walked at the close (the files/lines pins re-trued with the fresh walk); the web stats carriers re-trued (10,580 -> 10,620 / 2,010 -> 2,027 / the fresh walk values).
 - The re-ship rides this addendum (the same-version v1.2.296 rule — the firing's close honestly deferred it to "the next authorized ship" and this housekeeping firing is that authorization): the zip rebuilt at the close's terminal, the four tracked homes + the offsite mirror byte-identical, testzip x6. NO-RELEASE stands.
 
@@ -3071,7 +3071,7 @@ own terms. The release ships at the round's terminal.
 - **The user-set warning thresholds (r657)**: `cpuThresholdPercent`/`memoryThresholdPercent` (null = off, the shipped default), validated null-or-1..100 with the localized error, the settings inputs, the panel's threshold markers + the "above your threshold" badge — labeled as user-set, never a hardware/vendor claim (the spec's own rule); the vitest twin pins off-by-default + the marker render.
 - **The consistency guards (r658)**: `tests/test_phase17_consistency.py` (15 guards) — the rename-whole rule, the visible-header-label rule, the honest-temperature rules (including the kernel-sentinel source guard), the threshold rules (the null defaults + the no-hardware-claim vocabulary), the locale completeness.
 - **The verification (r659)**: the affected vitest chunk 7 files / 69 tests; tsc rc=0; the Python verification set green; ruff clean — the two catches (the unused import + the i18n guard's four stale pins) repaired honestly.
-- **The gates this firing**: tsc rc=0; ruff clean on every touched file; the ten-chunk gate run and checked at the close (the evidence under `scratch/hk387_gate_*`).
+- **The gates this firing**: tsc rc=0; ruff clean on every touched file; the ten-chunk gate run and checked at the close (the evidence under `scratch/logs/hk387_gate_*`).
 - NOT DONE: the remaining Phases 11-16 residuals; the Windows-machine spawn/EXE legs honestly untested on this Linux sandbox (recorded in the guard's own scope note); signing BLOCKED; F-356-02 OPEN; Figma BLOCKED. NO-RELEASE stands.
 
 ## The R664-R703 addendum — the forty-in-a-row firing: the Phases 11-16 residuals lane landed
@@ -3102,7 +3102,7 @@ The seventh sandbox-rollback recovery (HEAD at the round-186 checkpoint, the rem
 
 The r676-class CI-trigger blocker RECONCILED against durable state: the remote ci.yml carries `branches: [main]` (verified through the contents API) and CI-on-push ran green at c2ad4a3b — the mangled `ain]` views were the sandbox read layer, never the durable content; the dispatch write+read-back pairs (uninstaller-matrix, security-scan, windows-release) all verified live.
 
-The authorized ship's initiation (the owner's release directive; the r307 same-version rule — v1.2.296 stands): the zip homes re-trued 33bfeea1/33,733,156 B -> aa9a6ee5/34,165,245 B across the four tracked homes + the offsite (testzip, the 15 proofs, composition, and token-shaped leak scans all green). The tracked-ghost PAT literal swept from scratch/mp_text.txt (byte-level, the index verified token-free). The verification-and-close rides the R706 section below.
+The authorized ship's initiation (the owner's release directive; the r307 same-version rule — v1.2.296 stands): the zip homes re-trued 33bfeea1/33,733,156 B -> aa9a6ee5/34,165,245 B across the four tracked homes + the offsite (testzip, the 15 proofs, composition, and token-shaped leak scans all green). The tracked-ghost PAT literal swept from scratch/logs/mp_text.txt (byte-level, the index verified token-free). The verification-and-close rides the R706 section below.
 
 
 ## The R706 addendum — the verification-and-close window (the 501st recorded run)

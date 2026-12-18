@@ -8,7 +8,7 @@ from pathlib import Path
 
 SVG = Path("/home/z/my-project/upload/Design System.svg")
 TS = Path("/home/z/my-project/pharma-ml-toolkit/frontend/src/services/design/canvasTokens.ts")
-OUT = Path("/home/z/my-project/scratch/r439_svg_provenance.json")
+OUT = Path("/home/z/my-project/scratch/data/r439_svg_provenance.json")
 
 data = SVG.read_text(encoding="utf-8", errors="replace")
 raw = SVG.read_bytes()

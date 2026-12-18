@@ -10,7 +10,7 @@ annex-heading dedup (the shell owns the stage headings), the dead
 StageHeader removal, and the lucide import pruning.
 
 Idempotent: every section asserts its anchor and skips if already
-applied. Run from frontend/:  python3 ../scratch/r448_gen_transform.py
+applied. Run from frontend/:  python3 ../scratch/scripts/r448_gen_transform.py
 (Actually run from anywhere; paths resolve from the frontend root.)
 """
 from pathlib import Path

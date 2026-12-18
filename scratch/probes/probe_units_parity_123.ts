@@ -8,7 +8,7 @@
  * compares these fields; it does not establish behavior for arbitrary
  * values or direct dimension lookup with whitespace.
  *
- * Run: bun run scratch/probe_units_parity_123.ts
+ * Run: bun run scratch/probes/probe_units_parity_123.ts
  */
 import { writeFileSync } from "fs";
 import {

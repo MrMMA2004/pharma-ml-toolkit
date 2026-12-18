@@ -88,7 +88,7 @@ phase table below is unchanged (all ten phases COMPLETED at the close-out).
 | P1 | Resource discovery & inventory | **COMPLETED** | every upload item + architecture enumerated with evidence |
 | P2 | Detailed resource inspection | **COMPLETED** | inventory table in this file + the audit matrix |
 | P3 | Database audit | **COMPLETED** | Prisma/SQLite = empty scaffold (User/Post, 0 rows); data layer is file-based; no migration (§3.4) |
-| P4 | Cross-reference & traceability matrix | **COMPLETED** | `scratch/master_prompt_audit.md` — 23 evidence-checked rows |
+| P4 | Cross-reference & traceability matrix | **COMPLETED** | `scratch/reports/master_prompt_audit.md` — 23 evidence-checked rows |
 | P5 | playground.py audit | **COMPLETED** | 113-card map, 13 tabs, module-import cross-check, orphan/zero-reference analysis |
 | P6 | Gap analysis | **COMPLETED** | G-1 critical (4 lost engines), G-2 high (orphan trio + card gaps), G-3 deferred |
 | P7 | Implementation | **COMPLETED** | 4 engines rebuilt (225 tests) + orphan trio adopted (55 tests, 2 shipped bugs fixed) + 6 GUI cards (14 card tests, pin 37→58) |
@@ -113,7 +113,7 @@ phase table below is unchanged (all ten phases COMPLETED at the close-out).
    upload/Command* + MASTER_PROMPT.docx correctly excluded.
    Details: `GITHUB_BACKUP_MANIFEST.md`.
 4. **A 5th rollback occurred** before this session: HEAD was reset from the
-   guard/cron commits back to `2eb0ede`, `scratch/round189_state_after_rollback.md`
+   guard/cron commits back to `2eb0ede`, `scratch/reports/round189_state_after_rollback.md`
    was destroyed (recreated this session), and `/home/z/.venv` reverted to
    numpy 2.1.3 with 8 packages missing. **venv repair COMPLETED and VERIFIED
    this session**: numpy 1.26.4 · torch 2.14.1+cpu · rdkit 2026.9.1 · meeko 0.8.0
@@ -123,7 +123,7 @@ phase table below is unchanged (all ten phases COMPLETED at the close-out).
    tuner+neural+ml_pipeline+applicability+umap+runboard subsets.
 5. **Four engine modules confirmed lost** (never committed): `ml/hpo.py`,
    `ml/pruning.py`, `ml/quantization.py`, `ml/harness.py` + their 305 tests.
-   Rebuild specs preserved in `scratch/round189_state_after_rollback.md` §3.
+   Rebuild specs preserved in `scratch/reports/round189_state_after_rollback.md` §3.
 6. **Survivor modules verified in tree** at `2eb0ede`: explain (2285L),
    interpret (1795L), geometric (1424L), gnn (780L), gnnxai (480L),
    autograd (1054L), xai (1929L), tuner (2542L), chem/featurize (174L).
@@ -136,7 +136,7 @@ phase table below is unchanged (all ten phases COMPLETED at the close-out).
 
 | Resource | Type | Purpose | Status |
 |---|---|---|---|
-| upload/Command.txt + Command.docx + MASTER_PROMPT.docx | prompt docs | the MASTER_PROMPT itself (token-bearing, gitignored) | INSPECTED (full text → scratch/master_prompt_full.txt, sanitized) |
+| upload/Command.txt + Command.docx + MASTER_PROMPT.docx | prompt docs | the MASTER_PROMPT itself (token-bearing, gitignored) | INSPECTED (full text → scratch/logs/master_prompt_full.txt, sanitized) |
 | upload/Applicability_domain_analysis.py | py script | kNN/leverage ADA on catboost pIC50 | INSPECTED — absorbed as `ml/applicability.py` (module verified) |
 | upload/fak_ml.ipynb (1.35 MB) | notebook | 183-cell ML workflow | INSPECTED (structure); absorbed via scratch/ml-codes-extract earlier rounds |
 | upload/look.ipynb | notebook | 298-line pandas exploration | INSPECTED (structure) |
@@ -178,7 +178,7 @@ ml/quantization.py, ml/harness.py (lost in rollbacks).**
   (0 rows); no external data was expected to live there — no missing/
   duplicated/conflicting records exist by construction; documented, no
   migration without authorization.
-- **Deliverable C (traceability matrix):** `scratch/master_prompt_audit.md`.
+- **Deliverable C (traceability matrix):** `scratch/reports/master_prompt_audit.md`.
 - **Deliverable D (coverage gap report):** same file, D section — G-1/G-2
   RESOLVED (rebuilt + adopted + wired); G-3 (torchlens/alibi/Quantus
   fold-ins) DEFERRED with reasons recorded; G-4/5/6 documented.

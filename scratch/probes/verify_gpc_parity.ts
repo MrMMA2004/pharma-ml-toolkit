@@ -9,7 +9,7 @@
  * test the web kernel-selection grid or establish parity for arbitrary
  * datasets. Its proba tolerance allows for the web erf approximation.
  *
- * Run: bun run scratch/verify_gpc_parity.ts (from the web root)
+ * Run: bun run scratch/probes/verify_gpc_parity.ts (from the web root)
  */
 
 import { fitGaussianProcessClassification } from "../src/lib/ml-math";

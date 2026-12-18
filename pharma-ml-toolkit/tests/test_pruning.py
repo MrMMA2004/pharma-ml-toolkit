@@ -1,6 +1,6 @@
 """Tests for ``pharmaml.ml.pruning`` -- magnitude/channel pruning engines.
 
-The lost round-188/189 engine rebuilt per ``scratch/round189_state_after_rollback.md``
+The lost round-188/189 engine rebuilt per ``scratch/reports/round189_state_after_rollback.md``
 §3: magnitude pruning (global + local scopes, deterministic tie-breaks),
 structured channel pruning with the paired bias cut, the Zhu-Gupta cubic
 schedule, the iterative prune-and-retrain loop, and the report bookkeeping.

@@ -21,7 +21,7 @@ SRC = ROOT / "src" / "pharmaml" / "ml"
 TUNER = SRC / "tuner.py"
 ENGINE = SRC / "_tuner_engine.py"
 SEARCH = SRC / "_tuner_search.py"
-EV = Path("/home/z/my-project/scratch/p27_r469_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r469_split_evidence.txt")
 
 orig_lines = TUNER.read_text().splitlines()
 N = len(orig_lines)

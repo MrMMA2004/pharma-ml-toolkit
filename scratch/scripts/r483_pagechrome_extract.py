@@ -4,7 +4,7 @@
 Extracts the ten pages' WorkflowShell title/purpose/boundaryNotice prop
 literals mechanically (no hand transcription -> no drift) and emits:
   1. the en.ts `pageChrome` branch block (to splice after resourceMonitor)
-  2. scratch/r483_pagechrome_evidence.json (the extracted triples)
+  2. scratch/data/r483_pagechrome_evidence.json (the extracted triples)
 The Persian branch is a real hand translation under the flight-1 rules
 (written by the session, checked by the twin's bilingual guard).
 """
@@ -68,10 +68,10 @@ def main() -> int:
         lines.append("    },")
     lines.append("  },")
     block = "\n".join(lines)
-    (Path("/home/z/my-project/scratch") / "r483_pagechrome_en_branch.txt").write_text(
+    (Path("/home/z/my-project/scratch/logs") / "r483_pagechrome_en_branch.txt").write_text(
         block + "\n", encoding="utf-8"
     )
-    Path("/home/z/my-project/scratch/r483_pagechrome_evidence.json").write_text(
+    Path("/home/z/my-project/scratch/data/r483_pagechrome_evidence.json").write_text(
         json.dumps(triples, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     for wid, vals in triples.items():

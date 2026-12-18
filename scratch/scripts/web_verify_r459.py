@@ -54,7 +54,7 @@ def daemon(argv, cwd, env, logpath):
 
 def main() -> int:
     # 1. the node_modules refill (the reaper's eat cadence)
-    subprocess.run(["bash", f"{ROOT}/scratch/nm_restore.sh"],
+    subprocess.run(["bash", f"{ROOT}/scratch/shell/nm_restore.sh"],
                    capture_output=True, text=True, check=False)
 
     # 2. launch backend + vite (idempotent-ish: probe first — any
@@ -74,7 +74,7 @@ def main() -> int:
     attempts = 0
     while code != "200" and attempts < 3:
         attempts += 1
-        subprocess.run(["bash", f"{ROOT}/scratch/nm_restore.sh"],
+        subprocess.run(["bash", f"{ROOT}/scratch/shell/nm_restore.sh"],
                        capture_output=True, text=True, check=False)
         fe_env = os.environ.copy()
         fe_env["PHARMAML_DEV_BACKEND_PORT"] = str(BACKEND_PORT)

@@ -8,7 +8,7 @@ only, so it is unaffected).
 
 An interrupted first draft of this exact task was already in the working tree, uncommitted,
 with NO worklog entry: pk-simulator.tsx had become a 3-inner-tab shell, pd-effect.tsx /
-nca-panel.tsx / src/lib/pk-pd.ts existed, store.ts was wired, and scratch/probe_pkpd_20b.py
+nca-panel.tsx / src/lib/pk-pd.ts existed, store.ts was wired, and scratch/scripts/probe_pkpd_20b.py
 existed but had never been verified end-to-end. This round verified the math against the real
 Python package, fixed 3 real defects found in QA, and ran the full gate suite.
 
@@ -45,7 +45,7 @@ Python package, fixed 3 real defects found in QA, and ran the full gate suite.
 
 ## Cross-validation (Python pharmaml vs TS vs live UI)
 
-Probe: `scratch/probe_pkpd_20b.py` via `/home/z/.venv/bin/python`; TS via `bun -e` import of
+Probe: `scratch/scripts/probe_pkpd_20b.py` via `/home/z/.venv/bin/python`; TS via `bun -e` import of
 pk-pd.ts; UI read from the rendered metric cards. Every number identical to all printed digits:
 
 | preset | AUC | ke (N=3) | t½ | r² | AUC∞ | %ext | CL | Vz |

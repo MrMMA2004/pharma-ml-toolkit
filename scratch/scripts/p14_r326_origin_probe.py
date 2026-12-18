@@ -6,7 +6,7 @@ launches it.
 Every leg uses browser-shaped headers exactly as the packaged WebView2
 frontend (origin http(s)://tauri.localhost) and the dev frontend
 (origin http://localhost:5174) would send them.  Evidence file:
-scratch/p14_r326_origin_probe.txt
+scratch/logs/p14_r326_origin_probe.txt
 """
 
 from fastapi.testclient import TestClient
@@ -111,5 +111,5 @@ for name, method, path, headers in LEGS:
 
 report = "".join(lines)
 print(report)
-with open("/home/z/my-project/scratch/p14_r326_origin_probe.txt", "w") as f:
+with open("/home/z/my-project/scratch/logs/p14_r326_origin_probe.txt", "w") as f:
     f.write(report)

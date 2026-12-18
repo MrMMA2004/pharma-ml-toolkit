@@ -59,14 +59,14 @@ entire mirror byte-for-byte if ever needed.
   preserved and trued in this round: the r396 inventory census
   (regenerated post-batch), the gap report G-5 row (trued to
   PARTIALLY ADDRESSED), this report, and the CHANGELOG entry.
-* **Historical tooling**: `scratch/build_file_inventory_r396.py` (the
-  pre-batch generator) and `scratch/prereset_315.py` mention the
+* **Historical tooling**: `scratch/scripts/build_file_inventory_r396.py` (the
+  pre-batch generator) and `scratch/scripts/prereset_315.py` mention the
   mirror as history — kept verbatim (they document how the artifacts
   they name were produced).
 
 ### §8.5 content-safety preflight (the no-unique-content proof)
 
-`scratch/g5_preflight_r398.py` (kept, reproducible) hashed every
+`scratch/scripts/g5_preflight_r398.py` (kept, reproducible) hashed every
 tracked file outside the mirror (3,567 corpus entries) and every one
 of the 118 mirror files: **zero mirror-only content** — every mirror
 file is sha256-identical to at least one canonical copy under
@@ -75,7 +75,7 @@ files), the owner's canonical homes (part22 §8.3: user data never
 deleted). The removal therefore loses **zero bytes of unique
 content**; it only consolidates the dev-time duplicate.
 
-### Census delta (measurement-last, via `scratch/build_file_inventory_r398.py`)
+### Census delta (measurement-last, via `scratch/scripts/build_file_inventory_r398.py`)
 
 * Tracked files: 3,685 → **3,567 post-batch** (−118; the r397 round
   had added +11 over the r396 census's 3,674). The round's final
@@ -128,7 +128,7 @@ post-batch at the final fixed point.
 **Scope**: the tracked `scratch/r315-wip/` WIP snapshot — **95 files,
 94,546 lines** removed (`git rm -r -- scratch/r315-wip`), a pure
 removal (no moves, no renames). The snapshot was the r315 pre-reset
-backup (created by `scratch/prereset_315.py` to cover every
+backup (created by `scratch/scripts/prereset_315.py` to cover every
 differing + new WIP file before that round's rollback recovery);
 the live tree has since evolved through 84 rounds and is the
 canonical state.
@@ -153,13 +153,13 @@ snapshot byte-for-byte if ever needed.
   pins.
 * **The six homes that DO mention it are historical/documentary and
   preserved verbatim**: `worklog.md`,
-  `scratch/prereset_315.py` (the snapshot's creator),
+  `scratch/scripts/prereset_315.py` (the snapshot's creator),
   `pharma-ml-toolkit/CHANGELOG.md`, and the three QA docs trued in
   this round (this report, the gap report, the census).
 
 ### §8.5 safety preflight (the git-history recoverability proof)
 
-`scratch/r399_preflight_batch2.py` (kept, reproducible) — the
+`scratch/scripts/r399_preflight_batch2.py` (kept, reproducible) — the
 batch-1 content-duplication argument does NOT apply here (the
 snapshot is a point-in-time copy: 54 of its 95 files are still
 byte-identical to live counterparts, 41 carry r315-era content with
@@ -170,7 +170,7 @@ mismatches on all three) — the removal loses zero bytes that are not
 one `git checkout` away. The live tree it snapshotted is intact and
 guarded (the subject-tree pin below).
 
-### Census delta (measurement-last, via `scratch/build_file_inventory_r399.py`)
+### Census delta (measurement-last, via `scratch/scripts/build_file_inventory_r399.py`)
 
 * Tracked files: 3,576 (the r398 terminal tree; its narrative's
   "3,573" omitted the round's three verify screenshots from the
@@ -258,7 +258,7 @@ retiring the byte-identical round-artifact twin.
 
 ### Preflight + regression pins
 
-* `scratch/r400_preflight_batch3.py` — every one of the 10 retired
+* `scratch/scripts/r400_preflight_batch3.py` — every one of the 10 retired
   files verified (a) sha256-identical to its keep-side twin, (b)
   tracked, (c) a tracked blob at the pre-removal commit
   `62bd6136` (the r399-addendum terminal) — byte-for-byte
@@ -271,7 +271,7 @@ retiring the byte-identical round-artifact twin.
 
 ### Census regenerated (measurement-last)
 
-`scratch/build_file_inventory_r400.py` → `REPOSITORY_FILE_INVENTORY.md`
+`scratch/scripts/build_file_inventory_r400.py` → `REPOSITORY_FILE_INVENTORY.md`
 (re-run at the r400 terminal): **3,459 tracked files, 47 duplicate
 groups = 5 intentional + 42 reviewable** — the screenshot class at
 **0 groups** (resolved; 8 groups retired). The r399 census figures

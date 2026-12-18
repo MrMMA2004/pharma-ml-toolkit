@@ -505,7 +505,7 @@ export function ApiReference() {
       <p className="text-xs text-muted-foreground">
         Generated from <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">docs/INDEX.md</code>{" "}
         — regenerate after adding public symbols with{" "}
-        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">python scratch/build_docs_index.py</code>.
+        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">python scratch/scripts/build_docs_index.py</code>.
       </p>
     </div>
   );

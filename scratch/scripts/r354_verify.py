@@ -6,7 +6,7 @@ inside-tree files, +283 LOC), the console nav exercised (the Code
 Explorer click), the footer geometry exact at page end, zero horizontal
 overflow at 390px, the zip-size API pin exact.
 
-Usage: /home/z/.venv/bin/python scratch/r353_verify.py
+Usage: /home/z/.venv/bin/python scratch/scripts/r353_verify.py
 """
 from __future__ import annotations
 

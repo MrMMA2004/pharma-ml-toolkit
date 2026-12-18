@@ -28,7 +28,7 @@ ROOT = Path("/home/z/my-project/pharma-ml-toolkit")
 SRC = ROOT / "src" / "pharmaml" / "ml"
 EXPLAIN = SRC / "explain.py"
 OFFLINE = SRC / "_explain_offline.py"
-EV = Path("/home/z/my-project/scratch/p27_r471_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r471_split_evidence.txt")
 
 orig_lines = EXPLAIN.read_text().splitlines()
 N = len(orig_lines)

@@ -28,7 +28,7 @@ SNAP_PREFIX = "scratch/r315-wip/"
 # (all preserved verbatim; the QA docs are trued in the same round).
 HISTORICAL_REFS = {
     "worklog.md",
-    "scratch/prereset_315.py",
+    "scratch/scripts/prereset_315.py",
     "pharma-ml-toolkit/CHANGELOG.md",
     "pharma-ml-toolkit/docs/QA/REPOSITORY_REORGANIZATION_REPORT.md",
     "pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md",

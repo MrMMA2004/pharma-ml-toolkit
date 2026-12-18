@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The standalone-server daemon: same double-fork pattern as
-scratch/dev_daemon.py but serving the PRODUCTION standalone build
+scratch/scripts/dev_daemon.py but serving the PRODUCTION standalone build
 (no on-demand Turbopack compiles -- immune to the dev-cache wedging).
-Usage: python3 scratch/standalone_daemon.py start|stop
+Usage: python3 scratch/scripts/standalone_daemon.py start|stop
 """
 from __future__ import annotations
 

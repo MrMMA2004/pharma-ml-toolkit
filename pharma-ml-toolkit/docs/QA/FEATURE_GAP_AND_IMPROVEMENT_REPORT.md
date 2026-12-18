@@ -119,10 +119,10 @@ this report is the Phase-7 standing layer.
   the 118-file `scratch/ml-codes-extract/` mirror removed after the
   full §8.4 reference sweep (zero imports/tests/CI/build references —
   `scratch/` is zip-excluded and web-walk-excluded by design) and the
-  §8.5 content-safety preflight (`scratch/g5_preflight_r398.py`:
+  §8.5 content-safety preflight (`scratch/scripts/g5_preflight_r398.py`:
   every mirror file sha256-identical to a canonical copy under
   `extracted/` or `upload/` — zero unique content lost). The census
-  regenerated measurement-last (`scratch/build_file_inventory_r398.py`):
+  regenerated measurement-last (`scratch/scripts/build_file_inventory_r398.py`):
   tracked files 3,685 → 3,567 post-batch (the final commit tree
   measures 3,573 with the round's companion files); reviewable dup
   groups 179 → 91 (−88 dissolved; the 16 residual groups are
@@ -137,7 +137,7 @@ this report is the Phase-7 standing layer.
   its own preflight class (git-history recoverability, not content
   duplication, is its safety argument — every file a tracked blob at
   the pre-removal commit `ed6b3bbd`, byte-for-byte restorable;
-  `scratch/r399_preflight_batch2.py` kept reproducible). The census
+  `scratch/scripts/r399_preflight_batch2.py` kept reproducible). The census
   delta: reviewable duplicate groups 179 → 91 (batch 1) → 50 (batch
   2); the hygiene pins now guard both directions of both batches
   (4 `checkout_only` guards). The remaining reorganization surface

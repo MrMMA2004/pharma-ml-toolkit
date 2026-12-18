@@ -79,7 +79,7 @@ rule — the r410 contention flake class is not a defect):
 
 | Leg | Result | Notes |
 | --- | --- | --- |
-| chunk-m-p (29 files) | **rc=0, 117 s** | The r410 re-run ledger ride closed; glob bug in r410's runner (`test_-p]` missing the `m`) fixed in `scratch/chunk_rerun_r411.py` and honestly recorded |
+| chunk-m-p (29 files) | **rc=0, 117 s** | The r410 re-run ledger ride closed; glob bug in r410's runner (`test_-p]` missing the `m`) fixed in `scratch/scripts/chunk_rerun_r411.py` and honestly recorded |
 | chunk-r-z (52 files) | **rc=0, 354 s** | The second r410 ride closed green in the quiet window |
 | Collection census | **9,113 = 8,182 tests+api + 931 doctests** (312 + 217 files) | Exactly the r410 pins — zero drift |
 | doctests | **rc=0** (full dot-run to 100%, 1 skip; the -q summary line absent in the captured log — rc and the 100% dot record honestly quoted) | |

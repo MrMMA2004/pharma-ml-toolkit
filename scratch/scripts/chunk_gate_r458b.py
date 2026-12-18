@@ -2,7 +2,7 @@
 """R458 api-leg resume runner (the r457 resume precedent): the gate
 runner was SIGKILLed (rc=-9) by the sandbox reaper ~17 min into the api
 leg; this runner re-runs the api chunk alone, double-forked, evidence to
-scratch/p27_r458_gate_api-resume.txt. State: /tmp/chunkgate_r458b_state.txt."""
+scratch/logs/p27_r458_gate_api-resume.txt. State: /tmp/chunkgate_r458b_state.txt."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ from pathlib import Path
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/chunkgate_r458b_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r458_gate_api-resume.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r458_gate_api-resume.txt")
 
 
 def log(msg: str) -> None:

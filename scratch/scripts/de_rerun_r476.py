@@ -3,7 +3,7 @@
 class: the documentation-consistency guard wanting the worklog's newest
 round == the counter -- the r476 entry + the 272 bump ARE the repair).
 The 35 d-e paths, in-tree, quiet machine.  State /tmp/de_r476_state.txt
-with DONE, evidence scratch/p27_r476_gate_d-e_rerun.txt."""
+with DONE, evidence scratch/logs/p27_r476_gate_d-e_rerun.txt."""
 from __future__ import annotations
 
 import os
@@ -16,7 +16,7 @@ from pathlib import Path
 TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/de_r476_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r476_gate_d-e_rerun.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r476_gate_d-e_rerun.txt")
 
 letters = set(string.ascii_lowercase[
     string.ascii_lowercase.index("d"):string.ascii_lowercase.index("e") + 1])

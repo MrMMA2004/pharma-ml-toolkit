@@ -18,7 +18,7 @@ TOOLKIT = Path("/home/z/my-project/pharma-ml-toolkit")
 ROOT = Path("/home/z/my-project")
 PY = str(Path.home() / ".venv" / "bin" / "python")
 STATE = "/tmp/chunkgate_r492c_state.txt"
-EVID = ROOT / "scratch" / "p27_r492_gate_w-z_makeup.txt"
+EVID = ROOT / "scratch" / "logs" / "p27_r492_gate_w-z_makeup.txt"
 
 
 def letter_leg(lo: str, hi: str) -> list[Path]:

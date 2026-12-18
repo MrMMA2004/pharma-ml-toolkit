@@ -1,6 +1,6 @@
 """Tests for ``pharmaml.ml.harness`` -- the ZeRO stages + EarlyStopping.
 
-The lost round-188/189 engine rebuilt per ``scratch/round189_state_after_rollback.md``
+The lost round-188/189 engine rebuilt per ``scratch/reports/round189_state_after_rollback.md``
 §3: the ZeRO stage memory arithmetic (paper Table 3), the ceil-division
 partitioner, the stage-3 gather/scatter protocol over the autograd tape,
 and the EarlyStopping five-branch patience contract.

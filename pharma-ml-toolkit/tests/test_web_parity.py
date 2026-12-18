@@ -111,7 +111,7 @@ class TestCorrelationParity:
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "verify_corr_parity_153.py")],
             TOOLKIT_ROOT,
         )
-        out = _run(["bun", "run", "scratch/verify_corr_parity_153.ts"], REPO_ROOT)
+        out = _run(["bun", "run", "scratch/probes/verify_corr_parity_153.ts"], REPO_ROOT)
         assert "TS_PARITY_OK" in out
         cross = _run(
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "verify_corr_parity_153.py")],
@@ -158,7 +158,7 @@ class TestCorrelationParityAdversarial:
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "verify_corr_parity_154.py")],
             TOOLKIT_ROOT,
         )
-        out = _run(["bun", "run", "scratch/verify_corr_parity_154.ts"], REPO_ROOT)
+        out = _run(["bun", "run", "scratch/probes/verify_corr_parity_154.ts"], REPO_ROOT)
         assert "TS_SIDE_DONE" in out
         cross = _run(
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "verify_corr_parity_154.py")],
@@ -181,7 +181,7 @@ class TestAcquisitionParity:
         # 2) bun twin: runs the SHIPPED src/lib/bayes-acquisition.ts on
         #    the same grid (imports the module the browser imports, not
         #    a mirror) and exits non-zero outside tolerance.
-        _run([BUN, "run", "scratch/verify_acquisition_parity_114.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/verify_acquisition_parity_114.ts"], REPO_ROOT)
         # 3) cross-language verdict with the SAME tolerances the twins
         #    enforce — restated here so a failure names the quantity.
         ts = json.loads(Path("/tmp/acq_ts_114.json").read_text())
@@ -206,7 +206,7 @@ class TestHyperbandRungFold:
 
     @needs_rung_fold
     def test_fold_contract(self) -> None:
-        _run([BUN, "run", "scratch/probe_rung_fold_117.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_rung_fold_117.ts"], REPO_ROOT)
 
 
 class TestDockingConfigsParity:
@@ -228,7 +228,7 @@ class TestDockingConfigsParity:
         loudly when the library's config formats change — the developer
         then updates both twins, which is exactly the contract.
         """
-        _run([BUN, "run", "scratch/probe_batch_parity_112.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_batch_parity_112.ts"], REPO_ROOT)
 
 
 class TestApplicabilityDomainParity:
@@ -254,7 +254,7 @@ class TestApplicabilityDomainParity:
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "probe_ad_parity_118.py")],
             TOOLKIT_ROOT,
         )
-        _run([BUN, "run", "scratch/probe_ad_parity_118.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_ad_parity_118.ts"], REPO_ROOT)
 
 
 class TestUnitConverterParity:
@@ -283,7 +283,7 @@ class TestUnitConverterParity:
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "probe_units_parity_123.py")],
             TOOLKIT_ROOT,
         )
-        _run([BUN, "run", "scratch/probe_units_parity_123.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_units_parity_123.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/units_ts_123.json").read_text())
         ref = json.loads(Path("/tmp/units_ref_123.json").read_text())
         assert len(ts["conversions"]) == len(ref["conversions"]) > 150
@@ -341,7 +341,7 @@ class TestVariableGenesParity:
             [sys.executable, str(TOOLKIT_ROOT / "scratch" / "probe_mad_parity_124.py")],
             TOOLKIT_ROOT,
         )
-        _run([BUN, "run", "scratch/probe_mad_parity_124.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_mad_parity_124.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/mad_ts_124.json").read_text())
         ref = json.loads(Path("/tmp/mad_ref_124.json").read_text())
         assert ts["topN"] == ref["topN"]
@@ -394,7 +394,7 @@ class TestLearningCurveContract:
         # the TS twin formats the very gaps the Python figures printed
         gaps = [str(case["gap"]) for case in ref["cases"] if case["gap"] >= 0]
         _run(
-            [BUN, "run", "scratch/probe_lc_parity_125.ts", *gaps],
+            [BUN, "run", "scratch/probes/probe_lc_parity_125.ts", *gaps],
             REPO_ROOT,
         )
         ts = json.loads(Path("/tmp/lc_ts_125.json").read_text())
@@ -461,7 +461,7 @@ class TestSessionReportContract:
     )
     def test_session_report_round_trip(self) -> None:
         # 1. the TS side: the SHIPPED collector over the fixed fixture
-        _run([BUN, "run", "scratch/probe_session_report_127.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_127.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_127.json").read_text())
         payload = json.loads(Path("/tmp/sr_payload_127.json").read_text())
 
@@ -580,7 +580,7 @@ class TestSessionReportSections:
     @needs_round
     def test_collector_section_control_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its censuses
-        _run([BUN, "run", "scratch/probe_session_report_131.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_131.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_131.json").read_text())
         # all-on WITH the topology surgery run: the 127 census + the
         # surgery's metrics card + mutants table + structure grid
@@ -759,7 +759,7 @@ class TestSessionReportOrder:
     @needs_round
     def test_collector_walking_order_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its censuses
-        _run([BUN, "run", "scratch/probe_session_report_132.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_132.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_132.json").read_text())
         canonical = [
             "ml", "learningCurve", "pkpd", "nca", "history", "surgery",
@@ -885,7 +885,7 @@ class TestSessionReportPreview:
     @needs_round
     def test_figure_sketch_bounds_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its bounds
-        _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_133.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_133.json").read_text())
         # band edges (lo/hi) participate in the y bounds
         assert ts["boundsBand"] == {
@@ -910,7 +910,7 @@ class TestSessionReportPreview:
 
     @needs_round
     def test_preview_caps_and_section_stream_pins(self) -> None:
-        _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_133.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_133.json").read_text())
         # the preview's honest caps: rows before "+N more", stride-sampled dots
         assert ts["previewRows"] == 6
@@ -1007,7 +1007,7 @@ class TestCardFinderParity:
     def test_catalog_matches_the_component_sources(self) -> None:
         # the TS probe exits non-zero AND prints its problem list on drift
         result = subprocess.run(
-            [BUN, "run", "scratch/probe_card_directory_129.ts"],
+            [BUN, "run", "scratch/probes/probe_card_directory_129.ts"],
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -1369,7 +1369,7 @@ class TestSurgeryWebWiring:
     sub-tab strip carries the generative trigger, the two cards ride
     on the /api/gen/surgery route, and the finder's catalog gained
     the two entries (their drift probe lives in
-    scratch/probe_card_directory_129.ts, pinned by
+    scratch/probes/probe_card_directory_129.ts, pinned by
     TestCardFinderParity below)."""
 
     PLAYGROUND_TSX = REPO_ROOT / "src" / "components" / "explorer" / "playground.tsx"
@@ -1599,7 +1599,7 @@ class TestMctsWebWiring:
     keep the wiring from silently disappearing between rounds: the
     card rides on the /api/gen/mcts route, the finder's catalog gained
     the gen-mcts entry (its drift probe lives in
-    scratch/probe_card_directory_129.ts, pinned by
+    scratch/probes/probe_card_directory_129.ts, pinned by
     TestCardFinderParity above), and the Studio's objective registry
     is mirrored verbatim."""
 
@@ -1889,7 +1889,7 @@ class TestDrugResponseWebWiring:
     keep the wiring from silently disappearing between rounds: the
     card rides on the /api/ml/drugresponse route on the Playground's
     ML sub-tab, the finder's catalog gained the ml-drugresponse entry
-    (its drift probe lives in scratch/probe_card_directory_129.ts,
+    (its drift probe lives in scratch/probes/probe_card_directory_129.ts,
     pinned by TestCardFinderParity above), and the Studio page's
     seeded-demo semantics are mirrored verbatim."""
 
@@ -2002,7 +2002,7 @@ class TestSessionReportInspect:
     @needs_round
     def test_trace_inspect_text_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its texts
-        _run([BUN, "run", "scratch/probe_session_report_134.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_134.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_134.json").read_text())
         # a line: name, point count, x/y ranges (fmtCell-compacted)
         assert ts["inspectLine"] == (
@@ -2186,7 +2186,7 @@ class TestSessionReportPinStore:
     @needs_round
     def test_the_store_contract_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its verdicts
-        _run([BUN, "run", "scratch/probe_session_report_136.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_136.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_136.json").read_text())
         # the SSR legs: no window -- the honest nothing, never a throw
         assert ts["ssrSnapshotNull"] is True, ts
@@ -2287,7 +2287,7 @@ class TestPreviewContentsTwin:
     @needs_round
     def test_the_derivation_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its verdicts
-        _run([BUN, "run", "scratch/probe_session_report_137.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_137.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_137.json").read_text())
         # the walking order: every table/figure/image title, metrics
         # NEVER listed (title-page material, the file twin's rule)
@@ -2370,7 +2370,7 @@ class TestPreviewContentsCensus:
     @needs_round
     def test_the_census_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its verdicts
-        _run([BUN, "run", "scratch/probe_session_report_138.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_138.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_138.json").read_text())
         # the mixed fixture (2 figures + 1 table + 1 image, metrics
         # interleaved): the census counts the strip's own lines
@@ -2446,7 +2446,7 @@ class TestPreviewContentsSpotlight:
     @needs_round
     def test_the_legs_and_confession_pin(self) -> None:
         # the TS probe exits non-zero on drift and prints its verdicts
-        _run([BUN, "run", "scratch/probe_session_report_139.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_139.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_139.json").read_text())
         # the legs over the mixed fixture: kind + label + count, one per
         # kind the strip lists (metrics can never be a leg)
@@ -2535,7 +2535,7 @@ class TestPreviewKeyboardSpotlight:
     @needs_round
     def test_the_keyboard_map_pins(self) -> None:
         # the TS probe exits non-zero on drift and prints its verdicts
-        _run([BUN, "run", "scratch/probe_session_report_140.ts"], REPO_ROOT)
+        _run([BUN, "run", "scratch/probes/probe_session_report_140.ts"], REPO_ROOT)
         ts = json.loads(Path("/tmp/sr_ts_140.json").read_text())
         # the digits toggle the census line's legs, in line order
         assert ts["digit1"] == {"action": "toggle", "kind": "figure"}, ts
@@ -2600,7 +2600,7 @@ class TestLigandReportContract:
     COLLECTOR_TS = REPO_ROOT / "src" / "lib" / "session-report.ts"
     STORE_TS = REPO_ROOT / "src" / "lib" / "store.ts"
     BRIDGE_PY = REPO_ROOT / "scripts" / "report_bridge.py"
-    PROBE_TS = REPO_ROOT / "scratch" / "probe_session_report_r30a.ts"
+    PROBE_TS = REPO_ROOT / "scratch" / "probes" / "probe_session_report_r30a.ts"
 
     @pytest.mark.skipif(
         not PROBE_TS.is_file() or not BRIDGE_PY.is_file(),
@@ -2612,11 +2612,11 @@ class TestLigandReportContract:
         the +N confession, availability/toggle/order semantics, the
         bar-figure contract and null-safety."""
         if BUN is not None:
-            _run([BUN, "run", "scratch/probe_session_report_r30a.ts"], REPO_ROOT)
+            _run([BUN, "run", "scratch/probes/probe_session_report_r30a.ts"], REPO_ROOT)
         else:  # node fallback (bun absent): strip-types runs plain TS
             _run(
                 ["node", "--experimental-strip-types",
-                 "scratch/probe_session_report_r30a.ts"],
+                 "scratch/probes/probe_session_report_r30a.ts"],
                 REPO_ROOT,
             )
 

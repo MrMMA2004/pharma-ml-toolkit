@@ -11,7 +11,7 @@
  * φ ≤ 1e-12, EI ≤ 1e-6, UCB ≤ 1e-12 (pure arithmetic).
  *
  * Run AFTER the python twin:
- *   bun run scratch/verify_acquisition_parity_114.ts
+ *   bun run scratch/probes/verify_acquisition_parity_114.ts
  */
 import {
   expectedImprovement,

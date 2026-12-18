@@ -3,7 +3,7 @@
 (170 files / 1,207 tests at r464), double-forked like the gate so the
 per-call reaper and the node_modules sweeper can't eat it mid-run.
 State in /tmp/vitest_r466_state.txt with DONE; evidence in
-scratch/p27_r466_frontend_suite.txt.
+scratch/logs/p27_r466_frontend_suite.txt.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 FRONTEND = Path("/home/z/my-project/pharma-ml-toolkit/frontend")
 STATE = "/tmp/vitest_r466_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r466_frontend_suite.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r466_frontend_suite.txt")
 
 
 def log(msg: str) -> None:

@@ -91,7 +91,7 @@ submissions while busy.
 Verified pins under the numpy 1.26.4 constraint (see
 `requirements.txt`): PySide6 6.8.3 (Qt 6.8 LTS), pyqtgraph 0.13.7
 (the last numpy-1.x line — 0.14 requires numpy ≥ 2.2), qt-material
-2.17, qdarkstyle 3.2.3, pytest-qt 4.5.0. `scratch/venv_repair.sh`
+2.17, qdarkstyle 3.2.3, pytest-qt 4.5.0. `scratch/shell/venv_repair.sh`
 carries the same pins (step 6b) so rollbacks cannot drop the GUI
 stack.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """R488 vitest lane, DETACHED: provision the frontend node_modules
 (the reaper class) then run the whole battery immediately. State in
-/tmp/vitest_r488_state.txt with DONE; evidence scratch/p27_r488_vitest.txt."""
+/tmp/vitest_r488_state.txt with DONE; evidence scratch/logs/p27_r488_vitest.txt."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 
 FRONTEND = Path("/home/z/.fe-r488/pharma-ml-toolkit/frontend")
 STATE = "/tmp/vitest_r488_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r488_vitest.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r488_vitest.txt")
 
 
 def log(msg: str) -> None:

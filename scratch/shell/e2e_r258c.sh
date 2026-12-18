@@ -57,7 +57,7 @@ agent-browser console 2>&1 | grep -iE "error|warn" | head -4
 echo "(empty = zero)"
 
 step "8. screenshots"
-agent-browser screenshot scratch/r258-cv-desktop.png 2>&1 | tail -1
+agent-browser screenshot scratch/images/r258-cv-desktop.png 2>&1 | tail -1
 
 agent-browser close 2>&1 | tail -1
 echo "E2E-C DONE"

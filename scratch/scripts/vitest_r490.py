@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """R490 vitest battery, DETACHED (the r488 escape-home pattern): run the
 whole battery from /home/z/.fe-r490 (the reaper cannot reach it). State in
-/tmp/vitest_r490_state.txt with DONE; evidence scratch/p27_r490_vitest.txt."""
+/tmp/vitest_r490_state.txt with DONE; evidence scratch/logs/p27_r490_vitest.txt."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 
 FRONTEND = Path("/home/z/.fe-r490/pharma-ml-toolkit/frontend")
 STATE = "/tmp/vitest_r490_state.txt"
-EVID = Path("/home/z/my-project/scratch/p27_r490_vitest.txt")
+EVID = Path("/home/z/my-project/scratch/logs/p27_r490_vitest.txt")
 
 
 def log(msg: str) -> None:

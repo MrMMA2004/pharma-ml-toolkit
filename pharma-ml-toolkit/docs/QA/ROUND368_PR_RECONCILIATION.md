@@ -42,7 +42,7 @@ Conflict resolutions (9 files): pyproject (keep 1.2.243 + new description), FEAT
 
 Three port-induced contract breaks found and fixed at source during verification:
 - `src/lib/session-report.ts` — the PR's comment rewrite deleted the pinned ORDER-confession contract comment ("nothing remembered: stay quiet"); restored the documented contract block (kept the PR's header rewrite).
-- `scratch/probe_session_report_r30a.ts` — the ligand-table confession row string re-pinned to the new "web console's Ligand Sets tab" wording (the probe pins the source contract; the source's new wording is the accurate one for the web console).
+- `scratch/probes/probe_session_report_r30a.ts` — the ligand-table confession row string re-pinned to the new "web console's Ligand Sets tab" wording (the probe pins the source contract; the source's new wording is the accurate one for the web console).
 - `src/components/explorer/playground/responseai-card.tsx` — restored the "deeper diagnostics … stay desktop-side" disclosure the ported test still pins (the PR's own tree was self-inconsistent here: its test asserted a phrase its rewritten card no longer contained).
 
 ## 4. Port verification (all executed this round on the resolved tree)

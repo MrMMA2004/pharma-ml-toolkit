@@ -54,7 +54,7 @@ requires explicit authorization; it is proposed in §G.
 
 Live probe over the REAL `create_app()` (as the Tauri host launches
 it), browser-shaped headers, evidence at
-`scratch/p14_r326_origin_probe.py` + `.txt`:
+`scratch/scripts/p14_r326_origin_probe.py` + `.txt`:
 
 | Leg | Request shape | Result |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ it), browser-shaped headers, evidence at
 (all reversible, all documented):
 
 - The pinned project venv re-pinned via the established idempotent
-  `scratch/venv_repair.sh` (the r306–r313 playbook — the round-196
+  `scratch/shell/venv_repair.sh` (the r306–r313 playbook — the round-196
   shap/no-deps rule, the EGL stub copy, the rdkit-stub patch, the
   editable `pharmaml` install). Pins verified: numpy 1.26.4, torch
   2.14.1+cpu, matplotlib 3.10.9, rdkit 2026.9.1, pharmaml 1.2.240,
@@ -134,9 +134,9 @@ it), browser-shaped headers, evidence at
   imports and instantiates offscreen.
 - Root web console node_modules reinstalled (`bun install`, 828
   packages) three times against the active per-call wipe; the dev
-  server restarted via the double-fork daemon (`scratch/dev_daemon.py`
+  server restarted via the double-fork daemon (`scratch/scripts/dev_daemon.py`
   — the r258 pattern). No security implication (dev-only deps).
-- New artifacts: this report; `scratch/p14_r326_origin_probe.py` +
+- New artifacts: this report; `scratch/scripts/p14_r326_origin_probe.py` +
   `.txt` (the reproduction evidence); the pins pair
   `docs/gui/screenshots/p14r326-pins-{desktop,mobile}.png`; the
   worklog/counter ledger entries. All uncommitted per §16.24.
@@ -145,7 +145,7 @@ it), browser-shaped headers, evidence at
 
 | Test | Result | Evidence |
 | --- | --- | --- |
-| Origin/OPTIONS reproduction (8 legs) | 8/8 as predicted (D-1/D-2) | `scratch/p14_r326_origin_probe.txt` |
+| Origin/OPTIONS reproduction (8 legs) | 8/8 as predicted (D-1/D-2) | `scratch/logs/p14_r326_origin_probe.txt` |
 | pytest collection census | 9,308 tests / 471 files on disk = terminal's 8,555/470 + the resurrected ghost's 753/1; zero collection errors (exit 0) | this session |
 | venv pin restoration | all pins verified; GUI stack offscreen OK | repair output |
 | Web console render | HTTP 200 / 202 KB; title verified; ML-card interaction renders the registry/training surface; zero fresh page errors | live probes + `p14r326` pins pair |

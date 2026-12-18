@@ -8,7 +8,7 @@
 # the App stage-request extension + the DLPagePlumbing suite + the
 # ten lane-suite carries + the census/search pins + the CHANGELOG/
 # READINESS addenda + the trued web pins + the r447 absorb-correction
-# (the ghost-set sweep + scratch/askpass.sh kept)), publish five homes
+# (the ghost-set sweep + scratch/shell/askpass.sh kept)), publish five homes
 # + the offsite mirror, byte-verify all six + testzip x6.
 set -u
 cd /home/z/my-project

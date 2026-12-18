@@ -18,7 +18,7 @@ SRC = ROOT / "src" / "pharmaml" / "chem"
 FEAT = SRC / "features.py"
 VOCAB = SRC / "_feature_vocab.py"
 SEL = SRC / "feature_select.py"
-EV = Path("/home/z/my-project/scratch/p27_r468_split_evidence.txt")
+EV = Path("/home/z/my-project/scratch/logs/p27_r468_split_evidence.txt")
 
 orig_lines = FEAT.read_text().splitlines()
 N = len(orig_lines)

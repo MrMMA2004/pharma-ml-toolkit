@@ -14,7 +14,7 @@ three now expected green at the final fixed point:
 
 Sequential pytest legs; per-leg summaries append to
 /tmp/suite400_retry2_state.txt, a DONE marker closes the file.
-Usage: python3 scratch/suite_runner_r400_retry.py start
+Usage: python3 scratch/scripts/suite_runner_r400_retry.py start
 """
 from __future__ import annotations
 

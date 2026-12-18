@@ -60,11 +60,11 @@ numpy==1.26.4 · torch==2.14.1+cpu (index `https://download.pytorch.org/whl/cpu`
 · rdkit==2026.9.1 · meeko==0.8.0 · gemmi==0.7.5 · shap==0.54.1 · selfies==2.1.1
 · matplotlib==3.10.9 · ruff==0.17.1 · mypy==2.4.0 · pytest==9.0.2
 Install style: `pip install -c /tmp/constraint.txt` (numpy==1.26.4) to stop drift.
-After the 5th rollback the venv repair is scripted in `scratch/venv_repair.sh`.
+After the 5th rollback the venv repair is scripted in `scratch/shell/venv_repair.sh`.
 
 ## 5. Recovery status in this session (2026-11-05)
 
-- venv repair: relaunched from `scratch/venv_repair.sh` (log:
+- venv repair: relaunched from `scratch/shell/venv_repair.sh` (log:
   `scratch/venv_repair.log`) — see log tail for completion.
 - **The project history is now OFF-SITE:** pushed to
   `github.com/MrMMA2004/pharma-ml-toolkit` (private), verified by SHA match +

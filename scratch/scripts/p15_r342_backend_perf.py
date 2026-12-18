@@ -6,7 +6,7 @@ pharmaml 1.2.240, the byte-frozen r334 release tree): backend startup
 (first + warm), the idle resource snapshot via the r324 read-only
 instrument (GET /api/v1/system/resources, sampled twice ~10 s apart
 for the idle-drift observation), graceful shutdown (SIGTERM -> exit).
-Evidence lands in scratch/p15_r342_backend_perf.txt.
+Evidence lands in scratch/logs/p15_r342_backend_perf.txt.
 
 The Windows-box matrix rows (desktop startup, time-to-first-UI, VM
 numbers) stay NOT-MEASURED by rule in PERFORMANCE_BASELINES.md.
@@ -24,7 +24,7 @@ import urllib.request
 
 VENV_PY = "/home/z/.venv/bin/python"
 DATA_DIR = "/tmp/r342-perf-data"
-EVIDENCE = "/home/z/my-project/scratch/p15_r342_backend_perf.txt"
+EVIDENCE = "/home/z/my-project/scratch/logs/p15_r342_backend_perf.txt"
 TOOLKIT_CWD = "/home/z/my-project/pharma-ml-toolkit"
 
 

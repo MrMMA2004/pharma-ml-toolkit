@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""scratch/stress_playground.py — the round-205 heavy-work verification.
+"""scratch/scripts/stress_playground.py — the round-205 heavy-work verification.
 
 The owner's report was "Playground.py collapses during heavy work" --
 the OOM story: a heavy batch outruns the RAM, the kernel kills the

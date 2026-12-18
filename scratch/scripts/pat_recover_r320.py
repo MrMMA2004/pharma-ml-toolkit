@@ -24,7 +24,7 @@ from pathlib import Path
 PDF_PRIMARY = Path("/home/z/my-project/upload/MASTER_PROMPT.pdf")
 TEXT_FALLBACKS = [
     Path("/home/z/my-project/scratch/pdf-extract/MASTER_PROMPT.txt"),
-    Path("/home/z/my-project/scratch/master_prompt_full.txt"),
+    Path("/home/z/my-project/scratch/logs/master_prompt_full.txt"),
 ]
 PDF_FALLBACKS = [
     Path("/home/z/my-project/upload/Prompt_Registry.pdf"),

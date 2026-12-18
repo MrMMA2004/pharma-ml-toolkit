@@ -30,6 +30,6 @@ The worklog is history, not status. For the current state read:
 
 Several scripts and tests read `worklog.md` by name and by line
 (`scripts/r388_ledger.py`, `scripts/fix_worklog_order_r308.py`,
-`scratch/worklog_counter_r451.py`). Splitting the file would break them.
+`scratch/scripts/worklog_counter_r451.py`). Splitting the file would break them.
 A split needs a migration that rewrites those readers first. Until then,
 this guide and search are the index.

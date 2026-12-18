@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Launch scratch/console-supervisor.sh with the dev_daemon double-fork
+"""Launch scratch/shell/console-supervisor.sh with the dev_daemon double-fork
 pattern (parent exits at birth -> grandchild reparents to PID 1), so the
 self-healing loop survives the sandbox's per-call subtree reaping.
-Usage: python3 scratch/supervisor_daemon.py start|stop
+Usage: python3 scratch/scripts/supervisor_daemon.py start|stop
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-SUP = REPO / "scratch" / "console-supervisor.sh"
+SUP = REPO / "scratch" / "shell" / "console-supervisor.sh"
 
 
 def _already_serving() -> bool:

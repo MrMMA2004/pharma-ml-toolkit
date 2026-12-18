@@ -14,7 +14,7 @@
  * identical gaps, and the engine fixture against hand-computed numbers.
  * It does not compare sklearn's absolute training sizes or scores.
  *
- * Run: bun run scratch/probe_lc_parity_125.ts [gap...]
+ * Run: bun run scratch/probes/probe_lc_parity_125.ts [gap...]
  */
 import { writeFileSync } from "fs";
 import {
