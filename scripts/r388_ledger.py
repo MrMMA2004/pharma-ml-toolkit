@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path("/home/z/my-project")
 WORKLOG = ROOT / "worklog.md"
-COUNTER = ROOT / "scratch" / "100runs-counter.json"
+COUNTER = ROOT / "scratch" / "data" / "100runs-counter.json"
 
 ENTRY = (
     "\n\n**R388 — the 181st recorded run (the WORKFLOW_ENHANCEMENT_ROADMAP "
@@ -32,7 +32,7 @@ ENTRY = (
     "credential file gone again, the venv + the frontend node_modules + "
     "the offsite + the root dist-archive home all wiped); the lossless "
     "recovery ran before any feature work (the PAT recovered "
-    "live-validated via scratch/pat_recover_r365.py, never printed; the "
+    "live-validated via scratch/scripts/pat_recover_r365.py, never printed; the "
     "token-free remote re-added; the fetch clean; the mixed reset to "
     "faf5c4a5 — the tree byte-clean apart from the 8 known Nov-3-era "
     "ghost relics, swept; the venv repaired foreground (STUDIO-REPAIR-"

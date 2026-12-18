@@ -52,7 +52,7 @@ The session opened with the sandbox git state drifted from the pushed history: l
 4. **Stale local-only residue removed** (166 files that exist on the sandbox disk but not in the pushed tree, i.e. pre-quarantine copies that the r367 quarantine had already retired at the remote): `pharma-ml-toolkit/ui/` (78 files), `pharma-ml-toolkit/tests/ui/` (74 files), `pharma-ml-toolkit/studio.py`, `playground.py`, `tests/test_playground.py`, the stale duplicate `pharma-ml-toolkit/.github/workflows/ci.yml` (the live workflows live at the repo root), four superseded zip copies in stale homes (`download/v1.2.105–106`, toolkit `dist-archive/v1.2.105–106–238`, toolkit `download/v1.2.103`), `scratch/__pycache__` pyc files, `.zscripts/dev.pid`. `.env` (SQLite URL only, no secrets) kept on disk untracked for the web console runtime.
 5. `git checkout -- .` restored exact tracked modes; final `git status --porcelain` = **0 entries** (clean baseline reproduced).
 
-venv drift was found and repaired with the standing `scratch/venv_repair.sh FOREGROUND` (numpy 1.26.4, rdkit 2026.9.1, torch 2.14.1+cpu, matplotlib 3.10.9, pharmaml 1.2.243 editable, PySide6 stack for the explicitly-run legacy lane). The dev server (web console) is up via `scratch/dev_daemon.py` (GET / 200).
+venv drift was found and repaired with the standing `scratch/shell/venv_repair.sh FOREGROUND` (numpy 1.26.4, rdkit 2026.9.1, torch 2.14.1+cpu, matplotlib 3.10.9, pharmaml 1.2.243 editable, PySide6 stack for the explicitly-run legacy lane). The dev server (web console) is up via `scratch/scripts/dev_daemon.py` (GET / 200).
 
 ## 6. Verdict
 

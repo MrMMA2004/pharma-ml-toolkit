@@ -259,7 +259,7 @@ class TestGuiTreeQuarantined:
         quarantined home (a stale root path would break the next
         rollback repair)."""
         script = (
-            TOOLKIT.parent / "scratch" / "venv_repair.sh"
+            TOOLKIT.parent / "scratch" / "shell" / "venv_repair.sh"
         ).read_text(encoding="utf-8")
         assert "pharma-ml-toolkit/legacy/ui/native/libEGL.so.1" in script
         assert "pharma-ml-toolkit/ui/native" not in script

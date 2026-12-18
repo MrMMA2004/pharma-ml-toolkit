@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path("/home/z/my-project")
 WORKLOG = ROOT / "worklog.md"
-COUNTER = ROOT / "scratch" / "100runs-counter.json"
+COUNTER = ROOT / "scratch" / "data" / "100runs-counter.json"
 
 ENTRY = (
     "\n\n**R387 — the 180th recorded run (the WORKFLOW_ENHANCEMENT_ROADMAP "
@@ -26,7 +26,7 @@ ENTRY = (
     "the git store back (the branch rewound 665 commits to a round-186-era "
     "terminal, the remote config + tracking refs + the credential file all "
     "gone); the lossless recovery ran before any feature work (the PAT "
-    "recovered live-validated via scratch/pat_recover_r365.py, never "
+    "recovered live-validated via scratch/scripts/pat_recover_r365.py, never "
     "printed; the token-free remote re-added; the fetch clean — "
     "origin/main == the r386 terminal e55327c1, the local branch 0-ahead/665-"
     "behind so nothing local to preserve; the mixed reset to the durable "

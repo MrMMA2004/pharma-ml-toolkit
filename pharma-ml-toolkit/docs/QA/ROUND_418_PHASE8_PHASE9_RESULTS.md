@@ -100,4 +100,4 @@ The third IPC command `save_artifact` (`rfd = "0.15"`, the sync dialog on `spawn
 
 ## §6 The ship
 
-The carrier bump **1.2.285 → 1.2.286** (the lockstep carriers); `scratch/ship_r418.sh` sweeps the older zips, builds at the terminal tree, publishes five homes + the root dist-archive (six byte-identical) + the offsite. The shipped `pharma-ml-toolkit-v1.2.286.zip` = **30,984,603 B sha256 `e47138cdde511099…`**, six homes byte-identical + the offsite at 13 zips. **NO release/tag** (the part25 rule; **v1.2.276 stands**).
+The carrier bump **1.2.285 → 1.2.286** (the lockstep carriers); `scratch/shell/ship_r418.sh` sweeps the older zips, builds at the terminal tree, publishes five homes + the root dist-archive (six byte-identical) + the offsite. The shipped `pharma-ml-toolkit-v1.2.286.zip` = **30,984,603 B sha256 `e47138cdde511099…`**, six homes byte-identical + the offsite at 13 zips. **NO release/tag** (the part25 rule; **v1.2.276 stands**).

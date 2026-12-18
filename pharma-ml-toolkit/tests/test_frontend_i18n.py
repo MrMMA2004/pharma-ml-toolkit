@@ -22195,7 +22195,7 @@ def test_the_model_registry_component_consumes_the_dictionary() -> None:
         "label=\"model_id\"",
         "TRAINED_STORE_BOUND",
         "describeError",
-        "URL.createObjectURL(download.blob)",
+        "saveDownloadedBlob(download, download.filename)",
         "/ ${TRAINED_STORE_BOUND}",
         # the r488 discipline: the action-status STATE holds the
         # machine payload; the sentence composes at render time

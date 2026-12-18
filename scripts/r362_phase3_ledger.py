@@ -6,7 +6,7 @@ the walked root pharma-ml-toolkit/):
   1. worklog.md -- append the bold R362 entry (with the measured walk
      numbers and the parsed gate verdict; the doc-consistency guard
      verdict rides as a @@GUARD@@ placeholder substituted in phase 4).
-  2. scratch/100runs-counter.json -- runs_completed 153 -> 154, the
+  2. scratch/data/100runs-counter.json -- runs_completed 153 -> 154, the
      last_run note (the r360 lesson: the counter RIDES the commit).
   3. src/lib/toolkit-stats.ts -- SHIPPED_SOURCE_LINES re-trued to the
      measured post-ledger walk + the r362 comment.
@@ -121,7 +121,7 @@ def edit_worklog() -> None:
 
 
 def edit_counter() -> None:
-    cf = ROOT / "scratch" / "100runs-counter.json"
+    cf = ROOT / "scratch" / "data" / "100runs-counter.json"
     data = json.loads(cf.read_text(encoding="utf-8"))
     assert data["runs_completed"] == 153, f"counter at {data['runs_completed']}, expected 153"
     data["runs_completed"] = RUN

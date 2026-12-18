@@ -38,6 +38,20 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _production_frontend_sources() -> list[Path]:
+    sources: list[Path] = []
+    for path in sorted(FRONTEND.rglob("*")):
+        if not path.is_file() or path.suffix not in {".ts", ".tsx"}:
+            continue
+        rel = path.relative_to(FRONTEND)
+        if "__tests__" in rel.parts or rel.name.endswith(
+            (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
+        ):
+            continue
+        sources.append(path)
+    return sources
+
+
 class TestBulkPreviewLane:
     """The pre-execution names + dependencies preview (REQ-37)."""
 
@@ -121,6 +135,37 @@ class TestBacteriologyRealSaveLane:
         ):
             assert f"{key}:" in en, key
             assert f"{key}:" in fa, key
+
+
+class TestSharedExportSaveLane:
+    """The r710 export fix: one Blob save lane, no ad-hoc anchors."""
+
+    def test_only_the_download_service_writes_object_urls(self) -> None:
+        offenders = [
+            path.relative_to(FRONTEND).as_posix()
+            for path in _production_frontend_sources()
+            if "URL.createObjectURL" in _read(path)
+            or "URL.revokeObjectURL" in _read(path)
+        ]
+        assert offenders == ["services/artifacts/download.ts"]
+
+    def test_export_pages_do_not_build_their_own_download_anchors(self) -> None:
+        service = _read(DOWNLOAD_SERVICE)
+        assert "export async function saveDownloadedBlob(" in service
+        assert "setTimeout(() => URL.revokeObjectURL(url), 0)" in service
+        offenders = []
+        for path in _production_frontend_sources():
+            rel = path.relative_to(FRONTEND).as_posix()
+            if rel == "services/artifacts/download.ts":
+                continue
+            text = _read(path)
+            if (
+                'document.createElement("a")' in text
+                or "document.createElement('a')" in text
+                or "anchor.download =" in text
+            ):
+                offenders.append(rel)
+        assert offenders == []
 
 
 class TestProvenanceRunIdWriters:

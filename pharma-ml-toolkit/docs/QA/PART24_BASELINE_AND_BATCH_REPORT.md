@@ -37,7 +37,7 @@ source, tests, environment, limitations, next action.
 ## The gate (this round's terminal tree)
 
 - pytest ten-chunk gate: see the worklog R408 entry for the per-leg
-  ledger (the runner's state log is `scratch/suite_runner_r408.py` /
+  ledger (the runner's state log is `scratch/scripts/suite_runner_r408.py` /
   `/tmp/suite408_state.txt`).
 - ruff whole-tree green (after the 746-file mode drill — the rollback
   had reset disk modes; the EXE002 class from r407 recurred and was

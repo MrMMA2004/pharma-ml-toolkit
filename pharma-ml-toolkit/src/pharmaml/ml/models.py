@@ -168,6 +168,68 @@ def _gb_reg() -> GradientBoostingRegressor:
     return GradientBoostingRegressor(random_state=42)
 
 
+def _logistic_regression_has_alpha() -> bool:
+    """True on scikit-learn >= 1.10, where ``alpha`` replaced ``C`` and
+    ``penalty`` was folded into ``l1_ratio``."""
+    return "alpha" in inspect.signature(LogisticRegression.__init__).parameters
+
+
+def _logistic_regularization_grid(
+    *, include_penalty: bool = False
+) -> dict[str, list[Any]]:
+    """Regularization values in the API of the installed scikit-learn.
+
+    Old scikit-learn searches C (inverse strength); 1.10+ searches alpha
+    (strength, alpha = 1 / C) and deprecates C.
+
+    ``include_penalty`` carries the explicit ``penalty: ["l2"]`` slot on
+    the pre-1.10 side only — the hypermodel contract pin (test_cli_features
+    asserts the slot in the classifier's CLI features) — while the 1.10
+    side never names the removed parameter.
+    """
+    if _logistic_regression_has_alpha():
+        return {"alpha": [0.1, 1.0, 10.0, 100.0]}
+    grid: dict[str, list[Any]] = {"C": [0.01, 0.1, 1.0, 10.0]}
+    if include_penalty:
+        grid["penalty"] = ["l2"]
+    return grid
+
+
+def _lasso_logistic() -> LogisticRegression:
+    if _logistic_regression_has_alpha():
+        # scikit-learn 1.10 removed ``penalty``; l1_ratio=1.0 is pure L1.
+        # alpha=1.0 matches the old default C=1.0 (alpha = 1 / C).
+        # solver='auto' picks the supported L1 solver (liblinear is deprecated).
+        return LogisticRegression(
+            alpha=1.0,
+            l1_ratio=1.0,
+            solver="auto",
+            max_iter=5000,
+            random_state=42,
+        )
+    return LogisticRegression(
+        penalty="l1", solver="liblinear", max_iter=5000, random_state=42
+    )
+
+
+def _elastic_net_logistic() -> LogisticRegression:
+    if _logistic_regression_has_alpha():
+        return LogisticRegression(
+            alpha=1.0,
+            l1_ratio=0.5,
+            solver="saga",
+            max_iter=5000,
+            random_state=42,
+        )
+    return LogisticRegression(
+        penalty="elasticnet",
+        solver="saga",
+        l1_ratio=0.5,
+        max_iter=5000,
+        random_state=42,
+    )
+
+
 def _pls_reg() -> PLSRegression:
     # PLS1 defaults: two latent components over internally z-scored
     # columns (scale=True, its default) -- mirroring the standardisation
@@ -403,7 +465,13 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         # hypermodel contract (test_cli_features caught it at this window's
         # ten-chunk gate; CI's lanes never run that file, which is how the
         # r708 absorb shipped it).
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0], "penalty": ["l2"]},
+        #
+        # r718 absorb merge: the freebuff follow-ups' grid is
+        # version-adaptive — on the pinned pre-1.10 stack it is EXACTLY this
+        # restoration (C grid + the penalty l2 slot, keeping the contract
+        # pin green); on scikit-learn 1.10 it switches to the alpha grid
+        # the removal claim was actually about.
+        param_grid=_logistic_regularization_grid(include_penalty=True),
         notes="Linear baseline (upgrades Logistic regression.py)",
     ),
     "ridge_classifier": ModelSpec(
@@ -436,23 +504,15 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
     "lasso_logistic": ModelSpec(
         name="lasso_logistic",
         task="classification",
-        factory=lambda: LogisticRegression(
-            penalty="l1", solver="liblinear", max_iter=5000, random_state=42
-        ),
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0]},
+        factory=_lasso_logistic,
+        param_grid=_logistic_regularization_grid(),
         notes="L1 sparse logistic classifier (upgrades Classification/Lasso.py)",
     ),
     "elastic_net_logistic": ModelSpec(
         name="elastic_net_logistic",
         task="classification",
-        factory=lambda: LogisticRegression(
-            penalty="elasticnet",
-            solver="saga",
-            l1_ratio=0.5,
-            max_iter=5000,
-            random_state=42,
-        ),
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0], "l1_ratio": [0.2, 0.5, 0.8]},
+        factory=_elastic_net_logistic,
+        param_grid={**_logistic_regularization_grid(), "l1_ratio": [0.2, 0.5, 0.8]},
         notes=(
             "Elastic-net logistic classifier, saga solver "
             "(upgrades Classification/Elastic net.py)"
@@ -1086,6 +1146,20 @@ def build_model(
 
     if params:
         accepted = _accepted_param_names(estimator)
+        # scikit-learn 1.10 deprecates LogisticRegression's C in favour of
+        # alpha = 1 / C. Map legacy C overrides so old callers do not warn.
+        if (
+            isinstance(estimator, LogisticRegression)
+            and "alpha" in accepted
+            and "C" in params
+            and "alpha" not in params
+        ):
+            c_value = params["C"]
+            if isinstance(c_value, (int, float)) and c_value > 0:
+                params = {
+                    **{name: value for name, value in params.items() if name != "C"},
+                    "alpha": 1.0 / float(c_value),
+                }
         unknown = set(params) - accepted
         if unknown:
             raise ModelError(

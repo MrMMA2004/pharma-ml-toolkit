@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Round 308: recompute chunk-1 exactly as scratch/run_suite_chunks_304.py
+"""Round 308: recompute chunk-1 exactly as scratch/scripts/run_suite_chunks_304.py
 does (same balance algorithm, same exclusions) and print its file list."""
 import sys
 from pathlib import Path
@@ -8,7 +8,7 @@ sys.path.insert(0, "/home/z/my-project/scratch")
 import importlib.util
 
 spec = importlib.util.spec_from_file_location(
-    "chunks304", "/home/z/my-project/scratch/run_suite_chunks_304.py")
+    "chunks304", "/home/z/my-project/scratch/scripts/run_suite_chunks_304.py")
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 

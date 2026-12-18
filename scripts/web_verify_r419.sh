@@ -6,14 +6,14 @@ set -u
 cd /home/z/my-project
 bun install >/dev/null 2>&1
 bun install >/dev/null 2>&1
-python3 scratch/dev_daemon.py start >/dev/null 2>&1
+python3 scratch/scripts/dev_daemon.py start >/dev/null 2>&1
 CODE="(no probe)"
 for i in 1 2 3 4 5 6; do
   sleep 8
   CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 http://localhost:3000/)
   echo "attempt $i: GET / -> $CODE"
   [ "$CODE" = "200" ] && break
-  python3 scratch/dev_daemon.py start >/dev/null 2>&1
+  python3 scratch/scripts/dev_daemon.py start >/dev/null 2>&1
 done
 if [ "$CODE" = "200" ]; then
   echo "== zip-size =="

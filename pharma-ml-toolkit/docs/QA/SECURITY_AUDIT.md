@@ -57,7 +57,7 @@ NOT_EXECUTED until its first runner firing.
 - **Python dependencies**: `requirements.txt` exact-pinned (the
   active-lines-are-exact-pins guard); numpy 1.26.4 constraint anchor
   with the documented shap metadata-lie workaround (`--no-deps` + real
-  runtime deps, `scratch/venv_repair.sh`).
+  runtime deps, `scratch/shell/venv_repair.sh`).
 - **npm dependencies**: lockfile-committed for the nested frontend
   (`package-lock.json`, `npm ci` discipline — 210 packages this round);
   the root console's lockfile per its own `package.json`.

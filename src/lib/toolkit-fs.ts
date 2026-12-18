@@ -116,7 +116,7 @@ export const ZIP_EXCLUDE_ARGS: readonly string[] = [
   // ballooned from ~13 MB to 107 MB and the gateway reset the connection
   // mid-stream (zip exit 14, "Connection reset by peer"). Info-ZIP's -x
   // patterns match at any depth, so a bare "*.zip" keeps them all out —
-  // the same guard the release builder (scratch/build_zip_*.py) has had
+  // the same guard the release builder (scratch/scripts/build_zip_*.py) has had
   // since round 36, finally mirrored at the route.
   "*.zip",
   // Local virtualenvs / tool caches must never ship — a stray `uv venv`

@@ -37,6 +37,9 @@ reported as the number actually used.
 
 from __future__ import annotations
 
+import contextlib
+import sys
+from collections.abc import Iterator
 from typing import Any
 
 import pandas as pd
@@ -234,3 +237,39 @@ def last_native_thread_limit() -> int | None:
     """The last limit the training path actually applied (the honest
     module-level reporter; ``None`` before the first fit)."""
     return _LAST_NATIVE_LIMIT
+
+
+def is_frozen_executable() -> bool:
+    """True when this process runs inside a frozen executable
+    (PyInstaller sets ``sys.frozen``)."""
+    return bool(getattr(sys, "frozen", False))
+
+
+@contextlib.contextmanager
+def parallel_backend_context() -> Iterator[None]:
+    """The joblib backend every ML parallel lane runs under.
+
+    Root cause of the packaged-app ``n_jobs > 1`` failures: joblib's
+    default ``loky`` backend is NOT supported inside frozen
+    executables (PyInstaller).  loky re-spawns ``sys.executable`` with
+    its own worker protocol, which the frozen bootloader cannot
+    dispatch, so GridSearchCV / cross_validate workers die as soon as
+    ``n_jobs > 1`` (TerminatedWorkerError / BrokenProcessPool).  At
+    ``n_jobs=1`` no worker spawns, so the defect stays invisible.
+
+    In a frozen build the ML lanes therefore run on the supported
+    in-process ``threading`` backend (the same backend the chemistry
+    feature factory already uses).  A normal Python process keeps
+    joblib's default loky backend unchanged.
+    """
+    if not is_frozen_executable():
+        with contextlib.nullcontext():
+            yield
+        return
+    try:
+        from joblib import parallel_backend
+    except ImportError:  # pragma: no cover -- joblib ships with sklearn
+        yield
+        return
+    with parallel_backend("threading"):
+        yield

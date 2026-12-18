@@ -40,7 +40,7 @@ import pandas as pd
 import pytest
 
 from pharmaml.ml.models import MODEL_REGISTRY, build_model
-from pharmaml.ml.training import train_model
+from pharmaml.ml.training import compare_models, train_model
 
 RNG = np.random.default_rng(42)
 
@@ -431,3 +431,94 @@ class TestPhase8ConsistencyR611:
             "the package __init__ boots a server at import time — the "
             "spawn re-import would re-enter it"
         )
+        api_main_src = (
+            Path(pharmaml.__file__).parent / "api" / "__main__.py"
+        ).read_text(encoding="utf-8")
+        assert 'if __name__ == "__main__"' in api_main_src, (
+            "the API entry module has no __main__ guard — importing it "
+            "starts the server and a spawn worker cannot re-import it"
+        )
+        assert "freeze_support()" in api_main_src, (
+            "the API entry module must call multiprocessing.freeze_support() "
+            "before starting the server (Windows spawn / frozen rule)"
+        )
+
+
+class TestFrozenBuildParallelBackend:
+    """Packaged-app ``n_jobs > 1`` root cause: joblib's default loky
+    backend is not supported in frozen PyInstaller executables.  The
+    frozen build must run the ML parallel lanes on the in-process
+    threading backend; a normal Python process keeps loky unchanged."""
+
+    def test_frozen_build_forces_the_in_process_threading_backend(
+        self, monkeypatch
+    ):
+        import os
+        import sys
+
+        import joblib
+        from joblib.parallel import get_active_backend
+
+        from pharmaml.ml.parallelism import parallel_backend_context
+
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+
+        def where() -> int:
+            return os.getpid()
+
+        parent = os.getpid()
+        with parallel_backend_context():
+            pids = joblib.Parallel(n_jobs=2)(
+                joblib.delayed(where)() for _ in range(2)
+            )
+            backend = type(get_active_backend()[0]).__name__
+        assert pids == [parent, parent]
+        assert backend == "ThreadingBackend"
+
+    def test_normal_process_keeps_the_default_backend(self, monkeypatch):
+        import sys
+
+        from pharmaml.ml.parallelism import (
+            is_frozen_executable,
+            parallel_backend_context,
+        )
+
+        monkeypatch.delattr(sys, "frozen", raising=False)
+        assert is_frozen_executable() is False
+        with parallel_backend_context():
+            pass  # the default (loky) backend stays in force
+
+    def test_train_model_and_compare_use_the_frozen_backend(
+        self, monkeypatch
+    ):
+        import contextlib
+        import sys
+
+        import joblib
+
+        calls: list[str] = []
+        real = joblib.parallel_backend
+
+        @contextlib.contextmanager
+        def recording(backend=None, **kwargs):
+            calls.append(str(backend))
+            with real(backend, **kwargs):
+                yield
+
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+        monkeypatch.setattr(joblib, "parallel_backend", recording)
+
+        X, y = _frame(80, 5)
+        train_model(
+            "random_forest", "classification", X, y,
+            tune=True, cv=2, n_jobs=2,
+            param_grid={"n_estimators": [5, 10]},
+        )
+        assert "threading" in calls
+
+        calls.clear()
+        compare_models(
+            X, y, "classification",
+            models=["logistic_regression"], cv=2, n_jobs=2,
+        )
+        assert "threading" in calls

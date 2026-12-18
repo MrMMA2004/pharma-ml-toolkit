@@ -699,7 +699,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 2042;  /* r717 re-true (the part29 P
     CHANGELOG entry; the replica walk re-measured live at the r408
     terminal (2,092 / 654,863). */
 /*  r414 re-true (measurement-last, never re-trued at r413): the walk
-    replica (scratch/walk_replica_r399.py) at the r414 terminal AFTER
+    replica (scratch/scripts/walk_replica_r399.py) at the r414 terminal AFTER
     the old-zip sweep -- 2,117 (2,094 at r410 + r413's and r414's
     source/test/doc/evidence files, the stale home zips gone). */
 /*  r415 re-true (measurement-last): the walk replica at the r415
@@ -716,7 +716,7 @@ export const SHIPPED_FILE_COUNT = 2532;  /* r717 re-true (the part29 Phase B win
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
     r405 browser-evidence captures were staged; the shipped HEAD tree
     carries them -- git ls-files pharma-ml-toolkit = 2,065 and the
-    scratch/walk_replica_r399.py re-run at the final fixed point agrees
+    scratch/scripts/walk_replica_r399.py re-run at the final fixed point agrees
     (files=2065). Net over the r404 2,037: +28 (the brand + inputs
     component families, the 14 Stage-D feature test files, the
     favicon/brand-mark assets, the Stage-D baseline-and-acceptance
@@ -726,7 +726,7 @@ export const SHIPPED_FILE_COUNT = 2532;  /* r717 re-true (the part29 Phase B win
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
     measures EXACTLY the tracked toolkit tree (git ls-files
     pharma-ml-toolkit = 2,015; the live fresh walk at 17:52 and the
-    scratch/walk_replica_r399.py re-run agree byte-for-byte). The
+    scratch/scripts/walk_replica_r399.py re-run agree byte-for-byte). The
     r398 pin's 2,029 and the mid-round 17:36 replica reading both
     carried 14 transient untracked probe/test outputs from the
     concurrent gate runs (the web-parity probes + the suite legs
@@ -1064,7 +1064,7 @@ export const SHIPPED_FILE_COUNT = 2532;  /* r717 re-true (the part29 Phase B win
     notebooks' re-executed output churn; 2,027 files UNCHANGED -- a
     modification-only round, the 267->268 zip churn net 0).
 
-    r399 re-true (measurement-last, the scratch/walk_replica_r399.py
+    r399 re-true (measurement-last, the scratch/scripts/walk_replica_r399.py
     exact replica of the toolkit-fs.ts walk -- the root node_modules
     reaper kept killing the dev server mid-walk this round, the
     replica mirrors EXCLUDED_DIRS/EXCLUDED_REL_DIRS/the data-ext

@@ -1,7 +1,7 @@
 """part14 Phase 2/4 — the Tauri/WebView2 <-> FastAPI origin incident.
 
 Round 326 reproduced the defect matrix live over the real
-``create_app()`` (``scratch/p14_r326_origin_probe.py`` — the P1..P8
+``create_app()`` (``scratch/scripts/p14_r326_origin_probe.py`` — the P1..P8
 legs, all eight as predicted); this file pins the FIXED behavior as
 the minimal regression tests part14 §15 Phase 2 demands ("Write
 minimal regression tests for reproduced defects") and Phase 4 runs

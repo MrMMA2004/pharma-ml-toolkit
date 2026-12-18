@@ -6,7 +6,7 @@ was actively committing r384 and implementing GEN-4 while this session ran.
 Findings verified TRUE at the r384 fixed point (commit 671684ff, pushed):
 
 1. ZIP SIZE TYPO (cosmetic, 1 byte): the committed r384 worklog entry and
-   scratch/100runs-counter.json both claim the v1.2.256 zip is 28,486,622 B.
+   scratch/data/100runs-counter.json both claim the v1.2.256 zip is 28,486,622 B.
    The true byte count, verified with stat across ALL SIX homes + offsite,
    is 28,486,621 B. The sha-256 (1f70aa7b2fcdbf27497f3fa2803a45e5b4308b769f
    eb2426af1909e7895fe9f6) is correct as claimed. The next close-out that

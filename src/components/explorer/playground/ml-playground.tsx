@@ -2204,7 +2204,7 @@ function HyperbandRungScatter({
 
   /* The rows (filter → per-bracket best fold → map) live in the shipped
    * pure module src/lib/hyperband-rungs.ts since 100x-117 — probed by
-   * scratch/probe_rung_fold_117.ts (bun) and guarded by
+   * scratch/probes/probe_rung_fold_117.ts (bun) and guarded by
    * tests/test_web_parity.py — following the bayes-acquisition.ts
    * precedent. Only `points` is consumed below. */
   const points: RungPoint[] = buildRungPoints(trials);

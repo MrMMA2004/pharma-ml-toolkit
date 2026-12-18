@@ -29,6 +29,7 @@ import { WORKSPACES, type WorkspaceId } from "@/app/workspaces";
 import { ApiError } from "@/services/api/client";
 import { artifactsApi } from "@/services/artifacts/client";
 import type { ArtifactView } from "@/services/artifacts/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import {
   databaseApi,
   type DatabaseStatus,
@@ -507,12 +508,7 @@ function StudioDatabaseSection() {
     setError(null);
     try {
       const download = await artifactsApi.download(backupArtifact.artifact_id);
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
     } catch (err) {
       setError(_errorMessage(err));
     } finally {

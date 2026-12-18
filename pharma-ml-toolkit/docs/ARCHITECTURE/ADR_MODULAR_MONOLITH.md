@@ -315,7 +315,7 @@ state.
   from the hub — the single family-to-hub runtime dependency, the
   hub-side annotations riding TYPE_CHECKING so no cycle exists; seven
   sha-asserted verbatim regions substring-proven
-  (scratch/p27_r468_split_evidence.txt); ruff's three auto-fixes
+  (scratch/logs/p27_r468_split_evidence.txt); ruff's three auto-fixes
   confined to the replicated headers (I001 order + the hub's
   now-unused `Mapping` trim).
   The measurement re-committed fresh: 380 modules / 1,085 edges /
@@ -346,7 +346,7 @@ state.
   seam, the engine never imports the family; ruff's F821 caught the
   `_LOG` export my region-intersect dropped); five sha-asserted
   verbatim regions substring-proven
-  (scratch/p27_r469_split_evidence.txt); doctest parity 118 = 118
+  (scratch/logs/p27_r469_split_evidence.txt); doctest parity 118 = 118
   lines.
   The measurement re-committed fresh: 382 modules / 1,089 edges /
   0 cycles / 0 forbidden / duplicate groups 0 (tuner.py LEAVES the
@@ -376,7 +376,7 @@ state.
   demo) + `_xai_methods.py` 1,216 (the Round-187 captum extensions
   verbatim — gradient SHAP through attribution_effectiveness); three
   sha-asserted verbatim regions substring-proven
-  (scratch/p27_r470_split_evidence.txt); doctest parity 96 = 96 lines;
+  (scratch/logs/p27_r470_split_evidence.txt); doctest parity 96 = 96 lines;
   the methods half imports thirteen core names one-directionally
   (three of them doctest-referenced bare — the resource_bounds
   precedent; the core never imports the family — no cycle, the hygiene
@@ -403,7 +403,7 @@ state.
   back-import) + TYPE_CHECKING for the annotation-only use (the
   feature_select precedent); the module's own `_LOG` (the r469 engine
   idiom); the four-segment + three-seam verbatim proof
-  (scratch/p27_r471_split_evidence.txt); doctest parity green over the
+  (scratch/logs/p27_r471_split_evidence.txt); doctest parity green over the
   pair.
   The measurement re-committed fresh: 385 modules / 1,096 edges /
   0 cycles / 0 forbidden / duplicate groups 0 (explain.py LEAVES the
@@ -425,7 +425,7 @@ state.
   one-directionally (ELEMENTS / the classes / parse_smiles /
   implicit_hydrogens / find_rings / the ring privates — the core
   never imports the family, no cycle); three sha-asserted verbatim
-  regions substring-proven (scratch/p27_r472_split_evidence.txt);
+  regions substring-proven (scratch/logs/p27_r472_split_evidence.txt);
   doctest parity 41 = 41 lines.
   The measurement re-committed fresh: 387 modules / 1,100 edges /
   0 cycles / 0 forbidden / duplicate groups 0 (molgraph.py LEAVES the
@@ -454,7 +454,7 @@ state.
   build_design / build_terms / model_matrix, ResponseSurfaceBundle,
   _MAX_SEED, _factorial_rows — the core never imports the family, no
   cycle); three sha-asserted verbatim regions substring-proven
-  (scratch/p27_r473_split_evidence.txt); doctest parity 0 = 0 lines
+  (scratch/logs/p27_r473_split_evidence.txt); doctest parity 0 = 0 lines
   (the module never carried doctests); the frontend twin's
   MODULE_SURFACE read spans the whole three-file surface so its
   source-text honesty pins hold unchanged.
@@ -482,7 +482,7 @@ state.
   engine idiom); the optimizer imports THREE scaffold names
   one-directionally (the scaffold never imports the optimizer, no cycle);
   five sha-asserted verbatim regions substring-proven
-  (scratch/p27_r474_split_evidence.txt); doctest parity 28 = 28 lines.
+  (scratch/logs/p27_r474_split_evidence.txt); doctest parity 28 = 28 lines.
   THE ROUND'S OWN CARRIER TRUE-UP, honestly: the checkpoint
   `OPERATION_REGISTRY`'s `generative_search` implementation entry stayed
   at the hub while the executing loop moved — the save-side fingerprint

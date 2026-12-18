@@ -145,7 +145,7 @@ tree's contracts before shipping.
    `test_notebook_variants` fails on stale outputs.
 5. **Background processes die with the tool session.**  Use the
    double-fork daemon recipe (`scratch/xvfb_daemon_158.py`,
-   `scratch/dev_daemon.py` under the repo root, the
+   `scratch/scripts/dev_daemon.py` under the repo root, the
    `run_full_suite_1NN.py` runners) or `setsid nohup … < /dev/null &`
    for pip/Xvfb/long jobs.
 6. **Xvfb on `:99`** is started by `scratch/xvfb_daemon_158.py` when a

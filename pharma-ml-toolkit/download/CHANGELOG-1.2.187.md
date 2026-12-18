@@ -745,7 +745,7 @@
   `reexec_notebooks.py`, `run_suite_chunks.py`, `venv_repair.sh`,
   `scrub_home_paths.py`) with forwarder shims keeping the historical
   `scratch/` invocation paths alive (the cron ritual and muscle
-  memory still say `scratch/build_zip_210.py`, `scratch/venv_repair.sh`,
+  memory still say `scratch/build_zip_210.py`, `scratch/shell/venv_repair.sh`,
   `scratch/reexec_notebooks_209.py`, `scratch/run_suite_chunks_250.py`
   — and the master job's stale round-225 reference now lands on the
   canonical NINE-chunk gate).  The web fallback streamer's exclusion
@@ -2397,7 +2397,7 @@
   924/35/5,121,472 · DP 49.9741 -> 49.6516 · recommender 8 vs 11 hits
   lift 0.7273 · LSH recall 0.985 -> 0.575 · adversarial 0.9875 clean
   · ACF peak lag 24, seasonal strength 0.9819 · apriori 5/3/5/4).
-* **`pharma-ml-toolkit/scratch/venv_repair.sh`** — the
+* **`pharma-ml-toolkit/scratch/shell/venv_repair.sh`** — the
   discoverability wrapper now resolves the canonical repair script
   via `$HOME` instead of a hardcoded absolute path (the zip leak scan
   caught it the first time it shipped).
@@ -2771,8 +2771,8 @@
     error handler **terminated the whole process** (`X connection to
     :N broken` → `exit(1)`, rc=1, zero output — reproduced
     deterministically outside pytest, see
-    `scratch/probe_kill_between.py` + the LD_PRELOAD `exit`-shim
-    backtrace `scratch/exit-shim.c`).
+    `scratch/scripts/probe_kill_between.py` + the LD_PRELOAD `exit`-shim
+    backtrace `scratch/misc/exit-shim.c`).
   * `_silence_variables()` detaches every app-reachable `tk.Variable`
     (`_tk = None`) so the interpreter-exit `Variable.__del__` cannot
     double-delete swept commands (the unraisable "can't delete Tcl
@@ -2949,7 +2949,7 @@ round-205 contract the annotations undersold).
 
 #### The recovery layer carries the stack
 
-`scratch/venv_repair.sh` step 6b now installs the five pinned GUI
+`scratch/shell/venv_repair.sh` step 6b now installs the five pinned GUI
 packages under the numpy constraint AND re-copies the EGL stub into
 the venv's Qt/lib -- a future rollback cannot lose the GUI stack.
 
@@ -3013,7 +3013,7 @@ historical callback and test mock runs byte-identically.
 
 #### Verification
 
-`scratch/stress_playground.py` drives the real app under Xvfb through
+`scratch/scripts/stress_playground.py` drives the real app under Xvfb through
 the real card flows: a mid-job Stop lands *"cancelled after 3 s"* with
 the checkpoint named (100/237 molecules); the same job unstopped
 completes (231 × 27,759 frame in 7 s); a fake RSS over the ceiling
@@ -6234,7 +6234,7 @@ the verdict reads **119 rar + 14 upload files, zero-hit 0**.
 Bare `python -m pytest`: **2637 collected = 2632 passed + 5 skipped /
 0 failures** — 30 new tests (TestLigandStructureGeneration ×6,
 TestMglToolsConversion ×6, TestVinaBatchResume ×4, TestReview141Gui
-×14; the docs-index test re-synced via `scratch/build_docs_index.py`
+×14; the docs-index test re-synced via `scratch/scripts/build_docs_index.py`
 — 275 symbols). Doctests green on the three touched modules; ruff
 clean on the docking package; `playground.py --self-test` green on
 Xvfb :99 ("UI built, every tab visited … no errors"); the per-file
@@ -6550,7 +6550,7 @@ accent ring on the arrival (the HTML twin's `:target` ring, mirrored
 inside the dialog; it fades on its own timer), and `scroll-mt` so the
 landing clears the pinned strip. The derivation lives in
 `sessionReportContents` (src/lib/session-report.ts — pure, probe-pinned
-by scratch/probe_session_report_137.ts: walking order, metrics never
+by scratch/probes/probe_session_report_137.ts: walking order, metrics never
 listed, overall indices with gaps, kinds carried, the noise rule, the
 file-twin parity). The strip stays pinned while the list scrolls — a
 dialog is small, a contents list that scrolls away is a contents list
@@ -6706,7 +6706,7 @@ restored pins exactly as for fresh ones.
 - The round's evidence: scratch/smoke136.py (SMOKE136_OK), the
   pg136-file-menu.png / pg136-after-clear.png shots +
   pg136-contents-report.html artifact (scratch/shoot136.py,
-  SHOOT136_OK), the TS probe scratch/probe_session_report_136.ts
+  SHOOT136_OK), the TS probe scratch/probes/probe_session_report_136.ts
   (PROBE136_OK), and the agent-browser E2E (home renders v1.2.75 ·
   2539 tests; the preview's pin persists across a dialog
   close/reopen; zero console errors).
@@ -7109,7 +7109,7 @@ disabled group stays disabled wherever it sits.
   mid-filter states + a real filtered report artifact
   (`download/pg132-filtered-report.html`); VLM review of both shots —
   every QA point PASS.
-- The TS probe (`scratch/probe_session_report_132.ts`): the 131
+- The TS probe (`scratch/probes/probe_session_report_132.ts`): the 131
   census reproduced byte-identically under the refactored collector
   (no regression), the reorder semantics pinned, the sanitizer's
   corrupt-payload contracts pinned.
@@ -7990,7 +7990,7 @@ The per-bracket best fold (1.2.55) lived inline in the 5.8k-line
 `src/lib/hyperband-rungs.ts` (`buildRungPoints` + `RungPoint`),
 following the `bayes-acquisition.ts` precedent: the component imports
 it back, and the probe runs the code the browser runs, not a mirror.
-`scratch/probe_rung_fold_117.ts` (bun) pins the whole contract —
+`scratch/probes/probe_rung_fold_117.ts` (bun) pins the whole contract —
 winner-first on the API's ranked trials, exactly one bracket-best dot
 per bracket owning the bracket max, ties keeping the first occurrence,
 the winner legitimately carrying both flags, filter defaults, and
@@ -8121,7 +8121,7 @@ the 5.3k-line component into `src/lib/bayes-acquisition.ts` (pure,
 self-contained — and its Φ doc comment now correctly credits
 Abramowitz–Stegun **26.2.17**, the direct polynomial, not 7.1.26 erf).
 New paired probes `pharma-ml-toolkit/scratch/verify_acquisition_
-parity_114.py` + `scratch/verify_acquisition_parity_114.ts` (the TS
+parity_114.py` + `scratch/probes/verify_acquisition_parity_114.ts` (the TS
 twin imports the SHIPPED lib module) verify against scipy.stats.norm:
 Φ ≤ 7.294e-8 (inside the 7.5e-8 AS bound claim), φ ≤ 5.6e-17,
 EI ≤ 3.5e-7, UCB exact — guard branch included.
@@ -8458,7 +8458,7 @@ noise a WhiteKernel would model on the regression side.
   (Laplace lml Δ 0.0 on the parity dataset; the numpy reference itself
   matches sklearn to 0.0 in `scratch/verify_gpc_parity.py`), and the
   predictive probabilities land within **6.3e-8** of sklearn
-  (`scratch/verify_gpc_parity.ts` + `verify_gpc_parity_ts.py`), the gap
+  (`scratch/probes/verify_gpc_parity.ts` + `verify_gpc_parity_ts.py`), the gap
   being erf's own A&S 7.1.26 approximation (|ε| ≤ 1.5e-7). Two subtle
   traps the gate caught: the predictive variance needs a **forward
   substitution only** (Σv² = rhsᵀB⁻¹rhs — cho_solve there squares the
@@ -8556,7 +8556,7 @@ guards** (`tests/test_database_audit.py`, `TestStructuralIntegrity` /
   tooltip), multivariate runs get ŷ ± 1.96σ whiskers on the parity
   chart. **Numerical gate vs sklearn** (fixed kernel, same spaces):
   predictions Δ 8.1e-10, σ Δ 4.8e-10, LML Δ 4.9e-8 — all within
-  sklearn's default `alpha=1e-10` jitter (`scratch/verify_gp_parity.ts`
+  sklearn's default `alpha=1e-10` jitter (`scratch/probes/verify_gp_parity.ts`
   + `.py`; the direct-numpy posterior agrees with the web fitter to
   1e-15). 14 new tests (`TestGaussianProcessFamily` — registry wiring,
   aliases, the classification guard, determinism, σ-grows-away-from-data,

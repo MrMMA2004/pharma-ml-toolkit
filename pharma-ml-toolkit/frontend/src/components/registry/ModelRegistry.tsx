@@ -52,6 +52,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { artifactsApi } from "@/services/artifacts/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { mlApi } from "@/services/ml/client";
 import type {
   ModelCatalogEntry,
@@ -551,12 +552,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     try {
       const artifact = await mlApi.exportTrained(model.model_id);
       const download = await artifactsApi.download(artifact.artifact_id);
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
       setActionStatus({
         kind: "exported",
         filename: download.filename,
@@ -598,12 +594,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
       const download = await artifactsApi.download(
         response.artifact.artifact_id,
       );
-      const url = URL.createObjectURL(download.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = download.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownloadedBlob(download, download.filename);
       setActionStatus({
         kind: "reported",
         filename: download.filename,

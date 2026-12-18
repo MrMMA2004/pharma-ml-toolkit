@@ -28,7 +28,11 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { isTauriRuntime } from "@/services/api/startup";
-import { artifactsApi, type ArtifactView } from "@/services/artifacts/client";
+import {
+  artifactsApi,
+  type ArtifactDownload,
+  type ArtifactView,
+} from "@/services/artifacts/client";
 
 /** The digest mismatch — the save was REFUSED (nothing landed). */
 export class ArtifactDigestMismatchError extends Error {
@@ -121,6 +125,83 @@ export function sanitizeArtifactFilename(
   return `artifact-${artifactId}${extension}`;
 }
 
+/** The transport outcome of writing verified bytes to disk. */
+export interface SavedBlobOutcome {
+  readonly saved: boolean;
+  readonly channel: SaveChannel;
+  /** The Tauri dialog's absolute path (the browser lane has none). */
+  readonly path: string | null;
+  /** `true` when the Tauri dialog was cancelled (nothing landed). */
+  readonly cancelled: boolean;
+  readonly read_back_verified: boolean | null;
+}
+
+/**
+ * Write already-verified download bytes to disk.
+ *
+ * In the Tauri desktop host the `save_artifact` IPC broker opens the
+ * native save dialog and writes the bytes. A browser has no IPC broker,
+ * so a Blob object URL drives an `<a download>` click, revoked on the
+ * next macrotask (a same-task revoke can race the browser's download
+ * initiation and the click then does nothing).
+ */
+export async function saveDownloadedBlob(
+  download: ArtifactDownload,
+  filename: string,
+): Promise<SavedBlobOutcome> {
+  if (isTauriRuntime()) {
+    const bytes = new Uint8Array(await download.blob.arrayBuffer());
+    const outcome = await invoke<TauriSaveOutcome>("save_artifact", {
+      filename,
+      bytes: Array.from(bytes),
+    });
+    if (!outcome.saved) {
+      return {
+        saved: false,
+        channel: "tauri-save-dialog",
+        path: null,
+        cancelled: true,
+        read_back_verified: null,
+      };
+    }
+    return {
+      saved: true,
+      channel: "tauri-save-dialog",
+      path: outcome.path,
+      cancelled: false,
+      read_back_verified:
+        outcome.read_back_bytes === null
+          ? null
+          : outcome.read_back_bytes === outcome.bytes_written
+            ? true
+            : false,
+    };
+  }
+  const url = URL.createObjectURL(download.blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.rel = "noopener";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    // revoke on the next macrotask: the same-task revoke can race the
+    // browser's download initiation; a macrotask is the documented-
+    // safe point, and the URL never leaks past this turn
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+  return {
+    saved: true,
+    channel: "browser-anchor",
+    path: null,
+    cancelled: false,
+    read_back_verified: null,
+  };
+}
+
 /** The Tauri broker's answer (`commands::save_artifact`). */
 interface TauriSaveOutcome {
   readonly saved: boolean;
@@ -169,75 +250,19 @@ export async function saveArtifact(
     artifact.artifact_id,
   );
   const size = download.blob.size;
-  // 3. the real save
-  if (isTauriRuntime()) {
-    const bytes = new Uint8Array(await download.blob.arrayBuffer());
-    const outcome = await invoke<TauriSaveOutcome>("save_artifact", {
-      filename,
-      bytes: Array.from(bytes),
-    });
-    if (!outcome.saved) {
-      return {
-        saved: false,
-        channel: "tauri-save-dialog",
-        filename,
-        path: null,
-        size_bytes: 0,
-        sha256: download.sha256,
-        actual_sha256: download.actual_sha256,
-        digest_verified: download.digest_verified,
-        read_back_verified: null,
-        cancelled: true,
-      };
-    }
-    return {
-      saved: true,
-      channel: "tauri-save-dialog",
-      filename,
-      path: outcome.path,
-      size_bytes: outcome.bytes_written,
-      sha256: download.sha256,
-      actual_sha256: download.actual_sha256,
-      digest_verified: download.digest_verified,
-      // part27 Phase 16 (r682) — REQ-36: the broker's own read-back
-      // count against the write's own count (a `null` read-back is
-      // the honest absence — never a fabricated parity)
-      read_back_verified:
-        outcome.read_back_bytes === null
-          ? null
-          : outcome.read_back_bytes === outcome.bytes_written
-            ? true
-            : false,
-      cancelled: false,
-    };
-  }
-  // the browser lane: a real anchor click on a Blob object URL
-  const url = URL.createObjectURL(download.blob);
-  try {
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.rel = "noopener";
-    anchor.style.display = "none";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  } finally {
-    // revoke on the next macrotask: the same-task revoke can race the
-    // browser's download initiation; a macrotask is the documented-
-    // safe point, and the URL never leaks past this turn
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+  // 3. the real save (the Tauri broker in the desktop host, a Blob
+  // anchor click in the browser)
+  const outcome = await saveDownloadedBlob(download, filename);
   return {
-    saved: true,
-    channel: "browser-anchor",
+    saved: outcome.saved,
+    channel: outcome.channel,
     filename,
-    path: null,
-    size_bytes: size,
+    path: outcome.path,
+    size_bytes: outcome.saved ? size : 0,
     sha256: download.sha256,
     actual_sha256: download.actual_sha256,
     digest_verified: download.digest_verified,
-    read_back_verified: null,
-    cancelled: false,
+    read_back_verified: outcome.read_back_verified,
+    cancelled: outcome.cancelled,
   };
 }

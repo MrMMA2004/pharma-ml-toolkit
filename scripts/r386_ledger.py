@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path("/home/z/my-project")
 WORKLOG = ROOT / "worklog.md"
-COUNTER = ROOT / "scratch" / "100runs-counter.json"
+COUNTER = ROOT / "scratch" / "data" / "100runs-counter.json"
 
 ENTRY = (
     "\n\n**R386 — the 179th recorded run (the 04:30 housekeeping tick of job "

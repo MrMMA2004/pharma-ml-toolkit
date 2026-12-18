@@ -37,9 +37,9 @@ carried evidence, not re-executed.
 | Tag → commit | API `git/ref/tags/v1.2.244` → tag object `bb2a20ede7734f45ed4acfc2adc4301301f5f6c0` → deref `git/tags/bb2a20ed…` → commit **5a48d6cf6cf6ee796071a83620518a5e6eb57530** | consistent |
 | Release manifest | fetched `RELEASE_MANIFEST.json`: `"commit": "5a48d6cf…"`, `"version": "1.2.244"`, artifacts EXE 558,700,797 B / MSI 711,290,358 B, `webview2: "offlineInstaller (bundled, no online bootstrapper)"` | manifest==tag==VERSION |
 | CI at HEAD | check-runs API at e8b565f6: **total 19, all completed/success** (14 ci.yml jobs + 5 CodeQL `Analyze` checks); run 46066722332 (CI) and run 46066722216 (Push on main) both completed/success | green |
-| Post-release source delta | `git log 5a48d6cf..e8b565f6` = 3 commits; `git diff --stat` = 4 files (`docs/QA/TEST_EXECUTION_REPORT.md`, `docs/RELEASE_READINESS.md`, `scratch/100runs-counter.json`, `worklog.md`), +15/−9 | **zero shipped-source movement** — the installers stay source-current |
+| Post-release source delta | `git log 5a48d6cf..e8b565f6` = 3 commits; `git diff --stat` = 4 files (`docs/QA/TEST_EXECUTION_REPORT.md`, `docs/RELEASE_READINESS.md`, `scratch/data/100runs-counter.json`, `worklog.md`), +15/−9 | **zero shipped-source movement** — the installers stay source-current |
 | Six-home zip parity | sha256 recomputed this session on `download/`, `dist-archive/`, `upload/`, `pharma-ml-toolkit/dist-archive/`, `pharma-ml-toolkit/download/` + `~/pharma-ml-toolkit-zips/`: all `f8a10d681a94602948aa93a7c205e367c4f96a04ef35fd556a90c5ffc6294ef4` | byte-identical, v1.2.244 |
-| Ledger | `scratch/100runs-counter.json`: `runs_completed: 165`, last_run round 372 | consistent with worklog R372 |
+| Ledger | `scratch/data/100runs-counter.json`: `runs_completed: 165`, last_run round 372 | consistent with worklog R372 |
 
 ## 1. The revalidation matrix (the previous audit's requirement rows)
 

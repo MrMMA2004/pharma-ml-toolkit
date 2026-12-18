@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-true tracked-file exec modes from the git index (the r448 recipe,
 fired after the twenty-second sandbox rollback restored files with
-spurious +x).  Excludes scratch/askpass.sh (stays +x on disk via
+spurious +x).  Excludes scratch/shell/askpass.sh (stays +x on disk via
 core.fileMode=false -- the d3abc39c-documented class)."""
 import subprocess
 import os
@@ -22,7 +22,7 @@ for line in out.splitlines():
     mode, _sha, _stage, path = parts[0], parts[1], parts[2], " ".join(parts[3:])
     if mode not in ("100644", "100755"):
         continue
-    if path == "scratch/askpass.sh":
+    if path == "scratch/shell/askpass.sh":
         continue  # the standing +x-on-disk exception
     target = 0o755 if mode == "100755" else 0o644
     full = os.path.join(root, path)

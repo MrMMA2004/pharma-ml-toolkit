@@ -3,7 +3,7 @@
  *
  * Extracted from the HyperbandRungScatter component (100x-117; the fold
  * itself landed in 100x-115/116) so the shipped bracket-best logic can
- * be probed directly (scratch/probe_rung_fold_117.ts via bun — the
+ * be probed directly (scratch/probes/probe_rung_fold_117.ts via bun — the
  * probe runs the code the browser runs, not a mirror), following the
  * bayes-acquisition.ts precedent from 100x-114.
  *
