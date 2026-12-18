@@ -21,6 +21,9 @@ const SOURCES: Record<string, string> = {
   halflife: "src/components/explorer/playground/pharma-calcs.tsx",
   auc: "src/components/explorer/playground/pharma-calcs.tsx",
   "pd-emax": "src/components/explorer/playground/pharma-calcs.tsx",
+  "renal-dose": "src/components/explorer/playground/pharma-calcs.tsx",
+  infusion: "src/components/explorer/playground/pharma-calcs.tsx",
+  "tdm-trough": "src/components/explorer/playground/pharma-calcs.tsx",
   units: "src/components/explorer/playground/pharma-calcs.tsx",
   "pk-regimen": "src/components/explorer/playground/pk-simulator.tsx",
   "pk-profile": "src/components/explorer/playground/pk-simulator.tsx",
@@ -48,12 +51,18 @@ const SOURCES: Record<string, string> = {
   "md-saltbridge": "src/components/explorer/playground/md-analysis.tsx",
   "md-cv": "src/components/explorer/playground/md-analysis.tsx",
   "md-eco": "src/components/explorer/playground/md-analysis.tsx",
+  "audit-csv": "src/components/explorer/playground/data-tools.tsx",
+  "merge-csv": "src/components/explorer/playground/data-tools.tsx",
+  "split-csv": "src/components/explorer/playground/data-tools.tsx",
+  "clean-csv": "src/components/explorer/playground/data-tools.tsx",
+  "activity-pic50": "src/components/explorer/playground/data-tools.tsx",
+  "split-overlap": "src/components/explorer/playground/data-tools.tsx",
   "session-report": "src/components/explorer/playground/session-report.tsx",
 };
 
 const VALID_TABS = new Set([
   "calculators", "pk", "ml", "biology", "docking",
-  "features", "ligandprep", "reconciler", "generative", "md", null,
+  "features", "ligandprep", "reconciler", "generative", "md", "data", null,
 ]);
 const VALID_INNER = new Set(["regimen", "pd", "nca", undefined]);
 

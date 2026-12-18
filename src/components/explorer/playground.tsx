@@ -6,6 +6,7 @@ import {
   Boxes,
   Brain,
   Calculator,
+  Database,
   Dna,
   FlaskConical,
   GitCompare,
@@ -28,6 +29,7 @@ import { SaScoreCard } from "@/components/explorer/playground/sa-score-card";
 import { MctsCard } from "@/components/explorer/playground/mcts-card";
 import { MdAnalysis } from "@/components/explorer/playground/md-analysis";
 import { SessionReport } from "@/components/explorer/playground/session-report";
+import { DataTools } from "@/components/explorer/playground/data-tools";
 import { CardFinderTrigger } from "@/components/explorer/playground/card-finder";
 import { useToolkitStore } from "@/lib/store";
 
@@ -49,7 +51,7 @@ export function Playground() {
       {/* The Next.js console's sub-tab strip and card finder. The dialog
           is mounted at page level so its shortcut works from any top tab. */}
       <div className="flex flex-wrap items-center justify-center gap-2">
-      <TabsList className="thin-scrollbar mx-auto grid h-auto w-full max-w-3xl grid-cols-2 gap-1 overflow-x-auto p-1 sm:grid-cols-4 lg:max-w-fit lg:grid-cols-10">
+      <TabsList className="thin-scrollbar mx-auto grid h-auto w-full max-w-3xl grid-cols-2 gap-1 overflow-x-auto p-1 sm:grid-cols-4 lg:max-w-fit lg:grid-cols-11">
         <TabsTrigger
           value="calculators"
           className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"
@@ -124,6 +126,14 @@ export function Playground() {
           <Atom className="size-4 shrink-0" aria-hidden />
           Molecular Dynamics
         </TabsTrigger>
+        {/* Browser-side data utilities missing from the retired GUIs' Playground/Studio. */}
+        <TabsTrigger
+          value="data"
+          className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"
+        >
+          <Database className="size-4 shrink-0" aria-hidden />
+          Data &amp; Tables
+        </TabsTrigger>
       </TabsList>
         <CardFinderTrigger />
       </div>
@@ -171,6 +181,9 @@ export function Playground() {
       </TabsContent>
       <TabsContent value="md" className="mt-4 sm:mt-6">
         <MdAnalysis />
+      </TabsContent>
+      <TabsContent value="data" className="mt-4 sm:mt-6">
+        <DataTools />
       </TabsContent>
     </Tabs>
   );

@@ -26,7 +26,8 @@ export type PlaygroundTabId =
   | "ligandprep"
   | "reconciler"
   | "generative"
-  | "md";
+  | "md"
+  | "data";
 
 export interface PlaygroundCardEntry {
   /** Stable slug (also the finder row's React key). */
@@ -103,6 +104,30 @@ export const PLAYGROUND_CARDS: readonly PlaygroundCardEntry[] = [
     blurb: "Emax model with Hill coefficient",
     match: "PD Emax / sigmoid Hill simulator",
     keywords: "emax hill sigmoid pd effect",
+  },
+  {
+    id: "renal-dose",
+    tab: "calculators",
+    title: "Renal dose adjustment",
+    blurb: "linear CrCl dose scaling with a 25% floor",
+    match: "Renal dose adjustment",
+    keywords: "renal kidney crcl dose adjustment impaired clearance",
+  },
+  {
+    id: "infusion",
+    tab: "calculators",
+    title: "IV infusion & distribution",
+    blurb: "infusion rate, Css, Vd = CL/ke, bioavailability F",
+    match: "IV infusion & distribution",
+    keywords: "iv infusion steady state css volume distribution vd clearance bioavailability",
+  },
+  {
+    id: "tdm-trough",
+    tab: "calculators",
+    title: "TDM trough adjustment",
+    blurb: "proportional dose change from one measured trough",
+    match: "TDM trough adjustment",
+    keywords: "tdm trough therapeutic drug monitoring dose adjustment measured target",
   },
   {
     id: "units",
@@ -336,6 +361,55 @@ export const PLAYGROUND_CARDS: readonly PlaygroundCardEntry[] = [
     blurb: "the reference stack behind pharmaml.md",
     match: "The MD ecosystem",
     keywords: "mdanalysis mdtraj gromacs prody prolif deeptime ecosystem links",
+  },
+  /* -- Data & Tables (browser-side data utilities) --------------------- */
+  {
+    id: "audit-csv",
+    tab: "data",
+    title: "CSV data audit",
+    blurb: "rows, columns, missing cells, duplicates, column summaries",
+    match: "CSV data audit",
+    keywords: "audit data quality missing duplicates columns numeric categorical summary",
+  },
+  {
+    id: "merge-csv",
+    tab: "data",
+    title: "Merge CSV tables",
+    blurb: "row-wise concat with the union of columns",
+    match: "Merge CSV tables",
+    keywords: "merge concat combine csv tables union columns csv_merger filemerger",
+  },
+  {
+    id: "split-csv",
+    tab: "data",
+    title: "Split a CSV",
+    blurb: "chunk a table into downloadable part files",
+    match: "Split a CSV",
+    keywords: "split chunk parts rows csv download split_table_into_chunks",
+  },
+  {
+    id: "clean-csv",
+    tab: "data",
+    title: "Clean columns & rows",
+    blurb: "drop non-numeric columns, missing rows and duplicate rows",
+    match: "Clean columns & rows",
+    keywords: "clean non-numeric columns missing duplicate rows remove",
+  },
+  {
+    id: "activity-pic50",
+    tab: "data",
+    title: "Activity → pIC50",
+    blurb: "append pIC50/pKi or back-convert, with censored entries",
+    match: "Activity → pIC50",
+    keywords: "ic50 pic50 pki ki activity convert append censored censor",
+  },
+  {
+    id: "split-overlap",
+    tab: "data",
+    title: "Exact split-overlap audit",
+    blurb: "compare identifiers across two tables (train/test)",
+    match: "Exact split-overlap audit",
+    keywords: "split overlap audit leakage train test shared identifiers exact match",
   },
   /* -- The session-report strip (rides above every sub-tab) ------------- */
   {

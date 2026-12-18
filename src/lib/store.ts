@@ -986,7 +986,7 @@ export const TAB_DESCRIPTIONS: Record<TabId, string> = {
   overview: "Toolkit health at a glance: version, capability map, quick entry points",
   explorer: "Browse the toolkit's source tree with syntax-highlighted files",
   reference: "The generated API reference: modules, classes and functions",
-  playground: "Run real toolkit jobs in the browser: PK/PD, NCA, ML, cheminformatics",
+  playground: "Run real toolkit jobs in the browser: PK/PD, NCA, ML, cheminformatics, data tables",
   download: "Releases, checksums and the bundled assets",
 };
 
