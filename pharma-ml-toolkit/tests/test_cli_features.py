@@ -1627,6 +1627,10 @@ class TestGenerativeRunPlotFlag:
 # build fails and asks for its own numbers instead of passing on a range.
 _EXPECTED_FRONT = {
     "2026.09.1": (7, 36),
+    # r719: the 2026.09.3 build verified live this round (the seed-42
+    # druglike command printed "8 of 35 molecules non-dominated") -- the
+    # numbers the comment above already recorded for the installer build.
+    "2026.09.3": (8, 35),
 }
 
 
@@ -1943,7 +1947,11 @@ class TestMLTuneCommand:
         assert code == 0
         out = capsys.readouterr().out
         assert "tuner:    random over logistic_regression (objective=accuracy)" in out
-        assert "penalty" in out
+        # (r719 truing) the tuned-surface assert follows the installed
+        # sklearn: 1.10's LogisticRegression replaced C with alpha (the
+        # freebuff factories' own _logistic_uses_alpha helper decides).
+        from pharmaml.ml.hpo_presets import _logistic_uses_alpha
+        assert ("alpha" in out) if _logistic_uses_alpha() else ("penalty" in out)
 
     def test_hyperband_over_resourceless_family_errors(
         self, reg_csv, capsys
