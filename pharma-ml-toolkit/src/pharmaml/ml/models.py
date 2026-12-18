@@ -288,8 +288,14 @@ class _IntegerLabelClassifier(ClassifierMixin, BaseEstimator):
         ['hi', 'lo']
         >>> w.predict(X).tolist()
         ['lo', 'lo', 'lo', 'hi', 'hi', 'hi']
-        >>> w.get_params()["penalty"]
-        'l2'
+        >>> w.get_params()["fit_intercept"]
+        True
+
+    (The forwarding probe reads ``fit_intercept`` — a parameter every
+    LogisticRegression generation carries. The r719 pin truing moved the
+    1.10 stack's regularization surface from ``penalty``/``C`` to
+    ``alpha``, so the pre-1.10 ``get_params()["penalty"]`` probe died as
+    a KeyError on the doctest lane (ci.yml #815, the r720 catch).)
 
     BaseEstimator rides the MRO right of the mixin (the sklearn 1.10
     tags rule): without it the mixin's cooperative ``__sklearn_tags__``
