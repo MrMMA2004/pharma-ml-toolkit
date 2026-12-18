@@ -9,7 +9,7 @@ documented channel in `packaging/security/zap-suppressions.json`).
 | ID | Finding | Severity | Status | Evidence / Reproduction | Remediation | Retest |
 | --- | --- | --- | --- | --- | --- | --- |
 | F-356-01 | Content-Disposition injection via artifact filenames (raw `Path(base).stem` kept CR/LF/quotes into the download header) | Low | **FIXED+PINNED** | pre-fix: `POST /api/v1/artifacts/figure` with `filename='evil\r\nSet-Cookie: x\r\n\r\n<body>'` stored the CRLF; the download header would carry the smuggled line | `routes/artifacts.py::_safe_stem` (`safe_filename` at all three registration sites) + `_download_headers` CR/LF/quote strip (defense-in-depth) | `tests/api/test_penetration_security.py::TestUnsafeExportNamesF35601` — 3/3 green (2026-11-25) |
-| F-356-02 | The root CI push-trigger filter reads `branches: ain]` (the `[` of `[main]` lost) — cosmetic defect; pushes to `main` still fire CI in practice | Informational | **OPEN** | the ci.yml trigger block; the Actions API runs 371–376 (`push`, `success`, at the terminal SHAs) | proposed `branches: [main]`; deliberately not applied — trigger breadth is an Actions-minutes (billing-adjacent) surface on the owner's account | pending the owner's preference; the observed behavior re-verified this round |
+| F-356-02 | The root CI push-trigger filter read `branches: ain]` (the `[` of `[main]` lost) — cosmetic defect; pushes to `main` still fired CI in practice | Informational | **FIXED** (recorded 2026-12-18, r714) | the durable `.github/workflows/ci.yml` now declares `branches: [main]` for both `push` and `pull_request`; the r705 check found the earlier mangled view was the sandbox read layer only, not durable content | `branches: [main]` is in place in the durable file | r714 re-read of `.github/workflows/ci.yml` |
 | A-01 | No TLS on the backend transport | — | **ACCEPTED** | the product binds loopback only; the token never crosses a network segment it could be sniffed on | none (design) | the loopback-bind lanes |
 | A-02 | Single-user product, no authorization model (the API5/BFLA lane degenerates to "every route equally token-gated") | — | **ACCEPTED** | a local single-user scientific workbench by design | none (documented) | `TestObjectLevelAuthorization` |
 | A-03 | `style-src 'unsafe-inline'` in the desktop CSP | — | **ACCEPTED** | the Tauri inline-style requirement; `script-src` stays strict | none (documented) | `TestDesktopSurfaceStaticPins` |
@@ -59,7 +59,8 @@ verdict (the standing R418 honesty rule).
 | F-437b-07 | User Agent Fuzzer (plugin 10104, Informational) — 27 instances | Informational | **ACCEPTED (documented)** | odd user agents receive the same typed handling as normal ones (no differential) | none (design) | the next staged scan |
 
 Standing r438 notes: F-356-02 (the cosmetic `branches: ain]` CI
-trigger filter) remains **OPEN** pending the owner's preference; the
+trigger filter) was **OPEN** then; it is FIXED — see the r714 correction
+below; the
 suppression channel gained the r438 `uri_regex` narrowing field
 (`tools/zap_gate.py` — an entry so scoped applies only when EVERY
 instance URI matches; mixed-location alerts are never
@@ -95,8 +96,8 @@ dispositions ride the archived stage reports (artifacts
 `zap-baseline`, `zap-stage-*`, `zap-aggregate-verdict` of run
 47767639461) — this register records the gate's own verdict line and
 adds no interpretation. F-356-02 (the cosmetic `branches: ain]` CI
-trigger filter) remains **OPEN** pending the owner's preference —
-unchanged.
+trigger filter) was **OPEN** then; it is FIXED — see the r714 correction
+below.
 
 
 ---
@@ -133,5 +134,17 @@ population and its dispositions ride the archived stage reports (artifacts
 `zap-baseline`, `zap-stage-*`, `zap-aggregate-verdict` of run 47860985284) —
 this register records the gate's own verdict line and adds no interpretation
 beyond the three-instance decode above. F-356-02 (the cosmetic
-`branches: ain]` CI trigger filter) remains **OPEN** pending the owner's
-preference — unchanged.
+`branches: ain]` CI trigger filter) was **OPEN** then; it is FIXED —
+see the r714 correction below.
+
+---
+
+## Round 714 — F-356-02 correction (QA record trued 2026-12-18)
+
+**F-356-02: OPEN -> FIXED.** The durable `.github/workflows/ci.yml` now
+declares `branches: [main]` for both `push` and `pull_request` (read
+2026-12-18, r714). Checked directly in the file this round. The r705
+reconciliation
+found that the earlier `ain]` reading was the sandbox read layer's view
+of the file, not the durable content. The older notes above stay as
+history; this correction supersedes their OPEN status.

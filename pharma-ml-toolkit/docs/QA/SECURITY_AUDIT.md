@@ -48,9 +48,10 @@ penetration-test.yml` + `tools/zap_target.py` + `tools/zap_gate.py`
 + `packaging/security/`). The round's real find F-356-01 (the
 artifact-filename Content-Disposition injection) is FIXED+PINNED;
 F-356-02 (the root ci.yml `branches: ain]` cosmetic trigger defect
-— pushes to main still fire CI, verified via the Actions API) is
-recorded OPEN in the register. The ZAP workflow stays
-NOT_EXECUTED until its first runner firing.
+— pushes to main still fire CI, verified via the Actions API) was
+recorded OPEN at this round; it is now FIXED (corrected 2026-12-18,
+r714) — the durable ci.yml reads `branches: [main]`. The ZAP workflow
+stays NOT_EXECUTED until its first runner firing.
 
 ## 2. Supply-chain review (§12)
 

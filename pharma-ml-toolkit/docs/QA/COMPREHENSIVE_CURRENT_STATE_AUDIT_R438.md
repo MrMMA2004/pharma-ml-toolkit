@@ -107,7 +107,7 @@ and is rebuilt by this round's ship ritual.
 | REQ-17..21 (descriptor Top-K, parallel stability, device selection, ML/DL UX) | source-level lanes from part26 R14/R15/R16 remain partial | part27 Phases 8–10 |
 | REQ-24..30 (docking/MD/PK-PD depth) | R09/R13 lanes remain as part26 left them | part27 Phases 11–13 |
 | REQ-31..42 (AMR depth, ownership, export, uninstall policy, shell, packaging) | R10/R12/R19/R20/R23 at source per r436/r437; installed-app dimensions NOT TESTED | part27 Phases 14–18 |
-| F-356-02 CI trigger filter | OPEN (owner preference) | owner decision |
+| F-356-02 CI trigger filter | FIXED | superseded 2026-12-18 (r714): the durable `.github/workflows/ci.yml` reads `branches: [main]` |
 
 ## 6. Skills used this round (the router's mandatory record)
 
