@@ -28,7 +28,7 @@ import {
   sessionGroupsAvailable,
   sessionReportCensus,
   type SessionSnapshot,
-} from "../src/lib/session-report";
+} from "../../src/lib/session-report";
 
 /* A tiny valid PNG data URI (a 72x36 solid swatch, matplotlib-rendered
  * at 110 dpi — the dpi figure_to_base64 renders at, so the bridge's

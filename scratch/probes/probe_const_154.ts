@@ -1,4 +1,4 @@
-import { pearsonCorrelation } from "../src/lib/ml-math";
+import { pearsonCorrelation } from "../../src/lib/ml-math";
 const big = Array.from({length: 38}, () => 1e300);
 const y = Array.from({length: 38}, (_, i) => i);
 console.log("constant 1e300 vs y:", pearsonCorrelation(big, y));

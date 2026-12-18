@@ -9,7 +9,7 @@
  * check breaks; the E2E probe (probe_card_finder_129.sh) walks the
  * live UI on top of this.
  */
-import { PLAYGROUND_CARDS } from "../src/components/explorer/playground/card-directory";
+import { PLAYGROUND_CARDS } from "../../src/components/explorer/playground/card-directory";
 import { readFileSync } from "node:fs";
 
 /** entry id -> the source file whose render contains the card. */

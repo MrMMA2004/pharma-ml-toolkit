@@ -24,7 +24,8 @@ $P install "numpy==1.26.4" 2>&1 | tail -1
 #    which breaks the phase-6 suite-inventory cover (the file is on disk
 #    but count_suites() records no entries) — the pin is the pyproject
 #    dev extra's floor honored at the live install.
-$P install rdkit==2026.9.1 meeko==0.8.0 gemmi==0.7.5 selfies==2.1.1 \
+$P install scikit-learn==1.10.0 scipy==1.15.3 -c /tmp/constraint.txt 2>&1 | tail -1
+$P install rdkit==2026.9.3 meeko==0.8.0 gemmi==0.7.5 selfies==2.1.1 \
     ruff==0.17.1 mypy==2.4.0 pytest==9.0.2 pytest-cov==7.0.0 \
     hypothesis==6.170.40 \
     -c /tmp/constraint.txt 2>&1 | tail -1
@@ -40,7 +41,7 @@ $P install slicer numba cloudpickle packaging -c /tmp/constraint.txt 2>&1 | tail
 #    pre-116 repairs did not carry it and a future repair must not drop it.
 $P install matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 python-docx==1.2.0 \
     openpyxl==3.1.5 \
-    mordred==1.2.0 xgboost==2.1.3 lightgbm==4.5.0 catboost==1.2.8 \
+    mordred==1.2.0 xgboost==2.1.4 lightgbm==4.7.0 catboost==1.2.10 \
     -c /tmp/constraint.txt 2>&1 | tail -1
 
 # 5. torch CPU (the heavy wheel — foreground, ~2-5 min)
@@ -89,7 +90,7 @@ cp /home/z/my-project/pharma-ml-toolkit/legacy/ui/native/libEGL.so.1 \
 #     contract-parity guard pins — the older 0.128.0 repair pins made
 #     tests/api red after a repair; the requirements.txt commented
 #     pins carry the same three versions).
-$P install fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 pydantic==2.12.5 \
+$P install fastapi==0.168.0 uvicorn==0.56.0 python-multipart==0.0.34 pydantic==2.12.5 \
     httpx==0.28.1 \
     -c /tmp/constraint.txt 2>&1 | tail -1
 

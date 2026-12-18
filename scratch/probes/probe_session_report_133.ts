@@ -29,7 +29,7 @@ import {
   type ReportFigureTrace,
   type SessionGroupId,
   type SessionSnapshot,
-} from "../src/lib/session-report";
+} from "../../src/lib/session-report";
 
 /* The same tiny valid PNG data URI the 132 probe rides (the surgery
  * grid -- the preview renders it as a real <img>). */

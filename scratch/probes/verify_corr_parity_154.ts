@@ -17,7 +17,7 @@
  * Run AFTER the python twin:
  *   bun run scratch/probes/verify_corr_parity_154.ts
  */
-import { pearsonCorrelation } from "../src/lib/ml-math";
+import { pearsonCorrelation } from "../../src/lib/ml-math";
 import { readFileSync, writeFileSync } from "node:fs";
 
 interface Case {

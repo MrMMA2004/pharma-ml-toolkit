@@ -404,7 +404,7 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install --no-deps -e .
-          python -m pip install -c requirements.txt pytest==9.0.2 rdkit==2026.9.1
+          python -m pip install -c requirements.txt pytest==9.0.2 rdkit==2026.9.3
       - name: Test SA scoring and generation integration
         run: >-
           python -m pytest tests/test_sa_score.py tests/test_generative_sa_cli.py
@@ -495,7 +495,7 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install --no-deps -e .
-          python -m pip install -c requirements.txt pytest==9.0.2 rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5
+          python -m pip install -c requirements.txt pytest==9.0.2 rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5
       - name: Run descriptor, preparation, and docking workflow tests
         run: python -m pytest tests/test_descriptors.py tests/test_docking_prep.py tests/test_engine_discovery_part5.py tests/test_campaign.py tests/test_campaign_preview.py tests/test_campaign_launch.py tests/test_campaign_status.py tests/test_campaign_preparation.py tests/test_docking.py tests/test_docking_contacts.py tests/test_pose_rmsd.py -o addopts="-q --tb=short"
 
@@ -585,7 +585,7 @@ jobs:
       - name: Install the optional lanes the API tests exercise
         run: |
           python -m pip install -c requirements.txt \
-            rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
             selfies==2.1.1 MDAnalysis==2.11.0 \
             matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
             python-docx==1.2.0 Pillow==11.3.0
@@ -730,7 +730,7 @@ jobs:
             fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 \
             websockets==16.1.1
           python -m pip install -c requirements.txt \
-            rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
             selfies==2.1.1 MDAnalysis==2.11.0 \
             matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
             python-docx==1.2.0 Pillow==11.3.0

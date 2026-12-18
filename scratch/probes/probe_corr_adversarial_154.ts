@@ -10,7 +10,7 @@
  * 100x-154 parity twin owns /tmp/corr_adv_154_*.json -- sharing them
  * let a stale probe output poison the twin's cross-language check.
  */
-import { pearsonCorrelation } from "../src/lib/ml-math";
+import { pearsonCorrelation } from "../../src/lib/ml-math";
 import { readFileSync, writeFileSync } from "node:fs";
 
 interface Case {

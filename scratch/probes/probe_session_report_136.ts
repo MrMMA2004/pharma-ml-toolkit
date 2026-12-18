@@ -31,7 +31,7 @@ import {
   readPinnedTraceMap,
   savePinnedTrace,
   subscribeToPinnedTraces,
-} from "../src/lib/pinned-trace-store";
+} from "../../src/lib/pinned-trace-store";
 
 type MockStorage = {
   getItem: (key: string) => string | null;

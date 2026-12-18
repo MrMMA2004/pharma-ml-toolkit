@@ -31,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from sklearn.base import ClassifierMixin
+from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.cross_decomposition import PLSRegression
 from sklearn.ensemble import (
     AdaBoostClassifier,
@@ -269,7 +269,7 @@ def _xgb_cls():
     )
 
 
-class _IntegerLabelClassifier(ClassifierMixin):
+class _IntegerLabelClassifier(ClassifierMixin, BaseEstimator):
     """Wrap classifiers that require integer class labels (xgboost).
 
     Fits a :class:`~sklearn.preprocessing.LabelEncoder` on ``y``, fits
@@ -290,6 +290,12 @@ class _IntegerLabelClassifier(ClassifierMixin):
         ['lo', 'lo', 'lo', 'hi', 'hi', 'hi']
         >>> w.get_params()["penalty"]
         'l2'
+
+    BaseEstimator rides the MRO right of the mixin (the sklearn 1.10
+    tags rule): without it the mixin's cooperative ``__sklearn_tags__``
+    had no terminator and ``get_tags`` — reached through
+    ``check_is_fitted``/``cross_val_score`` — raised the AttributeError
+    that the string-labels lane caught first on the 1.10 stack.
     """
 
     def __init__(self, estimator: Any) -> None:

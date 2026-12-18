@@ -25,6 +25,7 @@ matplotlib.use("Agg", force=True)
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.datasets import make_classification
 from sklearn.neural_network import MLPRegressor
 
@@ -896,12 +897,15 @@ class TestTPESearch:
 # ---------------------------------------------------------------------------
 # The deterministic quality hypermodel (pruning / TPE test surface)
 # ---------------------------------------------------------------------------
-class _QualityRegressor:
+class _QualityRegressor(RegressorMixin, BaseEstimator):
     """Estimator whose cross-validated score is exactly its knob.
 
     Implements the sklearn clone protocol (``get_params`` + a
     parameterless-ish constructor) so the ``cross_val_score`` fast path
-    can duplicate it per fold.
+    can duplicate it per fold.  (RegressorMixin, BaseEstimator) is the
+    sklearn-1.10 tags shape: the mixin's cooperative __sklearn_tags__
+    needs BaseEstimator as its terminator or cross_val_score's
+    get_tags raises the no-__sklearn_tags__-in-MRO AttributeError.
     """
 
     def __init__(self, quality: float = 0.5) -> None:

@@ -13,7 +13,7 @@
  * Run: bun run scratch/probes/probe_mad_parity_124.ts
  */
 import { writeFileSync } from "fs";
-import { rankVariableGenes } from "../src/lib/variable-genes";
+import { rankVariableGenes } from "../../src/lib/variable-genes";
 
 const MATRIX_ODD: Record<string, number[]> = {
   // 9 cell lines -> odd medians (the middle element)

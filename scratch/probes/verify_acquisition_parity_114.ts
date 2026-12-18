@@ -18,7 +18,7 @@ import {
   stdNormalCdf,
   stdNormalPdf,
   upperConfidenceBound,
-} from "../src/lib/bayes-acquisition";
+} from "../../src/lib/bayes-acquisition";
 
 import { readFileSync, writeFileSync } from "node:fs";
 

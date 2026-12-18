@@ -24,7 +24,7 @@ import {
   collectSessionReport,
   traceInspectText,
   type ReportFigureTrace,
-} from "../src/lib/session-report";
+} from "../../src/lib/session-report";
 
 /* -- 1. the wording, per style ------------------------------------------ */
 const lineTrace: ReportFigureTrace = {

@@ -90,7 +90,7 @@ jobs:
           # the heavy job. setuptools<81 keeps mordred's distutils import
           # alive on Python 3.12.
           python -m pip install -c requirements.txt "setuptools<81" \
-            rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
             selfies==2.1.1 MDAnalysis==2.11.0 \
             matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
             python-docx==1.2.0 Pillow==11.3.0
@@ -380,7 +380,7 @@ jobs:
           python -m pip install --no-deps -e .
           python -m pip install pytest==9.0.2
           # --pre --upgrade must run AFTER the pinned stack: running it
-          # first let `-r requirements.txt` reinstall rdkit==2026.9.1, so
+          # first let `-r requirements.txt` reinstall rdkit==2026.9.3, so
           # this lane tested the same release as every other lane.
           python -m pip install --upgrade --pre --no-deps rdkit \
             -i https://pypi.org/simple/ \

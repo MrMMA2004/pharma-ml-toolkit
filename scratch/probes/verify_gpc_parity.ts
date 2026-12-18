@@ -12,7 +12,7 @@
  * Run: bun run scratch/probes/verify_gpc_parity.ts (from the web root)
  */
 
-import { fitGaussianProcessClassification } from "../src/lib/ml-math";
+import { fitGaussianProcessClassification } from "../../src/lib/ml-math";
 
 /* Fixed dataset — 60 train rows, 2 features, deterministic values
  * (no RNG: hand-spread numbers so both sides see identical bytes). */

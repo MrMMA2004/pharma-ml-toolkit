@@ -28,7 +28,7 @@ import { writeFileSync } from "fs";
 import {
   sessionReportContents,
   type ReportSection,
-} from "../src/lib/session-report";
+} from "../../src/lib/session-report";
 
 const out: Record<string, unknown> = {};
 

@@ -16,7 +16,7 @@
 # ---- Core (required) -------------------------------------------------
 numpy==1.26.4
 pandas==2.3.3
-scikit-learn==1.7.2
+scikit-learn==1.10.0
 scipy==1.15.3
 joblib==1.6.0
 openpyxl==3.1.5
@@ -25,11 +25,11 @@ tqdm==4.70.1
 # ---- Optional feature sets (uncomment what you need) -----------------
 
 # Cheminformatics (descriptors, fingerprints, Tanimoto scan):
-# rdkit==2026.09.1
+# rdkit==2026.9.3
 # mordred==1.2.0
 
 # Docking preparation (SMILES -> PDBQT, receptor grids):
-# rdkit==2026.09.1
+# rdkit==2026.9.3
 # meeko==0.8.0
 # gemmi==0.7.5
 
@@ -67,7 +67,7 @@ tqdm==4.70.1
 # extra installs; pydantic/starlette/anyio ride fastapi's own tree).
 # Pins match packaging/windows/installer-requirements.txt and the
 # QA-verified venv:
-# fastapi==0.166.0
+# fastapi==0.168.0
 # uvicorn==0.56.0
 # python-multipart==0.0.34
 # websockets==16.1.1
@@ -97,7 +97,7 @@ tqdm==4.70.1
 # backend; `pip install -e '.[api]'` or uncomment to run the server
 # outside the dev container. Versions verified live in the venv at the
 # r457 absorb terminal):
-# fastapi==0.166.0
+# fastapi==0.168.0
 # uvicorn==0.56.0
 # python-multipart==0.0.34
 # websockets==16.1.1
