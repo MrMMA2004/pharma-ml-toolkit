@@ -1,0 +1,30 @@
+PHASE B E2E — r717 owner seat — the live route-layer reproduction
+pharmaml 1.2.296 at /home/z/my-project/pharma-ml-toolkit/src/pharmaml/__init__.py
+[health] 200
+[catalog] 33 models available
+[upload] ds=ds-f97d60e929bd rows=None task=classification
+[upload-reg] ds=ds-bcc38eedf253
+[train-cls job] state=COMPLETED progress=100
+[train-cls result] model_id=mdl-81b20a95c55d cv_mean=1.0 cv_scores=[1.0, 1.0, 1.0, 1.0, 1.0] n_train_rows=120
+[parallelism advisory] requested=1 executed=1 reason=None native_thread_limit=None peak_rss=None sampled_rss=None
+[train-reg sync] model_id=mdl-25e4f13c9711 cv_mean=-0.0017278374834505815
+[registry] 2 trained models listed
+[reload view] name=logistic_regression features=4
+[predict rows] keys=['mode', 'model_id', 'n_rows', 'predictions', 'probabilities']
+[predict dataset] n=120
+[split random] train_rows=90 heldout_rows=30 shared_groups=n/a
+[split stratified] train_rows=90 heldout_rows=30 shared_groups=n/a
+[split scaffold] train_rows=60 heldout_rows=60 shared_groups=[]
+[split group] train_rows=96 heldout_rows=24 shared_groups=[]
+[cancel] ack=True
+[cancel final] state=CANCELLED
+[cancel result lane] 409 Job was cancelled; no result.
+[error UX] unknown model: HTTP 422 — Unknown model 'not_a_model'. Registered models: adaboost, ann, bernoulli_nb, catboost, decision_tree, dnn, dnn_numpy, dnn_residual, elastic_net, elastic_net_log
+[error UX] unknown dataset: HTTP 404 — Unknown dataset_id.
+[error UX] negative features: HTTP 422 — train_model: 'multinomial_nb' needs non-negative features (count tables such as fingerprint counts or MACCS keys) -- 'f2' bottoms out at -3.91.  For real-valued descriptors use gaussian_nb or any othe
+[error UX] cv > rows: HTTP 422 — cv=5 folds exceeds the number of training rows (n_samples=4) -- no fold can be built; lower cv or supply more data
+[error UX] NaN target: HTTP 422 — Model 'ridge' supports 'regression', not 'classification'
+[n_jobs=-1 advisory] requested=-1 executed=2 reason=None
+[evict] remaining=6
+[rare-class contract] HTTP 200, cv_mean=None cv_scores=[0.6320512820512821, 0.8192307692307693, 0.7658730158730158, None, None] — degenerate folds explicit, no crash
+PHASE B E2E — ALL ASSERTIONS PASSED
