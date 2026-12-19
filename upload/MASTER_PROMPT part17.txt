@@ -1,0 +1,1104 @@
+PharmaML Studio — Round 356: Evidence-Based Completion, Penetration Testing, Multi-Response ML, and Response Surface Methodology
+
+1. Mission
+
+Continue the engineering work in:
+
+https://github.com/MrMMA2004/pharma-ml-toolkit
+
+The current repository was last inspected at Round 355:
+
+97551e76e1b7da35539bed82923ce111e9303010
+
+The current version is 1.2.240.
+
+Do not assume that this SHA is still HEAD. Re-inspect the repository before starting.
+
+This round has four objectives:
+
+Independently verify all previously requested implementation phases.
+
+Close the remaining backend/frontend integration gaps and documented regressions.
+
+Add a proper application penetration-testing program.
+
+Implement generic Multi-Response / Multi-Output ML and Response Surface Methodology (RSM).
+
+This is an implementation task. Do not stop at producing recommendations or documentation.
+
+Preserve the established React + Tauri + Rust + FastAPI architecture and the nine-workspace product structure.
+
+Do not migrate to C#/WinUI, replace working systems, or retire PySide6 prematurely.
+
+2. Mandatory Repository Re-Audit
+
+Inspect:
+
+Current HEAD and branch.
+
+Current GitHub Actions results.
+
+Current releases and assets.
+
+Current project version.
+
+Existing source code and test coverage.
+
+Previous rounds and their implementation commits.
+
+Current capability matrix.
+
+Current security audit.
+
+Current defect register.
+
+Current project status.
+
+Current Windows blockers.
+
+Relevant documents:
+
+pharma-ml-toolkit/docs/PROJECT_STATUS.md
+
+pharma-ml-toolkit/docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT.md
+
+pharma-ml-toolkit/docs/CAPABILITY_INTEGRATION_MATRIX.md
+
+pharma-ml-toolkit/docs/QA/DEFECT_REGISTER.md
+
+pharma-ml-toolkit/docs/QA/IMPROVEMENT_ROADMAP.md
+
+pharma-ml-toolkit/docs/QA/SECURITY_AUDIT.md
+
+pharma-ml-toolkit/docs/QA/SECURITY_TEST_REPORT.md
+
+pharma-ml-toolkit/docs/QA/TEST_EXECUTION_REPORT.md
+
+The current audit and security documents are older than the current repository HEAD. Update current-state documents without rewriting historical evidence.
+
+Create:
+
+docs/QA/ROUND356_COMPREHENSIVE_AUDIT.md
+
+Use these statuses:
+
+VERIFIED_COMPLETE
+
+IMPLEMENTED_UNTESTED
+
+PARTIAL
+
+BACKEND_ONLY
+
+FRONTEND_ONLY
+
+REGRESSED
+
+NOT_IMPLEMENTED
+
+BLOCKED_ENVIRONMENT
+
+NOT_APPLICABLE
+
+Every claimed completion must identify the source file, test, execution evidence, and remaining limitation.
+
+3. Close Previous Integration Gaps
+
+3.1 Dataset deletion
+
+Known finding:
+
+src/pharmaml/api/routes/datasets.py implements deletion.
+
+frontend/src/services/datasets/client.ts has datasetsApi.remove.
+
+docs/CAPABILITY_INTEGRATION_MATRIX.md records no UI consumer.
+
+Inspect the current source and connect deletion to the actual Datasets interface.
+
+Requirements:
+
+Add a visible dataset deletion action.
+
+Confirmation dialog with dataset name and metadata.
+
+Call the existing typed API method.
+
+Refresh the dataset registry.
+
+Handle success, failure, and 404.
+
+Handle currently referenced datasets safely.
+
+Prevent deletion of unrelated records or artifacts.
+
+Preserve transaction and FileVault consistency.
+
+Add API, component, and integration tests.
+
+Do not introduce duplicate endpoints or duplicate client implementations.
+
+3.2 Other missing UI consumers
+
+Re-audit and implement justified missing UI surfaces for:
+
+Artifact view/delete.
+
+Global Job Center / job ledger.
+
+Database backup and restore.
+
+Database preferences management.
+
+Any other backend capability identified by the current source-level audit.
+
+Preserve safe confirmation and ownership rules.
+
+The existing JobRunCard and per-workflow useJob are not automatically equivalent to a global Job Center.
+
+3.3 Visualization ownership
+
+Reconcile the contradictory Plotly statements in the current integration matrix.
+
+Inspect actual imports, components, and rendered charts.
+
+Move workflow-specific charts into their owning workflows. Keep the general Visualization workspace for genuinely general-purpose operations.
+
+Do not mark a visualization as migrated merely because Plotly is installed or a shared component exists.
+
+3.4 ML worker termination
+
+Retain the delivered n_jobs=1 default, memory-aware clamp, and typed worker-death translation.
+
+Complete remaining memory-copy and Windows frozen-backend verification where possible.
+
+Do not regress the original behavior or hide native-library failures.
+
+3.5 Legacy PySide6 retirement
+
+Do not remove studio.py during this round unless every migration gate has genuinely passed.
+
+Re-run the parity audit and update the evidence.
+
+The legacy application must remain available until:
+
+React feature parity is demonstrated.
+
+Clean Windows installation is verified.
+
+The new desktop app passes representative scientific workflows.
+
+Data preservation and migration behavior are verified.
+
+4. Add a Real Penetration-Testing Program
+
+4.1 Security methodology
+
+Use these official references:
+
+OWASP Web Security Testing Guide: https://owasp.org/projects/web-security-testing-guide
+
+OWASP WSTG repository: https://github.com/OWASP/wstg
+
+OWASP API Security Top 10: https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+
+OWASP ZAP Automation Framework: https://www.zaproxy.org/docs/automate/automation-framework/
+
+OWASP ZAP Baseline Scan: https://www.zaproxy.org/docs/docker/baseline-scan/
+
+ZAP Docker documentation: https://www.zaproxy.org/docs/docker/
+
+Use these references as the basis for a project-specific test plan.
+
+4.2 Security scope
+
+The penetration-testing scope must cover:
+
+A. FastAPI backend
+
+Authentication.
+
+Authorization.
+
+Session-token handling.
+
+Host validation.
+
+Origin validation.
+
+CORS.
+
+REST endpoints.
+
+WebSocket authentication and Origin.
+
+File upload and download.
+
+Dataset and artifact ownership.
+
+Job access and cancellation.
+
+Database operations.
+
+Error handling.
+
+Resource exhaustion.
+
+B. React/Tauri desktop application
+
+Tauri IPC.
+
+Backend handshake.
+
+Session-token handoff.
+
+WebView2 origin.
+
+CSP.
+
+Navigation restrictions.
+
+Process creation and shutdown.
+
+Local API exposure.
+
+File access and export.
+
+C. Next.js Web Console
+
+Authentication.
+
+Authorization.
+
+API routes.
+
+Input validation.
+
+XSS.
+
+CSRF.
+
+Injection.
+
+File handling.
+
+Sensitive data exposure.
+
+Security headers.
+
+D. Dependency and supply-chain security
+
+Python dependencies.
+
+npm dependencies.
+
+Rust dependencies.
+
+SBOM integrity.
+
+GitHub Actions permissions.
+
+Secret scanning.
+
+Build artifact provenance.
+
+4.3 Automated tests
+
+Create focused tests for:
+
+Authentication bypass.
+
+Invalid, expired, missing, and malformed tokens.
+
+IDOR / BOLA.
+
+Broken Function Level Authorization.
+
+CORS bypass.
+
+Origin and Referer bypass.
+
+WebSocket hijacking.
+
+Session replay.
+
+Path traversal.
+
+ZIP Slip.
+
+Symlink attacks.
+
+Malformed uploads.
+
+MIME spoofing.
+
+Oversized uploads.
+
+Dangerous filenames.
+
+Unsafe export names.
+
+Sensitive information in logs.
+
+Unauthorized artifact access.
+
+Unauthorized dataset access.
+
+Resource exhaustion.
+
+Injection and XSS.
+
+CSP violations.
+
+Process-handshake validation.
+
+Tauri permission overreach.
+
+Do not add destructive tests to real user data.
+
+4.4 OWASP ZAP integration
+
+Add a dedicated workflow:
+
+.github/workflows/penetration-test.yml
+
+Preserve the existing dependency-scan workflow.
+
+The new workflow should:
+
+Run on scheduled execution and manual dispatch.
+
+Optionally support pull-request execution against an isolated ephemeral test instance.
+
+Start a disposable backend with seeded synthetic test data.
+
+Generate or retrieve the exact OpenAPI contract.
+
+Import OpenAPI into ZAP.
+
+Run passive scanning.
+
+Run controlled active API scanning against the isolated test service.
+
+Configure authentication using ephemeral test credentials.
+
+Test the frontend/web-console attack surface where practical.
+
+Produce JSON, HTML, and machine-readable reports.
+
+Archive reports as workflow artifacts.
+
+Use a documented severity policy.
+
+Fail on agreed critical/high findings.
+
+Allow documented false-positive suppression with a justification and expiration.
+
+Important:
+
+ZAP Baseline is passive scanning, not a complete penetration test. Do not claim otherwise.
+
+Active scanning must target only an isolated, project-owned test service. Never actively scan the public production service or arbitrary user-provided hosts.
+
+Do not expose the ZAP API port to untrusted networks.
+
+Do not disable application authentication, Origin validation, CSP, Host validation, or loopback-only binding.
+
+Do not introduce a network-facing scanner into the installed runtime application.
+
+4.5 Security deliverables
+
+Create:
+
+docs/QA/PENETRATION_TEST_PLAN.md
+
+docs/QA/PENETRATION_TEST_REPORT.md
+
+docs/QA/THREAT_MODEL.md
+
+docs/QA/SECURITY_REMEDIATION_REGISTER.md
+
+Record:
+
+Scope.
+
+Methodology.
+
+Test identifiers.
+
+Findings.
+
+Severity.
+
+Reproduction steps.
+
+Impact.
+
+Remediation.
+
+Retest result.
+
+Remaining limitations.
+
+Never invent penetration-test results. A workflow that has not run must remain NOT_EXECUTED.
+
+5. Implement Generic Multi-Response / Multi-Output ML
+
+5.1 Important distinction
+
+The project already contains:
+
+pharmaml.ml.drugresponse
+
+pharmaml.ml.response_model
+
+pharmaml.ml.multiobjective
+
+/api/v1/drugresponse/analyze
+
+These are valuable existing capabilities, but they are not a complete generic multi-target supervised-learning pipeline.
+
+Do not duplicate the existing drug-response implementation.
+
+Implement generic multi-response regression within the existing Machine Learning architecture.
+
+5.2 Scientific references
+
+Scikit-learn Multi-output guide:
+
+https://scikit-learn.org/stable/modules/multiclass.html#multioutput-regression
+
+MultiOutputRegressor:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.multioutput.MultiOutputRegressor.html
+
+RegressorChain:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.multioutput.RegressorChain.html
+
+MultiTaskElasticNet:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.MultiTaskElasticNet.html
+
+PLSRegression / PLS2:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.cross_decomposition.PLSRegression.html
+
+Cross-decomposition guide:
+
+https://scikit-learn.org/stable/modules/cross_decomposition.html
+
+Multi-output R²:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.metrics.r2_score.html
+
+Multi-output MSE:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.metrics.mean_squared_error.html
+
+Verify all APIs against the project's pinned scikit-learn version. Do not upgrade the scientific dependency stack without a compatibility and regression assessment.
+
+5.3 Supported algorithms
+
+Implement an extensible strategy registry.
+
+At minimum, evaluate:
+
+Native multi-output estimators.
+
+MultiOutputRegressor.
+
+RegressorChain.
+
+PLSRegression / PLS2.
+
+MultiTaskElasticNet.
+
+Other compatible existing regression families.
+
+Do not pretend every single-output estimator supports multi-output natively.
+
+Use a wrapper only when the estimator's actual API and semantics support it.
+
+5.4 Input contract
+
+Allow users to select:
+
+One or more feature columns.
+
+Two or more numeric response/target columns.
+
+Optional target weights.
+
+Per-target scaling.
+
+Preprocessing.
+
+Train/test split.
+
+Cross-validation.
+
+Group-aware split where scientifically appropriate.
+
+Model family.
+
+Hyperparameters.
+
+Random seed.
+
+Handle missing target values explicitly.
+
+Do not silently drop large numbers of samples because one of many target columns is missing.
+
+Support an explicit, documented strategy such as:
+
+Complete-case analysis.
+
+Per-target fitting where appropriate.
+
+A compatible masked multi-task approach when implemented and tested.
+
+Report the number of usable observations for each target.
+
+Never use target values from the test partition during preprocessing or scaling.
+
+5.5 Evaluation
+
+Display independent metrics for every response:
+
+R².
+
+RMSE.
+
+MAE.
+
+MSE.
+
+Explained variance.
+
+Additional compatible metrics.
+
+Also provide carefully defined aggregate metrics.
+
+Support:
+
+Raw per-target metric values.
+
+Uniform averages.
+
+User-specified weighted averages.
+
+Target-wise residual analysis.
+
+Predicted versus actual plots.
+
+Cross-target residual correlation.
+
+Target correlation matrix.
+
+Model comparison.
+
+Cross-validation summaries.
+
+Never hide a weak target behind a high aggregate score.
+
+5.6 Prediction and persistence
+
+Support:
+
+Multi-column predictions.
+
+Stable target ordering.
+
+Target names and units.
+
+Per-target inverse scaling.
+
+Model serialization.
+
+Model loading.
+
+Registry metadata.
+
+Prediction export.
+
+Experiment lineage.
+
+Persist the complete training contract, including:
+
+Target names.
+
+Target order.
+
+Target scaler metadata.
+
+Feature names.
+
+Preprocessing.
+
+Estimator strategy.
+
+Hyperparameters.
+
+Split strategy.
+
+Random seed.
+
+Per-target metrics.
+
+Environment metadata.
+
+5.7 Frontend integration
+
+Add a Multi-Response section to the existing Machine Learning workspace.
+
+Do not create a tenth workspace.
+
+Provide:
+
+Multiple target selection.
+
+Target validation.
+
+Per-target preprocessing.
+
+Model strategy selection.
+
+Training configuration.
+
+Progress and errors.
+
+Per-target metric cards.
+
+Comparison plots.
+
+Residual analysis.
+
+Prediction table.
+
+Model saving and loading.
+
+Export.
+
+Use existing typed services, state management, Plotly components, JobManager, Artifact pipeline, Model Registry, and Run Lineage.
+
+5.8 Tests
+
+Add:
+
+Multi-target dataset validation.
+
+Two-output regression.
+
+Three-or-more-output regression.
+
+PLS2 tests.
+
+MultiOutputRegressor tests.
+
+RegressorChain tests.
+
+MultiTaskElasticNet tests.
+
+Per-target missing-value handling.
+
+Target scaling leakage tests.
+
+Group-aware split tests.
+
+Cross-validation.
+
+Per-target metrics.
+
+Aggregate metrics.
+
+Serialization and reload.
+
+Prediction column ordering.
+
+Artifact export.
+
+API contract tests.
+
+React component tests.
+
+End-to-end workflow tests.
+
+Use deterministic synthetic fixtures and clearly label them synthetic.
+
+6. Implement Response Surface Methodology (RSM)
+
+6.1 Scientific scope
+
+Implement a real Response Surface Methodology engine.
+
+Do not confuse:
+
+Multi-response ML.
+
+Multi-objective optimization.
+
+Drug-response matrix factorization.
+
+Response Surface Methodology.
+
+Ordinary 3D visualization.
+
+They are different scientific capabilities.
+
+6.2 Scientific references
+
+NIST experimental design:
+
+https://www.itl.nist.gov/div898/handbook/pri/section3/pri3.htm
+
+NIST Response Surface model example:
+
+https://www.itl.nist.gov/div898/handbook/pri/section4/pri473.htm
+
+PyDOE:
+
+https://github.com/pydoe/pydoe
+
+PyDOE documentation:
+
+https://pydoe.github.io/pydoe/
+
+Statsmodels:
+
+https://www.statsmodels.org/stable/regression.html
+
+Evaluate dependency maintenance and compatibility before adding anything.
+
+Do not use PyDOE3 without reviewing its maintenance status; its own documentation recommends migration to PyDOE.
+
+6.3 Design of Experiments
+
+Support:
+
+Central Composite Design.
+
+Box-Behnken Design.
+
+Full Factorial Design.
+
+Factor ranges.
+
+Coded and actual factor levels.
+
+Center points.
+
+Replicates.
+
+Randomization.
+
+Blocking where supported.
+
+Design validation.
+
+Design export.
+
+Clearly explain the experimental assumptions and valid factor ranges.
+
+Do not invent experimental observations.
+
+6.4 Response surface model
+
+Implement a second-order polynomial model:
+
+Linear terms.
+
+Interaction terms.
+
+Quadratic terms.
+
+Include:
+
+Model fitting.
+
+Coefficient tables.
+
+ANOVA.
+
+Model hierarchy checks.
+
+Rank and aliasing checks.
+
+Lack-of-fit assessment where valid replicated observations exist.
+
+Residual diagnostics.
+
+R².
+
+Adjusted R².
+
+Prediction diagnostics.
+
+Confidence intervals.
+
+Prediction intervals.
+
+Use appropriate numerical stability and statistical validation.
+
+Do not automatically remove important lower-order terms when they are required by significant higher-order terms or interactions.
+
+Do not present a statistically invalid model as an optimized solution.
+
+6.5 Visualization
+
+Provide:
+
+2D contour plots.
+
+3D response surfaces.
+
+Factor interaction plots.
+
+Residual plots.
+
+Predicted-versus-observed plots.
+
+Confidence/prediction interval views.
+
+Multi-response contour overlays.
+
+For a two-factor surface, allow other factors to be held at explicitly displayed fixed values.
+
+Use correct units and axis labels.
+
+6.6 Multi-response optimization
+
+Allow several response variables with explicit goals:
+
+Minimize.
+
+Maximize.
+
+Target a specified value.
+
+Stay within a specified range.
+
+Implement a documented desirability-function approach with:
+
+Individual response desirability.
+
+Response importance/weights.
+
+Combined desirability.
+
+Factor constraints.
+
+Feasible-region visualization.
+
+Candidate optimum settings.
+
+Sensitivity analysis.
+
+Provide Pareto alternatives when a single combined optimum is misleading.
+
+Do not optimize outside the experimental design region without a clearly marked extrapolation warning.
+
+6.7 Frontend integration
+
+Add an Experimental Design & Response Surface section to the existing Machine Learning workspace.
+
+Keep its visualizations in Machine Learning, not the general Visualization workspace.
+
+Provide:
+
+Select Dataset.
+
+Select Factors.
+
+Select Response Variables.
+
+Define Factor Ranges.
+
+Choose DOE Design.
+
+Generate Design.
+
+Preview and Export Design.
+
+Import Experimental Results.
+
+Fit Response Surface.
+
+Inspect Model Diagnostics.
+
+Explore Contours and 3D Surfaces.
+
+Optimize Multiple Responses.
+
+Export Reports and Results.
+
+Use existing chart components and scientific design tokens.
+
+6.8 Tests
+
+Add:
+
+CCD generation tests.
+
+Box-Behnken generation tests.
+
+Factor-bound validation.
+
+Coded-to-actual conversion.
+
+Quadratic term generation.
+
+Interaction term generation.
+
+Model fitting.
+
+Rank deficiency.
+
+Replicate and lack-of-fit behavior.
+
+Residual diagnostics.
+
+Prediction intervals.
+
+Contour data.
+
+3D surface data.
+
+Multi-response desirability.
+
+Constrained optimization.
+
+Extrapolation warnings.
+
+Deterministic execution.
+
+API contracts.
+
+Frontend component tests.
+
+End-to-end workflow tests.
+
+Use synthetic datasets with known response surfaces and verify recovery of the expected coefficients and optimum.
+
+7. API, Frontend, and Scientific Integration
+
+For both new features:
+
+Add typed backend request/response schemas.
+
+Add API routes under the existing API architecture.
+
+Add frontend API clients.
+
+Regenerate contracts/openapi.json.
+
+Regenerate frontend api.d.ts.
+
+Add JobManager support for operations that exceed the synchronous budget.
+
+Support progress and cancellation only where the operation safely supports them.
+
+Integrate artifact export.
+
+Integrate Model Registry and Experiment Tracking where applicable.
+
+Add demo datasets.
+
+Update the capability integration matrix.
+
+Avoid duplicate implementations.
+
+Preserve backward compatibility.
+
+8. Documentation
+
+Create:
+
+docs/ML/MULTI_RESPONSE_ML.md
+
+docs/ML/RESPONSE_SURFACE_METHODOLOGY.md
+
+docs/QA/PENETRATION_TEST_PLAN.md
+
+docs/QA/PENETRATION_TEST_REPORT.md
+
+docs/QA/ROUND356_COMPREHENSIVE_AUDIT.md
+
+Update:
+
+docs/CAPABILITY_INTEGRATION_MATRIX.md
+
+docs/PROJECT_STATUS.md
+
+docs/QA/DEFECT_REGISTER.md
+
+docs/QA/IMPROVEMENT_ROADMAP.md
+
+docs/QA/TEST_EXECUTION_REPORT.md
+
+Keep historical documents intact. Update their status references through dated addenda rather than rewriting old evidence.
+
+9. Testing and Release Constraints
+
+Run all available:
+
+Python tests.
+
+API tests.
+
+Scientific regression tests.
+
+Frontend unit/component tests.
+
+TypeScript checks.
+
+Frontend build.
+
+Rust formatting and tests where available.
+
+Security scans.
+
+Penetration tests in the isolated test environment.
+
+Contract and documentation drift guards.
+
+Relevant browser E2E tests.
+
+Do not claim Windows clean-machine installation unless it was actually performed.
+
+Do not claim an active penetration test was run if only passive ZAP scanning was executed.
+
+Do not mark a feature complete unless its backend, API, frontend, persistence, visualization, export, and tests are connected and verified.
+
+Do not change the version or publish a release without the appropriate release authorization and successful release gates.
+
+10. Final Deliverables
+
+At completion, provide:
+
+Verified previous-work status.
+
+List of defects found.
+
+Dataset deletion UI integration evidence.
+
+Remaining backend/frontend gaps.
+
+Penetration-testing methodology and actual scan reports.
+
+Multi-Response ML implementation.
+
+Response Surface implementation.
+
+Updated capability integration matrix.
+
+Backend/frontend test results.
+
+Remaining environment blockers.
+
+Updated documentation.
+
+Exact commit SHA and GitHub Actions evidence.
+
+Begin with a fresh read-only audit, then implement the remaining work in small tested phases. Do not treat a documentation claim as proof. Do not stop after the plan.
+

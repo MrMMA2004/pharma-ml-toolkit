@@ -1,0 +1,2307 @@
+PharmaML Studio — Comprehensive Engineering Audit, Algorithm Expansion, Backend–Frontend Integration, and Mandatory Legacy Studio Retirement
+
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+Official ECC: https://github.com/affaan-m/ECC
+Liquid Glass reference: https://github.com/iyinchao/liquid-glass-studio
+Public API reference catalog: https://github.com/public-apis/public-apis
+
+0. MISSION AND NON-NEGOTIABLE REQUIREMENTS
+
+Act as a senior multidisciplinary engineering team consisting of:
+
+Principal Software Architect
+
+Senior Python / Scientific Computing Engineer
+
+Senior Machine Learning Engineer
+
+Deep Learning / Reinforcement Learning Engineer
+
+Computational Chemistry / Cheminformatics Engineer
+
+FastAPI Backend Engineer
+
+React / TypeScript Frontend Engineer
+
+Tauri / Rust Desktop Engineer
+
+UI/UX and Design System Engineer
+
+DevSecOps / Application Security Engineer
+
+QA Automation Engineer
+
+Your task is to perform a comprehensive, evidence-driven audit and improvement of the entire PharmaML Toolkit repository.
+
+This is an implementation task, not merely a review or a report-writing exercise.
+
+You MUST:
+
+Reinspect the current repository and verify all previously completed work.
+
+Find and fix reproducible bugs, runtime errors, integration failures, incorrect scientific implementations, and architectural defects.
+
+Audit the backend and establish a verifiable mapping between backend capabilities and frontend consumers.
+
+Implement missing algorithms and scientific workflows listed in this specification.
+
+Complete Multi-Response ML, RSM, and penetration-testing verification where necessary, without duplicating already implemented functionality.
+
+Retire studio.py as an active application entry point. This is an explicit owner directive, not an optional recommendation.
+
+Remove the legacy PySide6 GUI from the supported product launch and production packaging.
+
+Preserve the scientific Python toolkit, FastAPI backend, CLI, notebooks, trained models, datasets, and user data.
+
+Improve the React/Tauri application using carefully selected design resources.
+
+Execute the available tests, add missing regression tests, and report actual results.
+
+Do not claim a capability is complete merely because a Python function, API route, React component, or documentation entry exists.
+
+A capability is complete only when its implementation, API contract, frontend consumer, error handling, persistence where applicable, and automated tests work together.
+
+0.1. Repository architecture: preserve these distinctions
+
+There are three separate application surfaces:
+
+A. Python scientific toolkit
+
+pharma-ml-toolkit/src/pharmaml/
+
+Python scientific modules
+
+ML/DL algorithms
+
+Cheminformatics
+
+Molecular docking
+
+PK/PD
+
+Generative chemistry
+
+CLI
+
+FastAPI backend
+
+B. React/Tauri desktop application
+
+pharma-ml-toolkit/frontend/
+
+pharma-ml-toolkit/src-tauri/
+
+Tauri 2
+
+React 19
+
+TypeScript
+
+Vite
+
+Tailwind CSS
+
+shadcn/ui
+
+FastAPI sidecar
+
+C. Separate root Next.js Web Console
+
+Root src/
+
+Root package.json
+
+Root prisma/
+
+The root Next.js application is NOT the React/Tauri desktop frontend.
+
+Do not merge these three architectures, replace one with another, or introduce a second competing frontend architecture.
+
+Preserve the existing nine-workspace architecture:
+
+Introduction
+
+Datasets
+
+Machine Learning
+
+Deep Learning
+
+Generative AI
+
+Molecular Docking
+
+PK/PD
+
+Molecular Dynamics Analysis
+
+Visualization
+
+Do not create a tenth workspace merely to accommodate the requested algorithms.
+
+Place new functionality inside the appropriate existing workspace.
+
+1. INITIAL REPOSITORY INSPECTION
+
+Before modifying anything:
+
+Read the repository's current HEAD, branch, commit history, tags, and working-tree state.
+
+Verify whether the repository has changed since the previous audit.
+
+Inspect the current version carriers and release metadata.
+
+Inspect the latest GitHub Actions workflows, check runs, artifacts, and test reports.
+
+Read the current authoritative project-status document.
+
+Read the capability integration matrix and its dated addenda.
+
+Read the defect register, security audit, remediation register, and release blockers.
+
+Inspect the actual source code rather than trusting historical documentation.
+
+Identify duplicated, obsolete, contradictory, or stale documentation.
+
+Establish an evidence-based baseline before changing files.
+
+Never assume a previously reported SHA is still HEAD.
+
+Do not overwrite historical audit records. Add dated audit results and explicitly supersede stale statements.
+
+1.1. ECC integration
+
+Check the official Everything Claude Code repository:
+
+https://github.com/affaan-m/ECC
+
+Verify whether ECC is installed in the current development environment.
+
+If installed:
+
+Verify the installed revision and available skills.
+
+Use relevant engineering, testing, research, security, and code-review skills.
+
+Avoid installing duplicate or incompatible harnesses.
+
+Avoid unnecessary global configuration changes.
+
+If not installed:
+
+Follow the official installation documentation.
+
+Prefer a controlled, project-scoped installation.
+
+Do not expose credentials or tokens.
+
+Do not install unreviewed third-party mirrors.
+
+Do not assume that ECC installed in a remote environment is also installed on the owner's Windows computer.
+
+2. FULL PROJECT BUG AND ERROR AUDIT
+
+Perform a repository-wide review.
+
+2.1. Python Backend
+
+Inspect all runtime Python modules, including:
+
+src/pharmaml/
+
+src/pharmaml/api/
+
+src/pharmaml/api/routes/
+
+src/pharmaml/ml/
+
+src/pharmaml/chem/
+
+src/pharmaml/generative/
+
+src/pharmaml/docking/
+
+src/pharmaml/pkpd/
+
+src/pharmaml/biology/
+
+src/pharmaml/viz/
+
+Persistence and artifact modules
+
+Worker and job-management modules
+
+Backend startup and shutdown code
+
+Windows packaging and backend sidecar code
+
+Inspect source files in full, not just their docstrings or exported symbols.
+
+Pay particular attention to:
+
+Incorrect algorithms and mathematical formulas
+
+Incorrect default parameters
+
+Data leakage
+
+Incorrect train/test splitting
+
+Target leakage
+
+Invalid preprocessing order
+
+Incorrect missing-value handling
+
+Incorrect class-label handling
+
+Feature-order mismatches
+
+Model serialization and reload failures
+
+Incorrect prediction shapes
+
+Incorrect probability-column ordering
+
+Multi-output target-order corruption
+
+Resource leaks
+
+Thread/process safety
+
+Memory exhaustion
+
+Worker termination
+
+Race conditions
+
+Unhandled exceptions
+
+Incorrect HTTP status codes
+
+Unsafe file handling
+
+Path traversal
+
+ZIP Slip
+
+Symlink attacks
+
+SQL injection
+
+Authentication and authorization defects
+
+Incorrect Origin/Host/CORS handling
+
+WebSocket security
+
+Session-token handling
+
+Incorrect shutdown behavior
+
+Windows-specific path and subprocess problems
+
+Do not weaken authentication, Origin validation, Host validation, CSP, or loopback-only restrictions to make tests pass.
+
+2.2. Frontend
+
+Inspect every React workspace, service client, hook, component, state store, and API interaction.
+
+Check:
+
+Runtime exceptions
+
+Incorrect state updates
+
+Stale state
+
+Missing loading states
+
+Missing error states
+
+Incorrect cancellation behavior
+
+Invalid form validation
+
+Incorrect API payloads
+
+Incorrect response parsing
+
+Missing result rendering
+
+Missing progress updates
+
+Incorrect WebSocket lifecycle
+
+Duplicate API requests
+
+Memory leaks
+
+Broken pagination
+
+Incorrect file downloads
+
+Incorrect artifact handling
+
+Inaccessible controls
+
+Responsive layout defects
+
+Broken dark/light theme behavior
+
+Chart rendering and data alignment
+
+Large-table performance
+
+Unhandled empty datasets
+
+Incorrect number formatting
+
+Missing scientific units
+
+Misleading metrics
+
+Never display fabricated training results as actual model results.
+
+Synthetic demo results must be clearly labelled as synthetic.
+
+3. COMPLETE BACKEND–FRONTEND INTEGRATION AUDIT
+
+This is one of the highest-priority tasks.
+
+Create a machine-verifiable integration inventory.
+
+For every backend capability, trace the complete execution path:
+
+Python implementation
+
+Pydantic request/response schemas
+
+FastAPI route
+
+Router registration
+
+OpenAPI operation
+
+Generated TypeScript contract
+
+Frontend service client
+
+React page/component
+
+User interaction
+
+Backend execution
+
+Job/progress handling where applicable
+
+Result parsing
+
+Result visualization
+
+Export/download
+
+Persistence and reload where applicable
+
+Automated integration tests
+
+For every route, identify its actual frontend consumer.
+
+A backend function without an API route may be a valid Python-library capability, but it must be explicitly classified as such.
+
+A backend API without a frontend consumer must be classified as BACKEND_ONLY.
+
+A frontend control without a real backend operation must be classified as FRONTEND_ONLY or NONFUNCTIONAL.
+
+3.1. Required integration statuses
+
+Use exactly these classifications:
+
+VERIFIED_COMPLETE
+
+IMPLEMENTED_UNTESTED
+
+PARTIAL
+
+BACKEND_ONLY
+
+FRONTEND_ONLY
+
+REGRESSED
+
+NOT_IMPLEMENTED
+
+BLOCKED_ENVIRONMENT
+
+NOT_APPLICABLE
+
+3.2. Required deliverables
+
+Create or update:
+
+docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT.md
+
+docs/CAPABILITY_INTEGRATION_MATRIX.md
+
+docs/QA/DEFECT_REGISTER.md
+
+docs/QA/TEST_EXECUTION_REPORT.md
+
+docs/QA/BACKEND_FRONTEND_TRACEABILITY.md
+
+The traceability report must include:
+
+CapabilityPython moduleAPI routeOpenAPI schemaTS clientReact consumerTestsStatus 
+
+Build automated drift guards that fail if:
+
+A registered route has no documented disposition.
+
+A user-facing capability has no frontend consumer.
+
+A frontend client calls a nonexistent route.
+
+A request or response schema drifts.
+
+A route is registered but omitted from the generated API contract.
+
+A supposedly completed capability has no integration test.
+
+Do not hide unsupported or intentionally backend-only capabilities.
+
+4. MACHINE LEARNING ALGORITHM AUDIT AND EXPANSION
+
+Inspect the existing model registry before adding anything.
+
+Reuse existing implementations and preserve backward compatibility.
+
+Do not duplicate existing models under slightly different names.
+
+4.1. Supervised Classification
+
+Ensure that the following models are supported:
+
+Logistic Regression
+
+Decision Tree Classifier
+
+Random Forest Classifier
+
+Support Vector Classifier
+
+XGBoost Classifier
+
+AdaBoost Classifier
+
+Gradient Boosting Classifier
+
+Naive Bayes
+
+K-Nearest Neighbors Classifier
+
+MLP Classifier
+
+Where scientifically and technically appropriate, also support:
+
+Extra Trees
+
+LightGBM
+
+CatBoost
+
+Gaussian Process Classification
+
+Voting
+
+Stacking
+
+4.2. Supervised Regression
+
+Ensure that the following models are supported:
+
+Linear Regression
+
+Decision Tree Regressor
+
+Random Forest Regressor
+
+Support Vector Regression
+
+XGBoost Regressor
+
+AdaBoost Regressor
+
+Gradient Boosting Regressor
+
+K-Nearest Neighbors Regressor
+
+MLP Regressor
+
+Where appropriate, preserve:
+
+Ridge
+
+Lasso
+
+Elastic Net
+
+Huber Regression
+
+PLS Regression
+
+Gaussian Process Regression
+
+Extra Trees
+
+LightGBM
+
+CatBoost
+
+Voting Regression
+
+Stacking Regression
+
+Classification-only models must not be presented as regression algorithms.
+
+Regression-only models must not be presented as classification algorithms.
+
+Every optional dependency must have a clear availability status and installation instruction.
+
+Do not silently substitute a different algorithm when a dependency is unavailable.
+
+4.3. Unsupervised Learning and Clustering
+
+The current backend contains PCA, K-Means, Hierarchical Clustering, GMM, and manifold embeddings.
+
+Implement the missing clustering algorithms:
+
+DBSCAN
+
+Mean Shift
+
+Spectral Clustering
+
+Preserve and improve:
+
+K-Means
+
+K-Means++
+
+Hierarchical / Agglomerative Clustering
+
+Required design:
+
+K-Means with explicit initialization options, including K-Means++.
+
+K selection and silhouette diagnostics.
+
+DBSCAN epsilon and minimum-samples controls.
+
+DBSCAN noise-point reporting.
+
+Mean Shift bandwidth estimation and controls.
+
+Spectral Clustering affinity and cluster-count controls.
+
+Hierarchical linkage options and dendrogram support.
+
+GMM with AIC/BIC and probability assignments.
+
+Required metrics:
+
+Silhouette Score
+
+Davies–Bouldin Index
+
+Calinski–Harabasz Index
+
+Cluster sizes
+
+Noise ratio
+
+Cluster assignment distributions
+
+Handle degenerate cases honestly:
+
+One cluster
+
+All-noise DBSCAN results
+
+Too few samples
+
+Constant features
+
+Invalid distance matrices
+
+Non-finite values
+
+Very large datasets
+
+Never pretend that clustering is supervised classification or regression.
+
+Clustering must have its own Unsupervised Learning section within the existing Machine Learning workspace.
+
+4.4. Dimensionality Reduction
+
+Preserve:
+
+PCA
+
+t-SNE
+
+Isomap
+
+LLE
+
+MDS
+
+Spectral Embedding
+
+Provide:
+
+Component selection
+
+Explained variance for PCA
+
+Perplexity and sample-size validation for t-SNE
+
+Neighbour controls for manifold algorithms
+
+Interactive 2-D and 3-D visualizations where supported
+
+Downloadable transformed datasets
+
+Parameter and seed metadata
+
+Explicitly distinguish Spectral Embedding from Spectral Clustering.
+
+Do not use visualization-only embeddings as preprocessing for supervised prediction without an explicitly validated pipeline.
+
+4.5. Anomaly Detection
+
+Implement Isolation Forest as an anomaly-detection workflow.
+
+Include:
+
+Contamination
+
+Number of estimators
+
+Random seed
+
+Anomaly score
+
+Outlier labels
+
+Feature-level diagnostics where meaningful
+
+Export of detected anomalies
+
+Do not treat anomaly detection as ordinary classification.
+
+Reference:
+
+https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html
+
+5. DEEP LEARNING ARCHITECTURE EXPANSION
+
+The current toolkit already includes DeepMLP, ResidualMLP, and GNN/MPNN functionality.
+
+Preserve those implementations.
+
+Inspect the actual frontend and backend before adding new architectures.
+
+5.1. Required architecture inventory
+
+Evaluate and implement the following where appropriate:
+
+ArchitectureClassificationRegressionGenerative / OtherMLPYesYes—CNNYesYesFeature extractionRNNYesYesSequence modelingLSTMYesYesSequence modelingTransformerYesYesSequence modelingAutoencoderNo conventional supervised classification by defaultNo conventional supervised regression by defaultRepresentation learning / reconstructionGANNot a standard classifier requirementNot a standard regressor requirementGenerative modelingDiffusionNot a standard classifier requirementNot a standard regressor requirementGenerative modelingGNN / MPNNYesYes, where implemented and validatedMolecular graph modeling 
+
+Implement missing architectures with a consistent model interface.
+
+Use a common configuration and lifecycle:
+
+Architecture selection
+
+Dataset validation
+
+Feature and target validation
+
+Preprocessing
+
+Model configuration
+
+Training configuration
+
+Training progress
+
+Early stopping
+
+Checkpointing
+
+Evaluation
+
+Prediction
+
+Export
+
+Reload
+
+5.2. CNN
+
+Support tabular or sequence use only when the input representation makes the architecture meaningful.
+
+Do not reshape arbitrary tabular descriptors into artificial images merely to claim CNN support.
+
+For molecular applications, use scientifically meaningful sequence or graph representations.
+
+5.3. RNN and LSTM
+
+Support sequential inputs with:
+
+Padding and masking
+
+Sequence-length validation
+
+Correct train/validation splitting
+
+Batch handling
+
+Hidden-state management
+
+Appropriate losses
+
+Reproducible training
+
+5.4. Transformer
+
+Provide a modular Transformer implementation.
+
+Distinguish:
+
+Tabular Transformer
+
+Molecular sequence Transformer
+
+Other sequence models
+
+Do not claim a pretrained molecular Transformer exists unless actual pretrained weights are supplied and validated.
+
+5.5. Autoencoder
+
+Implement an Autoencoder workflow for:
+
+Latent representation learning
+
+Reconstruction
+
+Dimensionality reduction
+
+Anomaly detection
+
+Provide reconstruction loss and latent-space visualization.
+
+5.6. GAN and Diffusion
+
+Integrate these into Generative AI, not the ordinary supervised model registry.
+
+For molecular generation, preserve:
+
+Valid SMILES
+
+Chemical sanitization
+
+Molecular uniqueness
+
+Scaffold constraints where applicable
+
+Drug-likeness metrics
+
+Synthetic accessibility
+
+Structural novelty
+
+Diversity
+
+Validity rate
+
+Reproducibility
+
+Do not report generated molecules as experimentally validated compounds.
+
+5.7. GNN
+
+Preserve the existing GraphClassifier and its API/UI.
+
+Extend the graph workflow to regression if a valid graph-regression implementation can be established.
+
+Support:
+
+Node features
+
+Edge features where appropriate
+
+Graph pooling
+
+Graph-level classification
+
+Graph-level regression
+
+Prediction
+
+Serialization
+
+Model evaluation
+
+Use PyTorch Geometric only if the existing implementation cannot reasonably satisfy the requirement and the dependency cost is justified.
+
+6. REINFORCEMENT LEARNING AND OPTIMIZATION
+
+The following methods are NOT ordinary supervised Classification or Regression algorithms.
+
+Do not place them in the standard supervised model registry.
+
+Create a separate, clearly labelled experimental Reinforcement Learning / Sequential Optimization section within an appropriate existing workspace.
+
+Evaluate and implement:
+
+Markov Decision Process
+
+Q-Learning
+
+SARSA
+
+Deep Q-Network
+
+Policy Gradient
+
+Actor-Critic
+
+Use a clear abstraction:
+
+Environment → State → Action → Reward → Transition → Policy → Evaluation
+
+Requirements:
+
+Deterministic test environments
+
+Reproducible random seeds
+
+Episode-level metrics
+
+Reward curves
+
+Policy evaluation
+
+Checkpointing
+
+Model persistence
+
+Action and state validation
+
+Resource limits
+
+Clear training status
+
+Use Gymnasium-compatible environments where appropriate.
+
+References:
+
+https://gymnasium.farama.org/
+
+https://stable-baselines3.readthedocs.io/
+
+https://github.com/vwxyzjn/cleanrl
+
+Do not introduce a large RL dependency into the core installation.
+
+Use optional dependencies.
+
+Do not invent a pharmaceutical RL environment without defining its state, action space, reward function, transition model, and scientific validity.
+
+For example, molecular optimization or experimental-design selection may be investigated as an experimental use case, but must be clearly labelled as such.
+
+7. GENETIC ALGORITHM
+
+The project already has a molecular genetic algorithm in:
+
+src/pharmaml/generative/genetic.py
+
+Audit it rather than creating a duplicate.
+
+Verify:
+
+Selection
+
+Mutation
+
+Crossover
+
+Elitism
+
+Population management
+
+Fitness evaluation
+
+Chemical validity
+
+Reproducibility
+
+Cancellation
+
+Checkpointing
+
+Frontend integration
+
+If the existing implementation is adequate, preserve it and expose the real functionality in Generative AI.
+
+Do not classify a molecular genetic optimizer as a generic classifier or regressor.
+
+8. MULTI-RESPONSE ML AND RESPONSE SURFACE METHODOLOGY
+
+These capabilities already exist.
+
+Do not rebuild them from scratch.
+
+8.1. Multi-Response ML
+
+Inspect:
+
+src/pharmaml/ml/multiresponse.py
+
+src/pharmaml/api/routes/multiresponse.py
+
+Existing ML workspace integration
+
+Generated OpenAPI contracts
+
+Multiresponse tests
+
+Verify:
+
+PLS2
+
+MultiOutputRegressor
+
+RegressorChain
+
+MultiTaskElasticNet
+
+Per-target missing-value strategy
+
+Per-target scaling
+
+Leakage-free preprocessing
+
+Group-aware splitting
+
+Per-target metrics
+
+Aggregate metrics
+
+Serialization and reload
+
+Target order preservation
+
+Prediction output
+
+Export
+
+Never allow a strong response to conceal a weak target through aggregate-only reporting.
+
+8.2. Response Surface Methodology
+
+Inspect:
+
+src/pharmaml/ml/rsm.py
+
+src/pharmaml/api/routes/rsm.py
+
+Existing ML workspace RSM section
+
+Existing RSM tests
+
+Verify:
+
+Central Composite Design
+
+Box–Behnken Design
+
+Factorial designs
+
+Coded and actual factor levels
+
+Center points
+
+Replicates
+
+Randomization
+
+Blocking
+
+Second-order polynomial
+
+Interaction terms
+
+Quadratic terms
+
+ANOVA
+
+Lack-of-fit validity
+
+Residual diagnostics
+
+Model hierarchy
+
+Aliasing disclosure
+
+Contour plots
+
+3-D response surfaces
+
+Prediction intervals
+
+Multi-response optimization
+
+Desirability functions
+
+Never treat an observational dataset as a designed experiment.
+
+Never imply causality from an ordinary predictive model.
+
+References:
+
+https://www.itl.nist.gov/div898/handbook/pri/section3/pri3.htm
+
+https://www.itl.nist.gov/div898/handbook/pri/section4/pri473.htm
+
+https://scikit-learn.org/stable/modules/multiclass.html#multioutput-regression
+
+https://scikit-learn.org/stable/modules/generated/sklearn.multioutput.MultiOutputRegressor.html
+
+https://scikit-learn.org/stable/modules/generated/sklearn.multioutput.RegressorChain.html
+
+https://scikit-learn.org/stable/modules/generated/sklearn.cross_decomposition.PLSRegression.html
+
+9. API AND FRONTEND IMPLEMENTATION FOR NEW CAPABILITIES
+
+Every new scientific capability must have a complete integration path.
+
+For clustering, dimensionality reduction, anomaly detection, and new DL architectures:
+
+Implement and test the Python function.
+
+Define typed request/response models.
+
+Add the FastAPI route.
+
+Register the router.
+
+Regenerate the OpenAPI contract.
+
+Regenerate TypeScript API types.
+
+Implement a typed frontend service.
+
+Build the UI.
+
+Connect every user control to a real operation.
+
+Render the returned results.
+
+Add job/progress support for expensive work.
+
+Implement cancellation where supported.
+
+Add persistence and export.
+
+Add backend, frontend, and end-to-end tests.
+
+Never duplicate request/response schemas independently in Python and TypeScript.
+
+Use generated API types as the single contract source.
+
+9.1. Machine Learning workspace
+
+Add appropriately organized sections:
+
+Supervised Classification
+
+Supervised Regression
+
+Unsupervised Learning
+
+Clustering
+
+Dimensionality Reduction
+
+Anomaly Detection
+
+Multi-Response Regression
+
+Experimental Design / RSM
+
+Model Evaluation
+
+Model Comparison
+
+Explainability
+
+Model Registry
+
+Export
+
+Avoid an excessively long unstructured page.
+
+Use tabs, sub-navigation, or well-designed collapsible sections.
+
+9.2. Deep Learning workspace
+
+Organize:
+
+Architecture Catalog
+
+MLP
+
+CNN
+
+RNN / LSTM
+
+Transformer
+
+Autoencoder
+
+GNN
+
+Training Configuration
+
+Training Monitor
+
+Evaluation
+
+Prediction
+
+Model Registry
+
+Checkpoints
+
+Export
+
+Display dependency availability, hardware availability, and supported task types.
+
+10. MANDATORY RETIREMENT OF studio.py
+
+This is an explicit owner instruction.
+
+studio.py must no longer be an active supported application entry point.
+
+Do not merely add a deprecation warning and leave it as the documented primary GUI launcher.
+
+10.1. Required retirement work
+
+Identify every reference to studio.py.
+
+Identify every packaging or installer dependency on the PySide6 GUI.
+
+Identify every test that imports the legacy GUI.
+
+Identify every active feature that exists only in the old GUI.
+
+Port the missing user-facing functionality to React/Tauri.
+
+Verify the nine React workspaces.
+
+Verify the FastAPI sidecar.
+
+Verify the native Tauri startup and shutdown lifecycle.
+
+Verify clean Windows installation.
+
+Verify user-data preservation.
+
+Verify existing trained-model and artifact compatibility.
+
+Remove studio.py as an active launch entry point.
+
+Remove old GUI launch commands from README and documentation.
+
+Remove PySide6 from production dependencies and production packaging where no longer required.
+
+Update build scripts, installers, version checks, and release guards.
+
+Remove obsolete launch tests and replace them with appropriate migration/retirement tests.
+
+Ensure the new EXE/MSI does not bundle or launch the legacy Qt GUI.
+
+If legacy GUI source must temporarily remain for archival or reproducibility reasons:
+
+Place it in an explicitly quarantined legacy area.
+
+Ensure it is not part of the supported product.
+
+Ensure it is not included in production packaging.
+
+Ensure no active product entry point imports or executes it.
+
+Mark it unsupported.
+
+Do not silently delete scientific Python modules used by the toolkit.
+
+The Python scientific toolkit, CLI, FastAPI backend, and notebooks must continue to work independently.
+
+Do not reverse the retirement directive simply because some migration work remains. Migrate missing capabilities and complete the retirement as part of this campaign.
+
+Do not destroy user data or stored model bundles during this migration.
+
+11. PENETRATION TESTING AND SECURITY
+
+The project already has:
+
+Threat model
+
+Penetration test plan
+
+Security remediation register
+
+Internal penetration-oriented tests
+
+OWASP-mapped tests
+
+ZAP workflow
+
+Security supply-chain workflow
+
+Do not duplicate these.
+
+Complete and verify the existing program.
+
+11.1. Required test scope
+
+Inspect:
+
+FastAPI REST
+
+WebSocket
+
+Session authentication
+
+Tauri IPC
+
+Origin and Host validation
+
+CORS
+
+CSP
+
+Upload/download
+
+Path traversal
+
+ZIP Slip
+
+Symlinks
+
+IDOR/BOLA
+
+SQL injection
+
+XSS
+
+CSRF
+
+Resource exhaustion
+
+Session-token handling
+
+Backend process handshake
+
+Next.js Web Console
+
+Dependency supply chain
+
+Windows installer and sidecar lifecycle
+
+11.2. OWASP references
+
+https://owasp.org/projects/web-security-testing-guide
+
+https://github.com/OWASP/wstg
+
+https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+
+https://www.zaproxy.org/docs/automate/automation-framework/
+
+https://www.zaproxy.org/docs/docker/baseline-scan/
+
+https://www.zaproxy.org/docs/docker/
+
+11.3. ZAP execution requirements
+
+The ZAP scan must target only an isolated, disposable, project-owned test application.
+
+Requirements:
+
+Seed synthetic data.
+
+Use an ephemeral test token.
+
+Import the actual OpenAPI contract.
+
+Run passive and controlled active scans.
+
+Generate machine-readable and human-readable reports.
+
+Enforce severity thresholds.
+
+Track false positives with justification and expiry.
+
+Keep the ZAP API inaccessible to public networks.
+
+Never scan arbitrary public hosts.
+
+Never weaken authentication or application security to obtain a green result.
+
+A passive Baseline Scan must not be reported as a full penetration test.
+
+If the existing 360-minute workflow is still active, verify that it is actually executing and producing results.
+
+A scheduled workflow existing in the repository is not proof that a scan ran.
+
+11.4. Security deliverables
+
+Update:
+
+docs/QA/THREAT_MODEL.md
+
+docs/QA/PENETRATION_TEST_PLAN.md
+
+docs/QA/PENETRATION_TEST_REPORT.md
+
+docs/QA/SECURITY_AUDIT.md
+
+docs/QA/SECURITY_REMEDIATION_REGISTER.md
+
+Every security finding must have:
+
+ID
+
+Severity
+
+Affected component
+
+Reproduction steps
+
+Impact
+
+Remediation
+
+Regression test
+
+Retest evidence
+
+Status
+
+12. UI/UX AND DESIGN RESOURCE INTEGRATION
+
+Preserve the existing Mineral Design System and the project's English-only interface.
+
+Do not redesign the application using unrelated visual styles.
+
+Use the following resources selectively.
+
+12.1. Core UI
+
+shadcn/ui
+
+https://ui.shadcn.com/
+
+Use for:
+
+Forms
+
+Dialogs
+
+Tabs
+
+Dropdowns
+
+Tooltips
+
+Tables
+
+Selects
+
+Navigation
+
+Settings
+
+Reusable controls
+
+Motion
+
+https://motion.dev/
+
+Use as the primary animation engine for:
+
+Page transitions
+
+Sidebar transitions
+
+Expand/collapse
+
+Modal transitions
+
+Progress indicators
+
+Small interaction feedback
+
+Do not introduce multiple animation engines for the same purpose.
+
+Motion Primitives
+
+https://motion-primitives.com/
+
+Use selected components when they are compatible with the current design system.
+
+React Bits
+
+https://reactbits.dev/
+
+Use selectively for empty states, onboarding, and subtle presentation.
+
+21st.dev
+
+https://21st.dev/
+
+Use as a component discovery and adaptation source.
+
+Inspect generated code and dependencies before adoption.
+
+12.2. Optional visual references
+
+Liquid Glass Studio
+
+https://github.com/iyinchao/liquid-glass-studio
+
+Use only as a visual reference for restrained glass effects.
+
+Do not copy its entire application or introduce a heavy WebGL/WebGPU rendering layer throughout the product.
+
+Spline
+
+https://spline.design/
+
+Use only if a meaningful interactive 3-D introduction or non-critical decorative scene is needed.
+
+Do not use Spline as a replacement for scientific molecular visualization.
+
+mapcn
+
+https://www.mapcn.dev/
+
+Do not integrate unless a real geographic workflow is identified.
+
+Uiverse
+
+https://uiverse.io/
+
+Use selected accessible controls only.
+
+Anime.js
+
+https://animejs.com/
+
+Do not add it as a second general animation framework when Motion already covers the use case.
+
+Aceternity UI
+
+https://ui.aceternity.com/
+
+Magic UI
+
+https://magicui.design/
+
+Use only if a specific component provides value that the existing design system cannot provide.
+
+Do not duplicate shadcn functionality.
+
+12.3. Illustrations and icons
+
+Open Peeps: https://www.openpeeps.com/
+
+3dicons: https://3dicons.co/
+
+unDraw: https://undraw.co/
+
+Use these only for onboarding and empty states.
+
+Scientific result views must prioritize data and readability over decoration.
+
+12.4. Design research
+
+Use as reference sources:
+
+getdesign.md: https://getdesign.md/
+
+Refero: https://refero.design/
+
+awesome-design-md: https://github.com/VoltAgent/awesome-design-md
+
+Mobbin: https://mobbin.com/
+
+Httpster: https://httpster.net/
+
+Land-book: https://land-book.com/
+
+Component Gallery: https://component.gallery/
+
+Create or update the project's DESIGN.md.
+
+It must define:
+
+Color tokens
+
+Typography
+
+Spacing
+
+Border radii
+
+Shadows
+
+Surface hierarchy
+
+Light theme
+
+Dark theme
+
+Chart palette
+
+Status colors
+
+Motion principles
+
+Responsive breakpoints
+
+Accessibility requirements
+
+Scientific data visualization rules
+
+Do not use a visual effect that reduces the readability of tables, molecular structures, equations, plots, or scientific reports.
+
+12.5. Performance requirements
+
+The application must remain usable on a Windows workstation with limited GPU resources.
+
+Avoid:
+
+Large decorative WebGL scenes
+
+Unnecessary GPU effects
+
+Excessive animations
+
+Heavy background video
+
+Large unoptimized images
+
+Multiple competing chart engines
+
+Unnecessary component libraries
+
+Prefer lazy loading, code splitting, virtualization, and progressive rendering.
+
+13. PUBLIC API AND EXTERNAL SERVICES
+
+Reference catalog:
+
+https://github.com/public-apis/public-apis
+
+This is a discovery catalog, not a guarantee that any listed API is reliable or suitable for the product.
+
+The product is local-first and must work offline for its core scientific workflows.
+
+Do not add random external API dependencies.
+
+For every proposed external service, document:
+
+Scientific or product purpose
+
+Data provenance
+
+API availability
+
+Authentication requirements
+
+Rate limits
+
+License
+
+Privacy implications
+
+Offline behavior
+
+Failure behavior
+
+Fallback
+
+Test strategy
+
+Use external services only when they provide a genuine scientific or operational benefit.
+
+14. TESTING AND QUALITY GATES
+
+Do not claim tests were executed unless they were actually executed.
+
+Separate:
+
+Source inspection
+
+Static analysis
+
+Unit tests
+
+Integration tests
+
+Frontend tests
+
+Browser E2E
+
+Windows-specific tests
+
+Installer tests
+
+Penetration tests
+
+14.1. Backend
+
+Run:
+
+pytest
+
+doctests
+
+Ruff
+
+mypy
+
+API contract tests
+
+Persistence tests
+
+Security tests
+
+Algorithm-specific tests
+
+Serialization tests
+
+14.2. Frontend
+
+Run:
+
+Vitest
+
+TypeScript compiler
+
+ESLint
+
+Vite production build
+
+Component integration tests
+
+API client contract tests
+
+Browser E2E
+
+14.3. Scientific algorithm tests
+
+For every new model:
+
+Synthetic deterministic dataset
+
+Classification or regression task as appropriate
+
+Input validation
+
+Invalid labels
+
+Missing data
+
+Small sample
+
+Constant feature
+
+Imbalanced classes
+
+Numerical stability
+
+Reproducibility
+
+Model serialization
+
+Reload
+
+Prediction shape
+
+Prediction ordering
+
+Evaluation metrics
+
+For clustering:
+
+Known synthetic clusters
+
+Noise points
+
+Single-cluster behavior
+
+Degenerate datasets
+
+Parameter validation
+
+Metric correctness
+
+For DL:
+
+CPU execution
+
+Optional CUDA execution
+
+Reproducibility
+
+Gradient behavior
+
+Early stopping
+
+Checkpoint round-trip
+
+Memory limits
+
+Inference after reload
+
+14.4. Resource constraints
+
+The application must not default to unsafe all-core parallel execution.
+
+Preserve conservative defaults.
+
+Use:
+
+n_jobs=1 where appropriate
+
+Memory-aware concurrency
+
+Explicit worker limits
+
+Bounded batch sizes
+
+Optional heavy dependencies
+
+Cancellation for supported operations
+
+Do not make the software appear faster by silently reducing scientific accuracy or dataset size.
+
+14.5. Windows
+
+Verify:
+
+Backend sidecar startup
+
+Handshake
+
+Health endpoint
+
+Authentication
+
+Tauri origin
+
+WebSocket
+
+Graceful shutdown
+
+No orphan processes
+
+Offline WebView2
+
+NSIS installation
+
+MSI installation
+
+Upgrade
+
+Uninstall
+
+User-data preservation
+
+Clean machine behavior
+
+If Windows execution is unavailable in the current environment, report the exact blocker and provide reproducible commands for the owner.
+
+Never mark a Windows-specific gate PASS based only on Linux CI.
+
+15. PERFORMANCE AND SCIENTIFIC VISUALIZATION
+
+Improve the existing visualization system.
+
+Requirements:
+
+Interactive Plotly charts where appropriate
+
+Responsive layout
+
+Zoom and pan
+
+Hover metadata
+
+Scientific axis labels and units
+
+Correct legends
+
+Consistent colors
+
+Export to PNG, SVG, PDF, TIFF, and JPEG where supported
+
+No overlapping labels
+
+No clipped tables
+
+No fabricated values
+
+Large-data rendering limits
+
+Clear warnings when results are sampled or truncated
+
+Do not introduce a second chart library without a demonstrated requirement.
+
+For molecular visualization, preserve the appropriate molecular rendering pipeline rather than replacing it with decorative 3-D effects.
+
+16. DOCUMENTATION AND RELEASE CONSISTENCY
+
+Update documentation after implementation.
+
+Do not update documentation to claim future work is already complete.
+
+Keep these synchronized:
+
+VERSION
+
+pyproject.toml
+
+Python package version
+
+frontend/package.json
+
+Tauri version
+
+Windows version metadata
+
+Changelog
+
+Release notes
+
+README
+
+API contracts
+
+Documentation index
+
+Feature catalog
+
+Capability integration matrix
+
+Preserve historical audit documents.
+
+Use dated addenda for new evidence.
+
+Do not create a new release automatically.
+
+Do not publish EXE/MSI artifacts or modify release tags without explicit authorization.
+
+17. REQUIRED EXECUTION PHASES
+
+Execute the work in the following order.
+
+Phase 0 — Baseline and environment verification
+
+Inspect Git state and current HEAD.
+
+Verify ECC.
+
+Inspect dependencies.
+
+Record existing test status.
+
+Identify environmental limitations.
+
+Create a baseline report.
+
+Phase 1 — Repository-wide defect audit
+
+Inspect backend.
+
+Inspect frontend.
+
+Inspect API contracts.
+
+Inspect Tauri.
+
+Inspect packaging.
+
+Inspect security.
+
+Build the defect register.
+
+Fix critical and high-severity defects first.
+
+Phase 2 — Backend/frontend traceability
+
+Inventory all routes.
+
+Inventory all backend public capabilities.
+
+Map every capability to its consumer or documented non-GUI disposition.
+
+Fix missing integrations.
+
+Add automated drift guards.
+
+Phase 3 — Supervised and unsupervised ML
+
+Verify existing supervised algorithms.
+
+Add missing clustering methods.
+
+Add anomaly detection.
+
+Complete PCA/manifold API and React integration.
+
+Add tests.
+
+Phase 4 — Deep Learning
+
+Verify existing MLP and GNN implementations.
+
+Add missing architectures.
+
+Integrate them into the existing DL workspace.
+
+Add training, evaluation, persistence, and visualization.
+
+Phase 5 — Reinforcement Learning and optimization
+
+Add a properly separated experimental RL subsystem.
+
+Implement MDP, Q-Learning, SARSA, DQN, Policy Gradient, and Actor-Critic where feasible.
+
+Add deterministic tests and explicit scientific limitations.
+
+Phase 6 — Multi-Response and RSM verification
+
+Verify existing implementation.
+
+Fix defects only.
+
+Complete missing tests or frontend integration.
+
+Do not duplicate modules.
+
+Phase 7 — Security and penetration testing
+
+Complete the existing OWASP/ZAP program.
+
+Execute the isolated active scan.
+
+Generate reports.
+
+Remediate findings.
+
+Re-run regression tests.
+
+Phase 8 — Mandatory legacy Studio retirement
+
+Port remaining user-facing features.
+
+Remove studio.py as an active entry point.
+
+Remove legacy GUI packaging.
+
+Update documentation.
+
+Verify the Tauri application and Python toolkit independently.
+
+Preserve all user data.
+
+Phase 9 — Design and UX improvement
+
+Create/update DESIGN.md.
+
+Adopt selected shadcn/Motion components.
+
+Improve scientific tables, forms, charts, and responsiveness.
+
+Avoid unnecessary visual dependencies.
+
+Phase 10 — Final verification
+
+Run the complete feasible test suite.
+
+Run production frontend build.
+
+Run backend static checks.
+
+Run API contract checks.
+
+Run browser E2E.
+
+Run available Windows release tests.
+
+Verify security scans.
+
+Produce final evidence report.
+
+18. IMPLEMENTATION RULES
+
+Do not perform a blind rewrite.
+
+Preserve functioning code.
+
+Prefer minimal, test-driven modifications.
+
+Do not duplicate existing implementations.
+
+Do not silently change scientific definitions or formulas.
+
+Do not silently upgrade pinned dependencies.
+
+Do not remove user data.
+
+Do not expose secrets or tokens.
+
+Do not disable security controls.
+
+Do not fabricate test results.
+
+Do not use synthetic data without labelling it.
+
+Do not report a model as supported unless it can actually train, predict, and reload.
+
+Do not report a frontend feature as complete unless it executes the real backend.
+
+Do not leave nonfunctional buttons.
+
+Do not leave unhandled asynchronous operations.
+
+Do not hide incomplete features behind documentation.
+
+Do not create a new workspace.
+
+Do not introduce unnecessary dependencies.
+
+Do not publish a release automatically.
+
+Keep changes incremental and independently testable.
+
+For every phase:
+
+State the objective.
+
+Inspect the relevant source.
+
+Create a plan.
+
+Implement the smallest coherent change.
+
+Add tests first where practical.
+
+Execute tests.
+
+Review the diff.
+
+Update documentation.
+
+Record evidence.
+
+Continue to the next phase.
+
+If a phase fails, diagnose and fix the cause before proceeding.
+
+19. FINAL DELIVERABLES
+
+At completion, provide:
+
+A. Executive summary
+
+What was inspected
+
+What was changed
+
+What was fixed
+
+What was added
+
+What remains blocked
+
+B. Repository audit
+
+Current HEAD
+
+Branch
+
+Version
+
+Working-tree state
+
+Architecture status
+
+Major defects
+
+C. Algorithm coverage matrix
+
+For every requested algorithm and architecture:
+
+Implemented / Missing / Partial
+
+Python module
+
+API route
+
+Frontend consumer
+
+Classification / Regression / Unsupervised / Generative / RL applicability
+
+Tests
+
+Dependency requirements
+
+D. Backend/frontend integration matrix
+
+List every backend capability and its actual frontend connection.
+
+E. Legacy Studio retirement report
+
+Explicitly verify:
+
+studio.py is no longer an active supported entry point.
+
+Legacy GUI is not part of production packaging.
+
+Tauri is the supported desktop application.
+
+Python API and CLI remain functional.
+
+User data and saved models are preserved.
+
+Documentation no longer presents the old GUI as the primary application.
+
+F. Security report
+
+OWASP coverage
+
+ZAP execution status
+
+Findings
+
+Severity
+
+Remediation
+
+Retest evidence
+
+G. Testing report
+
+Provide actual counts:
+
+Python tests passed / failed / skipped
+
+Vitest passed / failed
+
+TypeScript errors
+
+Lint errors
+
+Backend static-check results
+
+Browser E2E
+
+Windows installation results
+
+Penetration-testing results
+
+Distinguish executed tests from blocked tests.
+
+H. Changed files
+
+List important modified, added, moved, and deleted files.
+
+I. Remaining blockers
+
+For each blocker:
+
+Exact issue
+
+Root cause
+
+Environment or permission needed
+
+Reproduction command
+
+Recommended next action
+
+J. Final readiness verdict
+
+Use one of:
+
+READY
+
+READY_WITH_LIMITATIONS
+
+NOT_READY
+
+A green CI result alone is not sufficient for READY.
+
+20. FINAL ACCEPTANCE CRITERIA
+
+The task is complete only when:
+
+The repository has been audited against its actual current state.
+
+Critical and high-severity reproducible bugs are fixed.
+
+Backend/frontend traceability is machine-verifiable.
+
+Requested supervised algorithms are correctly categorized and available.
+
+Missing clustering algorithms are implemented.
+
+PCA and manifold capabilities are integrated into React.
+
+Isolation Forest is implemented.
+
+Required Deep Learning architectures are implemented or explicitly blocked with evidence.
+
+Reinforcement Learning is correctly separated from supervised ML.
+
+Genetic molecular optimization remains functional.
+
+Multi-Response ML is verified.
+
+RSM is verified.
+
+The penetration-testing program has an actual execution report.
+
+studio.py is retired as an active application entry point.
+
+The production application uses React/Tauri.
+
+The Python toolkit and API remain functional.
+
+User data is preserved.
+
+Documentation reflects actual implementation.
+
+All available tests are executed and accurately reported.
+
+No unsupported PASS claims remain.
+
+Begin with Phase 0. Do not ask for a new project architecture. Do not stop after producing an audit. Implement, test, fix, document, and verify the work in incremental phases.
+

@@ -1,0 +1,2056 @@
+PharmaML Studio — Comprehensive Repository Verification, Backend & Frontend Engineering, Bug Remediation, Security Hardening, and Release Readiness
+
+1. Mission and Expected Outcome
+
+Act as a principal software architect, senior Python/FastAPI engineer, senior React/TypeScript engineer, Rust/Tauri engineer, QA automation lead, application security engineer, and Windows release engineer.
+
+Repository:
+
+https://github.com/MrMMA2004/pharma-ml-toolkit
+
+Your mission is to continue the existing engineering work rather than restart it.
+
+You must:
+
+Verify which previously requested tasks have actually been completed.
+
+Identify incomplete, partially implemented, regressed, undocumented, or incorrectly reported tasks.
+
+Perform a comprehensive source-code, architecture, security, reliability, and test audit.
+
+Find and fix reproducible bugs and errors in the Backend and Frontend.
+
+Improve performance, maintainability, reliability, usability, and error handling without breaking existing functionality.
+
+Expand automated tests and improve test coverage where meaningful.
+
+Validate integration between React, Tauri, Rust, FastAPI, SQLite, FileVault, and the scientific Python modules.
+
+Verify that the application remains local-first, offline-capable, secure, and suitable for Windows 10/11.
+
+Update engineering documentation and provide evidence for every claimed completion.
+
+Do not merely produce recommendations. After the initial audit, implement safe, well-scoped improvements, execute the relevant tests, and document the remaining blockers.
+
+The final objective is a reliable, maintainable, production-ready scientific application.
+
+2. Non-Negotiable Architecture Constraints
+
+Before changing anything, inspect the current repository and identify its actual architecture.
+
+The repository contains three distinct application surfaces. Do not confuse them.
+
+A. Python scientific toolkit and legacy Studio
+
+Location:
+
+pharma-ml-toolkit/
+
+Important areas:
+
+pharma-ml-toolkit/src/pharmaml/
+
+pharma-ml-toolkit/src/pharmaml/api/
+
+Python scientific and machine-learning modules
+
+Existing tests
+
+Legacy PySide6 Studio and studio.py
+
+B. React + Tauri desktop application
+
+Important areas:
+
+pharma-ml-toolkit/frontend/
+
+pharma-ml-toolkit/src-tauri/
+
+Backend sidecar and packaging configuration
+
+API contracts and generated TypeScript types
+
+Target architecture:
+
+React 19
+
+TypeScript
+
+Vite
+
+Tailwind CSS
+
+Radix UI / shadcn-style components
+
+Motion
+
+Tauri 2
+
+Rust
+
+Python FastAPI backend
+
+SQLite
+
+FileVault
+
+Plotly.js
+
+Three.js
+
+WebView2
+
+C. Separate Next.js Web Console
+
+Important root-level areas:
+
+src/
+
+package.json
+
+prisma/
+
+Next.js application routes and components
+
+This is a separate application surface from the nested Vite desktop frontend.
+
+Audit and improve it independently. Do not accidentally migrate, replace, or merge the two frontends.
+
+Architecture preservation rules
+
+Do not migrate the application to C# or WinUI 3.
+
+Do not replace the current Tauri architecture.
+
+Do not rewrite working systems merely to introduce a different framework.
+
+Do not introduce unnecessary dependencies or large architectural abstractions.
+
+Preserve existing scientific algorithms and their established implementations.
+
+Do not duplicate scientific algorithms in the API or UI layer.
+
+Maintain the existing nine-workspace product architecture and audit its current implementation.
+
+Preserve the local-first and offline-capable operating model.
+
+Do not retire PySide6 until the migration-parity and clean-Windows acceptance gates are genuinely satisfied.
+
+Do not silently change application versions or publish a new release.
+
+Prefer minimal, reversible, independently testable improvements.
+
+3. Phase One — Repository and Previous-Work Verification
+
+Begin with a read-only audit.
+
+Do not immediately modify source code.
+
+3.1 Establish the actual repository state
+
+Inspect:
+
+Default branch
+
+Current HEAD SHA
+
+Current origin/default-branch relationship
+
+Recent commits
+
+Open and closed pull requests
+
+GitHub Actions workflows and their latest runs
+
+Failed, skipped, cancelled, and blocked jobs
+
+Existing release tags and published assets
+
+Current version declarations
+
+Uncommitted changes, if operating in a local checkout
+
+Existing project instructions and engineering documentation
+
+Do not assume that a previously reported commit is still HEAD.
+
+Do not assume that the most recent commit represents a completed release.
+
+Record the exact commit SHA used for the audit.
+
+3.2 Verify previous engineering tasks
+
+Read and reconcile:
+
+docs/PROJECT_STATUS.md
+
+docs/QA/DEFECT_REGISTER.md
+
+docs/QA/SECURITY_TEST_REPORT.md
+
+docs/QA/PART14_PHASE1_AUDIT.md
+
+docs/QA/ deliverables
+
+Architecture reviews
+
+Migration documentation
+
+Release readiness documentation
+
+Project worklogs and round/counter records
+
+Existing test reports and CI evidence
+
+Use the most recent evidence available.
+
+Historical reports must remain historical records. Do not rewrite history or falsely claim that an earlier blocked test passed.
+
+Create a verification matrix:
+
+TaskPreviously reported statusCurrent source statusTest evidenceActual statusBackend implementationFrontend implementationTauri integrationREST APIWebSocketSQLiteFileVaultScientific workspacesRust handshakeSecurityAutomated testsBrowser E2EWindows installersOffline operationDocumentation 
+
+Use these statuses consistently:
+
+VERIFIED COMPLETE
+
+COMPLETE — REGRESSION TEST REQUIRED
+
+PARTIALLY COMPLETE
+
+SOURCE IMPLEMENTED — EXECUTION BLOCKED
+
+NOT IMPLEMENTED
+
+REGRESSED
+
+UNKNOWN — INSUFFICIENT EVIDENCE
+
+A source-code implementation is not proof of successful runtime execution.
+
+A test file existing is not proof that its tests passed.
+
+A successful CI run does not prove that every manual Windows scenario has passed.
+
+3.3 Identify stale and contradictory documentation
+
+Check whether:
+
+Project version numbers agree.
+
+Test counts agree with actual collection.
+
+Workspace counts agree with actual implementation.
+
+API route counts agree with the generated OpenAPI specification.
+
+Release documentation reflects the actual published artifacts.
+
+Known defects have accurate statuses.
+
+Historical and current reports are clearly distinguished.
+
+Reconcile the current status document only after gathering fresh evidence.
+
+4. Phase Two — Comprehensive Backend Audit
+
+Perform a module-by-module inspection of the Python backend.
+
+4.1 FastAPI architecture
+
+Inspect:
+
+Application factory and lifecycle.
+
+Router registration.
+
+Dependency injection.
+
+Request and response models.
+
+Pydantic validation.
+
+Exception handling.
+
+Middleware ordering.
+
+REST endpoint consistency.
+
+OpenAPI schema generation.
+
+API versioning.
+
+Background tasks.
+
+Startup and shutdown behavior.
+
+Find:
+
+Incorrect HTTP status codes.
+
+Unhandled exceptions.
+
+Inconsistent response schemas.
+
+Invalid or incomplete request validation.
+
+Duplicate implementations.
+
+Missing resource cleanup.
+
+Incorrect dependency lifetimes.
+
+Race conditions.
+
+Unnecessary blocking operations.
+
+Unbounded resource consumption.
+
+All API errors should be informative, typed where appropriate, and safe to expose.
+
+Never return stack traces, secrets, filesystem internals, or sensitive configuration to the frontend.
+
+4.2 Backend security
+
+Audit:
+
+Loopback-only binding.
+
+Host validation.
+
+Origin and Referer validation.
+
+Session token generation.
+
+Session token verification.
+
+CORS configuration.
+
+REST authentication.
+
+WebSocket authentication.
+
+File upload validation.
+
+File download authorization.
+
+Path traversal protection.
+
+Temporary-file handling.
+
+Sensitive information in logs.
+
+Process startup and shutdown.
+
+Tauri IPC boundaries.
+
+CSP compatibility.
+
+Revisit the previously identified Tauri/WebView2 incident
+
+The earlier incident involved:
+
+tauri.localhost being rejected.
+
+OPTIONS preflight returning 405.
+
+Browser fetch failures.
+
+Incorrect frontend startup error classification.
+
+The current source appears to contain fixes in:
+
+pharma-ml-toolkit/src/pharmaml/api/security.py
+
+pharma-ml-toolkit/src/pharmaml/api/__init__.py
+
+pharma-ml-toolkit/frontend/src/services/api/startup.ts
+
+pharma-ml-toolkit/frontend/src/app/StartupGate.tsx
+
+pharma-ml-toolkit/src-tauri/src/backend_manager.rs
+
+Do not assume these fixes are complete merely because the source exists.
+
+Verify:
+
+Production Tauri origin.
+
+Development Vite origin.
+
+HTTP and HTTPS trusted-origin behavior.
+
+Exact host matching.
+
+Lookalike-domain rejection.
+
+Port-bearing origin rejection where required.
+
+Host-header validation.
+
+OPTIONS preflight behavior.
+
+Allowed methods.
+
+Allowed headers.
+
+Actual requests still requiring a valid session token.
+
+Unauthorized requests still returning 401/403.
+
+Arbitrary origins receiving no permissive CORS response.
+
+Correct frontend error classification.
+
+Correct runtime behavior in packaged WebView2.
+
+Never solve this by weakening authentication, allowing arbitrary origins, binding to 0.0.0.0, disabling CSP, or bypassing Host validation.
+
+Known open security item: D-6 WebSocket Origin validation
+
+The current defect register identifies D-6 as OPEN.
+
+The WebSocket route in routes/events.py verifies the session token but does not independently validate the Origin header.
+
+Investigate:
+
+Whether a malicious website can initiate a WebSocket connection to the local service.
+
+Whether browser Origin validation is needed in addition to token validation.
+
+Whether the packaged Tauri origin is correctly supported.
+
+Whether non-browser local clients remain compatible.
+
+Whether the proposed policy can be implemented without weakening security.
+
+Design a narrowly scoped policy, add regression tests, and implement it if justified.
+
+Do not mechanically copy REST middleware into WebSocket handling without understanding the WebSocket handshake lifecycle.
+
+4.3 Rust handshake and process supervision
+
+Inspect:
+
+pharma-ml-toolkit/src-tauri/src/backend_manager.rs
+
+Verify:
+
+Structured handshake parsing.
+
+Port validation.
+
+PID validation.
+
+Token shape validation.
+
+Version validation.
+
+Startup timeout.
+
+Process crash handling.
+
+Graceful shutdown.
+
+Forced termination fallback.
+
+Child process cleanup.
+
+Standard output and standard error separation.
+
+Error redaction.
+
+IPC endpoint delivery.
+
+Previously identified D-4 and D-5 have source implementations, but their Rust compilation and tests were marked blocked.
+
+Required:
+
+Run cargo fmt --check.
+
+Run cargo clippy.
+
+Run cargo test.
+
+Add or complete malformed-handshake tests.
+
+Verify that no raw handshake line or session token reaches logs, errors, or UI messages.
+
+If Rust tooling is unavailable, report the exact missing prerequisite and generate a Windows PowerShell script to execute the blocked tests.
+
+Never label a blocked test as passed.
+
+4.4 WebSocket reliability
+
+Inspect:
+
+Connection establishment.
+
+Session authentication.
+
+Origin validation.
+
+Heartbeats.
+
+Reconnection.
+
+Event ordering.
+
+Sequence numbers.
+
+Replay behavior.
+
+Duplicate-event handling.
+
+Graceful shutdown.
+
+REST fallback.
+
+Memory cleanup.
+
+Test:
+
+Backend restart.
+
+Abrupt process termination.
+
+Temporary network failure.
+
+Reconnection after interruption.
+
+Duplicate messages.
+
+Missing event sequences.
+
+Invalid authentication.
+
+Invalid Origin.
+
+Long-running connections.
+
+The WebSocket stream must never be the only source of truth for job state. REST recovery must remain reliable.
+
+4.5 SQLite and FileVault
+
+Perform a deep audit of:
+
+Database schema.
+
+Migrations.
+
+Transaction handling.
+
+Foreign keys.
+
+Indexes.
+
+Concurrent writes.
+
+Connection management.
+
+WAL behavior.
+
+Database locking.
+
+Backup and restore.
+
+Job history.
+
+Dataset persistence.
+
+Model metadata.
+
+Artifact metadata.
+
+FileVault references.
+
+Integrity validation.
+
+Corrupted-file handling.
+
+Retention and cleanup.
+
+Test:
+
+Create records.
+
+Update records.
+
+Delete records where supported.
+
+Restart the backend.
+
+Recover persisted state.
+
+Restore from backup.
+
+Handle corrupted metadata.
+
+Handle missing artifact files.
+
+Handle orphaned files.
+
+Handle concurrent reads and writes.
+
+Handle interrupted writes.
+
+Handle insufficient disk space.
+
+Verify database and FileVault consistency.
+
+Never delete existing user databases, datasets, model artifacts, or application configuration during tests.
+
+Use temporary directories and isolated test databases.
+
+4.6 JobManager and resource management
+
+Inspect:
+
+Job lifecycle.
+
+State transitions.
+
+Cancellation.
+
+Progress reporting.
+
+Error propagation.
+
+Resource cleanup.
+
+Queue limits.
+
+Persistence.
+
+Restart recovery.
+
+Thread/process safety.
+
+Memory consumption.
+
+Check that long-running scientific operations do not block the API event loop.
+
+Use cooperative cancellation where supported.
+
+Do not claim pause/resume support for tasks that cannot safely persist execution state.
+
+4.7 Scientific backend correctness
+
+Inspect every scientific module exposed through the API.
+
+Include:
+
+Dataset handling.
+
+Molecular standardization.
+
+RDKit descriptors.
+
+Molecular fingerprints.
+
+Feature selection.
+
+Data splitting.
+
+Classical ML.
+
+Deep learning.
+
+Semi-supervised learning.
+
+Generative AI.
+
+Molecular docking.
+
+PK/PD.
+
+Molecular dynamics.
+
+Visualization.
+
+ADMET.
+
+Drug-target interaction.
+
+Drug repurposing.
+
+Cancer cell-line drug response.
+
+Pharmacogenomics.
+
+Multi-objective optimization.
+
+Scientific workflow engine.
+
+Check:
+
+Correct input validation.
+
+Correct output shapes.
+
+Numerical stability.
+
+NaN/Inf handling.
+
+Reproducibility.
+
+Random seed handling.
+
+Train/test leakage.
+
+Cross-validation correctness.
+
+Model serialization.
+
+Dataset provenance.
+
+Error handling.
+
+Memory use.
+
+Scientific limitations and assumptions.
+
+Do not fabricate datasets, pretrained checkpoints, experimental results, or model provenance.
+
+Predictions must be clearly distinguished from experimental measurements.
+
+Preserve scientific disclaimers and provenance metadata.
+
+5. Phase Three — Comprehensive Frontend Audit
+
+Audit the React/Tauri frontend independently from the root Next.js application.
+
+5.1 React and TypeScript
+
+Inspect:
+
+Component architecture.
+
+State management.
+
+Hooks.
+
+Context providers.
+
+Service layer.
+
+API clients.
+
+Error boundaries.
+
+Routing and workspace navigation.
+
+Forms.
+
+Validation.
+
+Loading states.
+
+Empty states.
+
+Notifications.
+
+Accessibility.
+
+Responsive layout.
+
+Memory cleanup.
+
+Identify:
+
+Runtime exceptions.
+
+Invalid state transitions.
+
+Stale state.
+
+Missing cleanup.
+
+Unhandled promises.
+
+Race conditions.
+
+Duplicate requests.
+
+Incorrect dependency arrays.
+
+Unnecessary rerenders.
+
+Type inconsistencies.
+
+Dead code.
+
+Unused dependencies.
+
+Missing error states.
+
+Do not suppress TypeScript errors with broad any types or unsafe assertions.
+
+5.2 API integration
+
+Inspect every frontend API service.
+
+Verify:
+
+Base URL configuration.
+
+Session token delivery.
+
+Request headers.
+
+Response parsing.
+
+Timeout behavior.
+
+Cancellation.
+
+Error normalization.
+
+Retry policy.
+
+File upload/download.
+
+WebSocket integration.
+
+API DTO consistency.
+
+Generated OpenAPI types.
+
+Check that the frontend does not maintain duplicate or contradictory API contracts.
+
+Where appropriate, regenerate types from the authoritative OpenAPI specification and verify that the generated result is consistent.
+
+5.3 Nine scientific workspaces
+
+Audit all nine main workspaces:
+
+Introduction
+
+Datasets
+
+Machine Learning
+
+Deep Learning
+
+Generative AI
+
+Molecular Docking
+
+PK/PD
+
+Molecular Dynamics Analysis
+
+Visualization
+
+For every workspace, verify:
+
+All controls work.
+
+Inputs are validated.
+
+Backend calls are connected.
+
+Progress is displayed.
+
+Cancellation behaves correctly.
+
+Results are displayed correctly.
+
+Empty states are meaningful.
+
+Errors are understandable.
+
+Export functions work.
+
+Scientific metadata is preserved.
+
+No placeholder functionality is presented as completed.
+
+Also audit newer scientific stages and workflow integrations that have been added after the original nine-workspace structure.
+
+Do not remove or hide implemented scientific capabilities merely to simplify the UI.
+
+5.4 UI and interaction quality
+
+Audit:
+
+Light and dark themes.
+
+Mineral Design System consistency.
+
+Color tokens.
+
+Typography.
+
+Spacing.
+
+Component hierarchy.
+
+Responsive behavior.
+
+Navigation.
+
+Dialogs.
+
+Tooltips.
+
+Dropdowns.
+
+Tabs.
+
+Tables.
+
+Forms.
+
+Charts.
+
+Animations.
+
+Keyboard navigation.
+
+Focus indicators.
+
+Screen-reader semantics.
+
+Improve:
+
+Overlapping labels.
+
+Clipped content.
+
+Inconsistent spacing.
+
+Unnecessary animations.
+
+Poor contrast.
+
+Unresponsive controls.
+
+Layout instability.
+
+Incorrect loading indicators.
+
+Inconsistent error messages.
+
+Maintain a professional scientific-software appearance.
+
+All application UI text must remain in English.
+
+5.5 Plotly.js and Three.js
+
+Verify:
+
+Plot initialization.
+
+Data correctness.
+
+Axis labels.
+
+Legends.
+
+Responsive resizing.
+
+Hover metadata.
+
+Zoom and pan.
+
+Export.
+
+Empty datasets.
+
+Invalid values.
+
+Component unmount cleanup.
+
+WebGL resource disposal.
+
+Large dataset performance.
+
+Window resizing.
+
+Theme consistency.
+
+Test actual chart interactions rather than only checking that the components render.
+
+6. Phase Four — Separate Next.js Web Console Audit
+
+Audit the root Next.js application independently.
+
+Inspect:
+
+Next.js configuration.
+
+React components.
+
+Server/client component boundaries.
+
+API routes.
+
+Authentication.
+
+Database access.
+
+Prisma schema and migrations.
+
+Validation.
+
+Error handling.
+
+Security headers.
+
+Deployment configuration.
+
+Build output.
+
+Windows portability.
+
+The root package.json contains commands using shell utilities and Bun. Review their portability on Windows PowerShell and supported deployment environments.
+
+Do not change database schemas or execute destructive Prisma commands without a documented migration plan and isolated backup.
+
+Test:
+
+Production build.
+
+Application startup.
+
+Main page rendering.
+
+Navigation.
+
+API routes.
+
+Database operations.
+
+Authentication flows where applicable.
+
+Responsive layouts.
+
+Browser console errors.
+
+Server logs.
+
+Do not confuse root Next.js build results with the nested Vite desktop build results.
+
+7. Phase Five — Automated Testing and Regression Prevention
+
+Run tests from the correct project directories.
+
+Python Backend
+
+Run:
+
+Pytest collection.
+
+Full test suite where resources permit.
+
+API tests.
+
+Security tests.
+
+Persistence tests.
+
+Scientific module tests.
+
+Job lifecycle tests.
+
+Type checking.
+
+Ruff.
+
+Relevant static analysis.
+
+Use low-memory execution strategies when appropriate.
+
+Do not silently skip slow or resource-intensive tests.
+
+Record skipped tests and reasons.
+
+React Frontend
+
+Run:
+
+npm ci
+
+TypeScript typecheck.
+
+Vite production build.
+
+Vitest.
+
+Component tests.
+
+API service tests.
+
+Startup tests.
+
+Workspace tests.
+
+Contract guards.
+
+Rust/Tauri
+
+Run:
+
+cargo fmt --check
+
+cargo clippy
+
+cargo test
+
+Tauri build checks.
+
+Capability and permission validation.
+
+Browser and E2E
+
+Use Playwright or the existing supported browser automation framework.
+
+Test:
+
+Initial application load.
+
+Backend startup.
+
+All nine workspaces.
+
+API communication.
+
+WebSocket events.
+
+Dataset upload.
+
+Model training.
+
+Job cancellation.
+
+Result display.
+
+File export.
+
+Theme switching.
+
+Responsive layout.
+
+Error recovery.
+
+Browser console.
+
+Page errors.
+
+Test the actual integrated application, not only mocked components.
+
+Mocks are acceptable for isolated unit tests but cannot replace integration tests.
+
+Regression requirements
+
+Every confirmed bug must receive:
+
+A reproducible test.
+
+A root-cause explanation.
+
+A minimal fix.
+
+A regression test.
+
+Verification that related functionality still works.
+
+Do not weaken assertions or delete failing tests to obtain a green test result.
+
+8. Phase Six — Advanced Manual Testing Checklist
+
+Create a detailed manual test plan and mark every scenario with one of:
+
+PASS
+
+FAIL
+
+BLOCKED
+
+NOT TESTED
+
+NOT APPLICABLE
+
+Do not claim a manual test passed without actual execution evidence.
+
+A. Tauri and desktop integration
+
+[ ] Application launches successfully.
+
+[ ] No unwanted terminal window appears.
+
+[ ] Python backend starts automatically.
+
+[ ] Backend handshake completes.
+
+[ ] Backend endpoint is acquired through the correct IPC command.
+
+[ ] Session token is delivered securely.
+
+[ ] Health probe succeeds.
+
+[ ] WebSocket connection succeeds.
+
+[ ] Retry behavior works.
+
+[ ] Backend process terminates gracefully.
+
+[ ] Backend crashes are detected.
+
+[ ] Restart behavior is correct.
+
+[ ] No orphaned Python processes remain.
+
+[ ] WebView2 console has no unexpected errors.
+
+[ ] Application can reopen after a normal shutdown.
+
+B. Backend communication
+
+[ ] REST GET.
+
+[ ] REST POST.
+
+[ ] REST PUT/PATCH where supported.
+
+[ ] REST DELETE where supported.
+
+[ ] JSON validation.
+
+[ ] Invalid payload handling.
+
+[ ] Authentication.
+
+[ ] Authorization.
+
+[ ] CORS preflight.
+
+[ ] Trusted Origin.
+
+[ ] Rejected Origin.
+
+[ ] Host validation.
+
+[ ] Large payload handling.
+
+[ ] Upload/download.
+
+[ ] WebSocket authentication.
+
+[ ] WebSocket Origin validation.
+
+[ ] WebSocket reconnect.
+
+[ ] Event replay.
+
+[ ] Backend restart during active work.
+
+C. SQLite and FileVault
+
+[ ] Database creation.
+
+[ ] Database migration.
+
+[ ] Dataset persistence.
+
+[ ] Model persistence.
+
+[ ] Job-history persistence.
+
+[ ] Artifact registration.
+
+[ ] Artifact retrieval.
+
+[ ] Application restart and recovery.
+
+[ ] Backup creation.
+
+[ ] Backup restoration.
+
+[ ] Integrity validation.
+
+[ ] Corrupted-file handling.
+
+[ ] Concurrent access.
+
+[ ] Orphan cleanup.
+
+[ ] Disk-full handling.
+
+D. Plotly
+
+[ ] Line charts.
+
+[ ] Bar charts.
+
+[ ] Scatter plots.
+
+[ ] Heatmaps.
+
+[ ] Confusion matrices.
+
+[ ] ROC/PR curves.
+
+[ ] Feature importance.
+
+[ ] SHAP plots.
+
+[ ] Interactive hover.
+
+[ ] Zoom and pan.
+
+[ ] Responsive resizing.
+
+[ ] Image export.
+
+[ ] TIFF/JPEG export where supported.
+
+[ ] Correct scientific labels.
+
+[ ] Large dataset handling.
+
+E. Three.js
+
+[ ] Molecular or 3D scene initialization.
+
+[ ] Correct rendering.
+
+[ ] Mouse interaction.
+
+[ ] Camera controls.
+
+[ ] Window resizing.
+
+[ ] WebGL error handling.
+
+[ ] Resource disposal.
+
+[ ] Repeated navigation without memory leaks.
+
+[ ] Large scene performance.
+
+F. UI and components
+
+[ ] Navigation.
+
+[ ] Tabs.
+
+[ ] Dropdowns.
+
+[ ] Dialogs.
+
+[ ] Tooltips.
+
+[ ] Forms.
+
+[ ] Tables.
+
+[ ] Progress bars.
+
+[ ] Notifications.
+
+[ ] Loading states.
+
+[ ] Empty states.
+
+[ ] Error states.
+
+[ ] Light theme.
+
+[ ] Dark theme.
+
+[ ] Keyboard navigation.
+
+[ ] Accessibility.
+
+[ ] 1366×768 desktop.
+
+[ ] 1920×1080 desktop.
+
+[ ] 1024px width.
+
+[ ] 390×844 mobile web viewport.
+
+[ ] No unintended horizontal overflow.
+
+G. Stability and performance
+
+[ ] Long-running training task.
+
+[ ] Multiple concurrent jobs.
+
+[ ] Job cancellation.
+
+[ ] Repeated workspace switching.
+
+[ ] Large CSV import.
+
+[ ] Large molecular dataset.
+
+[ ] Memory consumption.
+
+[ ] CPU utilization.
+
+[ ] GPU utilization when supported.
+
+[ ] Backend crash recovery.
+
+[ ] Repeated application launch/exit.
+
+[ ] No persistent memory leaks.
+
+H. Windows release
+
+[ ] Windows 10 clean installation.
+
+[ ] Windows 11 clean installation.
+
+[ ] NSIS installation.
+
+[ ] MSI installation.
+
+[ ] Non-administrator installation.
+
+[ ] Offline installation.
+
+[ ] Offline WebView2 availability.
+
+[ ] Backend sidecar included.
+
+[ ] Python dependencies included.
+
+[ ] RDKit availability.
+
+[ ] Correct file permissions.
+
+[ ] User-data directory.
+
+[ ] Upgrade installation.
+
+[ ] Uninstallation.
+
+[ ] User-data preservation.
+
+[ ] No unexpected firewall requirement.
+
+[ ] No unexpected network dependency.
+
+[ ] Antivirus false-positive investigation.
+
+[ ] Installer signing status.
+
+[ ] Clean-machine startup.
+
+For every blocked Windows scenario, generate a reproducible PowerShell script and precise execution instructions.
+
+9. Phase Seven — ECC Integration
+
+Official repository:
+
+https://github.com/affaan-m/ECC
+
+Review the current ECC documentation, release, and compatibility before using it.
+
+Do not assume previously inspected versions are still current.
+
+Required procedure
+
+Check the installed Node.js and npm versions.
+
+Check Git availability.
+
+Check the current ECC release.
+
+Inspect the official Codex installation path.
+
+Review Windows-specific limitations.
+
+Inspect the installation dry-run.
+
+Determine which skills and agents are actually useful.
+
+Avoid duplicate installations and conflicting configurations.
+
+Do not install ECC globally, change global Codex configuration, or enable hooks without explicit authorization.
+
+Use ECC selectively for:
+
+Architecture planning.
+
+Python engineering.
+
+Backend TDD.
+
+TypeScript engineering.
+
+React component review.
+
+Rust code review.
+
+Security review.
+
+E2E testing.
+
+Build repair.
+
+ML engineering.
+
+Documentation consistency.
+
+If native Windows support is insufficient for a particular skill, identify whether Git Bash or WSL is required.
+
+ECC must complement the repository's own engineering rules. It must not override them.
+
+Do not install every available agent or skill merely because it exists.
+
+10. Phase Eight — Backend Improvements
+
+After the initial audit, implement the highest-value improvements.
+
+Prioritize:
+
+Correctness.
+
+Security.
+
+Reliability.
+
+Error handling.
+
+API consistency.
+
+Persistence safety.
+
+Performance.
+
+Maintainability.
+
+Observability.
+
+Documentation.
+
+Potential improvements, when justified by the audit:
+
+More consistent API error contracts.
+
+Better request validation.
+
+Improved lifecycle management.
+
+Better async/task isolation.
+
+Safer WebSocket reconnection.
+
+Improved job-state recovery.
+
+More robust SQLite transactions.
+
+FileVault integrity checks.
+
+Better resource cleanup.
+
+Improved logging with secret redaction.
+
+Better health and diagnostic reporting.
+
+More comprehensive regression tests.
+
+Do not introduce speculative improvements without evidence of a real problem.
+
+11. Phase Nine — Frontend Improvements
+
+Improve:
+
+API error normalization.
+
+Startup reliability.
+
+Loading and empty states.
+
+Form validation.
+
+State consistency.
+
+Workspace navigation.
+
+Chart rendering.
+
+Memory cleanup.
+
+Accessibility.
+
+Responsive layout.
+
+Error boundaries.
+
+User feedback.
+
+Performance.
+
+Ensure that:
+
+Every active control performs its advertised action.
+
+Every backend-dependent component has a real API connection.
+
+No placeholder result is presented as a real scientific result.
+
+Long-running operations expose meaningful progress.
+
+Cancellation is implemented only where the backend supports it.
+
+Results remain available when the WebSocket temporarily disconnects.
+
+REST polling/recovery works as documented.
+
+Do not redesign the entire application unnecessarily.
+
+Preserve the existing visual design system and improve it incrementally.
+
+12. Phase Ten — Performance and Resource Optimization
+
+The application must run reliably on ordinary Windows laptops.
+
+Measure:
+
+Backend startup time.
+
+Frontend startup time.
+
+Memory usage.
+
+CPU usage.
+
+Database query performance.
+
+Large dataset handling.
+
+Model-training responsiveness.
+
+Chart rendering.
+
+WebSocket event overhead.
+
+Application idle resource usage.
+
+Investigate:
+
+Unnecessary data copies.
+
+Excessive serialization.
+
+Blocking operations.
+
+Repeated descriptor calculations.
+
+Redundant React renders.
+
+Unbounded event queues.
+
+Memory leaks.
+
+Excessive database queries.
+
+Do not introduce caching that can cause stale or scientifically incorrect results.
+
+Use caching only when invalidation rules are explicit and tested.
+
+13. Phase Eleven — Windows Automation and Blocked Tests
+
+Create practical PowerShell scripts for tests that cannot run in the current environment.
+
+At minimum:
+
+scripts/windows/doctor.ps1
+
+scripts/windows/test-backend.ps1
+
+scripts/windows/test-frontend.ps1
+
+scripts/windows/test-rust.ps1
+
+scripts/windows/test-tauri.ps1
+
+scripts/windows/test-api-security.ps1
+
+scripts/windows/test-persistence.ps1
+
+scripts/windows/test-installers.ps1
+
+scripts/windows/collect-diagnostics.ps1
+
+Scripts must:
+
+Detect missing prerequisites.
+
+Print tool versions.
+
+Use the correct working directory.
+
+Return meaningful exit codes.
+
+Preserve logs.
+
+Avoid destructive actions.
+
+Never expose tokens or secrets.
+
+Support Windows PowerShell.
+
+Explain which tests require administrator privileges.
+
+Clearly distinguish skipped, failed, and blocked tests.
+
+Create a consolidated diagnostic report.
+
+Do not claim that the assistant executed a test on the user's physical Windows computer unless it actually did.
+
+14. Phase Twelve — Security and Supply-Chain Review
+
+Review:
+
+Python dependencies.
+
+npm dependencies.
+
+Rust dependencies.
+
+Lockfiles.
+
+Known vulnerabilities.
+
+Dependency pinning.
+
+License compatibility.
+
+Secret scanning.
+
+GitHub Actions permissions.
+
+Build artifact provenance.
+
+Tauri capability permissions.
+
+Filesystem access.
+
+Shell access.
+
+Installer resources.
+
+Run the repository's existing security workflows where possible.
+
+Use AgentShield or equivalent tools only after reviewing their compatibility and execution requirements.
+
+Do not grant broad filesystem, shell, or network permissions without a documented requirement.
+
+Do not expose API keys, GitHub tokens, session tokens, or personal credentials in source files, logs, or generated reports.
+
+15. Phase Thirteen — Documentation and Engineering Deliverables
+
+Update the current engineering documentation with verified results.
+
+Create or update:
+
+docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md
+
+docs/QA/BACKEND_AUDIT.md
+
+docs/QA/FRONTEND_AUDIT.md
+
+docs/QA/SECURITY_AUDIT.md
+
+docs/QA/TEST_EXECUTION_REPORT.md
+
+docs/QA/MANUAL_TEST_CHECKLIST.md
+
+docs/QA/DEFECT_REGISTER.md
+
+docs/QA/WINDOWS_VALIDATION_GUIDE.md
+
+docs/QA/RELEASE_BLOCKERS.md
+
+docs/QA/IMPROVEMENT_ROADMAP.md
+
+Keep docs/PROJECT_STATUS.md synchronized with the verified current state.
+
+Each defect must include:
+
+Unique ID.
+
+Severity.
+
+Affected component.
+
+Reproduction steps.
+
+Root cause.
+
+Fix.
+
+Regression test.
+
+Execution evidence.
+
+Current status.
+
+Severity:
+
+Critical
+
+High
+
+Medium
+
+Low
+
+Never mark a defect FIXED without executed regression evidence.
+
+Keep historical audit reports intact.
+
+16. Execution Strategy
+
+Use the following phases.
+
+Phase A — Read-only discovery
+
+Inspect the repository.
+
+Verify prior work.
+
+Identify current HEAD.
+
+Inspect CI and releases.
+
+Produce the initial defect inventory.
+
+Identify security and architectural risks.
+
+Phase B — Test baseline
+
+Run targeted backend tests.
+
+Run targeted frontend tests.
+
+Run Rust tests.
+
+Run static analysis.
+
+Record failures and blocked prerequisites.
+
+Phase C — Prioritized remediation
+
+Fix defects in this order:
+
+Critical security issues.
+
+Backend startup and communication.
+
+Data integrity and persistence.
+
+API and WebSocket correctness.
+
+Frontend runtime errors.
+
+Scientific workflow correctness.
+
+Performance.
+
+UX and accessibility.
+
+Documentation and maintainability.
+
+Phase D — Regression verification
+
+After each logical change:
+
+Run its focused tests.
+
+Run related regression tests.
+
+Run static analysis.
+
+Run relevant integration tests.
+
+At the end, rerun the relevant full test suites.
+
+Phase E — Windows validation
+
+Prepare the scripts and manual procedures.
+
+Execute all tests available in the current environment.
+
+Clearly identify anything requiring the user's local Windows computer.
+
+Phase F — Final report
+
+Provide a concise executive summary and a detailed engineering report.
+
+Include:
+
+Exact audited commit SHA.
+
+Previous-task completion matrix.
+
+Confirmed defects.
+
+Fixed defects.
+
+New regression tests.
+
+Test results.
+
+CI results.
+
+Build results.
+
+Security findings.
+
+Performance observations.
+
+Windows validation status.
+
+Remaining blockers.
+
+Next recommended engineering steps.
+
+17. Git and Change Management Rules
+
+Work on a dedicated feature branch.
+
+Before editing:
+
+Confirm the actual base commit.
+
+Preserve the current working tree.
+
+Avoid overwriting existing user changes.
+
+Create a safe recovery point when working locally.
+
+Do not:
+
+Force-push.
+
+Reset the user's branch.
+
+Delete existing files without verifying their role.
+
+Delete databases or model artifacts.
+
+Replace lockfiles without justification.
+
+Change version numbers without approval.
+
+Publish releases.
+
+Merge pull requests.
+
+Retire PySide6 prematurely.
+
+You may create local changes and prepare a reviewable patch.
+
+Do not push commits, merge PRs, publish releases, or perform irreversible Git operations without explicit owner approval.
+
+18. Engineering Quality Requirements
+
+All changes must follow:
+
+Small, focused changes.
+
+Tests-first bug fixing where practical.
+
+Strong typing.
+
+Clear interfaces.
+
+Separation of concerns.
+
+Secure defaults.
+
+Explicit error handling.
+
+No unnecessary dependencies.
+
+No duplicated algorithms.
+
+No fabricated scientific results.
+
+No false claims of completion.
+
+No hidden test skips.
+
+No broad exception swallowing.
+
+No disabling security checks to make tests pass.
+
+If a test reveals an architectural problem, explain the root cause and propose a minimal safe correction.
+
+If the correct fix requires a major architectural change, document the design and obtain approval before implementing it.
+
+19. Definition of Done
+
+The work is not complete merely because the application builds.
+
+A component is considered complete only when:
+
+Its implementation is present.
+
+Its intended behavior is documented.
+
+Its relevant tests exist.
+
+Those tests have actually executed successfully.
+
+Related regression tests pass.
+
+Its integration boundaries are verified.
+
+Security implications have been reviewed.
+
+Errors are handled correctly.
+
+Its limitations are documented.
+
+The overall project is ready for release only when the relevant automated, integration, clean-machine Windows, security, and packaging gates pass.
+
+Do not conceal blocked release gates.
+
+20. Immediate Starting Instructions
+
+Start now.
+
+Inspect the current repository state and HEAD.
+
+Read the latest project status and QA documents.
+
+Verify the completion of all previous work.
+
+Recheck D-1 through D-6, especially the still-open WebSocket Origin issue.
+
+Verify Rust D-4/D-5 compilation and tests.
+
+Inspect the Backend, React/Tauri Frontend, and root Next.js Web Console separately.
+
+Run a targeted test baseline.
+
+Produce a prioritized defect list.
+
+Begin fixing confirmed high-priority Backend and Frontend defects.
+
+Add regression tests for every fix.
+
+Improve documentation and generate Windows test scripts.
+
+Continue until all environment-accessible work is completed.
+
+Do not stop after producing the initial audit report.
+
+Do not claim success based on source inspection alone.
+
+Do not make speculative changes.
+
+Keep the work incremental, testable, secure, and reviewable.
+
+Final instruction: The priority is not to maximize the number of modified files. The priority is to deliver measurable improvements in actual correctness, reliability, security, scientific integrity, and production readiness.
+

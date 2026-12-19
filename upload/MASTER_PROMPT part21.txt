@@ -1,0 +1,2110 @@
+PharmaML Studio — Round 372: Previous Audit Verification, Unified ML/DL Visualization, and Nine-Workspace Enhancement Program
+
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+
+Primary objective: Revalidate the execution and completion of the previous repository-wide audit and remediation task, improve and unify Machine Learning and Deep Learning visualization capabilities wherever technically and scientifically appropriate, and develop a practical, evidence-based enhancement roadmap for all nine PharmaML Studio workspaces, with relevant official documentation and GitHub links.
+
+This is an implementation task, not a brainstorming-only exercise. Inspect the actual repository, verify existing functionality, implement the highest-priority safe improvements, add regression tests, and document both completed work and future recommendations.
+
+1. Repository State Verification — Start Here
+
+Before modifying anything, inspect the live repository.
+
+Use the following as the previously observed baseline, not as assumptions that cannot change:
+
+Repository: MrMMA2004/pharma-ml-toolkit
+
+Main branch HEAD previously observed: 7057f791d704245116e7b12f06299f2a42e41f8e
+
+Release: v1.2.244
+
+Release build commit previously observed: 5a48d6cf6cf6ee796071a83620518a5e6eb57530
+
+Latest observed main CI run: 46057537033
+
+Windows release build: 46043111328
+
+Windows installation smoke test: 46049348450
+
+Previous penetration-test run: 46038496882
+
+Recheck every item against GitHub before continuing.
+
+Inspect:
+
+Current main HEAD and its relationship to the release tag.
+
+Working-tree status and existing branches.
+
+Recent commits and their actual changes.
+
+The latest CI runs and individual jobs.
+
+The latest Windows release build and installation smoke test.
+
+The published release assets and manifest.
+
+Current pull requests.
+
+Current QA documentation and defect register.
+
+Whether any previous findings have already been fixed, superseded, or remain unresolved.
+
+Use the actual current commit as the baseline for all work.
+
+1.1 Previous Task Completion Verification
+
+Revisit the requirements of the previous full repository audit prompt.
+
+Do not simply trust earlier completion reports. Compare their statements against actual code, tests, workflow results, and release evidence.
+
+Verify the following independently:
+
+Previous requirementVerificationFull repository auditInspect the previous audit's scope and evidenceBackend–frontend integrationVerify actual runtime consumer pathsAll nine workspacesVerify actual frontend/backend coverageAPI contract consistencyCompare OpenAPI, routes, generated types and consumersTauri lifecycleVerify source and available runtime evidenceSQLite/FileVault persistenceRecheck compatibility and regression evidenceEXE source consistencyCompare release manifest and source commitMSI source consistencyCompare release manifest and source commitWindows installationInspect actual smoke-test steps and resultsUpgrade and data retentionVerify the previous-version upgrade evidenceOffline supportRecheck dependencies and startup behaviorCI regression coverageVerify the latest workflow resultsSecurity findingsRecheck the outstanding defect registerDocumentationConfirm that reports describe the current source revision 
+
+Classify every item:
+
+VERIFIED: Independent evidence confirms completion.
+
+PARTIALLY VERIFIED: Some parts are implemented or tested, but the full acceptance criteria are not met.
+
+NOT COMPLETED: The requested task was not implemented.
+
+BLOCKED: An environmental, permission, or infrastructure limitation prevents verification.
+
+OUTDATED: The work was completed previously, but subsequent code changes require revalidation.
+
+Do not consider the existence of a document sufficient evidence of completion.
+
+1.2 Reconcile Known Outstanding Findings
+
+Previous QA documentation identified the following issues. Recheck their status:
+
+D-11: Backend sidecar may remain orphaned if the Tauri host crashes unexpectedly.
+
+D-12: Startup retry may not recover when the existing backend process has died.
+
+Authenticode signing remains certificate-dependent.
+
+Physical clean-machine Windows 10/11 validation remains owner-side.
+
+The previous deep ZAP scan was still in progress at the last observed inspection.
+
+Any remaining GUI coverage gaps in the API traceability matrix.
+
+Any remaining API-only capabilities that should have user-facing access.
+
+Do not mark a finding closed until its required implementation and verification are complete.
+
+Preserve historical QA reports. Do not silently rewrite past execution records to make previous rounds appear more complete.
+
+Add a new round-specific addendum where needed.
+
+2. Preserve the Existing Architecture
+
+The existing architecture is mandatory and must not be replaced.
+
+Scientific backend
+
+pharma-ml-toolkit/src/pharmaml/
+
+pharma-ml-toolkit/src/pharmaml/api/
+
+Desktop application
+
+pharma-ml-toolkit/frontend/
+
+pharma-ml-toolkit/src-tauri/
+
+Web Console
+
+Root-level src/
+
+Root-level package.json
+
+prisma/
+
+Persistence and distribution
+
+SQLite and FileVault.
+
+Backend-owned persistence.
+
+FastAPI.
+
+React + TypeScript + Vite.
+
+Tauri 2 + Rust.
+
+Python backend packaged with PyInstaller.
+
+Windows NSIS EXE and WiX MSI.
+
+Strict constraints:
+
+Do not migrate to C# or WinUI 3.
+
+Do not introduce a second desktop architecture.
+
+Do not replace Tauri.
+
+Do not move scientific computation into the React frontend.
+
+Do not duplicate backend algorithms in TypeScript.
+
+Do not introduce a second persistence authority.
+
+Do not reactivate the retired studio.py GUI.
+
+Preserve the local-first and offline-capable design.
+
+Preserve the existing Mineral Design System and nine-workspace structure.
+
+Keep the complete application interface English-only.
+
+New visual components must reuse the existing Plotly integration and design system where appropriate.
+
+3. Critical Task — Unify Machine Learning and Deep Learning Visualization
+
+This is the highest-priority implementation task.
+
+Inspect the current ML and DL visualization implementations before designing the changes.
+
+Previously observed implementation:
+
+Machine Learning
+
+frontend/src/features/ml/MLPage.tsx
+
+Relevant existing components include:
+
+EvaluateCharts
+
+ParityChart
+
+ConfusionChart
+
+EvalRowInspector
+
+The ML workspace already supports regression parity visualization, classification confusion-matrix visualization, interactive point selection, and sample inspection.
+
+Deep Learning
+
+frontend/src/features/dl/DLPage.tsx
+
+Relevant existing components and stages include:
+
+LossCurveChart
+
+Monitor
+
+Evaluate — Inspect Predictions
+
+Visualize
+
+Save Checkpoint / Export
+
+The DL workspace already uses live training telemetry for train/validation loss visualization.
+
+Its prediction stage calls the shared mlApi.predict service. However, its evaluation UI primarily renders prediction information in tables instead of reusing the richer evaluation charts available in ML.
+
+Shared infrastructure
+
+frontend/src/components/charts/PlotlyFigure.tsx
+
+frontend/src/services/ml/client.ts
+
+frontend/src/services/dl/client.ts
+
+frontend/src/services/visualization/client.ts
+
+frontend/src/features/visualization/VisualizationPage.tsx
+
+src/pharmaml/api/routes/visualization.py
+
+Recheck the current implementation before making changes.
+
+3.1 Create a Shared Evaluation Visualization Layer
+
+Extract the reusable model evaluation visualization functionality into a shared component or module.
+
+The exact location and component names should follow the existing frontend architecture.
+
+The shared implementation should support:
+
+Regression evaluation
+
+Actual vs. predicted parity scatter plot.
+
+Identity reference line.
+
+Residual vs. predicted values.
+
+Residual distribution histogram.
+
+Residual summary statistics.
+
+Prediction error distribution.
+
+Optional Q-Q plot when the required residual data is available.
+
+Interactive sample inspection.
+
+Actual, predicted, residual, row identity, and SMILES metadata where available.
+
+Classification evaluation
+
+Confusion matrix.
+
+Raw and normalized confusion matrix modes.
+
+Per-class precision.
+
+Per-class recall.
+
+Per-class F1 score.
+
+Support and class distribution.
+
+Probability distribution and confidence analysis when probabilities are available.
+
+ROC curves where the relevant class scores and labels exist.
+
+Precision–Recall curves.
+
+Per-class and macro/micro aggregation where statistically valid.
+
+Calibration or reliability diagrams when probability estimates are available.
+
+Decision-threshold analysis where supported.
+
+For multiclass and imbalanced datasets, display appropriate metrics and avoid relying solely on ROC-AUC.
+
+Do not assume that a binary classification visualization is valid for a multiclass dataset.
+
+3.2 Reuse the Same Evaluation Component in ML and DL
+
+Use a shared component from both workspaces.
+
+Expected behavior:
+
+ML continues using the shared evaluation component.
+
+DL passes its real evaluation response to the same component.
+
+The component determines available charts from the task type and actual response fields.
+
+Regression and classification use their appropriate visualization families.
+
+Missing fields produce a clear explanatory state.
+
+Unsupported charts are not displayed.
+
+No duplicate implementation is maintained.
+
+Inspect whether PredictResponse.evaluation is already populated for DL-trained tabular models through the shared /api/v1/ml/predict endpoint.
+
+If so, reuse the existing response contract.
+
+If not, investigate the backend root cause and implement the smallest correct backend extension.
+
+Do not invent evaluation data or create a second prediction implementation.
+
+Important: GNN models use their own graph prediction pathway. Do not force graph-model predictions into a tabular evaluation contract when the required aligned labels or evaluation fields are unavailable. Instead, support a separate graph evaluation contract when scientifically appropriate.
+
+3.3 Shared Training Visualization
+
+Develop a reusable training-history visualization component.
+
+It should support the training signals actually supplied by the backend, such as:
+
+Training loss.
+
+Validation loss.
+
+Training accuracy.
+
+Validation accuracy.
+
+Available optimization metrics.
+
+Learning rate.
+
+Best epoch.
+
+Early-stopping information.
+
+Epoch duration.
+
+Only display a series when its actual data is provided.
+
+For the current DL training telemetry:
+
+TrainingMetricsPoint contains:
+
+epoch
+
+epochs
+
+train_loss
+
+val_loss
+
+best_val
+
+stale
+
+Continue using the real WebSocket telemetry.
+
+Do not fabricate accuracy, learning-rate, validation, or epoch values.
+
+For CNN, autoencoder, GNN, and other architectures, inspect the actual callback and result contracts individually. Add training plots only when the backend supplies genuine metrics.
+
+If additional telemetry is required:
+
+Identify the model's actual available training metrics.
+
+Extend backend callbacks carefully.
+
+Preserve existing job and WebSocket event contracts where possible.
+
+Add regression tests.
+
+Verify that training performance and memory usage remain acceptable.
+
+3.4 Shared Artifact Export
+
+Review whether the current ML/DL figure export mechanisms can use one consistent artifact service.
+
+Standardize, where supported:
+
+PNG
+
+SVG
+
+TIFF
+
+JPEG
+
+Requirements:
+
+Reuse the existing backend artifact system.
+
+Reuse digest-verified downloads.
+
+Preserve artifact metadata and provenance.
+
+Avoid duplicate download implementations.
+
+Do not generate the same figure twice unnecessarily.
+
+Keep interactive Plotly charts responsive.
+
+Ensure exported figures have readable labels and legends.
+
+Validate high-resolution output.
+
+The interactive Plotly chart and the backend-generated publication-quality artifact are distinct capabilities. Preserve both where they add value.
+
+3.5 Visualization Architecture
+
+Do not confuse three separate concerns:
+
+Reusable charts embedded inside ML and DL workflows.
+
+Backend-generated scientific visualization artifacts.
+
+The dedicated Visualization workspace and its artifact registry/report workflow.
+
+The dedicated Visualization workspace must remain a separate workspace.
+
+However, ML and DL results should be discoverable and reusable in the shared artifact registry when appropriate.
+
+Do not move every ML/DL visualization into the Visualization workspace or force users to leave their active workflow to inspect basic evaluation results.
+
+3.6 Visualization UX
+
+Improve the shared charts with:
+
+Consistent Mineral theme integration.
+
+Responsive layout.
+
+Appropriate chart dimensions.
+
+Readable axis labels.
+
+Consistent legends and tooltips.
+
+No label overlap.
+
+No clipped chart content.
+
+Accessible ARIA descriptions.
+
+Keyboard-accessible controls where applicable.
+
+Colorblind-aware palettes.
+
+Correct handling of missing values.
+
+Large-dataset rendering strategies.
+
+Clear empty and error states.
+
+Consistent download actions.
+
+Use the existing Plotly lazy-loading strategy.
+
+Do not load heavyweight chart libraries unnecessarily at application startup.
+
+4. Scientific Validity and Evaluation Integrity
+
+All visualizations must represent valid scientific results.
+
+Enforce the following:
+
+Use the actual held-out evaluation data.
+
+Preserve the distinction between training, validation, and test data.
+
+Do not calculate final test performance from training predictions.
+
+Avoid data leakage in all evaluation workflows.
+
+Preserve the original class labels and class ordering.
+
+Align predicted values, labels, probabilities, and sample metadata.
+
+Clearly report sampling when only a subset of rows is plotted.
+
+Distinguish missing values from zero.
+
+Do not infer missing metrics from unrelated values.
+
+Distinguish cross-validation metrics from single-split test metrics.
+
+Do not label synthetic demonstration results as experimental.
+
+Do not present model explanations as causal evidence.
+
+Never show a calibration curve without probability information.
+
+Never show ROC or Precision–Recall curves without the appropriate ground-truth labels and scores.
+
+Do not compare different tasks using incompatible metrics without clear qualification.
+
+Include a clear distinction between:
+
+Observed data.
+
+Model predictions.
+
+Model evaluation.
+
+Training telemetry.
+
+Synthetic demonstration data.
+
+Derived statistics.
+
+5. Review and Improve All Nine Workspaces
+
+For each workspace:
+
+Inspect its existing implementation.
+
+Identify missing or underdeveloped capabilities.
+
+Check whether the backend already supports the proposed feature.
+
+Inspect related libraries and established scientific tools.
+
+Produce at least 3–5 concrete enhancement proposals.
+
+Attach relevant official documentation or GitHub links.
+
+Classify each suggestion by feasibility, priority, implementation complexity, resource requirements, and scientific value.
+
+Implement high-priority improvements when the existing architecture and backend support them.
+
+Document medium- and long-term proposals separately.
+
+Do not add dependencies merely because a library is popular.
+
+Prefer reuse of the existing backend and frontend architecture.
+
+WORKSPACE 1 — Introduction
+
+Inspect:
+
+frontend/src/features/introduction/
+
+Application capability discovery.
+
+Workspace navigation.
+
+System health and dependency status.
+
+Existing onboarding and documentation.
+
+Potential improvements:
+
+A. Interactive onboarding
+
+Guided introduction to the nine workspaces.
+
+Short explanations of inputs, outputs, prerequisites, and expected results.
+
+First-run workflow for a basic QSAR project.
+
+B. Capability and environment dashboard
+
+Python/backend status.
+
+Available scientific engines.
+
+Optional dependencies.
+
+CPU/GPU detection.
+
+Available device memory where safely accessible.
+
+Local storage status.
+
+C. Scientific workflow templates
+
+Beginner QSAR classification.
+
+QSAR regression.
+
+Molecular docking.
+
+DL model training.
+
+Molecular generation.
+
+PK/PD analysis.
+
+Templates must clearly distinguish real user data from synthetic demonstration datasets.
+
+D. Provenance and reproducibility
+
+Explain dataset, model, workflow, and artifact relationships.
+
+Provide direct access to relevant documentation and citations.
+
+Related references:
+
+FAIR Principles: https://www.go-fair.org/fair-principles/
+
+W3C PROV: https://www.w3.org/TR/prov-overview/
+
+DVC User Guide: https://doc.dvc.org/user-guide
+
+Prefect Concepts: https://docs.prefect.io/
+
+Prefect and DVC are reference projects for ideas and optional future integrations, not automatic dependencies or architectural replacements.
+
+WORKSPACE 2 — Datasets
+
+Inspect:
+
+frontend/src/features/datasets/
+
+Dataset services and FastAPI routes.
+
+Dataset validation and storage.
+
+RDKit-based chemical data handling.
+
+Dataset artifact and metadata contracts.
+
+Potential improvements:
+
+A. Advanced dataset profiling
+
+Missing-value analysis.
+
+Duplicate detection.
+
+Data types and feature statistics.
+
+Target distribution.
+
+Class imbalance.
+
+Correlation analysis.
+
+Outlier detection.
+
+Basic PCA/UMAP views where supported.
+
+B. Chemical data quality
+
+SMILES validation.
+
+Invalid valence detection.
+
+Canonicalization.
+
+Salt and fragment handling.
+
+Stereochemistry awareness.
+
+Duplicate molecule detection.
+
+Molecular weight and basic descriptor profiling.
+
+C. Reproducible dataset management
+
+Dataset checksum.
+
+Dataset version and lineage.
+
+Import provenance.
+
+Processing history.
+
+Feature-generation metadata.
+
+Original-versus-processed dataset comparison.
+
+D. External database adapters Investigate optional connections to:
+
+ChEMBL.
+
+PubChem.
+
+BindingDB.
+
+DepMap.
+
+GDSC.
+
+Use clear source attribution, API usage limits, dataset licensing, and offline caching.
+
+E. Dataset splitting tools
+
+Random split.
+
+Stratified split.
+
+Scaffold split.
+
+Group-aware split.
+
+Time-based split where relevant.
+
+Explain why each split is appropriate and prevent leakage.
+
+References:
+
+RDKit: https://www.rdkit.org/docs/
+
+ChEMBL Web Services: https://chembl.gitbook.io/chembl-interface-documentation/web-services
+
+PubChem PUG REST: https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest
+
+BindingDB: https://www.bindingdb.org/
+
+DepMap: https://depmap.org/portal/
+
+GDSC: https://www.cancerrxgene.org/
+
+DVC: https://doc.dvc.org/user-guide
+
+WORKSPACE 3 — Machine Learning
+
+Inspect the complete ML workflow:
+
+Dataset selection.
+
+Target selection.
+
+Feature configuration.
+
+Preprocessing.
+
+Feature selection.
+
+Model configuration.
+
+Hyperparameter optimization.
+
+Cross-validation.
+
+Training.
+
+Evaluation.
+
+Applicability domain.
+
+Explainability.
+
+Prediction.
+
+Model persistence.
+
+Visualization and export.
+
+Potential improvements:
+
+A. Advanced evaluation
+
+Regression and classification diagnostics.
+
+Learning curves.
+
+Validation curves.
+
+ROC and Precision–Recall.
+
+Calibration.
+
+Residual analysis.
+
+Class imbalance analysis.
+
+Threshold optimization.
+
+B. Hyperparameter optimization
+
+Optuna integration.
+
+Search-space visualization.
+
+Optimization-history plots.
+
+Parameter importance.
+
+Pruning.
+
+Reproducible study storage.
+
+Compute-budget limits.
+
+C. Model interpretability
+
+SHAP.
+
+Permutation importance.
+
+Partial dependence.
+
+Feature contribution summaries.
+
+Sample-specific explanations.
+
+Only enable explanations supported by the estimator and data representation.
+
+D. Applicability domain and uncertainty
+
+Leverage plots.
+
+kNN distance.
+
+Prediction uncertainty.
+
+Reliability classification.
+
+Coverage and error analysis.
+
+E. Model comparison
+
+Multi-model comparison tables.
+
+Cross-validation distributions.
+
+Paired model comparisons.
+
+Score-versus-complexity views.
+
+Model artifact comparison.
+
+F. Chemical ML-specific improvements
+
+Scaffold-aware validation.
+
+Fingerprint comparisons.
+
+Descriptor importance.
+
+Chemical-space visualization.
+
+Similarity-based applicability analysis.
+
+Avoid train/test leakage and do not confuse feature importance with causal interpretation.
+
+References:
+
+scikit-learn Visualizations: https://scikit-learn.org/stable/visualizations.html
+
+scikit-learn Model Evaluation: https://scikit-learn.org/stable/modules/model_evaluation.html
+
+Permutation Importance: https://scikit-learn.org/stable/modules/permutation_importance
+
+SHAP: https://shap.readthedocs.io/en/stable/
+
+Optuna: https://optuna.readthedocs.io/en/stable/
+
+UMAP: https://umap-learn.readthedocs.io/en/latest/
+
+WORKSPACE 4 — Deep Learning
+
+Inspect:
+
+frontend/src/features/dl/DLPage.tsx
+
+frontend/src/services/dl/client.ts
+
+src/pharmaml/api/routes/dl.py
+
+Neural network implementations.
+
+Training callbacks and telemetry.
+
+Checkpoint and prediction APIs.
+
+Potential improvements:
+
+A. Unified ML/DL evaluation
+
+Reuse the same regression and classification evaluation visualizations.
+
+Share confusion matrices, parity plots, residual diagnostics, ROC/PR curves, and sample inspection where actual data is available.
+
+B. Training visualization
+
+Train/validation loss.
+
+Available train/validation metrics.
+
+Early stopping.
+
+Best epoch.
+
+Learning-rate schedule.
+
+Epoch timing.
+
+Training progress.
+
+C. Additional neural model analysis
+
+Architecture summaries.
+
+Layer configuration visualization.
+
+Parameter counts.
+
+Available activation/latent representations.
+
+Autoencoder latent-space visualization.
+
+GNN-specific graph metrics where actual outputs exist.
+
+D. Training performance
+
+GPU/CPU utilization where available.
+
+Memory usage.
+
+Batch-size diagnostics.
+
+Training-time profiling.
+
+Model inference benchmarking.
+
+E. Reproducibility and recovery
+
+Checkpoint metadata.
+
+Training configuration persistence.
+
+Random-state metadata.
+
+Resume training where the model and optimizer state support it.
+
+Reproducible evaluation.
+
+F. Model comparison
+
+Compare ML and DL models on the same valid test split.
+
+Display appropriate task-specific metrics.
+
+Compare execution time and memory use.
+
+Show uncertainty and limitations.
+
+Do not claim DL outperforms ML without comparable evaluation conditions.
+
+Do not introduce TensorBoard or other external infrastructure as mandatory dependencies. Prefer optional integrations and reuse existing job/telemetry facilities.
+
+References:
+
+PyTorch Documentation: https://docs.pytorch.org/docs/stable/
+
+PyTorch TensorBoard: https://docs.pytorch.org/docs/stable/tensorboard.html
+
+PyTorch Profiler: https://docs.pytorch.org/docs/stable/profiler.html
+
+PyTorch Geometric: https://pytorch-geometric.readthedocs.io/en/latest/
+
+scikit-learn Evaluation: https://scikit-learn.org/stable/modules/model_evaluation.html
+
+WORKSPACE 5 — Generative AI
+
+Inspect the existing molecular generation implementation, constraints, validation, and model registry.
+
+Potential improvements:
+
+A. Generation constraints
+
+Molecular weight.
+
+LogP.
+
+TPSA.
+
+H-bond donors/acceptors.
+
+Rotatable bonds.
+
+Ring constraints.
+
+Substructure constraints.
+
+Similarity to a reference molecule.
+
+Scaffold constraints.
+
+B. Molecular quality assessment
+
+Validity.
+
+Uniqueness.
+
+Novelty.
+
+Diversity.
+
+Scaffold diversity.
+
+Synthetic accessibility.
+
+Drug-likeness.
+
+Property distributions.
+
+C. Multi-objective molecular optimization
+
+Pareto fronts.
+
+Property trade-offs.
+
+Constraint satisfaction.
+
+Similarity versus novelty.
+
+Generation campaign comparison.
+
+D. Generation visualization
+
+Molecular structure grids.
+
+Property distributions.
+
+Scaffold frequency.
+
+Chemical-space embeddings.
+
+Generation history.
+
+Filtered versus rejected molecules.
+
+E. Benchmarking and reproducibility
+
+Validity and diversity benchmarks.
+
+Standard benchmark datasets.
+
+Seed and parameter tracking.
+
+Model/checkpoint provenance.
+
+Do not report a generated molecule as experimentally active or synthesizable solely from model predictions.
+
+References:
+
+RDKit: https://www.rdkit.org/docs/
+
+SELFIES: https://github.com/aspuru-guzik-group/SELFIES
+
+DeepChem: https://deepchem.readthedocs.io/en/latest/
+
+MOSES: https://github.com/molecularsets/moses
+
+GuacaMol: https://github.com/BenevolentAI/guacamol
+
+WORKSPACE 6 — Molecular Docking
+
+Inspect receptor/ligand preparation, scoring, docking execution, external executables, result parsing, and artifacts.
+
+Potential improvements:
+
+A. Preparation workflow
+
+Receptor validation.
+
+Ligand validation.
+
+Protonation and tautomer handling.
+
+Hydrogen addition.
+
+Charge assignment.
+
+Flexible side-chain preparation.
+
+Ligand conformer generation.
+
+B. Docking configuration
+
+Grid/box configuration.
+
+Search exhaustiveness.
+
+CPU and GPU engine selection where supported.
+
+Batch docking.
+
+Receptor/ligand compatibility checks.
+
+C. Result analysis
+
+Pose ranking.
+
+Score distributions.
+
+Hydrogen-bond analysis.
+
+Hydrophobic interaction summaries.
+
+Ligand/receptor interaction visualization.
+
+Pose RMSD comparisons.
+
+Consensus scoring when justified.
+
+D. Docking validation
+
+Redocking.
+
+Reference ligand comparison.
+
+Pose RMSD.
+
+Decoy enrichment.
+
+Benchmark and control-ligand workflows.
+
+E. Workflow interoperability
+
+Export prepared structures.
+
+Connect docking results to molecular visualization.
+
+Prepare downstream MD input packages.
+
+Preserve docking parameters and engine versions.
+
+Do not treat a docking score as an experimental binding affinity.
+
+Clearly communicate limitations of scoring functions and preparation assumptions.
+
+References:
+
+AutoDock Vina: https://autodock-vina.readthedocs.io/
+
+Meeko: https://meeko.readthedocs.io/en/develop/
+
+Open Babel: https://openbabel.org/docs/
+
+AutoDock-GPU: https://github.com/ccsb-scripps/AutoDock-GPU
+
+Ringtail: https://github.com/forlilab/ringtail
+
+WORKSPACE 7 — PK/PD
+
+Inspect existing PK/PD calculations, parameter handling, unit conversions, numerical methods, visualization, and data export.
+
+Potential improvements:
+
+A. Pharmacokinetic analysis
+
+Concentration-time profiles.
+
+AUC.
+
+Cmax and Tmax.
+
+Half-life.
+
+Clearance.
+
+Volume of distribution.
+
+Accumulation.
+
+Steady-state analysis.
+
+B. Non-compartmental analysis
+
+Standard NCA parameters.
+
+Dose normalization.
+
+Extrapolated AUC.
+
+Terminal elimination phase assessment.
+
+C. Compartmental PK/PD
+
+One-, two-, and multi-compartment models where implemented.
+
+Drug exposure-response models.
+
+Dose-response relationships.
+
+PK/PD parameter estimation.
+
+D. Population and uncertainty analysis
+
+Covariate effects.
+
+Parameter uncertainty.
+
+Bootstrap analysis.
+
+Sensitivity analysis.
+
+Goodness-of-fit diagnostics.
+
+Visual predictive checks where appropriate.
+
+E. Model comparison
+
+Compare candidate PK/PD models.
+
+Visualize parameter estimates and uncertainty.
+
+Preserve units and parameter provenance.
+
+F. PBPK opportunities
+
+Assess whether an optional PBPK integration is technically feasible.
+
+Evaluate model data requirements, external dependencies, and interoperability before implementation.
+
+Scientific correctness and dimensional consistency are mandatory.
+
+References:
+
+Pharmpy: https://pharmpy.github.io/
+
+Open Systems Pharmacology Documentation: https://docs.open-systems-pharmacology.org/
+
+rxode2: https://nlmixr2.github.io/rxode2/
+
+mrgsolve: https://mrgsolve.org/user_guide/
+
+WORKSPACE 8 — Molecular Dynamics Analysis
+
+Inspect:
+
+MD engine integrations.
+
+Input preparation.
+
+Trajectory parsing.
+
+Simulation execution.
+
+Resource usage.
+
+Result storage.
+
+Visualization.
+
+Potential improvements:
+
+A. Simulation preparation
+
+Structure validation.
+
+Solvent and ion preparation.
+
+Force-field compatibility checks.
+
+Ligand parameterization.
+
+Energy minimization.
+
+Equilibration.
+
+Production simulation setup.
+
+B. Trajectory analysis
+
+RMSD.
+
+RMSF.
+
+Radius of gyration.
+
+SASA.
+
+Hydrogen bonds.
+
+Salt bridges.
+
+Contact maps.
+
+Interaction occupancy.
+
+Principal component analysis.
+
+Dynamic cross-correlation.
+
+C. Stability and convergence
+
+Replicate comparison.
+
+Window-based stability analysis.
+
+Energy monitoring.
+
+Trajectory convergence indicators.
+
+Sampling sufficiency diagnostics.
+
+D. Visualization
+
+Time-series plots.
+
+Protein/ligand interaction summaries.
+
+Structural fluctuation views.
+
+Cluster analysis.
+
+Conformational state comparisons.
+
+E. Docking-to-MD integration
+
+Import docking poses.
+
+Preserve receptor/ligand identity.
+
+Track simulation provenance.
+
+Compare docking and MD observations.
+
+Connect MD results to downstream visualization.
+
+F. Performance
+
+Trajectory subsampling.
+
+Chunked file processing.
+
+Memory-aware analysis.
+
+GPU availability detection.
+
+Restart and checkpoint support where supported by the engine.
+
+Do not claim molecular stability or convergence merely because a simulation completed successfully.
+
+References:
+
+GROMACS: https://manual.gromacs.org/documentation/current/
+
+OpenMM: https://docs.openmm.org/latest/userguide/
+
+MDAnalysis: https://docs.mdanalysis.org/
+
+MDTraj: https://mdtraj.org/
+
+WORKSPACE 9 — Visualization
+
+Inspect:
+
+frontend/src/features/visualization/VisualizationPage.tsx
+
+frontend/src/services/visualization/client.ts
+
+src/pharmaml/api/routes/visualization.py
+
+src/pharmaml/viz/
+
+Shared Plotly components.
+
+Artifact registry and export services.
+
+Potential improvements:
+
+A. Unified visualization catalog
+
+Organized scientific chart families.
+
+Discoverable plot descriptions.
+
+Input requirements.
+
+Appropriate workflow links.
+
+Example outputs using explicitly synthetic data.
+
+B. Cross-workspace result visualization
+
+Discover ML and DL evaluation artifacts.
+
+Reuse docking and MD artifacts.
+
+Reuse PK/PD figures.
+
+Compare results with consistent metadata.
+
+C. Advanced reports
+
+Multi-panel reports.
+
+Model comparison reports.
+
+Scientific tables.
+
+Exportable HTML reports.
+
+Reproducibility metadata.
+
+Figure provenance.
+
+D. Interactive visualization
+
+Filtering.
+
+Zoom and selection.
+
+Hover details.
+
+Linked views where useful.
+
+Artifact comparison.
+
+Large-data rendering.
+
+E. Export quality
+
+PNG, SVG, TIFF, JPEG.
+
+Appropriate resolution and DPI.
+
+Consistent fonts and labels.
+
+Readable legends.
+
+Export validation.
+
+F. UX and accessibility
+
+Responsive design.
+
+Accessible chart labels.
+
+Colorblind-aware palettes.
+
+Clear empty/error states.
+
+Consistent visual style across all nine workspaces.
+
+Do not duplicate scientific calculations in the frontend merely to generate charts.
+
+References:
+
+Plotly.js: https://plotly.com/javascript/
+
+scikit-learn Visualization API: https://scikit-learn.org/stable/visualizations.html
+
+Matplotlib: https://matplotlib.org/stable/
+
+SHAP: https://shap.readthedocs.io/en/stable/
+
+6. Cross-Workspace Workflow Integration
+
+In addition to improving each workspace individually, examine opportunities for meaningful interoperability.
+
+The goal is to make PharmaML Studio feel like one integrated scientific environment rather than nine isolated pages.
+
+Investigate the following connections:
+
+FromToPotential integrationDatasetsMLReuse validated datasets and feature metadataDatasetsDLReuse compatible numeric matricesDatasetsGenerative AIUse reference molecules and structural constraintsMLVisualizationExplore predictions, explanations, evaluation, and artifactsDLVisualizationExplore training history, latent representations, and evaluationGenerative AIDockingSend validated generated molecules to dockingDockingMDPrepare docking poses for downstream simulationMDVisualizationReuse trajectory-analysis resultsPK/PDVisualizationReuse exposure-response and simulation resultsML/DLGenerative AIUse validated predictive models as optional molecular property evaluatorsAll workspacesWorkflow EngineConnect supported operations into reproducible analysis pipelines 
+
+For each proposed connection:
+
+Verify the source output contract.
+
+Verify destination input compatibility.
+
+Preserve chemical/molecular identifiers.
+
+Preserve provenance and artifact lineage.
+
+Validate data units and schemas.
+
+Identify external dependency requirements.
+
+Add tests covering the integration.
+
+Do not introduce a connection if it requires scientifically invalid transformations or unsupported data assumptions.
+
+7. Enhancement Recommendation Framework
+
+For each of the nine workspaces, produce at least 3–5 recommendations.
+
+Each recommendation must contain:
+
+FieldRequired contentIDUnique recommendation IDWorkspaceRelevant workspaceFeatureProposed improvementCurrent statusImplemented / Partial / Missing / Not applicableProblemSpecific existing limitationProposed solutionConcrete implementationScientific valueWhy it mattersTechnical feasibilityHigh / Medium / LowPriorityP0 / P1 / P2 / P3EffortSmall / Medium / LargeBackend changesRequired or not requiredFrontend changesRequired or not requiredDependenciesExisting or proposed optional dependenciesPerformance impactCPU/RAM/GPU/disk considerationsRelated linksOfficial documentation, benchmark, or GitHub repositoryAcceptance criteriaHow success will be tested 
+
+Use the following priority definitions:
+
+P0: Critical correctness, security, or reliability.
+
+P1: High-value missing functionality or major workflow improvement.
+
+P2: Significant enhancement with moderate priority.
+
+P3: Optional or exploratory future development.
+
+Separate proposals into:
+
+Immediate improvements: Existing backend capabilities can be exposed or reused.
+
+Medium-term enhancements: Require focused backend and frontend development.
+
+Long-term research extensions: Require new methods, datasets, dependencies, or scientific validation.
+
+Every recommendation must address a real limitation or a meaningful opportunity. Avoid generic suggestions such as "improve performance" without specifying what should change.
+
+8. External Resources and Dependency Policy
+
+The supplied documentation links are starting points. Verify relevant links and versions during implementation.
+
+For every external library or integration proposal:
+
+Verify that the project is maintained and its documentation is accessible.
+
+Check license compatibility.
+
+Check Python and operating-system compatibility.
+
+Check compatibility with the current project environment.
+
+Identify whether it requires GPU or substantial RAM.
+
+Determine whether it can work offline.
+
+Distinguish mandatory from optional dependencies.
+
+Avoid introducing duplicate functionality already present in PharmaML.
+
+Document relevant upstream versions and limitations.
+
+Do not automatically add all suggested libraries.
+
+Use existing internal modules whenever they satisfy the requirement.
+
+For optional extensions, consider separate dependency groups and graceful feature detection.
+
+The installed desktop application must continue to work without internet access for its supported local workflows.
+
+9. Implementation Strategy and Scope
+
+Proceed in this order.
+
+Phase 1 — Verify previous work
+
+Recheck current HEAD.
+
+Revalidate all previous audit completion claims.
+
+Inspect outstanding defects.
+
+Reconcile the release and CI state.
+
+Produce a previous-task completion matrix.
+
+Phase 2 — Audit current ML/DL visualization
+
+Inspect the full relevant components and service contracts.
+
+Trace the prediction and evaluation response paths.
+
+Verify ML and DL data alignment.
+
+Identify reusable code.
+
+Identify missing scientific evaluation data.
+
+Prepare the shared visualization design.
+
+Phase 3 — Implement shared visualization
+
+Extract reusable evaluation charts.
+
+Reuse them from ML and DL.
+
+Add appropriate classification/regression visualizations.
+
+Standardize the training-history component where appropriate.
+
+Improve sample inspection and chart interactions.
+
+Reuse the existing Plotly integration.
+
+Standardize artifact export when the contracts permit.
+
+Preserve task- and architecture-specific behavior.
+
+Phase 4 — Test and fix
+
+Add regression tests for:
+
+ML regression evaluation.
+
+ML classification evaluation.
+
+DL regression evaluation.
+
+DL classification evaluation.
+
+Multiclass confusion matrices.
+
+Missing probability data.
+
+Missing evaluation blocks.
+
+Non-numeric class labels.
+
+Imbalanced datasets.
+
+Missing values.
+
+Empty chart inputs.
+
+Large evaluation samples.
+
+Sample selection and metadata.
+
+Training-history missing values.
+
+Missing or delayed WebSocket telemetry.
+
+Graph-model evaluation limitations.
+
+Export and download behavior.
+
+Verify that the previous ML visualization behavior remains intact.
+
+Phase 5 — Review all nine workspaces
+
+Inspect every workspace.
+
+Produce 3–5 or more specific recommendations per workspace.
+
+Include verified relevant links.
+
+Identify immediately implementable improvements.
+
+Implement safe, high-priority enhancements when feasible.
+
+Document the remaining roadmap.
+
+Phase 6 — Regression and integration testing
+
+Run all relevant existing test suites.
+
+At minimum:
+
+Backend unit tests.
+
+API integration tests.
+
+ML/DL evaluation tests.
+
+Visualization backend tests.
+
+Frontend visualization tests.
+
+Frontend workspace tests.
+
+TypeScript checks.
+
+Linting.
+
+Frontend production build.
+
+OpenAPI and generated TypeScript checks.
+
+Relevant persistence and artifact tests.
+
+Tauri/Rust tests where the toolchain is available.
+
+Relevant CI workflows.
+
+Also inspect whether the changes affect EXE/MSI packaging or require a new release.
+
+Do not release or replace installer assets automatically. Follow the repository's release authorization policy.
+
+10. Performance and Resource Constraints
+
+The application is intended to work on Windows systems with limited hardware resources.
+
+Do not assume unlimited RAM or GPU memory.
+
+Requirements:
+
+Avoid unbounded parallel operations.
+
+Avoid n_jobs=-1 by default.
+
+Use lazy loading for large visualization libraries.
+
+Use scattergl or other appropriate rendering strategies for large point sets.
+
+Avoid unnecessary copying of large arrays.
+
+Downsample only for rendering, while preserving the full underlying dataset and clearly reporting the sampling method.
+
+Avoid recomputing metrics solely to redraw a chart.
+
+Reuse available results.
+
+Avoid keeping duplicate copies of large training histories.
+
+Use bounded caches.
+
+Ensure charts are cleaned up on component unmount.
+
+Preserve UI responsiveness during background jobs.
+
+Keep expensive explainability calculations optional and resource-bounded.
+
+Benchmark large visualization cases and record the tested data sizes and hardware.
+
+11. Testing and Acceptance Criteria
+
+11.1 Shared ML/DL Visualization
+
+The feature is accepted only when:
+
+ML continues rendering its existing evaluation charts.
+
+DL uses the same reusable evaluation component for compatible prediction results.
+
+The correct visualization is selected based on regression/classification task type.
+
+No duplicated parity/confusion implementation remains.
+
+Missing data is handled without fabricated values.
+
+Classification and regression charts use valid underlying data.
+
+Sample inspectors display the correct row metadata.
+
+Shared chart behavior is consistent across both workspaces.
+
+Interactive Plotly rendering remains lazy-loaded.
+
+Exported artifacts use the correct backend artifact contract.
+
+Tests cover both workspaces and important edge cases.
+
+TypeScript checks, linting, frontend tests, and production build pass.
+
+11.2 Nine-Workspace Roadmap
+
+The roadmap is accepted only when:
+
+All nine workspaces have been inspected.
+
+Each has at least 3–5 concrete recommendations.
+
+Each recommendation has a specific rationale.
+
+Related links are included and verified.
+
+Recommendations are prioritized and effort-estimated.
+
+Scientific and technical feasibility is discussed.
+
+Existing capabilities are not incorrectly presented as missing.
+
+Optional features are distinguished from mandatory improvements.
+
+11.3 Previous Audit Verification
+
+The previous audit is accepted as revalidated only when:
+
+Each prior acceptance criterion has a current status.
+
+Historical reports are checked against current code and workflow evidence.
+
+Outstanding findings are reconciled.
+
+Source-to-release consistency is verified.
+
+Blocked tests are not counted as passed.
+
+The final report distinguishes implementation, testing, and verification.
+
+12. Required Deliverables
+
+Create or update the following files using existing documentation conventions.
+
+A. Previous Audit Revalidation
+
+pharma-ml-toolkit/docs/QA/ROUND372_PREVIOUS_TASK_REVALIDATION.md
+
+Include:
+
+Current repository state.
+
+Original acceptance criteria.
+
+Verified completed work.
+
+Partially completed work.
+
+Unresolved issues.
+
+Outdated findings.
+
+CI and release evidence.
+
+Exact limitations.
+
+B. ML/DL Visualization Audit and Design
+
+pharma-ml-toolkit/docs/QA/ML_DL_VISUALIZATION_UNIFICATION.md
+
+Include:
+
+Existing ML chart capabilities.
+
+Existing DL chart capabilities.
+
+Backend response contracts.
+
+Shared component design.
+
+Data requirements.
+
+Regression/classification support matrix.
+
+Training telemetry support matrix.
+
+Artifact export design.
+
+Graph-model limitations.
+
+Implemented changes.
+
+Test evidence.
+
+Remaining gaps.
+
+C. Nine-Workspace Enhancement Roadmap
+
+pharma-ml-toolkit/docs/QA/WORKFLOW_ENHANCEMENT_ROADMAP.md
+
+Organize by all nine workspaces.
+
+For every recommendation include:
+
+Description.
+
+Rationale.
+
+Current implementation status.
+
+Technical approach.
+
+Scientific value.
+
+Priority.
+
+Effort.
+
+Dependencies.
+
+Resource requirements.
+
+Related links.
+
+Acceptance criteria.
+
+Include a final prioritized implementation sequence.
+
+D. Shared Visualization Test Report
+
+pharma-ml-toolkit/docs/QA/ML_DL_VISUALIZATION_TEST_REPORT.md
+
+Include:
+
+Test commands.
+
+Test counts.
+
+Passed and failed tests.
+
+Regression scenarios.
+
+Build results.
+
+Runtime limitations.
+
+CI run links.
+
+E. Defect Register Update
+
+Update pharma-ml-toolkit/docs/QA/DEFECT_REGISTER.md only with newly verified findings or status transitions.
+
+Preserve historical records and explain every status change.
+
+F. Release Readiness Addendum
+
+Update pharma-ml-toolkit/docs/RELEASE_READINESS.md with a new dated section if the changes materially affect release readiness.
+
+Do not rewrite prior release records.
+
+13. Git and Change Management
+
+Use a dedicated branch:
+
+feat/shared-ml-dl-evaluation-visualizations
+
+Before creating it:
+
+Inspect current Git status.
+
+Ensure there are no unrelated changes.
+
+Confirm the exact base commit.
+
+Never overwrite existing user changes.
+
+If the branch already exists, inspect its current state and do not reset it blindly.
+
+Do not commit to main directly.
+
+Use meaningful commits grouped by:
+
+Shared ML/DL visualization implementation.
+
+Regression and integration tests.
+
+Workspace roadmap documentation.
+
+Previous audit revalidation.
+
+Additional independent fixes.
+
+If repository permissions prevent branch creation or pushing:
+
+Report the exact error.
+
+Do not claim the changes were pushed.
+
+Continue with available local implementation.
+
+Provide a complete patch or diff.
+
+Clearly state which actions require the user's local GitHub environment.
+
+Do not merge, publish a release, overwrite existing assets, or modify branch protection without explicit authorization.
+
+14. Final Report
+
+At completion, provide:
+
+A. Previous Audit Status
+
+Requirements verified.
+
+Requirements partially verified.
+
+Requirements not completed.
+
+Blocked requirements.
+
+Outdated findings.
+
+Remaining critical issues.
+
+B. Repository State
+
+Starting HEAD.
+
+Working branch.
+
+Final HEAD.
+
+Release version.
+
+Relevant CI and workflow links.
+
+C. ML/DL Visualization Changes
+
+Existing capabilities reused.
+
+Shared components created.
+
+New charts implemented.
+
+Backend changes made.
+
+Frontend changes made.
+
+Export behavior.
+
+Remaining limitations.
+
+D. Nine-Workspace Recommendations
+
+Provide a summary table:
+
+WorkspaceRecommendationsImplemented nowFuture itemsHighest priorityIntroductionDatasetsMachine LearningDeep LearningGenerative AIMolecular DockingPK/PDMolecular Dynamics AnalysisVisualization 
+
+E. Verification
+
+Backend tests.
+
+Frontend tests.
+
+TypeScript.
+
+Linting.
+
+Production build.
+
+API contract verification.
+
+Tauri checks.
+
+CI results.
+
+Runtime limitations.
+
+F. GitHub Changes
+
+Changed files.
+
+Commit IDs.
+
+Branch URL.
+
+PR URL if created.
+
+Explicitly state whether changes were pushed, merged, or released.
+
+G. Remaining Work
+
+For each unresolved issue include:
+
+Severity.
+
+Root cause.
+
+Affected file/module.
+
+Required action.
+
+Exact blocker.
+
+Recommended next step.
+
+H. Release Readiness
+
+Use only:
+
+PASS: Verified with sufficient evidence.
+
+FAIL: A confirmed requirement is not satisfied.
+
+BLOCKED: Required verification could not be performed.
+
+Report separately:
+
+Previous audit completion.
+
+Backend.
+
+Frontend.
+
+ML visualization.
+
+DL visualization.
+
+Shared ML/DL evaluation.
+
+Nine-workspace coverage.
+
+API integration.
+
+Tauri runtime.
+
+EXE.
+
+MSI.
+
+Windows compatibility.
+
+Offline operation.
+
+Security.
+
+Overall readiness.
+
+15. Final Execution Rules
+
+Inspect before modifying.
+
+Verify before declaring complete.
+
+Reuse existing functionality before adding new dependencies.
+
+Implement the shared ML/DL visualization layer using real data contracts.
+
+Keep scientific calculations in the backend.
+
+Do not invent metrics, probabilities, training telemetry, or evaluation results.
+
+Do not weaken tests to obtain green CI.
+
+Do not turn blocked tests into PASS.
+
+Do not confuse a successful build with a fully validated application.
+
+Do not claim that all nine workspaces have been improved merely because recommendations were written.
+
+Separate implemented improvements from future roadmap proposals.
+
+Provide a relevant link for every external recommendation.
+
+Preserve historical QA evidence and project architecture.
+
+The final objective is to make ML and DL share a coherent, scientifically correct visualization system, verify the actual completion of the previous audit, and provide a practical, technically grounded expansion plan for all nine PharmaML Studio workspaces without compromising the existing architecture, scientific integrity, performance, or offline capability.
+

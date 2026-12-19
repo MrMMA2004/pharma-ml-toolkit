@@ -1,0 +1,1456 @@
+PharmaML Studio — Full Repository Audit, Backend–Frontend Integration, Defect Remediation, and Windows EXE/MSI Validation
+
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+
+Primary Objective: Conduct an exhaustive, evidence-based, file-by-file and line-level audit of the entire PharmaML repository. Verify that every supported frontend feature is correctly connected to its backend implementation and that the complete application works correctly in both Windows EXE and MSI distributions. Identify, fix, test, and document all defects, missing integrations, architectural inconsistencies, packaging problems, and operational failures.
+
+This is an implementation and verification task, not merely a code review. Do not stop after identifying problems. Fix every safely fixable issue, add regression tests, execute the relevant test suites, and provide verifiable evidence.
+
+1. Mandatory Operating Principles
+
+Follow these rules throughout the task:
+
+Inspect the actual current repository state before making any assumptions. Record the current branch, HEAD commit, tags, release commits, working-tree status, open pull requests, and latest CI results.
+
+Work from a dedicated audit/fix branch. Never make unreviewed changes directly to main.
+
+Do not merge pull requests, publish releases, overwrite existing release assets, delete branches, rewrite Git history, or modify repository protection settings without explicit authorization.
+
+Do not report a task as completed unless its implementation and verification have actually been performed.
+
+Every identified defect must have a reproducible description, affected file and location, root cause, correction, and verification result.
+
+Do not hide failures, skip inconvenient tests, weaken assertions, reduce test coverage, or modify expected results merely to make CI pass.
+
+Preserve existing functional behavior unless a documented defect requires a change.
+
+Use minimal, maintainable changes. Avoid unnecessary refactoring, duplicate implementations, new architectural layers, and speculative dependencies.
+
+Never replace a working implementation with a placeholder, mock, hardcoded response, or simulated success.
+
+Never claim that a feature works merely because its API endpoint exists, its TypeScript type is generated, or its frontend component renders.
+
+Maintain backward compatibility for existing user data, datasets, trained models, model bundles, configuration files, and supported workflows.
+
+If GitHub permissions, missing credentials, unavailable Windows infrastructure, or other environmental restrictions prevent an operation, report the exact limitation. Do not fabricate results or silently skip verification.
+
+Before implementation, produce a concise audit plan and repository inventory. Then proceed with the work without waiting for additional approval for ordinary, reversible code fixes.
+
+2. Preserve the Existing Architecture
+
+The current architecture is intentional and must remain the foundation of the project.
+
+2.1 Scientific Python Backend
+
+src/pharmaml/
+
+src/pharmaml/api/
+
+Scientific algorithms, preprocessing, descriptors, model training, inference, chemistry, docking, PK/PD, molecular dynamics, visualization, and other backend capabilities.
+
+FastAPI backend and REST/WebSocket interfaces.
+
+2.2 Desktop Application
+
+frontend/
+
+src-tauri/
+
+React + TypeScript + Vite frontend.
+
+Tauri 2 and Rust desktop host.
+
+Python FastAPI backend running as a managed sidecar.
+
+2.3 Web Console
+
+Root-level src/
+
+Root-level package.json
+
+prisma/
+
+Existing Next.js web application and its associated services.
+
+2.4 Persistence and Distribution
+
+SQLite and FileVault.
+
+Backend-owned persistence.
+
+PyInstaller-based Python backend packaging.
+
+Windows EXE and MSI installation and distribution.
+
+Existing packaging and release workflows.
+
+Strict architectural constraints:
+
+Do not migrate the desktop application to C# or WinUI 3.
+
+Do not introduce a second desktop architecture.
+
+Do not replace Tauri with another framework.
+
+Do not make the frontend independently responsible for scientific computation or authoritative persistence.
+
+Do not create a parallel API or duplicate scientific implementation.
+
+Preserve the Python toolkit, CLI, notebooks, backend APIs, model bundles, and supported Python entry points.
+
+The retired studio.py GUI must not become the active supported desktop entry point again.
+
+Legacy Qt code may remain archived or quarantined when appropriate, but must not interfere with the supported application.
+
+The application must remain local-first and offline-capable wherever its existing functionality permits.
+
+3. Complete Repository Inventory and Line-Level Audit
+
+Inspect the entire repository, not just the most recently modified files.
+
+First, enumerate and classify:
+
+Python source files.
+
+FastAPI routers, endpoints, schemas, dependencies, middleware, and services.
+
+React pages, components, hooks, contexts, stores, and utilities.
+
+Frontend API clients and service modules.
+
+TypeScript interfaces and generated API definitions.
+
+Tauri commands, Rust modules, configuration, permissions, and capabilities.
+
+Python packaging specifications and runtime dependencies.
+
+Windows installer scripts and configuration.
+
+CI/CD workflows.
+
+Build scripts and environment configuration.
+
+Database schemas and migrations.
+
+Automated tests and fixtures.
+
+Documentation and architecture specifications.
+
+Generated files and third-party assets.
+
+For every relevant source file, inspect the complete implementation and its dependencies. Review the actual control flow, error paths, state transitions, API contracts, and interactions with other modules.
+
+Do not claim a complete line-by-line audit merely because a file was listed, indexed, or searched.
+
+Generated files, lockfiles, binaries, and vendored dependencies do not require meaningless manual line-by-line review. Verify them through their generation process, integrity, dependency relationships, build configuration, and runtime behavior.
+
+Create an audit coverage matrix showing:
+
+AreaFiles identifiedFiles reviewedTests executedIssues foundStatusPython backendFastAPIReact frontendFrontend servicesTauri/RustPersistencePython packagingWindows EXEWindows MSICI/CDWeb Console 
+
+Do not mark any area as complete without supporting evidence.
+
+4. Backend–Frontend Integration Audit
+
+This is one of the highest-priority parts of the task.
+
+Perform a complete traceability audit from the visible user interface to the actual scientific backend implementation.
+
+For every supported frontend feature, trace the complete execution path:
+
+UI control → React component/page → hook/store → frontend service → API client → HTTP/WebSocket request → FastAPI route → request schema → backend service → scientific implementation → response schema → frontend state update → rendered result.
+
+Verify all of the following:
+
+4.1 Frontend Coverage
+
+Inspect every page, component, button, menu, form, selector, checkbox, slider, file input, tab, dialog, progress indicator, chart, result table, and interactive control.
+
+For each control, establish:
+
+Whether it is functional or decorative.
+
+Whether the expected event handler exists.
+
+Whether it calls the correct frontend service.
+
+Whether the service sends the correct endpoint, HTTP method, headers, parameters, and payload.
+
+Whether request validation and error handling are correct.
+
+Whether the backend actually performs the requested operation.
+
+Whether the response is parsed and displayed correctly.
+
+Whether loading, success, failure, cancellation, and retry states work.
+
+Whether state is preserved appropriately when navigating between pages.
+
+Whether the UI prevents invalid or conflicting operations.
+
+Identify:
+
+Buttons without implementations.
+
+Placeholder actions.
+
+Fake or hardcoded data.
+
+Missing event handlers.
+
+Incorrect endpoint references.
+
+Unused backend functionality.
+
+Incomplete pages.
+
+Broken form validation.
+
+Incorrect request and response types.
+
+UI controls that appear functional but do not trigger real work.
+
+Backend features that have no appropriate user-facing access point.
+
+Features accessible only through undocumented routes.
+
+4.2 API Contract Verification
+
+Inspect every API operation and verify:
+
+HTTP method and path.
+
+Operation ID.
+
+Path and query parameters.
+
+Request body structure.
+
+Response structure.
+
+Error response structure.
+
+Status codes.
+
+Authentication/session requirements.
+
+Content types and file upload/download behavior.
+
+Timeout and retry behavior.
+
+Pagination and filtering.
+
+Streaming and WebSocket contracts.
+
+TypeScript compatibility.
+
+Compare the actual FastAPI OpenAPI specification with the generated frontend TypeScript definitions.
+
+Regenerate API definitions using the project's established generation process when necessary.
+
+Never manually modify generated API types to conceal a backend/frontend contract mismatch.
+
+A generated type declaration is not evidence of frontend integration. Every claimed frontend consumer must be traced to a real runtime component or service.
+
+Classify API operations as:
+
+Connected to a real frontend feature.
+
+Intentionally API-only.
+
+Backend capability missing from the frontend.
+
+Incomplete or broken integration.
+
+Deprecated and requiring a documented migration path.
+
+Do not classify an API-only operation as a defect without examining its intended purpose.
+
+4.3 Complete Backend Feature Coverage
+
+Check whether every supported backend capability is accessible from the appropriate frontend workspace.
+
+Where a capability is intentionally API/CLI-only, document the reason.
+
+Where a capability should be available through the GUI, implement the missing integration using the existing architecture.
+
+Prioritize actual user workflows rather than simply maximizing the number of API calls made by the frontend.
+
+5. Audit All Nine Workspaces
+
+The frontend must retain its nine-workspace structure:
+
+Introduction
+
+Datasets
+
+Machine Learning
+
+Deep Learning
+
+Generative AI
+
+Molecular Docking
+
+PK/PD
+
+Molecular Dynamics Analysis
+
+Visualization
+
+For every workspace, perform the following:
+
+Inspect all pages and nested components.
+
+Map every user interaction to its backend operation.
+
+Verify all data inputs and outputs.
+
+Test valid and invalid input cases.
+
+Verify progress reporting.
+
+Verify failure reporting and recovery.
+
+Verify that scientific computation is executed by the backend.
+
+Verify that results are displayed correctly.
+
+Verify saving, loading, exporting, and importing where supported.
+
+Verify that navigation and state changes do not corrupt ongoing operations.
+
+Verify that the workspace behaves correctly in the packaged desktop application.
+
+Specifically inspect:
+
+Datasets
+
+Import/export and supported file formats.
+
+Dataset validation and preprocessing.
+
+Missing values and invalid records.
+
+Dataset persistence and metadata.
+
+Large-file handling.
+
+Dataset selection and reuse across workspaces.
+
+Machine Learning
+
+Descriptor and fingerprint generation.
+
+Feature selection and preprocessing.
+
+Classification and regression.
+
+Supervised, unsupervised, and semi-supervised workflows where implemented.
+
+Cross-validation and hyperparameter optimization.
+
+Model evaluation and result visualization.
+
+Model persistence, reuse, and inference.
+
+Memory-aware execution and job failures.
+
+Deep Learning
+
+Model configuration and training.
+
+Training progress and cancellation.
+
+Device selection and hardware compatibility.
+
+Checkpointing and resumability where supported.
+
+Evaluation, inference, and model persistence.
+
+Generative AI
+
+Molecular generation and validation.
+
+Chemical constraints.
+
+Synthetic accessibility and associated calculations.
+
+Invalid molecule handling.
+
+Reproducibility and export.
+
+Molecular Docking
+
+Receptor and ligand preparation.
+
+Structure validation.
+
+Grid configuration.
+
+Docking execution and result parsing.
+
+External dependency detection.
+
+Clear diagnostics when tools such as Open Babel or AutoDock are unavailable.
+
+PK/PD
+
+Parameter input and validation.
+
+Pharmacokinetic/pharmacodynamic calculations.
+
+Plot generation.
+
+Result export and reproducibility.
+
+Molecular Dynamics Analysis
+
+Input structure and trajectory validation.
+
+Supported engine/dependency detection.
+
+Job execution and monitoring.
+
+Analysis calculations and visualization.
+
+Error handling and resource management.
+
+Visualization
+
+Scientific plotting and interactive visualizations.
+
+Correct data selection and transformation.
+
+Labels, legends, axes, and layout.
+
+Image export and supported output formats.
+
+High-resolution output and readability.
+
+Do not add features that the backend cannot genuinely support.
+
+6. Tauri and Backend Runtime Integration
+
+Audit the complete lifecycle of the desktop application:
+
+React frontend → Tauri/Rust IPC → backend manager → packaged Python sidecar → FastAPI service → scientific backend.
+
+Inspect at minimum:
+
+frontend/src/services/api/client.ts
+
+frontend/src/services/api/startup.ts
+
+frontend/src/app/StartupGate.tsx
+
+src-tauri/src/backend_manager.rs
+
+src-tauri/src/commands.rs
+
+src-tauri/src/lib.rs
+
+src-tauri/tauri.conf.json
+
+Also inspect every related configuration, permission, capability, build, and runtime file.
+
+Verify:
+
+Backend process discovery and startup.
+
+Correct executable and working-directory resolution.
+
+Environment-variable handling.
+
+Unique and safe loopback port allocation.
+
+Port collision handling.
+
+Session-token generation and validation.
+
+Backend readiness handshake, including the expected PHARMAML-READY protocol where applicable.
+
+REST health checks.
+
+WebSocket establishment and reconnection.
+
+Startup timeout and failure diagnostics.
+
+Backend crash detection.
+
+Process cleanup and graceful shutdown.
+
+Child-process termination without orphan processes.
+
+Logging and diagnostic collection.
+
+Restart behavior.
+
+Frontend behavior while the backend is unavailable.
+
+Security of IPC commands and local network access.
+
+Absence of unintended public network exposure.
+
+Proper behavior with paths containing spaces and non-ASCII characters.
+
+Correct operation on supported Windows installations.
+
+Check for port races, startup deadlocks, stale processes, token leakage, excessive permissions, unsafe shell invocation, incorrect path assumptions, and lifecycle inconsistencies.
+
+7. Windows EXE and MSI — Source-to-Installer Verification
+
+This section is mandatory.
+
+The objective is to prove that the EXE and MSI installers contain a complete, internally consistent, working application built from the verified source revision.
+
+Inspect all relevant files, including:
+
+packaging/windows/pharmaml_backend.spec
+
+packaging/windows/build_windows.ps1
+
+packaging/windows/installer.iss
+
+.github/workflows/windows-release.yml
+
+.github/workflows/windows-install-smoke.yml
+
+scripts/windows/test-installers.ps1
+
+Tauri bundler configuration.
+
+NSIS and WiX configuration.
+
+Sidecar build and resource definitions.
+
+Runtime dependency specifications.
+
+Release manifests and checksum generation.
+
+Determine which installer path is actually used in production. Distinguish active packaging scripts from legacy or unused scripts. Do not modify an obsolete installer merely because it exists.
+
+7.1 Source-to-Binary Consistency
+
+For every available EXE/MSI release:
+
+Identify its exact source commit.
+
+Identify the version and tag.
+
+Inspect the release workflow and build inputs.
+
+Compare its build commit against the intended source commit.
+
+Identify source changes made after the installer was built.
+
+Determine whether those changes affect the backend, frontend, Tauri runtime, or packaging.
+
+Confirm that generated frontend assets and Python sidecar originate from the same intended revision.
+
+Verify that version metadata is consistent across all application components.
+
+Do not assume a successful release workflow means the installer contains the latest main code.
+
+Build new installers from the final verified source revision when the required environment and permissions are available.
+
+7.2 EXE/MSI Contents
+
+Inspect the installed directory tree and verify:
+
+Main desktop executable.
+
+Tauri resources and frontend assets.
+
+Python sidecar.
+
+Scientific backend modules.
+
+Native Python extensions and DLLs.
+
+Required runtime libraries.
+
+Chemistry and docking resources.
+
+Configuration files.
+
+Database initialization resources.
+
+FileVault locations.
+
+Logging resources.
+
+Required WebView2 behavior and dependencies.
+
+Version metadata.
+
+Release manifest.
+
+Checksums.
+
+Use clean build outputs to detect stale artifacts and accidental inclusion of previous versions.
+
+Verify that critical runtime dependencies are not silently missing from the packaged application.
+
+7.3 Installation and Upgrade Testing
+
+For both EXE and MSI, verify:
+
+Clean installation.
+
+Silent installation.
+
+Interactive installation where supported.
+
+Correct installation paths.
+
+First-run initialization.
+
+Application launch.
+
+Backend startup and health handshake.
+
+API availability.
+
+Frontend rendering.
+
+User-data directory creation.
+
+Log creation.
+
+Normal shutdown.
+
+Uninstallation.
+
+Upgrade from a previous version.
+
+User-data retention during upgrade.
+
+Appropriate user-data behavior during uninstall.
+
+Reinstallation.
+
+Rollback or recovery behavior where supported.
+
+Installation and execution with paths containing spaces.
+
+Installation under standard Windows user permissions.
+
+Do not treat a successful installer exit code as proof of application functionality.
+
+7.4 Offline Operation
+
+Test the application in an environment without internet access.
+
+Verify that:
+
+The desktop application can launch.
+
+The backend starts.
+
+Local APIs function.
+
+Existing datasets load.
+
+Existing models load and perform inference.
+
+Offline scientific functionality remains accessible.
+
+The application does not require an undocumented remote service.
+
+Startup does not hang because of network requests.
+
+Dependencies are either bundled or clearly documented as external prerequisites.
+
+Identify any features that legitimately require internet access and make their limitations explicit in the UI.
+
+7.5 Platform Compatibility
+
+Verify actual support claims for Windows 10 and Windows 11.
+
+Distinguish:
+
+GitHub-hosted Windows runner tests.
+
+Local developer-machine tests.
+
+Clean virtual-machine tests.
+
+Independent physical-machine tests.
+
+Do not claim all Windows 10/11 configurations are supported based on one CI runner.
+
+Test both EXE and MSI independently.
+
+7.6 Signing and Integrity
+
+Check Authenticode signing status.
+
+If certificates or signing secrets are unavailable:
+
+Do not fake a signing result.
+
+Do not claim the installers are signed.
+
+Keep the signing status explicitly blocked.
+
+Verify checksums and manifest integrity independently.
+
+Generate and retain release evidence, including source commit, version, build logs, manifest, checksums, and software bill of materials where the existing workflow supports it.
+
+8. Persistence, Data Integrity, and Model Compatibility
+
+Audit SQLite, FileVault, model storage, dataset storage, and configuration persistence.
+
+Verify:
+
+Database initialization and migrations.
+
+Schema consistency.
+
+Transaction handling.
+
+Concurrent access behavior.
+
+Corruption handling and recovery.
+
+Atomic file writes where appropriate.
+
+FileVault path safety.
+
+Relative versus absolute paths.
+
+Large-file handling.
+
+Dataset metadata consistency.
+
+Model bundle metadata.
+
+Compatibility between previously saved models and the current release.
+
+Safe loading of existing user files.
+
+Import/export integrity.
+
+Backup and recovery behavior.
+
+Do not silently delete, overwrite, migrate destructively, or invalidate existing user data.
+
+Add regression tests for backward compatibility.
+
+9. Scientific Backend Correctness
+
+Do not restrict the audit to API connectivity. Verify the actual scientific operations.
+
+For implemented capabilities, inspect:
+
+Algorithm selection.
+
+Input validation.
+
+Numerical stability.
+
+Feature and target handling.
+
+Data leakage risks.
+
+Train/test separation.
+
+Cross-validation behavior.
+
+Random-state reproducibility.
+
+Model serialization and deserialization.
+
+Correctness of evaluation metrics.
+
+Chemical structure validation.
+
+Descriptor and fingerprint calculations.
+
+External executable detection.
+
+File format interoperability.
+
+Error propagation.
+
+Resource consumption.
+
+Use existing reference tests and scientifically valid fixtures.
+
+Do not change scientifically meaningful algorithms or default parameters without documenting the rationale and evaluating potential effects.
+
+For heavy ML and chemistry operations:
+
+Use bounded parallelism.
+
+Avoid uncontrolled n_jobs=-1.
+
+Avoid excessive multiprocessing.
+
+Handle worker failures gracefully.
+
+Provide actionable error messages.
+
+Use memory-aware execution strategies.
+
+Verify that cancellation does not leave corrupted outputs or orphaned processes.
+
+Reproduce and fix known failures rather than merely suppressing them.
+
+10. CI/CD, Automated Testing, and Regression Coverage
+
+Audit every active GitHub Actions workflow and determine whether it tests the actual application delivered to users.
+
+Inspect:
+
+Python backend tests.
+
+Frontend unit tests.
+
+Frontend integration tests.
+
+TypeScript checks.
+
+Linting.
+
+Production frontend builds.
+
+Tauri/Rust checks.
+
+API contract checks.
+
+Web Console tests.
+
+Windows sidecar tests.
+
+EXE/MSI packaging tests.
+
+Windows installation smoke tests.
+
+Security and dependency checks.
+
+Release workflow conditions.
+
+Run the most comprehensive feasible test suites.
+
+At minimum:
+
+Backend unit tests.
+
+Backend integration tests.
+
+API route tests.
+
+Scientific workflow tests.
+
+Frontend unit tests.
+
+Frontend component/integration tests.
+
+Frontend production build.
+
+TypeScript type checking.
+
+Linting.
+
+Tauri/Rust compilation and tests.
+
+OpenAPI and generated TypeScript consistency.
+
+Persistence and model compatibility tests.
+
+Packaged sidecar startup tests.
+
+Windows EXE installation tests.
+
+Windows MSI installation tests.
+
+End-to-end desktop smoke tests.
+
+Add regression tests for every corrected defect.
+
+Use the repository's established test commands and dependency versions. Do not invent commands without verifying the project's package scripts, environment, and configuration.
+
+When Windows-specific execution is unavailable, execute all feasible static/build tests and clearly identify which runtime checks remain unverified.
+
+Known Findings to Revalidate
+
+Previous repository inspections identified the following potential issues. These findings are leads, not assumed current facts. Recheck them against the current HEAD before acting.
+
+A. Chemistry and docking CI failure
+
+A previous CI run reported:
+
+tests/test_docking_prep.py::TestLigandStructureGeneration::test_mol2_graceful_without_openbabel
+
+The test expected the string OpenBabel, while the backend returned a valid message using the official spelling Open Babel.
+
+Investigate the current implementation and test. If the test is merely too strict about whitespace, correct the assertion to normalize the string, without weakening the semantic check or changing a valid backend error message unnecessarily.
+
+B. Release source mismatch
+
+A previous comparison found that release v1.2.243 was built from commit 902dd89b3dbf029595694967df1a9e46ab310e77, whereas the inspected main HEAD was bd53f7b35092e774aac752d3a564a863f18a1989.
+
+The comparison identified 16 later commits and 172 changed files, including scientific backend changes.
+
+Recheck the current tag, release workflow, and branch history. Determine whether the EXE/MSI assets correspond to the source revision they claim to represent.
+
+C. API/frontend traceability
+
+A previous traceability document was:
+
+docs/QA/ROUND368_API_TRACEABILITY_MATRIX.md
+
+It reported 148 API operations, but some operations referenced generated TypeScript definitions without a concrete runtime frontend consumer.
+
+Revalidate the current matrix against actual page/service usage. In particular, investigate the documented GUI coverage gap for conformal model evaluation and any other intentionally API-only capabilities.
+
+Do not assume any of these previous findings remain unchanged.
+
+11. Security, Reliability, and Error Handling
+
+Inspect the entire application for:
+
+Unsafe file paths.
+
+Path traversal.
+
+Unsafe archive extraction.
+
+Command injection.
+
+Shell invocation vulnerabilities.
+
+Unvalidated user input.
+
+Weak session-token handling.
+
+Unintended network exposure.
+
+Insecure temporary-file handling.
+
+Secret leakage in logs.
+
+Sensitive configuration in frontend bundles.
+
+Dependency vulnerabilities.
+
+Excessive Tauri permissions.
+
+Incorrect CORS configuration.
+
+Unsafe deserialization.
+
+Database consistency problems.
+
+Unhandled exceptions.
+
+Infinite retries.
+
+Memory leaks.
+
+Zombie processes.
+
+UI freezes during long-running scientific operations.
+
+Prioritize actual exploitable risks and realistic operational failures.
+
+Do not introduce broad security restrictions that break legitimate local workflows without evaluating the impact.
+
+12. Fix Implementation Requirements
+
+For each confirmed defect:
+
+Record the issue in a defect register.
+
+Assign severity: Critical, High, Medium, or Low.
+
+Identify the root cause.
+
+Identify every affected component.
+
+Implement the smallest appropriate correction.
+
+Add or update regression tests.
+
+Run the relevant tests.
+
+Verify neighboring functionality.
+
+Record the commit containing the fix.
+
+Prioritize in this order:
+
+P0 — Critical
+
+Application cannot start.
+
+Backend sidecar cannot launch.
+
+EXE/MSI is unusable.
+
+Data loss or corruption.
+
+Major security vulnerability.
+
+Main scientific workflows are broken.
+
+P1 — High
+
+Frontend/backend integration failures.
+
+Core workspace functions are inaccessible.
+
+Major scientific computation failures.
+
+Packaging omissions.
+
+Installation, upgrade, or persistence failures.
+
+P2 — Medium
+
+Incorrect results presentation.
+
+Broken secondary functionality.
+
+Incomplete API coverage.
+
+Reliability and performance issues.
+
+P3 — Low
+
+Minor UI defects.
+
+Documentation inconsistencies.
+
+Noncritical usability improvements.
+
+Fix all P0 and P1 issues before considering the project release-ready. Address P2 and P3 where feasible without destabilizing the project.
+
+Do not combine unrelated changes into unnecessarily large commits. Use descriptive commits grouped by meaningful functionality or defect category.
+
+13. UI/UX and Product Consistency
+
+Preserve the existing visual identity and design system.
+
+Requirements:
+
+English-only interface and application text.
+
+Consistent terminology.
+
+Existing nine-workspace architecture.
+
+Existing Mineral Design System.
+
+Consistent spacing, typography, colors, dialogs, buttons, and cards.
+
+Responsive layouts where required.
+
+Clear progress and status feedback.
+
+Readable scientific plots and tables.
+
+No overlapping labels.
+
+No clipped content.
+
+No inaccessible controls.
+
+Proper keyboard navigation and focus handling.
+
+Clear empty, loading, error, and success states.
+
+Do not redesign the interface unnecessarily. Make visual changes only where they address a verified usability or functional problem.
+
+14. Performance and Resource Management
+
+Evaluate:
+
+Application startup time.
+
+Backend startup time.
+
+Memory usage.
+
+CPU usage.
+
+GPU detection and device selection.
+
+Multiprocessing behavior.
+
+Large dataset operations.
+
+Model training and inference.
+
+Repeated workspace navigation.
+
+Long-running docking and molecular dynamics tasks.
+
+Memory cleanup after task completion.
+
+Frontend responsiveness.
+
+Avoid uncontrolled parallel execution and excessive memory allocation.
+
+Benchmark representative workflows where possible. Record the hardware, software environment, dataset size, and execution conditions.
+
+Do not present timing results without recording the conditions under which they were measured.
+
+15. Documentation and Audit Deliverables
+
+Create or update a structured QA documentation section, using the repository's existing conventions.
+
+Produce the following documents:
+
+A. Full Repository Audit Report
+
+docs/QA/FULL_REPOSITORY_AUDIT.md
+
+Include:
+
+Repository and source revision inspected.
+
+Architecture overview.
+
+Complete audit scope.
+
+Files and modules reviewed.
+
+Verified integration findings.
+
+Confirmed defects.
+
+Unverified areas and environmental limitations.
+
+Overall readiness assessment.
+
+B. Backend–Frontend Traceability Matrix
+
+docs/QA/BACKEND_FRONTEND_TRACEABILITY.md
+
+For every API operation and every supported user-facing feature, include:
+
+Workspace.
+
+UI page/component.
+
+UI control or operation.
+
+Frontend service and function.
+
+API method and path.
+
+Backend route.
+
+Backend implementation.
+
+Request/response schema.
+
+Relevant tests.
+
+Integration status.
+
+Evidence and known limitations.
+
+Clearly distinguish direct runtime consumers from generated types and API-only operations.
+
+C. Windows EXE/MSI Audit Report
+
+docs/QA/WINDOWS_EXE_MSI_AUDIT.md
+
+Include:
+
+Build workflow.
+
+Source commit.
+
+Version and tag.
+
+EXE/MSI provenance.
+
+Packaged file inventory.
+
+Dependency validation.
+
+Installer behavior.
+
+Installation and uninstall results.
+
+Upgrade behavior.
+
+Offline operation results.
+
+Windows compatibility evidence.
+
+Signing status.
+
+Remaining blockers.
+
+D. Defect Register
+
+docs/QA/DEFECT_REGISTER.md
+
+Use a table containing:
+
+ID.
+
+Severity.
+
+Category.
+
+Description.
+
+Root cause.
+
+Affected file and line.
+
+Fix.
+
+Regression test.
+
+Verification result.
+
+Fix commit.
+
+Status.
+
+E. Test and CI Report
+
+docs/QA/TEST_AND_CI_REPORT.md
+
+Include:
+
+Exact commands executed.
+
+Environment details.
+
+Test counts.
+
+Passed tests.
+
+Failed tests.
+
+Skipped tests and reasons.
+
+Build results.
+
+CI run identifiers.
+
+Windows runtime evidence.
+
+Outstanding limitations.
+
+F. Release Readiness Report
+
+docs/QA/RELEASE_READINESS.md
+
+Include a clear release gate:
+
+Backend correctness.
+
+Frontend integration.
+
+Nine-workspace coverage.
+
+API contract integrity.
+
+Tauri lifecycle.
+
+Persistence compatibility.
+
+EXE validation.
+
+MSI validation.
+
+Windows 10 validation.
+
+Windows 11 validation.
+
+Offline functionality.
+
+Security.
+
+CI status.
+
+Installer signing.
+
+Remaining blockers.
+
+Use only three final readiness states:
+
+PASS: Verified with sufficient evidence.
+
+FAIL: A confirmed defect or failed requirement exists.
+
+BLOCKED: Verification could not be performed because of an external or environmental limitation.
+
+Do not mark an item PASS based only on code inspection when runtime verification is required.
+
+16. Completion Criteria
+
+The task is not complete until the following requirements have been addressed.
+
+RequirementAcceptance criteriaRepository coverageComplete inventory and evidence-based review of all relevant project areasFrontend auditEvery supported workspace and interactive control reviewedBackend mappingActual UI-to-service-to-route-to-implementation paths verifiedAPI consistencyOpenAPI and generated TypeScript contracts validatedMissing integrationsEvery confirmed missing user-facing integration fixed or explicitly justifiedTauri runtimeStartup, handshake, process lifecycle, REST and WebSocket behavior verifiedScientific correctnessRelevant scientific operations and regression tests verifiedPersistenceExisting data and model compatibility preservedEXEFresh build and installation behavior validatedMSIFresh build and installation behavior validatedOfflineSupported offline workflows testedWindowsPlatform claims supported by actual evidenceCIAll relevant required jobs passing or explicitly blocked with evidenceDocumentationAll requested QA documents created or updatedDefectsP0/P1 issues fixed; remaining issues documentedGit historyChanges committed on a dedicated branchReviewA clear summary and PR-ready change set provided 
+
+A green CI run alone is insufficient. A successful installer build alone is insufficient. A working frontend alone is insufficient.
+
+The entire path from a user action to the scientific result and back to the user interface must be validated.
+
+17. GitHub Execution and Reporting
+
+Before making code changes:
+
+Verify current main HEAD.
+
+Inspect the latest CI run.
+
+Verify the current release tag and its source commit.
+
+Create a dedicated audit/fix branch.
+
+Preserve all unrelated changes.
+
+After implementing fixes:
+
+Run relevant local tests.
+
+Run the full feasible test suite.
+
+Build the production frontend.
+
+Build and test the Tauri application.
+
+Build EXE and MSI from the verified source revision where infrastructure permits.
+
+Execute installation tests.
+
+Commit changes in logical groups.
+
+Push the branch if GitHub permissions allow.
+
+Create a pull request if the required permission exists.
+
+Do not merge the PR or publish a new release without authorization.
+
+If branch creation or pushing is denied:
+
+Report the exact GitHub permission error.
+
+Do not claim that code was pushed or committed.
+
+Continue with all available read-only inspection and local analysis.
+
+Provide complete patch files or precise diffs where possible.
+
+Clearly state what requires an external GitHub or Windows environment.
+
+18. Final Response Format
+
+At completion, provide a concise but technically comprehensive report containing:
+
+1. Repository State
+
+Original HEAD.
+
+Audit branch.
+
+Final HEAD.
+
+Relevant release version and source commit.
+
+2. Audit Coverage
+
+Total files inventoried.
+
+Files actually reviewed.
+
+Modules and workspaces verified.
+
+Areas not verified and why.
+
+3. Defects
+
+Total confirmed defects.
+
+Counts by severity.
+
+Most important root causes.
+
+Fixed versus unresolved defects.
+
+4. Backend–Frontend Integration
+
+Total API operations reviewed.
+
+Real frontend consumers verified.
+
+API-only operations.
+
+Missing integrations.
+
+Completed fixes.
+
+5. Windows Distribution
+
+EXE build and validation status.
+
+MSI build and validation status.
+
+Source-to-binary consistency.
+
+Installation, upgrade, uninstall, and offline test results.
+
+Signing status.
+
+6. Testing
+
+Exact test results.
+
+CI status and run links.
+
+Build results.
+
+Failed, skipped, or blocked tests.
+
+7. GitHub Changes
+
+Changed files.
+
+Commit IDs.
+
+Branch and PR links.
+
+Explicitly state whether anything was pushed, merged, or released.
+
+8. Remaining Blockers
+
+Every unresolved issue.
+
+Why it remains unresolved.
+
+Exact action required to resolve it.
+
+9. Final Readiness
+
+Backend: PASS / FAIL / BLOCKED
+
+Frontend: PASS / FAIL / BLOCKED
+
+Backend–Frontend integration: PASS / FAIL / BLOCKED
+
+Tauri runtime: PASS / FAIL / BLOCKED
+
+EXE: PASS / FAIL / BLOCKED
+
+MSI: PASS / FAIL / BLOCKED
+
+Windows compatibility: PASS / FAIL / BLOCKED
+
+Offline functionality: PASS / FAIL / BLOCKED
+
+Overall release readiness: PASS / FAIL / BLOCKED
+
+Final instruction: Be evidence-driven and exacting. Inspect the actual code, fix real defects, test the complete application, and distinguish clearly between implemented, tested, verified, and blocked functionality. Never substitute documentation, generated types, mocks, screenshots, or successful build logs for real end-to-end verification. Do not declare the project production-ready while critical or high-severity defects remain unresolved.
+
