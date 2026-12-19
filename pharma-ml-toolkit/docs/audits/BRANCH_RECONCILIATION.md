@@ -96,3 +96,22 @@ additions rode any branch (grep CLEAN).
   verdict per the never-predict rule (the next firing verifies).
 - Standing follow-up: none — the Phase-L observation from r723 is
   closed by this reconciliation.
+
+## r729 re-absorption (2026-12-20)
+
+- `freebuff/followups-r706` RE-APPEARED on the remote after the r724
+  consolidation (re-created during the r729 double-session window; the
+  standing 2-hour fetch caught it). Absorbed by REAL merge (commit
+  `cad1f1c8`): the two Freebuff frontend fixes — the Bacteriology AMR
+  mobile overflow (the engine-status table's horizontal scroll wrapper
+  + the overview cards' `min-w-0` at 390px) and the web-console layout
+  overflow + Deep Learning defaults browser pass (the main tabs wrap on
+  large screens, the card grids' `min-w-0`, the Structure-converter /
+  Word-export card spans, the DL default learning rate 0.02 + the
+  classification sample). No ledger conflicts (the branch touches only
+  frontend pages/cards; the r729 durable work rides
+  docs/carriers/zips/counter). The local vitest + typecheck lanes are
+  physically unavailable this window (the node_modules rootfs physics
+  recorded in the r729 ledger) — the merge's own web-lane verdict rides
+  the push's CI per the never-predict rule. The branch ref DELETED after
+  the absorb per the standing rule.

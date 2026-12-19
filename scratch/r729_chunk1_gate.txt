@@ -1,0 +1,2 @@
+CHUNK 1 (a-l) exit=1: FAILED tests/test_legacy_retirement.py::TestLauncherQuarantined::test_playground_stays_retired
+R729-CHUNK1-GATE-CLOSED
