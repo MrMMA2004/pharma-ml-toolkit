@@ -135,7 +135,7 @@ jobs:
 
       # ---- 7. Rust toolchain + cache ----------------------------------
       - name: "7. Set up the Rust toolchain (MSVC)"
-        uses: dtolnay/rust-toolchain@1.120.0
+        uses: dtolnay/rust-toolchain@1.92.0  # the r705/r725 repair: 1.120.0 is a NONEXISTENT rust version (the runner 404s the toolchain download; the r718 dependabot absorption re-landed the r676-class corruption after the r705 fix-up) — the r394 pin @1.92.0 is tauri 2.13's MSRV, matching RUST_TOOLCHAIN
         with:
           targets: x86_64-pc-windows-msvc
 
