@@ -240,7 +240,7 @@ def probe_psutil(psutil_module) -> CpuTemperatureReading:
             "never served as CPU, kernel sentinels are skipped)",
             error_code="no-usable-reading",
         )
-    family, sensor_label, celsius = pick
+    _, sensor_label, celsius = pick
     return CpuTemperatureReading(
         provider=PROVIDER_PSUTIL,
         available=True,
@@ -262,7 +262,7 @@ def _wmi_thermal_zone_probe() -> tuple[float, str] | None:
     caller answers honest unavailable.
     """
     try:
-        import wmi  # type: ignore[import-not-found]  # noqa: F401
+        import wmi  # type: ignore[import-not-found]
     except ImportError:
         return None
     try:

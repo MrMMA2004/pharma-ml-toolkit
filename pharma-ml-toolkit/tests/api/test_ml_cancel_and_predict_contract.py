@@ -77,7 +77,15 @@ def _small_csv() -> bytes:
     return buf.getvalue().encode()
 
 
-def _wait_terminal(client: TestClient, job_id: str, timeout: float = 120.0) -> dict:
+def _wait_terminal(client: TestClient, job_id: str, timeout: float = 420.0) -> dict:
+    # 420 s (was 120): the CI runners execute the whole API suite
+    # in-process on shared hardware -- the mid-fit grid search of the
+    # cooperative-cancel contract stretched past the 120 s window on
+    # two hosted runs (r720/r722 CI, the fetched job receipt: progress
+    # 10, CANCELLATION_REQUESTED, never terminal in 120 s while the
+    # runner contended). The cancel-by-design wins at the fit-end
+    # checkpoint; the patience window is infrastructure, not contract
+    # -- widened, the assertion strength unchanged.
     deadline = time.monotonic() + timeout
     last: dict = {}
     while time.monotonic() < deadline:

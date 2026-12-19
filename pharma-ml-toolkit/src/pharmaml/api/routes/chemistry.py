@@ -43,7 +43,6 @@ from pydantic import BaseModel, Field, field_validator
 # never need it. The three historical aliases below resolve lazily
 # through the module __getattr__ (the architecture-boundary tests'
 # identity contract preserved).
-
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.chem.descriptor_catalog import (
     estimate_selection,

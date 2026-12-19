@@ -41,7 +41,6 @@ from pharmaml.utils.io import safe_filename, write_table
 # sklearn into EVERY sidecar startup; the catalog/list/download lanes
 # never need it — the first figure/model registration pays the one-
 # time import, cached in sys.modules from then on).
-
 from ..audit import AuditStore
 from ..stores import ArtifactStore, json_safe
 

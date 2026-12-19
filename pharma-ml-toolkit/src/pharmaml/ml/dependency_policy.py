@@ -587,7 +587,11 @@ def _booster_smoke_fit(engine: str) -> dict[str, Any]:
                 n_estimators=1, max_depth=1, num_threads=1, verbosity=-1
             )
             model.fit(x, y)
-            preds = model.predict(x).tolist()
+            # the asarray narrowing: the lightgbm stub's predict union
+            # (ndarray | Any | list) has no .tolist on its list arm -- the
+            # asarray no-op on the real ndarray keeps behaviour identical
+            # while satisfying the strict checker
+            preds = np.asarray(model.predict(x)).tolist()
         else:  # catboost
             from catboost import CatBoostClassifier
 

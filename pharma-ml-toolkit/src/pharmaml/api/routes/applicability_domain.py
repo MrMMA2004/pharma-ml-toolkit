@@ -49,7 +49,6 @@ from pharmaml.exceptions import DataValidationError, DependencyError, ModelError
 # /leverage-williams or /domain-box request pays the one-time import
 # (cached in sys.modules from then on) — handlers keep their exact
 # names via the local imports below.
-
 from ..events import EventType
 from ..jobs import CancelledJob
 from ..stores import json_safe
@@ -145,6 +144,13 @@ def applicability_domain_catalog(request: Request) -> dict:
 
 @router.post("/knn")
 def knn(req: KnnRequest, request: Request) -> dict:
+    # part29 Phase H — the deferred engine import (first call pays the
+    # one-time sklearn/applicability import; the use-site name is
+    # knn_applicability_domain, the /analyze body's deferred set is
+    # applicability_domain — each route body carries exactly the engine
+    # names it uses)
+    from pharmaml.ml.applicability import knn_applicability_domain
+
     train = _matrix(req.x_train, "x_train")
     test = _matrix(req.x_test, "x_test")
     if train.shape[1] != test.shape[1]:
@@ -194,7 +200,7 @@ def _analyze_body(
     # part29 Phase H — the deferred engine imports (first call pays the
     # one-time sklearn/applicability import; the local names keep every
     # use-site below byte-identical)
-    from pharmaml.ml.applicability import applicability_domain, knn_applicability_domain
+    from pharmaml.ml.applicability import applicability_domain
     from pharmaml.viz._compat import close_figure
     from pharmaml.viz.export import export_figure
     from pharmaml.viz.ml_plots import plot_applicability_domain
