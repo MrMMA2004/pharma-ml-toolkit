@@ -23076,3 +23076,123 @@ counter 517 -> 518 (the same commit as this row).
 **VERIFICATION**: `node --import tsx --test tests/table-tools.test.ts` — 10/10 pass; `bun run scratch/probes/probe_card_directory_129.ts` — 64 entries / 64 ids / 0 problems; `pytest tests/test_web_parity.py -k CardFinderParity` — 2 passed; `bunx eslint` on changed TS/TSX — exit 0; `bunx tsc --noEmit` — exit 0; `bun run build` — exit 0; production preview DOM check found all five Chem Lab cards, all four Diagnostics cards, Deep Learning trainer, four Docking extras, two generative optimizers, four Data extras/heatmap; clicked "Collect environment card" and saw live environment output (app 1.2.296, rdkit 2026.9.3, torch 2.16.0+cpu, config hash). Visual screenshots were not taken. NO-RELEASE stands.
 
 counter 518 -> 519 (the same commit as this row).
+
+
+---
+
+**R724 — the 519th recorded run** (the owner's interactive part29
+four-phase continuation firing, 2026-12-19 — the
+'Continue MASTER_PROMPT part29 (do 4 phases) (not the housekeeping)
+(all requests are approved) / Use GitHub actions if needed / Answer in
+English / Push' directive): THE WINDOW — the last four phases of the
+part29 ladder (I + J + K + L), executed whole on the live tree and
+pushed through the r724-ship chain.
+
+**PHASE I** (scratch organized safely, part29 §10): the full inventory
+manifest `scratch/data/scratch_inventory_r724.json` (2,231 files —
+path/type/bytes/SHA-256/git blob/last-commit/category/references/
+duplicate-group; the credential digest redacted by policy; the
+read-only generator `scratch_inventory_r724.py`), the part28-deferred
+duplicate consolidation completed (14 byte-identical twins removed
+after the live-reference updates — the 8 REPOSITORY_FILE_INVENTORY
+rows + 6 duplicate-group rows trued, the 3 zero-reference gate logs,
+the census_walk r497/r562 -> r530 twins, the pat_recover_r562 copy the
+r562 report itself calls 'a copy of the r492 drill' — every removal
+recorded in `scratch_migration_manifest_r724.json` with old->new +
+SHA + reason, the historical worklog prose preserved and bridged),
+`scratch/README.md` (the taxonomy + the canonical filing homes + the
+three-proof retention chain + the quarantine preserve-whole + the CI
+hygiene rules), the `docs/audits/SCRATCH_INVENTORY.md` deliverable
+(the category census, the deliberate non-moves: the quarantine trees +
+the en/fa keys + the 209 loose round files with their 35 live
+gate-runner references) — hashes verified pre/post, zero dangling live
+references, no unknown file deleted, no history rewritten.
+
+**PHASE J** (the focused skills, part29 §11): the eight
+project-authored packs `skills/pharmaml-{ml-debugging,export-pipeline,
+tauri-windows-debugging,hardware-telemetry,i18n-fa-rtl,design-themes,
+performance-profiling,scratch-hygiene}/SKILL.md` — each with the YAML
+frontmatter + the full required anatomy (triggers/non-triggers/source
+inspection/workflow/safety/tests/deliverables/verified
+links/limitations/escalation), written from this repo's own audit
+evidence (the ML r717 contracts, the EXPORT r722 lane, the TELEMETRY
+9-field contract + the unsigned-driver exclusion, the i18n r723 gates,
+the DESIGN_THEMES registry, the STARTUP_PERFORMANCE PEP 562 catalogs,
+the SCRATCH three-proof chain) — no third-party skill content copied,
+no adequate-equivalent duplication; the index
+`skills/PHARMAML_SKILLS_INDEX.md`; the validator
+`skills/pharmaml_skill_validator.py` (frontmatter + required sections
++ local references with the toolkit-relative resolution + URL
+well-formedness + index completeness); the router wired (the eight
+packs as project skills across the five lanes, additive, all 9 routing
+tests + the new 6-case battery `tests/test_pharmaml_skills.py` green);
+AGENTS.md's routing table trued.
+
+**PHASE K** (the roadmap audit, part29 §12): the
+`docs/audits/ARCHITECTURE_ROADMAP_AUDIT.md` — every item verified with
+live file:line evidence (the three-surface boundaries + the
+machine-guarded api->application->domain direction, the layer map, the
+ExperimentRunRecord field-by-field checklist table, the JobManager
+resource envelope, the vault/hash/migrations/backup-restore lanes, the
+React feature architecture, the OpenAPI single-source + drift gate +
+the EventEnvelope, the scientific lane, the repo metadata — the
+Discussions flag + the description live-API-verified); 8/9 fully
+verified with the named gaps stated honestly (the dataset content-hash
+not embedded in the run record, the uncertainty/XAI/AD as referenced
+surfaces, no WebSocket envelope schema-version field, the topics EMPTY
+owner-actionable gap); the no-brokers grep CLEAN; no new ADR owed.
+
+**PHASE L** (the branch consolidation, part29 §13):
+`freebuff/followups-r706` — the last non-main remote branch —
+INSPECTED live (tip 6b11bedc, merge base 3fab6100, 6 unique commits,
+54 files +9,846 lines, no PR ever, unprotected) and classified MERGE;
+absorbed into main (the owner's standing absorb-all directive) with
+the five ledger conflicts resolved per the standing pattern (the
+counter + the web pins to main's newer truth; the CHANGELOG +
+RELEASE_READINESS + worklog rows as the chronological union with the
+parallel-session merge note — their r722/r723/r724 rows preserved
+verbatim, their own sandbox timeline counted); the branch's latent
+lint debt healed BEFORE landing (9 ruff + 4 mypy defects: the B008
+singleton, the B023 loop-var binding, the dialect-class return type,
+the row/match shadowing, the F401 __all__ truing, the import sort,
+the collections.abc Iterator) — ruff + mypy CLEAN over all 397 files;
+the absorbed battery verified live (153 passed + 1 skipped over the
+web-parity probes + the AMR report/aware-sync/workspace-audit + the
+viz paper style — the 11 mid-run failures root-caused to the
+janitor-wiped node_modules and healed by the depstore nm_restore
+hardlink drill; the root table-tools suite 10/10; the frontend
+keyboard + Bacteriology suites 17/17); the branch DELETED via the API
+after the tip-ancestor machine proof (git merge-base --is-ancestor —
+every unique commit in main) + the deletion re-fetched (the remote
+list = main only); the `docs/audits/BRANCH_RECONCILIATION.md`
+deliverable (the full disposition table for every observed branch
+name — the r704/r718/r719 receipts + this round's absorption + the
+refused scipy proposal's standing evidence).
+
+**THE RECOVERY (the standing sandbox fight, honestly recorded)**: the
+pip cache purged (891 MB) to fit the root fe tree beside the 8G app
+tree; the root node_modules landed (924 packages) then reaped by the
+node_modules janitor mid-battery twice — healed by the depstore drill
+(`scratch/shell/nm_restore.sh`, both stores at /home/z/.depstore
+re-hardlinked); the git HEAD rollback between tool-call boundaries
+caught twice (the r724-ship chain rebuilt cleanly through it — the
+phase commits cherry-picked onto origin/main 94e4ac14 + the merge
+redone with the identical resolution, the r723 quarantine snapshot
+parked at the ghost/r724-snapshot ref, never pushed by design); the
+full vitest battery + tsc re-run GREEN on the final ship tree.
+
+**THE GATES**: ruff CLEAN + mypy CLEAN (src/pharmaml, 397 files — the
+CI Lint lanes' exact scope); the absorbed battery 153+1; the skills +
+routing batteries 6+9; the vitest battery 298 files / 2,073 tests
+GREEN FOREGROUND 408.56s + tsc rc=0; the collection census 10,848
+tests / 634 file-lines / 0 errors; the census walk 2,560 files /
+750,199 lines. THE CARRIERS re-trued measurement-last: 10,828 ->
+10,848 / 2,067 -> 2,073 / 2,545 -> 2,560 / 748,566 -> 750,199. The
+same-version re-ship v1.2.296 landed (the r705 shape, all homes + the
+offsite byte-identical, zero leaks). NO-RELEASE stands — v1.2.296, no
+bump. The push's own CI rides its own terminal per the never-predict
+rule — the next firing verifies. Windows GUI acceptance remains the
+standing outstanding lane.
+
+counter 518 -> 519 (the same commit as this row — the
+ledger-agreement shape).

@@ -13,7 +13,7 @@ observation".
 | Branch | Disposition | Evidence |
 |---|---|---|
 | `main` | KEEP (default, protected) | the durable ledger; all closes land here |
-| `freebuff/followups-r706` | **absorbed this round (merge), branch DELETED after the machine proof** | merge commit `29d65bb0`; `git merge-base --is-ancestor origin/freebuff/followups-r706 HEAD` = TRUE; no PR ever existed (API-verified); §2 below |
+| `freebuff/followups-r706` | **absorbed this round (merge), branch DELETED after the machine proof** | merge commit `9c4ea0f2` (the ship-chain rebuild re-landed the identical resolution after the sandbox HEAD rollback; the original chain is parked at `ghost/r724-work`); `git merge-base --is-ancestor origin/freebuff/followups-r706 HEAD` = TRUE; no PR ever existed (API-verified); §2 below |
 | `audit/project-health-20261215` | absorbed (r704), re-absorbed on resurrection (r718), deleted twice | `c2ad4a3b` (r704: merged --no-ff, both refs deleted) + `09bb0091` (r718: the Prisma v7 SQLite adapter migration) |
 | `freebuff/evidence-followups` | absorbed (r704), deleted | `c2ad4a3b` (the rdkit 2026.09.1 pins, the absent-RDKit guard, the capture/schedule tooling) |
 | `dependabot/pip/pharma-ml-toolkit/minor-and-patch-8a678f76b4` | absorbed (r718), deleted | `4bea1e41` |
