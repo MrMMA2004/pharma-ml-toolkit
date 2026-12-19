@@ -27,7 +27,9 @@ export type PlaygroundTabId =
   | "reconciler"
   | "generative"
   | "md"
-  | "data";
+  | "data"
+  | "chem"
+  | "diagnostics";
 
 export interface PlaygroundCardEntry {
   /** Stable slug (also the finder row's React key). */
@@ -410,6 +412,173 @@ export const PLAYGROUND_CARDS: readonly PlaygroundCardEntry[] = [
     blurb: "compare identifiers across two tables (train/test)",
     match: "Exact split-overlap audit",
     keywords: "split overlap audit leakage train test shared identifiers exact match",
+  },
+  /* -- The session-report strip (rides above every sub-tab) ------------- */
+  /* -- Data & Tables extras (folder merge, campaign planner, Word, heatmap) -- */
+  {
+    id: "merge-folder",
+    tab: "data",
+    title: "Merge a folder of CSV files",
+    blurb: "multi-file upload stacked row-wise with union columns",
+    match: "Merge a folder of CSV files",
+    keywords: "merge folder files csv upload concat union columns",
+  },
+  {
+    id: "campaign-files",
+    tab: "data",
+    title: "Campaign file planner",
+    blurb: "dry-run collect / distribute / delete / cleanup plan",
+    match: "Campaign file planner",
+    keywords: "campaign files collect distribute delete cleanup dry run",
+  },
+  {
+    id: "export-word",
+    tab: "data",
+    title: "Export table to Word",
+    blurb: "CSV to a real bordered .docx table",
+    match: "Export table to Word",
+    keywords: "word docx report export table python-docx",
+  },
+  {
+    id: "heatmap",
+    tab: "data",
+    title: "Heatmap explorer",
+    blurb: "colormaps, ROI stats, hover readout and histogram",
+    match: "Heatmap explorer",
+    keywords: "image lab heatmap colormap roi histogram pixel matrix",
+  },
+  /* -- Chem Lab (RDKit structure / descriptor / similarity / SELFIES / scoring) -- */
+  {
+    id: "chem-structures",
+    tab: "chem",
+    title: "Structure converter & 3D writer",
+    blurb: "SDF / SMILES / CSV to canonical SMILES, tautomers or 3D SDF",
+    match: "Structure converter & 3D writer",
+    keywords: "sdf smiles csv converter tautomer 3d conformer writer",
+  },
+  {
+    id: "chem-descriptors",
+    tab: "chem",
+    title: "Descriptor & fingerprint table",
+    blurb: "full RDKit 2D descriptor or 167-bit MACCS table",
+    match: "Descriptor & fingerprint table",
+    keywords: "descriptors rdkit maccs fingerprint table csv",
+  },
+  {
+    id: "chem-similarity",
+    tab: "chem",
+    title: "Similarity matrix & threshold scan",
+    blurb: "Tanimoto all-vs-all heatmap plus high-similarity pairs",
+    match: "Similarity matrix & threshold scan",
+    keywords: "similarity tanimoto matrix threshold scan morgan",
+  },
+  {
+    id: "chem-selfies",
+    tab: "chem",
+    title: "SELFIES codec & round-trip audit",
+    blurb: "SMILES ↔ SELFIES with canonical round-trip fidelity",
+    match: "SELFIES codec & round-trip audit",
+    keywords: "selfies codec roundtrip audit robustness",
+  },
+  {
+    id: "chem-scoring",
+    tab: "chem",
+    title: "REINVENT score transforms & standardization",
+    blurb: "score transforms, custom alerts and standardization",
+    match: "REINVENT score transforms & standardization",
+    keywords: "reinvent score transform sigmoid step alerts standardization",
+  },
+  /* -- Docking extras --------------------------------------------------- */
+  {
+    id: "dock-pose-rmsd",
+    tab: "docking",
+    title: "Pose RMSD & clustering",
+    blurb: "symmetry-corrected RMSD, success fractions and clusters",
+    match: "Pose RMSD & clustering",
+    keywords: "pose rmsd diffdock symmetry clustering clash centroid",
+  },
+  {
+    id: "dock-pocket",
+    tab: "docking",
+    title: "Pocket extraction (MOAD rule)",
+    blurb: "carve pocket residues from a protein PDB",
+    match: "Pocket extraction (MOAD rule)",
+    keywords: "pocket extraction moad diffdock crop receptor binding site",
+  },
+  {
+    id: "dock-receptor",
+    tab: "docking",
+    title: "Receptor preparation",
+    blurb: "clean PDB to docking-ready receptor PDBQT",
+    match: "Receptor preparation",
+    keywords: "receptor preparation protein pdbqt meeko prepare_protein",
+  },
+  {
+    id: "dock-campaign",
+    tab: "docking",
+    title: "Vina campaign wizard",
+    blurb: "box, ligands and options to a reviewed launch plan",
+    match: "Vina campaign wizard",
+    keywords: "vina campaign wizard launch plan config preview docking",
+  },
+  /* -- Generative optimizers -------------------------------------------- */
+  {
+    id: "gen-ga",
+    tab: "generative",
+    title: "Genetic optimizer",
+    blurb: "population evolution with adaptive operators and Pareto metadata",
+    match: "Genetic optimizer",
+    keywords: "genetic evolution optimizer adaptive operator mutation crossover",
+  },
+  {
+    id: "gen-rl",
+    tab: "generative",
+    title: "Reinforcement-learning optimizer",
+    blurb: "REINFORCE policy optimization over a SMILES RNN prior",
+    match: "Reinforcement-learning optimizer",
+    keywords: "reinforcement learning rl reinforce optimizer policy rnn",
+  },
+  /* -- ML Deep Learning -------------------------------------------------- */
+  {
+    id: "ml-deep",
+    tab: "ml",
+    title: "Deep Learning trainer",
+    blurb: "feed-forward / residual net with early stopping and loss history",
+    match: "Deep Learning trainer",
+    keywords: "deep learning pytorch torch mlp residual early stopping epoch history",
+  },
+  /* -- Studio diagnostics ----------------------------------------------- */
+  {
+    id: "diag-validation",
+    tab: "diagnostics",
+    title: "Nested validation",
+    blurb: "nested CV ridge / logistic with optional grouped folds",
+    match: "Nested validation",
+    keywords: "nested validation cross-validation ridge logistic grouped leakage",
+  },
+  {
+    id: "diag-uncertainty",
+    tab: "diagnostics",
+    title: "Held-out uncertainty",
+    blurb: "split-conformal intervals / prediction sets on three partitions",
+    match: "Held-out uncertainty",
+    keywords: "uncertainty conformal intervals prediction sets calibration coverage",
+  },
+  {
+    id: "diag-environment",
+    tab: "diagnostics",
+    title: "Reproducibility environment",
+    blurb: "environment card, versions, GPU and config hash",
+    match: "Reproducibility environment",
+    keywords: "reproducibility environment snapshot versions config hash gpu",
+  },
+  {
+    id: "diag-manifest",
+    tab: "diagnostics",
+    title: "Declared manifest compare",
+    blurb: "fingerprint a dataset manifest and compare two manifests",
+    match: "Declared manifest compare",
+    keywords: "manifest declared experiment fingerprint compare reproducibility",
   },
   /* -- The session-report strip (rides above every sub-tab) ------------- */
   {

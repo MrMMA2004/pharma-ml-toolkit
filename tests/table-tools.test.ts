@@ -4,9 +4,11 @@ import {
   activityToPic50,
   appendActivityColumn,
   auditTable,
+  campaignFilePlan,
   cleanTable,
   exactOverlapAudit,
   mergeTables,
+  parseNumericGrid,
   pic50ToActivity,
   requireTable,
   splitTableByRows,
@@ -119,5 +121,47 @@ describe("table-tools", () => {
     assert.equal(audit.duplicateRowsA, 1);
     const blank = requireTable("key,val\n,1\nb,2");
     assert.throws(() => exactOverlapAudit(blank, "key", b, "id"), /empty key/);
+  });
+
+  test("parseNumericGrid reads optional header and row labels and refuses bad cells", () => {
+    const grid = parseNumericGrid("id,A,B\nrow1,1,2.5\nrow2,,4");
+    assert.deepEqual(grid.colLabels, ["A", "B"]);
+    assert.deepEqual(grid.rowLabels, ["row1", "row2"]);
+    assert.deepEqual(grid.values, [[1, 2.5], [null, 4]]);
+    assert.equal(grid.nRows, 2);
+    assert.equal(grid.nCols, 2);
+    const plain = parseNumericGrid("1 2\n3 4");
+    assert.deepEqual(plain.colLabels, ["c1", "c2"]);
+    assert.deepEqual(plain.rowLabels, ["r1", "r2"]);
+    assert.throws(() => parseNumericGrid("1,2\n3,bad"), /not a finite number/);
+    assert.throws(() => parseNumericGrid("   "), /no rows/);
+  });
+
+  test("campaignFilePlan produces dry-run plans for every operation", () => {
+    const files = [
+      "ligands/a.pdbqt",
+      "ligands/b.pdbqt",
+      "output/a.log",
+      "tmp/run.tmp",
+      "ligands/a.pdbqt",
+    ];
+    const collect = campaignFilePlan(files, "collect", { extension: ".pdbqt", prefix: "lib" });
+    assert.equal(collect.dryRun, true);
+    assert.deepEqual(collect.matched, ["ligands/a.pdbqt", "ligands/b.pdbqt"]);
+    assert.deepEqual(collect.planned.map((p) => p.target), ["lib/a.pdbqt", "lib/b.pdbqt"]);
+    const distribute = campaignFilePlan(files, "distribute", {
+      extension: "pdbqt",
+      subfolders: "batch_1, batch_2",
+    });
+    assert.equal(distribute.planned.length, 4);
+    assert.ok(distribute.planned.some((p) => p.target === "batch_2/b.pdbqt"));
+    const del = campaignFilePlan(files, "delete", { named: "a.log" });
+    assert.deepEqual(del.matched, ["output/a.log"]);
+    assert.equal(del.planned[0]?.action, "delete");
+    const cleanup = campaignFilePlan(files, "cleanup", {});
+    assert.deepEqual(cleanup.matched.sort(), ["output/a.log", "tmp/run.tmp"]);
+    assert.ok(cleanup.planned.some((p) => p.action === "remove" && p.source === "tmp/"));
+    assert.throws(() => campaignFilePlan([], "list"), /at least one file/);
+    assert.throws(() => campaignFilePlan(files, "delete", {}), /names to remove/);
   });
 });

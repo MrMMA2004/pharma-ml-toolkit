@@ -1016,15 +1016,16 @@ class TestCardFinderParity:
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert "CARD_DIRECTORY_OK" in result.stdout
-        # the census: 44 cards (the historical 35 + the three PK/PD
+        # the census: 64 cards (the historical 35 + the three PK/PD
         # cards restored from Playground.py [renal, infusion, TDM] +
-        # the six browser data-table cards [audit, merge, split,
-        # clean, activity, split-overlap]), 44 unique ids, zero problems
+        # the six browser data-table cards + twenty parity cards
+        # [data extras 4, Chem Lab 5, docking extras 4, generative 2,
+        # deep learning 1, Studio diagnostics 4]), 64 unique ids, zero problems
         start = result.stdout.index("{")
         end = result.stdout.index("}", start) + 1
         report = json.loads(result.stdout[start:end])
-        assert report["entries"] == 44, report
-        assert report["ids"] == 44, report
+        assert report["entries"] == 64, report
+        assert report["ids"] == 64, report
         assert report["problems"] == [], report
 
     @needs_card_finder

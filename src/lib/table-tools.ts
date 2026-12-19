@@ -391,6 +391,247 @@ export function appendActivityColumn(
   };
 }
 
+export interface NumericGrid {
+  rowLabels: string[];
+  colLabels: string[];
+  values: (number | null)[][];
+  nRows: number;
+  nCols: number;
+}
+
+/**
+ * Parse a numeric grid (CSV, tab or whitespace separated) for the heatmap
+ * explorer.  An optional first row of labels and an optional first column of
+ * row labels are detected; empty cells become null (missing), non-empty
+ * non-numeric cells are refused with the cell position.
+ */
+export function parseNumericGrid(text: string): NumericGrid {
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length === 0) throw new Error("Matrix has no rows.");
+  const split = (line: string): string[] => {
+    const cells = /[,\t;]/.test(line) ? line.split(/[,\t;]/) : line.trim().split(/\s+/);
+    return cells.map((cell) => cell.trim().replace(/^"|"$/g, ""));
+  };
+  let rows = lines.map(split);
+  const parse = (cell: string): number | null => {
+    if (cell === "" || isMissingCell(cell)) return null;
+    const value = Number(cell);
+    return Number.isFinite(value) ? value : null;
+  };
+  let colLabels: string[];
+  const firstCells = rows[0] ?? [];
+  const headerIsLabels = firstCells.some((cell) => parse(cell) === null);
+  if (headerIsLabels) {
+    colLabels = firstCells.map((cell, i) => cell || `c${i + 1}`);
+    rows = rows.slice(1);
+  } else {
+    colLabels = firstCells.map((_, i) => `c${i + 1}`);
+  }
+  if (rows.length === 0) throw new Error("Matrix needs at least one data row.");
+  const hasRowLabels = rows.every((row) => row.length > 1 && parse(row[0] ?? "") === null);
+  let rowLabels: string[];
+  let dataRows: string[][];
+  if (hasRowLabels) {
+    rowLabels = rows.map((row, i) => row[0] || `r${i + 1}`);
+    dataRows = rows.map((row) => row.slice(1));
+    if (colLabels.length === dataRows[0]!.length + 1) {
+      colLabels = colLabels.slice(1);
+    } else if (colLabels.length < dataRows[0]!.length) {
+      colLabels = Array.from({ length: dataRows[0]!.length }, (_, i) => colLabels[i] ?? `c${i + 1}`);
+    }
+  } else {
+    rowLabels = rows.map((_, i) => `r${i + 1}`);
+    dataRows = rows;
+  }
+  const nCols = dataRows.reduce((max, row) => Math.max(max, row.length), 0);
+  while (colLabels.length < nCols) colLabels.push(`c${colLabels.length + 1}`);
+  if (nCols === 0) throw new Error("Matrix has no numeric columns.");
+  let numericSeen = 0;
+  const values = dataRows.map((row, r) => {
+    const out: (number | null)[] = [];
+    for (let c = 0; c < nCols; c++) {
+      const cell = row[c] ?? "";
+      if (cell !== "" && parse(cell) === null) {
+        throw new Error(`Row ${r + 1}, column ${c + 1}: ${JSON.stringify(cell)} is not a finite number.`);
+      }
+      const value = parse(cell);
+      if (value !== null) numericSeen += 1;
+      out.push(value);
+    }
+    return out;
+  });
+  if (numericSeen === 0) throw new Error("Matrix has no numeric values.");
+  return { rowLabels, colLabels, values, nRows: values.length, nCols };
+}
+
+export type CampaignFileOperation =
+  | "list"
+  | "collect"
+  | "distribute"
+  | "delete"
+  | "cleanup";
+
+export interface CampaignFilePlanEntry {
+  action: "keep" | "copy" | "delete" | "remove";
+  source?: string;
+  target?: string;
+  reason: string;
+}
+
+export interface CampaignFilePlan {
+  operation: CampaignFileOperation;
+  dryRun: true;
+  totalInput: number;
+  matched: string[];
+  planned: CampaignFilePlanEntry[];
+  notes: string[];
+}
+
+export interface CampaignFileOptions {
+  extension?: string;
+  pattern?: string;
+  prefix?: string;
+  named?: string;
+  subfolders?: string;
+}
+
+/**
+ * Dry-run campaign file planner (browser twin of the retired Studio Campaign
+ * tools).  It never touches the local filesystem: it filters a pasted file
+ * list and returns the copy/delete/cleanup plan the user can review or save.
+ */
+export function campaignFilePlan(
+  rawFiles: string[],
+  operation: CampaignFileOperation,
+  options: CampaignFileOptions = {},
+): CampaignFilePlan {
+  const files = Array.from(
+    new Set(
+      rawFiles
+        .map((f) => f.trim().replace(/^\.\//, ""))
+        .filter((f) => f.length > 0),
+    ),
+  );
+  if (files.length === 0) throw new Error("Paste at least one file path.");
+  let ext = (options.extension ?? "").trim().toLowerCase();
+  if (ext && !ext.startsWith(".")) ext = `.${ext}`;
+  const pattern = (options.pattern ?? "").trim().toLowerCase();
+  const match = (file: string): boolean => {
+    if (ext && !file.toLowerCase().endsWith(ext)) return false;
+    if (pattern && !file.toLowerCase().includes(pattern)) return false;
+    return true;
+  };
+  const selected = files.filter(match);
+  const base = (file: string): string => file.split("/").pop() ?? file;
+  const folder = (file: string): string => {
+    const idx = file.lastIndexOf("/");
+    return idx < 0 ? "" : file.slice(0, idx);
+  };
+  const notes: string[] = [
+    "Dry run only — the browser cannot read, copy, rename or delete local folders. Apply this plan with the toolkit CLI or your file manager.",
+  ];
+  if (operation === "list") {
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: selected,
+      planned: selected.map((file) => ({ action: "keep", source: file, reason: "listed file" })),
+      notes: [notes[0]!, ...selected.map((file) => base(file).replace(/\.[^.]+$/, ""))],
+    };
+  }
+  if (operation === "collect") {
+    const prefix = (options.prefix ?? "collected").trim().replace(/^\/+|\/+$/g, "") || "collected";
+    const planned = selected.map((file) => ({
+      action: "copy" as const,
+      source: file,
+      target: `${prefix}/${base(file)}`,
+      reason: "collect into one folder",
+    }));
+    return { operation, dryRun: true, totalInput: files.length, matched: selected, planned, notes };
+  }
+  if (operation === "distribute") {
+    const subfolders = (options.subfolders ?? "")
+      .split(/[\n,]+/)
+      .map((s) => s.trim().replace(/^\/+|\/+$/g, ""))
+      .filter((s) => s.length > 0);
+    if (subfolders.length === 0) {
+      throw new Error("Distribute needs at least one target subfolder.");
+    }
+    const planned = selected.flatMap((file) =>
+      subfolders.map((sub) => ({
+        action: "copy" as const,
+        source: file,
+        target: `${sub}/${base(file)}`,
+        reason: `distribute into ${sub}/`,
+      })),
+    );
+    return { operation, dryRun: true, totalInput: files.length, matched: selected, planned, notes };
+  }
+  if (operation === "delete") {
+    const named = new Set(
+      (options.named ?? "")
+        .split(/[\n,]+/)
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0),
+    );
+    if (named.size === 0 && !pattern) {
+      throw new Error("Delete needs names to remove or a path substring pattern.");
+    }
+    const doomed = files.filter((file) => {
+      const lower = base(file).toLowerCase();
+      const stem = lower.replace(/\.[^.]+$/, "");
+      if (named.size > 0 && !named.has(lower) && !named.has(stem)) return false;
+      if (pattern && !file.toLowerCase().includes(pattern)) return false;
+      if (ext && !lower.endsWith(ext)) return false;
+      return true;
+    });
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: doomed,
+      planned: doomed.map((file) => ({
+        action: "delete" as const,
+        source: file,
+        reason: named.size > 0 ? "named match" : "path pattern match",
+      })),
+      notes: [notes[0]!, "Review the matched list before any real deletion."],
+    };
+  }
+  if (operation === "cleanup") {
+    const doomed = files.filter((file) => {
+      const lower = file.toLowerCase();
+      if (pattern) return lower.includes(pattern);
+      return /\.(tmp|bak|part)$/.test(lower) || lower.endsWith(".log");
+    });
+    const remaining = new Set(files.filter((f) => !doomed.includes(f)).map(folder).filter(Boolean));
+    const emptied = new Set<string>();
+    for (const file of doomed) {
+      const dir = folder(file);
+      if (dir && !remaining.has(dir)) emptied.add(dir);
+    }
+    const planned: CampaignFilePlanEntry[] = [
+      ...doomed.map((file) => ({
+        action: "remove" as const,
+        source: file,
+        reason: pattern ? "pattern match" : "temporary/log artifact",
+      })),
+      ...[...emptied].map((dir) => ({
+        action: "remove" as const,
+        source: dir.endsWith("/") ? dir : `${dir}/`,
+        reason: "directory appears empty after cleanup",
+      })),
+    ];
+    return { operation, dryRun: true, totalInput: files.length, matched: doomed, planned, notes };
+  }
+  throw new Error(`Unsupported campaign operation: ${String(operation)}`);
+}
+
 export interface SharedKeyRow {
   key: string;
   countA: number;

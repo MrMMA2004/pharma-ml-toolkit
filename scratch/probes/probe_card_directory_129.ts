@@ -57,12 +57,33 @@ const SOURCES: Record<string, string> = {
   "clean-csv": "src/components/explorer/playground/data-tools.tsx",
   "activity-pic50": "src/components/explorer/playground/data-tools.tsx",
   "split-overlap": "src/components/explorer/playground/data-tools.tsx",
+  "merge-folder": "src/components/explorer/playground/data-extras.tsx",
+  "campaign-files": "src/components/explorer/playground/data-extras.tsx",
+  "export-word": "src/components/explorer/playground/data-extras.tsx",
+  heatmap: "src/components/explorer/playground/heatmap-explorer.tsx",
+  "chem-structures": "src/components/explorer/playground/chem-lab.tsx",
+  "chem-descriptors": "src/components/explorer/playground/chem-lab.tsx",
+  "chem-similarity": "src/components/explorer/playground/chem-lab.tsx",
+  "chem-selfies": "src/components/explorer/playground/chem-lab.tsx",
+  "chem-scoring": "src/components/explorer/playground/chem-lab.tsx",
+  "dock-pose-rmsd": "src/components/explorer/playground/docking-extras.tsx",
+  "dock-pocket": "src/components/explorer/playground/docking-extras.tsx",
+  "dock-receptor": "src/components/explorer/playground/docking-extras.tsx",
+  "dock-campaign": "src/components/explorer/playground/docking-extras.tsx",
+  "gen-ga": "src/components/explorer/playground/generative-extras.tsx",
+  "gen-rl": "src/components/explorer/playground/generative-extras.tsx",
+  "ml-deep": "src/components/explorer/playground/deep-learning-card.tsx",
+  "diag-validation": "src/components/explorer/playground/studio-diagnostics.tsx",
+  "diag-uncertainty": "src/components/explorer/playground/studio-diagnostics.tsx",
+  "diag-environment": "src/components/explorer/playground/studio-diagnostics.tsx",
+  "diag-manifest": "src/components/explorer/playground/studio-diagnostics.tsx",
   "session-report": "src/components/explorer/playground/session-report.tsx",
 };
 
 const VALID_TABS = new Set([
   "calculators", "pk", "ml", "biology", "docking",
-  "features", "ligandprep", "reconciler", "generative", "md", "data", null,
+  "features", "ligandprep", "reconciler", "generative", "md", "data",
+  "chem", "diagnostics", null,
 ]);
 const VALID_INNER = new Set(["regimen", "pd", "nca", undefined]);
 

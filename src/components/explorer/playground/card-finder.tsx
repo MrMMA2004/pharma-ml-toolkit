@@ -84,6 +84,8 @@ const SUB_TAB_LABELS: Record<string, string> = {
   generative: "Surgery",
   md: "Molecular Dynamics",
   data: "Data & Tables",
+  chem: "Chem Lab",
+  diagnostics: "Diagnostics",
 };
 
 /** PK / PD Explorer inner-tab labels (the NCA trigger shortens on ≤sm). */
