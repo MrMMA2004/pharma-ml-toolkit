@@ -164,9 +164,10 @@ this report is the Phase-7 standing layer.
 * **Status**: IMPLEMENTED (r410, part24 Batch 1) — the lane covers
   the runs-registry records (`POST /api/v1/runs/compare`) with the
   part24 compatibility gate (task/metric/dataset/fingerprint
-  mismatches refused, dimension named). The frontend comparison CARD
-  (a dedicated UI surface over the same lane) remains the open UX
-  residue.
+  mismatches refused, dimension named). The frontend comparison
+  surface is CONNECTED (r426): `RunLineage.tsx`'s bulk checkboxes feed
+  `POST /api/v1/runs/compare` and render the compatibility-gated rows
+  and the best-cv-mean chip (pinned by `RunLineage.g7g9.test.tsx`).
 
 ### G-8 (P3, DX) — Systematic keyboard-accessibility audit
 
@@ -175,6 +176,14 @@ this report is the Phase-7 standing layer.
   workspaces has been recorded.
 * **References**: WAI-ARIA practices — https://www.w3.org/WAI/ARIA/apg/
 * **Complexity**: medium (audit pass + fixes).
+* **Status**: IMPLEMENTED (r722, full-app source audit + guard) — all
+  ten workspace pages ride the shared `WorkflowShell`; no positive
+  `tabIndex` exists in shipped source; the shell keeps `aria-current`,
+  Escape handling and the focus-visible ring. Record:
+  `KEYBOARD_ACCESSIBILITY_AUDIT.md`; guard:
+  `keyboardAccessibilityAudit.test.ts` (4 tests). The live browser
+  keyboard walk on the packaged Windows app is the owner acceptance
+  check.
 
 ### G-9 (P3, reproducibility) — Environment snapshot export
 
@@ -188,8 +197,10 @@ this report is the Phase-7 standing layer.
   `card_from_environment`), served per run at
   `GET /api/v1/runs/{run_id}/environment-card` and riding every model
   artifact's meta; secrets/hostnames excluded and the derived-not-
-  re-sampled direction pinned by test. The one-click frontend button
-  over the card endpoint remains the open UX residue.
+  re-sampled direction pinned by test. The one-click frontend action is
+  CONNECTED (r426): `RunLineage.tsx`'s "read the card" action calls
+  `runsApi.environmentCard(runId)` and renders the stored provenance
+  (pinned by `RunLineage.g7g9.test.tsx`).
 
 ## 3. P0 assessment
 

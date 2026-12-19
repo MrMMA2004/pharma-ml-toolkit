@@ -87,11 +87,15 @@ architecture:
    "every route equally token-gated" (pinned by the BFLA lane).
 3. **`style-src 'unsafe-inline'` in the desktop CSP** — the Tauri
    inline-style requirement; `script-src` stays strict (pinned).
-4. **The CI push-trigger filter is cosmetically malformed**
-   (`branches: ain]` — see the register, F-356-02): observed
-   behavior is that pushes to main still fire CI (verified this round
-   via the Actions API: runs 371–376, `push`-event, all `success`),
-   so the defect is hygiene-grade, recorded for cleanup.
+4. **The CI push-trigger filter was cosmetically malformed**
+   (`branches: ain]` — see the register, F-356-02): pushes to main
+   still fired CI (verified at the original round via the Actions
+   API: runs 371–376, `push`-event, all `success`). **Corrected
+   2026-12-18 (r714): RESOLVED (phantom)** — the durable
+   `.github/workflows/ci.yml` reads `branches: [main]` on both triggers
+   (checked at the byte level in the part28 audit; guard
+   `tests/test_ci_trigger_contract.py`); the earlier mangled reading
+   was the sandbox read layer's view (r705).
 
 ## 6. Out of scope (honest boundaries)
 

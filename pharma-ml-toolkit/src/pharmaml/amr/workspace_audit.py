@@ -15,7 +15,7 @@ The audit discipline (the part25 Phase-12 pattern):
 * **no duplication** — the audit READS ``MODULE_STATUS`` and the
   engine's own registries; it never re-declares them;
 * **honest gaps stay gaps** — the synthetic demo breakpoint tables,
-  the queued PDF lane, the license-gated CARD/RGI adapter and the
+  the license-gated CARD/RGI adapter and the
   absent FASTQ pipeline are recorded as notes/limitations, never
   laundered into passes;
 * **layout-honest** — the frontend/skill asset checks report
@@ -560,8 +560,9 @@ def _audit_item_102_boundary_security() -> AuditFinding:
         "the offline secure-by-contract rule"
     )
     finding.notes.append(
-        "the export lane (module 10) ships JSON/CSV with manifest + sha256; "
-        "the PDF report lane rides the artifact pipeline (queued, honestly)"
+        "the export lane (module 10) ships JSON/CSV with manifest + sha256 "
+        "and the artifact-registered PDF report (report.py); the offline "
+        "WHO AWaRe verification sync lane is implemented (aware_sync.py)"
     )
     return finding
 

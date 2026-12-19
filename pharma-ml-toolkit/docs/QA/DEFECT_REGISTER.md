@@ -133,3 +133,32 @@ green at import; the census classes all dispositioned).
 > frontend orphans, 13 classified backend-only lanes (no defects —
 > each carries its honest reason). Current truth: this register + the
 > R01–R25 matrix in `ROUND_411_FINAL_AUDIT_SUMMARY.md`.
+
+> **r714 addendum (2026-12-18, part24 residue record):** two part24
+> follow-up lanes stay OPEN and queued — recorded here so the QA ledger
+> carries them beside the defect rows:
+>
+> | Lane | Status | Evidence | Next action |
+> | --- | --- | --- | --- |
+> | part24 taxonomy/AWaRe verification sync | **OPEN (queued)** | `src/pharmaml/amr/__init__.py` (`taxonomy`: "seed catalog with AWaRe provenance; sync lane queued"), `amr/antibiotics.py` | owner-managed sync lane with checksummed provenance; no fabricated data |
+> | part24 AMR PDF report lane | **OPEN (queued)** | `src/pharmaml/amr/__init__.py` (`reports_export`: "manifest + sha256 exports; PDF report lane queued (rides the artifact pipeline)") | rides the artifact pipeline |
+>
+> Both were named in `PART24_BASELINE_AND_BATCH_REPORT.md` (honest
+> residue) and remain unshipped as of this record. No defect row is
+> seeded: the licensed breakpoint tables, CARD/RGI and FASTQ lanes
+> keep their documented NOT-SHIPPED/queued status.
+
+> **r722 addendum (2026-12-19, parts 1–28 gap closure):** the two
+> part24 lanes above are **CLOSED**: `amr/aware_sync.py` ships the
+> offline WHO AWaRe verification sync (seed immutable, conflicts
+> reported, `apply_aware_sync` returns a new catalog with the source
+> version recorded), and `amr/report.py` + the export route ship the
+> artifact-registered AMR PDF report with the Reports-stage download
+> action. The G-8 full-app keyboard audit is closed at source with
+> the guard test `keyboardAccessibilityAudit.test.ts` and the record
+> `KEYBOARD_ACCESSIBILITY_AUDIT.md`; G-7/G-9 were already connected at
+> r426. Part27 REQ-16 ships the scoped `viz/paper.mplstyle` + helper.
+> See `PART24_RESIDUE_CLOSURE_R722.md`. Remaining items are owner-side
+> or by-design (licensed tables, CARD/RGI, FASTQ, signing, GPU, Figma,
+> packaged-Windows checks, live browser keyboard walk) — never claimed
+> as passed here.

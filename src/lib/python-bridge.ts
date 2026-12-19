@@ -14,13 +14,23 @@ import path from "path";
  *  - anything else              -> rejected with Error("BRIDGE_EXIT_<code>:<stderr tail>")
  */
 
-/** Python interpreter candidates: env override -> toolkit venv -> PATH. */
+/** Python interpreter candidates: env override -> repo-local venv -> legacy
+ *  path -> PATH.  The repo-local lookups make the web console portable across
+ *  checkouts (and Windows), instead of depending on one sandbox path. */
 function resolvePython(): string {
   const fromEnv = process.env.PHARMAML_PYTHON;
   if (fromEnv && existsSync(fromEnv)) return fromEnv;
-  const venv = "/home/z/.venv/bin/python";
-  if (existsSync(venv)) return venv;
-  return "python3";
+  const inVenv =
+    process.platform === "win32"
+      ? [".venv/Scripts/python.exe", "pharma-ml-toolkit/.venv/Scripts/python.exe"]
+      : [".venv/bin/python", "pharma-ml-toolkit/.venv/bin/python"];
+  for (const rel of inVenv) {
+    const candidate = path.join(process.cwd(), rel);
+    if (existsSync(candidate)) return candidate;
+  }
+  const legacy = "/home/z/.venv/bin/python";
+  if (existsSync(legacy)) return legacy;
+  return process.platform === "win32" ? "python" : "python3";
 }
 
 export interface BridgeOptions {

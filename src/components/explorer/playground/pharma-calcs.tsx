@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Ruler,
   Sigma,
+  Syringe,
   Timer,
   Trash2,
 } from "lucide-react";
@@ -932,6 +933,236 @@ function UnitConverterCard() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* 9. Renal dose adjustment                                            */
+/* ------------------------------------------------------------------ */
+
+function RenalDoseCard() {
+  const [normalDose, setNormalDose] = useState("500");
+  const [crcl, setCrcl] = useState("40");
+  const [normalCrcl, setNormalCrcl] = useState("100");
+
+  const dose = parsePositiveNumber(normalDose);
+  const current = parseNonNegativeNumber(crcl);
+  const normal = parsePositiveNumber(normalCrcl);
+  const valid = dose !== null && current !== null && normal !== null;
+  const floorFraction = 0.25;
+  const effective = valid ? Math.max(current as number, floorFraction * (normal as number)) : null;
+  const adjusted =
+    valid && effective !== null
+      ? (dose as number) * effective / (normal as number)
+      : null;
+  const floored = valid && current !== null && (current as number) < floorFraction * (normal as number);
+  const increased = valid && current !== null && (current as number) > (normal as number);
+
+  return (
+    <CalcCard
+      icon={Pill}
+      title="Renal dose adjustment"
+      description="Linear CrCl scaling with a 25% floor (pharmaml.pharma.dosage.renal_dose_adjustment)"
+    >
+      <div className="grid grid-cols-3 gap-3">
+        <NumberField
+          id="renal-dose"
+          label="Normal dose"
+          unit="mg"
+          value={normalDose}
+          onChange={setNormalDose}
+          error={dose === null ? "Must be a positive number" : null}
+        />
+        <NumberField
+          id="renal-crcl"
+          label="Current CrCl"
+          unit="mL/min"
+          value={crcl}
+          onChange={setCrcl}
+          error={current === null ? "Must be ≥ 0" : null}
+        />
+        <NumberField
+          id="renal-normal-crcl"
+          label="Normal CrCl"
+          unit="mL/min"
+          value={normalCrcl}
+          onChange={setNormalCrcl}
+          error={normal === null ? "Must be a positive number" : null}
+        />
+      </div>
+      <ResultBlock
+        label="Renal-adjusted dose"
+        value={adjusted !== null ? fmtNum(adjusted, 2) : null}
+        unit="mg"
+        copyText={adjusted !== null ? `Renal-adjusted dose = ${fmtNum(adjusted, 2)} mg` : null}
+        formula="dose = normal_dose × max(CrCl, 0.25 × normal_CrCl) / normal_CrCl"
+        error={!valid ? "Enter a dose > 0, CrCl ≥ 0 and normal CrCl > 0." : null}
+      >
+        {adjusted !== null ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Badge variant="outline" className="font-normal">
+              {floored ? "Floored at 25% of normal CrCl" : increased ? "Scaled up for CrCl above normal" : "Scaled linearly"}
+            </Badge>
+          </div>
+        ) : null}
+      </ResultBlock>
+      <p className="text-[11px] leading-snug text-muted-foreground">
+        Linear scaling is bidirectional: clearance above normal raises the dose proportionally. The floor guards against
+        near-zero doses; it is not a clinical substitute.
+      </p>
+    </CalcCard>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 10. IV infusion & distribution                                      */
+/* ------------------------------------------------------------------ */
+
+function InfusionCard() {
+  const [cl, setCl] = useState("3.2");
+  const [targetCss, setTargetCss] = useState("5");
+  const [rate, setRate] = useState("16");
+  const [ke, setKe] = useState("0.07");
+  const [evDose, setEvDose] = useState("500");
+  const [evAuc, setEvAuc] = useState("40");
+  const [ivDose, setIvDose] = useState("100");
+  const [ivAuc, setIvAuc] = useState("20");
+
+  const clV = parsePositiveNumber(cl);
+  const cssTargetV = parsePositiveNumber(targetCss);
+  const rateV = parsePositiveNumber(rate);
+  const keV = parsePositiveNumber(ke);
+  const evDoseV = parsePositiveNumber(evDose);
+  const evAucV = parsePositiveNumber(evAuc);
+  const ivDoseV = parsePositiveNumber(ivDose);
+  const ivAucV = parsePositiveNumber(ivAuc);
+
+  const needRate = clV !== null && cssTargetV !== null ? clV * cssTargetV : null;
+  const cssAtRate = clV !== null && rateV !== null ? rateV / clV : null;
+  const vd = clV !== null && keV !== null ? clV / keV : null;
+  const bioAvailable = evDoseV !== null && evAucV !== null && ivDoseV !== null && ivAucV !== null;
+  const fPercent = bioAvailable
+    ? ((evAucV as number) * (ivDoseV as number)) / ((ivAucV as number) * (evDoseV as number)) * 100
+    : null;
+
+  const err = (v: number | null, optional = false) =>
+    v === null && !optional ? "Must be a positive number" : null;
+
+  return (
+    <CalcCard
+      icon={Syringe}
+      title="IV infusion & distribution"
+      description="Infusion rate for a target Css, Css at a rate, Vd = CL/ke and optional absolute bioavailability"
+      className="xl:col-span-2"
+    >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <NumberField id="inf-cl" label="Clearance CL" unit="L/h" value={cl} onChange={setCl} error={err(clV)} />
+        <NumberField id="inf-css" label="Target Css" unit="mg/L" value={targetCss} onChange={setTargetCss} error={err(cssTargetV)} />
+        <NumberField id="inf-rate" label="Infusion rate" unit="mg/h" value={rate} onChange={setRate} error={err(rateV)} />
+        <NumberField id="inf-ke" label="k(e) for Vd" unit="1/h" value={ke} onChange={setKe} error={err(keV)} />
+        <NumberField id="inf-ev-dose" label="EV dose (optional)" unit="mg" value={evDose} onChange={setEvDose} error={err(evDoseV, true)} optional />
+        <NumberField id="inf-ev-auc" label="EV AUC (optional)" unit="mg·h/L" value={evAuc} onChange={setEvAuc} error={err(evAucV, true)} optional />
+        <NumberField id="inf-iv-dose" label="IV dose (optional)" unit="mg" value={ivDose} onChange={setIvDose} error={err(ivDoseV, true)} optional />
+        <NumberField id="inf-iv-auc" label="IV AUC (optional)" unit="mg·h/L" value={ivAuc} onChange={setIvAuc} error={err(ivAucV, true)} optional />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ResultBlock
+          label="Rate for target Css"
+          value={needRate !== null ? fmtNum(needRate, 4) : null}
+          unit="mg/h"
+          formula="R = CL · Css"
+          error={needRate === null ? "Enter CL and target Css." : null}
+        />
+        <ResultBlock
+          label="Css at infusion rate"
+          value={cssAtRate !== null ? fmtNum(cssAtRate, 4) : null}
+          unit="mg/L"
+          formula="Css = R / CL"
+          error={cssAtRate === null ? "Enter CL and infusion rate." : null}
+        />
+        <ResultBlock
+          label="Volume of distribution"
+          value={vd !== null ? fmtNum(vd, 4) : null}
+          unit="L"
+          formula="Vd = CL / k(e)"
+          error={vd === null ? "Enter CL and k(e)." : null}
+        />
+        <ResultBlock
+          label="Absolute bioavailability"
+          value={fPercent !== null ? fmtNum(fPercent, 2) : null}
+          unit="%"
+          formula="F = (AUC_EV · Dose_IV) / (AUC_IV · Dose_EV)"
+          error={fPercent === null ? "Fill all four optional dose/AUC fields." : null}
+        />
+      </div>
+    </CalcCard>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 11. TDM trough adjustment                                           */
+/* ------------------------------------------------------------------ */
+
+function TdmTroughCard() {
+  const [doseText, setDoseText] = useState("1000");
+  const [measuredText, setMeasuredText] = useState("15");
+  const [targetText, setTargetText] = useState("10");
+  const [minText, setMinText] = useState("");
+
+  const dose = parsePositiveNumber(doseText);
+  const measured = parsePositiveNumber(measuredText);
+  const target = parsePositiveNumber(targetText);
+  const minDose = minText.trim() === "" ? null : parsePositiveNumber(minText);
+
+  const ratio = measured !== null && target !== null ? target / measured : null;
+  const ratioError =
+    ratio !== null && (ratio > 5 || ratio < 1 / 5)
+      ? "Target/measured ratio lies outside the factor-5 band accepted for linear kinetics; refusing to extrapolate linearly."
+      : null;
+  const rawAdjusted = dose !== null && ratio !== null && ratioError === null ? dose * ratio : null;
+  const adjusted =
+    rawAdjusted !== null && minDose !== null && rawAdjusted < minDose ? minDose : rawAdjusted;
+  const floored = rawAdjusted !== null && adjusted !== null && adjusted !== rawAdjusted;
+  const inputError =
+    dose === null || measured === null || target === null
+      ? "Enter current dose, measured trough and target trough (> 0)."
+      : minText.trim() !== "" && minDose === null
+        ? "Minimum dose must be a positive number when provided."
+        : null;
+
+  return (
+    <CalcCard
+      icon={Timer}
+      title="TDM trough adjustment"
+      description="Proportional dose change from one measured trough (linear kinetics, factor-5 safety band)"
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <NumberField id="tdm-dose" label="Current dose" unit="mg" value={doseText} onChange={setDoseText} error={dose === null ? "Must be a positive number" : null} />
+        <NumberField id="tdm-measured" label="Measured trough" unit="mg/L" value={measuredText} onChange={setMeasuredText} error={measured === null ? "Must be a positive number" : null} />
+        <NumberField id="tdm-target" label="Target trough" unit="mg/L" value={targetText} onChange={setTargetText} error={target === null ? "Must be a positive number" : null} />
+        <NumberField id="tdm-min" label="Minimum dose" unit="mg" value={minText} onChange={setMinText} optional error={minText.trim() !== "" && minDose === null ? "Must be a positive number" : null} />
+      </div>
+      <ResultBlock
+        label="Adjusted dose"
+        value={adjusted !== null ? fmtNum(adjusted, 2) : null}
+        unit="mg"
+        copyText={adjusted !== null ? `TDM adjusted dose = ${fmtNum(adjusted, 2)} mg` : null}
+        formula="new_dose = current_dose × target_trough / measured_trough"
+        error={ratioError ?? inputError}
+      >
+        {adjusted !== null ? (
+          <div className="mt-2">
+            <Badge variant="outline" className="font-normal">
+              {floored ? "Floored at the minimum dose" : ratio !== null && ratio < 1 ? "Dose decreased" : ratio !== null && ratio > 1 ? "Dose increased" : "Dose unchanged"}
+            </Badge>
+          </div>
+        ) : null}
+      </ResultBlock>
+      <p className="text-[11px] leading-snug text-muted-foreground">
+        Linear kinetics assumption: peak/trough proportional to dose. A target/measured ratio outside 0.2–5 is refused
+        because it suggests non-linear kinetics, non-steady-state sampling or a data-entry error.
+      </p>
+    </CalcCard>
+  );
+}
+
 export function PharmaCalcs() {
   return (
     <div className="space-y-4">
@@ -952,6 +1183,9 @@ export function PharmaCalcs() {
         <AucCard />
         <PdCard />
         <UnitConverterCard />
+        <RenalDoseCard />
+        <TdmTroughCard />
+        <InfusionCard />
       </div>
     </div>
   );

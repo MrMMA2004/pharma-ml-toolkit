@@ -209,7 +209,7 @@ Homepage = "https://github.com/MrMMA2004/pharma-ml-toolkit"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pharmaml = ["py.typed"]
+pharmaml = ["py.typed", "viz/paper.mplstyle"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]

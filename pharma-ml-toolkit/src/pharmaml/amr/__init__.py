@@ -11,7 +11,8 @@ Module map (part24's ten workflow modules):
   ``taxonomy_sources`` (the part25 Phase-16 data-driven NCBI taxdump /
   BacDive-JSON import lane, offline + license-recorded)
 * module 2  Isolate Registry         → ``isolates``
-* module 3  Antibiotic Catalog       → ``antibiotics``
+* module 3  Antibiotic Catalog       → ``antibiotics`` +
+  ``aware_sync`` (the offline WHO AWaRe verification sync lane)
 * module 4  AST & MIC                → ``ast`` (raw validation)
 * module 5  Breakpoint Engine        → ``breakpoints`` (EUCAST/CLSI/FDA
   providers, versioned, audit-trailed)
@@ -25,7 +26,8 @@ Module map (part24's ten workflow modules):
   genotype→phenotype training lane over clearly-labelled SYNTHETIC
   cohorts) + ``models.AMRModelRunSpec`` (the task declaration)
 * module 10 Reports & Export         → the API layer's export lanes
-  (JSON/CSV with manifest + sha256)
+  (JSON/CSV with manifest + sha256) + ``report`` (the artifact-registered
+  PDF report over the same session payload)
 
 The part25 Phase-16 audit (``workspace_audit``) verifies items 93–102
 against this engine live — it reads this board and never re-declares
@@ -37,12 +39,14 @@ from __future__ import annotations
 from . import (
     antibiotics,
     ast,
+    aware_sync,
     breakpoints,
     epidemiology,
     genome_upload,
     genomics,
     isolates,
     ml,
+    report,
     resistance,
     taxonomy,
     taxonomy_sources,
@@ -97,7 +101,11 @@ MODULE_STATUS: dict[str, dict] = {
     },
     "antibiotic_catalog": {
         "state": "implemented",
-        "scope": "seed catalog with AWaRe provenance; sync lane queued",
+        "scope": (
+            "seed catalog with AWaRe provenance + the offline WHO AWaRe "
+            "verification sync lane (aware_sync: owner-supplied CSV/TSV "
+            "extract, version recorded, conflicts reported, seed immutable)"
+        ),
     },
     "ast_mic": {
         "state": "implemented",
@@ -147,8 +155,12 @@ MODULE_STATUS: dict[str, dict] = {
         ),
     },
     "reports_export": {
-        "state": "implemented (JSON/CSV)",
-        "scope": "manifest + sha256 exports; PDF report lane queued (rides the artifact pipeline)",
+        "state": "implemented (JSON/CSV + PDF)",
+        "scope": (
+            "manifest + sha256 exports + the artifact-registered PDF "
+            "report (report.py: cohort, methods, standards, citations, "
+            "limitations and software version)"
+        ),
     },
 }
 

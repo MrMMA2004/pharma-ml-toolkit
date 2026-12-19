@@ -1055,6 +1055,16 @@ def export_report(request: Request) -> dict:
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(canonical.encode()).hexdigest()
+    from pharmaml.amr.report import build_amr_pdf_report
+
+    try:
+        pdf_artifact = build_amr_pdf_report(
+            payload,
+            request.app.state.artifact_store,
+            payload_sha256=digest,
+        )
+    except DependencyError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
         "payload": payload,
         "sha256": digest,
@@ -1062,6 +1072,7 @@ def export_report(request: Request) -> dict:
             "the digest is over the canonical JSON (sorted keys, compact "
             "separators) — verify the exact downloaded bytes"
         ),
+        "artifact": pdf_artifact,
     }
 
 

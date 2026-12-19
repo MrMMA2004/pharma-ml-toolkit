@@ -2167,18 +2167,45 @@ function ReportsStage() {
       boundary: string;
     };
     sha256: string;
+    artifact?: ArtifactView;
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [saveNote, setSaveNote] = useState("");
 
   const run = () => {
     setBusy(true);
     setError("");
+    setSaveNote("");
     amrApi
       .exportReport()
       .then(setReport)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
+  };
+
+  const downloadPdf = () => {
+    const artifact = report?.artifact;
+    if (!artifact) {
+      return;
+    }
+    setError("");
+    setSaveNote("");
+    saveArtifact({
+      artifact_id: artifact.artifact_id,
+      filename: artifact.filename,
+      sha256: artifact.sha256,
+    })
+      .then((result) => {
+        setSaveNote(
+          result.cancelled
+            ? "Save cancelled."
+            : `Saved the PDF report (${result.filename}, digest verified).`,
+        );
+      })
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : String(e)),
+      );
   };
 
   return (
@@ -2226,6 +2253,18 @@ function ReportsStage() {
             <p className="text-xs text-[var(--color-muted-foreground)]">
               {report.payload.boundary}
             </p>
+            {report.artifact && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={downloadPdf}>
+                  Download PDF report
+                </Button>
+                {saveNote && (
+                  <span className="text-xs text-[var(--color-muted-foreground)]">
+                    {saveNote}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
       </CardContent>

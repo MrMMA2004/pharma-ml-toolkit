@@ -183,6 +183,9 @@ export interface ExportReportView {
   };
   sha256: string;
   note: string;
+  /** part24 module 10 — the registered PDF report artifact (optional
+   * so older recorded responses and mocks stay valid). */
+  artifact?: ArtifactView;
 }
 
 export interface MlTaskView {
@@ -561,6 +564,10 @@ export function parseExportReport(raw: unknown): ExportReportView {
   const r = asRecord(raw, "export report");
   const p = asRecord(r.payload, "export payload");
   const m = asRecord(p.manifest, "export manifest");
+  const artifact =
+    r.artifact && typeof r.artifact === "object"
+      ? parseArtifactView(r.artifact, "export report PDF artifact")
+      : undefined;
   return {
     payload: {
       report_type: asString(p.report_type, "report_type"),
@@ -574,6 +581,7 @@ export function parseExportReport(raw: unknown): ExportReportView {
     },
     sha256: asString(r.sha256, "sha256"),
     note: asString(r.note, "note"),
+    ...(artifact ? { artifact } : {}),
   };
 }
 

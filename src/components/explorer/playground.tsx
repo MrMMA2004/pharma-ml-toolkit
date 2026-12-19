@@ -4,11 +4,14 @@ import {
   Activity,
   Atom,
   Boxes,
+  BadgeCheck,
   Brain,
   Calculator,
+  Database,
   Dna,
   FlaskConical,
   GitCompare,
+  Layers,
   Microscope,
   ScanSearch,
 } from "lucide-react";
@@ -28,6 +31,14 @@ import { SaScoreCard } from "@/components/explorer/playground/sa-score-card";
 import { MctsCard } from "@/components/explorer/playground/mcts-card";
 import { MdAnalysis } from "@/components/explorer/playground/md-analysis";
 import { SessionReport } from "@/components/explorer/playground/session-report";
+import { DataTools } from "@/components/explorer/playground/data-tools";
+import { DataExtras } from "@/components/explorer/playground/data-extras";
+import { HeatmapExplorer } from "@/components/explorer/playground/heatmap-explorer";
+import { ChemLab } from "@/components/explorer/playground/chem-lab";
+import { DockingExtras } from "@/components/explorer/playground/docking-extras";
+import { GenerativeExtras } from "@/components/explorer/playground/generative-extras";
+import { DeepLearningCard } from "@/components/explorer/playground/deep-learning-card";
+import { StudioDiagnostics } from "@/components/explorer/playground/studio-diagnostics";
 import { CardFinderTrigger } from "@/components/explorer/playground/card-finder";
 import { useToolkitStore } from "@/lib/store";
 
@@ -49,7 +60,7 @@ export function Playground() {
       {/* The Next.js console's sub-tab strip and card finder. The dialog
           is mounted at page level so its shortcut works from any top tab. */}
       <div className="flex flex-wrap items-center justify-center gap-2">
-      <TabsList className="thin-scrollbar mx-auto grid h-auto w-full max-w-3xl grid-cols-2 gap-1 overflow-x-auto p-1 sm:grid-cols-4 lg:max-w-fit lg:grid-cols-10">
+      <TabsList className="thin-scrollbar mx-auto grid h-auto w-full max-w-3xl grid-cols-2 gap-1 overflow-x-auto p-1 sm:grid-cols-4 lg:max-w-fit lg:grid-cols-13">
         <TabsTrigger
           value="calculators"
           className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"
@@ -124,6 +135,28 @@ export function Playground() {
           <Atom className="size-4 shrink-0" aria-hidden />
           Molecular Dynamics
         </TabsTrigger>
+        {/* Browser-side data utilities missing from the retired GUIs' Playground/Studio. */}
+        <TabsTrigger
+          value="data"
+          className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"
+        >
+          <Database className="size-4 shrink-0" aria-hidden />
+          Data &amp; Tables
+        </TabsTrigger>
+        <TabsTrigger
+          value="chem"
+          className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"
+        >
+          <Layers className="size-4 shrink-0" aria-hidden />
+          Chem Lab
+        </TabsTrigger>
+        <TabsTrigger
+          value="diagnostics"
+          className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"
+        >
+          <BadgeCheck className="size-4 shrink-0" aria-hidden />
+          Diagnostics
+        </TabsTrigger>
       </TabsList>
         <CardFinderTrigger />
       </div>
@@ -139,7 +172,10 @@ export function Playground() {
         <PkSimulator />
       </TabsContent>
       <TabsContent value="ml" className="mt-4 sm:mt-6">
-        <MlPlayground />
+        <div className="space-y-4 sm:space-y-6">
+          <MlPlayground />
+          <DeepLearningCard />
+        </div>
       </TabsContent>
       <TabsContent value="biology" className="mt-4 sm:mt-6">
         <BiologyPlayground />
@@ -148,6 +184,7 @@ export function Playground() {
         <div className="space-y-4 sm:space-y-6">
           <DockingParser />
           <ConsensusRescore />
+          <DockingExtras />
         </div>
       </TabsContent>
       <TabsContent value="features" className="mt-4 sm:mt-6">
@@ -167,10 +204,24 @@ export function Playground() {
           <SaScoreCard />
           <SurgeryCards />
           <MctsCard />
+          <GenerativeExtras />
         </div>
       </TabsContent>
       <TabsContent value="md" className="mt-4 sm:mt-6">
         <MdAnalysis />
+      </TabsContent>
+      <TabsContent value="data" className="mt-4 sm:mt-6">
+        <div className="space-y-4 sm:space-y-6">
+          <DataTools />
+          <DataExtras />
+          <HeatmapExplorer />
+        </div>
+      </TabsContent>
+      <TabsContent value="chem" className="mt-4 sm:mt-6">
+        <ChemLab />
+      </TabsContent>
+      <TabsContent value="diagnostics" className="mt-4 sm:mt-6">
+        <StudioDiagnostics />
       </TabsContent>
     </Tabs>
   );
