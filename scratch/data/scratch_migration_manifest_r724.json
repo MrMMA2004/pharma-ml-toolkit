@@ -1,0 +1,124 @@
+{
+ "generated": "2026-12-19T08:02:53.901328+00:00",
+ "round": "r724",
+ "phase": "I",
+ "batch": "consolidation-1 (duplicate twins, part28-deferred class)",
+ "entries": [
+  {
+   "old_path": "scratch/logs/lint_r406b.txt",
+   "retained_twin": "scratch/logs/p14_r327_frontend_tsc_run.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "reason": "byte-identical duplicate log; live refs (REPOSITORY_FILE_INVENTORY.md) updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p14_r333_unit_gate_run2.txt",
+   "retained_twin": "scratch/logs/p14_r327_frontend_tsc_run.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "reason": "byte-identical duplicate log; live refs (REPOSITORY_FILE_INVENTORY.md) updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p15_r342_ruff3.txt",
+   "retained_twin": "scratch/logs/p14_r328_ruff_run.txt",
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+   "bytes": 19,
+   "reason": "byte-identical duplicate log; live refs (REPOSITORY_FILE_INVENTORY.md) updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p14_r329_push_attempt.txt",
+   "retained_twin": "scratch/logs/p14_r329_token_analysis.txt",
+   "sha256": "ee0df463bdd1c8d919b8cfa5660f65d26da8a4345eeddb65ebc4c478b00306a8",
+   "bytes": 1705,
+   "reason": "byte-identical duplicate log (same bytes saved under two names r329); live refs updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p14_r329_root_bun_install7.txt",
+   "retained_twin": "scratch/logs/p14_r329_root_bun_install4.txt",
+   "sha256": "1e96f5ec2cb861f466d61145ce7a26f41bc5f3f62a7e8c3e6efb13e48fb13e3a",
+   "bytes": 16,
+   "reason": "byte-identical duplicate log; live refs (REPOSITORY_FILE_INVENTORY.md) updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p14_r331_frontend_tsc_run.txt",
+   "retained_twin": "scratch/logs/p14_r330_frontend_tsc_run.txt",
+   "sha256": "8ee5d01b9c54d43cdbb6b8249604198851957fac9821b34dda3513161dd892e7",
+   "bytes": 11,
+   "reason": "byte-identical duplicate log; live refs (REPOSITORY_FILE_INVENTORY.md) updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p15_r343_root_lint.txt",
+   "retained_twin": "scratch/logs/p15_r342_root_lint.txt",
+   "sha256": "050c69da23536758722729aeda55a8d0fb9d557495ef6d33d70873a3b64a71c1",
+   "bytes": 11,
+   "reason": "byte-identical duplicate log; live refs (REPOSITORY_FILE_INVENTORY.md) updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p15_r343_consistency_pre.txt",
+   "retained_twin": "scratch/logs/p15_r343_consistency.txt",
+   "sha256": "bd1c2dfcfced174920abf13dda55ffb8359eef8f77b37e4b9b3f89e8be5ecd05",
+   "bytes": 87,
+   "reason": "byte-identical pre/final duplicate log; live refs updated",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p27_r455_wz_parity_full.txt",
+   "retained_twin": "scratch/logs/p27_r457_gate_w-z_rerun.txt",
+   "sha256": "8c57dd9e391d5d881736aaf339757471fac2daa53419726872f58e4e70af8abc",
+   "bytes": 160,
+   "reason": "byte-identical duplicate gate log; zero live references (worklog prose bridged by manifest)",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p27_r466_gate_w-z_final2.txt",
+   "retained_twin": "scratch/logs/p27_r467_gate_w-z_final.txt",
+   "sha256": "1f1be6f4e3c94e9ac988eeb0678810cb47431edd40004ced8bbd593ccca6e270",
+   "bytes": 240,
+   "reason": "byte-identical duplicate gate log; zero live references",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/logs/p27_r492_gate_w-z.first.txt",
+   "retained_twin": "scratch/logs/p27_r492_gate_w-z.txt",
+   "sha256": "97228e0d7a6132b8f1d74b7f660b7a982b7b452aceb064dff07b36c26974886c",
+   "bytes": 8030,
+   "reason": "byte-identical .first duplicate of the final log; worklog prose bridged by manifest",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/scripts/census_walk_r497.py",
+   "retained_twin": "scratch/scripts/census_walk_r530.py",
+   "sha256": "b01d11bbb69559d986307dede78ebe0dbd8bcacf646db46e881345ca316e5f79",
+   "bytes": 3367,
+   "reason": "byte-identical census walk script copy; zero live references",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/scripts/census_walk_r562.py",
+   "retained_twin": "scratch/scripts/census_walk_r530.py",
+   "sha256": "b01d11bbb69559d986307dede78ebe0dbd8bcacf646db46e881345ca316e5f79",
+   "bytes": 3367,
+   "reason": "byte-identical census walk script copy; r562 report prose bridged by manifest",
+   "action": "delete-duplicate"
+  },
+  {
+   "old_path": "scratch/scripts/pat_recover_r562.py",
+   "retained_twin": "scratch/scripts/pat_recover_r492.py",
+   "sha256": "82a5df09f57d4cc00e9d737080575f788d9a835166b7669df6ced777a67f3d04",
+   "bytes": 3607,
+   "reason": "byte-identical PAT-recovery drill copy (the r562 report itself calls it 'a copy of the r492 drill')",
+   "action": "delete-duplicate"
+  }
+ ],
+ "preserved_not_consolidated": {
+  "quarantine trees": "scratch/quarantine_* preserved whole (collision-audit convention)",
+  "en/fa keys": "scratch/batchc_r551/{en,fa}.keys kept as distinct semantic files"
+ }
+}

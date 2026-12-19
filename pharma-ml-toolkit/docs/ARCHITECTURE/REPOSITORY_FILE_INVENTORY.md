@@ -17,6 +17,9 @@ carried at the owning-section grain below, which is where
 references actually bind (path-prefix based) — with per-file notes
 for the path-critical carriers.
 
+
+> Phase I consolidation (r724, 2026-12-19, MASTER_PROMPT part29 §10): 14 byte-identical scratch duplicate twins were removed after updating this inventory (duplicate-group rows and per-file keep rows above); every removal is recorded with its retained twin, SHA-256 and reason in `scratch/data/scratch_migration_manifest_r724.json` and `pharma-ml-toolkit/docs/audits/SCRATCH_INVENTORY.md`. Historical prose in `worklog.md` and `scratch/reports/worklog_entry_r562_591.md` is preserved unchanged and bridged by that manifest.
+
 ## 1. Summary
 
 - **Tracked files: 4296** (523,489,126 B total)
@@ -204,12 +207,12 @@ The reviewable groups fall into these named classes:
 | `e8e748b51cf96af0…` | 24950 | pharma-ml-toolkit/download/pg145-ml-prep.png; pharma-ml-toolkit/scratch/pg145-ml-prep.png |
 | `ba22a6fb9f001121…` | 5614 | pharma-ml-toolkit/scratch/scrub_home_paths_137.py; pharma-ml-toolkit/tools/scrub_home_paths.py |
 | `d5558cd419c8d46b…` | 14 | repo-clones/pymol.tgz; repo-clones/pymol2.tgz |
-| `82b3e6a6c090a576…` | 19 | scratch/logs/p14_r328_ruff_run.txt; scratch/logs/p15_r342_ruff3.txt |
-| `ee0df463bdd1c8d9…` | 1705 | scratch/logs/p14_r329_push_attempt.txt; scratch/logs/p14_r329_token_analysis.txt |
-| `1e96f5ec2cb861f4…` | 16 | scratch/logs/p14_r329_root_bun_install4.txt; scratch/logs/p14_r329_root_bun_install7.txt |
-| `8ee5d01b9c54d43c…` | 11 | scratch/logs/p14_r330_frontend_tsc_run.txt; scratch/logs/p14_r331_frontend_tsc_run.txt |
-| `050c69da23536758…` | 11 | scratch/logs/p15_r342_root_lint.txt; scratch/logs/p15_r343_root_lint.txt |
-| `bd1c2dfcfced1749…` | 87 | scratch/logs/p15_r343_consistency.txt; scratch/logs/p15_r343_consistency_pre.txt |
+| `82b3e6a6c090a576…` | 19 | scratch/logs/p14_r328_ruff_run.txt |
+| `ee0df463bdd1c8d9…` | 1705 | scratch/logs/p14_r329_token_analysis.txt |
+| `1e96f5ec2cb861f4…` | 16 | scratch/logs/p14_r329_root_bun_install4.txt |
+| `8ee5d01b9c54d43c…` | 11 | scratch/logs/p14_r330_frontend_tsc_run.txt |
+| `050c69da23536758…` | 11 | scratch/logs/p15_r342_root_lint.txt |
+| `bd1c2dfcfced1749…` | 87 | scratch/logs/p15_r343_consistency.txt |
 | `4f52f720cc8a6107…` | 3035 | scripts/scrub_twins_221.py; scripts/scrub_twins_225.py |
 | `326146379f01bb13…` | 1071 | skills/ecc/LICENSE; skills/ecc/taste-application/scripts/LICENSE |
 | `a8e7f5b9077814b7…` | 20283 | skills/ecc/taste-application/scripts/distill.py; skills/ecc/taste-distillation/scripts/distill.py |
@@ -3269,7 +3272,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/images/gp-vip-trajectory-r102.png` | png | 116,095 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/scripts/isolate_chunk7_271.py` | py | 2,086 | tooling/env | dev-only | keep (dev-only, never shipped) | round-271 -- isolate the chunk-7 OOM: run its 28 files as FOUR fresh |
 | `scratch/logs/lint_r406.txt` | txt | 296 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/lint_r406b.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/reports/master_prompt_audit.md` | md | 7,957 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/master_prompt_full.txt` | txt | 41,031 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/master_prompt_part11_1.txt` | txt | 110,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3339,7 +3341,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/logs/p14_r329_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_frontend_vitest_run.txt` | txt | 1,620 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_mypy_run.txt` | txt | 50 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p14_r329_push_attempt.txt` | txt | 1,705 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_push_success.txt` | txt | 102 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_reship_run.txt` | txt | 928 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_root_bun_install.txt` | txt | 27 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3348,7 +3349,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/logs/p14_r329_root_bun_install4.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_root_bun_install5.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_root_bun_install6.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p14_r329_root_bun_install7.txt` | txt | 16 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_ruff_run.txt` | txt | 26 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_token_analysis.txt` | txt | 1,705 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r329_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3372,7 +3372,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/logs/p14_r331_console_restore.txt` | txt | 183 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r331_failed_test_rerun.txt` | txt | 1,162 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r331_frontend_npm_ci.txt` | txt | 153 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p14_r331_frontend_tsc_run.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r331_frontend_vitest_run.txt` | txt | 2,061 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r331_mypy_run.txt` | txt | 55 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r331_root_bun_install.txt` | txt | 2,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3406,7 +3405,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/logs/p14_r333_tag_push.txt` | txt | 98 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r333_trusted_origins_run.txt` | txt | 1,060 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r333_unit_gate_run.txt` | txt | 28,606 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p14_r333_unit_gate_run2.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r333_unit_gate_run3.txt` | txt | 14,203 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r333_venv_repair.txt` | txt | 3,376 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p14_r334_frontend_fail_log.txt` | txt | 41,575 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3432,17 +3430,14 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/logs/p15_r342_root_lint.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r342_ruff.txt` | txt | 6,530 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r342_ruff2.txt` | txt | 4,158 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p15_r342_ruff3.txt` | txt | 19 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r342_supply_chain.txt` | txt | 129 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r342_trusted_origins.txt` | txt | 1,072 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r342_zip_size.txt` | txt | 95 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_collection.txt` | txt | 89 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_consistency.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p15_r343_consistency_pre.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_frontend_services.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_mypy.txt` | txt | 204 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_quick_chunk.txt` | txt | 209 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/logs/p15_r343_root_lint.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_ruff.txt` | txt | 31 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_supply_chain.txt` | txt | 87 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/logs/p15_r343_tsc.txt` | txt | 11 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
