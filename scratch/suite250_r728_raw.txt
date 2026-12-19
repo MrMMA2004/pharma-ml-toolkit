@@ -1,0 +1,10 @@
+CHUNK 1 (a-l)
+........................................................................ [ 83%]
+.......................................CHUNK 1 (a-l) exit=0
+CHUNK 2 (m-p)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+CHUNK 2 (m-p) exit=0
+CHUNK 3 (r-z + q + x + the api family)
+CHUNK 3 (r-z + q + x + the api family)
+...........F.....................FFFF.F..F.F...F.F.FFFFF..FFFFFCHUNK 3 exit=0

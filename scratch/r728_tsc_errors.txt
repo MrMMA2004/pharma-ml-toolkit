@@ -1,0 +1,1 @@
+src/lib/db.ts(3,30): error TS2307: Cannot find module '../generated/prisma/client' or its corresponding type declarations.

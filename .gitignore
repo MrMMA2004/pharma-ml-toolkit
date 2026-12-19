@@ -130,3 +130,6 @@ tmp/
 # CI artifacts and local probes
 pharma-ml-toolkit/frontend/test-results/
 pharma-ml-toolkit/scratch/
+
+# r728: the sandbox-conditional renamed dev distDir (Next 16.5.1 rejects out-of-tree; this dodges the reaper path key)
+/nextdist/

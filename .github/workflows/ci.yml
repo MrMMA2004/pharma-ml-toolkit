@@ -670,6 +670,15 @@ jobs:
       - name: Lint web console
         run: npm run lint
 
+      # r728 (part30 §2.3): the explicit typecheck gate. The next.config.ts
+      # `typescript.ignoreBuildErrors` bypass was removed this round; the
+      # local receipt: `tsc --noEmit` = 0 errors on the prisma-generated
+      # tree. This step keeps the gate explicit and fast-failing BEFORE the
+      # expensive build, so type regressions surface as their own red X,
+      # not buried inside `next build`.
+      - name: Typecheck web console
+        run: npx tsc --noEmit
+
       - name: Verify code theme server rendering
         run: npx tsx tests/code-block-ssr.tsx
 

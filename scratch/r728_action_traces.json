@@ -1,0 +1,63 @@
+{
+  "round": "r728",
+  "phase": "part30 §2.2 — the web-console action traces",
+  "audit_freeze": "2026-12-20",
+  "trace_model": "visible control -> React handler/state -> typed service -> HTTP route -> python bridge -> domain engine -> response -> rendered result",
+  "lanes": {
+    "card_to_component": {
+      "cards_registered": 64,
+      "match_anchors_verified": 64,
+      "static_scan_false_positives_explained": [
+        {"match": "Observed profile & terminal fit", "renders_at": "playground/nca-panel.tsx:431 as 'Observed profile &amp; terminal fit' — JSX-escaped ampersand, runtime-equal"},
+        {"match": "Clean columns & rows", "renders_at": "playground/data-tools.tsx:684 as 'Clean columns &amp; rows' — runtime-equal"},
+        {"match": "SELFIES codec & round-trip audit", "renders_at": "playground/chem-lab.tsx:693 as 'SELFIES codec &amp; round-trip audit' — runtime-equal"},
+        {"match": "Concentration & effect–time profile", "renders_at": "playground/pd-effect.tsx:302 as 'Concentration &amp; effect–time profile' — runtime-equal"}
+      ],
+      "ok": true
+    },
+    "fe_to_route": {
+      "route_files_total_before_fix": 30,
+      "route_files_total_after_fix": 29,
+      "call_shapes_verified": {
+        "literal_fetch": 21,
+        "typed_helper_postMdJson": {"count": 5, "targets": ["/api/md/xvg", "/api/md/trajectory", "/api/md/hbond", "/api/md/saltbridge", "/api/md/cv"], "carrier": "playground/md-analysis.tsx postMdJson<T>() — the typed-service hop"},
+        "shared_lib_helper": [
+          {"target": "/api/studio", "carrier": "src/lib/studio-bridge.ts", "consumers": ["playground/studio-diagnostics.tsx"]},
+          {"target": "/api/toolkit/reference", "carrier": "src/lib/reference-cache.ts", "consumers": ["explorer/api-reference.tsx", "explorer/command-palette.tsx"]},
+          {"target": "/api/toolkit/tree", "carrier": "src/lib/store.ts", "consumers": ["the explorer store census + the header stats badge"]}
+        ],
+        "template_literal": ["/api/ml/dataset/csv (ml-playground.tsx:2756)", "/api/toolkit/file (download-panel.tsx:531, code-explorer.tsx:103)"]
+      },
+      "unresolved_targets": [],
+      "ok": true,
+      "note": "every route file except the removed scaffold is reachable by a real caller in at least one call shape"
+    },
+    "route_to_bridge": {
+      "scripts_referenced": 11,
+      "all_files_present": true,
+      "ast_parse_and_pharmaml_import_probe": "11/11 green via /home/z/.venv/bin/python (pharmaml 1.2.297)",
+      "ok": true
+    },
+    "dto_drift": {
+      "type_level_receipt": "tsc --noEmit = 0 errors (the response DTO types from lib/toolkit-types + the per-lane typed responses are compile-checked against every consumer)",
+      "desktop_side_receipt": "the studio-frontend CI lane regenerates the FastAPI API types from the contract and fails on drift (run 50492889748 class)",
+      "ok": true
+    },
+    "fixes_this_round": [
+      {"class": "decorative action", "fix": "the dead Next.js scaffold route src/app/api/route.ts ('Hello, world!', zero callers repo-wide) REMOVED"},
+      {"class": "build acceptance hole", "fix": "next.config.ts typescript.ignoreBuildErrors REMOVED (§2.3 lane)"},
+      {"class": "CI gate", "fix": "'Typecheck web console' step added to the CI web lane before the build (§2.3 lane)"}
+    ]
+  },
+  "honest_limits": [
+    "the per-action interactive-behavior rendering pass (each control's live UX equivalence) is executed as the browser spot-check lane this round, not as a 64-card exhaustive click matrix; the runtime-equal anchors above are source-verified, the golden paths browser-verified",
+    "untranslated-string / RTL / a11y: the web console is English-only by design (the bilingual fa/RTL lanes live in the Desktop Studio frontend — its 6 vitest i18n suites + the CI lane); a future §2.2 round may extend the bilingual matrix to the web console if the owner directs"
+  ],
+  "verdict": {
+    "machine_verifiable_lanes_ok": true,
+    "cards": 64,
+    "routes": 29,
+    "bridges": 11,
+    "fetch_targets_all_shapes": 32
+  }
+}

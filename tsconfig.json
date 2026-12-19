@@ -35,8 +35,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "/tmp/pharmaml-next-dist/types/**/*.ts",
-    "/tmp/pharmaml-next-dist/dev/types/**/*.ts"
+    "nextdist/types/**/*.ts",
+    "nextdist/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
