@@ -2452,7 +2452,9 @@ export function MDPage({  stageRequest = null,
     try {
       if (exportRows.length === 0) {
         throw new Error(
-          "run an analysis first — the export carries the rows the backend actually computed",
+          studyBody !== null
+            ? "this study job holds summary data only — it has no per-frame rows. Run the Trajectory metrics lane (stage 3) and execute it (stage 4) to export rows"
+            : "run an analysis first — the export carries the rows the backend actually computed",
         );
       }
       if (exportRows.length > TABLE_EXPORT_MAX_ROWS) {
@@ -2472,7 +2474,7 @@ export function MDPage({  stageRequest = null,
     } finally {
       setExportBusy(false);
     }
-  }, [exportRows, exportFormat, verifiedDownload]);
+  }, [exportRows, exportFormat, verifiedDownload, studyBody]);
 
   // -- the render ------------------------------------------------------
 
@@ -4370,6 +4372,12 @@ export function MDPage({  stageRequest = null,
                   </table>
                 </div>
               </div>
+            ) : studyBody !== null ? (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                this study job holds summary data only — it has no per-frame
+                rows. Run the Trajectory metrics lane (stage 3) and execute it
+                (stage 4) to export rows
+              </p>
             ) : (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
                 run an analysis first — the export carries the rows the
