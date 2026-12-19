@@ -375,7 +375,7 @@ export function WorkflowArtifactsCard({
             {strings.emptyState}
           </p>
         ) : (
-          <div className="mt-3 max-h-96 overflow-y-auto pr-1">
+          <div className="relative mt-3 max-h-96 overflow-auto pr-1">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 {fmtN(strings.captionTemplate, [workflow])}
