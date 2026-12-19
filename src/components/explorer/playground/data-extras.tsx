@@ -442,7 +442,7 @@ function ExportWordCard() {
   }
 
   return (
-    <Card data-slot="card">
+    <Card data-slot="card" className="xl:col-span-2">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <FileDown className="size-4 shrink-0" aria-hidden />
@@ -521,7 +521,7 @@ function ExportWordCard() {
 
 export function DataExtras() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <FolderMergeCard />
       <CampaignFilesCard />
       <ExportWordCard />

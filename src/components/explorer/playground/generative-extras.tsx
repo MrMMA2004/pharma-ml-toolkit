@@ -397,7 +397,7 @@ function RlCard() {
 
 export function GenerativeExtras() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <GeneticCard />
       <RlCard />
     </div>
