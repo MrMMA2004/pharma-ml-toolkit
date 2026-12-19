@@ -35,24 +35,32 @@ REPO = Path(__file__).resolve().parent.parent
 # they ride ALONGSIDE the ECC/project skills and never replace them.
 LANES: dict[str, dict] = {
     "python-backend": {
+        # part29 Phase J: the export-pipeline and performance-profiling
+        # project skills join the backend lane (export/CSV/TSV/XLSX and
+        # startup/profiling recall words added).
         "keywords": ["python", "backend", "fastapi", "api", "route", "schema",
-                     "pydantic", "service", "sidecar", "pytest"],
+                     "pydantic", "service", "sidecar", "pytest",
+                     " export ", "csv", "tsv", "xlsx", "digest",
+                     "startup", "profil", "cold start", "import time"],
         "ecc": ["python-patterns", "python-testing", "fastapi-patterns", "api-design"],
         "superpowers": ["brainstorming", "writing-plans", "executing-plans",
                         "test-driven-development", "systematic-debugging"],
-        "project": [],
+        "project": ["pharmaml-export-pipeline", "pharmaml-performance-profiling"],
     },
     "ml-scientific": {
+        # part29 Phase J: the ML execution debugging project skill joins
+        # the lane (predict/cancel/split/leakage recall words added).
         "keywords": ["ml", "machine learning", "model", "training", "dataset",
                      "torch", "pytorch", "regression", "classification", "docking",
-                     "molecular", "descriptor", "qsar", "benchmark", "scientific"],
+                     "molecular", "descriptor", "qsar", "benchmark", "scientific",
+                     "predict", "split", "overfit", "leakage", "cancel"],
         "ecc": ["mle-workflow", "pytorch-patterns", "ai-regression-testing",
                 "benchmark-methodology"],
         "superpowers": ["brainstorming", "writing-plans",
                         "subagent-driven-development",
                         "test-driven-development", "systematic-debugging",
                         "verification-before-completion"],
-        "project": [],
+        "project": ["pharmaml-ml-debugging"],
     },
     "react-frontend": {
         # part28 Phase 2 — the smallest useful route fix: the design-system
@@ -61,22 +69,31 @@ LANES: dict[str, dict] = {
         # the "frontend" keyword and never surfaced its design guidance).
         # Keywords "design", "visual", "palette", "typograph", "token"
         # scope the lane to explicit design work.
+        # part29 Phase J: the i18n-fa-rtl and design-themes project skills
+        # join the lane (persian/rtl/i18n/theme recall words added).
         "keywords": ["react", "frontend", "component", "vitest", "tsx", "vite",
                      "chart", "plotly", "css", "responsive", "ui", "workspace",
-                     "design", "visual", "palette", "typograph"],
+                     "design", "visual", "palette", "typograph",
+                     "persian", "farsi", " fa ", "rtl", "localization",
+                     "i18n", "translation", "bilingual", "theme"],
         "ecc": ["react-patterns", "react-testing", "react-performance",
                 "frontend-a11y", "design-system", "frontend-design-direction"],
         "superpowers": ["brainstorming", "writing-plans", "executing-plans",
                         "test-driven-development", "systematic-debugging"],
-        "project": [],
+        "project": ["pharmaml-i18n-fa-rtl", "pharmaml-design-themes"],
     },
     "tauri-rust": {
+        # part29 Phase J: the tauri-windows-debugging and hardware-telemetry
+        # project skills join the lane (telemetry/sensor recall words added).
         "keywords": ["tauri", "rust", "cargo", "desktop", "window", "sidecar",
-                     "inno", "installer", "exe", "msi"],
+                     "inno", "installer", "exe", "msi",
+                     "telemetry", "temperature", "sensor", "cpu", "wmi",
+                     "hardware"],
         "ecc": ["rust-patterns", "rust-testing", "windows-desktop-e2e"],
         "superpowers": ["brainstorming", "writing-plans", "executing-plans",
                         "test-driven-development", "systematic-debugging"],
-        "project": [],
+        "project": ["pharmaml-tauri-windows-debugging",
+                    "pharmaml-hardware-telemetry"],
     },
     "testing-qa": {
         "keywords": ["test", "testing", "qa", "e2e", "end-to-end", "verification",
@@ -107,14 +124,17 @@ LANES: dict[str, dict] = {
         "project": [],
     },
     "docs-repository": {
+        # part29 Phase J: the scratch-hygiene project skill joins the lane
+        # (scratch/dedup recall words added).
         "keywords": ["docs", "documentation", "repository", "audit", "inventory",
                      "census", "worklog", "changelog", "onboarding", "adr",
-                     "decision", "reorganiz", "traceability"],
+                     "decision", "reorganiz", "traceability",
+                     "scratch", "hygiene", "dedup", "duplicate"],
         "ecc": ["repo-scan", "codebase-onboarding", "living-docs-governance",
                 "architecture-decision-records"],
         "superpowers": ["writing-skills", "using-superpowers",
                         "diagnosing-superpowers"],
-        "project": [],
+        "project": ["pharmaml-scratch-hygiene"],
     },
     "content": {
         "keywords": ["document", "docx", "pdf", "xlsx", "spreadsheet", "slides",

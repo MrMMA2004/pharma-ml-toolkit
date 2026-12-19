@@ -57,16 +57,23 @@ methodology):
 
 | Task lane | ECC skills (`.agents/skills/<name>/SKILL.md`) | Superpowers skills (`skills/superpowers/<name>/SKILL.md`) | Project skills |
 |---|---|---|---|
-| Python backend / FastAPI | python-patterns, python-testing, fastapi-patterns, api-design | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | — |
-| ML / scientific | mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology | brainstorming, writing-plans, subagent-driven-development, test-driven-development, systematic-debugging, verification-before-completion | — |
-| React frontend | react-patterns, react-testing, react-performance, frontend-a11y | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | — |
-| Tauri / Rust / Windows | rust-patterns, rust-testing, windows-desktop-e2e | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | — |
+| Python backend / FastAPI | python-patterns, python-testing, fastapi-patterns, api-design | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | pharmaml-export-pipeline, pharmaml-performance-profiling (part29 Phase J) |
+| ML / scientific | mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology | brainstorming, writing-plans, subagent-driven-development, test-driven-development, systematic-debugging, verification-before-completion | pharmaml-ml-debugging (part29 Phase J) |
+| React frontend | react-patterns, react-testing, react-performance, frontend-a11y | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | pharmaml-i18n-fa-rtl, pharmaml-design-themes (part29 Phase J) |
+| Tauri / Rust / Windows | rust-patterns, rust-testing, windows-desktop-e2e | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | pharmaml-tauri-windows-debugging, pharmaml-hardware-telemetry (part29 Phase J) |
 | Testing / QA | tdd-workflow, verification-loop, e2e-testing, browser-qa | test-driven-development, systematic-debugging, verification-before-completion, receiving-code-review, dispatching-parallel-agents | agent-browser |
 | Security | security-review | systematic-debugging | — |
 | Release / packaging | deployment-patterns, generating-python-installer, windows-desktop-e2e | verification-before-completion, requesting-code-review, finishing-a-development-branch, using-git-worktrees | — |
-| Docs / repository | repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records | writing-skills, using-superpowers, diagnosing-superpowers | — |
+| Docs / repository | repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records | writing-skills, using-superpowers, diagnosing-superpowers | pharmaml-scratch-hygiene (part29 Phase J) |
 | Content (documents, charts, media) | — | — | docx, pdf, xlsx, pptx, charts, image-generation, image-search, ASR, TTS, LLM, VLM |
 | Bacteriology / AMR (part24 tenth workspace) | python-patterns, python-testing, fastapi-patterns, api-design, mle-workflow, ai-regression-testing, benchmark-methodology, react-patterns, react-testing, frontend-a11y, security-review, verification-loop, repo-scan, living-docs-governance | brainstorming, test-driven-development, systematic-debugging, verification-before-completion | microbiology-amr |
+
+The eight part29 Phase J project packs (`skills/pharmaml-*/SKILL.md`, the
+focused ML-debugging / export / Windows-debugging / telemetry / i18n-RTL /
+themes / performance / scratch-hygiene skills written from this repo's own
+audit evidence) are indexed at `skills/PHARMAML_SKILLS_INDEX.md` and
+validated by `skills/pharmaml_skill_validator.py` + the test battery
+`pharma-ml-toolkit/tests/test_pharmaml_skills.py`.
 
 The full 328-skill ECC collection remains available for lookup at
 `skills/ecc/<name>/` when a task falls outside the curated lanes (find one:
