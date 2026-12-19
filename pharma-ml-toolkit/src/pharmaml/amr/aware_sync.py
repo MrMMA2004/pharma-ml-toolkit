@@ -28,7 +28,7 @@ Examples
 --------
 >>> extract = "antimicrobial,aware_group\\nmeropenem,Watch\\nceftriaxone,Watch\\n"
 >>> report = verify_aware_sync(extract, source_version="who-aware-2023")
->>> report.matched >= 2 and report.mismatched == 0
+>>> report.n_matched >= 2 and report.n_mismatched == 0
 True
 """
 
@@ -40,7 +40,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .antibiotics import all_antimicrobials
-from .models import AWaReGroup, Antimicrobial
+from .models import Antimicrobial, AWaReGroup
 
 __all__ = [
     "AWARE_SYNC_VERSION",
@@ -63,6 +63,11 @@ class AwareExtractError(ValueError):
 class AwareSyncLimits:
     max_bytes: int = 2_000_000
     max_records: int = 5_000
+
+
+#: Module-level default (B008): a frozen dataclass instance is safe to
+#: share as a default argument across every public entry point.
+_DEFAULT_LIMITS = AwareSyncLimits()
 
 
 @dataclass(frozen=True)
@@ -131,7 +136,7 @@ def _normalize_label(value: str) -> str:
     return " ".join(value.strip().lower().replace("-", " ").split())
 
 
-def _detect_dialect(text: str) -> csv.Dialect:
+def _detect_dialect(text: str) -> type[csv.Dialect]:
     header = text.lstrip("\ufeff").splitlines()[0] if text.strip() else ""
     if "\t" in header:
         return csv.excel_tab
@@ -144,7 +149,7 @@ def _detect_dialect(text: str) -> csv.Dialect:
 
 def parse_aware_extract(
     csv_text: str,
-    limits: AwareSyncLimits = AwareSyncLimits(),
+    limits: AwareSyncLimits = _DEFAULT_LIMITS,
 ) -> tuple[list[_AwareRow], list[dict[str, Any]]]:
     """Parse an owner-supplied AWaRe CSV/TSV extract.
 
@@ -190,7 +195,9 @@ def parse_aware_extract(
                 f"the extract exceeds the {limits.max_records}-record cap"
             )
 
-        def cell(index: int | None) -> str:
+        def cell(index: int | None, cells: list[str] = cells) -> str:
+            # (B023) `cells` is bound as a default argument so the
+            # closure never captures the loop variable late.
             if index is None or index >= len(cells):
                 return ""
             return cells[index].strip()
@@ -252,7 +259,7 @@ def _seed_lookup() -> dict[str, Antimicrobial]:
 def verify_aware_sync(
     csv_text: str,
     source_version: str = "unspecified",
-    limits: AwareSyncLimits = AwareSyncLimits(),
+    limits: AwareSyncLimits = _DEFAULT_LIMITS,
 ) -> AwareSyncReport:
     """Verify the seed catalog against an owner-supplied AWaRe extract."""
     rows, rejected = parse_aware_extract(csv_text, limits=limits)
@@ -298,7 +305,7 @@ def verify_aware_sync(
 def apply_aware_sync(
     csv_text: str,
     source_version: str = "unspecified",
-    limits: AwareSyncLimits = AwareSyncLimits(),
+    limits: AwareSyncLimits = _DEFAULT_LIMITS,
 ) -> tuple[Antimicrobial, ...]:
     """Return a NEW catalog with verified extract groups applied.
 
@@ -317,14 +324,14 @@ def apply_aware_sync(
             proposed[seed.generic_name] = row
     updated: list[Antimicrobial] = []
     for seed in all_antimicrobials():
-        row = proposed.get(seed.generic_name)
-        if row is None:
+        proposed_row = proposed.get(seed.generic_name)
+        if proposed_row is None:
             updated.append(seed)
             continue
         updated.append(
             replace(
                 seed,
-                aware_group=row.aware_group,
+                aware_group=proposed_row.aware_group,
                 aware_provenance=(
                     f"WHO AWaRe verified sync ({source_version}; "
                     "owner-supplied extract)"

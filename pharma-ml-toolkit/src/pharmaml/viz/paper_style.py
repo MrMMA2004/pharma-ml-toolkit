@@ -7,9 +7,9 @@ here touches Plotly, CSS, the frontend or any global application state.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 from pharmaml.exceptions import DependencyError
 
