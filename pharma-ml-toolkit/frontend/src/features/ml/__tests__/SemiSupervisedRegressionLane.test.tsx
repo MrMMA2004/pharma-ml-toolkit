@@ -259,7 +259,7 @@ describe("part26 R21 — the semi-supervised regression card", () => {
 
     expect(
       await screen.findByText(
-        /The part26 R21 regression lane refuses classification datasets by design/,
+        /The semi-supervised regression lane refuses classification datasets by design/,
       ),
     ).toBeInTheDocument();
     expect(

@@ -27,6 +27,7 @@ into a red test before the frontend drifts:
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -357,6 +358,7 @@ def test_the_store_carries_the_machine_codes_contract() -> None:
         "schema-version",
         "language-enum",
         "theme-enum",
+        "theme-family-enum",
         "density-enum",
         "group-object",
         "unknown-group-key",
@@ -393,7 +395,7 @@ def test_the_panel_maps_codes_onto_the_live_locale() -> None:
 
 def test_the_settings_errors_branch_is_bilingual() -> None:
     """Both dictionaries carry the settingsErrors branch over the SAME
-    14-code inventory; the English values mirror the store's machine
+    15-code inventory; the English values mirror the store's machine
     strings verbatim; the Persian values are real translations with
     the machine tokens untouched."""
     en = _read(I18N / "en.ts")
@@ -404,6 +406,7 @@ def test_the_settings_errors_branch_is_bilingual() -> None:
         "schema-version",
         "language-enum",
         "theme-enum",
+        "theme-family-enum",
         "density-enum",
         "group-object",
         "unknown-group-key",
@@ -425,6 +428,166 @@ def test_the_settings_errors_branch_is_bilingual() -> None:
     # the Persian branch is a real translation, machine tokens Latin
     assert "باید یک شیء باشد" in fa
     assert "schemaVersion باید 1 باشد" in fa
+
+
+# ---------------------------------------------------------------------------
+# part29 Phase D — the theme-family registry lane (the settings surface)
+
+
+def test_the_theme_family_registry_is_derived_not_invented() -> None:
+    """The registry derives from the canvas extraction (DESIGN_DIRECTIONS
+    — the single source of truth): no invented theme names, mineral the
+    only selectable family (the only full token set), the safe fallback
+    resolving unknown/removed values to mineral."""
+    registry = _read(SRC / "services" / "design" / "themeRegistry.ts")
+    assert 'from "@/services/design/canvasTokens"' in registry, (
+        "the registry left the canvas extraction (drift risk)"
+    )
+    assert "DEFAULT_THEME_FAMILY: ThemeFamilyId = \"mineral\"" in registry
+    assert "resolveThemeFamily" in registry
+    assert "isThemeFamilyId" in registry
+    # the registry's own twin suite pins the derivation contract
+    assert (SRC / "services" / "design" / "__tests__" / "themeRegistry.test.ts").is_file()
+
+
+def test_the_settings_schema_carries_the_family_axis() -> None:
+    """The settings schema persists the theme family additively (the
+    part27 language precedent): the field, the default (mineral), the
+    validation code, and the hydration safe-fallback lane — a REMOVED
+    family degrades to mineral alone, never the whole blob."""
+    types_src = _read(SETTINGS / "types.ts")
+    store = _read(SETTINGS / "store.ts")
+    assert "themeFamily: ThemeFamilySetting;" in types_src
+    assert 'themeFamily: "mineral",' in types_src, "the shipped default left the schema"
+    assert '"theme-family-enum"' in types_src
+    assert 'themeFamily must be one of "mineral" | "spectral" | "catalyst"' in store
+    # the hydration rescue: the removed-family lane drops the value
+    # pre-validation so the rest of the blob survives
+    assert 'merged["themeFamily"] = "mineral"' in store
+    # the DOM protocol: the root attribute set in applyToDocument
+    assert "dataset.themeFamily = this.current.themeFamily" in store
+
+
+def test_the_panel_exposes_the_three_documented_families() -> None:
+    """The settings UI exposes the registry's three documented families
+    (name, state, purpose, swatches, the active marker) — the
+    documented-only alternatives rendered as evidence, never switches."""
+    panel = _read(COMPONENTS / "settings" / "SettingsPanel.tsx")
+    assert "THEME_FAMILIES" in panel, "the panel left the registry"
+    assert 'data-testid={`theme-family-${family.id}`}' in panel
+    assert "aria-current" in panel, "the active-family marker left the cards"
+    # the appearance radios stay the interactive axes (light/dark/system)
+    assert 'name="settings-theme"' in panel
+    # both dictionaries carry the family chrome
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    for doc in (en, fa):
+        for key in ("familyLegend:", "familyNote:", "familyDocumentedOnly:"):
+            assert key in doc, f"the family chrome lost {key}"
+
+
+# ---------------------------------------------------------------------------
+# part29 Phase F — the Persian-localization completeness lane
+
+
+def test_the_terminology_glossary_exists_and_is_bilingual_contract() -> None:
+    """The translation terminology table: the stays-Latin allowlist (the
+    mixed-script rule for SMILES/QSAR/ROC-AUC/SHAP/CPU/GPU/API + the
+    domain families), the approved Persian equivalents extracted from
+    the shipped dictionary, and the context/notes columns."""
+    glossary = _read(I18N / "terminology.ts")
+    assert "LATIN_ALLOWLIST" in glossary
+    assert "TERMINOLOGY" in glossary
+    assert "staysLatin" in glossary
+    for anchor in ('"SMILES"', '"QSAR"', '"ROC-AUC"', '"SHAP"', '"CPU"', '"GPU"', '"API"'):
+        assert f'term: {anchor},' in glossary or f"term: {anchor}" in glossary, (
+            f"the phase's own allowlist term {anchor} left the glossary"
+        )
+    # the Persian equivalents are the shipped vocabulary — spot-anchors
+    for persian in ("مجموعه‌داده", "فضای کاری", "اعتبارسنجی", "پیش‌بینی"):
+        assert persian in glossary, f"the shipped equivalent {persian} left the glossary"
+    # the twin suite pins the contract
+    assert (I18N / "__tests__" / "terminology.test.ts").is_file()
+
+
+def test_the_bact_getting_started_cards_ride_the_dictionary() -> None:
+    """The OverviewStage's three guidance cards render through the
+    ``bactGettingStarted`` branch in both locales — the neighboring
+    lane the r589 comment had recorded as untranslated is CLOSED."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    for doc in (en, fa):
+        for key in (
+            "catalogsTitle:", "catalogsDescription:", "catalogsAction:",
+            "demoTitle:", "demoDescription:", "demoAction:",
+            "standardsTitle:", "standardsDescription:", "standardsAction:",
+        ):
+            assert key in doc, f"the getting-started card key {key} drifted"
+    page = _read(SRC / "features" / "bacteriology" / "BacteriologyPage.tsx")
+    assert "t.bactGettingStarted" in page, "the cards left the dictionary binding"
+    # the raw English literals are gone from the render sites
+    assert ">Start with the catalogs<" not in page
+    assert ">Browse organisms<" not in page
+    assert ">Load the demo cohort<" not in page
+    assert ">Go to isolates<" not in page
+    assert ">Interpret with versioned standards<" not in page
+    assert ">Open AST interpretation<" not in page
+
+
+def test_the_placeholder_parity_gate_exists_in_the_vitest_lane() -> None:
+    """The per-key {N} interpolation parity check rides the vitest
+    completeness gate (fail CI on interpolation mismatch)."""
+    locales_test = _read(I18N / "__tests__" / "locales.test.ts")
+    assert "part29 Phase F" in locales_test
+    assert "placeholderSignature" in locales_test
+
+
+# ---------------------------------------------------------------------------
+# part29 Phase G — the internal-marker refusal (the rendered-copy gate)
+
+
+def _dictionary_value_lines(path: Path) -> list[str]:
+    """The string-literal VALUE lines of a dictionary file (comment
+    lines and key-only lines excluded — the markers are LEGITIMATE in
+    developer comments; the gate refuses them in USER-facing values)."""
+    values: list[str] = []
+    for line in _read(path).split("\n"):
+        stripped = line.strip()
+        if (
+            not stripped
+            or stripped.startswith("*")
+            or stripped.startswith("//")
+            or stripped.startswith("/*")
+            or stripped.startswith("#")
+        ):
+            continue
+        # a value line: `key: "..."` (possibly wrapped) or a bare `"..."` row
+        if '": "' in line or "': '" in line or re.match(r'^\s*"', stripped):
+            values.append(line)
+    return values
+
+
+def test_no_internal_process_markers_in_the_dictionary_values() -> None:
+    """part29 Phase G — the rendered copy carries NO round/part/phase
+    references: the ``partNN \\u00a7N.N`` / ``RNN`` / ``Phase N``
+    process markers are developer vocabulary, and every one that leaked
+    into a user-facing dictionary value is a red test. The legitimate
+    Latin surfaces (machine identifiers, method names, the MD-N demo
+    fixture ids, the route paths) are unaffected — the pattern matches
+    ONLY the process-marker shapes."""
+    marker = re.compile(
+        "(part\\d+\\u00a7|part\\d+ \\u00a7|part\\s?\\d+\\b|"
+        "\\u00a7\\d+(?:\\.\\d+)?\\s*[A-Za-z(]|\\u00a7\\d+|"
+        "\\bR\\d{2,3}\\b|Phase\\s?\\d+\\b)"
+    )
+    for name in ("en.ts", "fa.ts"):
+        for line in _dictionary_value_lines(I18N / name):
+            hits = marker.findall(line)
+            if hits:
+                raise AssertionError(
+                    f"the {name} dictionary value carries internal process "
+                    f"markers {hits}: {line.strip()[:110]}"
+                )
 
 
 # ---------------------------------------------------------------------------
@@ -1539,7 +1702,7 @@ def test_the_diagnostics_component_consumes_the_dictionary() -> None:
     assert "useTranslation" in src, "the diagnostics card left the binding"
     assert "t.diagnostics" in src
     assert '"System Diagnostics & Recovery"' not in src, "the title re-froze"
-    assert "The §15.5 surface:" not in src, "the description re-froze"
+    assert "The diagnostics surface:" not in src, "the description re-froze"
     assert "Diagnostics failed:" not in src, "the error prefix re-froze"
     assert "Loading the diagnostics snapshot" not in src, "the loading re-froze"
     assert "Do not delete user data" not in src, "the §15.5 guarantee re-froze"
@@ -1634,7 +1797,7 @@ def test_the_diagnostics_branch_is_bilingual() -> None:
     )
     assert en_branch["cleanupAria"] == "Clear the derived cache (user data preserved)"
     assert en_branch["cleanupGuarantee"].startswith(
-        '§15.5: "Do not delete user data during diagnostic or cleanup operations."'
+        "The engine's own rule: \"Do not delete user data during diagnostic or cleanup operations.\""
     )
     # the §15.5 guarantee quote stays VERBATIM inside the Persian prose
     assert "Do not delete user data during diagnostic or cleanup operations." in (
@@ -2256,7 +2419,7 @@ def test_the_ml_select_dataset_branches_are_bilingual() -> None:
     assert en_branch["controlPlaneNote"] == (
         "The registered dataset's own view — the training, prediction and "
         "applicability-domain lanes below all reference this dataset_id; "
-        "the authoritative frame stays server-side (§17.1's control-plane "
+        "the authoritative frame stays server-side (the control-plane "
         "rule)."
     )
 
@@ -2265,7 +2428,7 @@ def test_the_ml_select_dataset_branches_are_bilingual() -> None:
         assert token in fa_branch["orientationHonesty"], token
     for token in ("Python", "API"):
         assert token in fa_branch["orientationWorkflow"], token
-    for token in ("dataset_id", "§17.1"):
+    for token in ("dataset_id",):
         assert token in fa_branch["controlPlaneNote"], token
 
     # the Persian branch is real Persian (every value carries
@@ -2703,13 +2866,13 @@ def test_the_dl_validate_branch_is_bilingual() -> None:
         "loader policy — target auto-detection, task inference, "
         "non-numeric column dropping — this frame does not re-derive "
         "or override any of it; the training matrix itself never "
-        "crosses the JSON boundary (§17.1's control-plane rule)."
+        "crosses the JSON boundary (the control-plane rule)."
     )
 
     # the machine tokens stay Latin inside the Persian prose
     for token in ("classification / regression", "422", "torch"):
         assert token in fa_branch["taskMismatch"], token
-    for token in ("JSON", "§17.1"):
+    for token in ("JSON",):
         assert token in fa_branch["loaderPolicy"], token
 
     # the Persian branch is real Persian (every value carries
@@ -2760,7 +2923,6 @@ def test_the_dl_validate_shared_chip_ride_is_pinned() -> None:
         '"وظیفه: classification"',
         '"classification / regression"',
         '"422"',
-        '"§17.1"',
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
 
@@ -4379,7 +4541,7 @@ def test_the_dl_configure_model_branch_is_bilingual() -> None:
     )
     assert en_branch["batchnormLabel"] == "batch normalisation"
     assert en_branch["transformerNote"].startswith(
-        "The tabular Transformer (part18 §5.4) rides the same tabular "
+        "The tabular Transformer rides the same tabular "
         "train lane with its OWN architecture keys"
     )
     assert en_branch["mlpNote"].startswith(
@@ -4937,7 +5099,7 @@ def test_the_dl_visualize_lane_consumes_the_dictionary() -> None:
     assert "the fit's own diagnosis" not in src, (
         "the figure note re-froze"
     )
-    assert "built through the §17 four-format export stack" not in src, (
+    assert "built through the four-format export stack" not in src, (
         "the figure note re-froze"
     )
     assert "the download rides the token-header lane" not in src, (
@@ -4990,7 +5152,7 @@ def test_the_dl_visualize_branch_is_bilingual() -> None:
     )
 
     # the machine tokens stay Latin inside the Persian prose
-    for token in ("`POST /api/v1/artifacts/figure`", "§17", "TIFF"):
+    for token in ("`POST /api/v1/artifacts/figure`", "TIFF"):
         assert token in fa_branch["figureNote"], token
     assert "sha256" in fa_branch["artifactLineTemplate"], "sha256"
 
@@ -5224,7 +5386,7 @@ def test_the_ml_admet_lane_consumes_the_dictionary() -> None:
     # the re-frozen-literal refusals (the pre-flight literals that
     # moved — the distinctive forms; the OTHER stages' own literals
     # stay frozen until their lanes land)
-    assert "The part13 §11.1 lane over the REAL vendored backend" not in src, (
+    assert "The ADMET lane over the REAL vendored backend" not in src, (
         "the intro note re-froze"
     )
     assert "endpoints below the vendor's 0.6 quality threshold" not in src, (
@@ -5285,7 +5447,7 @@ def test_the_ml_admet_branch_is_bilingual() -> None:
         "stated)"
     )
     assert en_branch["introNote"] == (
-        "The part13 §11.1 lane over the REAL vendored backend "
+        "The ADMET lane over the REAL vendored backend "
         "(ml/admet.py — swansonk14/admet_ai's own registry): the "
         "11-property physicochemical panel with the three "
         "structural-alert counters, the five-axis radial summary on the "
@@ -5978,7 +6140,7 @@ def test_the_ml_multiobjective_lane_consumes_the_dictionary() -> None:
     assert "mooStrings" in src
     # the re-frozen-literal refusals (the pre-flight literals that
     # moved — the distinctive forms)
-    assert "The part13 §12 lane over the REAL in-tree backend" not in src, (
+    assert "The multi-objective lane over the REAL in-tree backend" not in src, (
         "the intro note re-froze"
     )
     assert "Every objective is minimized" not in src, (
@@ -6856,7 +7018,7 @@ def test_the_ml_unsupervised_branch_is_bilingual() -> None:
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
-    assert en_branch["title"] == "Unsupervised Learning (part18 §4.3 + §4.5)"
+    assert en_branch["title"] == "Unsupervised Learning"
     assert en_branch["jobSubmittedTemplate"] == (
         "submitted as job {0} — watch the Job Center; sync mode re-runs inline"
     )
@@ -6867,7 +7029,7 @@ def test_the_ml_unsupervised_branch_is_bilingual() -> None:
     assert en_branch["contaminationLabel"] == "contamination (auto or 0.0–0.5)"
 
     # the machine tokens stay Latin inside the Persian prose
-    assert "part18 §4.3 + §4.5" in fa_branch["title"]
+    assert "یادگیریِ بدون\u200cنظارت" in fa_branch["title"]
     for token in ("DBSCAN", "Mean Shift", "Spectral", "k-means", "GMM"):
         assert token in fa_branch["clusteringNote"], token
     for token in ("silhouette", "Davies–Bouldin", "Calinski–Harabasz"):
@@ -7105,7 +7267,7 @@ def test_the_ml_workflow_builder_lane_consumes_the_dictionary() -> None:
     assert "builderStrings" in src
     # the re-frozen-literal refusals (the pre-flight literals that
     # moved — the distinctive forms)
-    assert "The part13 §8 lane over the REAL in-tree engine" not in src, (
+    assert "The workflow lane over the REAL in-tree engine" not in src, (
         "the intro note re-froze"
     )
     assert "two ports compatible only when their kinds are EQUAL" not in src, (
@@ -7459,7 +7621,7 @@ def test_the_ml_semi_supervised_branch_is_bilingual() -> None:
         "the supervised-baseline comparison on the same holdout"
     )
     assert en_branch["rowSupervisedBaseline"] == "supervised baseline"
-    assert en_branch["regressionTitle"] == "Semi-supervised regression (part26 R21)"
+    assert en_branch["regressionTitle"] == "Semi-supervised regression"
 
     # the machine tokens stay Latin inside the Persian prose
     assert "mask_fraction" in fa_branch["introNote"]
@@ -7469,7 +7631,7 @@ def test_the_ml_semi_supervised_branch_is_bilingual() -> None:
     assert "test_size 0.25" in fa_branch["evalSpecNoteTemplate"]
     assert "random_state 42" in fa_branch["evalSpecNoteTemplate"]
     assert "scikit-learn" in fa_branch["noModelSuffix"]
-    assert "part26 R21" in fa_branch["regressionTitle"]
+    assert "رگرسیونِ نیمه\u200cنظارتی" in fa_branch["regressionTitle"]
     assert "ridge" in fa_branch["regressionBaseDefaultOption"]
 
     # the three digit-keyed values the flat parser drops: the EN raw
@@ -8626,7 +8788,7 @@ def test_the_ml_distributions_branch_is_bilingual() -> None:
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["title"] == "Statistical Distributions"
     assert en_branch["headerNoteTemplate"] == (
-        "The nine scipy-backed families (part25 Phase 13): {0} continuous "
+        "The nine scipy-backed families: {0} continuous "
         "densities + {1} discrete masses — the PDF/PMF + CDF, the PPF "
         "quantiles, seeded sampling and the goodness-of-fit diagnostics, "
         "each against the real backend."
@@ -8659,7 +8821,7 @@ def test_the_ml_distributions_branch_is_bilingual() -> None:
     # the machine tokens stay Latin inside the Persian prose (the live
     # Persian carries the section pointer as بخشِ 13ِ part25 — "part25"
     # Latin, the numeral Persian-idiomatic)
-    for token in ("part25", "scipy", "PDF/PMF"):
+    for token in ("scipy", "PDF/PMF"):
         assert token in fa_branch["headerNoteTemplate"], token
     assert "CDF" in fa_branch["captionTemplate"]
     assert "PPF" in fa_branch["probabilitiesLabel"]
@@ -8704,7 +8866,7 @@ def test_the_ml_distributions_ride_is_pinned() -> None:
         "fa.mlDistributions.sampleButton",
         "fa.mlDistributions.evaluateButton",
         "Object.keys(fa.mlDistributions)",
-        "The nine scipy-backed families (part25 Phase 13)",
+        "The nine scipy-backed families:",
         "The density and the CDF at the evaluation points",
         "The probability mass and the CDF at the evaluation points",
         "The distribution catalog failed to load: network unreachable",
@@ -9363,7 +9525,7 @@ def test_the_ml_feature_selection_branch_is_bilingual() -> None:
     # the normalized entities: the JSX &rsquo; renders the apostrophe)
     assert en_branch["title"] == "Feature selection — the leakage-safe Top-K lane"
     assert en_branch["headerNote"] == (
-        "part25 Phase 3 over the registered dataset: supervised methods "
+        "Over the registered dataset: supervised methods "
         "select INSIDE each CV fold (the held-out rows never influence "
         "the selection); unsupervised methods never claim predictive "
         "relevance. The report carries the per-fold selections, the "
@@ -9402,7 +9564,7 @@ def test_the_ml_feature_selection_branch_is_bilingual() -> None:
     # quote the branch as merged into fa.ts — the shared-template strings
     # are byte-stable across the batch's authors)
     assert "Top-K" in fa_branch["title"]
-    assert "part25" in fa_branch["headerNote"]
+    assert "بر مجموعه‌دادهٔ ثبت‌شده" in fa_branch["headerNote"]
     assert fa_branch["methodOptionFClassif"] == "f_classif (نظارت‌شده، آگاه از fold)"
     assert fa_branch["methodOptionMutualInfo"] == "mutual_info (نظارت‌شده، آگاه از fold)"
     assert fa_branch["methodOptionVariance"] == "variance (بدون‌نظارت)"
@@ -16172,7 +16334,7 @@ def test_the_docking_receptor_branch_is_bilingual() -> None:
     assert "RDKit" in fa_branch["importFilesDescription"]
     assert "Meeko" in fa_branch["formatOptionPdb"]
     assert "Meeko" in fa_branch["badResiduesTooltipPdb"]
-    assert "part25" in fa_branch["badResiduesTooltipPdb"]
+    assert "Meeko" in fa_branch["badResiduesTooltipPdb"]
     assert "HETATM" in fa_branch["keepHetatmCheck"]
     assert "ReceptorPrepareRequest" in fa_branch["receptorRouteNote"]
     assert "POST /api/v1/docking/receptor/prepare" in fa_branch["receptorRouteNote"]
@@ -17023,7 +17185,7 @@ def test_the_docking_results_export_branch_is_bilingual() -> None:
     assert "viz/docking_plots.py" in fa_branch["energyRouteNote"]
     assert "DOCK-4" in fa_branch["energyRouteNote"]
     assert "POST /api/v1/docking/figures/poses-vs-control" in fa_branch["posesControlRouteNote"]
-    assert "R17" in fa_branch["posesControlRouteNote"]
+    assert "دوپنلی" in fa_branch["posesControlRouteNote"]
     assert "POST /api/v1/docking/contacts" in fa_branch["contactsRouteNote"]
     assert "PLIF" in fa_branch["contactsRouteNote"]
     assert "PLIF" in fa_branch["plifCaption"]
@@ -17038,7 +17200,6 @@ def test_the_docking_results_export_branch_is_bilingual() -> None:
     assert "422" in fa_branch["consensusDescription"]
     assert "POST /api/v1/docking/scoring/consensus" in fa_branch["consensusRouteNote"]
     assert "POST /api/v1/artifacts/figure" in fa_branch["figureRouteNote"]
-    assert "\u00a717" in fa_branch["figureRouteNote"]
     assert "Vina" in fa_branch["exportOptionPoses"]
     assert "POST /api/v1/visualization/table" in fa_branch["exportRouteTemplate"]
     assert "5000" in fa_branch["exportRouteTemplate"]
@@ -18614,7 +18775,7 @@ def test_the_amr_organisms_branch_is_bilingual() -> None:
     # equality — the pre-flight literals verbatim)
     assert en_branch["title"] == "Organism & taxonomy catalog"
     assert en_branch["description"] == (
-        "Searchable seed catalog (part24 \u00a72.2 families) \u2014 every row "
+        "Searchable seed catalog \u2014 every row "
         "carries NCBI TaxID, lineage, gram/morphology metadata and "
         "provenance. The WHO BPPL tier is a public-health priority "
         "label, never an isolate susceptibility result."
@@ -18653,7 +18814,7 @@ def test_the_amr_organisms_branch_is_bilingual() -> None:
     assert en_branch["detailLicensedTail"] == "\u00b7 licensed import"
 
     # the Latin machine tokens stay Latin inside the LIVE Persian prose
-    for token in ("NCBI", "TaxID", "WHO BPPL", "part24 \u00a72.2"):
+    for token in ("NCBI", "TaxID", "WHO BPPL"):
         assert token in fa_branch["description"], (
             f"the {token} token left the Persian description"
         )
@@ -23945,7 +24106,7 @@ def test_the_quality_gridbox_branches_and_audit_keys_are_bilingual() -> None:
     # the English frozen anchors — the Data Quality card (14)
     assert en_quality["title"] == "Data Quality — Scientific Validation"
     assert en_quality["description"] == (
-        "The §15.4 read-only scan: SMILES/structure validation,"
+        "The read-only scan: SMILES/structure validation,"
         " duplicate detection, the leakage family, class imbalance,"
         " the pinned unit ranges."
     )
@@ -23958,13 +24119,13 @@ def test_the_quality_gridbox_branches_and_audit_keys_are_bilingual() -> None:
     assert en_quality["targetLabel"] == "target:"
     assert en_quality["smilesLabel"] == "SMILES:"
     assert en_quality["cleanState"] == (
-        "No issues detected — every executed §15.4 check returned clean."
+        "No issues detected — every executed check returned clean."
     )
     assert en_quality["executedChecksTemplate"] == (
-        "The executed §15.4 checks ({0})"
+        "The executed checks ({0})"
     )
     assert en_quality["notScannedYet"] == (
-        "Not scanned yet — run the scan to see the §15.4 report."
+        "Not scanned yet — run the scan to see the report."
     )
     assert en_quality["columnsLabel"] == "columns:"
 
@@ -23972,7 +24133,7 @@ def test_the_quality_gridbox_branches_and_audit_keys_are_bilingual() -> None:
     assert en_viewer["title"] == "Grid box 3D view"
     assert en_viewer["description"] == (
         "The synchronized protein + box + ligand visualization"
-        " (Phase 9) — orbit / zoom / pan; the numeric inputs stay the"
+        " — orbit / zoom / pan; the numeric inputs stay the"
         " one mutation surface."
     )
     assert en_viewer["toggleProtein"] == "Protein"
@@ -24018,13 +24179,13 @@ def test_the_quality_gridbox_branches_and_audit_keys_are_bilingual() -> None:
     )
 
     # the Latin machine tokens stay Latin inside the LIVE Persian prose
-    assert "§15.4" in fa_quality["description"]
+    assert "فقط\u200cخواندنی" in fa_quality["description"]
     assert "SMILES" in fa_quality["smilesLabel"]
     assert "SMILES" in fa_quality["description"]
     assert "WebGL" in fa_viewer["webglUnavailable"]
     assert "Å" in fa_viewer["centerTemplate"]
     assert "Å³" in fa_viewer["volumeTemplate"]
-    assert "Phase 9" in fa_viewer["description"]
+    assert "چرخش" in fa_viewer["description"]
 
     # every viewer/quality template keeps its positional slots in both
     for key in (
@@ -25153,12 +25314,12 @@ def test_the_ml_lanes_tails_aria_lane_consumes_the_dictionary() -> None:
     ):
         assert refusal not in feature_selection, f"the aria literal re-froze: {refusal}"
     for refusal in (
-        'aria-label="Algorithm catalog (part25 Phase 15)"',
+        'aria-label="Algorithm catalog"',
         'aria-label="Search algorithms"',
     ):
         assert refusal not in catalog, f"the aria literal re-froze: {refusal}"
     for refusal in (
-        'aria-label="Data cleaning and sampling (part25 Phase 14)"',
+        'aria-label="Data cleaning and sampling"',
     ):
         assert refusal not in cleaning, f"the aria literal re-froze: {refusal}"
     for refusal in (
@@ -25241,10 +25402,10 @@ def test_the_ml_lanes_tails_aria_branch_is_bilingual() -> None:
     assert en_feature_selection["frequencyTableAria"] == (
         "The selection frequency table"
     )
-    assert en_catalog["laneSectionAria"] == "Algorithm catalog (part25 Phase 15)"
+    assert en_catalog["laneSectionAria"] == "Algorithm catalog"
     assert en_catalog["searchInputAria"] == "Search algorithms"
     assert en_cleaning["laneSectionAria"] == (
-        "Data cleaning and sampling (part25 Phase 14)"
+        "Data cleaning and sampling"
     )
     assert en_explainability["maxRowsAria"] == "SHAP max rows"
     assert en_explainability["figureArtifactsAria"] == "SHAP figure artifacts"
@@ -25253,8 +25414,8 @@ def test_the_ml_lanes_tails_aria_branch_is_bilingual() -> None:
     assert "top-k" in fa_feature_selection["topKAria"]
     assert "fold" in fa_feature_selection["cvFoldsAria"]
     assert "cross-validation" in fa_feature_selection["cvFoldsAria"]
-    assert "part25" in fa_catalog["laneSectionAria"]
-    assert "part25" in fa_cleaning["laneSectionAria"]
+    assert "کاتالوگِ الگوریتم\u200cها" in fa_catalog["laneSectionAria"]
+    assert "پاک\u200cسازیِ داده" in fa_cleaning["laneSectionAria"]
     assert "SHAP" in fa_explainability["maxRowsAria"]
     assert "SHAP" in fa_explainability["figureArtifactsAria"]
 
@@ -25308,8 +25469,8 @@ def test_the_ml_lanes_tails_aria_ride_is_pinned() -> None:
         "Object.keys(fa.mlExplainability)",
         "method: \"f_classif\"",
         '"The top-k bound"',
-        '"Algorithm catalog (part25 Phase 15)"',
-        '"Data cleaning and sampling (part25 Phase 14)"',
+        '"Algorithm catalog"',
+        '"Data cleaning and sampling"',
         '"SHAP max rows"',
         '"SHAP figure artifacts"',
         'getSettingsStore().update({ language: "fa" })',
@@ -26153,8 +26314,8 @@ def test_the_viz_plot_families_branch_is_bilingual() -> None:
     assert en_branch["description"] == (
         "The backend's own inventory, each row naming the module it "
         "wraps — never a client-side guess. The selection below offers "
-        "this workspace's general-purpose families only (part23 phase "
-        "5.1); the workflow-specific rows — chem-figures, "
+        "this workspace's general-purpose families only; the "
+        "workflow-specific rows — chem-figures, "
         "pharma-figures, md-series — render in the workspaces that "
         "own them (Datasets, PK/PD, MD)."
     )
@@ -26197,7 +26358,6 @@ def test_the_viz_plot_families_branch_is_bilingual() -> None:
 
     # the machine tokens stay Latin inside the Persian prose
     for token in (
-        "part23",
         "chem-figures",
         "pharma-figures",
         "md-series",

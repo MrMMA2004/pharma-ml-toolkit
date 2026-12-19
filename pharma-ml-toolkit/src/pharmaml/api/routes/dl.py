@@ -132,7 +132,6 @@ from pharmaml.application.deep_learning import (
     training_progress_hook,
     tune_tabular_network,
 )
-from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.exceptions import DataValidationError, ModelError
 from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import (
@@ -376,6 +375,10 @@ def _dl_train_body(
     Job/sync body: the real torch fit + the model registration — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_tabular_network(
             dataset_id, dataset_X, dataset_y, target, network_name,
@@ -538,6 +541,10 @@ def _dl_tune_body(
     Job/sync body: the search through the REAL TPE engine — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return tune_tabular_network(
             dataset_id, dataset_X, dataset_y, target, network_name,
@@ -611,6 +618,10 @@ def _gnn_train_body(
     registration — the orchestration lives in the application layer
     now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_gnn_network(
             graphs, labels, hyperparams, model_store,
@@ -801,6 +812,10 @@ def _cnn_train_body(
     Job/sync body: the real SequenceCNN fit + the model registration —
     the orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_cnn_network(
             x, y, hyperparams, model_store,
@@ -977,6 +992,10 @@ def _autoencoder_train_body(
     Job/sync body: the real TabularAutoencoder fit + the registration —
     the orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_tabular_autoencoder(
             dataset_id, dataset_X, hyperparams, model_store,
@@ -1627,6 +1646,10 @@ def _mpnn_train_body(
     Job/sync body: the real D-MPNN fit + the held-out validation — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_dmpnn(
             dataset_id, smiles_column, target_name, smiles_values,

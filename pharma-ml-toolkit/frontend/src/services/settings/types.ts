@@ -29,9 +29,22 @@
  * the settings hook; the graph stays acyclic).
  */
 import type { Locale } from "@/services/i18n/types";
+import type { ThemeFamilyId } from "@/services/design/themeRegistry";
 
 /** The §10 theme vocabulary. `system` follows `prefers-color-scheme`. */
 export type ThemeSetting = "light" | "dark" | "system";
+
+/**
+ * part29 Phase D — the theme-family axis. The registry's closed
+ * vocabulary is the canvas's own three directions; only mineral is
+ * a full application theme, so the shipped default (and the only
+ * selectable value today) is `"mineral"`. The field is additive
+ * (the part27 Phase-6 `language` precedent): a v1 blob without it
+ * hydrates over the defaults, and an unknown/removed family value
+ * degrades to mineral alone in the store's hydration lane — never
+ * taking the user's other settings down with it.
+ */
+export type ThemeFamilySetting = ThemeFamilyId;
 
 /** The interface-density scale (the root font-size lane). */
 export type DensitySetting = "comfortable" | "compact";
@@ -44,6 +57,8 @@ export interface AppSettings {
   readonly schemaVersion: 1;
   readonly language: Locale;
   readonly theme: ThemeSetting;
+  /** part29 Phase D — the theme family (the registry's vocabulary). */
+  readonly themeFamily: ThemeFamilySetting;
   readonly density: DensitySetting;
   readonly charts: {
     readonly colorblindSafe: boolean;
@@ -73,6 +88,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   schemaVersion: 1,
   language: "en",
   theme: "system",
+  themeFamily: "mineral",
   density: "comfortable",
   charts: {
     colorblindSafe: false,
@@ -100,6 +116,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export interface SettingsPatch {
   readonly language?: Locale;
   readonly theme?: ThemeSetting;
+  readonly themeFamily?: ThemeFamilySetting;
   readonly density?: DensitySetting;
   readonly charts?: { readonly colorblindSafe?: boolean; readonly defaultExportFormat?: ChartExportFormat };
   readonly notifications?: { readonly jobCompletionToasts?: boolean };
@@ -127,6 +144,7 @@ export const SETTINGS_ERROR_CODES = [
   "schema-version",
   "language-enum",
   "theme-enum",
+  "theme-family-enum",
   "density-enum",
   "group-object",
   "unknown-group-key",

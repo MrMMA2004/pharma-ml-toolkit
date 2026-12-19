@@ -292,7 +292,7 @@ describe("the gridBoxViewer dictionaries (the data guards)", () => {
 
   it("keeps the machine tokens Latin inside the Persian prose and the placeholders alive", () => {
     expect(fa.gridBoxViewer.webglUnavailable).toContain("WebGL");
-    expect(fa.gridBoxViewer.description).toContain("Phase 9");
+    expect(fa.gridBoxViewer.description).toContain("چرخش");
     expect(fa.gridBoxViewer.centerTemplate).toContain("Å");
     expect(fa.gridBoxViewer.sizeTemplate).toContain("Å");
     expect(fa.gridBoxViewer.volumeTemplate).toContain("Å³");

@@ -200,7 +200,7 @@ describe("the DL Configure Model lane under the live locale (phase 6 round r501)
     }
     // the transformer note does not stand on the MLP branch
     expect(
-      screen.queryByText(/The tabular Transformer \(part18/),
+      screen.queryByText(/The tabular Transformer \(d_model/),
     ).not.toBeInTheDocument();
   });
 
@@ -220,7 +220,7 @@ describe("the DL Configure Model lane under the live locale (phase 6 round r501)
     await gotoStage("Configure Model");
 
     // the transformer note stands; the MLP note is gone
-    const note = screen.getByText(/The tabular Transformer \(part18/);
+    const note = screen.getByText(/The tabular Transformer rides/);
     expect(note.textContent ?? "").toContain("d_model/heads/n_blocks/dim_feedforward");
     expect(note.textContent ?? "").toContain("422");
     expect(

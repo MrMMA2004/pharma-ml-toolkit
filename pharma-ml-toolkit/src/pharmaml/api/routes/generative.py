@@ -57,7 +57,6 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.application.generative import (
     OBJECTIVE_CATALOG,
     build_objective,
@@ -324,6 +323,10 @@ def _prior_train_body(
     Job/sync body: the REAL SmilesRnn.train_prior + registration — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_smiles_prior(
             name, corpus, corpus_source, build_params, train_params,
@@ -496,6 +499,10 @@ def _optimize_body(
     Job/sync body: the REAL evolution with per-generation telemetry —
     the orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return optimize_generation(
             objective_spec, seed_smiles, corpus, ga_kwargs, top_n,
@@ -761,6 +768,10 @@ def _gan_train_body(
     Job/sync body: the REAL FeatureSpaceGAN adversarial fit — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_feature_gan(
             name, X, build_params, dataset_source, prior_store,
@@ -890,6 +901,10 @@ def _diffusion_train_body(
     Job/sync body: the REAL FeatureSpaceDiffusion DDPM fit — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return train_feature_diffusion(
             name, X, build_params, dataset_source, prior_store,
@@ -1042,6 +1057,10 @@ def _rl_optimize_body(
     Job/sync body: the REAL policy-gradient fine-tuning loop — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return rl_optimize_use_case(
             objective_spec, prior, corpus, prior_epochs, rl_kwargs,
@@ -1221,6 +1240,10 @@ def _mcts_optimize_body(
     Job/sync body: the REAL tree search (UCB1/PUCT over prefixes) — the
     orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return mcts_optimize_use_case(
             objective_spec, policy, corpus, prior_epochs, mcts_kwargs,

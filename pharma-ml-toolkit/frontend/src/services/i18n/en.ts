@@ -103,6 +103,13 @@ export const en = {
       density: "Density",
       comfortable: "Comfortable",
       compact: "Compact",
+      familyLegend: "Theme family (the design canvas's three documented directions)",
+      familyActiveAria: "active theme family",
+      familySwatchesAria: "family swatches",
+      familyDocumentedOnly:
+        "Documented design direction — no full token set, so not a switchable theme.",
+      familyNote:
+        "Mineral is the selected family and the only full theme (light + dark token sets). Spectral and Catalyst are documented alternatives — the canvas gives them direction cards, not token sets — so they are shown as evidence, never as switches. Light/Dark/System and the chart palettes apply to the active family immediately.",
     },
     charts: {
       title: "Charts",
@@ -141,7 +148,7 @@ export const en = {
       memoryThreshold: "Memory warning threshold (%)",
       thresholdHint:
         "Your own thresholds, clearly labeled as user-set — never a hardware or vendor claim; leave empty to keep them off.",
-      hint: "Consumed by the floating performance-monitoring panel (the Phase 17 rename of the former resource monitor); persisted here so the choice survives restarts.",
+      hint: "Consumed by the floating performance-monitoring panel (formerly the resource monitor); persisted here so the choice survives restarts.",
     },
     diagnostics: {
       title: "Diagnostics",
@@ -175,6 +182,7 @@ export const en = {
     "schema-version": "schemaVersion must be 1",
     "language-enum": "language must be one of \"en\" | \"fa\"",
     "theme-enum": "theme must be one of \"light\" | \"dark\" | \"system\"",
+    "theme-family-enum": "themeFamily must be one of \"mineral\" | \"spectral\" | \"catalyst\"",
     "density-enum": "density must be \"comfortable\" | \"compact\"",
     "group-object": "{0} must be an object",
     "unknown-group-key": "unknown setting \"{0}\"",
@@ -216,7 +224,7 @@ export const en = {
     backToTop: "Back to top",
     workflowTitle: "The sequential workflow",
     workflowDescription:
-      "The §11 workflow this workspace will implement, connected to the real backend API in its campaign row:",
+      "The workflow this workspace implements, connected to the real backend API:",
   },
   /**
    * part27 Phase 6 (flight 2) — the shared workflow chrome: the
@@ -317,7 +325,7 @@ export const en = {
       "pharmacogenomics": { label: "Pharmacogenomics", description: "The classic GDSC ANOVA over the seeded SYNTHETIC screen — top associations + volcano + the guarded baseline, sync." },
       "multiobjective-optimization": { label: "Multi-objective Optimization", description: "The Pareto HPO study over the seeded SYNTHETIC frame — front + crowding + the 2-D indicator, sync." },
       "workflow-builder": { label: "Workflow Builder", description: "The construct/save/reproduce surface over the in-tree engines — templates, the editable spec, validation, sync + job runs, the ledger." },
-      "semi-supervised-learning": { label: "Semi-supervised Learning", description: "The classification lane + the part26 R21 regression lane — each refuses the other's datasets by design." },
+      "semi-supervised-learning": { label: "Semi-supervised Learning", description: "The classification lane + the semi-supervised regression lane — each refuses the other's datasets by design." },
       "explainability": { label: "Explainability & Uncertainty", description: "The real SHAP lane + the AD bootstrap's uncertainty surface." },
       "multiresponse-regression": { label: "Multi-Response Regression", description: "The generic multi-output ML lane — per-target metrics, the masked multi-task missing lane, ordered predictions." },
       "experimental-design": { label: "Experimental Design & Response Surface", description: "The RSM engine — design generators, the second-order fit, contours, desirability optimisation." },
@@ -359,7 +367,7 @@ export const en = {
       "visualize": { label: "Visualize", description: "The structures and their property landscape — the workflow-owned view." },
       "export": { label: "Export", description: "Write the ranked structures and their profiles to portable formats." },
       "selfies-robustness": { label: "SELFIES robustness — validity under corruption", description: "VIZ-3's chem lane (kind selfies-robustness) over a registered dataset's own SMILES column — how much survives corruption." },
-      "feature-generative": { label: "Feature-space GAN & diffusion — the generative model lanes", description: "part18 §5.6's FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures." },
+      "feature-generative": { label: "Feature-space GAN & diffusion — the generative model lanes", description: "FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures." },
     },
     "molecular-docking": {
       "ligands": { label: "Select Ligands", description: "Paste one SMILES per row — parsed to the deduplicated list the dock lane docks." },
@@ -380,7 +388,7 @@ export const en = {
       "configure": { label: "Configure Parameters", description: "The selected model's own parameters (the route's own defaults) and the parameter-sensitivity lane." },
       "fit": { label: "Fit/Simulate", description: "The selected model executed on the REAL backend — the analytic lanes, the ODE engine, and the custom compartmental card." },
       "diagnostics": { label: "Diagnostics", description: "The DDI risk assessment, the NLME estimation, and the popPK diagnostics over the fit." },
-      "visualize": { label: "Exposure/Response Visualization", description: "REAL figure artifacts through the §17 four-format export stack." },
+      "visualize": { label: "Exposure/Response Visualization", description: "REAL figure artifacts through the four-format export stack." },
       "export": { label: "Export", description: "The rows-based table lane (the backend's own 5000-row cap mirrored) and the workflow's own artifacts." },
     },
     "molecular-dynamics": {
@@ -440,7 +448,7 @@ export const en = {
     datasets: [
       "Every study in PharmaML Studio starts here: a molecular dataset is a table of compounds whose structures (SMILES) and measured properties become the raw material for every downstream workflow.",
       "Import brings CSV/TSV/Excel tables in; Inspect and Validate then profile the table — types, missing values, duplicates, and invalid structures — before any science touches it, so bad data never flows silently downstream.",
-      "Clean/Standardize applies chemically-aware fixes, then Descriptor/Fingerprint Generation turns each structure into numeric feature vectors (the R441-migrated application lane), and Feature Selection trims them to the informative few.",
+      "Clean/Standardize applies chemically-aware fixes, then Descriptor/Fingerprint Generation turns each structure into numeric feature vectors (the application lane), and Feature Selection trims them to the informative few.",
       "Split/Leakage Audit carves train/validation/test sets and explicitly checks for the leakage that would flatter a model, and Visualize + Export close the loop with distribution plots and portable outputs.",
       "Limitation: standardization follows documented cheminformatics rules — stereochemistry and tautomer choices can change descriptor values, so record the standardization settings with every export.",
     ],
@@ -879,7 +887,7 @@ export const en = {
    */
   diagnostics: {
     title: "System Diagnostics & Recovery",
-    description: "The §15.5 surface: dependency and scientific-tool availability, storage health, crash diagnostics, logs, recoverable job state — and the safe cache cleanup.",
+    description: "The diagnostics surface: dependency and scientific-tool availability, storage health, crash diagnostics, logs, recoverable job state — and the safe cache cleanup.",
     refresh: "Refresh",
     refreshAria: "Refresh the diagnostics snapshot",
     backendWord: "backend",
@@ -910,7 +918,7 @@ export const en = {
     cleanupAria: "Clear the derived cache (user data preserved)",
     cleanupNoteSingular: "Cleared {0} cached sample stat — user data preserved.",
     cleanupNotePlural: "Cleared {0} cached sample stats — user data preserved.",
-    cleanupGuarantee: "§15.5: \"Do not delete user data during diagnostic or cleanup operations.\" The cleared list is the complete inventory of the backend's derived caches — datasets, models, priors, artifacts, preferences, the job history, and the run lineage are preserved.",
+    cleanupGuarantee: "The engine's own rule: \"Do not delete user data during diagnostic or cleanup operations.\" The cleared list is the complete inventory of the backend's derived caches — datasets, models, priors, artifacts, preferences, the job history, and the run lineage are preserved.",
   },
   /**
    * part27 Phase 6 (flight 13 — the Datasets page-body's Import
@@ -1087,7 +1095,7 @@ export const en = {
     orientationWorkflow: "The complete sequential workflow — select dataset, target and features, preprocess, configure split/CV, algorithm, hyperparameters, train, evaluate, compare, applicability domain, semi-supervised learning, explainability, export — every step runs the real Python backend through the local API.",
     orientationHonesty: "State, honestly: the train and semi-supervised lanes run as managed background jobs with the authoritative REST result relay; the predict lane runs sync over the registered dataset's own feature matrix (its evaluation block now plots through the interactive Plotly lanes — the parity scatter with per-click sample metadata, the confusion heatmap, the AD query-distance view, the mean-|SHAP| bar); the applicability-domain stage assembles x_test through the bounded column bridge; the explainability stage runs the real shap_summary engine sync over a bounded sample (job mode available) and refuses non-tree estimators honestly. No feature on this page is a claim that was not executed.",
     emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
-    controlPlaneNote: "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (§17.1's control-plane rule).",
+    controlPlaneNote: "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (the control-plane rule).",
     requestFailedPrefix: "Request failed:",
   },
   /**
@@ -1172,7 +1180,7 @@ export const en = {
     droppedChipTemplate: "{0} dropped",
     categoricalChipTemplate: "{0} categorical",
     taskMismatch: "The dataset's task is not one of the two the torch families serve (classification / regression) — the DL train route would refuse it with its own 422; no network below is selectable until a suited dataset is.",
-    loaderPolicy: "The validation view comes from the registered dataset's own loader policy — target auto-detection, task inference, non-numeric column dropping — this frame does not re-derive or override any of it; the training matrix itself never crosses the JSON boundary (§17.1's control-plane rule).",
+    loaderPolicy: "The validation view comes from the registered dataset's own loader policy — target auto-detection, task inference, non-numeric column dropping — this frame does not re-derive or override any of it; the training matrix itself never crosses the JSON boundary (the control-plane rule).",
   },
   /**
    * part27 Phase 6 (flight 19 — the ML page-body's Preprocess lane,
@@ -1338,7 +1346,7 @@ export const en = {
     hiddenLayersLabel: "hidden layers (JSON list)",
     hiddenLayersPlaceholder: "[64, 32] — empty = the signature default",
     batchnormLabel: "batch normalisation",
-    transformerNote: "The tabular Transformer (part18 §5.4) rides the same tabular train lane with its OWN architecture keys — d_model/heads/n_blocks/dim_feedforward compose the request; the MLP-only keys never ride it (the backend validates per-network and 422s an unknown key honestly). From scratch, every time: no pretrained molecular transformer is claimed anywhere.",
+    transformerNote: "The tabular Transformer rides the same tabular train lane with its OWN architecture keys — d_model/heads/n_blocks/dim_feedforward compose the request; the MLP-only keys never ride it (the backend validates per-network and 422s an unknown key honestly). From scratch, every time: no pretrained molecular transformer is claimed anywhere.",
     mlpNote: "The overrides validate BEFORE any request fires — an invalid body never leaves the page. The activation tokens are the backend's own accepted vocabulary (`relu`, `tanh`, `gelu`, `sigmoid`); the estimator validates `dropout` in [0, 1) with its own actionable error — surfaced verbatim, never pre-faked.",
     transformerDModelAria: "transformer d_model",
     transformerHeadsAria: "transformer heads",
@@ -1468,7 +1476,7 @@ export const en = {
     registerButton: "Register the loss-curve figure",
     registeringLabel: "Registering…",
     downloadTemplate: "Download {0}",
-    figureNote: "The artifact preserves the fit's own diagnosis — the train versus validation loss curves — as a publication figure. It registers the Monitor stage's actual series as a REAL figure artifact — `POST /api/v1/artifacts/figure` with the per-epoch points, built through the §17 four-format export stack (lossless TIFF codecs included), then downloaded through the token-header lane with the served digest verified.",
+    figureNote: "The artifact preserves the fit's own diagnosis — the train versus validation loss curves — as a publication figure. It registers the Monitor stage's actual series as a REAL figure artifact — `POST /api/v1/artifacts/figure` with the per-epoch points, built through the four-format export stack (lossless TIFF codecs included), then downloaded through the token-header lane with the served digest verified.",
     artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
   },
   /**
@@ -1528,7 +1536,7 @@ export const en = {
     pruningScopeAria: "the pruning scope",
   },
   dlGnn: {
-    lineageNote: "part13 Phase 5 · the REAL GraphClassifier (conv stack → pool → linear head) over inline graphs or the synthetic motif fixture",
+    lineageNote: "The REAL GraphClassifier (conv stack → pool → linear head) over inline graphs or the synthetic motif fixture",
     trainHeader: "Train a graph model",
     trainDescription: "the source (synthetic motifs or inline graphs) + the architecture (conv · pool, the live vocabulary below) + the trainer’s own controls — job mode, stage-level telemetry",
     sourceLabel: "source",
@@ -1600,7 +1608,7 @@ export const en = {
     smilesPredictAria: "the SMILES to predict",
   },
   dlSequence: {
-    lineageNote: "part18 §5.2 · the REAL 1-D temporal conv (kernel → batch-norm → ReLU, avg+max pool) over 3-D sequences or the motif fixture",
+    lineageNote: "The REAL 1-D temporal conv (kernel → batch-norm → ReLU, avg+max pool) over 3-D sequences or the motif fixture",
     trainHeader: "Train a sequence model",
     trainDescription: "the source (the motif fixture or inline sequences) + the architecture (channels · kernel · layers) + the trainer’s own controls — job mode, the estimator’s real per-epoch telemetry",
     sourceLabel: "source",
@@ -1613,7 +1621,7 @@ export const en = {
     submittingLabel: "Submitting…",
     syntheticFixtureTemplate: "synthetic motif fixture · {0} sequences · seed {1}",
     inlineFixtureNote: "inline sequences · job mode",
-    trainNote: "The lane rides `POST /api/v1/dl/cnn-train` in job mode — the REAL `SequenceCNN` fit with the estimator's own per-epoch `training.metrics` telemetry (the same `on_epoch` contract as the tabular lane). The convolution is scientifically meaningful ONLY over real sequence representations: a tabular matrix is refused up front (part18 §5.2's no-fake-images rule, on the wire).",
+    trainNote: "The lane rides `POST /api/v1/dl/cnn-train` in job mode — the REAL `SequenceCNN` fit with the estimator's own per-epoch `training.metrics` telemetry (the same `on_epoch` contract as the tabular lane). The convolution is scientifically meaningful ONLY over real sequence representations: a tabular matrix is refused up front (the no-fake-images rule, on the wire).",
     predictHeader: "Predict on sequences",
     predictDescription: "the sequence models' OWN prediction path — `/api/v1/dl/cnn-predict`, never the tabular `/api/v1/ml/predict` (which refuses sequence models up front)",
     predictProbaLabel: "class probabilities",
@@ -1630,7 +1638,7 @@ export const en = {
     workflowArtifactsTitle: "Deep-learning workflow artifacts",
   },
   dlAutoencoder: {
-    lineageNote: "part18 §5.5 · the REAL encoder/decoder pair — latent representation, reconstruction, dimensionality reduction, anomaly ranking by reconstruction error",
+    lineageNote: "The REAL encoder/decoder pair — latent representation, reconstruction, dimensionality reduction, anomaly ranking by reconstruction error",
     trainHeader: "Train an autoencoder",
     trainDescription: "the SELECTED dataset's feature matrix · the bottleneck width (2–3 gives the scatter-plotable projection) · job mode with the real per-epoch reconstruction telemetry",
     latentDimLabel: "latent dim",
@@ -1648,7 +1656,7 @@ export const en = {
     latentDimAria: "autoencoder latent dim",
   },
   mlUnsupervised: {
-    title: "Unsupervised Learning (part18 §4.3 + §4.5)",
+    title: "Unsupervised Learning",
     headerNote: "density / mode-seeking / graph clustering and anomaly detection over the REAL backend — no target column, no train/test split, degenerate outcomes reported honestly (never fabricated scores)",
     clusteringTitle: "Clustering",
     clusteringNote: "DBSCAN (epsilon + min-samples, first-class noise reporting) · Mean Shift (bandwidth-driven modes, no k) · Spectral (affinity + explicit cluster count — the clustering, not the embedding) · k-means (elbow AND silhouette, blank k scans the engine's own range) · GMM (AIC/BIC sweep, soft responsibilities) · hierarchical (agglomerative k-cut, four linkage rules)",
@@ -1701,7 +1709,7 @@ export const en = {
   },
   mlReinforcement: {
     title: "Reinforcement Learning — experimental",
-    headerNote: "part18 §6 lane over the REAL engine: Q-learning · SARSA · a compact DQN (NumPy MLP + replay + frozen target) · REINFORCE · actor-critic on the deterministic grid world — NOT supervised registry entries and NOT pharmaceutical models (the scientific honesty the lane carries)",
+    headerNote: "The reinforcement-learning lane over the REAL engine: Q-learning · SARSA · a compact DQN (NumPy MLP + replay + frozen target) · REINFORCE · actor-critic on the deterministic grid world — NOT supervised registry entries and NOT pharmaceutical models (the scientific honesty the lane carries)",
     agentLabel: "Agent",
     agentOptionQLearning: "Q-Learning (off-policy TD)",
     agentOptionSarsa: "SARSA (on-policy TD)",
@@ -1858,7 +1866,7 @@ export const en = {
   // lane, the cancer cell-line drug-response lane, the pharmacogenomics
   // lane, and the multi-objective optimization lane.
   mlAdmet: {
-    introNote: "The part13 §11.1 lane over the REAL vendored backend (ml/admet.py — swansonk14/admet_ai's own registry): the 11-property physicochemical panel with the three structural-alert counters, the five-axis radial summary on the DrugBank percentile grid, and the low-confidence warnings. Predicted values are model estimates, never experimental facts; the 41 learned ensembles are not shipped — the radial axes use the honest offline stand-ins.",
+    introNote: "The ADMET lane over the REAL vendored backend (ml/admet.py — swansonk14/admet_ai's own registry): the 11-property physicochemical panel with the three structural-alert counters, the five-axis radial summary on the DrugBank percentile grid, and the low-confidence warnings. Predicted values are model estimates, never experimental facts; the 41 learned ensembles are not shipped — the radial axes use the honest offline stand-ins.",
     registryLineTemplate: "Registry: {0} endpoints across {1} categories ({2}); {3} endpoints below the vendor's 0.6 quality threshold.",
     smilesLabelTemplate: "SMILES (one per line, up to {0})",
     scoreButton: "Score ADMET",
@@ -1868,7 +1876,7 @@ export const en = {
   },
 
   mlDta: {
-    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/dta.py — DeepDTA's own alphabets and rm2 metric, the toolkit's 2048-bit ECFP pairing): the per-pair protein composition cards, the kept/dropped row accounting, and the ordinary feature matrix any in-tree regressor can train on. The DeepDTA CNN and the DeepPurpose/DGL-LifeSci/ TorchDrug checkpoints are NOT shipped — this route never invents affinity predictions.",
+    introNote: "The drug-target-affinity lane over the REAL in-tree backend (ml/dta.py — DeepDTA's own alphabets and rm2 metric, the toolkit's 2048-bit ECFP pairing): the per-pair protein composition cards, the kept/dropped row accounting, and the ordinary feature matrix any in-tree regressor can train on. The DeepDTA CNN and the DeepPurpose/DGL-LifeSci/ TorchDrug checkpoints are NOT shipped — this route never invents affinity predictions.",
     registryLineTemplate: "Alphabets: {0} protein symbols · {1} isomeric / {2} canonical SMILES symbols; the {3}-bit ECFP + {4} AAC columns → {5} features (with the dipeptide lane: {6}).",
     pairsLabelTemplate: "Pairs — SMILES,PROTEIN[,AFFINITY] (one per line, up to {0})",
     dipeptideToggleLabel: "dipeptide panel (+401 columns)",
@@ -1883,7 +1891,7 @@ export const en = {
   },
 
   mlRepurposing: {
-    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/response_model.py — CaDRReS's matrix-factorisation recommender with the paper's update order and stop-before-diverging guard, DeepResponse's metric contract and RepurposingInferenceEngine ranking): the seeded screen, the fit, the predicted IC50 matrix, and the ranked candidates per profile. The SELFormer/CNN/FiLM hybrid is NOT shipped; the screen is SYNTHETIC — never real pharmacology, never a clinical recommendation.",
+    introNote: "The response-model lane over the REAL in-tree backend (ml/response_model.py — CaDRReS's matrix-factorisation recommender with the paper's update order and stop-before-diverging guard, DeepResponse's metric contract and RepurposingInferenceEngine ranking): the seeded screen, the fit, the predicted IC50 matrix, and the ranked candidates per profile. The SELFormer/CNN/FiLM hybrid is NOT shipped; the screen is SYNTHETIC — never real pharmacology, never a clinical recommendation.",
     registryLineTemplate: "Strategies: {0}; the metric contract: {1} keys at threshold {2}; the candidate schema {3} — {4}.",
     nCellsLabel: "Cell lines",
     nCellsExplanation: "Rows of the synthetic screen — each cell line contributes one genomic profile and one IC50 entry per drug.",
@@ -1919,7 +1927,7 @@ export const en = {
   },
 
   mlDrugResponse: {
-    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/drugresponse.py — the CaDRReS-style bilinear factorisation with its sigmoid link, the per-cell sensitivity ranking, the composed W w_d biomarker readout, and the cross-cell-line validation folds): the seeded screen, the fit, the predicted response-score matrix, the metric contract on the observed entries, and the ranked drugs per cell profile. No pretrained checkpoints ship; the screen is SYNTHETIC — one response scale only, never real pharmacology, never a clinical recommendation.",
+    introNote: "The drug-response lane over the REAL in-tree backend (ml/drugresponse.py — the CaDRReS-style bilinear factorisation with its sigmoid link, the per-cell sensitivity ranking, the composed W w_d biomarker readout, and the cross-cell-line validation folds): the seeded screen, the fit, the predicted response-score matrix, the metric contract on the observed entries, and the ranked drugs per cell profile. No pretrained checkpoints ship; the screen is SYNTHETIC — one response scale only, never real pharmacology, never a clinical recommendation.",
     registryLineTemplate: "The metric contract: {0} keys; the ranking schema {1} — {2}; {3}.",
     nCellsLabel: "Cell lines",
     nCellsExplanation: "Rows of the synthetic screen — the bilinear model pools them through shared cell factors.",
@@ -1961,7 +1969,7 @@ export const en = {
   },
 
   mlPharmacogenomics: {
-    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/pharmacogenomics.py — the classic GDSC ANOVA with its design matrix and feasibility gates, the Storey-Tibshirani q-values, the volcano verdicts, the guarded metric family and the additive mean-effects ruler): the seeded screen, the full association table, the top drug × feature rows, and the ruler's guarded + normalized scores. No real GDSC/CCLE/CTRP/DepMap table ships; the screen is SYNTHETIC — one response scale only (the natural-log µM scale), never real pharmacology, never a clinical recommendation.",
+    introNote: "The pharmacogenomics lane over the REAL in-tree backend (ml/pharmacogenomics.py — the classic GDSC ANOVA with its design matrix and feasibility gates, the Storey-Tibshirani q-values, the volcano verdicts, the guarded metric family and the additive mean-effects ruler): the seeded screen, the full association table, the top drug × feature rows, and the ruler's guarded + normalized scores. No real GDSC/CCLE/CTRP/DepMap table ships; the screen is SYNTHETIC — one response scale only (the natural-log µM scale), never real pharmacology, never a clinical recommendation.",
     registryLineTemplate: "The feasibility gates: a drug needs ≥ 6 non-NA IC50s, a feature ≥ 3 positives AND ≥ 3 negatives; {0}.",
     seedLabel: "Seed",
     seedExplanation: "Fixes the synthetic screen the ANOVA runs over, so the association table reproduces.",
@@ -1985,7 +1993,7 @@ export const en = {
   },
 
   mlMultiobjective: {
-    introNote: "The part13 §12 lane over the REAL in-tree backend (ml/multiobjective.py — the optuna minimize convention and the Pareto order, the exact 2-D hypervolume staircase, NSGA-II's crowding, the MOEA/D Tchebycheff decomposition driving both samplers): the seeded 80×6 SYNTHETIC frame, the cross-validated study over the sklearn registry model, the non-dominated front with its aligned crowding, the per-objective trade-off corners and the crowding-pruned shortlist. No real dataset ships with this route; every objective value is a cross-validated statistic — front members are model estimates for triage, never experimental facts.",
+    introNote: "The multi-objective lane over the REAL in-tree backend (ml/multiobjective.py — the optuna minimize convention and the Pareto order, the exact 2-D hypervolume staircase, NSGA-II's crowding, the MOEA/D Tchebycheff decomposition driving both samplers): the seeded 80×6 SYNTHETIC frame, the cross-validated study over the sklearn registry model, the non-dominated front with its aligned crowding, the per-objective trade-off corners and the crowding-pruned shortlist. No real dataset ships with this route; every objective value is a cross-validated statistic — front members are model estimates for triage, never experimental facts.",
     registryLineTemplate: "Every objective is minimized — 'score' rides the negated mean CV score; the tunable ledger: {0}.",
     modelLabel: "model (any sklearn registry name)",
     trialsLabel: "Trials",
@@ -2031,11 +2039,11 @@ export const en = {
   //  cards, the multi-response regression lane, the experimental-design
   //  (RSM) lane, and the export lane.
   mlWorkflowBuilder: {
-    introNote: "The part13 §8 lane over the REAL in-tree engine (pharmaml.workflow — the lightweight layer the §8 assessment itself ordered: no external engine adopted, every step delegating to a REAL backend that already existed, zero new dependencies; job-mode runs ride the EXISTING JobManager for progress, cooperative cancellation between nodes, and the SQLite history).",
+    introNote: "The workflow lane over the REAL in-tree engine (pharmaml.workflow — the lightweight layer the toolkit's own assessment ordered: no external engine adopted, every step delegating to a REAL backend that already existed, zero new dependencies; job-mode runs ride the EXISTING JobManager for progress, cooperative cancellation between nodes, and the SQLite history).",
     registryLineTemplate: "The registry: {0} steps · {1} port kinds ({2}) — two ports compatible only when their kinds are EQUAL, never an implicit conversion.",
     syntheticNote: "The default dataset is the route's own seeded SYNTHETIC stand-in — every metric a statistic over it, never an experimental fact.",
     templateLineTemplate: "{0} — {1} nodes ({2})",
-    leakageSuffix: "· the honest leakage reorder: the split runs BEFORE feature selection (the toolkit's own rule, stated in the template's metadata — §8's illustrative order lists selection first, the leakage contract wins)",
+    leakageSuffix: "· the honest leakage reorder: the split runs BEFORE feature selection (the toolkit's own rule, stated in the template's metadata — the illustrative order lists selection first, the leakage contract wins)",
     templateLabel: "template (the saved chains)",
     syncOptionLabel: "sync (bounded)",
     jobOptionLabel: "job (the JobManager)",
@@ -2100,8 +2108,8 @@ export const en = {
     repeatsLabel: "repeats:",
     negativeDeltaNote: "A negative delta is a result, not a failure — the unlabeled pool did not help this method on this split; the seeded repeats make the number reproducible, not a promise.",
     selectFirstRegressionNote: "Select a dataset first — the semi-supervised regression lane runs over the registered frame.",
-    regressionRefusalNoteTemplate: "The part26 R21 regression lane refuses classification datasets by design — its ensemble-agreement self-training fits CONTINUOUS targets only; this dataset's task is {0} — the classification card above is the one for it (each surface refuses the other's datasets, never a request the backend will 422).",
-    regressionTitle: "Semi-supervised regression (part26 R21)",
+    regressionRefusalNoteTemplate: "The semi-supervised regression lane refuses classification datasets by design — its ensemble-agreement self-training fits CONTINUOUS targets only; this dataset's task is {0} — the classification card above is the one for it (each surface refuses the other's datasets, never a request the backend will 422).",
+    regressionTitle: "Semi-supervised regression",
     regressionBaseDefaultOption: "backend default (ridge)",
     regressionTrainButton: "Train semi-supervised regression",
     regressionTrainingLabel: "training…",
@@ -2199,7 +2207,7 @@ export const en = {
   },
 
   mlMultiresponse: {
-    introNote: "The part17 §5 (M1) lane over the REAL in-tree backend (ml/multiresponse.py): the generic multi-target supervised pipeline the domain lanes (drug-response, response models, multi-objective HPO) never were — the strategy registry with each mechanism STATED (native 2-D Y: PLS2 / MultiTaskElasticNet / Ridge / KNN / trees / MLP; wrapper: MultiOutputRegressor per-target clones — the only honest route for SVR/GBR; chain: RegressorChain's predicted-target feed), the split-first leakage-safe trainer (feature preprocessing and per-target scalars fit on the train partition only), the per-target evaluation surface (R2 / RMSE / MAE / MSE / explained variance per target — never hidden behind the uniform/weighted aggregates reported alongside), the bounded residual samples, the target correlation matrix, k-fold CV over the same full procedure, the §5.6 persistence contract riding every model, ordered multi-column predictions with per-target inverse scaling, and the joblib export through the REAL save_model lane. The per_target missing lane rides the wrapper mechanism only — the masked multi-task approach, implemented and tested; the seeded demo frame is SYNTHETIC and labelled so wherever it travels.",
+    introNote: "The multi-response lane over the REAL in-tree backend (ml/multiresponse.py): the generic multi-target supervised pipeline the domain lanes (drug-response, response models, multi-objective HPO) never were — the strategy registry with each mechanism STATED (native 2-D Y: PLS2 / MultiTaskElasticNet / Ridge / KNN / trees / MLP; wrapper: MultiOutputRegressor per-target clones — the only honest route for SVR/GBR; chain: RegressorChain's predicted-target feed), the split-first leakage-safe trainer (feature preprocessing and per-target scalars fit on the train partition only), the per-target evaluation surface (R2 / RMSE / MAE / MSE / explained variance per target — never hidden behind the uniform/weighted aggregates reported alongside), the bounded residual samples, the target correlation matrix, k-fold CV over the same full procedure, the persistence contract riding every model, ordered multi-column predictions with per-target inverse scaling, and the joblib export through the REAL save_model lane. The per_target missing lane rides the wrapper mechanism only — the masked multi-task approach, implemented and tested; the seeded demo frame is SYNTHETIC and labelled so wherever it travels.",
     baseEstimatorLabel: "base estimator (per-target clone source)",
     missingStrategyLabel: "missing-value strategy",
     completeCaseOption: "complete_case (drop rows missing any target)",
@@ -2265,7 +2273,7 @@ export const en = {
   },
 
   mlExperimentalDesign: {
-    introNote: "The part17 §6 (R1) lane over the REAL in-tree backend (ml/rsm.py): the design generators (the CCD with its rotatable alpha disclosed — the axial runs sit OUTSIDE the declared ranges, stated never hidden; Box-Behnken; the full 2^k factorial), the coded/actual run tables with blocks and seeded randomisation, the second-order fit with its ANOVA partition (pure error / lack-of-fit only where replicated design points exist — nulls elsewhere, never invented), the diagnostics (R2 / adj R2 / pred R2 / PRESS / leverage / studentised residuals / Cook's distance with STATED thresholds), hierarchy notes (flagged, never auto-removed), the aliasing disclosure, the contour and desirability grids, the Derringer-Suich multi-response optimiser (confined to the declared ranges — it cannot extrapolate by construction), and the joblib export through the REAL save_model lane. The seeded demo experiment is SYNTHETIC with KNOWN noise-free surfaces — labelled so wherever it travels.",
+    introNote: "The response-surface lane over the REAL in-tree backend (ml/rsm.py): the design generators (the CCD with its rotatable alpha disclosed — the axial runs sit OUTSIDE the declared ranges, stated never hidden; Box-Behnken; the full 2^k factorial), the coded/actual run tables with blocks and seeded randomisation, the second-order fit with its ANOVA partition (pure error / lack-of-fit only where replicated design points exist — nulls elsewhere, never invented), the diagnostics (R2 / adj R2 / pred R2 / PRESS / leverage / studentised residuals / Cook's distance with STATED thresholds), hierarchy notes (flagged, never auto-removed), the aliasing disclosure, the contour and desirability grids, the Derringer-Suich multi-response optimiser (confined to the declared ranges — it cannot extrapolate by construction), and the joblib export through the REAL save_model lane. The seeded demo experiment is SYNTHETIC with KNOWN noise-free surfaces — labelled so wherever it travels.",
     registryLineTemplate: "registry: {0} — goals: {1} · the demo frame: {2} ({3} runs, {4}, synthetic)",
     factorsTitle: "factors (the declared ranges drive the coded transform)",
     headerName: "name",
@@ -2417,7 +2425,7 @@ export const en = {
    */
   mlDistributions: {
     title: "Statistical Distributions",
-    headerNoteTemplate: "The nine scipy-backed families (part25 Phase 13): {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
+    headerNoteTemplate: "The nine scipy-backed families: {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
     catalogErrorTemplate: "The distribution catalog failed to load: {0}",
     familyKindLabel: "Family kind",
     continuousGroupLabel: "Continuous (density)",
@@ -2524,7 +2532,7 @@ export const en = {
     nonProbabilityDesignWord: "non-probability design",
     inclusionLead: "inclusion probabilities:",
     weightsLead: "weights:",
-    laneSectionAria: "Data cleaning and sampling (part25 Phase 14)",
+    laneSectionAria: "Data cleaning and sampling",
   },
   /**
    * part27 Phase 6 (flight 56 — the Algorithm Catalog annex lane, the
@@ -2570,7 +2578,7 @@ export const en = {
     fieldLimitations: "Limitations:",
     fieldPersistence: "Persistence:",
     fieldEngine: "Engine:",
-    laneSectionAria: "Algorithm catalog (part25 Phase 15)",
+    laneSectionAria: "Algorithm catalog",
     searchInputAria: "Search algorithms",
   },
   /**
@@ -2596,7 +2604,7 @@ export const en = {
    */
   mlFeatureSelection: {
     title: "Feature selection — the leakage-safe Top-K lane",
-    headerNote: "part25 Phase 3 over the registered dataset: supervised methods select INSIDE each CV fold (the held-out rows never influence the selection); unsupervised methods never claim predictive relevance. The report carries the per-fold selections, the frequency table and the engine version.",
+    headerNote: "Over the registered dataset: supervised methods select INSIDE each CV fold (the held-out rows never influence the selection); unsupervised methods never claim predictive relevance. The report carries the per-fold selections, the frequency table and the engine version.",
     methodLabel: "Method",
     methodOptionFClassif: "f_classif (supervised, fold-aware)",
     methodOptionMutualInfo: "mutual_info (supervised, fold-aware)",
@@ -3043,7 +3051,7 @@ export const en = {
     keepHetatmCheck: "keep HETATM",
     stripHydrogensCheck: "strip hydrogens",
     badResiduesCheck: "auto-remove bad residues (audited)",
-    badResiduesTooltipPdb: "Opt-in (part25 Phase 5): residues Meeko's templates cannot match are deleted and the retry continues. OFF by default -- every removal is named and atom-counted in the report; removals near the stage-4 grid center require an explicit confirmation.",
+    badResiduesTooltipPdb: "Opt-in: residues Meeko's templates cannot match are deleted and the retry continues. OFF by default -- every removal is named and atom-counted in the report; removals near the stage-4 grid center require an explicit confirmation.",
     badResiduesTooltipOther: "Only the pdb (Meeko) lane can hit broken residue templates.",
     preparingLabel: "preparing…",
     prepareReceptorButton: "Prepare receptor",
@@ -3308,7 +3316,7 @@ export const en = {
     controlSourceAria: "the poses-vs-control control source",
     controlSourcePlaceholder: "control ligand / run id",
     posesControlButton: "Plot poses vs control",
-    posesControlRouteNote: "POST /api/v1/docking/figures/poses-vs-control — the part26 R17 two-panel engine; a ligand is “better” only when its best score is strictly lower than the control (lower = more favorable, never proof of binding)",
+    posesControlRouteNote: "POST /api/v1/docking/figures/poses-vs-control — the two-panel engine; a ligand is “better” only when its best score is strictly lower than the control (lower = more favorable, never proof of binding)",
     dlgLogTitle: "AutoDock4 DLG log",
     dlgLogDescription: "Paste a DLG; the CLUSTERING histogram table + the summary (top / most-populated cluster) are parsed server-side — a run that stopped before clustering 422s honestly.",
     parseDlgButton: "Parse DLG log",
@@ -3352,7 +3360,7 @@ export const en = {
     consensusRouteNote: "POST /api/v1/docking/scoring/consensus over the stage-7 pose table",
     visualizeFormatLabel: "format",
     poseFigureButton: "Register pose figure",
-    figureRouteNote: "POST /api/v1/artifacts/figure — the §17 four-format export stack; the lane needs at least one parsed Vina pose",
+    figureRouteNote: "POST /api/v1/artifacts/figure — the four-format export stack; the lane needs at least one parsed Vina pose",
     poseFigureEmptyNote: "The figure artifact registers from the stage-7 pose table — one bar per parsed mode, the affinity the parser actually read out of the log.",
     downloadButton: "Download",
     ligand3dLoadButton: "Load the prepared ligand in 3D",
@@ -4599,7 +4607,7 @@ export const en = {
    */
   amrOrganisms: {
     title: "Organism & taxonomy catalog",
-    description: "Searchable seed catalog (part24 §2.2 families) — every row carries NCBI TaxID, lineage, gram/morphology metadata and provenance. The WHO BPPL tier is a public-health priority label, never an isolate susceptibility result.",
+    description: "Searchable seed catalog — every row carries NCBI TaxID, lineage, gram/morphology metadata and provenance. The WHO BPPL tier is a public-health priority label, never an isolate susceptibility result.",
     searchLabel: "Search organisms",
     searchPlaceholder: "e.g. aureus, Enterobacterales, gonorrhoeae",
     searchButton: "Search",
@@ -5203,7 +5211,7 @@ export const en = {
   },
   dataQualityCard: {
     title: "Data Quality — Scientific Validation",
-    description: "The §15.4 read-only scan: SMILES/structure validation, duplicate detection, the leakage family, class imbalance, the pinned unit ranges.",
+    description: "The read-only scan: SMILES/structure validation, duplicate detection, the leakage family, class imbalance, the pinned unit ranges.",
     scanAria: "Run the data-quality scan",
     scanning: "Scanning…",
     scanButton: "Run data-quality scan",
@@ -5212,14 +5220,14 @@ export const en = {
     rowsColumnsTemplate: "{0} rows × {1} columns",
     targetLabel: "target:",
     smilesLabel: "SMILES:",
-    cleanState: "No issues detected — every executed §15.4 check returned clean.",
-    executedChecksTemplate: "The executed §15.4 checks ({0})",
-    notScannedYet: "Not scanned yet — run the scan to see the §15.4 report.",
+    cleanState: "No issues detected — every executed check returned clean.",
+    executedChecksTemplate: "The executed checks ({0})",
+    notScannedYet: "Not scanned yet — run the scan to see the report.",
     columnsLabel: "columns:",
   },
   gridBoxViewer: {
     title: "Grid box 3D view",
-    description: "The synchronized protein + box + ligand visualization (Phase 9) — orbit / zoom / pan; the numeric inputs stay the one mutation surface.",
+    description: "The synchronized protein + box + ligand visualization — orbit / zoom / pan; the numeric inputs stay the one mutation surface.",
     toggleProtein: "Protein",
     noneArrivedSuffix: " (none arrived)",
     toggleGridBox: "Grid box",
@@ -5284,7 +5292,7 @@ export const en = {
   },
   vizChoose: {
     title: "The plot families",
-    description: "The backend's own inventory, each row naming the module it wraps — never a client-side guess. The selection below offers this workspace's general-purpose families only (part23 phase 5.1); the workflow-specific rows — chem-figures, pharma-figures, md-series — render in the workspaces that own them (Datasets, PK/PD, MD).",
+    description: "The backend's own inventory, each row naming the module it wraps — never a client-side guess. The selection below offers this workspace's general-purpose families only; the workflow-specific rows — chem-figures, pharma-figures, md-series — render in the workspaces that own them (Datasets, PK/PD, MD).",
     headerFamily: "family",
     headerKindsFormats: "kinds / formats",
     headerBackend: "backend",
@@ -5340,6 +5348,27 @@ export const en = {
     coverageHeader: "Coverage",
     evidenceHeader: "Evidence",
     phenotypeCallsEmpty: "Run the classifier to see the honest calls with their evidence.",
+  },
+  /**
+   * part29 Phase F — the OverviewStage's three guidance cards (the
+   * neighboring lane the r589 comment recorded as untranslated): the
+   * getting-started cards now ride the live locale; every VALUE stays
+   * machine — the standards bodies (EUCAST/CLSI), the class tokens
+   * (SYNTHETIC/NO_BREAKPOINT) and the counts render Latin.
+   */
+  bactGettingStarted: {
+    catalogsTitle: "Start with the catalogs",
+    catalogsDescription:
+      "Browse the provenance-carrying organism taxonomy (WHO BPPL tiers as public-health labels) and the antibiotic catalog with AWaRe classes.",
+    catalogsAction: "Browse organisms",
+    demoTitle: "Load the demo cohort",
+    demoDescription:
+      "The clearly-labelled SYNTHETIC demo cohort (12 isolates + a 16-observation AST panel) makes every downstream stage explorable offline.",
+    demoAction: "Go to isolates",
+    standardsTitle: "Interpret with versioned standards",
+    standardsDescription:
+      "EUCAST I means Susceptible, increased exposure — never mapped to CLSI Intermediate. Missing rows are honest NO_BREAKPOINT; nothing falls back across standards.",
+    standardsAction: "Open AST interpretation",
   },
 } as const;
 

@@ -322,7 +322,7 @@ describe("the r591 vizChoose dictionaries (the data guards)", () => {
     // and multi-line prose normalized to the rendered characters)
     expect(en.vizChoose.title).toBe("The plot families");
     expect(en.vizChoose.description).toBe(
-      "The backend's own inventory, each row naming the module it wraps — never a client-side guess. The selection below offers this workspace's general-purpose families only (part23 phase 5.1); the workflow-specific rows — chem-figures, pharma-figures, md-series — render in the workspaces that own them (Datasets, PK/PD, MD).",
+      "The backend's own inventory, each row naming the module it wraps — never a client-side guess. The selection below offers this workspace's general-purpose families only; the workflow-specific rows — chem-figures, pharma-figures, md-series — render in the workspaces that own them (Datasets, PK/PD, MD).",
     );
     expect(en.vizChoose.headerFamily).toBe("family");
     expect(en.vizChoose.headerKindsFormats).toBe("kinds / formats");
@@ -355,7 +355,8 @@ describe("the r591 vizChoose dictionaries (the data guards)", () => {
     // the Latin machine tokens stay Latin inside the LIVE Persian
     // prose (the workflow-family tokens, the workspace names, the
     // kind vocabulary, the engine names, and the export formats)
-    expect(fa.vizChoose.description).toContain("part23");
+    expect(fa.vizChoose.description).toContain("عرضه می‌کند");
+
     expect(fa.vizChoose.description).toContain("chem-figures");
     expect(fa.vizChoose.description).toContain("pharma-figures");
     expect(fa.vizChoose.description).toContain("md-series");

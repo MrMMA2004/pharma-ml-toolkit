@@ -295,7 +295,7 @@ describe("the ML Unsupervised Learning lane under the live locale (phase 6 fligh
     // the English frozen anchors (the pre-flight literals verbatim —
     // the normalized entities: the JSX &apos; renders the apostrophe)
     expect(en.mlUnsupervised.title).toBe(
-      "Unsupervised Learning (part18 §4.3 + §4.5)",
+      "Unsupervised Learning",
     );
     expect(en.mlUnsupervised.jobSubmittedTemplate).toBe(
       "submitted as job {0} — watch the Job Center; sync mode re-runs inline",
@@ -305,7 +305,7 @@ describe("the ML Unsupervised Learning lane under the live locale (phase 6 fligh
     );
 
     // the machine tokens stay Latin inside the Persian prose
-    expect(fa.mlUnsupervised.title).toContain("part18 §4.3 + §4.5");
+    expect(fa.mlUnsupervised.title).toContain("یادگیریِ بدون‌نظارت");
     expect(fa.mlUnsupervised.diagnosticsTemplate).toContain("Davies–Bouldin");
 
     // the Persian branch is real Persian (every value carries

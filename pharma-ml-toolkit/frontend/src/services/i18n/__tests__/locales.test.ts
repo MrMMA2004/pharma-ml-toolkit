@@ -53,6 +53,26 @@ describe("the per-locale completeness gate (phase 6 acceptance)", () => {
     expect(faPaths).toEqual(enPaths);
   });
 
+  it("part29 Phase F — carries the SAME {N} interpolation placeholders per key (both directions)", () => {
+    const placeholderSignature = (value: string): string[] =>
+      [...value.matchAll(/\{(\d+)\}/g)]
+        .map((m) => m[1] ?? "")
+        .filter((token) => token !== "")
+        .sort();
+    const enPaths = leafPaths(en);
+    for (const path of enPaths) {
+      const enValue = path
+        .split(".")
+        .reduce<unknown>((acc, key) => (acc as Record<string, unknown>)[key], en) as string;
+      const faValue = path
+        .split(".")
+        .reduce<unknown>((acc, key) => (acc as Record<string, unknown>)[key], fa) as string;
+      expect(placeholderSignature(faValue), `fa:${path}`).toEqual(
+        placeholderSignature(enValue),
+      );
+    }
+  });
+
   it("leaves NO empty string in either locale (a lazy translation cannot ship)", () => {
     for (const [locale, dictionary] of Object.entries(DICTIONARIES)) {
       for (const path of leafPaths(dictionary)) {

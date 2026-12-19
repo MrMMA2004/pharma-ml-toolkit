@@ -34,8 +34,12 @@ from pharmaml.data import load_dataset, split_table
 from pharmaml.data_profiling import profile_frame
 from pharmaml.data_quality import data_quality_report
 from pharmaml.exceptions import DataValidationError
-from pharmaml.ml.splits import SPLIT_STRATEGIES, scaffold_groups, split_indices
 from pharmaml.utils.io import safe_filename, write_table
+
+# part29 Phase H — the splits engine (the measured 342 ms sklearn chain
+# through pharmaml.ml.splits) is DEFERRED to first call: the first
+# /datasets/{id}/split request pays the one-time import; the catalog,
+# upload and preview lanes never need it.
 
 from ..audit import AuditStore
 from ..jobs import CancelledJob
@@ -364,6 +368,10 @@ def _strategy_split(
     empty for scaffold/group (a shared entry is a leakage verdict, not
     a warning).
     """
+    # part29 Phase H — the deferred splits engine (first call pays the
+    # one-time sklearn import; the names keep every use-site identical)
+    from pharmaml.ml.splits import SPLIT_STRATEGIES, scaffold_groups, split_indices
+
     if strategy not in SPLIT_STRATEGIES:
         raise DataValidationError(
             f"unknown split strategy {strategy!r} -- valid strategies: "

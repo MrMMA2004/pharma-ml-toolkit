@@ -269,7 +269,7 @@ describe("the ML Reinforcement Learning lane under the live locale (phase 6 flig
     // the English frozen anchors (the pre-flight literals verbatim)
     expect(en.mlReinforcement.title).toBe("Reinforcement Learning — experimental");
     expect(en.mlReinforcement.headerNote).toBe(
-      "part18 §6 lane over the REAL engine: Q-learning · SARSA · a compact DQN (NumPy MLP + replay + frozen target) · REINFORCE · actor-critic on the deterministic grid world — NOT supervised registry entries and NOT pharmaceutical models (the scientific honesty the lane carries)",
+      "The reinforcement-learning lane over the REAL engine: Q-learning · SARSA · a compact DQN (NumPy MLP + replay + frozen target) · REINFORCE · actor-critic on the deterministic grid world — NOT supervised registry entries and NOT pharmaceutical models (the scientific honesty the lane carries)",
     );
     expect(en.mlReinforcement.agentOptionQLearning).toBe("Q-Learning (off-policy TD)");
     expect(en.mlReinforcement.agentOptionActorCritic).toBe("Actor-Critic (tabular)");

@@ -86,6 +86,8 @@ describe("the settings store (createSettingsStore)", () => {
     // system theme with no matchMedia preference -> light at first paint
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(document.documentElement.dataset.density).toBe("comfortable");
+    // part29 Phase D — the family's DOM protocol on the root
+    expect(document.documentElement.dataset.themeFamily).toBe("mineral");
   });
 
   it("applies + persists a valid update and notifies the subscribers", () => {
@@ -144,6 +146,53 @@ describe("the settings store (createSettingsStore)", () => {
       JSON.stringify({ ...CLEAN, theme: "bogus" }),
     );
     expect(createSettingsStore().snapshot()).toEqual(CLEAN);
+  });
+
+  it("part29 Phase D — an unknown themeFamily FAILS validation (validate-before-apply)", () => {
+    const verdict = validateSettings({ ...CLEAN, themeFamily: "sepia" });
+    expect(verdict.ok).toBe(false);
+    expect((verdict as { codes: readonly string[] }).codes).toContain("theme-family-enum");
+  });
+
+  it("part29 Phase D — a REMOVED family in persisted storage degrades to mineral ALONE (the safe fallback)", () => {
+    // a blob from some future build that selected a family this registry
+    // removed: the family drops to the default, the user's OTHER
+    // settings (theme/density/toasts) SURVIVE
+    window.localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        ...CLEAN,
+        theme: "dark",
+        density: "compact",
+        themeFamily: "a-removed-family",
+      }),
+    );
+    const store = createSettingsStore();
+    expect(store.snapshot().themeFamily).toBe("mineral");
+    expect(store.snapshot().theme).toBe("dark");
+    expect(store.snapshot().density).toBe("compact");
+    expect(document.documentElement.dataset.themeFamily).toBe("mineral");
+  });
+
+  it("part29 Phase D — a pre-Phase-D blob (no family field) hydrates to mineral over the defaults", () => {
+    const legacy = { ...CLEAN } as Record<string, unknown>;
+    delete legacy["themeFamily"];
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(legacy));
+    const store = createSettingsStore();
+    expect(store.snapshot().themeFamily).toBe("mineral");
+    expect(store.snapshot().theme).toBe(legacy["theme"]);
+  });
+
+  it("part29 Phase D — the family update persists + re-applies through the round-trip", () => {
+    const first = createSettingsStore();
+    const verdict = first.update({ themeFamily: "mineral", theme: "dark" });
+    expect(verdict.ok).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY)!).themeFamily).toBe(
+      "mineral",
+    );
+    const second = createSettingsStore();
+    expect(second.snapshot().themeFamily).toBe("mineral");
+    expect(second.snapshot().theme).toBe("dark");
   });
 
   it("reset() restores the defaults, persists them and notifies", () => {

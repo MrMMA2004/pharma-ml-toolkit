@@ -229,9 +229,9 @@ describe("the ML multi-objective optimization lane under the live locale (r522)"
     // the intro note + registry line ride the branch (the machine
     // ledger keys ride the {0} slot)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §12 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The multi-objective lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 §12 lane/);
+    const intro = screen.getByText(/The multi-objective lane/);
     expect(intro.textContent ?? "").toContain("ml/multiobjective.py");
     expect(intro.textContent ?? "").toContain("NSGA-II's crowding");
     expect(
@@ -280,7 +280,7 @@ describe("the ML multi-objective optimization lane under the live locale (r522)"
     });
 
     // the intro + registry line follow with the tokens Latin
-    const intro = screen.getByText(/مسیرِ part13 §12/);
+    const intro = screen.getByText(/مسیرِ بهینه‌سازیِ چندهدفه/);
     expect(intro.textContent ?? "").toContain("optuna");
     expect(intro.textContent ?? "").toContain("MOEA/D");
     expect(intro.textContent ?? "").toContain("هر هدف کمینه می‌شود");
@@ -381,7 +381,7 @@ describe("the ML multi-objective optimization lane under the live locale (r522)"
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ part13 §12/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ بهینه‌سازیِ چندهدفه/)).toBeInTheDocument();
     });
     expect(screen.getByText(fa.mlMultiobjective.modelLabel)).toBeInTheDocument();
     expect(screen.getByLabelText(fa.mlMultiobjective.trialsLabel)).toHaveValue("20");
@@ -416,7 +416,7 @@ describe("the ML multi-objective optimization lane under the live locale (r522)"
       expect((en.mlMultiobjective as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlMultiobjective.introNote).toBe(
-      "The part13 §12 lane over the REAL in-tree backend (ml/multiobjective.py — the optuna minimize convention and the Pareto order, the exact 2-D hypervolume staircase, NSGA-II's crowding, the MOEA/D Tchebycheff decomposition driving both samplers): the seeded 80×6 SYNTHETIC frame, the cross-validated study over the sklearn registry model, the non-dominated front with its aligned crowding, the per-objective trade-off corners and the crowding-pruned shortlist. No real dataset ships with this route; every objective value is a cross-validated statistic — front members are model estimates for triage, never experimental facts.",
+      "The multi-objective lane over the REAL in-tree backend (ml/multiobjective.py — the optuna minimize convention and the Pareto order, the exact 2-D hypervolume staircase, NSGA-II's crowding, the MOEA/D Tchebycheff decomposition driving both samplers): the seeded 80×6 SYNTHETIC frame, the cross-validated study over the sklearn registry model, the non-dominated front with its aligned crowding, the per-objective trade-off corners and the crowding-pruned shortlist. No real dataset ships with this route; every objective value is a cross-validated statistic — front members are model estimates for triage, never experimental facts.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

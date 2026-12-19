@@ -235,7 +235,7 @@ describe("the DL Validate lane under the live locale (phase 6 flight 18)", () =>
     // and §17.1 tokens staying Latin inside the Persian prose
     const note = screen.getByText(/نمایِ اعتبارسنجی از سیاستِ بارگذاری/);
     expect(note.textContent ?? "").toContain("JSON");
-    expect(note.textContent ?? "").toContain("§17.1");
+    expect(note.textContent ?? "").toContain("قاعدهٔ صفحهٔ کنترل");
     expect(
       screen.queryByText(en.dlValidate.loaderPolicy),
     ).not.toBeInTheDocument();
@@ -311,14 +311,14 @@ describe("the DL Validate lane under the live locale (phase 6 flight 18)", () =>
       "The dataset's task is not one of the two the torch families serve (classification / regression) — the DL train route would refuse it with its own 422; no network below is selectable until a suited dataset is.",
     );
     expect(en.dlValidate.loaderPolicy).toBe(
-      "The validation view comes from the registered dataset's own loader policy — target auto-detection, task inference, non-numeric column dropping — this frame does not re-derive or override any of it; the training matrix itself never crosses the JSON boundary (§17.1's control-plane rule).",
+      "The validation view comes from the registered dataset's own loader policy — target auto-detection, task inference, non-numeric column dropping — this frame does not re-derive or override any of it; the training matrix itself never crosses the JSON boundary (the control-plane rule).",
     );
 
     // the machine tokens stay Latin inside the Persian prose
     for (const token of ["classification / regression", "422", "torch"]) {
       expect(fa.dlValidate.taskMismatch).toContain(token);
     }
-    for (const token of ["JSON", "§17.1"]) {
+    for (const token of ["JSON"]) {
       expect(fa.dlValidate.loaderPolicy).toContain(token);
     }
 

@@ -616,7 +616,7 @@ describe("the r558 dictionaries (the data guards)", () => {
     // equality — the pre-flight literals verbatim)
     expect(en.amrOrganisms.title).toBe("Organism & taxonomy catalog");
     expect(en.amrOrganisms.description).toBe(
-      "Searchable seed catalog (part24 §2.2 families) — every row carries NCBI TaxID, lineage, gram/morphology metadata and provenance. The WHO BPPL tier is a public-health priority label, never an isolate susceptibility result.",
+      "Searchable seed catalog — every row carries NCBI TaxID, lineage, gram/morphology metadata and provenance. The WHO BPPL tier is a public-health priority label, never an isolate susceptibility result.",
     );
     expect(en.amrOrganisms.searchPlaceholder).toBe(
       "e.g. aureus, Enterobacterales, gonorrhoeae",
@@ -646,7 +646,7 @@ describe("the r558 dictionaries (the data guards)", () => {
     expect(en.amrOrganisms.detailLicensedTail).toBe("· licensed import");
 
     // the Latin machine tokens stay Latin inside the LIVE Persian prose
-    for (const token of ["NCBI", "TaxID", "WHO BPPL", "part24 §2.2"]) {
+    for (const token of ["NCBI", "TaxID", "WHO BPPL"]) {
       expect(fa.amrOrganisms.description).toContain(token);
     }
     for (const token of ["NCBI Taxonomy", "BacDive"]) {

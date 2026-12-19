@@ -217,7 +217,7 @@ describe("the ML experimental-design ARIA lane under the live locale (r569)", ()
   it("renders the RSM stage's aria chrome from the dictionary with the machine knobs standing", async () => {
     await renderAtStage("Experimental Design & Response Surface");
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §6 \(R1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The response-surface lane/)).toBeInTheDocument();
     });
 
     // the fifteen static arias come from the branch (the pre-flight
@@ -323,7 +323,7 @@ describe("the ML experimental-design ARIA lane under the live locale (r569)", ()
   it("switches to Persian at runtime: the aria names follow, the machine knobs survive", async () => {
     await renderAtStage("Experimental Design & Response Surface");
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §6 \(R1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The response-surface lane/)).toBeInTheDocument();
     });
 
     getSettingsStore().update({ language: "fa" });

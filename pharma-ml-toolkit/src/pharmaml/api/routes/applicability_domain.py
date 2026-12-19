@@ -41,15 +41,14 @@ from pydantic import BaseModel, Field
 
 from pharmaml.api.routes._helpers import _matrix
 from pharmaml.exceptions import DataValidationError, DependencyError, ModelError
-from pharmaml.ml.applicability import (
-    applicability_domain,
-    check_domain_box,
-    knn_applicability_domain,
-    leverage_williams,
-)
-from pharmaml.viz._compat import close_figure
-from pharmaml.viz.export import export_figure
-from pharmaml.viz.ml_plots import plot_applicability_domain, plot_williams
+
+# part29 Phase H — the heavy-engine imports are DEFERRED to first call
+# (the measured 672 ms sklearn/applicability chain rode EVERY sidecar
+# startup through this module's eager import; the catalog lane and the
+# health handshake never need it). The first /knn, /analyze,
+# /leverage-williams or /domain-box request pays the one-time import
+# (cached in sys.modules from then on) — handlers keep their exact
+# names via the local imports below.
 
 from ..events import EventType
 from ..jobs import CancelledJob
@@ -192,6 +191,14 @@ def _analyze_body(
     cancel_event=None,
 ) -> dict:
     """Job/sync body: the REAL applicability_domain analysis."""
+    # part29 Phase H — the deferred engine imports (first call pays the
+    # one-time sklearn/applicability import; the local names keep every
+    # use-site below byte-identical)
+    from pharmaml.ml.applicability import applicability_domain, knn_applicability_domain
+    from pharmaml.viz._compat import close_figure
+    from pharmaml.viz.export import export_figure
+    from pharmaml.viz.ml_plots import plot_applicability_domain
+
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled before the bootstrap stage.")
 
@@ -346,6 +353,13 @@ def _williams_body(
     cancel_event=None,
 ) -> dict:
     """Job/sync body: the REAL leverage_williams analysis (B-4)."""
+    # part29 Phase H — the deferred engine imports (first call pays the
+    # one-time import; the use-sites stay byte-identical)
+    from pharmaml.ml.applicability import leverage_williams
+    from pharmaml.viz._compat import close_figure
+    from pharmaml.viz.export import export_figure
+    from pharmaml.viz.ml_plots import plot_williams
+
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled before the leverage stage.")
     if manager is not None and job_id is not None:
@@ -496,6 +510,9 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
 @router.post("/domain-box")
 def domain_box(req: DomainBoxRequest, request: Request) -> dict:
     import pandas as pd
+
+    # part29 Phase H — the deferred engine import (first call pays it)
+    from pharmaml.ml.applicability import check_domain_box
 
     frame = pd.DataFrame(req.rows)
     report = check_domain_box(req.metadata, frame)

@@ -193,7 +193,7 @@ describe("the ML statistical Distributions lane under the live locale (phase 6 r
     expect(screen.getByText(en.mlDistributions.title)).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The nine scipy-backed families (part25 Phase 13): 1 continuous densities + 1 discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
+        "The nine scipy-backed families: 1 continuous densities + 1 discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -502,7 +502,7 @@ describe("the ML statistical Distributions lane under the live locale (phase 6 r
     // the normalized entities: the JSX &apos; renders the apostrophe)
     expect(en.mlDistributions.title).toBe("Statistical Distributions");
     expect(en.mlDistributions.headerNoteTemplate).toBe(
-      "The nine scipy-backed families (part25 Phase 13): {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
+      "The nine scipy-backed families: {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
     );
     expect(en.mlDistributions.momentsTemplate).toBe(
       'Moments — mean {0}, std {1}, median {2}, skew {3}, excess kurtosis {4} (a missing moment is "not defined", never fabricated)',

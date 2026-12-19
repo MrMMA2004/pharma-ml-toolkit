@@ -431,9 +431,9 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
     // the intro + registry lines ride the branch (the engine's own
     // scope statement and vocabulary stay machine)
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §6 \(R1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The response-surface lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part17 §6 \(R1\) lane/);
+    const intro = screen.getByText(/The response-surface lane/);
     expect(intro.textContent ?? "").toContain("ml/rsm.py");
     expect(intro.textContent ?? "").toContain("Derringer-Suich");
     expect(intro.textContent ?? "").toContain("SYNTHETIC");
@@ -602,7 +602,7 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
     });
 
     // the intro follows with the tokens Latin
-    const intro = screen.getByText(/مسیرِ part17 §6 \(R1\)/);
+    const intro = screen.getByText(/مسیرِ سطحِ پاسخ/);
     expect(intro.textContent ?? "").toContain("ml/rsm.py");
     expect(intro.textContent ?? "").toContain("Derringer-Suich");
     expect(intro.textContent ?? "").toContain("SYNTHETIC");
@@ -877,7 +877,7 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
     // the Persian chrome renders from the LIVE dictionary from the
     // start, with the machine factor editor standing
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ part17 §6 \(R1\)/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ سطحِ پاسخ/)).toBeInTheDocument();
     });
     expect(screen.getByText(fa.mlExperimentalDesign.factorsTitle)).toBeInTheDocument();
     expect(screen.getByText(fa.mlExperimentalDesign.observedLabel)).toBeInTheDocument();
@@ -940,7 +940,7 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
       expect((en.mlExperimentalDesign as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlExperimentalDesign.introNote).toBe(
-      "The part17 §6 (R1) lane over the REAL in-tree backend (ml/rsm.py): the design generators (the CCD with its rotatable alpha disclosed — the axial runs sit OUTSIDE the declared ranges, stated never hidden; Box-Behnken; the full 2^k factorial), the coded/actual run tables with blocks and seeded randomisation, the second-order fit with its ANOVA partition (pure error / lack-of-fit only where replicated design points exist — nulls elsewhere, never invented), the diagnostics (R2 / adj R2 / pred R2 / PRESS / leverage / studentised residuals / Cook's distance with STATED thresholds), hierarchy notes (flagged, never auto-removed), the aliasing disclosure, the contour and desirability grids, the Derringer-Suich multi-response optimiser (confined to the declared ranges — it cannot extrapolate by construction), and the joblib export through the REAL save_model lane. The seeded demo experiment is SYNTHETIC with KNOWN noise-free surfaces — labelled so wherever it travels.",
+      "The response-surface lane over the REAL in-tree backend (ml/rsm.py): the design generators (the CCD with its rotatable alpha disclosed — the axial runs sit OUTSIDE the declared ranges, stated never hidden; Box-Behnken; the full 2^k factorial), the coded/actual run tables with blocks and seeded randomisation, the second-order fit with its ANOVA partition (pure error / lack-of-fit only where replicated design points exist — nulls elsewhere, never invented), the diagnostics (R2 / adj R2 / pred R2 / PRESS / leverage / studentised residuals / Cook's distance with STATED thresholds), hierarchy notes (flagged, never auto-removed), the aliasing disclosure, the contour and desirability grids, the Derringer-Suich multi-response optimiser (confined to the declared ranges — it cannot extrapolate by construction), and the joblib export through the REAL save_model lane. The seeded demo experiment is SYNTHETIC with KNOWN noise-free surfaces — labelled so wherever it travels.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

@@ -1,0 +1,15 @@
+tests/api/test_docking_bad_res.py
+tests/api/test_docking_campaign.py
+tests/api/test_docking_figures.py
+tests/api/test_docking_grid_site.py
+tests/api/test_docking_import.py
+tests/api/test_docking_pkpd_md_viz_ad.py
+tests/api/test_docking_receptor_format.py
+tests/api/test_docking_spacing.py
+tests/api/test_drugresponse.py
+tests/api/test_dta.py
+tests/api/test_generative_mcts.py
+tests/api/test_generative_rl.py
+tests/api/test_generative_selfies.py
+tests/api/test_glossary.py
+tests/api/test_md_cv.py

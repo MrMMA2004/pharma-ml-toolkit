@@ -203,9 +203,9 @@ describe("the ML cancer cell-line drug-response lane under the live locale (r518
     // the intro note + registry line ride the branch (the machine
     // schema/rule vocabulary composed through the slots)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 Phase-5 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The drug-response lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 Phase-5 lane/);
+    const intro = screen.getByText(/The drug-response lane/);
     expect(intro.textContent ?? "").toContain("ml/drugresponse.py");
     expect(intro.textContent ?? "").toContain("the composed W w_d biomarker readout");
     expect(intro.textContent ?? "").toContain("The metric contract: 5 keys");
@@ -246,7 +246,7 @@ describe("the ML cancer cell-line drug-response lane under the live locale (r518
     });
 
     // the intro + registry line follow with the tokens Latin
-    const intro = screen.getByText(/مسیرِ Phase-5ِ part13/);
+    const intro = screen.getByText(/مسیرِ پاسخِ دارویی/);
     expect(intro.textContent ?? "").toContain("ml/drugresponse.py");
     expect(intro.textContent ?? "").toContain("CaDRReS");
     expect(intro.textContent ?? "").toContain("قراردادِ سنجه: 5 کلید");
@@ -337,7 +337,7 @@ describe("the ML cancer cell-line drug-response lane under the live locale (r518
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ Phase-5ِ part13/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ پاسخِ دارویی/)).toBeInTheDocument();
     });
     expect(screen.getByLabelText(fa.mlDrugResponse.nCellsLabel)).toHaveValue("12");
     expect(
@@ -375,7 +375,7 @@ describe("the ML cancer cell-line drug-response lane under the live locale (r518
       expect((en.mlDrugResponse as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlDrugResponse.introNote).toBe(
-      "The part13 Phase-5 lane over the REAL in-tree backend (ml/drugresponse.py — the CaDRReS-style bilinear factorisation with its sigmoid link, the per-cell sensitivity ranking, the composed W w_d biomarker readout, and the cross-cell-line validation folds): the seeded screen, the fit, the predicted response-score matrix, the metric contract on the observed entries, and the ranked drugs per cell profile. No pretrained checkpoints ship; the screen is SYNTHETIC — one response scale only, never real pharmacology, never a clinical recommendation.",
+      "The drug-response lane over the REAL in-tree backend (ml/drugresponse.py — the CaDRReS-style bilinear factorisation with its sigmoid link, the per-cell sensitivity ranking, the composed W w_d biomarker readout, and the cross-cell-line validation folds): the seeded screen, the fit, the predicted response-score matrix, the metric contract on the observed entries, and the ranked drugs per cell profile. No pretrained checkpoints ship; the screen is SYNTHETIC — one response scale only, never real pharmacology, never a clinical recommendation.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

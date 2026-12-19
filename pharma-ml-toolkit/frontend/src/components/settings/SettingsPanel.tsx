@@ -16,12 +16,14 @@
  */
 
 import { useEffect, useState, type KeyboardEvent } from "react";
+import { CheckCircle2, Circle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/useSettings";
 import { fmt, useTranslation } from "@/services/i18n";
 import { APP_VERSION } from "@/lib/version";
 import { getSettingsStore, SETTINGS_VALIDATION_RANGES } from "@/services/settings/store";
+import { THEME_FAMILIES } from "@/services/design/themeRegistry";
 import { getLastStartupInfo } from "@/services/api/startup";
 import { systemApi, type PresetsView } from "@/services/system/client";
 
@@ -134,6 +136,75 @@ export function localizeSettingError(
   return template;
 }
 
+/**
+ * part29 Phase D — one theme-family card for the settings surface: the
+ * registry's evidence (the canvas's own card number/name, state line,
+ * purpose and swatch hexes) with the selected-state marker. Only the
+ * family with the full token set is the ACTIVE theme — the documented
+ * alternatives render as cards with their canvas state lines, never
+ * as switches (the source design gives them no token set).
+ */
+function ThemeFamilyCard({
+  family,
+  strings,
+  active,
+}: {
+  family: (typeof THEME_FAMILIES)[number];
+  strings: ReturnType<typeof useTranslation>["t"]["settings"]["appearance"];
+  active: boolean;
+}) {
+  const selectable = family.selectable;
+  return (
+    <div
+      data-testid={`theme-family-${family.id}`}
+      data-active={active ? "true" : "false"}
+      data-selectable={selectable ? "true" : "false"}
+      aria-current={active ? "true" : undefined}
+      className="rounded-md border p-3 text-xs"
+      style={{ borderColor: active ? "var(--color-primary)" : "var(--color-border)" }}
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-mono text-sm font-semibold text-[var(--color-foreground)]">
+          {family.card}
+        </span>
+        {selectable ? (
+          active ? (
+            <CheckCircle2 aria-label={strings.familyActiveAria} className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
+          ) : (
+            <Circle aria-hidden className="h-4 w-4 shrink-0 text-[var(--color-muted-foreground)]" />
+          )
+        ) : (
+          <span className="shrink-0 rounded border border-[var(--color-border)] bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]">
+            {family.state}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 leading-relaxed text-[var(--color-foreground)]">{family.purpose}</p>
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-label={strings.familySwatchesAria}>
+        {family.swatches.map((swatch) => (
+          <span
+            key={swatch.label}
+            title={`${swatch.hex} · ${swatch.label}`}
+            className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]"
+          >
+            <span
+              aria-hidden
+              className="inline-block h-3 w-3 rounded-sm border border-[var(--color-border)]"
+              style={{ backgroundColor: swatch.hex }}
+            />
+            <span className="font-mono">{swatch.hex}</span>
+          </span>
+        ))}
+      </div>
+      {!selectable ? (
+        <p className="mt-2 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
+          {strings.familyDocumentedOnly}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function SettingsPanel() {
   const settings = useSettings();
   const store = getSettingsStore();
@@ -236,6 +307,32 @@ export function SettingsPanel() {
       </Section>
 
       <Section title={t.settings.appearance.title}>
+        {/* part29 Phase D — the theme-family registry section: the
+            canvas's three documented directions with preview
+            swatches, name and purpose, the ACTIVE family marked
+            (mineral — the only full semantic token set), the two
+            alternatives exposed as documented cards. The appearance
+            (light/dark/system) and density radios below remain the
+            interactive axes; a documented-only card is never a
+            switch (the source design gives it no token set). */}
+        <fieldset className="mb-2" data-testid="theme-family-section">
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+            {t.settings.appearance.familyLegend}
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {THEME_FAMILIES.map((family) => (
+              <ThemeFamilyCard
+                key={family.id}
+                family={family}
+                strings={t.settings.appearance}
+                active={settings.themeFamily === family.id}
+              />
+            ))}
+          </div>
+          <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+            {t.settings.appearance.familyNote}
+          </p>
+        </fieldset>
         <fieldset className="mb-2">
           <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t.settings.appearance.theme}</legend>
           <div className="flex flex-wrap gap-1.5">

@@ -173,7 +173,7 @@ describe("the Generative AI shell mount (part27 Phase 5, r448)", () => {
       screen.getByRole("heading", { name: "Demo data" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/The §11.4 workflow on the REAL backend/i),
+      screen.getByText(/The workflow on the REAL backend/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/ranked, visualized, and exported as artifacts/i),

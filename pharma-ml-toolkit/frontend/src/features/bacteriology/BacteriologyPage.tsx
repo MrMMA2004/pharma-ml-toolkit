@@ -323,11 +323,13 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
   // caption, the three column headers, the empty state) rides the
   // live locale through the ``amrIsolates`` branch while every VALUE
   // stays machine — the module ids/states/scopes render verbatim
-  // from the status board's own payload (the engine card's title and
-  // the three guidance cards keep their page-local chrome — a
-  // neighboring lane)
+  // from the status board's own payload
+  // part29 Phase F — the three guidance cards now ride the live locale
+  // through the ``bactGettingStarted`` branch (the neighboring lane the
+  // r589 comment had recorded as untranslated — closed this round)
   const { t } = useTranslation();
   const isolatesStrings = t.amrIsolates;
+  const cards = t.bactGettingStarted;
   const [status, setStatus] = useState<AmrStatusView | null>(null);
   const [error, setError] = useState("");
 
@@ -378,51 +380,39 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
         <Card>
           <CardHeader>
             <Microscope aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-            <CardTitle className="text-base">Start with the catalogs</CardTitle>
-            <CardDescription>
-              Browse the provenance-carrying organism taxonomy (WHO BPPL
- tiers as public-health labels) and the antibiotic catalog with AWaRe
- classes.
-            </CardDescription>
+            <CardTitle className="text-base">{cards.catalogsTitle}</CardTitle>
+            <CardDescription>{cards.catalogsDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" size="sm" onClick={() => onGo("organisms")}>
               <Search aria-hidden className="mr-1.5 h-4 w-4" />
-              Browse organisms
+              {cards.catalogsAction}
             </Button>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <Beaker aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-            <CardTitle className="text-base">Load the demo cohort</CardTitle>
-            <CardDescription>
-              The clearly-labelled SYNTHETIC demo cohort (12 isolates +
-              a 16-observation AST panel) makes every downstream stage
-              explorable offline.
-            </CardDescription>
+            <CardTitle className="text-base">{cards.demoTitle}</CardTitle>
+            <CardDescription>{cards.demoDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" size="sm" onClick={() => onGo("isolates")}>
               <Database aria-hidden className="mr-1.5 h-4 w-4" />
-              Go to isolates
+              {cards.demoAction}
             </Button>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <Biohazard aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-            <CardTitle className="text-base">Interpret with versioned standards</CardTitle>
-            <CardDescription>
-              EUCAST I means Susceptible, increased exposure — never
-              mapped to CLSI Intermediate. Missing rows are honest
-              NO_BREAKPOINT; nothing falls back across standards.
-            </CardDescription>
+            <CardTitle className="text-base">{cards.standardsTitle}</CardTitle>
+            <CardDescription>{cards.standardsDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" size="sm" onClick={() => onGo("ast")}>
               <Atom aria-hidden className="mr-1.5 h-4 w-4" />
-              Open AST interpretation
+              {cards.standardsAction}
             </Button>
           </CardContent>
         </Card>

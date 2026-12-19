@@ -201,7 +201,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     introduction: [
       "Every study in PharmaML Studio starts here: a molecular dataset is a table of compounds whose structures (SMILES) and measured properties become the raw material for every downstream workflow.",
       "Import brings CSV/TSV/Excel tables in; Inspect and Validate then profile the table — types, missing values, duplicates, and invalid structures — before any science touches it, so bad data never flows silently downstream.",
-      "Clean/Standardize applies chemically-aware fixes, then Descriptor/Fingerprint Generation turns each structure into numeric feature vectors (the R441-migrated application lane), and Feature Selection trims them to the informative few.",
+      "Clean/Standardize applies chemically-aware fixes, then Descriptor/Fingerprint Generation turns each structure into numeric feature vectors (the application lane), and Feature Selection trims them to the informative few.",
       "Split/Leakage Audit carves train/validation/test sets and explicitly checks for the leakage that would flatter a model, and Visualize + Export close the loop with distribution plots and portable outputs.",
       "Limitation: standardization follows documented cheminformatics rules — stereochemistry and tautomer choices can change descriptor values, so record the standardization settings with every export.",
     ],
@@ -419,7 +419,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
       stage(
         "semi-supervised-learning",
         "Semi-supervised Learning",
-        "The classification lane + the part26 R21 regression lane — each refuses the other's datasets by design.",
+        "The classification lane + the semi-supervised regression lane — each refuses the other's datasets by design.",
         ["a partially-labelled dataset"],
         ["the semi-supervised model and its metrics"],
       ),
@@ -691,7 +691,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
       stage(
         "feature-generative",
         "Feature-space GAN & diffusion — the generative model lanes",
-        "part18 §5.6's FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures.",
+        "FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures.",
         ["the selected dataset's feature matrix"],
         ["the synthetic feature rows", "the honest parity report"],
       ),

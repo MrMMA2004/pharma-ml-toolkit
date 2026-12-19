@@ -1421,7 +1421,7 @@ const ML_STAGES: readonly WorkflowStageDef[] = [
     id: "semi-supervised-learning",
     label: "Semi-supervised Learning",
     description:
-      "The classification lane + the part26 R21 regression " +
+      "The classification lane + the semi-supervised regression " +
       "lane — each refuses the other's datasets by design.",
   },
   {
@@ -10806,8 +10806,8 @@ function ADQueryScatter({
   return (
     <div className="mt-3">
       <p className="mb-2 text-xs font-medium text-[var(--color-foreground)]">
-        Query-distance view (Plotly) — the §24.2.B scatter
-        {hasUncertainty ? " with the §24.2.C uncertainty panel" : ""}
+        Query-distance view (Plotly) — the query-distance scatter
+        {hasUncertainty ? " with the uncertainty panel" : ""}
       </p>
       <PlotlyFigure
         data={domainTraces}

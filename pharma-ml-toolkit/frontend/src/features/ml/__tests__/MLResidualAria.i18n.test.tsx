@@ -107,7 +107,7 @@ const WF_STEPS = {
     layer: "pharmaml.workflow (the lightweight in-tree engine)",
     decision:
       "the existing JobManager + capability vocabulary support the " +
-      "lightweight implementation -- the §8 assessment's own conclusion",
+      "lightweight implementation — the toolkit's own assessment conclusion",
     port_kinds: ["records", "dataframe", "split", "model", "metrics", "report"],
     job_integration:
       "job-mode runs ride the existing JobManager: progress per node, " +
@@ -152,7 +152,7 @@ const WF_STEPS = {
 
 const GUIDED_SPEC = {
   name: "guided-qsar",
-  description: "part13 §8's own example chain, wired over the REAL backends",
+  description: "the example chain wired over the REAL backends",
   nodes: [
     { node_id: "import", step_id: "dataset.import", params: {}, wiring: {} },
     { node_id: "split", step_id: "ml.split", params: {}, wiring: { dataset: { node: "import", port: "dataset" } } },
@@ -290,7 +290,7 @@ describe("the ML residual ARIA lane under the live locale (r570)", () => {
     mlMocks.workflowRunDetail.mockResolvedValueOnce(runRecord());
     await renderAtStage("Workflow Builder");
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §8 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The workflow lane/)).toBeInTheDocument();
     });
 
     // the ledger round trip — the run row carries the template aria
@@ -335,7 +335,7 @@ describe("the ML residual ARIA lane under the live locale (r570)", () => {
     mlMocks.workflowRunDetail.mockResolvedValueOnce(runRecord());
     await renderAtStage("Workflow Builder");
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §8 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The workflow lane/)).toBeInTheDocument();
     });
     await userEvent.click(
       screen.getByRole("button", { name: en.mlWorkflowBuilder.ledgerButton }),
@@ -391,7 +391,7 @@ describe("the ML residual ARIA lane under the live locale (r570)", () => {
     );
     await renderAtStage("Workflow Builder");
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §8 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The workflow lane/)).toBeInTheDocument();
     });
 
     // the failing ledger fetch drives the banner: the prefix comes from

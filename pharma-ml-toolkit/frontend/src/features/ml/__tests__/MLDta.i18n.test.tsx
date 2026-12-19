@@ -224,9 +224,9 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
     // the intro note + registry line ride the branch (the machine
     // alphabet/width counts composed through the template's slots)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 Phase-5 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The drug-target-affinity lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 Phase-5 lane/);
+    const intro = screen.getByText(/The drug-target-affinity lane/);
     expect(intro.textContent ?? "").toContain("DeepDTA's own alphabets and rm2 metric");
     expect(
       screen.getByText(/Alphabets: 25 protein symbols · 64 isomeric \/ 62 canonical/),
@@ -261,7 +261,7 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
     });
 
     // the intro + registry line follow with the tokens Latin
-    const intro = screen.getByText(/مسیرِ Phase-5ِ part13/);
+    const intro = screen.getByText(/مسیرِ میلِ دارو–هدف/);
     expect(intro.textContent ?? "").toContain("ml/dta.py");
     expect(intro.textContent ?? "").toContain("DeepDTA");
     expect(intro.textContent ?? "").toContain("الفباها: 25 نمادِ پروتئینی");
@@ -351,7 +351,7 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ Phase-5ِ part13/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ میلِ دارو–هدف/)).toBeInTheDocument();
     });
     expect(
       screen.getByRole("button", { name: fa.mlDta.featurizeButton }),
@@ -383,7 +383,7 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
       expect((en.mlDta as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlDta.introNote).toBe(
-      "The part13 Phase-5 lane over the REAL in-tree backend (ml/dta.py — DeepDTA's own alphabets and rm2 metric, the toolkit's 2048-bit ECFP pairing): the per-pair protein composition cards, the kept/dropped row accounting, and the ordinary feature matrix any in-tree regressor can train on. The DeepDTA CNN and the DeepPurpose/DGL-LifeSci/ TorchDrug checkpoints are NOT shipped — this route never invents affinity predictions.",
+      "The drug-target-affinity lane over the REAL in-tree backend (ml/dta.py — DeepDTA's own alphabets and rm2 metric, the toolkit's 2048-bit ECFP pairing): the per-pair protein composition cards, the kept/dropped row accounting, and the ordinary feature matrix any in-tree regressor can train on. The DeepDTA CNN and the DeepPurpose/DGL-LifeSci/ TorchDrug checkpoints are NOT shipped — this route never invents affinity predictions.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

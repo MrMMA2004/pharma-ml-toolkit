@@ -569,11 +569,11 @@ describe("the ML page's five small-lane ARIA tails under the live locale (r588)"
         "The selection frequency table",
       );
       expect(en.mlAlgorithmCatalog.laneSectionAria).toBe(
-        "Algorithm catalog (part25 Phase 15)",
+        "Algorithm catalog",
       );
       expect(en.mlAlgorithmCatalog.searchInputAria).toBe("Search algorithms");
       expect(en.mlCleaningSampling.laneSectionAria).toBe(
-        "Data cleaning and sampling (part25 Phase 14)",
+        "Data cleaning and sampling",
       );
       expect(en.mlExplainability.maxRowsAria).toBe("SHAP max rows");
       expect(en.mlExplainability.figureArtifactsAria).toBe(
@@ -584,8 +584,8 @@ describe("the ML page's five small-lane ARIA tails under the live locale (r588)"
       expect(fa.mlFeatureSelection.topKAria).toContain("top-k");
       expect(fa.mlFeatureSelection.cvFoldsAria).toContain("fold");
       expect(fa.mlFeatureSelection.cvFoldsAria).toContain("cross-validation");
-      expect(fa.mlAlgorithmCatalog.laneSectionAria).toContain("part25");
-      expect(fa.mlCleaningSampling.laneSectionAria).toContain("part25");
+      expect(fa.mlAlgorithmCatalog.laneSectionAria).toContain("کاتالوگِ الگوریتم‌ها");
+      expect(fa.mlCleaningSampling.laneSectionAria).toContain("پاک‌سازیِ داده");
       expect(fa.mlExplainability.maxRowsAria).toContain("SHAP");
       expect(fa.mlExplainability.figureArtifactsAria).toContain("SHAP");
 

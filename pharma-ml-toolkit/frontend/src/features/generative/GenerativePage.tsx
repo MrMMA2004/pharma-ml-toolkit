@@ -103,7 +103,7 @@ import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsC
  * Rank stage orders by the objective score (the optimize lane) or a
  * selected property (the sample lane); the Visualize stage registers
  * REAL figure artifacts (the prior's loss curve, the ranked score
- * profile) through the §17 four-format export stack; the Export stage
+ * profile) through the four-format export stack; the Export stage
  * rides the rows-based table lane with the backend's own 5000-row cap
  * mirrored client-side. The honest exceptions are stated where they
  * live: the similarity/substructure/novelty objectives need their
@@ -397,7 +397,7 @@ const GEN_STAGES: readonly WorkflowStageDef[] = [
     id: "feature-generative",
     label: "Feature-space GAN & diffusion — the generative model lanes",
     description:
-      "part18 §5.6's FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures.",
+      "FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures.",
   },
 ];
 
@@ -1873,7 +1873,7 @@ export function GenerativePage({
               caller-owned) */}
           <div className="max-w-3xl">
             <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-              The §11.4 workflow on the REAL backend: the RNN prior + sample
+              The workflow on the REAL backend: the RNN prior + sample
               lane and the genetic-optimizer evolution over the nine-objective
               scoring catalog, validated and profiled by the descriptor engine,
               ranked, visualized, and exported as artifacts.
@@ -2044,7 +2044,7 @@ export function GenerativePage({
               <CardDescription>
                 A registered dataset&apos;s own SMILES column — resolved
                 server-side (the authoritative frame never crosses the
-                JSON boundary, §17.1&apos;s control-plane rule).
+                JSON boundary, the control-plane rule).
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -4037,7 +4037,7 @@ export function GenerativePage({
             {figureBusy ? "rendering…" : "Register figures"}
           </Button>
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            POST /api/v1/artifacts/figure — the §17 four-format export
+            POST /api/v1/artifacts/figure — the four-format export
             stack; the prior lane needs a trained prior&apos;s loss curve
             (≥ 2 epochs), the profile lane needs ≥ 2 scored molecules
           </span>
@@ -4363,7 +4363,7 @@ export function GenerativePage({
       <section className="mt-12">
         <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            part18 §5.6 · FEATURE-space generative models over the SELECTED
+            FEATURE-space generative models over the SELECTED
             dataset&apos;s feature matrix — synthetic feature ROWS, never
             molecules (the SMILES lanes own those)
           </span>

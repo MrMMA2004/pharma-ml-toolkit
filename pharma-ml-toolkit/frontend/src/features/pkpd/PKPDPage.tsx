@@ -776,7 +776,7 @@ const PKPD_STAGES: readonly WorkflowStageDef[] = [
     id: "visualize",
     label: "Exposure/Response Visualization",
     description:
-      "REAL figure artifacts through the §17 four-format export stack.",
+      "REAL figure artifacts through the four-format export stack.",
   },
   {
     id: "export",

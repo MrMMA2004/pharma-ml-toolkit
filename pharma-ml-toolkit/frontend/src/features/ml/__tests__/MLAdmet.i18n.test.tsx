@@ -205,9 +205,9 @@ describe("the ML ADMET lane under the live locale (r512)", () => {
     // the intro note rides the branch (with the machine registry
     // counts composed through the template's slots)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §11\.1 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The ADMET lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 §11\.1 lane/);
+    const intro = screen.getByText(/The ADMET lane/);
     expect(intro.textContent ?? "").toContain("swansonk14/admet_ai");
     expect(
       screen.getByText(/Registry: 52 endpoints across 6 categories/),
@@ -243,7 +243,7 @@ describe("the ML ADMET lane under the live locale (r512)", () => {
     });
 
     // the intro + registry line follow with the tokens Latin
-    const intro = screen.getByText(/مسیرِ part13 §11\.1/);
+    const intro = screen.getByText(/مسیرِ ADMET/);
     expect(intro.textContent ?? "").toContain("ml/admet.py");
     expect(intro.textContent ?? "").toContain("swansonk14/admet_ai");
     expect(intro.textContent ?? "").toContain("52 نقطه‌پایان");
@@ -322,7 +322,7 @@ describe("the ML ADMET lane under the live locale (r512)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ part13 §11\.1/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ ADMET/)).toBeInTheDocument();
     });
     expect(
       screen.getByRole("button", { name: fa.mlAdmet.scoreButton }),
@@ -351,7 +351,7 @@ describe("the ML ADMET lane under the live locale (r512)", () => {
       expect((en.mlAdmet as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlAdmet.introNote).toBe(
-      "The part13 §11.1 lane over the REAL vendored backend (ml/admet.py — swansonk14/admet_ai's own registry): the 11-property physicochemical panel with the three structural-alert counters, the five-axis radial summary on the DrugBank percentile grid, and the low-confidence warnings. Predicted values are model estimates, never experimental facts; the 41 learned ensembles are not shipped — the radial axes use the honest offline stand-ins.",
+      "The ADMET lane over the REAL vendored backend (ml/admet.py — swansonk14/admet_ai's own registry): the 11-property physicochemical panel with the three structural-alert counters, the five-axis radial summary on the DrugBank percentile grid, and the low-confidence warnings. Predicted values are model estimates, never experimental facts; the 41 learned ensembles are not shipped — the radial axes use the honest offline stand-ins.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

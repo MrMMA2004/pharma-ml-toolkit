@@ -36,19 +36,14 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-from pharmaml.application.descriptors import (
-    UseCaseCancelled,
-    fingerprint_payload,
-    frame_to_payload,
-    generate_descriptors,
-    generate_fingerprints,
-    reject_accounting,
-)
-from pharmaml.application.registration import (
-    register_family_feature_frame,
-    register_feature_frame,
-    standardize_dataset,
-)
+# part29 Phase H — the heavy application-layer imports (the measured
+# 692 ms chain through pharmaml.application.descriptors → sklearn) are
+# DEFERRED to first call: the descriptor/standardize/register bodies
+# pay the one-time import; the catalog, estimate and sa-score lanes
+# never need it. The three historical aliases below resolve lazily
+# through the module __getattr__ (the architecture-boundary tests'
+# identity contract preserved).
+
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.chem.descriptor_catalog import (
     estimate_selection,
@@ -216,10 +211,35 @@ class FramesRegisterRequest(BaseModel):
 
 #: Facades — the payload projections moved to the application layer;
 #: the aliases keep the historical import surface of this module
-#: stable for every existing importer.
-_frame_to_payload = frame_to_payload
-_reject_accounting = reject_accounting
-_fp_to_payload = fingerprint_payload
+#: stable for every existing importer. part29 Phase H — they resolve
+#: LAZILY now (the module __getattr__ below), so importing this route
+#: module no longer pays the application layer's sklearn chain.
+
+
+def __getattr__(name: str):
+    """PEP 562 — the historical aliases, resolved on first access."""
+    if name in ("_frame_to_payload", "frame_to_payload"):
+        from pharmaml.application.descriptors import frame_to_payload
+        return frame_to_payload
+    if name in ("_fp_to_payload", "fingerprint_payload"):
+        from pharmaml.application.descriptors import fingerprint_payload
+        return fingerprint_payload
+    if name in ("_reject_accounting", "reject_accounting"):
+        from pharmaml.application.descriptors import reject_accounting
+        return reject_accounting
+    if name == "generate_descriptors":
+        from pharmaml.application.descriptors import generate_descriptors
+        return generate_descriptors
+    if name == "generate_fingerprints":
+        from pharmaml.application.descriptors import generate_fingerprints
+        return generate_fingerprints
+    if name == "UseCaseCancelled":
+        from pharmaml.application.descriptors import UseCaseCancelled
+        return UseCaseCancelled
+    if name in ("register_feature_frame", "register_family_feature_frame", "standardize_dataset"):
+        import importlib
+        return getattr(importlib.import_module("pharmaml.application.registration"), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _progress_port(manager: JobManager | None, job_id: str | None):
@@ -253,6 +273,9 @@ def _descriptors_body(
     Job body: the real backend call, cooperative between stages —
     the orchestration lives in the application layer now.
     """
+    # part29 Phase H — the deferred application-layer import (first call pays)
+    from pharmaml.application.descriptors import UseCaseCancelled, generate_descriptors
+
     try:
         return generate_descriptors(
             smiles,
@@ -276,6 +299,9 @@ def _fingerprints_body(
 ) -> dict:
     """Compatibility facade →
     :func:`pharmaml.application.descriptors.generate_fingerprints`."""
+    # part29 Phase H — the deferred application-layer import (first call pays)
+    from pharmaml.application.descriptors import UseCaseCancelled, generate_fingerprints
+
     try:
         return generate_fingerprints(
             smiles,
@@ -377,6 +403,10 @@ def _standardize_body(
     Job body: the real engine per row + the derived registration —
     the orchestration lives in the application layer now.
     """
+    # part29 Phase H — the deferred application-layer import (first call pays)
+    from pharmaml.application.descriptors import UseCaseCancelled
+    from pharmaml.application.registration import standardize_dataset
+
     try:
         return standardize_dataset(
             frame,
@@ -418,6 +448,10 @@ def _frames_register_body(
     registration (DS-3) — the orchestration lives in the application
     layer now.
     """
+    # part29 Phase H — the deferred application-layer import (first call pays)
+    from pharmaml.application.descriptors import UseCaseCancelled
+    from pharmaml.application.registration import register_feature_frame
+
     try:
         return register_feature_frame(
             frame,
@@ -768,6 +802,10 @@ def _feature_frames_body(
     The adapter builds the progress port from the manager/job_id pair
     (the exact condition the pre-migration body checked).
     """
+    # part29 Phase H — the deferred application-layer import (first call pays)
+    from pharmaml.application.descriptors import UseCaseCancelled
+    from pharmaml.application.registration import register_family_feature_frame
+
     try:
         return register_family_feature_frame(
             frame,

@@ -320,7 +320,7 @@ describe("the ML multi-response ARIA lane under the live locale (r568)", () => {
   it("renders the stage's aria chrome from the dictionary with the machine knobs standing", async () => {
     await renderAtStage("Multi-Response Regression");
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §5 \(M1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The multi-response lane/)).toBeInTheDocument();
     });
 
     // the fourteen static aria labels come from the branch (the
@@ -404,7 +404,7 @@ describe("the ML multi-response ARIA lane under the live locale (r568)", () => {
     mlMocks.multiresponseTrain.mockResolvedValueOnce(trainResponse());
     await renderAtStage("Multi-Response Regression");
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §5 \(M1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The multi-response lane/)).toBeInTheDocument();
     });
 
     // check the demo frame's feature and target columns first (the

@@ -246,8 +246,8 @@ describe("the ML semi-supervised lane under the live locale (r524)", () => {
     expect(screen.getByText(en.mlSemiSupervised.evalNote)).toBeInTheDocument();
 
     // the regression card renders its refusal note over the task slot
-    expect(screen.getByText(/The part26 R21 regression lane refuses/)).toBeInTheDocument();
-    const refusal = screen.getByText(/The part26 R21 regression lane refuses/);
+    expect(screen.getByText(/The semi-supervised regression lane refuses/)).toBeInTheDocument();
+    const refusal = screen.getByText(/The semi-supervised regression lane refuses/);
     expect(refusal.textContent ?? "").toContain("this dataset's task is classification");
   });
 
@@ -397,7 +397,7 @@ describe("the ML semi-supervised lane under the live locale (r524)", () => {
       "heldoutAccuracyLabel": "held-out accuracy:",
       "deltaVsBaselineLabel": "delta vs baseline:",
       "repeatsLabel": "repeats:",
-      "regressionTitle": "Semi-supervised regression (part26 R21)",
+      "regressionTitle": "Semi-supervised regression",
       "regressionTrainButton": "Train semi-supervised regression",
       "labeledRowsTemplate": "labeled rows: {0} → {1} (+{2} pseudo)",
       "stoppingTemplate": "stopping: {0}",
@@ -417,7 +417,7 @@ describe("the ML semi-supervised lane under the live locale (r524)", () => {
       "The unlabeled pool arrives the way the backend understands it: leave mask_fraction empty when the target column already carries the unlabeled marker (-1), or carve a seeded fraction of labels out. The fitted model registers in the session's model store (task classification), so its predictions run through the single /api/v1/ml/predict path — select it in Evaluate.",
     );
     expect(en.mlSemiSupervised.regressionRefusalNoteTemplate).toBe(
-      "The part26 R21 regression lane refuses classification datasets by design — its ensemble-agreement self-training fits CONTINUOUS targets only; this dataset's task is {0} — the classification card above is the one for it (each surface refuses the other's datasets, never a request the backend will 422).",
+      "The semi-supervised regression lane refuses classification datasets by design — its ensemble-agreement self-training fits CONTINUOUS targets only; this dataset's task is {0} — the classification card above is the one for it (each surface refuses the other's datasets, never a request the backend will 422).",
     );
 
     // the machine tokens stay Latin inside the Persian prose
@@ -431,7 +431,7 @@ describe("the ML semi-supervised lane under the live locale (r524)", () => {
     expect(fa.mlSemiSupervised.evalSpecNoteTemplate).toContain("random_state 42");
     expect(fa.mlSemiSupervised.baseDefaultOption).toContain("LogisticRegression");
     expect(fa.mlSemiSupervised.regressionBaseDefaultOption).toContain("ridge");
-    expect(fa.mlSemiSupervised.regressionTitle).toContain("part26 R21");
+    expect(fa.mlSemiSupervised.regressionTitle).toContain("رگرسیونِ نیمه‌نظارتی");
     expect(fa.mlSemiSupervised.headerMae).toBe("MAE");
     expect(fa.mlSemiSupervised.headerR2).toBe("R²");
 

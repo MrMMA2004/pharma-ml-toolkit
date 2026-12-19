@@ -109,7 +109,7 @@ const WF_STEPS = {
     layer: "pharmaml.workflow (the lightweight in-tree engine)",
     decision:
       "the existing JobManager + capability vocabulary support the " +
-      "lightweight implementation -- the §8 assessment's own conclusion",
+      "lightweight implementation — the toolkit's own assessment conclusion",
     port_kinds: ["records", "dataframe", "split", "model", "metrics", "report"],
     job_integration:
       "job-mode runs ride the existing JobManager: progress per node, " +
@@ -154,7 +154,7 @@ const WF_STEPS = {
 
 const GUIDED_SPEC = {
   name: "guided-qsar",
-  description: "part13 §8's own example chain, wired over the REAL backends",
+  description: "the example chain wired over the REAL backends",
   nodes: [
     { node_id: "import", step_id: "dataset.import", params: {}, wiring: {} },
     { node_id: "split", step_id: "ml.split", params: {}, wiring: { dataset: { node: "import", port: "dataset" } } },
@@ -292,9 +292,9 @@ describe("the ML workflow-builder lane under the live locale (r523)", () => {
     // the intro + registry + synthetic notes ride the branch (the
     // engine block's own text and the port-kind list stay machine)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §8 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The workflow lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 §8 lane/);
+    const intro = screen.getByText(/The workflow lane/);
     expect(intro.textContent ?? "").toContain("pharmaml.workflow");
     expect(intro.textContent ?? "").toContain("SQLite history");
     expect(
@@ -354,7 +354,7 @@ describe("the ML workflow-builder lane under the live locale (r523)", () => {
     });
 
     // the intro + registry + synthetic notes follow with the tokens Latin
-    const intro = screen.getByText(/مسیرِ part13 §8/);
+    const intro = screen.getByText(/مسیرِ جریان‌کار/);
     expect(intro.textContent ?? "").toContain("pharmaml.workflow");
     expect(intro.textContent ?? "").toContain("JobManager");
     expect(screen.getByText(/رجیستری: 3 گام · 6 گونهٔ درگاه/)).toBeInTheDocument();
@@ -453,7 +453,7 @@ describe("the ML workflow-builder lane under the live locale (r523)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ part13 §8/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ جریان‌کار/)).toBeInTheDocument();
     });
     expect(screen.getByText(fa.mlWorkflowBuilder.templateLabel)).toBeInTheDocument();
     expect(screen.getByText(fa.mlWorkflowBuilder.specLabel)).toBeInTheDocument();
@@ -495,7 +495,7 @@ describe("the ML workflow-builder lane under the live locale (r523)", () => {
       expect((en.mlWorkflowBuilder as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlWorkflowBuilder.introNote).toBe(
-      "The part13 §8 lane over the REAL in-tree engine (pharmaml.workflow — the lightweight layer the §8 assessment itself ordered: no external engine adopted, every step delegating to a REAL backend that already existed, zero new dependencies; job-mode runs ride the EXISTING JobManager for progress, cooperative cancellation between nodes, and the SQLite history).",
+      "The workflow lane over the REAL in-tree engine (pharmaml.workflow — the lightweight layer the toolkit's own assessment ordered: no external engine adopted, every step delegating to a REAL backend that already existed, zero new dependencies; job-mode runs ride the EXISTING JobManager for progress, cooperative cancellation between nodes, and the SQLite history).",
     );
     expect(en.mlWorkflowBuilder.registryLineTemplate).toBe(
       "The registry: {0} steps · {1} port kinds ({2}) — two ports compatible only when their kinds are EQUAL, never an implicit conversion.",

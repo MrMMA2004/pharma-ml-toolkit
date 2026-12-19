@@ -80,6 +80,43 @@ describe("the §10 compact settings popover", () => {
     expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY)!).theme).toBe("light");
   });
 
+  it("part29 Phase D — exposes the registry's three documented families with the active marker", async () => {
+    const user = userEvent.setup();
+    render(<SettingsEntry />);
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+
+    // the three canvas cards render with their verbatim names
+    for (const card of ["01 / MINERAL", "02 / SPECTRAL", "03 / CATALYST"]) {
+      expect(screen.getByText(card)).toBeInTheDocument();
+    }
+
+    // mineral is the ACTIVE family (the only full token set); the
+    // alternatives are documented-only — never selectable switches
+    const mineral = screen.getByTestId("theme-family-mineral");
+    expect(mineral).toHaveAttribute("data-active", "true");
+    expect(mineral).toHaveAttribute("data-selectable", "true");
+    expect(mineral).toHaveAttribute("aria-current", "true");
+
+    const spectral = screen.getByTestId("theme-family-spectral");
+    expect(spectral).toHaveAttribute("data-active", "false");
+    expect(spectral).toHaveAttribute("data-selectable", "false");
+
+    const catalyst = screen.getByTestId("theme-family-catalyst");
+    expect(catalyst).toHaveAttribute("data-active", "false");
+    expect(catalyst).toHaveAttribute("data-selectable", "false");
+
+    // the safe-fallback note renders for the documented-only cards
+    expect(
+      screen.getAllByText(
+        "Documented design direction — no full token set, so not a switchable theme.",
+      ),
+    ).toHaveLength(2);
+
+    // the family section is presentational evidence — no radio for a
+    // documented family (the appearance radios remain the interactive axes)
+    expect(document.documentElement.dataset.themeFamily).toBe("mineral");
+  });
+
   it("applies the density + the colorblind-safe palette + the export default", async () => {
     const user = userEvent.setup();
     render(<SettingsEntry />);

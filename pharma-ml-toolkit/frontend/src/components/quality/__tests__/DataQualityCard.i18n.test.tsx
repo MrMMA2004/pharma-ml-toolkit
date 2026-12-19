@@ -242,11 +242,11 @@ describe("the dataQualityCard dictionaries (the data guards)", () => {
   });
 
   it("keeps the machine tokens Latin inside the Persian prose and the placeholders alive", () => {
-    expect(fa.dataQualityCard.description).toContain("§15.4");
+    expect(fa.dataQualityCard.description).toContain("پویشِ فقط‌خواندنی");
     expect(fa.dataQualityCard.description).toContain("SMILES");
     expect(fa.dataQualityCard.smilesLabel).toBe("SMILES:");
-    expect(fa.dataQualityCard.cleanState).toContain("§15.4");
-    expect(fa.dataQualityCard.notScannedYet).toContain("§15.4");
+    expect(fa.dataQualityCard.cleanState).toContain("بررسیِ اجراشده");
+    expect(fa.dataQualityCard.notScannedYet).toContain("گزارش");
     // the positional slots survive verbatim in both locales
     for (const key of ["rowsColumnsTemplate", "executedChecksTemplate"] as const) {
       expect(en.dataQualityCard[key]).toMatch(/\{0\}/);

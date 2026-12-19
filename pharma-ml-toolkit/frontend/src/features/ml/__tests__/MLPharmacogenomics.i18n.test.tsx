@@ -288,9 +288,9 @@ describe("the ML pharmacogenomics lane under the live locale (r520)", () => {
     // the intro note + the feasibility-gates registry line ride the
     // branch (the backend's own percent-convention rides the {0} slot)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 Phase-5 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The pharmacogenomics lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 Phase-5 lane/);
+    const intro = screen.getByText(/The pharmacogenomics lane/);
     expect(intro.textContent ?? "").toContain("ml/pharmacogenomics.py");
     expect(intro.textContent ?? "").toContain("Storey-Tibshirani q-values");
     expect(intro.textContent ?? "").toContain(
@@ -324,7 +324,7 @@ describe("the ML pharmacogenomics lane under the live locale (r520)", () => {
 
     // the intro + registry line follow with the tokens Latin and the
     // backend's own percent-convention surviving verbatim
-    const intro = screen.getByText(/مسیرِ Phase-5ِ part13/);
+    const intro = screen.getByText(/مسیرِ داروژنومیک/);
     expect(intro.textContent ?? "").toContain("GDSC");
     expect(intro.textContent ?? "").toContain("دروازه‌های امکان‌پذیری");
     expect(intro.textContent ?? "").toContain("IC50");
@@ -435,7 +435,7 @@ describe("the ML pharmacogenomics lane under the live locale (r520)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ Phase-5ِ part13/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ داروژنومیک/)).toBeInTheDocument();
     });
     expect(screen.getByLabelText(fa.mlPharmacogenomics.seedLabel)).toHaveValue("42");
     expect(
@@ -475,7 +475,7 @@ describe("the ML pharmacogenomics lane under the live locale (r520)", () => {
       expect((en.mlPharmacogenomics as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlPharmacogenomics.introNote).toBe(
-      "The part13 Phase-5 lane over the REAL in-tree backend (ml/pharmacogenomics.py — the classic GDSC ANOVA with its design matrix and feasibility gates, the Storey-Tibshirani q-values, the volcano verdicts, the guarded metric family and the additive mean-effects ruler): the seeded screen, the full association table, the top drug × feature rows, and the ruler's guarded + normalized scores. No real GDSC/CCLE/CTRP/DepMap table ships; the screen is SYNTHETIC — one response scale only (the natural-log µM scale), never real pharmacology, never a clinical recommendation.",
+      "The pharmacogenomics lane over the REAL in-tree backend (ml/pharmacogenomics.py — the classic GDSC ANOVA with its design matrix and feasibility gates, the Storey-Tibshirani q-values, the volcano verdicts, the guarded metric family and the additive mean-effects ruler): the seeded screen, the full association table, the top drug × feature rows, and the ruler's guarded + normalized scores. No real GDSC/CCLE/CTRP/DepMap table ships; the screen is SYNTHETIC — one response scale only (the natural-log µM scale), never real pharmacology, never a clinical recommendation.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

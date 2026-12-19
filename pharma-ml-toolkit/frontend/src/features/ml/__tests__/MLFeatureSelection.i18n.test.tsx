@@ -424,7 +424,7 @@ describe("the ML Feature Selection lane under the live locale (phase 6, r535)", 
     expect(fa.mlFeatureSelection.cvInvalid).toContain("[2, 10]");
     expect(fa.mlFeatureSelection.selectedInEveryFold).toContain("fold");
     expect(fa.mlFeatureSelection.title).toContain("Top-K");
-    expect(fa.mlFeatureSelection.headerNote).toContain("part25");
+    expect(fa.mlFeatureSelection.headerNote).toContain("بر مجموعه‌دادهٔ ثبت‌شده");
 
     // the Persian branch is real Persian (every value carries
     // Arabic-script characters)

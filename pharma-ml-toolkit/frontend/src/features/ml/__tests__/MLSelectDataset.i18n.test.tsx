@@ -253,7 +253,7 @@ describe("the ML Select Dataset lane under the live locale (phase 6 flight 15)",
     const note = screen.getByText(/ارجاع می‌دهند/);
     expect(note).toBeInTheDocument();
     expect(note.textContent ?? "").toContain("dataset_id");
-    expect(note.textContent ?? "").toContain("§17.1");
+    expect(note.textContent ?? "").toContain("قاعدهٔ صفحهٔ فرمان");
   });
 
   it("the empty-registry pointer rides the page's own branch under the live locale", async () => {
@@ -322,7 +322,7 @@ describe("the ML Select Dataset lane under the live locale (phase 6 flight 15)",
       "No datasets registered yet — import one in the Datasets workspace.",
     );
     expect(en.mlSelectDataset.controlPlaneNote).toBe(
-      "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (§17.1's control-plane rule).",
+      "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (the control-plane rule).",
     );
 
     // the machine tokens stay Latin inside the Persian prose
@@ -331,7 +331,7 @@ describe("the ML Select Dataset lane under the live locale (phase 6 flight 15)",
     }
     expect(fa.mlSelectDataset.orientationWorkflow).toContain("Python");
     expect(fa.mlSelectDataset.controlPlaneNote).toContain("dataset_id");
-    expect(fa.mlSelectDataset.controlPlaneNote).toContain("§17.1");
+    expect(fa.mlSelectDataset.controlPlaneNote).toContain("قاعدهٔ صفحهٔ فرمان");
 
     // the Persian branches are real Persian (every value carries
     // Arabic-script characters)

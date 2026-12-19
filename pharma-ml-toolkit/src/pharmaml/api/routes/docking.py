@@ -77,7 +77,6 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from pharmaml.application import docking as docking_service
-from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.application.docking import (
     ENGINES,
     campaigns_root,
@@ -1344,6 +1343,10 @@ def _dock_body(
     Job/sync body: the REAL dock_smiles_array over a temp workspace —
     the orchestration lives in the application layer now.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     try:
         return dock_smiles_batch(
             smiles, receptor_pdbqt, engine, center, size, spacing,
@@ -1529,6 +1532,10 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     Å directly — DOCK-1's ``spacing`` is stated in the answer, never
     silently applied.
     """
+
+    # part29 Phase H — the deferred application-layer import (the exception
+    # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from pharmaml.application.descriptors import UseCaseCancelled
     # the durability precondition FIRST (the structural one: an app
     # without the durable data dir can never host a campaign,
     # regardless of the engine boundary) — then the client-error

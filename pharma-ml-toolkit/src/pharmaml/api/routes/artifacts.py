@@ -34,17 +34,13 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from pharmaml.exceptions import DataValidationError
-from pharmaml.ml.persistence import save_model
-from pharmaml.ml.provenance import build_environment_card
 from pharmaml.utils.io import safe_filename, write_table
-from pharmaml.viz.export import export_figure
-from pharmaml.viz.figures import (
-    Figure,
-    bar_traces,
-    histogram_traces,
-    render_matplotlib,
-    scatter_traces,
-)
+
+# part29 Phase H — the heavy engine imports are DEFERRED to first call
+# (the measured 383 ms chain through pharmaml.ml.persistence pulls
+# sklearn into EVERY sidecar startup; the catalog/list/download lanes
+# never need it — the first figure/model registration pays the one-
+# time import, cached in sys.modules from then on).
 
 from ..audit import AuditStore
 from ..stores import ArtifactStore, json_safe
@@ -170,6 +166,16 @@ def _safe_stem(base: str, fallback: str) -> str:
 
 def _register_figure(req: FigureRequest, store: ArtifactStore) -> dict:
     """Build + export + register a figure artifact (real viz stack)."""
+    # part29 Phase H — the deferred figure engines (first call pays)
+    from pharmaml.viz.export import export_figure
+    from pharmaml.viz.figures import (
+        Figure,
+        bar_traces,
+        histogram_traces,
+        render_matplotlib,
+        scatter_traces,
+    )
+
     if req.kind in ("scatter",) and req.y is None:
         raise DataValidationError("scatter needs y (same length as x)")
     frame = req.frame()
@@ -255,6 +261,11 @@ def _register_table(
 
 
 def _register_model(req: ModelArtifactRequest, store, model_record) -> dict:
+    # part29 Phase H — the deferred persistence engines (first call
+    # pays the one-time sklearn import; the use-sites stay identical)
+    from pharmaml.ml.persistence import save_model
+    from pharmaml.ml.provenance import build_environment_card
+
     metrics = dict(req.metrics or {})
     metrics.update(
         {

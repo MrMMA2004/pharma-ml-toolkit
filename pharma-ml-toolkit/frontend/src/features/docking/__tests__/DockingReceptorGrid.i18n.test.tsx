@@ -469,7 +469,7 @@ describe("the r545 dictionaries (the data guards)", () => {
     );
     expect(fa.dockingReceptor.formatOptionPdb).toContain("Meeko");
     expect(fa.dockingReceptor.badResiduesTooltipPdb).toContain("Meeko");
-    expect(fa.dockingReceptor.badResiduesTooltipPdb).toContain("part25");
+    expect(fa.dockingReceptor.badResiduesTooltipPdb).toContain("Meeko");
     expect(fa.dockingBindingSiteGrid.dockstringDescription).toContain("58");
     expect(fa.dockingBindingSiteGrid.referenceLigandLabel).toContain("PDB/PDBQT");
     expect(fa.dockingBindingSiteGrid.siteResiduesLabel).toContain(

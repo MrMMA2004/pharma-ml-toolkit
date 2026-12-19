@@ -126,7 +126,7 @@ describe("DataQualityCard", () => {
       screen.getByText(/never modifies user-provided scientific data/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/The executed §15\.4 checks \(2\)/i),
+      screen.getByText(/The executed checks \(2\)/i),
     ).toBeInTheDocument();
   });
 

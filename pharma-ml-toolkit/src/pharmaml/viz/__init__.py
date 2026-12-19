@@ -83,141 +83,134 @@ Example
 >>> save_figure(fig, "confusion.png")          # png/svg/pdf            # doctest: +SKIP
 """
 
-from pharmaml.viz._compat import (
-    PALETTE,
-    PLOT_FORMATS,
-    close_figure,
-    figure_to_base64,
-    get_pyplot,
-    new_figure,
-    require_matplotlib,
-    save_figure,
-)
-from pharmaml.viz.amr_plots import (
-    amr_ml_roc_stats,
-    antibiogram_stack_stats,
-    ast_sir_matrix,
-    gene_phenotype_concordance_stats,
-    genome_qc_stats,
-    mic_distribution_stats,
-    parse_score_rows,
-    parse_surveillance_rows,
-    plot_amr_ml_roc,
-    plot_antibiogram_stacked,
-    plot_ast_sir_heatmap,
-    plot_gene_phenotype_concordance,
-    plot_genome_qc,
-    plot_mic_distribution,
-    plot_resistance_prevalence,
-    plot_surveillance_trend,
-    resistance_prevalence_stats,
-    surveillance_trend_stats,
-)
-from pharmaml.viz.chem_plots import (
-    plot_descriptor_distributions,
-    plot_selfies_robustness,
-    plot_similarity_heatmap,
-    plot_table_comparison,
-)
-from pharmaml.viz.docking_plots import (
-    PoseControlStats,
-    plot_consensus_ranking,
-    plot_contact_map,
-    plot_energy_distribution,
-    plot_plif_heatmap,
-    plot_pose_scores_vs_control,
-    plot_receptor_atom_types,
-    plot_top_ligands,
-    pose_control_statistics,
-)
-from pharmaml.viz.export import (
-    EXPORT_EXTENSIONS,
-    EXPORT_FILTERS,
-    TIFF_COMPRESSIONS,
-    ExportFormat,
-    ExportManager,
-    ExportResult,
-    ImageExportOptions,
-    export_figure,
-    export_image,
-    export_matrix,
-    sniff_format,
-    validate_export,
-)
-from pharmaml.viz.generative_plots import (
-    plot_mcts_introspection,
-    plot_operator_trajectory,
-    plot_pareto_front,
-    plot_rl_introspection,
-    plot_sa_distribution,
-)
-from pharmaml.viz.md_plots import (
-    plot_md_correlation,
-    plot_md_series,
-)
-from pharmaml.viz.ml_plots import (
-    plot_applicability_domain,
-    plot_calibration_curve,
-    plot_class_distribution,
-    plot_confusion_matrix,
-    plot_correlation_heatmap,
-    plot_cv_scores,
-    plot_edf,
-    plot_feature_importance,
-    plot_gmm_selection,
-    plot_gp_uncertainty,
-    plot_hexbin_density,
-    plot_intermediate_values,
-    plot_kde_density,
-    plot_kmeans_diagnostics,
-    plot_learning_curve,
-    plot_manifold_embedding,
-    plot_model_comparison,
-    plot_optimization_history,
-    plot_parallel_coordinate,
-    plot_param_importances,
-    plot_pca_variance,
-    plot_permutation_heatmap,
-    plot_permutation_importance,
-    plot_pr_curves,
-    plot_predicted_vs_actual,
-    plot_prediction_intervals,
-    plot_residuals,
-    plot_roc_curves,
-    plot_shap_beeswarm,
-    plot_shap_dependence,
-    plot_shap_force,
-    plot_shap_group_difference,
-    plot_shap_heatmap,
-    plot_shap_importance,
-    plot_shap_waterfall,
-    plot_signed_correlations,
-    plot_slice,
-    plot_timeline,
-    plot_training_history,
-)
-from pharmaml.viz.multiobjective_plots import plot_study_pareto
-from pharmaml.viz.pharma_plots import (
-    plot_concentration_profile,
-    plot_dose_accumulation,
-)
-from pharmaml.viz.report import (
-    PDF_THEMES,
-    REPORT_THEMES,
-    TABLE_FORMATS,
-    HTMLReport,
-    export_docx,
-    export_table,
-    metrics_to_dataframe,
-    save_pdf_report,
-    save_visual_bundle,
-)
+# part29 Phase H - the lazy module surface (PEP 562), the pharmaml.ml
+# conversion sibling: the 11 eager plot-module imports this __init__
+# carried pulled matplotlib + pandas + the whole figure stack into EVERY
+# `import pharmaml.viz.X` (the measured 766 ms). The names resolve on
+# first attribute access now; each plot module loads its OWN deps on
+# demand (the plot modules themselves import lazily - verified: the
+# amr_plots module pulls only stdlib + exceptions at import).
+
+from __future__ import annotations
+
+import importlib
+
+#: exported name -> (submodule, inner name). The lazy surface map.
+_LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    "EXPORT_EXTENSIONS": ("pharmaml.viz.export", "EXPORT_EXTENSIONS"),
+    "EXPORT_FILTERS": ("pharmaml.viz.export", "EXPORT_FILTERS"),
+    "ExportFormat": ("pharmaml.viz.export", "ExportFormat"),
+    "ExportManager": ("pharmaml.viz.export", "ExportManager"),
+    "ExportResult": ("pharmaml.viz.export", "ExportResult"),
+    "HTMLReport": ("pharmaml.viz.report", "HTMLReport"),
+    "ImageExportOptions": ("pharmaml.viz.export", "ImageExportOptions"),
+    "PALETTE": ("pharmaml.viz._compat", "PALETTE"),
+    "PDF_THEMES": ("pharmaml.viz.report", "PDF_THEMES"),
+    "PLOT_FORMATS": ("pharmaml.viz._compat", "PLOT_FORMATS"),
+    "PoseControlStats": ("pharmaml.viz.docking_plots", "PoseControlStats"),
+    "REPORT_THEMES": ("pharmaml.viz.report", "REPORT_THEMES"),
+    "TABLE_FORMATS": ("pharmaml.viz.report", "TABLE_FORMATS"),
+    "TIFF_COMPRESSIONS": ("pharmaml.viz.export", "TIFF_COMPRESSIONS"),
+    "amr_ml_roc_stats": ("pharmaml.viz.amr_plots", "amr_ml_roc_stats"),
+    "antibiogram_stack_stats": ("pharmaml.viz.amr_plots", "antibiogram_stack_stats"),
+    "ast_sir_matrix": ("pharmaml.viz.amr_plots", "ast_sir_matrix"),
+    "close_figure": ("pharmaml.viz._compat", "close_figure"),
+    "export_docx": ("pharmaml.viz.report", "export_docx"),
+    "export_figure": ("pharmaml.viz.export", "export_figure"),
+    "export_image": ("pharmaml.viz.export", "export_image"),
+    "export_matrix": ("pharmaml.viz.export", "export_matrix"),
+    "export_table": ("pharmaml.viz.report", "export_table"),
+    "figure_to_base64": ("pharmaml.viz._compat", "figure_to_base64"),
+    "gene_phenotype_concordance_stats": ("pharmaml.viz.amr_plots", "gene_phenotype_concordance_stats"),
+    "genome_qc_stats": ("pharmaml.viz.amr_plots", "genome_qc_stats"),
+    "get_pyplot": ("pharmaml.viz._compat", "get_pyplot"),
+    "metrics_to_dataframe": ("pharmaml.viz.report", "metrics_to_dataframe"),
+    "mic_distribution_stats": ("pharmaml.viz.amr_plots", "mic_distribution_stats"),
+    "new_figure": ("pharmaml.viz._compat", "new_figure"),
+    "parse_score_rows": ("pharmaml.viz.amr_plots", "parse_score_rows"),
+    "parse_surveillance_rows": ("pharmaml.viz.amr_plots", "parse_surveillance_rows"),
+    "plot_amr_ml_roc": ("pharmaml.viz.amr_plots", "plot_amr_ml_roc"),
+    "plot_antibiogram_stacked": ("pharmaml.viz.amr_plots", "plot_antibiogram_stacked"),
+    "plot_applicability_domain": ("pharmaml.viz.ml_plots", "plot_applicability_domain"),
+    "plot_ast_sir_heatmap": ("pharmaml.viz.amr_plots", "plot_ast_sir_heatmap"),
+    "plot_calibration_curve": ("pharmaml.viz.ml_plots", "plot_calibration_curve"),
+    "plot_class_distribution": ("pharmaml.viz.ml_plots", "plot_class_distribution"),
+    "plot_concentration_profile": ("pharmaml.viz.pharma_plots", "plot_concentration_profile"),
+    "plot_confusion_matrix": ("pharmaml.viz.ml_plots", "plot_confusion_matrix"),
+    "plot_consensus_ranking": ("pharmaml.viz.docking_plots", "plot_consensus_ranking"),
+    "plot_contact_map": ("pharmaml.viz.docking_plots", "plot_contact_map"),
+    "plot_correlation_heatmap": ("pharmaml.viz.ml_plots", "plot_correlation_heatmap"),
+    "plot_cv_scores": ("pharmaml.viz.ml_plots", "plot_cv_scores"),
+    "plot_descriptor_distributions": ("pharmaml.viz.chem_plots", "plot_descriptor_distributions"),
+    "plot_dose_accumulation": ("pharmaml.viz.pharma_plots", "plot_dose_accumulation"),
+    "plot_edf": ("pharmaml.viz.ml_plots", "plot_edf"),
+    "plot_energy_distribution": ("pharmaml.viz.docking_plots", "plot_energy_distribution"),
+    "plot_feature_importance": ("pharmaml.viz.ml_plots", "plot_feature_importance"),
+    "plot_gene_phenotype_concordance": ("pharmaml.viz.amr_plots", "plot_gene_phenotype_concordance"),
+    "plot_genome_qc": ("pharmaml.viz.amr_plots", "plot_genome_qc"),
+    "plot_gmm_selection": ("pharmaml.viz.ml_plots", "plot_gmm_selection"),
+    "plot_gp_uncertainty": ("pharmaml.viz.ml_plots", "plot_gp_uncertainty"),
+    "plot_hexbin_density": ("pharmaml.viz.ml_plots", "plot_hexbin_density"),
+    "plot_intermediate_values": ("pharmaml.viz.ml_plots", "plot_intermediate_values"),
+    "plot_kde_density": ("pharmaml.viz.ml_plots", "plot_kde_density"),
+    "plot_kmeans_diagnostics": ("pharmaml.viz.ml_plots", "plot_kmeans_diagnostics"),
+    "plot_learning_curve": ("pharmaml.viz.ml_plots", "plot_learning_curve"),
+    "plot_manifold_embedding": ("pharmaml.viz.ml_plots", "plot_manifold_embedding"),
+    "plot_mcts_introspection": ("pharmaml.viz.generative_plots", "plot_mcts_introspection"),
+    "plot_md_correlation": ("pharmaml.viz.md_plots", "plot_md_correlation"),
+    "plot_md_series": ("pharmaml.viz.md_plots", "plot_md_series"),
+    "plot_mic_distribution": ("pharmaml.viz.amr_plots", "plot_mic_distribution"),
+    "plot_model_comparison": ("pharmaml.viz.ml_plots", "plot_model_comparison"),
+    "plot_operator_trajectory": ("pharmaml.viz.generative_plots", "plot_operator_trajectory"),
+    "plot_optimization_history": ("pharmaml.viz.ml_plots", "plot_optimization_history"),
+    "plot_parallel_coordinate": ("pharmaml.viz.ml_plots", "plot_parallel_coordinate"),
+    "plot_param_importances": ("pharmaml.viz.ml_plots", "plot_param_importances"),
+    "plot_pareto_front": ("pharmaml.viz.generative_plots", "plot_pareto_front"),
+    "plot_pca_variance": ("pharmaml.viz.ml_plots", "plot_pca_variance"),
+    "plot_permutation_heatmap": ("pharmaml.viz.ml_plots", "plot_permutation_heatmap"),
+    "plot_permutation_importance": ("pharmaml.viz.ml_plots", "plot_permutation_importance"),
+    "plot_plif_heatmap": ("pharmaml.viz.docking_plots", "plot_plif_heatmap"),
+    "plot_pose_scores_vs_control": ("pharmaml.viz.docking_plots", "plot_pose_scores_vs_control"),
+    "plot_pr_curves": ("pharmaml.viz.ml_plots", "plot_pr_curves"),
+    "plot_predicted_vs_actual": ("pharmaml.viz.ml_plots", "plot_predicted_vs_actual"),
+    "plot_prediction_intervals": ("pharmaml.viz.ml_plots", "plot_prediction_intervals"),
+    "plot_receptor_atom_types": ("pharmaml.viz.docking_plots", "plot_receptor_atom_types"),
+    "plot_residuals": ("pharmaml.viz.ml_plots", "plot_residuals"),
+    "plot_resistance_prevalence": ("pharmaml.viz.amr_plots", "plot_resistance_prevalence"),
+    "plot_rl_introspection": ("pharmaml.viz.generative_plots", "plot_rl_introspection"),
+    "plot_roc_curves": ("pharmaml.viz.ml_plots", "plot_roc_curves"),
+    "plot_sa_distribution": ("pharmaml.viz.generative_plots", "plot_sa_distribution"),
+    "plot_selfies_robustness": ("pharmaml.viz.chem_plots", "plot_selfies_robustness"),
+    "plot_shap_beeswarm": ("pharmaml.viz.ml_plots", "plot_shap_beeswarm"),
+    "plot_shap_dependence": ("pharmaml.viz.ml_plots", "plot_shap_dependence"),
+    "plot_shap_force": ("pharmaml.viz.ml_plots", "plot_shap_force"),
+    "plot_shap_group_difference": ("pharmaml.viz.ml_plots", "plot_shap_group_difference"),
+    "plot_shap_heatmap": ("pharmaml.viz.ml_plots", "plot_shap_heatmap"),
+    "plot_shap_importance": ("pharmaml.viz.ml_plots", "plot_shap_importance"),
+    "plot_shap_waterfall": ("pharmaml.viz.ml_plots", "plot_shap_waterfall"),
+    "plot_signed_correlations": ("pharmaml.viz.ml_plots", "plot_signed_correlations"),
+    "plot_similarity_heatmap": ("pharmaml.viz.chem_plots", "plot_similarity_heatmap"),
+    "plot_slice": ("pharmaml.viz.ml_plots", "plot_slice"),
+    "plot_study_pareto": ("pharmaml.viz.multiobjective_plots", "plot_study_pareto"),
+    "plot_surveillance_trend": ("pharmaml.viz.amr_plots", "plot_surveillance_trend"),
+    "plot_table_comparison": ("pharmaml.viz.chem_plots", "plot_table_comparison"),
+    "plot_timeline": ("pharmaml.viz.ml_plots", "plot_timeline"),
+    "plot_top_ligands": ("pharmaml.viz.docking_plots", "plot_top_ligands"),
+    "plot_training_history": ("pharmaml.viz.ml_plots", "plot_training_history"),
+    "pose_control_statistics": ("pharmaml.viz.docking_plots", "pose_control_statistics"),
+    "require_matplotlib": ("pharmaml.viz._compat", "require_matplotlib"),
+    "resistance_prevalence_stats": ("pharmaml.viz.amr_plots", "resistance_prevalence_stats"),
+    "save_figure": ("pharmaml.viz._compat", "save_figure"),
+    "save_pdf_report": ("pharmaml.viz.report", "save_pdf_report"),
+    "save_visual_bundle": ("pharmaml.viz.report", "save_visual_bundle"),
+    "sniff_format": ("pharmaml.viz.export", "sniff_format"),
+    "surveillance_trend_stats": ("pharmaml.viz.amr_plots", "surveillance_trend_stats"),
+    "validate_export": ("pharmaml.viz.export", "validate_export"),
+}
 
 __all__ = [
-    # image export (Part-3 §17)
     "EXPORT_EXTENSIONS",
     "EXPORT_FILTERS",
-    # backend
     "PALETTE",
     "PDF_THEMES",
     "PLOT_FORMATS",
@@ -227,7 +220,6 @@ __all__ = [
     "ExportFormat",
     "ExportManager",
     "ExportResult",
-    # reports & tables
     "HTMLReport",
     "ImageExportOptions",
     "PoseControlStats",
@@ -251,19 +243,16 @@ __all__ = [
     "parse_surveillance_rows",
     "plot_amr_ml_roc",
     "plot_antibiogram_stacked",
-    # ML figures
     "plot_applicability_domain",
     "plot_ast_sir_heatmap",
     "plot_calibration_curve",
     "plot_class_distribution",
-    # pharma figures
     "plot_concentration_profile",
     "plot_confusion_matrix",
     "plot_consensus_ranking",
     "plot_contact_map",
     "plot_correlation_heatmap",
     "plot_cv_scores",
-    # chem figures
     "plot_descriptor_distributions",
     "plot_dose_accumulation",
     "plot_edf",
@@ -330,3 +319,21 @@ __all__ = [
     "surveillance_trend_stats",
     "validate_export",
 ]
+
+
+def __getattr__(name: str):
+    """PEP 562 - resolve an exported attribute lazily (first use imports)."""
+    entry = _LAZY_EXPORTS.get(name)
+    if entry is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    submodule, inner = entry
+    module = importlib.import_module(submodule)
+    value = getattr(module, inner)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    """The documented surface (the __all__ contract, unchanged)."""
+    return sorted(__all__)
+

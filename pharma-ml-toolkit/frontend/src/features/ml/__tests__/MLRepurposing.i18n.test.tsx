@@ -196,9 +196,9 @@ describe("the ML drug repurposing lane under the live locale (r516)", () => {
     // the intro note + registry line ride the branch (the machine
     // strategy/schema vocabulary rides the slots)
     await waitFor(() => {
-      expect(screen.getByText(/The part13 Phase-5 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The response-model lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part13 Phase-5 lane/);
+    const intro = screen.getByText(/The response-model lane/);
     expect(intro.textContent ?? "").toContain("ml/response_model.py");
     expect(intro.textContent ?? "").toContain("SELFormer/CNN/FiLM");
     expect(
@@ -241,7 +241,7 @@ describe("the ML drug repurposing lane under the live locale (r516)", () => {
     });
 
     // the intro + registry line follow with the tokens Latin
-    const intro = screen.getByText(/مسیرِ Phase-5ِ part13/);
+    const intro = screen.getByText(/مسیرِ مدلِ پاسخ/);
     expect(intro.textContent ?? "").toContain("CaDRReS");
     expect(intro.textContent ?? "").toContain("SYNTHETIC");
     expect(intro.textContent ?? "").toContain("راهبردها: random · cell_stratified");
@@ -339,7 +339,7 @@ describe("the ML drug repurposing lane under the live locale (r516)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ Phase-5ِ part13/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ مدلِ پاسخ/)).toBeInTheDocument();
     });
     expect(screen.getByLabelText(fa.mlRepurposing.nCellsLabel)).toHaveValue("12");
     expect(

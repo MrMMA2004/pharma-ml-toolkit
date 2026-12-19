@@ -167,7 +167,7 @@ describe("the DL Visualize lane under the live locale (phase 6 round r511)", () 
     // the publication figure note carries the machine tokens Latin
     const note = screen.getByText(/The artifact preserves the fit's own diagnosis/);
     expect(note.textContent ?? "").toContain("`POST /api/v1/artifacts/figure`");
-    expect(note.textContent ?? "").toContain("§17");
+    expect(note.textContent ?? "").toContain("the four-format export stack");
   });
 
   it("the register button is honestly disabled below two telemetry points; the artifact line + the download stay down", async () => {
@@ -226,7 +226,7 @@ describe("the DL Visualize lane under the live locale (phase 6 round r511)", () 
     // Latin inside the Persian prose
     const note = screen.getByText(/مصنوع، تشخیصِ خودِ برازش را/);
     expect(note.textContent ?? "").toContain("`POST /api/v1/artifacts/figure`");
-    expect(note.textContent ?? "").toContain("§17");
+    expect(note.textContent ?? "").toContain("پشتهٔ صادراتِ چهارقالبی");
     expect(
       screen.queryByText(en.dlVisualize.figureNote),
     ).not.toBeInTheDocument();
@@ -265,7 +265,7 @@ describe("the DL Visualize lane under the live locale (phase 6 round r511)", () 
     );
 
     // the machine tokens stay Latin inside the Persian prose
-    for (const token of ["`POST /api/v1/artifacts/figure`", "§17", "TIFF"]) {
+    for (const token of ["`POST /api/v1/artifacts/figure`", "TIFF"]) {
       expect(fa.dlVisualize.figureNote).toContain(token);
     }
     expect(fa.dlVisualize.artifactLineTemplate).toContain("sha256");

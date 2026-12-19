@@ -102,7 +102,7 @@ const WF_STEPS = {
     layer: "pharmaml.workflow (the lightweight in-tree engine)",
     decision:
       "the existing JobManager + capability vocabulary support the " +
-      "lightweight implementation -- the §8 assessment's own conclusion",
+      "lightweight implementation — the toolkit's own assessment conclusion",
     port_kinds: ["records", "dataframe", "split", "model", "metrics", "report"],
     job_integration:
       "job-mode runs ride the existing JobManager: progress per node, " +
@@ -147,7 +147,7 @@ const WF_STEPS = {
 
 const GUIDED_SPEC = {
   name: "guided-qsar",
-  description: "part13 §8's own example chain, wired over the REAL backends",
+  description: "the example chain wired over the REAL backends",
   nodes: [
     { node_id: "import", step_id: "dataset.import", params: {}, wiring: {} },
     { node_id: "split", step_id: "ml.split", params: {}, wiring: { dataset: { node: "import", port: "dataset" } } },
@@ -201,7 +201,7 @@ describe("the ML workflow-builder ARIA lane under the live locale (r565)", () =>
   it("renders the stage's aria chrome from the dictionary with the machine knobs standing", async () => {
     await renderAtStage("Workflow Builder");
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §8 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The workflow lane/)).toBeInTheDocument();
     });
 
     // the five parameter controls carry their accessible names from the
@@ -246,7 +246,7 @@ describe("the ML workflow-builder ARIA lane under the live locale (r565)", () =>
   it("switches to Persian at runtime: the aria names follow, the machine payloads survive", async () => {
     await renderAtStage("Workflow Builder");
     await waitFor(() => {
-      expect(screen.getByText(/The part13 §8 lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The workflow lane/)).toBeInTheDocument();
     });
 
     getSettingsStore().update({ language: "fa" });

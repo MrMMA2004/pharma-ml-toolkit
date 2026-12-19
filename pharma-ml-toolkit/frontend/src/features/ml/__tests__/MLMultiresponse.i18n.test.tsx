@@ -324,9 +324,9 @@ describe("the ML multi-response regression lane under the live locale (r526)", (
     // the intro note rides the branch (the strategy names + the
     // backends' own scope statement stay machine)
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §5 \(M1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The multi-response lane/)).toBeInTheDocument();
     });
-    const intro = screen.getByText(/The part17 §5 \(M1\) lane/);
+    const intro = screen.getByText(/The multi-response lane/);
     expect(intro.textContent ?? "").toContain("ml/multiresponse.py");
     expect(intro.textContent ?? "").toContain("MultiOutputRegressor");
     expect(intro.textContent ?? "").toContain("RegressorChain");
@@ -376,7 +376,7 @@ describe("the ML multi-response regression lane under the live locale (r526)", (
   it("switches to Persian at runtime: the chrome follows, the tokens stay Latin, the machine rows survive", async () => {
     await renderAtStage("Multi-Response Regression");
     await waitFor(() => {
-      expect(screen.getByText(/The part17 §5 \(M1\) lane/)).toBeInTheDocument();
+      expect(screen.getByText(/The multi-response lane/)).toBeInTheDocument();
     });
 
     getSettingsStore().update({ language: "fa" });
@@ -386,7 +386,7 @@ describe("the ML multi-response regression lane under the live locale (r526)", (
     });
 
     // the intro follows with the tokens Latin
-    const intro = screen.getByText(/مسیرِ part17 §5/);
+    const intro = screen.getByText(/مسیرِ چندپاسخی/);
     expect(intro.textContent ?? "").toContain("ml/multiresponse.py");
     expect(intro.textContent ?? "").toContain("MultiOutputRegressor");
     expect(screen.queryByText(/The part17 §5 \(M1\) lane/)).not.toBeInTheDocument();
@@ -516,7 +516,7 @@ describe("the ML multi-response regression lane under the live locale (r526)", (
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/مسیرِ part17 §5/)).toBeInTheDocument();
+      expect(screen.getByText(/مسیرِ چندپاسخی/)).toBeInTheDocument();
     });
     expect(screen.getByText(fa.mlMultiresponse.datasetLabel)).toBeInTheDocument();
     expect(screen.getByText(fa.mlMultiresponse.cvFoldsLabel)).toBeInTheDocument();
@@ -585,7 +585,7 @@ describe("the ML multi-response regression lane under the live locale (r526)", (
       expect((en.mlMultiresponse as Record<string, string>)[key]).toBe(literal);
     }
     expect(en.mlMultiresponse.introNote).toBe(
-      "The part17 §5 (M1) lane over the REAL in-tree backend (ml/multiresponse.py): the generic multi-target supervised pipeline the domain lanes (drug-response, response models, multi-objective HPO) never were — the strategy registry with each mechanism STATED (native 2-D Y: PLS2 / MultiTaskElasticNet / Ridge / KNN / trees / MLP; wrapper: MultiOutputRegressor per-target clones — the only honest route for SVR/GBR; chain: RegressorChain's predicted-target feed), the split-first leakage-safe trainer (feature preprocessing and per-target scalars fit on the train partition only), the per-target evaluation surface (R2 / RMSE / MAE / MSE / explained variance per target — never hidden behind the uniform/weighted aggregates reported alongside), the bounded residual samples, the target correlation matrix, k-fold CV over the same full procedure, the §5.6 persistence contract riding every model, ordered multi-column predictions with per-target inverse scaling, and the joblib export through the REAL save_model lane. The per_target missing lane rides the wrapper mechanism only — the masked multi-task approach, implemented and tested; the seeded demo frame is SYNTHETIC and labelled so wherever it travels.",
+      "The multi-response lane over the REAL in-tree backend (ml/multiresponse.py): the generic multi-target supervised pipeline the domain lanes (drug-response, response models, multi-objective HPO) never were — the strategy registry with each mechanism STATED (native 2-D Y: PLS2 / MultiTaskElasticNet / Ridge / KNN / trees / MLP; wrapper: MultiOutputRegressor per-target clones — the only honest route for SVR/GBR; chain: RegressorChain's predicted-target feed), the split-first leakage-safe trainer (feature preprocessing and per-target scalars fit on the train partition only), the per-target evaluation surface (R2 / RMSE / MAE / MSE / explained variance per target — never hidden behind the uniform/weighted aggregates reported alongside), the bounded residual samples, the target correlation matrix, k-fold CV over the same full procedure, the persistence contract riding every model, ordered multi-column predictions with per-target inverse scaling, and the joblib export through the REAL save_model lane. The per_target missing lane rides the wrapper mechanism only — the masked multi-task approach, implemented and tested; the seeded demo frame is SYNTHETIC and labelled so wherever it travels.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

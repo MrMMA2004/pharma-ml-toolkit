@@ -32,6 +32,10 @@ import {
   type ThemeSetting,
 } from "@/services/settings/types";
 import {
+  THEME_FAMILY_IDS,
+  type ThemeFamilyId,
+} from "@/services/design/themeRegistry";
+import {
   LOCALE_DIR,
   LOCALE_LANG,
   SUPPORTED_LOCALES,
@@ -70,12 +74,18 @@ export type ValidationVerdict =
     };
 
 const THEMES: readonly ThemeSetting[] = ["light", "dark", "system"];
+// part29 Phase D — the registry's closed family vocabulary (mineral /
+// spectral / catalyst; the settings validate against the SAME list the
+// panel renders, so a family the registry never knew is rejected here
+// and falls to the default in the hydration lane).
+const THEME_FAMILIES: readonly ThemeFamilyId[] = THEME_FAMILY_IDS;
 const DENSITIES: readonly string[] = ["comfortable", "compact"];
 const EXPORT_FORMATS: readonly string[] = ["png", "svg"];
 const TOP_LEVEL_KEYS = [
   "schemaVersion",
   "language",
   "theme",
+  "themeFamily",
   "density",
   "charts",
   "notifications",
@@ -137,6 +147,19 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
   const theme = candidate["theme"];
   if (typeof theme !== "string" || !THEMES.includes(theme as ThemeSetting)) {
     push("theme-enum", 'theme must be one of "light" | "dark" | "system"');
+  }
+  // part29 Phase D — the family axis: the registry's own vocabulary
+  // (unknown values fail HERE; the hydration lane below is what rescues
+  // a REMOVED family from an older blob by dropping it pre-validation).
+  const themeFamily = candidate["themeFamily"];
+  if (
+    typeof themeFamily !== "string" ||
+    !THEME_FAMILIES.includes(themeFamily as ThemeFamilyId)
+  ) {
+    push(
+      "theme-family-enum",
+      'themeFamily must be one of "mineral" | "spectral" | "catalyst"',
+    );
   }
   const density = candidate["density"];
   if (typeof density !== "string" || !DENSITIES.includes(density)) {
@@ -236,6 +259,14 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
  * Hydration never rescues anything the validation would reject — an
  * unknown key or a bad value still degrades the whole blob to the
  * defaults (the §10 validated-on-read contract is untouched).
+ *
+ * part29 Phase D — ONE rescue, the family axis: an unknown/REMOVED
+ * themeFamily value (a family some older build selected that a later
+ * registry dropped) is DROPPED here so the rest of the blob survives
+ * on the mineral default. The phase's own safe-fallback rule — a
+ * removed family degrades to mineral ALONE, never taking the user's
+ * theme/density/toasts down with it. Every other field still rides
+ * the whole-blob validated-on-read discipline.
  */
 function hydrate(raw: Record<string, unknown>): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
@@ -246,6 +277,12 @@ function hydrate(raw: Record<string, unknown>): Record<string, unknown> {
     } else {
       merged[key] = value;
     }
+  }
+  if (
+    !("themeFamily" in raw) ||
+    !THEME_FAMILIES.includes(raw["themeFamily"] as ThemeFamilyId)
+  ) {
+    merged["themeFamily"] = "mineral";
   }
   return merged;
 }
@@ -343,6 +380,7 @@ export class SettingsStore {
       ...this.current,
       ...(patch.language !== undefined ? { language: patch.language } : {}),
       ...(patch.theme !== undefined ? { theme: patch.theme } : {}),
+      ...(patch.themeFamily !== undefined ? { themeFamily: patch.themeFamily } : {}),
       ...(patch.density !== undefined ? { density: patch.density } : {}),
       charts: { ...this.current.charts, ...(patch.charts ?? {}) },
       notifications: { ...this.current.notifications, ...(patch.notifications ?? {}) },
@@ -376,6 +414,12 @@ export class SettingsStore {
   private applyToDocument(): void {
     this.applyTheme();
     document.documentElement.dataset.density = this.current.density;
+    // part29 Phase D — the family's DOM protocol: the root attribute
+    // the chart/dialog/popover surfaces can scope to (today exactly one
+    // family paints tokens — mineral — so the attribute changes nothing
+    // visually; it is the contract carrier for the registry's future
+    // families, set in the SAME single place as the density lane).
+    document.documentElement.dataset.themeFamily = this.current.themeFamily;
     document.documentElement.classList.toggle(
       "charts-cvd",
       this.current.charts.colorblindSafe,
