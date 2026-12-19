@@ -283,7 +283,7 @@ function DataTable({
     );
   }
   return (
-    <div className="max-h-96 overflow-y-auto rounded-lg border border-[var(--color-border)]">
+    <div className="max-h-96 max-w-full overflow-x-auto overflow-y-auto rounded-lg border border-[var(--color-border)]">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 bg-[var(--color-card)]">
@@ -345,8 +345,8 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
   if (!status) return <LoadingCard label={isolatesStrings.moduleBoardLoadingLabel} />;
 
   return (
-    <div className="grid gap-4">
-      <Card>
+    <div className="grid gap-4 [&>*]:min-w-0">
+      <Card className="min-w-0">
         <CardHeader>
           <FlaskConical aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
           <CardTitle className="text-base">
@@ -374,8 +374,8 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
           />
         </CardContent>
       </Card>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+      <div className="grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
+        <Card className="min-w-0">
           <CardHeader>
             <Microscope aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
             <CardTitle className="text-base">Start with the catalogs</CardTitle>
