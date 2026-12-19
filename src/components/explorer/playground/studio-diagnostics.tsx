@@ -196,7 +196,7 @@ function ValidationCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr]">
+        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
           <div className="space-y-1">
             <Label htmlFor="val-csv" className="text-xs">Dataset CSV</Label>
             <Textarea
@@ -360,7 +360,7 @@ function UncertaintyCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid gap-2 lg:grid-cols-3">
+        <div className="grid gap-2 lg:grid-cols-3 [&>*]:min-w-0">
           {([
             ["unc-train", "Train CSV", trainCsv, setTrainCsv],
             ["unc-cal", "Calibration CSV", calibrationCsv, setCalibrationCsv],
@@ -511,7 +511,7 @@ function EnvironmentCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-[7rem_1fr]">
+        <div className="grid gap-2 sm:grid-cols-[7rem_1fr] [&>*]:min-w-0">
           <div className="space-y-1">
             <Label htmlFor="env-seed" className="text-xs">Seed</Label>
             <Input id="env-seed" value={seed} onChange={(e) => setSeed(e.target.value)} inputMode="numeric" className="h-9 font-mono text-xs" />
@@ -718,25 +718,25 @@ function ManifestCard() {
             aria-label="Built experiment manifest JSON"
           />
         ) : null}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="space-y-1">
+        <div className="grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="manifest-first" className="text-xs">First manifest JSON</Label>
             <Textarea
               id="manifest-first"
               value={firstText}
               onChange={(e) => setFirstText(e.target.value)}
-              className="min-h-28 font-mono text-[10px]"
+              className="min-h-28 min-w-0 font-mono text-[10px]"
               placeholder='{"schema": "pharmaml-experiment-manifest/1", ...}'
               spellCheck={false}
             />
           </div>
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="manifest-second" className="text-xs">Second manifest JSON</Label>
             <Textarea
               id="manifest-second"
               value={secondText}
               onChange={(e) => setSecondText(e.target.value)}
-              className="min-h-28 font-mono text-[10px]"
+              className="min-h-28 min-w-0 font-mono text-[10px]"
               placeholder='{"schema": "pharmaml-experiment-manifest/1", ...}'
               spellCheck={false}
             />
@@ -775,7 +775,7 @@ function ManifestCard() {
 
 export function StudioDiagnostics() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <ValidationCard />
       <UncertaintyCard />
       <EnvironmentCard />

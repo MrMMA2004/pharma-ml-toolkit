@@ -29,7 +29,21 @@ function makeSampleCsv(): string {
   return lines.join("\n");
 }
 
+function makeClassificationSampleCsv(): string {
+  const lines = ["x1,x2,x3,label"];
+  for (let i = 0; i < 40; i++) {
+    const x1 = (i % 10) / 10;
+    const x2 = Math.floor(i / 10) / 4;
+    const x3 = Math.sin(i * 0.7) * 0.5 + 0.5;
+    const margin = x1 + 0.6 * x3 - x2 - 0.5;
+    const label = margin > 0 ? "active" : "inactive";
+    lines.push(`${x1.toFixed(3)},${x2.toFixed(3)},${x3.toFixed(3)},${label}`);
+  }
+  return lines.join("\n");
+}
+
 const SAMPLE_DL_CSV = makeSampleCsv();
+const SAMPLE_DL_CLASS_CSV = makeClassificationSampleCsv();
 
 interface DlHistoryPoint {
   epoch: number;
@@ -131,7 +145,7 @@ export function DeepLearningCard() {
   const [hiddenLayers, setHiddenLayers] = useState("32,16");
   const [activation, setActivation] = useState("relu");
   const [optimizer, setOptimizer] = useState("adam");
-  const [learningRate, setLearningRate] = useState("0.003");
+  const [learningRate, setLearningRate] = useState("0.02");
   const [weightDecay, setWeightDecay] = useState("0.0001");
   const [dropout, setDropout] = useState("0.05");
   const [batchSize, setBatchSize] = useState("16");
@@ -144,6 +158,19 @@ export function DeepLearningCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DlResponse | null>(null);
+
+  function changeTask(next: "regression" | "classification") {
+    setTask(next);
+    if (next === "classification") {
+      if (csv === SAMPLE_DL_CSV) setCsv(SAMPLE_DL_CLASS_CSV);
+      if (target === "y") setTarget("label");
+    } else {
+      if (csv === SAMPLE_DL_CLASS_CSV) setCsv(SAMPLE_DL_CSV);
+      if (target === "label") setTarget("y");
+    }
+    setResult(null);
+    setError(null);
+  }
 
   async function run() {
     setBusy(true);
@@ -209,7 +236,7 @@ export function DeepLearningCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr]">
+        <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
           <div className="space-y-1">
             <Label htmlFor="dl-csv" className="text-xs">Training CSV (header row, numeric features + target)</Label>
             <Textarea
@@ -223,7 +250,7 @@ export function DeepLearningCard() {
           <div className="grid grid-cols-2 content-start gap-2">
             <div className="space-y-1">
               <Label htmlFor="dl-task" className="text-xs">Task</Label>
-              <select id="dl-task" value={task} onChange={(e) => setTask(e.target.value as "regression" | "classification")} className={field}>
+              <select id="dl-task" value={task} onChange={(e) => changeTask(e.target.value as "regression" | "classification")} className={field}>
                 <option value="regression">Regression</option>
                 <option value="classification">Classification</option>
               </select>

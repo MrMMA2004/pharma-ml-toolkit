@@ -162,7 +162,7 @@ function StructureCard() {
 
   const ext = output === "sdf3d" ? "sdf" : "smi";
   return (
-    <Card data-slot="card">
+    <Card data-slot="card" className="xl:col-span-2">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Layers className="size-4 shrink-0" aria-hidden />
@@ -980,7 +980,7 @@ function ScoringCard() {
 
 export function ChemLab() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <StructureCard />
       <DescriptorCard />
       <SimilarityCard />

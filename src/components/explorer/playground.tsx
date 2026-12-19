@@ -60,7 +60,7 @@ export function Playground() {
       {/* The Next.js console's sub-tab strip and card finder. The dialog
           is mounted at page level so its shortcut works from any top tab. */}
       <div className="flex flex-wrap items-center justify-center gap-2">
-      <TabsList className="thin-scrollbar mx-auto grid h-auto w-full max-w-3xl grid-cols-2 gap-1 overflow-x-auto p-1 sm:grid-cols-4 lg:max-w-fit lg:grid-cols-13">
+      <TabsList className="thin-scrollbar mx-auto grid h-auto w-full max-w-3xl grid-cols-2 gap-1 overflow-x-auto p-1 sm:grid-cols-4 lg:flex lg:max-w-none lg:flex-wrap lg:justify-center lg:[&>button]:flex-none">
         <TabsTrigger
           value="calculators"
           className="min-h-11 gap-1.5 px-2 text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm sm:px-3 sm:text-sm"

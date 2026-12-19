@@ -787,7 +787,7 @@ function CampaignWizardCard() {
 
 export function DockingExtras() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <PoseRmsdCard />
       <PocketCard />
       <ReceptorCard />
