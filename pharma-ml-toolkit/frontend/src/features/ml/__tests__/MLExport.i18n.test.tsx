@@ -35,9 +35,16 @@ const datasetsMocks = vi.hoisted(() => ({ list: vi.fn(), view: vi.fn() }));
 // createObjectURL/Tauri host, so the real saveDownloadedBlob would throw
 // before the status line renders — mock it resolved like every other
 // save-lane consumer test does
-const saveLaneMocks = vi.hoisted(() => ({ saveDownloadedBlob: vi.fn() }));
+const saveLaneMocks = vi.hoisted(() => ({
+  saveDownloadedBlob: vi.fn(),
+  // part29 Phase C (r722) — the immediate-save lane the preferred UX
+  // contract rides: export registers the artifact AND saves it in ONE
+  // click (the full view+download+verify+save contract mocked resolved)
+  saveArtifact: vi.fn(),
+}));
 vi.mock("@/services/artifacts/download", () => ({
   saveDownloadedBlob: saveLaneMocks.saveDownloadedBlob,
+  saveArtifact: saveLaneMocks.saveArtifact,
 }));
 
 vi.mock("@/services/datasets/client", () => ({
@@ -189,8 +196,26 @@ const EXPORT_WIRE = {
   },
 };
 
+/** The immediate-save lane's own answer (the SavedArtifact shape the
+ * page's export drive narrows from the mocked saveArtifact). */
+const SAVED_ANSWER = {
+  saved: true,
+  channel: "browser-anchor",
+  filename: "ml-predictions.tsv",
+  path: null,
+  size_bytes: 4321,
+  sha256: "ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12",
+  actual_sha256: "ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12",
+  digest_verified: true,
+  read_back_verified: null,
+  cancelled: false,
+};
+
 beforeEach(() => {
   saveLaneMocks.saveDownloadedBlob.mockReset().mockResolvedValue(undefined);
+  saveLaneMocks.saveArtifact
+    .mockReset()
+    .mockResolvedValue(SAVED_ANSWER);
   vi.clearAllMocks();
   datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
   datasetsMocks.view.mockReset().mockResolvedValue(DATASET);
@@ -398,6 +423,105 @@ describe("the ML export lane under the live locale (r528)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("the part29 preferred contract: the export registers AND immediately saves in one click — the saved line follows the live locale", async () => {
+    apiMocks.post.mockResolvedValueOnce(EXPORT_WIRE);
+    saveLaneMocks.saveArtifact.mockResolvedValueOnce(SAVED_ANSWER);
+    await openExportArmed();
+
+    await userEvent.selectOptions(screen.getByLabelText("format"), "tsv");
+    await userEvent.click(
+      screen.getByRole("button", { name: en.mlExport.exportButton }),
+    );
+    await waitFor(() => {
+      expect(apiMocks.post).toHaveBeenCalledTimes(1);
+    });
+
+    // THE CONTRACT: the artifact registered by the route is fed to the
+    // full verified save lane IMMEDIATELY — one click, not two
+    await waitFor(() => {
+      expect(saveLaneMocks.saveArtifact).toHaveBeenCalledTimes(1);
+    });
+    expect(saveLaneMocks.saveArtifact).toHaveBeenCalledWith({
+      artifact_id: "art-export-1",
+      filename: "ml-predictions.tsv",
+      sha256: "ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12",
+    });
+
+    // the saved line rides the template with the machine telemetry
+    // (filename, byte count, the save channel)
+    await waitFor(() => {
+      expect(
+        screen.getByText(/saved ml-predictions\.tsv/),
+      ).toBeInTheDocument();
+    });
+    const savedLine = screen.getByText(/saved ml-predictions\.tsv/);
+    expect(savedLine.textContent ?? "").toContain("4321 bytes");
+    expect(savedLine.textContent ?? "").toContain("browser-anchor");
+
+    // the digest status surfaces from the save's own verification
+    await waitFor(() => {
+      expect(
+        screen.getByText(/digest verified: ab12cd34ef56ab12…/),
+      ).toBeInTheDocument();
+    });
+
+    // the re-download button still stands (a retry lane, not the
+    // primary save)
+    expect(
+      screen.getByRole("button", { name: "Download ml-predictions.tsv" }),
+    ).toBeInTheDocument();
+
+    // the runtime switch — the saved line follows the Persian
+    // template with the machine telemetry surviving
+    getSettingsStore().update({ language: "fa" });
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("fa-IR");
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByText(/ذخیره شد ml-predictions\.tsv/),
+      ).toBeInTheDocument();
+    });
+    const persianSaved = screen.getByText(/ذخیره شد ml-predictions\.tsv/);
+    expect(persianSaved.textContent ?? "").toContain("4321 بایت");
+    expect(persianSaved.textContent ?? "").toContain("browser-anchor");
+  });
+
+  it("a cancelled save dialog is neutral: nothing written, the artifact stays registered for retry", async () => {
+    apiMocks.post.mockResolvedValueOnce(EXPORT_WIRE);
+    saveLaneMocks.saveArtifact.mockResolvedValueOnce({
+      ...SAVED_ANSWER,
+      saved: false,
+      cancelled: true,
+      size_bytes: 0,
+    });
+    await openExportArmed();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: en.mlExport.exportButton }),
+    );
+
+    // the cancellation is a neutral state line — NOT an error banner
+    await waitFor(() => {
+      expect(
+        screen.getByText(en.mlExport.saveCancelledLine),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/the prediction set carries/),
+    ).not.toBeInTheDocument();
+
+    // the artifact line + the re-download button still stand
+    await waitFor(() => {
+      expect(
+        screen.getByText(/artifact art-export-1 · 4321 bytes/),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: "Download ml-predictions.tsv" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders the lane in Persian from the start through the flight-4 stage vocabulary", async () => {
     // the stage nav itself rides the flight-4 stage vocabulary, so
     // the Persian-labeled button opens the stage
@@ -434,10 +558,16 @@ describe("the ML export lane under the live locale (r528)", () => {
     expect(en.mlExport.exportingLabel).toBe("Exporting…");
     expect(en.mlExport.downloadButtonTemplate).toBe("Download {0}");
     expect(en.mlExport.exportNote).toBe(
-      "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table), then downloads it through the token-header lane with the served digest verified.",
+      "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table), then immediately saves it: the native save dialog inside the desktop host, a browser download otherwise, with the served digest verified before any byte is written.",
     );
     expect(en.mlExport.artifactLineTemplate).toBe(
       "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
+    );
+    expect(en.mlExport.savedLineTemplate).toBe(
+      "saved {0} · {1} bytes via the {2} lane — the digest was verified before the write",
+    );
+    expect(en.mlExport.saveCancelledLine).toBe(
+      "the save dialog was cancelled — nothing was written; the artifact stays registered, so the Download button can retry any time",
     );
 
     // the machine tokens stay Latin inside the Persian prose
@@ -447,6 +577,7 @@ describe("the ML export lane under the live locale (r528)", () => {
     expect(fa.mlExport.exportNote).toContain("Evaluate");
     expect(fa.mlExport.artifactLineTemplate).toContain("sha256");
     expect(fa.mlExport.artifactLineTemplate).toContain("digest");
+    expect(fa.mlExport.savedLineTemplate).toContain("digest");
 
     // the placeholder parity — every slot the English template carries
     // renders in BOTH locales
@@ -454,6 +585,8 @@ describe("the ML export lane under the live locale (r528)", () => {
     expect(fa.mlExport.downloadButtonTemplate).toContain("{0}");
     expect(en.mlExport.artifactLineTemplate).toContain("{2}");
     expect(fa.mlExport.artifactLineTemplate).toContain("{2}");
+    expect(en.mlExport.savedLineTemplate).toContain("{2}");
+    expect(fa.mlExport.savedLineTemplate).toContain("{2}");
 
     // the Persian branch is real Persian (every value carries
     // Arabic-script characters)

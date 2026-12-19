@@ -51,12 +51,21 @@ export interface SystemBlock {
   readonly notes: readonly string[];
 }
 
-/** The CPU temperature's honest shape: available or explained-away. */
+/** The CPU temperature's honest shape: available or explained-away.
+ * part29 Phase E — the provider-adapter fields ride additively
+ * (provider/sensor_label/error_code/last_updated/stale); an older
+ * backend without them still parses (the tolerant null/false
+ * defaults — the safe-fallback rule). */
 export interface CpuTemperatureBlock {
   readonly available: boolean;
   readonly celsius: number | null;
   readonly label: string | null;
   readonly reason: string | null;
+  readonly provider: string | null;
+  readonly sensor_label: string | null;
+  readonly error_code: string | null;
+  readonly last_updated: number | null;
+  readonly stale: boolean;
 }
 
 /** This backend process's own footprint. */
@@ -187,11 +196,24 @@ function parseCpuTemperature(
   if (reason !== null && typeof reason !== "string") {
     throw new ApiSchemaError(`${what}.reason is not a string-or-null`);
   }
+  // part29 Phase E — the adapter fields, tolerantly (an older backend
+  // serves the r656 four-field shape; the defaults keep it parsing)
+  const stringish = (key: string): string | null => {
+    const value = raw[key];
+    return typeof value === "string" ? value : null;
+  };
+  const lastUpdated = raw["last_updated"];
   return {
     available: raw["available"],
     celsius: (celsius as number | null) ?? null,
     label: (label as string | null) ?? null,
     reason: (reason as string | null) ?? null,
+    provider: stringish("provider"),
+    sensor_label: stringish("sensor_label"),
+    error_code: stringish("error_code"),
+    last_updated:
+      typeof lastUpdated === "number" ? lastUpdated : null,
+    stale: raw["stale"] === true,
   };
 }
 

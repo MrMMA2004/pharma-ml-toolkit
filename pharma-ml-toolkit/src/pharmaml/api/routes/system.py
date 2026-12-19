@@ -45,6 +45,9 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 
 import pharmaml
+from pharmaml.runtime.cpu_temperature import (
+    cpu_temperature_block as _monitored_cpu_temperature_block,
+)
 
 router = APIRouter(prefix="/system", tags=["system"])
 
@@ -294,7 +297,10 @@ def _psutil_system() -> dict | None:
             "percent": sw.percent,
         },
         "disk": _disk_block(),
-        "cpu_temperature": _cpu_temperature_block(psutil),
+        # part29 Phase E — the provider-adapter lane (the bounded-probe
+        # monitor: psutil primary, the WMI thermal-zone fallback on
+        # Windows, last-valid caching with stale labelling)
+        "cpu_temperature": _monitored_cpu_temperature_block(psutil),
     }
 
 
@@ -304,75 +310,19 @@ def _psutil_system() -> dict | None:
 
 
 def _cpu_temperature_block(psutil_module) -> dict:
-    """The honest CPU temperature (part27 Phase 17 / r656): a real
-    sensor reading or the provider's own reason — never an estimate,
-    never a fabricated number.
-
-    Windows does not expose CPU sensors through this provider
-    (``NotImplementedError`` is psutil's own statement, surfaced
-    verbatim as the reason); a provider without the API, or an empty
-    sensor table, answers the same honest unavailable shape. A sensor
-    entry that reports a sentinel value (absolute zero, -273.15 °C, or
-    any non-finite / implausibly low value) is skipped: when no family
-    has a plausible reading, the block answers honest unavailable with
-    a reason — the all-skipped lane the r706 follow-up names:
-    "sensor families exposed no usable CPU temperature readings".
+    """The one-shot provider probe (the r656 name kept for its own
+    direct tests): part29 Phase E routes this through the runtime
+    adapter's full contract — the family classification (CPU preferred,
+    GPU never, motherboard only as the labelled fallback), the provider
+    name, the sensor identity, the typed error codes, and the
+    crash-capture lane. The ROUTE itself goes through the
+    :func:`monitored <pharmaml.runtime.cpu_temperature.cpu_temperature_block>`
+    wrapper (the bounded-probe caching layer with stale labelling);
+    this direct lane stays the per-call probe the unit contract drives.
     """
-    getter = getattr(psutil_module, "sensors_temperatures", None)
-    if getter is None:
-        return {
-            "available": False,
-            "celsius": None,
-            "label": None,
-            "reason": (
-                "this psutil build does not expose sensors_temperatures"
-            ),
-        }
-    try:
-        readings = getter()
-    except NotImplementedError:
-        return {
-            "available": False,
-            "celsius": None,
-            "label": None,
-            "reason": (
-                "the platform does not expose CPU sensors through this "
-                "provider (psutil's own NotImplementedError on Windows)"
-            ),
-        }
-    if not readings:
-        return {
-            "available": False,
-            "celsius": None,
-            "label": None,
-            "reason": "no CPU sensor exposed by this provider",
-        }
-    for family, entries in readings.items():
-        for entry in entries or ():
-            current = getattr(entry, "current", None)
-            if current is None:
-                continue
-            try:
-                celsius = float(current)
-            except (TypeError, ValueError):
-                continue
-            if math.isfinite(celsius) and celsius > -30:
-                return {
-                "available": True,
-                "celsius": celsius,
-                "label": family,
-                "reason": None,
-            }
-    return {
-        "available": False,
-        "celsius": None,
-        "label": None,
-        "reason": (
-            "the provider's CPU sensors reported no physically plausible "
-            "reading (a kernel sentinel such as -273.15 °C is not a "
-            "temperature)"
-        ),
-    }
+    from pharmaml.runtime.cpu_temperature import probe_psutil
+
+    return probe_psutil(psutil_module).as_block()
 
 
 def _stdlib_system() -> dict:

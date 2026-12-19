@@ -8381,9 +8381,11 @@ def test_the_ml_export_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlExport")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlExport")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 5
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 7
 
-    # the English frozen anchors (the pre-flight literals verbatim)
+    # the English frozen anchors (the pre-flight literals verbatim;
+    # part29 Phase C re-froze the note + added the saved/cancelled
+    # templates — the preferred one-click UX contract's own strings)
     assert en_branch["exportButton"] == "Export the predictions"
     assert en_branch["exportingLabel"] == "Exporting…"
     assert en_branch["downloadButtonTemplate"] == "Download {0}"
@@ -8391,8 +8393,19 @@ def test_the_ml_export_branch_is_bilingual() -> None:
         "Exports the LAST predictions block from Evaluate — the "
         "prediction column plus one probability column per class — as a "
         "real registered table artifact (POST "
-        "/api/v1/visualization/table), then downloads it through the "
-        "token-header lane with the served digest verified."
+        "/api/v1/visualization/table), then immediately saves it: the "
+        "native save dialog inside the desktop host, a browser "
+        "download otherwise, with the served digest verified before any "
+        "byte is written."
+    )
+    assert en_branch["savedLineTemplate"] == (
+        "saved {0} · {1} bytes via the {2} lane — the digest was "
+        "verified before the write"
+    )
+    assert en_branch["saveCancelledLine"] == (
+        "the save dialog was cancelled — nothing was written; the "
+        "artifact stays registered, so the Download button can retry "
+        "any time"
     )
     assert en_branch["artifactLineTemplate"] == (
         "artifact {0} · {1} bytes · sha256 {2}… — the download rides the "
@@ -8404,6 +8417,7 @@ def test_the_ml_export_branch_is_bilingual() -> None:
     assert "Evaluate" in fa_branch["exportNote"]
     assert "sha256" in fa_branch["artifactLineTemplate"]
     assert "digest" in fa_branch["artifactLineTemplate"]
+    assert "digest" in fa_branch["savedLineTemplate"]
 
     # the placeholder parity — every slot the English template carries
     # renders in BOTH locales
@@ -8411,6 +8425,8 @@ def test_the_ml_export_branch_is_bilingual() -> None:
     assert "{0}" in fa_branch["downloadButtonTemplate"]
     assert "{2}" in en_branch["artifactLineTemplate"]
     assert "{2}" in fa_branch["artifactLineTemplate"]
+    assert "{2}" in en_branch["savedLineTemplate"]
+    assert "{2}" in fa_branch["savedLineTemplate"]
 
     # the Persian branch is real Persian (every value carries
     # Arabic-script characters)

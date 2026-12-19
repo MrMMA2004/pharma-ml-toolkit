@@ -128,7 +128,13 @@ class TestRichTelemetryLane:
         r = client.get("/api/v1/system/resources", headers=auth_headers())
         assert r.status_code == 200, r.text
         block = r.json()["system"]["cpu_temperature"]
-        assert set(block) == {"available", "celsius", "label", "reason"}
+        # part29 Phase E — the adapter contract: the r656 four fields
+        # plus provider/sensor_label/error_code/last_updated/stale
+        assert set(block) == {
+            "available", "celsius", "label", "reason",
+            "sensor_label", "provider", "error_code",
+            "last_updated", "stale",
+        }
         if block["available"]:
             assert isinstance(block["celsius"], float)
             assert block["celsius"] > -30  # a physically plausible reading
@@ -155,10 +161,15 @@ class TestRichTelemetryLane:
             "available": False,
             "celsius": None,
             "label": None,
+            "sensor_label": None,
+            "provider": "psutil",
             "reason": (
                 "the platform does not expose CPU sensors through this "
                 "provider (psutil's own NotImplementedError on Windows)"
             ),
+            "error_code": "platform-unsupported",
+            "last_updated": None,
+            "stale": False,
         }
 
     def test_cpu_temperature_empty_sensor_table_is_honest_unavailable(
@@ -194,8 +205,14 @@ class TestRichTelemetryLane:
             "available": True,
             "celsius": 42.5,
             "label": "coretemp",
+            "sensor_label": "coretemp",
+            "provider": "psutil",
             "reason": None,
+            "error_code": None,
+            "last_updated": block["last_updated"],
+            "stale": False,
         }
+        assert isinstance(block["last_updated"], float)
 
     def test_cpu_temperature_sentinel_is_never_returned_as_a_temperature(
         self,
@@ -246,8 +263,14 @@ class TestRichTelemetryLane:
             "available": True,
             "celsius": 51.0,
             "label": "coretemp",
+            "sensor_label": "coretemp",
+            "provider": "psutil",
             "reason": None,
+            "error_code": None,
+            "last_updated": block["last_updated"],
+            "stale": False,
         }
+        assert isinstance(block["last_updated"], float)
 
     def test_cpu_temperature_skips_sensor_sentinel_and_uses_real_reading(
         self,
@@ -269,7 +292,12 @@ class TestRichTelemetryLane:
             "available": True,
             "celsius": 42.5,
             "label": "coretemp",
+            "sensor_label": "coretemp",
+            "provider": "psutil",
             "reason": None,
+            "error_code": None,
+            "last_updated": block["last_updated"],
+            "stale": False,
         }
 
     def test_cpu_temperature_with_only_sentinels_is_honest_unavailable(
@@ -287,11 +315,16 @@ class TestRichTelemetryLane:
             "available": False,
             "celsius": None,
             "label": None,
+            "sensor_label": None,
+            "provider": "psutil",
             "reason": (
-                "the provider's CPU sensors reported no physically plausible "
-                "reading (a kernel sentinel such as -273.15 °C is not a "
-                "temperature)"
+                "the provider's sensors reported no usable CPU reading "
+                "(families seen: thermal_zone0; GPU families are never "
+                "served as CPU, kernel sentinels are skipped)"
             ),
+            "error_code": "no-usable-reading",
+            "last_updated": None,
+            "stale": False,
         }
 
     def test_process_block_answers_rss_and_threads(self, client):

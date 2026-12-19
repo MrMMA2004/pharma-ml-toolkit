@@ -528,7 +528,11 @@ export function ResourceMonitorPanel() {
                 />
                 {/* part27 Phase 17 (r656) — the honest CPU temperature:
                     a real sensor reading, or the provider's own reason
-                    (never an estimate, never a placeholder number). */}
+                    (never an estimate, never a placeholder number).
+                    part29 Phase E — the adapter contract: the sensor
+                    identity names the family the number came from and
+                    a stale last-valid value is LABELLED stale (the
+                    probe failed; the number is the last real one). */}
                 <Row
                   label={rows.cpuTemperature}
                   value={
@@ -538,6 +542,20 @@ export function ResourceMonitorPanel() {
                       : "—"
                   }
                 />
+                {system?.cpu_temperature &&
+                system.cpu_temperature.available &&
+                (system.cpu_temperature.sensor_label ||
+                  system.cpu_temperature.provider) ? (
+                  <div className="py-0.5 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
+                    {`${system.cpu_temperature.sensor_label ?? ""}${system.cpu_temperature.sensor_label && system.cpu_temperature.provider ? " · " : ""}${system.cpu_temperature.provider ?? ""}`}
+                  </div>
+                ) : null}
+                {system?.cpu_temperature &&
+                system.cpu_temperature.stale ? (
+                  <div className="py-0.5 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
+                    {rows.cpuTemperatureStale}
+                  </div>
+                ) : null}
                 {system?.cpu_temperature &&
                 !system.cpu_temperature.available &&
                 system.cpu_temperature.reason ? (

@@ -76,6 +76,11 @@ function psutilSnapshot(): ResourceSnapshot {
         celsius: 42.5,
         label: "coretemp",
         reason: null,
+        provider: "psutil",
+        sensor_label: "coretemp Package id 0",
+        error_code: null,
+        last_updated: 1_797_633_976.0,
+        stale: false,
       },
       notes: [],
     },
@@ -169,6 +174,55 @@ describe("the floating Performance Monitoring panel (§8)", () => {
       ),
     ).not.toBeInTheDocument();
     expect(panel).toBeInTheDocument();
+  });
+
+  it("labels a stale last-valid reading and names the sensor family (part29 Phase E)", async () => {
+    const base = psutilSnapshot();
+    const stale = {
+      ...base,
+      system: {
+        ...base.system,
+        cpu_temperature: {
+          ...(base.system.cpu_temperature ?? {
+            available: true,
+            celsius: 42.5,
+            label: "coretemp",
+            reason: null,
+            provider: "psutil",
+            sensor_label: null,
+            error_code: null,
+            last_updated: null,
+            stale: false,
+          }),
+          stale: true,
+          sensor_label: "coretemp Package id 0",
+          provider: "psutil",
+        },
+      },
+    };
+    resourcesMock.mockReturnValue(stale);
+    render(<ResourceMonitorHost />);
+    await screen.findByText("CPU 23.5%");
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+    // the value still renders (the LAST real one)…
+    expect(await screen.findByText("42.5 °C")).toBeInTheDocument();
+    // …the sensor identity line names the family + the provider…
+    expect(
+      screen.getByText("coretemp Package id 0 · psutil"),
+    ).toBeInTheDocument();
+    // …and the stale labelling states it honestly (part29 §6: cache the
+    // last valid value briefly and LABEL the stale data)
+    expect(
+      screen.getByText(
+        "stale reading — the sensor did not answer the last probe; the value is the last real one",
+      ),
+    ).toBeInTheDocument();
+    // the unavailable note must NOT render alongside the stale value
+    expect(
+      screen.queryByText(
+        "CPU temperature not available from this provider — no value is estimated",
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the user's own CPU/memory warning thresholds as labeled markers, off by default (r657)", async () => {

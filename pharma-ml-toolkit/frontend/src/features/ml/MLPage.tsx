@@ -63,7 +63,7 @@ import {
   parseArtifactView,
   type ArtifactView,
 } from "@/services/artifacts/client";
-import { saveDownloadedBlob } from "@/services/artifacts/download";
+import { saveArtifact, saveDownloadedBlob, type SavedArtifact } from "@/services/artifacts/download";
 import { EvaluationCharts, formatValue, buildPredictionExportRows } from "@/components/evaluation/EvaluationCharts";
 import {
   AD_MAX_FEATURES,
@@ -2079,6 +2079,11 @@ export function MLPage({
   const [exportArtifact, setExportArtifact] = useState<ArtifactView | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
+  // the immediate-save OUTCOME object (not a baked string) — the saved
+  // line renders from the LIVE template so the locale switch follows
+  // the page's discipline (the digest status beneath it stays machine
+  // telemetry, verbatim across the switch)
+  const [exportSaveOutcome, setExportSaveOutcome] = useState<SavedArtifact | null>(null);
   const [digestStatus, setDigestStatus] = useState<string | null>(null);
 
   // the dataset's own task, narrowed to the registry's two literals
@@ -2450,6 +2455,7 @@ export function MLPage({
     setSsResult(null);
     setSsJobId(null);
     setExportArtifact(null);
+    setExportSaveOutcome(null);
     setDigestStatus(null);
     setSelectedModel("");
     setSplitSmilesColumn("");
@@ -2477,6 +2483,7 @@ export function MLPage({
     setAdJobId(null);
     setAdArtifactStatus(null);
     setExportArtifact(null);
+    setExportSaveOutcome(null);
     setDigestStatus(null);
     try {
       setSelectedTrained(await mlApi.trainedView(modelId));
@@ -4617,7 +4624,15 @@ export function MLPage({
     [exResult, verifiedDownload],
   );
 
-  // stage 13: the export over the LAST predictions block
+  // stage 13: the export over the LAST predictions block — the part29
+  // §4 PREFERRED UX contract: ONE click registers the table artifact
+  // AND immediately saves it (the native save dialog inside the Tauri
+  // host, a browser download otherwise) through the full verified
+  // save lane — the registry view, the route's X-Artifact-SHA256
+  // promise, the local re-computation, the digest-refusal rule — so a
+  // cancelled dialog stays neutral (nothing written, the artifact
+  // stays registered) and the separate Download button remains the
+  // retry lane it always was.
   const handleExport = useCallback(async () => {
     if (predictResult === null) {
       return;
@@ -4625,6 +4640,7 @@ export function MLPage({
     setExportBusy(true);
     setExportError(null);
     setExportArtifact(null);
+    setExportSaveOutcome(null);
     setDigestStatus(null);
     try {
       const built = buildPredictionExportRows(predictResult);
@@ -4646,17 +4662,35 @@ export function MLPage({
         request,
       );
       const artifact = raw["artifact"];
-      setExportArtifact(
+      const parsed =
         typeof artifact === "object" && artifact !== null
           ? parseArtifactView(artifact, "export artifact")
-          : null,
-      );
+          : null;
+      setExportArtifact(parsed);
+      if (parsed !== null) {
+        // the immediate save — the full view+download+verify+save
+        // contract (a digest mismatch refuses the write; a
+        // cancelled dialog resolves neutral)
+        const outcome = await saveArtifact({
+          artifact_id: parsed.artifact_id,
+          filename: parsed.filename,
+          sha256: parsed.sha256,
+        });
+        setExportSaveOutcome(outcome);
+        setDigestStatus(
+          outcome.digest_verified === true
+            ? `digest verified: ${outcome.actual_sha256?.slice(0, 16)}…`
+            : outcome.digest_verified === null
+              ? "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received"
+              : "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
+        );
+      }
     } catch (error) {
       setExportError(describeError(error));
     } finally {
       setExportBusy(false);
     }
-  }, [predictResult, exportFormat]);
+  }, [predictResult, exportFormat, exportStrings]);
 
   const handleDownload = useCallback(async () => {
     if (exportArtifact === null) {
@@ -10150,6 +10184,17 @@ export function MLPage({
                   String(exportArtifact.size_bytes),
                   exportArtifact.sha256.slice(0, 16),
                 ])}
+              </p>
+            ) : null}
+            {exportSaveOutcome !== null ? (
+              <p className="mt-2 text-xs font-medium text-[var(--color-foreground)]">
+                {exportSaveOutcome.saved
+                  ? fmtN(exportStrings.savedLineTemplate, [
+                      exportSaveOutcome.filename,
+                      String(exportSaveOutcome.size_bytes),
+                      exportSaveOutcome.channel,
+                    ])
+                  : exportStrings.saveCancelledLine}
               </p>
             ) : null}
             {digestStatus !== null ? (

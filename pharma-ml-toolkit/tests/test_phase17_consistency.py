@@ -105,41 +105,34 @@ class TestTheHonestCpuTemperature:
         """The block's vocabulary: available/celsius/label/reason — a
         real reading carries the sensor family's own label; every
         unavailable answer carries a reason (silent unavailable is the
-        dishonesty class)."""
+        dishonesty class). part29 Phase E: the implementation moved to
+        the runtime adapter (``runtime/cpu_temperature.py``) — the
+        route keeps the thin delegate."""
         route = _py("api/routes/system.py")
         assert "def _cpu_temperature_block" in route
-        assert "NotImplementedError" in route, (
+        adapter = _py("runtime/cpu_temperature.py")
+        assert "NotImplementedError" in adapter, (
             "the Windows platform statement must surface verbatim"
         )
-        # never an estimate: no synthesised number anywhere in the block
-        block_src = route.split("def _cpu_temperature_block")[1].split(
-            "def _stdlib_system"
-        )[0]
-        assert "celsius" in block_src
-        assert "estimate" not in block_src.lower().replace(
-            "never an estimate", ""
-        )
+        # never an estimate: no synthesised number anywhere in the probe
+        assert "estimate" not in adapter.lower()
+        assert "available" in adapter and "celsius" in adapter
+        assert "reason" in adapter
 
     def test_the_kernel_sentinel_reading_is_skipped_at_source(self):
         """A kernel thermal zone may report absolute zero (-273.15 °C)
         as an unreadable-sensor sentinel (the GitHub Actions runner's
-        acpitz family). The block must skip non-finite and implausibly
-        low readings and answer honest unavailable when none is left —
-        never return the sentinel as a temperature."""
-        route = _py("api/routes/system.py")
-        block_src = route.split("def _cpu_temperature_block")[1].split(
-            "def _stdlib_system"
-        )[0]
-        assert "math.isfinite(celsius)" in block_src, (
+        acpitz family). The adapter must skip non-finite and
+        implausibly low readings and answer honest unavailable when
+        none is left — never return the sentinel as a temperature."""
+        adapter = _py("runtime/cpu_temperature.py")
+        assert "math.isfinite(celsius)" in adapter, (
             "the sentinel guard must reject non-finite readings"
         )
-        assert "celsius > -30" in block_src, (
+        assert "_MIN_PLAUSIBLE_CELSIUS = -30.0" in adapter, (
             "the sentinel guard must reject implausibly low readings"
         )
-        assert (
-            "sensor families exposed no usable CPU temperature readings"
-            in block_src
-        )
+        assert "no usable CPU reading" in adapter
 
     def test_the_stdlib_fallback_answers_honest_unavailable(self):
         route = _py("api/routes/system.py")

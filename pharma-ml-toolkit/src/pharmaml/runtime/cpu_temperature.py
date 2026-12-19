@@ -1,0 +1,390 @@
+"""part29 Phase E — the CPU temperature provider adapter.
+
+The honest CPU-temperature engine: one probe, several providers, one
+contract. The part29 §6 rules this module implements:
+
+* **never a fabricated number** — the reading is a real sensor value or
+  an explicit unavailable shape with the provider's own reason and a
+  typed ``error_code``;
+* **the provider adapter contract** — ``available``, ``celsius``,
+  ``sensor_label``, ``provider``, ``reason``, ``last_updated``,
+  ``stale``, ``error_code``;
+* **CPU is not GPU** — sensor families are classified before a pick:
+  CPU-package/core families are preferred, GPU families are NEVER served
+  as the CPU temperature, and motherboard/other families only serve as
+  the labelled fallback;
+* **bounded probing** — the monitor probes at most once per
+  ``min_interval`` seconds and never re-enters the provider while a
+  probe is in flight (a lock, not a promise);
+* **stale labelling** — a probe that fails after a valid reading serves
+  the LAST valid value with ``stale=True`` (never silently dropped,
+  never silently fresh).
+
+Providers, honestly ranked:
+
+* ``psutil`` — the in-process provider (Linux/macOS hwmon). Free,
+  offline, already a packaged dependency. On Windows psutil raises
+  ``NotImplementedError`` for CPU sensors (its own documented statement)
+  and this module surfaces that verbatim as the reason.
+* ``wmi-thermal-zone`` — the Windows fallback probe over the
+  ``MSAcpi_ThermalZoneTemperature`` WMI class (zero install footprint,
+  no driver, no elevation). It is only attempted on Windows and is
+  structurally optional: when the ``wmi``/``pythoncom`` bridge is
+  absent or the zone table is empty, the shape answers honest
+  unavailable with the typed reason. The thermal-zone ACPI table is
+  firmware-dependent (laptop boards expose it more often than desktops)
+  and is NOT the CPU-package number a LibreHardwareMonitor run would
+  give — the ``sensor_label`` always names the zone so the GUI can say
+  what the number actually is.
+* LibreHardwareMonitor / OpenHardwareMonitor — evaluated and EXCLUDED
+  from this product: they require a kernel driver (WinRing0-class, the
+  unsigned/blocked-by-core-isolation class) and a third-party .NET host
+  process — exactly the "unsigned drivers or requiring another app"
+  lane part29 §6 forbids without explicit product approval. The
+  evaluation, with sources, lives in ``docs/audits/HARDWARE_TELEMETRY.md``.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+import threading
+import time
+from dataclasses import dataclass, replace
+
+PROVIDER_PSUTIL = "psutil"
+PROVIDER_WMI_THERMAL_ZONE = "wmi-thermal-zone"
+
+#: sensor families that are CPU-package/core temperature sources.
+_CPU_FAMILIES = (
+    "coretemp",
+    "k10temp",
+    "k8temp",
+    "zenpower",
+    "cpu_thermal",
+    "cpu-thermal",
+    "cpu-thermal-zone",
+    "x86_pkg_temp",
+    "x86-package",
+    "package",
+    "soc-thermal",
+    "cpu",
+)
+
+#: sensor families that belong to the GPU (or another device that is
+#: never the CPU) — they are NEVER served as the CPU temperature.
+_GPU_FAMILIES = (
+    "amdgpu",
+    "radeon",
+    "nouveau",
+    "nvidia",
+    "i915",
+    "iwlwifi",
+    "nvme",
+    "gpu",
+)
+
+#: a reading below this is physically implausible for a die (the
+#: kernel's unreadable-zone sentinel -273.15 °C included).
+_MIN_PLAUSIBLE_CELSIUS = -30.0
+
+
+@dataclass(frozen=True)
+class CpuTemperatureReading:
+    """The provider-adapter answer (the part29 §6 contract)."""
+
+    provider: str
+    available: bool
+    celsius: float | None
+    sensor_label: str | None
+    reason: str | None
+    error_code: str | None
+    last_updated: float | None
+    stale: bool
+
+    def as_block(self) -> dict:
+        """The wire shape the system route serves (additive: the r656
+        fields keep their names for the frontend contract)."""
+        return {
+            "available": self.available,
+            "celsius": self.celsius,
+            "label": self.sensor_label.split(" ")[0] if self.sensor_label else None,
+            "sensor_label": self.sensor_label,
+            "provider": self.provider,
+            "reason": self.reason,
+            "error_code": self.error_code,
+            "last_updated": self.last_updated,
+            "stale": self.stale,
+        }
+
+
+def _unavailable(
+    provider: str,
+    reason: str,
+    error_code: str | None = None,
+    last_updated: float | None = None,
+    stale: bool = False,
+) -> CpuTemperatureReading:
+    return CpuTemperatureReading(
+        provider=provider,
+        available=False,
+        celsius=None,
+        sensor_label=None,
+        reason=reason,
+        error_code=error_code,
+        last_updated=last_updated,
+        stale=stale,
+    )
+
+
+def _classify(family: str) -> str:
+    """cpu | gpu | other — the family-name classification."""
+    lowered = family.lower()
+    if any(token in lowered for token in _GPU_FAMILIES):
+        return "gpu"
+    if any(token in lowered for token in _CPU_FAMILIES):
+        return "cpu"
+    return "other"
+
+
+def _plausible(celsius: float) -> bool:
+    return math.isfinite(celsius) and celsius > _MIN_PLAUSIBLE_CELSIUS
+
+
+def _pick_from_families(readings: dict) -> tuple[str, str | None, float] | None:
+    """Pick the best CPU reading from a psutil-shaped table.
+
+    Order: CPU-classified families first (each entry's own label kept
+    for the sensor_label), then other-classified families (motherboard
+    zones — served only as the labelled fallback). GPU-classified
+    families never yield a pick; sentinel/malformed entries never yield
+    a pick. ``None`` when the table carries no plausible non-GPU
+    reading.
+    """
+    cpu_candidates: list[tuple[str, str | None, float]] = []
+    other_candidates: list[tuple[str, str | None, float]] = []
+    saw_gpu_plausible = False
+    for family, entries in readings.items():
+        kind = _classify(family)
+        for entry in entries or ():
+            current = getattr(entry, "current", None)
+            if current is None:
+                continue
+            try:
+                celsius = float(current)
+            except (TypeError, ValueError):
+                continue
+            if not _plausible(celsius):
+                continue
+            if kind == "gpu":
+                saw_gpu_plausible = True
+                continue
+            entry_label = getattr(entry, "label", None)
+            sensor_label = (
+                f"{family} {entry_label}".strip() if entry_label else family
+            )
+            (cpu_candidates if kind == "cpu" else other_candidates).append(
+                (family, sensor_label, celsius)
+            )
+    chosen = cpu_candidates or other_candidates
+    if chosen:
+        family, sensor_label, celsius = chosen[0]
+        return family, sensor_label, celsius
+    if saw_gpu_plausible:
+        # every plausible reading belonged to the GPU — the CPU block
+        # must answer honest unavailable, never the GPU's number
+        return None
+    return None
+
+
+def probe_psutil(psutil_module) -> CpuTemperatureReading:
+    """The in-process psutil probe (the r656 lane, upgraded to the
+    adapter contract: family classification, GPU exclusion, provider
+    name, error codes, crash capture)."""
+    getter = getattr(psutil_module, "sensors_temperatures", None)
+    if getter is None:
+        return _unavailable(
+            PROVIDER_PSUTIL,
+            "this psutil build does not expose sensors_temperatures",
+            error_code="provider-api-missing",
+        )
+    try:
+        readings = getter()
+    except NotImplementedError:
+        return _unavailable(
+            PROVIDER_PSUTIL,
+            "the platform does not expose CPU sensors through this "
+            "provider (psutil's own NotImplementedError on Windows)",
+            error_code="platform-unsupported",
+        )
+    except Exception as exc:  # noqa: BLE001 — a provider crash must
+        # surface as the typed honest shape, never take the route down
+        return _unavailable(
+            PROVIDER_PSUTIL,
+            f"the temperature provider crashed while probing: {type(exc).__name__}",
+            error_code="provider-crash",
+        )
+    if not readings:
+        return _unavailable(
+            PROVIDER_PSUTIL,
+            "no CPU sensor exposed by this provider",
+            error_code="sensor-table-empty",
+        )
+    pick = _pick_from_families(readings)
+    if pick is None:
+        families = sorted(readings.keys())
+        return _unavailable(
+            PROVIDER_PSUTIL,
+            "the provider's sensors reported no usable CPU reading "
+            f"(families seen: {', '.join(families)}; GPU families are "
+            "never served as CPU, kernel sentinels are skipped)",
+            error_code="no-usable-reading",
+        )
+    family, sensor_label, celsius = pick
+    return CpuTemperatureReading(
+        provider=PROVIDER_PSUTIL,
+        available=True,
+        celsius=celsius,
+        sensor_label=sensor_label,
+        reason=None,
+        error_code=None,
+        last_updated=time.time(),
+        stale=False,
+    )
+
+
+def _wmi_thermal_zone_probe() -> tuple[float, str] | None:
+    """The Windows WMI fallback probe (best effort, never fatal).
+
+    ``MSAcpi_ThermalZoneTemperature`` answers in tenths of Kelvin. The
+    bridge (``wmi``/``pythoncom``) is an optional dependency this probe
+    does not require; when absent or when the zone table is empty the
+    caller answers honest unavailable.
+    """
+    try:
+        import wmi  # type: ignore[import-not-found]  # noqa: F401
+    except ImportError:
+        return None
+    try:
+        bridge = wmi.WMI(namespace="root\\WMI")  # type: ignore[attr-defined]
+        zones = bridge.MSAcpi_ThermalZoneTemperature()
+        if not zones:
+            return None
+        zone = zones[0]
+        kelvin_tenths = float(zone.CurrentTemperature)
+        celsius = kelvin_tenths / 10.0 - 273.15
+        if not _plausible(celsius):
+            return None
+        return celsius, "MSAcpi_ThermalZoneTemperature"
+    except Exception:  # noqa: BLE001 — optional lane, best effort
+        return None
+
+
+def _probe_wmi_thermal_zone(psutil_module=None) -> CpuTemperatureReading:
+    if sys.platform != "win32":
+        return _unavailable(
+            PROVIDER_WMI_THERMAL_ZONE,
+            "the WMI thermal-zone lane only applies to Windows hosts",
+            error_code="lane-not-applicable",
+        )
+    probed = _wmi_thermal_zone_probe()
+    if probed is None:
+        return _unavailable(
+            PROVIDER_WMI_THERMAL_ZONE,
+            "the Windows WMI thermal-zone table exposed no usable CPU "
+            "reading (the optional wmi bridge or the ACPI zone table "
+            "is absent on this host)",
+            error_code="wmi-zone-unavailable",
+        )
+    celsius, zone_name = probed
+    return CpuTemperatureReading(
+        provider=PROVIDER_WMI_THERMAL_ZONE,
+        available=True,
+        celsius=celsius,
+        sensor_label=zone_name,
+        reason=None,
+        error_code=None,
+        last_updated=time.time(),
+        stale=False,
+    )
+
+
+class CpuTemperatureMonitor:
+    """The bounded-probe caching layer one system route call goes
+    through (part29 §6: strict timeout discipline, bounded polling,
+    last-valid caching, stale labelling).
+
+    ``probe()`` re-probes the providers at most once per
+    ``min_interval`` seconds and at most one caller at a time (the
+    lock); within the interval it serves the cached reading verbatim.
+    A probe that fails AFTER a valid reading serves the last valid
+    value with ``stale=True`` and the failure's own reason/error_code.
+    """
+
+    def __init__(self, psutil_module, min_interval: float = 2.0) -> None:
+        self._psutil = psutil_module
+        self._min_interval = max(0.0, float(min_interval))
+        self._lock = threading.Lock()
+        self._cached: CpuTemperatureReading | None = None
+        self._last_probe_at: float = 0.0
+
+    def probe(self, *, force: bool = False) -> CpuTemperatureReading:
+        with self._lock:
+            now = time.monotonic()
+            if (
+                not force
+                and self._cached is not None
+                and now - self._last_probe_at < self._min_interval
+            ):
+                return self._cached
+            self._last_probe_at = now
+            last_valid = (
+                self._cached if self._cached is not None and self._cached.available
+                else None
+            )
+            reading = probe_psutil(self._psutil)
+            if not reading.available and sys.platform == "win32":
+                # the psutil lane is structurally unavailable on
+                # Windows — the WMI zone lane is the designed fallback
+                wmi_reading = _probe_wmi_thermal_zone(self._psutil)
+                if wmi_reading.available:
+                    reading = wmi_reading
+            if reading.available or last_valid is None:
+                self._cached = reading
+                return reading
+            # the probe failed after a valid reading: serve the last
+            # valid value, honestly labelled stale, with the fresh
+            # failure's reason recorded
+            stale = replace(
+                last_valid,
+                stale=True,
+                reason=reading.reason,
+                error_code=reading.error_code,
+                provider=last_valid.provider,
+            )
+            self._cached = stale
+            return stale
+
+    def reset_for_tests(self) -> None:
+        with self._lock:
+            self._cached = None
+            self._last_probe_at = 0.0
+
+
+#: the process-wide monitor (bounded probing for the system route).
+_monitor: CpuTemperatureMonitor | None = None
+_monitor_lock = threading.Lock()
+
+
+def cpu_temperature_block(psutil_module, force: bool = False) -> dict:
+    """The route-facing entry: the monitor's reading as the wire block.
+
+    ``psutil_module`` is injected (the route passes its own imported
+    psutil or ``None``) so the tests can drive fake providers through
+    the same path the route rides.
+    """
+    global _monitor
+    with _monitor_lock:
+        if _monitor is None or _monitor._psutil is not psutil_module:
+            _monitor = CpuTemperatureMonitor(psutil_module)
+    return _monitor.probe(force=force).as_block()

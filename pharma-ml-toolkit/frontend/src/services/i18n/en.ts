@@ -550,6 +550,8 @@ export const en = {
       cpuTemperature: "CPU temperature",
       cpuTemperatureUnavailable:
         "CPU temperature not available from this provider — no value is estimated",
+      cpuTemperatureStale:
+        "stale reading — the sensor did not answer the last probe; the value is the last real one",
       aboveYourThreshold: "above your threshold",
       cpuThresholdMarker: "your CPU threshold",
       memoryThresholdMarker: "your memory threshold",
@@ -2388,7 +2390,9 @@ export const en = {
     exportButton: "Export the predictions",
     exportingLabel: "Exporting…",
     downloadButtonTemplate: "Download {0}",
-    exportNote: "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table), then downloads it through the token-header lane with the served digest verified.",
+    exportNote: "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table), then immediately saves it: the native save dialog inside the desktop host, a browser download otherwise, with the served digest verified before any byte is written.",
+    savedLineTemplate: "saved {0} · {1} bytes via the {2} lane — the digest was verified before the write",
+    saveCancelledLine: "the save dialog was cancelled — nothing was written; the artifact stays registered, so the Download button can retry any time",
     artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
   },
   /**

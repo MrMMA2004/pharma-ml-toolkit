@@ -102,6 +102,11 @@ systemResourcesMock.mockResolvedValue({
       celsius: null,
       label: null,
       reason: "no CPU sensor exposed by this provider",
+      provider: "psutil",
+      sensor_label: null,
+      error_code: "sensor-table-empty",
+      last_updated: null,
+      stale: false,
     },
     memory: {
       total: 16_000_000_000,
