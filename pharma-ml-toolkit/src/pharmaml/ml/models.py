@@ -1025,6 +1025,46 @@ _TASK_FACTORIES: dict[str, dict[str, Callable[[], Any]]] = {
 }
 
 
+# part30 Phase 3 §3.2 -- the STATIC per-family probability hint the
+# catalog carries (the TRAINED-model view's ``capabilities`` block,
+# derived from the fitted estimator, remains the authoritative gate;
+# this hint answers the pre-fit question "can this family produce
+# probabilities at all?"):
+#
+# * ``native``  -- the family's classifier side exposes predict_proba
+#                  whenever it is fit (logistic variants, the NB
+#                  family, trees/forests/boosting, knn, GPC, the MLP
+#                  and gradient-boosting wheels, the dnn classifiers).
+# * ``conditional`` -- the family's classifier side exposes
+#                  predict_proba only under a constructor
+#                  hyperparameter: ``svm`` needs SVC(probability=True)
+#                  (Platt scaling; a fitted model is never silently
+#                  retrained to gain it), ``sgd_classifier`` needs a
+#                  probabilistic loss, and the ``voting``/``stacking``
+#                  ensembles only when their members do.
+# * ``none``     -- no probability lane exists: the regression-only
+#                  families, ``ridge_classifier`` (a margin classifier
+#                  with decision_function only -- a score that is NOT
+#                  a probability), and the regressor side of every
+#                  ``both`` family (the hint describes the family's
+#                  classification lane).
+_CONDITIONAL_PROBA_FAMILIES: frozenset[str] = frozenset(
+    {"svm", "sgd_classifier", "voting", "stacking"}
+)
+_NO_PROBA_FAMILIES: frozenset[str] = frozenset({"ridge_classifier"})
+
+
+def _probability_hint(spec: ModelSpec) -> str:
+    """The family's static predict_proba availability (§3.2)."""
+    if spec.task == "regression":
+        return "none"
+    if spec.name in _CONDITIONAL_PROBA_FAMILIES:
+        return "conditional"
+    if spec.name in _NO_PROBA_FAMILIES:
+        return "none"
+    return "native"
+
+
 def list_models(task: str | None = None, only_available: bool = True) -> list[dict[str, Any]]:
     """List registry entries with availability information.
 
@@ -1033,7 +1073,11 @@ def list_models(task: str | None = None, only_available: bool = True) -> list[di
     lists every entry.
 
     Returns a list of dicts with keys ``name``, ``task``, ``available``,
-    ``requires`` and ``notes`` -- ready for pretty printing or the CLI.
+    ``requires``, ``notes`` and ``probability`` -- ready for pretty
+    printing or the CLI.  ``probability`` is the STATIC family hint
+    (``native`` / ``conditional`` / ``none``; see
+    :data:`_CONDITIONAL_PROBA_FAMILIES`) -- the fitted estimator's own
+    derived capability, on the trained-model view, stays the gate.
 
     Raises
     ------
@@ -1059,6 +1103,7 @@ def list_models(task: str | None = None, only_available: bool = True) -> list[di
                 "available": spec.available,
                 "requires": spec.requires,
                 "notes": spec.notes,
+                "probability": _probability_hint(spec),
             }
         )
     return entries

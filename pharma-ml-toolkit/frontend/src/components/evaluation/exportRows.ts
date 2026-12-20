@@ -19,7 +19,7 @@ export function buildPredictionExportRows(
 ): { rows: Record<string, unknown>[]; columns: string[] } {
   const columns: string[] = ["prediction"];
   const probabilities = result.probabilities;
-  if (probabilities !== null) {
+  if (probabilities != null) {
     const used = new Set<string>(columns);
     for (const cls of probabilities.classes) {
       let label = `probability_${String(cls)}`;
@@ -34,7 +34,7 @@ export function buildPredictionExportRows(
   const rows: Record<string, unknown>[] = [];
   for (const [i, prediction] of result.predictions.entries()) {
     const row: Record<string, unknown> = { prediction };
-    if (probabilities !== null) {
+    if (probabilities != null) {
       const probRow = probabilities.rows[i];
       if (probRow !== undefined) {
         for (const [j, label] of probLabels.entries()) {

@@ -910,8 +910,46 @@ def _predict_body(
         if classes is None:
             classes = getattr(estimator, "classes_", None)
         proba = estimator.predict_proba(X)
+        # part30 Phase 3 §3.5 — the shipped probability matrix is
+        # validated before it rides the response: class order mapped
+        # (a missing classes_ means the columns cannot be labelled),
+        # finite values only, shape (n_rows, n_classes), and rows
+        # summing to 1 within the softmax float tolerance. A corrupt
+        # matrix is refused with the typed error — never fabricated
+        # through, never shipped half-labelled.
+        matrix = np.asarray(proba, dtype=float)
+        if matrix.ndim != 2 or matrix.shape[0] != len(X):
+            raise ModelError(
+                "predict_proba returned a malformed matrix: expected "
+                f"shape ({len(X)}, n_classes), got {matrix.shape}"
+            )
+        if classes is None:
+            raise ModelError(
+                "the fitted model exposes predict_proba but no "
+                "classes_; the probability columns cannot be labelled "
+                "— refusing instead of shipping unlabelled rows"
+            )
+        if matrix.shape[1] != len(classes):
+            raise ModelError(
+                "predict_proba column count does not match the "
+                f"class order: {matrix.shape[1]} columns vs "
+                f"{len(classes)} classes"
+            )
+        if not np.isfinite(matrix).all():
+            raise ModelError(
+                "predict_proba returned non-finite values (NaN or "
+                "Inf); refusing to ship them as probabilities"
+            )
+        row_sums = matrix.sum(axis=1)
+        if not np.allclose(row_sums, 1.0, atol=1e-3):
+            raise ModelError(
+                "predict_proba rows must sum to 1 (a probability "
+                "distribution); the fitted model produced rows "
+                "summing to "
+                f"{row_sums.min():.6g}..{row_sums.max():.6g}"
+            )
         payload["probabilities"] = {
-            "classes": json_safe(list(classes) if classes is not None else []),
+            "classes": json_safe(list(classes)),
             "rows": [[json_safe(v) for v in row] for row in proba],
         }
     # part21 §3 — the evaluation-sample diagnostics ride the same

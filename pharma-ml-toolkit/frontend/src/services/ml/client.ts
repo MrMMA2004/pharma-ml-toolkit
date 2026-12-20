@@ -225,10 +225,27 @@ export interface ModelCatalogEntry {
   readonly available: boolean;
   readonly requires: string | null;
   readonly notes: string;
+  /** part30 Phase 3 §3.2 — the STATIC family predict_proba hint
+   * (``native`` / ``conditional`` / ``none``): the pre-fit answer to
+   * "can this family produce probabilities at all?". The TRAINED
+   * view's fitted-estimator ``capabilities`` block stays the
+   * authoritative gate on the Evaluate lane. */
+  readonly probability: "native" | "conditional" | "none";
 }
 
 export interface ModelCatalogResponse {
   readonly models: readonly ModelCatalogEntry[];
+}
+
+/** The fitted-estimator capability block (part30 Phase 3) — derived
+ * from the TRAINED model itself (never the family name): an SVC fit
+ * without its probability hyperparameter reports `false`, the deep
+ * MLP regressor reports `false` while its classifier sibling reports
+ * `true`, and a pipeline proxies its final step. */
+export interface ModelCapabilities {
+  readonly predict: boolean;
+  readonly predict_proba: boolean;
+  readonly decision_function: boolean;
 }
 
 /** `TrainedModelRecord.view()` — the session's trained-model summary. */
@@ -246,6 +263,10 @@ export interface TrainedModelView {
   readonly cv_std: number | null;
   readonly fit_seconds: number;
   readonly created_at: string;
+  /** part30 Phase 3 §3.2 — derived from the fitted estimator at view
+   * time; the GUI gates its probability control on this block. The
+   * live backend always sends it; a view without it fails closed. */
+  readonly capabilities?: ModelCapabilities;
 }
 
 export interface TrainedModelListResponse {
@@ -286,7 +307,10 @@ export interface PredictResponse {
   readonly model_id: string;
   readonly n_rows: number;
   readonly predictions: readonly unknown[];
-  readonly probabilities: ProbabilitiesBlock | null;
+  /** part30 Phase 3 — the route omits the block entirely when the
+   * request did not ask for probabilities (prediction-only), so the
+   * honest guard handles both null and undefined. */
+  readonly probabilities?: ProbabilitiesBlock | null;
   /** part11 §22.5 — dataset mode only (null for inline rows). */
   readonly evaluation: EvaluationBlock | null;
 }
@@ -3497,12 +3521,21 @@ function parseModelCatalogEntry(
   if (typeof name !== "string" || typeof task !== "string") {
     throw new Error(`${what}: name/task are not strings`);
   }
+  const probability = r["probability"];
+  if (
+    probability !== "native"
+    && probability !== "conditional"
+    && probability !== "none"
+  ) {
+    throw new Error(`${what}: probability hint is not one of the three states`);
+  }
   return {
     name,
     task,
     available: r["available"] === true,
     requires: asString(r["requires"]),
     notes: asString(r["notes"]) ?? "",
+    probability,
   };
 }
 

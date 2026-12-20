@@ -1765,6 +1765,7 @@ export const en = {
     classChipTemplate: "class {0}",
     probabilitiesRowsNoteTemplate: "20 of {0} probability rows × first {1} of {2} classes shown — the authoritative matrices stay in the prediction payload; Export carries them.",
     noProbabilitiesNote: "No probabilities block in this answer — either the toggle was off, or the estimator does not expose predict_proba (the backend refuses that combination with its own 422 detail).",
+    probabilityUnavailableNote: "This fitted model does not expose predict_proba, so the request stays prediction-only — the control is off and disabled instead of provoking the backend's own 422 refusal. SVR and the deep MLP regressor have no probability lane; an SVC carries one only when its probability hyperparameter was enabled at train time (a fitted model is never silently retrained to gain it).",
     emptyState: "The predict lane runs sync in dataset mode over the selected dataset's feature matrix; a model without predict_proba answers the backend's honest refusal verbatim in the error banner above.",
   },
 
@@ -4882,6 +4883,8 @@ export const en = {
     catalogEmptyState: "No catalog entries under this filter.",
     availableBadge: "available",
     optionalBackendMissingTitle: "optional backend missing",
+    headerProbability: "predict_proba",
+    probabilityHintNote: "The predict_proba column is the family's static hint (native / conditional / none): svm needs its probability hyperparameter enabled at train time, and the fitted model's own capability block on the trained-model records stays the authoritative gate the Evaluate lane reads.",
     catalogFootnote: "The catalog is the backend registry's own projection — one source of truth (`GET /api/v1/ml/models`); the unavailable entries carry their missing dependency, never a silent omission.",
     filterAll: "All",
     filterClassification: "Classification",

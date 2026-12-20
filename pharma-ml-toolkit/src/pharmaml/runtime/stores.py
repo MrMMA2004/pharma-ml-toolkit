@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from pharmaml.data import Dataset
+from pharmaml.ml._estimator_compat import predict_capabilities
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle guard
     from .persistence import Persistence
@@ -434,6 +435,12 @@ class TrainedModelRecord:
             "cv_std": json_safe(self.cv_std),
             "fit_seconds": self.fit_seconds,
             "created_at": self.created_at,
+            # part30 Phase 3 §3.2 — the typed capability metadata,
+            # derived from the FITTED estimator at view time (the same
+            # source of truth the predict route consults): the GUI
+            # gates its probability control on this block instead of
+            # provoking the honest 422 a name-only guess produces.
+            "capabilities": predict_capabilities(self.model),
         }
 
 

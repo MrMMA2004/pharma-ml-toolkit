@@ -1,6 +1,6 @@
 [package]
 name = "pharmaml-studio"
-version = "1.2.297"  # version-carrier alignment (part20 §7.1): tauri.conf.json/VERSION/pyproject/Cargo all ship 1.2.297 — the crate version rides every release bump (the r229 drift class never repeated)
+version = "1.2.298"  # version-carrier alignment (part20 §7.1): tauri.conf.json/VERSION/pyproject/Cargo all ship 1.2.298 — the crate version rides every release bump (the r229 drift class never repeated)
 description = "The PharmaML Studio desktop host (Tauri 2): the offline WebView2 shell, the Python backend sidecar supervisor, and nothing else — no scientific logic lives in Rust (part11 §3)."
 authors = ["PharmaML contributors"]
 license = "MIT"

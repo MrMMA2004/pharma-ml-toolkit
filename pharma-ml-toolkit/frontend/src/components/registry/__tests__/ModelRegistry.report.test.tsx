@@ -91,6 +91,7 @@ beforeEach(() => {
         available: true,
         requires: null,
         notes: "",
+        probability: "native",
       },
     ],
   });

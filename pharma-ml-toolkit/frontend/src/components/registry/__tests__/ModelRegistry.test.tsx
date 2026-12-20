@@ -62,6 +62,7 @@ const CATALOG = [
     available: true,
     requires: null,
     notes: "the linear baseline",
+    probability: "native",
   },
   {
     name: "ridge",
@@ -69,6 +70,7 @@ const CATALOG = [
     available: true,
     requires: null,
     notes: "",
+    probability: "none",
   },
   {
     name: "xgboost",
@@ -76,6 +78,7 @@ const CATALOG = [
     available: false,
     requires: "xgboost",
     notes: "the boosted lane",
+    probability: "native",
   },
 ];
 

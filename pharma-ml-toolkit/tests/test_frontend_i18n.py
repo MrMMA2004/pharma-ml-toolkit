@@ -3939,7 +3939,7 @@ def test_the_ml_evaluate_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlEvaluate")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlEvaluate")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 13
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 14
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -3971,6 +3971,14 @@ def test_the_ml_evaluate_branch_is_bilingual() -> None:
         "off, or the estimator does not expose predict_proba (the "
         "backend refuses that combination with its own 422 detail)."
     )
+    assert en_branch["probabilityUnavailableNote"] == (
+        "This fitted model does not expose predict_proba, so the request "
+        "stays prediction-only — the control is off and disabled instead "
+        "of provoking the backend's own 422 refusal. SVR and the deep "
+        "MLP regressor have no probability lane; an SVC carries one "
+        "only when its probability hyperparameter was enabled at train "
+        "time (a fitted model is never silently retrained to gain it)."
+    )
     assert en_branch["emptyState"] == (
         "The predict lane runs sync in dataset mode over the selected "
         "dataset's feature matrix; a model without predict_proba "
@@ -3983,6 +3991,9 @@ def test_the_ml_evaluate_branch_is_bilingual() -> None:
     assert "predict_proba" in fa_branch["noProbabilitiesNote"]
     assert "422" in fa_branch["noProbabilitiesNote"]
     assert "predict_proba" in fa_branch["emptyState"]
+    assert "predict_proba" in fa_branch["probabilityUnavailableNote"]
+    assert "422" in fa_branch["probabilityUnavailableNote"]
+    assert "SVR" in fa_branch["probabilityUnavailableNote"]
 
     # the Persian branch is real Persian (every value carries
     # Arabic-script characters)
@@ -4014,7 +4025,7 @@ def test_the_ml_evaluate_ride_is_pinned() -> None:
         "20 از 24 ردیفِ احتمال",
         "predict_proba",
         "p(0)",
-        "predictProba: false",
+        "predictProba: true",
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
 
@@ -22470,7 +22481,7 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "modelRegistry")
     fa_branch = _ts_branch(I18N / "fa.ts", "modelRegistry")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 70
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 72
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the component's pre-flight literals verbatim)
@@ -22488,6 +22499,14 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     assert en_branch["catalogTableAria"] == "Model registry catalog"
     assert en_branch["catalogSectionAria"] == "Registry catalog"
     assert en_branch["showUnavailableAria"] == "include unavailable catalog entries"
+    assert en_branch["headerProbability"] == "predict_proba"
+    assert en_branch["probabilityHintNote"] == (
+        "The predict_proba column is the family's static hint (native /"
+        " conditional / none): svm needs its probability hyperparameter"
+        " enabled at train time, and the fitted model's own capability"
+        " block on the trained-model records stays the authoritative"
+        " gate the Evaluate lane reads."
+    )
     assert en_branch["catalogFootnote"] == (
         "The catalog is the backend registry's own projection — one source"
         " of truth (`GET /api/v1/ml/models`); the unavailable entries carry"

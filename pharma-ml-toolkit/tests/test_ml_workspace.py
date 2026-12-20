@@ -260,7 +260,7 @@ def test_catalog_fields_mirror_list_models() -> None:
     assert doc is not None, "list_models' documented output keys vanished"
     documented = set(re.findall(r"``([a-z_]+)``", doc.group(1)))
     assert documented == {
-        "name", "task", "available", "requires", "notes"
+        "name", "task", "available", "requires", "notes", "probability"
     }
     for key in documented:
         pattern = r'r\["' + re.escape(key) + r'"\]'

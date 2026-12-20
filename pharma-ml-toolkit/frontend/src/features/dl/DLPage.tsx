@@ -3267,7 +3267,7 @@ export function DLPage({
                         <tr>
                           <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{evaluateStrings.headerRow}</th>
                           <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{evaluateStrings.headerPrediction}</th>
-                          {predictResult.probabilities !== null
+                          {predictResult.probabilities != null
                             ? predictResult.probabilities.classes.map((cls, i) => (
                                 <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
                                   p({formatValue(cls)})
@@ -3281,7 +3281,7 @@ export function DLPage({
                           <tr key={i} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
                             <td className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">{i}</td>
                             <td className="whitespace-nowrap px-3 py-1 font-medium text-[var(--color-foreground)]">{formatValue(prediction)}</td>
-                            {predictResult.probabilities !== null
+                            {predictResult.probabilities != null
                               ? (predictResult.probabilities.rows[i] ?? []).map((p, j) => (
                                   <td key={j} className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">
                                     {typeof p === "number" ? p.toFixed(4) : "—"}

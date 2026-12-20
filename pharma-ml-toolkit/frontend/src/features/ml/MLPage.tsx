@@ -1767,7 +1767,13 @@ export function MLPage({
   const [trainedListError, setTrainedListError] = useState<string | null>(null);
   const [selectedTrainedId, setSelectedTrainedId] = useState<string | null>(null);
   const [selectedTrained, setSelectedTrained] = useState<TrainedModelView | null>(null);
-  const [predictProba, setPredictProba] = useState(true);
+  // part30 Phase 3 §3.3 — prediction-only is the DEFAULT; the fitted
+  // model's own capability block (the trained view's
+  // ``capabilities.predict_proba``, derived from the estimator
+  // itself) gates the control — an SVR or deep-MLP regressor never
+  // provokes the backend's honest 422 from the GUI again
+  const [predictProba, setPredictProba] = useState(false);
+  const probaCapable = selectedTrained?.capabilities?.predict_proba === true;
   const [predictBusy, setPredictBusy] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
@@ -2591,6 +2597,15 @@ export function MLPage({
     [refreshTrained],
   );
 
+  // part30 Phase 3 §3.3 — switching to a model that does not expose
+  // predict_proba CLEARS the toggle (never a checked-but-disabled
+  // control carrying a state the request would then have to drop)
+  useEffect(() => {
+    if (!probaCapable && predictProba) {
+      setPredictProba(false);
+    }
+  }, [probaCapable, predictProba]);
+
   // stage 8: predict (dataset mode, sync — the route's own lane)
   const handlePredict = useCallback(async () => {
     if (selectedId === null || selectedTrainedId === null) {
@@ -2604,7 +2619,7 @@ export function MLPage({
         await mlApi.predict({
           modelId: selectedTrainedId,
           datasetId: selectedId,
-          predictProba,
+          predictProba: probaCapable ? predictProba : false,
         }),
       );
     } catch (error) {
@@ -2614,7 +2629,7 @@ export function MLPage({
     } finally {
       setPredictBusy(false);
     }
-  }, [selectedId, selectedTrainedId, predictProba]);
+  }, [selectedId, selectedTrainedId, predictProba, probaCapable]);
 
   // stage 10: assemble x_test through the bounded column bridge
   const handleAssembleXTest = useCallback(async () => {
@@ -5347,7 +5362,8 @@ export function MLPage({
               <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                 <input
                   type="checkbox"
-                  checked={predictProba}
+                  checked={probaCapable ? predictProba : false}
+                  disabled={!probaCapable}
                   onChange={(event) => setPredictProba(event.target.checked)}
                   className="h-4 w-4"
                 />
@@ -5366,6 +5382,11 @@ export function MLPage({
                 {predictBusy ? mlEvalStrings.predictingLabel : mlEvalStrings.predictButton}
               </Button>
             </div>
+            {selectedTrained !== null && !probaCapable ? (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                {mlEvalStrings.probabilityUnavailableNote}
+              </p>
+            ) : null}
             {predictError !== null ? <div className="mt-3"><ErrorBanner message={predictError} /></div> : null}
             {predictResult !== null ? (
               <div className="mt-4">
@@ -5406,7 +5427,7 @@ export function MLPage({
                   modelId={selectedTrainedId ?? predictResult.model_id}
                   datasetId={selectedId}
                 />
-                {predictResult.probabilities !== null ? (
+                {predictResult.probabilities ? (
                   <div className="mt-3">
                     <p className="text-xs font-medium text-[var(--color-foreground)]">
                       {mlEvalStrings.probabilitiesTitle}

@@ -921,8 +921,10 @@ class TestMLCatalog:
         models = r.json()["models"]
         assert models
         for row in models:
+            # part30 Phase 3 §3.2 — the sixth key is the static
+            # probability hint (native / conditional / none)
             assert set(row) == {"name", "task", "available", "requires",
-                                "notes"}
+                                "notes", "probability"}
         assert any(m["name"] == "random_forest" for m in models)
 
     def test_catalog_task_filter(self, client):

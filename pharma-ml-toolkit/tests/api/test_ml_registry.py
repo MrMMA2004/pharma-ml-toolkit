@@ -85,7 +85,7 @@ def _evict(client, model_id):
 class TestCatalogSurface:
     """The registry catalog — the §15.3 evaluation view over every entry."""
 
-    def test_the_full_catalog_lists_every_entry_with_the_five_keys(self, client):
+    def test_the_full_catalog_lists_every_entry_with_the_six_keys(self, client):
         r = client.get(
             "/api/v1/ml/models",
             headers=auth_headers(),
@@ -95,14 +95,22 @@ class TestCatalogSurface:
         entries = r.json()["models"]
         assert entries, "the catalog must not be empty"
         for entry in entries:
+            # part30 Phase 3 §3.2 — the sixth key is the static
+            # probability hint (native / conditional / none)
             assert set(entry) == {
                 "name",
                 "task",
                 "available",
                 "requires",
                 "notes",
+                "probability",
             }, entry
             assert entry["task"] in {"classification", "regression", "both"}
+            assert entry["probability"] in {
+                "native",
+                "conditional",
+                "none",
+            }, entry
 
     def test_the_task_filter_keeps_the_entry_and_the_dual_task_entries(self, client):
         for task, allowed in (

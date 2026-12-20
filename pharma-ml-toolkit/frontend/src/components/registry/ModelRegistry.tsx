@@ -216,6 +216,7 @@ function CatalogSection({
                       "headerModel",
                       "headerTask",
                       "headerAvailable",
+                      "headerProbability",
                       "headerNotes",
                     ] as const
                   ).map((headerKey) => (
@@ -259,6 +260,12 @@ function CatalogSection({
                         </span>
                       )}
                     </td>
+                    <td
+                      className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]"
+                      title={strings.probabilityHintNote}
+                    >
+                      {entry.probability}
+                    </td>
                     <td className="px-3 py-1.5 text-[var(--color-muted-foreground)]">
                       {entry.notes || "—"}
                     </td>
@@ -267,7 +274,7 @@ function CatalogSection({
                 {visible.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       className="px-3 py-4 text-center text-[var(--color-muted-foreground)]"
                     >
                       {strings.catalogEmptyState}

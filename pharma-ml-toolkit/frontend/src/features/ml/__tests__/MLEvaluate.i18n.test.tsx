@@ -130,6 +130,13 @@ const TRAINED = {
   cv_std: 0.0,
   fit_seconds: 0.02,
   created_at: "2026-11-28T00:00:00Z",
+  // part30 Phase 3 — the fitted-estimator capability block the gate
+  // reads (random_forest classifier: predict_proba truly exposed)
+  capabilities: {
+    predict: true,
+    predict_proba: true,
+    decision_function: false,
+  },
 };
 
 /** The sync predict answer: 24 rows predicted with the probabilities
@@ -154,7 +161,10 @@ beforeEach(() => {
   mlMocks.trained.mockReset().mockResolvedValue({ models: [TRAINED] });
   mlMocks.catalog.mockReset().mockResolvedValue({ models: [] });
   mlMocks.trainedView.mockReset().mockResolvedValue(TRAINED);
-  mlMocks.predict.mockReset().mockResolvedValue(PREDICT_ANSWER);
+  mlMocks.predict.mockReset().mockImplementation(async (req: { predictProba?: boolean }) => ({
+    ...PREDICT_ANSWER,
+    probabilities: req.predictProba === true ? PREDICT_ANSWER.probabilities : undefined,
+  }));
   samplesMocks.list.mockReset().mockResolvedValue({ samples: [] });
   window.localStorage.clear();
   document.documentElement.removeAttribute("lang");
@@ -225,6 +235,11 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
     // the empty-state pointer rides the branch until the answer lands
     expect(screen.getByText(en.mlEvaluate.emptyState)).toBeInTheDocument();
 
+    // the probabilities chrome coverage needs the user's true ask —
+    // part30 Phase 3 §3.3 flipped the default to prediction-only, so
+    // the toggle goes ON first, exactly the way a user would
+    await userEvent.click(screen.getByRole("checkbox"));
+
     // the machine answer: the result line + the table's chrome
     // headers + the rows-shown note
     await userEvent.click(
@@ -266,6 +281,9 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
 
   it("switches to Persian at runtime: the chrome follows, the machine rows and the tokens survive", async () => {
     await openEvaluateArmed();
+    // the probabilities chrome coverage rides the user's true ask
+    // (part30 default is prediction-only)
+    await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(
       screen.getByRole("button", { name: en.mlEvaluate.predictButton }),
     );
@@ -331,12 +349,14 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
   it("the machine payload drive: the predict request carries the machine ids and the toggle state", async () => {
     await openEvaluateArmed();
 
-    // the predict_proba toggle's VALUE is machine state — flip it and
-    // the request carries it
+    // the predict_proba toggle's VALUE is machine state — part30
+    // Phase 3 §3.3: prediction-only is the DEFAULT; flip it on and
+    // the request carries the user's true choice
     const box = screen.getByRole("checkbox");
-    expect((box as HTMLInputElement).checked).toBe(true);
-    await userEvent.click(box);
     expect((box as HTMLInputElement).checked).toBe(false);
+    expect(box).toBeEnabled();
+    await userEvent.click(box);
+    expect((box as HTMLInputElement).checked).toBe(true);
 
     await userEvent.click(
       screen.getByRole("button", { name: en.mlEvaluate.predictButton }),
@@ -347,7 +367,7 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
     expect(mlMocks.predict).toHaveBeenCalledWith({
       modelId: "tm-1",
       datasetId: "ds-1",
-      predictProba: false,
+      predictProba: true,
     });
   });
 

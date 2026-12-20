@@ -49,3 +49,31 @@ def estimator_kind(model: Any) -> str | None:
     if regressor:
         return "regressor"
     raise DataValidationError("model must declare a valid sklearn classifier or regressor estimator type")
+
+
+def predict_capabilities(model: Any) -> dict:
+    """part30 Phase 3 — the fitted-estimator capability contract.
+
+    Derives what the FITTED estimator (or pipeline wrapper) actually
+    exposes — never the family name: an SVC fit without
+    ``probability=True`` has no ``predict_proba`` attribute at all;
+    the deep MLP regressor has none while its classifier sibling does;
+    a sklearn ``Pipeline`` proxies the final step's method through
+    ``available_if``, so ``hasattr`` on the wrapper answers for the
+    step.  A ``decision_function`` score is reported as its own lane
+    and is NEVER a probability.
+
+    Fails closed: an object that exposes nothing (an unfitted stub,
+    a mock, a future estimator type this toolkit has not seen)
+    reports every capability as ``False`` rather than raising — the
+    predict route keeps its own typed refusal for the request that
+    then asks for the unavailable lane, and the GUI's gate reads the
+    same answer.
+    """
+    return {
+        "predict": callable(getattr(model, "predict", None)),
+        "predict_proba": callable(getattr(model, "predict_proba", None)),
+        "decision_function": callable(
+            getattr(model, "decision_function", None)
+        ),
+    }
