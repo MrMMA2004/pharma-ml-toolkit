@@ -77,13 +77,13 @@ from pharmaml.exceptions import (
     DependencyError,
     ModelError,
 )
+from pharmaml.ml._estimator_compat import predict_capabilities
 from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import SequenceCNNClassifier, SequenceCNNRegressor
 from pharmaml.ml.drift import detect_drift
 from pharmaml.ml.explain import shap_summary
 from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.ml.gnn import GraphClassifier
-from pharmaml.ml._estimator_compat import predict_capabilities
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
     list_models,

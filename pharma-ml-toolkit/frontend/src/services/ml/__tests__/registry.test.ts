@@ -29,6 +29,7 @@ const CATALOG_ENTRY = {
   available: true,
   requires: null,
   notes: "the linear baseline",
+  probability: "native",
 };
 
 const TRAINED_VIEW = {
@@ -85,7 +86,7 @@ describe("mlApi.catalog — the §15.3 full listing (part16 Phase 12)", () => {
     );
   });
 
-  it("narrows the entries — the five catalog keys, the honest requires null", async () => {
+  it("narrows the entries — the six catalog keys, the honest requires null", async () => {
     getMock.mockResolvedValue({
       models: [
         CATALOG_ENTRY,
@@ -95,6 +96,7 @@ describe("mlApi.catalog — the §15.3 full listing (part16 Phase 12)", () => {
           available: false,
           requires: "xgboost",
           notes: "the boosted lane",
+          probability: "native",
         },
       ],
     });
