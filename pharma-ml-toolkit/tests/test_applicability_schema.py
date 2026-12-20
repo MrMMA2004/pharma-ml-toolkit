@@ -40,8 +40,14 @@ def test_reordered_or_renamed_columns_rejected(data, kind, columns):
         query = query[columns]
     else:
         query.columns = columns
-    with pytest.raises(ModelError, match="feature names and order"):
-        run_analysis(kind, X, y, model, query)
+    if kind == "full":
+        # the Phase-4 AD-space path: the transform's exact-schema guard
+        # answers with its own contract message (part30 Phase 4)
+        with pytest.raises(DataValidationError, match="do not match the AD space's source schema"):
+            run_analysis(kind, X, y, model, query)
+    else:
+        with pytest.raises(ModelError, match="feature names and order"):
+            run_analysis(kind, X, y, model, query)
 
 
 @pytest.mark.parametrize("kind", ["knn", "bootstrap", "quantile", "full"])
@@ -54,8 +60,20 @@ def test_duplicate_dataframe_columns_rejected(data, kind, duplicate_side):
         X.columns = ["mw", "mw"]
     else:
         query.columns = ["mw", "mw"]
-    with pytest.raises(DataValidationError, match=f"X_{duplicate_side} has duplicate"):
-        run_analysis(kind, X, y, model, query)
+    if kind == "full":
+        # the Phase-4 AD-space path: the transform's duplicate-columns
+        # guard names the train side X_train and the query side the
+        # query frame (part30 Phase 4)
+        expected = (
+            "X_train carries duplicate feature names"
+            if duplicate_side == "train"
+            else "the query frame carries duplicate feature names"
+        )
+        with pytest.raises(DataValidationError, match=expected):
+            run_analysis(kind, X, y, model, query)
+    else:
+        with pytest.raises(DataValidationError, match=f"X_{duplicate_side} has duplicate"):
+            run_analysis(kind, X, y, model, query)
 
 
 @pytest.mark.parametrize("kind", ["knn", "bootstrap", "quantile", "full"])
