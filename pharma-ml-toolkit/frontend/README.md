@@ -33,6 +33,8 @@ PHARMAML_DEV_BACKEND_PORT=<port> VITE_PHARMAML_TOKEN=<session-token> npm run dev
 
 Vite proxies relative `/api` and WebSocket requests to the local backend. The token is session-scoped: keep it local, do not commit it or paste it into shared logs, and do not use this dev-only channel in a production build. Without a backend and the two environment values, the frontend startup gate will report that it cannot connect; it does not fabricate backend results.
 
+The backend refuses requests whose `Host` or `Origin` is not loopback. The Vite proxy keeps dev requests same-origin, so no extra step is needed in normal use. If a custom dev setup exposes the backend on a non-loopback host, route browser requests through a same-origin relay (see `scratch/studio_relay_*.mjs` for examples).
+
 ## Capture the README screenshots
 
 The root README shows two Studio captures. Rebuild them with the script below, so the numbers on the page stay reproducible. The script needs a machine that can launch Chromium: a desktop, or the CI runner, not a minimal Linux image.
@@ -94,3 +96,8 @@ src/
 ## Implementation boundaries
 
 The workspace registry (`src/app/workspaces.ts`) records the nine navigation entries. The eight scientific workflow pages call the real backend through their service clients; Introduction is the informational start page. Tests cover the workspace registry, typed client contracts, and startup gate. See [`../docs/RESEARCH_WORKFLOWS.md`](../docs/RESEARCH_WORKFLOWS.md) for Python/CLI workflow assumptions and limits. That guide also preserves clearly labeled PySide6 interface notes for historical context; those retired screens are not current Studio features. Neither API documentation nor tests imply feature parity.
+
+## Manual checks
+
+- Mobile layout: open the page at a 390 px viewport and confirm `document.documentElement.scrollWidth <= document.documentElement.clientWidth` for every workspace, especially after loading artifacts.
+- Windows installer: install the packaged MSI/EXE on a clean Windows machine and confirm the sidecar starts and the app loads. This cannot be verified in this repository's Linux CI.

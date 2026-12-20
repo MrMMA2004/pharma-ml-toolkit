@@ -2476,6 +2476,46 @@ export function MDPage({  stageRequest = null,
     }
   }, [exportRows, exportFormat, verifiedDownload, studyBody]);
 
+  const handleStudySummaryExport = useCallback(async () => {
+    if (studyBody === null) {
+      return;
+    }
+    setExportBusy(true);
+    setExportError(null);
+    setExportArtifact(null);
+    setExportDigest(null);
+    try {
+      const metrics = studyBody.metrics;
+      const rows = [
+        {
+          title: studyBody.title,
+          seed: studyBody.seed,
+          n_frames: metrics.n_frames,
+          n_atoms: metrics.n_atoms,
+          rmsd_first: metrics.rmsd_first,
+          rmsd_last: metrics.rmsd_last,
+          rmsf_max: metrics.rmsf_max,
+          rg_first: metrics.rg_first,
+          rg_last: metrics.rg_last,
+          native_contact_fraction_last: metrics.native_contact_fraction_last,
+          pca_explained_variance_ratio:
+            metrics.pca_explained_variance_ratio.join(";"),
+        },
+      ];
+      const artifact = await mdApi.exportTable({
+        rows,
+        format: exportFormat,
+        filename: "md-study-summary",
+      });
+      setExportArtifact(artifact);
+      setExportDigest(await verifiedDownload(artifact));
+    } catch (error) {
+      setExportError(describeError(error));
+    } finally {
+      setExportBusy(false);
+    }
+  }, [studyBody, exportFormat, verifiedDownload]);
+
   // -- the render ------------------------------------------------------
 
   // the per-frame preview (bounded — a preview, never the payload)
@@ -4316,6 +4356,15 @@ export function MDPage({  stageRequest = null,
               <Button onClick={() => void handleExport()} disabled={exportBusy}>
                 {exportBusy ? "exporting…" : "Export analysis rows"}
               </Button>
+              {studyBody !== null && exportRows.length === 0 ? (
+                <Button
+                  onClick={() => void handleStudySummaryExport()}
+                  disabled={exportBusy}
+                  variant="outline"
+                >
+                  {exportBusy ? "exporting…" : "Export study summary"}
+                </Button>
+              ) : null}
               <div className="flex gap-1">
                 {(["csv", "tsv", "xlsx", "md", "json", "html"] as const).map(
                   (format) => (

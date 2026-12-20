@@ -1991,7 +1991,12 @@ export function DockingPage({  stageRequest = null,
       setCampaignCensus(response.census);
       setCampaignJobId(response.job.job_id);
     } catch (error) {
-      setCampaignError(describeError(error));
+      const message = describeError(error);
+      setCampaignError(
+        message.includes("docking engine unavailable")
+          ? `${message} — install AutoDock Vina (or wine for the Windows build) and restart the sidecar`
+          : message,
+      );
     } finally {
       setCampaignBusy(false);
     }
@@ -2043,7 +2048,12 @@ export function DockingPage({  stageRequest = null,
       setCampaignCensus(view.census);
       setCampaignLastId(view.campaign_id);
     } catch (error) {
-      setCampaignError(describeError(error));
+      const message = describeError(error);
+      setCampaignError(
+        message.includes("Unknown campaign_id")
+          ? `${message} — submit a campaign first or paste a valid id`
+          : message,
+      );
     } finally {
       setCampaignBusy(false);
     }
@@ -2653,6 +2663,9 @@ export function DockingPage({  stageRequest = null,
             onTextLoaded={(payload) => {
               if (payload.file_type === "dlg") {
                 setDlgText(payload.content);
+              } else {
+                // a PDB/PDBQT text sample fills the receptor lane
+                setReceptorText(payload.content);
               }
             }}
           />
