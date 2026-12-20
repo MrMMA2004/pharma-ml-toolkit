@@ -83,6 +83,7 @@ from pharmaml.ml.drift import detect_drift
 from pharmaml.ml.explain import shap_summary
 from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.ml.gnn import GraphClassifier
+from pharmaml.ml._estimator_compat import predict_capabilities
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
     list_models,
@@ -247,9 +248,30 @@ def model_catalog(
     }
 
 
+def _view_with_capabilities(record: Any) -> dict:
+    """part30 Phase 3 §3.2 — the trained-model DTO with the LIVE
+    capability block, derived here at the API layer (the runtime
+    layer's record view stays the persisted shape — the architecture
+    boundary keeps ``runtime.stores`` off the engine imports, so the
+    derivation rides the route that already owns the ml tree).
+
+    The block is derived from the FITTED estimator (never the family
+    name): an SVC fit without ``probability=True`` has no attribute,
+    the deep MLP regressor has none while its classifier sibling
+    does, a pipeline proxies its final step — and the GUI gates its
+    probability control on exactly this answer instead of provoking
+    the honest 422 a name-only guess produces."""
+    view = record.view()
+    view["capabilities"] = predict_capabilities(record.model)
+    return view
+
+
 @router.get("/trained")
 def trained_models(request: Request) -> dict:
-    return {"models": request.app.state.model_store.list()}
+    store = request.app.state.model_store
+    return {
+        "models": [_view_with_capabilities(r) for r in store.records()]
+    }
 
 
 @router.get("/trained/{model_id}")
@@ -257,7 +279,7 @@ def trained_model_view(model_id: str, request: Request) -> dict:
     record = request.app.state.model_store.get(model_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown model_id.")
-    return record.view()
+    return _view_with_capabilities(record)
 
 
 @router.delete("/trained/{model_id}")

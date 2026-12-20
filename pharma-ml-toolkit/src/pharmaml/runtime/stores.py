@@ -33,7 +33,6 @@ import numpy as np
 import pandas as pd
 
 from pharmaml.data import Dataset
-from pharmaml.ml._estimator_compat import predict_capabilities
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle guard
     from .persistence import Persistence
@@ -435,12 +434,6 @@ class TrainedModelRecord:
             "cv_std": json_safe(self.cv_std),
             "fit_seconds": self.fit_seconds,
             "created_at": self.created_at,
-            # part30 Phase 3 §3.2 — the typed capability metadata,
-            # derived from the FITTED estimator at view time (the same
-            # source of truth the predict route consults): the GUI
-            # gates its probability control on this block instead of
-            # provoking the honest 422 a name-only guess produces.
-            "capabilities": predict_capabilities(self.model),
         }
 
 
@@ -477,6 +470,15 @@ class ModelStore:
     def list(self) -> list[dict]:
         views = [r.view() for r in self._items.values()]
         return sorted(views, key=lambda v: v["created_at"])
+
+    def records(self) -> list[TrainedModelRecord]:
+        """The live records oldest-first — the ``list()`` twin for
+        callers that need the fitted estimators (part30 Phase 3: the
+        API layer derives the capability block at read time; the
+        runtime layer stays free of engine imports)."""
+        return sorted(
+            self._items.values(), key=lambda r: r.created_at
+        )
 
     def evict(self, model_id: str) -> bool:
         if model_id not in self._items:
