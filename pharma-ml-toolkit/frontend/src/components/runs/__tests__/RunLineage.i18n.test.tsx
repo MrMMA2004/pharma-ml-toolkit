@@ -469,13 +469,17 @@ describe("the runs lineage card under the live locale (r579)", () => {
 
     // the card itself stays the stored record's own register: the dt
     // field labels, the honest-absence marker and the derived-nulls
-    // sentence all machine
+    // sentence all machine.  part30 Phase 12 — the queued part29
+    // Phase-G refinement landed: the developer-jargon label "honest
+    // nulls" is now the plain machine register "null fields" (the dd
+    // sentence still explains why the fields are null).
     await waitFor(() => {
       expect(screen.getByText("pharmaml-environment-card/1")).toBeInTheDocument();
     });
     expect(screen.getByText("schema")).toBeInTheDocument();
     expect(screen.getByText("app version")).toBeInTheDocument();
-    expect(screen.getByText("honest nulls")).toBeInTheDocument();
+    expect(screen.getByText("null fields")).toBeInTheDocument();
+    expect(screen.queryByText("honest nulls")).not.toBeInTheDocument();
     expect(screen.getByText("— (not captured)")).toBeInTheDocument();
     expect(screen.getByText(/OMP_NUM_THREADS=4/)).toBeInTheDocument();
     expect(

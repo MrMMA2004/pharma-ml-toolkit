@@ -17,8 +17,6 @@ rides (:mod:`pharmaml.runtime.cpu_temperature`):
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from pharmaml.runtime import cpu_temperature as ct

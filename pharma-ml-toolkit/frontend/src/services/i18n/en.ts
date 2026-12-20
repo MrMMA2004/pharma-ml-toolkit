@@ -919,6 +919,9 @@ export const en = {
     cleanupNoteSingular: "Cleared {0} cached sample stat — user data preserved.",
     cleanupNotePlural: "Cleared {0} cached sample stats — user data preserved.",
     cleanupGuarantee: "The engine's own rule: \"Do not delete user data during diagnostic or cleanup operations.\" The cleared list is the complete inventory of the backend's derived caches — datasets, models, priors, artifacts, preferences, the job history, and the run lineage are preserved.",
+    copyReportButton: "Copy diagnostic report",
+    copyReportAria: "Copy the full diagnostic report (JSON) to the clipboard",
+    copyReportDone: "Diagnostic report copied to the clipboard.",
   },
   /**
    * part27 Phase 6 (flight 13 — the Datasets page-body's Import

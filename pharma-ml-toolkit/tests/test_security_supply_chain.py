@@ -30,6 +30,12 @@ WORKFLOW = ROOT / ".github" / "workflows" / "security-scan.yml"
 # ritual builder's own allowlisted concern).
 SECRET_PATTERNS = (
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
+    # part30 Phase 14 (r733) — the classic-PAT prefix class: the scan
+    # covered the fine-grained github_pat_ shape but NOT the classic
+    # ghp_/gho_/ghu_/ghs_ token shapes (36+ word characters after the
+    # prefix; the bare "ghp_" doc mention never matches — the length
+    # floor keeps it strict).
+    re.compile(r"\bgh[posu]_[A-Za-z0-9]{36,}\b"),
     re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
 )
@@ -114,6 +120,15 @@ class TestTreeHygiene:
             ".gitignore no longer quarantines .credentials/"
         )
         assert not (REPO / ".credentials").exists()
+        # part30 Phase 13 (r733) — the live catch: the recovered PAT's
+        # current home scratch/.gh_cred was untracked-but-NOT-ignored
+        # (a `git add -A` would have swept the 93-byte token into the
+        # index).  The ignore coverage is now pinned so the gap can
+        # never silently reopen.
+        assert "scratch/.gh_cred" in ignore, (
+            ".gitignore no longer quarantines scratch/.gh_cred "
+            "(the recovered PAT's home — the r716-class coverage)"
+        )
 
 
 class TestSecurityScanWorkflow:

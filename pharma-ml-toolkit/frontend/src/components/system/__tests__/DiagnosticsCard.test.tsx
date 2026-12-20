@@ -13,6 +13,11 @@
  *                       dash, never a fabricated version;
  *   the cleanup        — the click POSTs through the service and
  *                       renders the cleared count with the guarantee;
+ *   the copy report    — the part30 Phase-12 Details / Copy action:
+ *                       the button serializes the already-rendered
+ *                       snapshot to the clipboard as JSON (a read-only
+ *                       local export, never a backend mutation) and
+ *                       confirms with a copied note.
  *   the failure lane   — a rejected fetch surfaces the error banner;
  *   the crash rows     — the seeded failure renders verbatim, and
  *                       the empty state says so honestly;
@@ -262,11 +267,46 @@ describe("DiagnosticsCard", () => {
     render(<DiagnosticsCard />);
     await screen.findByText("1.2.240");
     const buttons = screen.getAllByRole("button");
-    // Refresh + Clear derived cache — read-only diagnostics plus the
-    // single §15.5 cleanup lane, nothing else mutates anything
-    expect(buttons).toHaveLength(2);
+    // Refresh + Copy diagnostic report + Clear derived cache —
+    // read-only diagnostics, the clipboard copy (a local read-only
+    // export of the already-rendered snapshot), and the single
+    // §15.5 cleanup lane; nothing else mutates anything
+    expect(buttons).toHaveLength(3);
     expect(
       screen.getByRole("button", { name: /Clear the derived cache/i }),
     ).toBeInTheDocument();
+  });
+
+  it("copies the diagnostic report JSON to the clipboard (the part30 Phase-12 Details / Copy lane)", async () => {
+    // part30 Phase 12 rule 1: detailed diagnostic data rides behind a
+    // Details / Copy-diagnostic-report action. RED FIRST: this test
+    // was written before the button existed (the mutation-count test
+    // above pinned 2 buttons, not 3).
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    diagnosticsMock.mockResolvedValue(snapshot());
+    render(<DiagnosticsCard />);
+    await screen.findByText("1.2.240");
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: /Copy the full diagnostic report/i,
+      }),
+    );
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+    // the copied payload: the machine snapshot serialized — the
+    // backend identity, the tools, the dependencies, the storage —
+    // everything the card renders, in one copyable JSON blob
+    const payload = JSON.parse(writeText.mock.calls[0]![0] as string);
+    expect(payload.backend.version).toBe("1.2.240");
+    expect(payload.backend.python).toBe("3.12.16");
+    expect(payload.scientific_tools).toHaveLength(2);
+    expect(payload.dependencies).toHaveLength(2);
+    expect(payload.dependencies[1].name).toBe("mordred");
+    expect(payload.storage.disk.free).toBe(22_000_000_000);
+    // and the honest copy-done note surfaces next to the action
+    expect(await screen.findByText(/Diagnostic report copied/i)).toBeInTheDocument();
   });
 });

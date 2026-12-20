@@ -555,10 +555,7 @@ def _dictionary_value_lines(path: Path) -> list[str]:
         stripped = line.strip()
         if (
             not stripped
-            or stripped.startswith("*")
-            or stripped.startswith("//")
-            or stripped.startswith("/*")
-            or stripped.startswith("#")
+            or stripped.startswith(("*", "//", "/*", "#"))
         ):
             continue
         # a value line: `key: "..."` (possibly wrapped) or a bare `"..."` row
@@ -4355,12 +4352,14 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
     )
     assert en_branch["analyzeNoteTemplate"] == (
         "The analyze lane runs as a managed job: the kNN distance "
-        "domain over standardized features, and — with bootstrap "
-        "uncertainty on — the n_models ensemble whose per-member fits "
-        "drive the live progress. The figure toggle registers the real "
-        "plot_applicability_domain artifact. The engine's own feature "
-        "cap is {0}; larger models are refused here honestly instead "
-        "of failing server-side."
+        "domain over the fitted AD space (the full standardized "
+        "features within the {0} method cap, else a leakage-safe PCA "
+        "projection fitted on training rows only), and — with "
+        "bootstrap uncertainty on — the n_models ensemble whose "
+        "per-member fits drive the live progress; the model's own "
+        "predictions keep the full feature matrix whatever its width. "
+        "The figure toggle registers the real plot_applicability_domain "
+        "artifact."
     )
     assert en_branch["williamsNoteTemplate"] == (
         "The hat-matrix leverage of every training row against the "
@@ -22383,7 +22382,17 @@ def test_the_model_registry_component_consumes_the_dictionary() -> None:
         "label=\"model_id\"",
         "TRAINED_STORE_BOUND",
         "describeError",
-        "saveDownloadedBlob(download, download.filename)",
+        # part30 Phase 12 (r733) — the pin trued to the r730 Phase-5
+        # shape: the call now carries the third `artifact` argument (the
+        # view-first trusted-name resolution + the format-signature
+        # verification riding saveDownloadedBlob itself) and captures
+        # the outcome for the exported status. The stale two-arg pin
+        # was the honest pre-existing red this round caught on the
+        # clean aed5336b tip.
+        "const outcome = await saveDownloadedBlob(",
+        "download,",
+        "download.filename,",
+        "artifact,",
         "/ ${TRAINED_STORE_BOUND}",
         # the r488 discipline: the action-status STATE holds the
         # machine payload; the sentence composes at render time

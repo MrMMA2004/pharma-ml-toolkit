@@ -37,6 +37,7 @@ import {
   Activity,
   CheckCircle2,
   CircleAlert,
+  Copy,
   HardDrive,
   LoaderCircle,
   RefreshCw,
@@ -163,6 +164,10 @@ export function DiagnosticsCard() {
   // the machine count held in state: the note itself renders from the
   // LIVE dictionary at render time (never a locale-frozen snapshot)
   const [cleanupCount, setCleanupCount] = useState<number | null>(null);
+  // part30 Phase 12 — the Details / Copy-diagnostic-report lane: the
+  // copied note surfaces only after a successful clipboard write (a
+  // failed write surfaces its own error note, never a silent miss)
+  const [copyNote, setCopyNote] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -197,6 +202,28 @@ export function DiagnosticsCard() {
     }
   }, [cleanupBusy]);
 
+  // part30 Phase 12 (rule 1: "Keep detailed diagnostic data behind a
+  // Details / Copy diagnostic report action") — the copy lane: a
+  // LOCAL read-only export of the snapshot the card already renders,
+  // serialized as JSON onto the clipboard. Never a backend mutation,
+  // never a fabricated value — the payload IS the machine snapshot
+  // verbatim (backend identity, scientific tools + probes, dependency
+  // table, storage health, crash rows, log config, recovery state).
+  const copyReport = useCallback(async () => {
+    if (snapshot === null) {
+      return;
+    }
+    setCopyNote(null);
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(snapshot, null, 2));
+      setCopyNote(strings.copyReportDone);
+    } catch {
+      // clipboard can be denied (permissions, insecure context, a
+      // WebView policy) — the honest note, never a silent failure
+      setCopyNote(strings.failedPrefix);
+    }
+  }, [snapshot, strings.copyReportDone, strings.failedPrefix]);
+
   return (
     <Card id="diagnostics-card">
       <CardHeader>
@@ -223,6 +250,17 @@ export function DiagnosticsCard() {
             {strings.refresh}
           </Button>
           {snapshot !== null && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void copyReport()}
+              aria-label={strings.copyReportAria}
+            >
+              <Copy aria-hidden className="size-4" />
+              {strings.copyReportButton}
+            </Button>
+          )}
+          {snapshot !== null && (
             <span className="text-xs text-[var(--color-muted-foreground)]">
               {strings.backendWord}{" "}
               <span className="font-mono">{snapshot.backend.version}</span>{" "}
@@ -230,6 +268,12 @@ export function DiagnosticsCard() {
             </span>
           )}
         </div>
+
+        {copyNote !== null && (
+          <p role="status" className="text-xs text-[var(--color-muted-foreground)]">
+            {copyNote}
+          </p>
+        )}
 
         {error !== null && (
           <div

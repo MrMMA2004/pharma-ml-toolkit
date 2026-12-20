@@ -861,6 +861,9 @@ export const fa: Dictionary = {
     cleanupNoteSingular: "{0} آمارِ نمونهٔ انبارشده پاک شد — داده‌هایِ کاربر محفوظ ماندند.",
     cleanupNotePlural: "{0} آمارِ نمونهٔ انبارشده پاک شد — داده‌هایِ کاربر محفوظ ماندند.",
     cleanupGuarantee: "قاعدهٔ خودِ موتور: \"Do not delete user data during diagnostic or cleanup operations.\" فهرستِ پاک‌شده، سیاههٔ کاملِ انبارهایِ مشتقِ خودِ پس‌زمینه است — مجموعه‌داده‌ها، مدل‌ها، پیش‌ترجیح‌ها، مصنوعات، ترجیحات، تاریخ‌چهٔ کار و تبارِ اجرا محفوظ می‌مانند.",
+    copyReportButton: "رونوشتِ گزارشِ تشخیص",
+    copyReportAria: "رونوشتِ کاملِ گزارشِ تشخیص (JSON) در تخته‌ی کلیپ‌بورد",
+    copyReportDone: "گزارشِ تشخیص در تخته‌ی کلیپ‌بورد رونویسی شد.",
   },
   /** part27 Phase 6 (flight 13 — the Datasets Import stage lane, the
    * first of the nine workflow pages' bodies): the same key inventory

@@ -108,6 +108,12 @@ scratch/e2e311_token.txt
 scratch/.pat_credential
 scratch/.git_askpass*.sh
 
+# part30 Phase 13 (r733): the recovered PAT's current home scratch/.gh_cred
+# (the r716-class coverage gap caught live: the file was untracked-but-
+# NOT-ignored — a `git add -A` would have swept the 93-byte token into
+# the index; every credential-shaped dotfile in scratch/ stays disk-only)
+scratch/.gh_cred
+
 # credential hygiene (r329): the owner's token uploads + the splice target stay DISK-ONLY
 upload/GitHub_token.pdf
 upload/GitHub_token.txt

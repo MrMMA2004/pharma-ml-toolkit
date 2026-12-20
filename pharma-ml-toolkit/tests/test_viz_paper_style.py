@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import matplotlib
-import pytest
 
 from pharmaml.viz.paper_style import PAPER_STYLE_PATH, paper_style
 

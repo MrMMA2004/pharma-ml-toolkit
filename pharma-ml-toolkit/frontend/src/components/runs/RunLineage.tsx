@@ -370,7 +370,7 @@ function RunEnvironmentCardView({ card }: { card: RunEnvironmentCard }) {
       </div>
       {card.derived_nulls !== null ? (
         <div className="sm:col-span-2">
-          <dt className="text-[var(--color-muted-foreground)]">honest nulls</dt>
+          <dt className="text-[var(--color-muted-foreground)]">null fields</dt>
           <dd className="text-[var(--color-muted-foreground)]">
             {card.derived_nulls}
           </dd>

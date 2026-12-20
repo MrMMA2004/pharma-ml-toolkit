@@ -28,7 +28,16 @@
   --accent-foreground: #06494e;
   --destructive: #b33840;
   --border: #ccd8de;
-  --input: #dce6eb;
+  /* part30 Phase 12 (the measured contrast audit,
+     scripts/contrast_audit_r733.py): the canvas input rule #dce6eb
+     measures 1.35:1 on the white card — below the WCAG 1.4.11 3:1
+     bar for an input boundary that is the component's sole
+     extent affordance (the fill and the card are both white).
+     Adjusted to #75909c (the same cool slate family as
+     --border/--muted-foreground #4d6572): 3.37:1 on white — the
+     canvas hex stays recorded here as the provenance (the part25
+     item-65 --destructive precedent). */
+  --input: #75909c;
   --ring: #076f73;
   --radius: 0.375rem; /* the canvas: "6 px corners" (was 10 px) */
   /* the scientific chart palette — part26 R08: the canvas's own
@@ -84,7 +93,12 @@
      stays recorded here as the provenance. */
   --destructive: #e56a71;
   --border: #263a45;
-  --input: #1b2c35;
+  /* part30 Phase 12 (the measured contrast audit): the dark input
+     rule #1b2c35 measures 1.36:1 on the dark card — the same sole-
+     affordance 1.4.11 class as the light --input above. Adjusted to
+     #5a8896 (the cool teal-slate family): 4.13:1 card / 4.50:1 page;
+     the canvas hex stays recorded here as the provenance. */
+  --input: #5a8896;
   --ring: #79d9cf;
   /* part26 R08 — the canvas documents a SEPARATE brightened dark data
      palette (chart/blue-dark #69BDE8, orange-dark, green-dark,
