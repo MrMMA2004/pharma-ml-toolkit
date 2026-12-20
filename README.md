@@ -23,7 +23,7 @@
 
 ## About
 
-PharmaML is a local-first Python toolkit for **cheminformatics, QSAR and machine learning, molecular docking, PK/PD calculations, biological-response analysis, and scientific visualization**. Use the Python API or CLI in scripts and notebooks; the React/Tauri Studio and Next.js console are separate applications with their own documented scope, not alternate interfaces with assumed feature parity.
+PharmaML is an offline-first Python toolkit for **cheminformatics, QSAR and machine learning, molecular docking, PK/PD calculations, biological-response analysis, and scientific visualization**. Use the Python API or CLI in scripts and notebooks; the React/Tauri Studio and Next.js console are separate applications with their own documented scope, not alternate interfaces with assumed feature parity.
 
 The core toolkit does not require a cloud account or API key. Individual workflows may need optional Python packages, external engines, or suitable input data. The software is for research and education—not clinical decision support, a validated medical device, or a substitute for domain review.
 

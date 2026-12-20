@@ -11,7 +11,7 @@ abstract: >-
   PharmaML Toolkit is an offline-first Python package for cheminformatics,
   QSAR, pharmacokinetics and pharmacodynamics, molecular docking,
   explainable and generative machine learning, reproducible scientific
-  reports and visualization. It includes a PySide6 desktop Studio,
+  reports and visualization. It includes a React/Tauri desktop Studio (PharmaML Studio),
   a Next.js web console, executed notebooks and versioned source archives.
 keywords:
   - pharmaceutical-informatics
