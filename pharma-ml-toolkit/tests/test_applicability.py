@@ -736,14 +736,25 @@ class TestLeverageWilliams:
 
     def test_test_feature_mismatch_rejected(self) -> None:
         x, y, model = self._data()
-        with pytest.raises(ModelError, match="descriptor spaces must match"):
+        # trued r733: the leverage/Williams path routes through the fitted AD
+        # space (the part30 Phase-4 rework), so a query-frame schema mismatch
+        # is the AD-space transform's DataValidationError, not the legacy
+        # ModelError "descriptor spaces must match".
+        with pytest.raises(
+            DataValidationError,
+            match="the query columns do not match the AD space's source schema",
+        ):
             leverage_williams(model, x, y, pd.DataFrame({"a": [0.5]}))
 
     def test_nan_descriptors_rejected(self) -> None:
         x, y, model = self._data()
         bad = x.copy()
         bad.loc[0, "a"] = np.nan
-        with pytest.raises(DataValidationError, match="X_train contains"):
+        # trued r733: the fit_ad_space lane's non-finite guard fires before the
+        # legacy NaN check (the part30 Phase-4 rework).
+        with pytest.raises(
+            DataValidationError, match="X_train carries non-finite values"
+        ):
             leverage_williams(model, bad, y)
 
     def test_williams_result_dataclass_fields(self) -> None:
