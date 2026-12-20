@@ -28,6 +28,11 @@ Module map (part24's ten workflow modules):
 * module 10 Reports & Export         → the API layer's export lanes
   (JSON/CSV with manifest + sha256) + ``report`` (the artifact-registered
   PDF report over the same session payload)
+* the bilingual registry            → ``i18n`` (part30 Phase 8: the
+  ``Literal["en", "fa-IR"]`` locale tokens + the 77-key string
+  registry + ``tr``/``amr_locale_strings`` the report/route lanes and
+  the fa UI translate through; the engine's computational surfaces
+  stay locale-free)
 
 The part25 Phase-16 audit (``workspace_audit``) verifies items 93–102
 against this engine live — it reads this board and never re-declares
@@ -44,6 +49,7 @@ from . import (
     epidemiology,
     genome_upload,
     genomics,
+    i18n,
     isolates,
     ml,
     report,
@@ -200,6 +206,7 @@ __all__ = [
     "epidemiology",
     "genome_upload",
     "genomics",
+    "i18n",
     "isolates",
     "ml",
     "report",

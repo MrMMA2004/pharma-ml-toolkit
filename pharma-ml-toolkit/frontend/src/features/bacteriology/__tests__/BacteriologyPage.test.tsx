@@ -30,7 +30,7 @@
  *                    verbatim (PDR never fires on incomplete coverage).
  */
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -38,6 +38,8 @@ import { WORKSPACES, WORKSPACE_ORDER } from "@/app/workspaces";
 import { BacteriologyPage } from "@/features/bacteriology/BacteriologyPage";
 import { amrApi } from "@/services/amr/client";
 import { saveArtifact } from "@/services/artifacts/download";
+import { fa } from "@/services/i18n";
+import { getSettingsStore } from "@/services/settings/store";
 
 vi.mock("@/services/artifacts/download", () => ({ saveArtifact: vi.fn() }));
 
@@ -611,5 +613,59 @@ describe("the Reports stage PDF lane (part24 module 10)", () => {
     expect(
       await screen.findByText(/Saved the PDF report/i),
     ).toBeInTheDocument();
+  });
+
+  it("the export request carries the active locale — fa maps to the fa-IR backend token (part30 phase 8)", async () => {
+    const sha = "c".repeat(64);
+    vi.mocked(amrApi.exportReport).mockResolvedValue({
+      payload: {
+        report_type: "bacteriology-amr-session-export",
+        generated_at: "2026-12-20T00:00:00+00:00",
+        manifest: {
+          n_isolates: 1,
+          n_interpretations: 1,
+          n_gene_call_sets: 0,
+        },
+        boundary: "NOT a clinical diagnosis",
+      },
+      sha256: sha,
+      note: "the digest is over the canonical JSON",
+      locale: "fa-IR",
+    });
+    act(() => {
+      getSettingsStore().update({ language: "fa" });
+    });
+    try {
+      render(
+        <BacteriologyPage
+          stageRequest={{ stageId: "reports", nonce: 1 }}
+          onStageRequestConsumed={vi.fn()}
+        />,
+      );
+      // the reports-stage chrome renders in Persian — the card title
+      // and the generate button read the amrReports dictionary
+      expect(screen.getByText(fa.amrReports.title)).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: fa.amrReports.generateButton }),
+      );
+      await waitFor(() => expect(amrApi.exportReport).toHaveBeenCalled());
+      // the request carries the backend's fa-IR token (the Persian
+      // PDF + localized note lanes; the digest stays locale-free)
+      expect(amrApi.exportReport).toHaveBeenCalledWith("fa-IR");
+      // a locale switch to en re-requests with the en lane
+      act(() => {
+        getSettingsStore().update({ language: "en" });
+      });
+      await userEvent.click(
+        screen.getByRole("button", { name: /Generate the session report/i }),
+      );
+      await waitFor(() =>
+        expect(amrApi.exportReport).toHaveBeenLastCalledWith("en"),
+      );
+    } finally {
+      act(() => {
+        getSettingsStore().reset();
+      });
+    }
   });
 });

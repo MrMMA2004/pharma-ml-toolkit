@@ -155,8 +155,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.utils import resample
 
 from pharmaml.exceptions import DataValidationError, ModelError
-from pharmaml.ml.ad_space import AdSpaceModel, AdSpaceSpec, fit_ad_space
 from pharmaml.logger import get_logger
+from pharmaml.ml.ad_space import AdSpaceModel, AdSpaceSpec, fit_ad_space
 
 _LOG = get_logger(__name__)
 

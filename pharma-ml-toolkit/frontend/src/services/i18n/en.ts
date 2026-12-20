@@ -4336,6 +4336,25 @@ export const en = {
     rocSeedLabel: "Train the demo model (Escherichia coli + ceftriaxone, synthetic)",
   },
 
+  /** part30 Phase 8 — the Reports stage card chrome (was hardcoded
+   * English until this round). The report's own payload values
+   * (report_type, sha256, generated_at, the boundary sentence) stay
+   * machine strings; only the chrome is localized. */
+  amrReports: {
+    title: "Reports & export",
+    description:
+      "The session analysis export with its manifest (row counts, exclusions, engine versions, config hash) and the sha256 digest over the canonical JSON.",
+    generateButton: "Generate the session report",
+    exporting: "Exporting…",
+    generatedTemplate: "— generated {0}",
+    isolatesHeader: "Isolates",
+    interpretationsHeader: "Interpretations",
+    sha256Header: "sha256",
+    downloadButton: "Download PDF report",
+    savedNoteTemplate: "Saved the PDF report ({0}, digest verified).",
+    cancelledNote: "Save cancelled.",
+  },
+
   /**
    * part27 Phase 6 (r549 — the thirty-rounds firing continuing) — the
    * Molecular Dynamics page-body's Load Topology/Trajectory stage lane

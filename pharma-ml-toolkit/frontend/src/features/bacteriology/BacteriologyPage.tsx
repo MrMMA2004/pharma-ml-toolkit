@@ -2159,6 +2159,14 @@ function MlStage() {
 // ---------------------------------------------------------------------------
 
 function ReportsStage() {
+  // part30 Phase 8 — the report rides the active locale: "fa" maps to
+  // the backend's "fa-IR" token (the Persian PDF + localized notes);
+  // "en" stays the default lane. The digest/manifest stays
+  // locale-independent either way. The card chrome reads the same
+  // dictionary (amrReports — was hardcoded English until this round).
+  const { locale, t } = useTranslation();
+  const strings = t.amrReports;
+  const reportLocale: "en" | "fa-IR" = locale === "fa" ? "fa-IR" : "en";
   const [report, setReport] = useState<{
     payload: {
       report_type: string;
@@ -2178,7 +2186,7 @@ function ReportsStage() {
     setError("");
     setSaveNote("");
     amrApi
-      .exportReport()
+      .exportReport(reportLocale)
       .then(setReport)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
@@ -2199,8 +2207,8 @@ function ReportsStage() {
       .then((result) => {
         setSaveNote(
           result.cancelled
-            ? "Save cancelled."
-            : `Saved the PDF report (${result.filename}, digest verified).`,
+            ? strings.cancelledNote
+            : fmt(strings.savedNoteTemplate, result.filename),
         );
       })
       .catch((e: unknown) =>
@@ -2212,39 +2220,35 @@ function ReportsStage() {
     <Card>
       <CardHeader>
         <FileDown aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">Reports &amp; export</CardTitle>
-        <CardDescription>
-          The session analysis export with its manifest (row counts,
-          exclusions, engine versions, config hash) and the sha256
-          digest over the canonical JSON.
-        </CardDescription>
+        <CardTitle className="text-base">{strings.title}</CardTitle>
+        <CardDescription>{strings.description}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <Button size="sm" onClick={run} disabled={busy} className="self-start">
-          {busy ? "Exporting…" : "Generate the session report"}
+          {busy ? strings.exporting : strings.generateButton}
         </Button>
         {error && <ErrorSurface error={error} retry={run} />}
         {report && (
           <div className="grid gap-2 text-sm">
             <p>
               <span className="font-medium">{report.payload.report_type}</span>{" "}
-              — generated {new Date(report.payload.generated_at).toLocaleString()}
+              {fmt(strings.generatedTemplate, new Date(report.payload.generated_at).toLocaleString())}
             </p>
             <dl className="grid grid-cols-3 gap-2">
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">Isolates</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{strings.isolatesHeader}</dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {report.payload.manifest.n_isolates}
                 </dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">Interpretations</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{strings.interpretationsHeader}</dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {report.payload.manifest.n_interpretations}
                 </dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">sha256</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{strings.sha256Header}</dt>
                 <dd className="truncate font-mono text-xs" title={report.sha256}>
                   {report.sha256}
                 </dd>
@@ -2256,7 +2260,7 @@ function ReportsStage() {
             {report.artifact && (
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="secondary" onClick={downloadPdf}>
-                  Download PDF report
+                  {strings.downloadButton}
                 </Button>
                 {saveNote && (
                   <span className="text-xs text-[var(--color-muted-foreground)]">

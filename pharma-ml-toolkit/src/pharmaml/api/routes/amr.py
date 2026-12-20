@@ -59,6 +59,7 @@ from pharmaml.amr.genomics import (
     parse_amrfinder_tsv,
     parse_resfinder_json,
 )
+from pharmaml.amr.i18n import DEFAULT_LOCALE, Locale, tr
 from pharmaml.amr.isolates import DEMO_AST_PANEL, IsolateRegistry, IsolateRegistryError
 from pharmaml.amr.ml import (
     AMRCohortRow,
@@ -1010,15 +1011,38 @@ def amr_figure(family: str, req: AmrFigureRequest, request: Request) -> dict:
 # ---------------------------------------------------------------------------
 
 
+class AmrExportIn(BaseModel):
+    """The optional report-export body — the locale knob (part30 Phase 8).
+
+    The body is OPTIONAL end-to-end: a POST without a body (every
+    pre-phase-8 caller) defaults to ``"en"`` and behaves exactly as
+    before; an unknown locale token fails pydantic validation with a
+    422 instead of silently falling back.
+    """
+
+    locale: Locale = DEFAULT_LOCALE
+
+
 @router.post("/export/report")
-def export_report(request: Request) -> dict:
+def export_report(request: Request, body: AmrExportIn | None = None) -> dict:
     """The analysis export: full manifest + sha256 digest (module 10).
 
     The JSON payload carries the session's isolates, raw observations +
     interpretations (both sides — reproducibility), resistance calls,
     genomics imports and the antibiogram, each section stating its
     engine/table versions. The sha256 is over the canonical JSON bytes.
+
+    (part30 Phase 8) ``body.locale`` renders the companion PDF report
+    in that locale (``"en"`` — the classic English document; ``"fa-IR"``
+    — Persian through the bundled Vazirmatn lane).  DIGEST CONTRACT:
+    the locale is a RENDERING knob only — it never enters ``payload``,
+    so the canonical JSON and its sha256 digest are IDENTICAL for the
+    same session whether the caller exports en or fa-IR (the i18n
+    tests pin this by freezing the timestamp and comparing both
+    lanes' digests).  Only the response ``note``, the PDF's rendered
+    strings and the artifact ``meta.locale`` change with the body.
     """
+    locale = body.locale if body is not None else DEFAULT_LOCALE
     store = _store(request)
     now = datetime.now(timezone.utc).isoformat()
     isolates = store.isolates.list()
@@ -1062,16 +1086,15 @@ def export_report(request: Request) -> dict:
             payload,
             request.app.state.artifact_store,
             payload_sha256=digest,
+            locale=locale,
         )
     except DependencyError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
         "payload": payload,
         "sha256": digest,
-        "note": (
-            "the digest is over the canonical JSON (sorted keys, compact "
-            "separators) — verify the exact downloaded bytes"
-        ),
+        "locale": locale,
+        "note": tr("route.note", locale),
         "artifact": pdf_artifact,
     }
 

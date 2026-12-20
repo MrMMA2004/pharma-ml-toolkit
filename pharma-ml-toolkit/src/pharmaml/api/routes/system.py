@@ -958,7 +958,21 @@ def _dl_device_block() -> dict:
                 name = str(torch.cuda.get_device_name(index))
             except Exception:  # noqa: BLE001 — the name stays an honest null
                 name = None
-            devices.append({"index": index, "name": name})
+            # part30 phase 7 §9: the per-device VRAM record —
+            # torch.cuda.get_device_properties().total_memory, an
+            # honest null when the properties probe fails (never a
+            # fabricated capacity)
+            try:
+                vram = int(
+                    torch.cuda.get_device_properties(index).total_memory
+                )
+            except Exception:  # noqa: BLE001 — the capacity stays honest
+                vram = None
+            devices.append({
+                "index": index,
+                "name": name,
+                "vramBytes": vram,
+            })
     tokens: list[str] = ["auto", "cpu"] if cpu_ok else []
     if cuda_ok:
         tokens.append("cuda")

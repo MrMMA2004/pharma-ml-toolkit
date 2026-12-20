@@ -3632,6 +3632,25 @@ export const fa: Dictionary = {
     rocSeedLabel: "آموزشِ مدلِ نمایشی (Escherichia coli + ceftriaxone، مصنوعی)",
   },
 
+  /** دوقلویِ فارسیِ مرحلهٔ گزارش‌ها (part30 Phase 8 — پیش از این دور،
+   * متنیِ کارت سخت‌کد انگلیسی بود). مقادیرِ خودِ گزارش (report_type،
+   * sha256، generated_at، جملهٔ مرزِ پژوهشی) رشته‌های ماشینی می‌مانند؛
+   * تنها قالبِ کارت بومی می‌شود. */
+  amrReports: {
+    title: "گزارش‌ها و برون‌بری",
+    description:
+      "برون‌بریِ تحلیلِ نشست همراه با مانیفستِ آن (شمارِ ردیف‌ها، استثناها، نسخه‌های موتور، هشِ پیکربندی) و خلاصهٔ sha256 روی JSONِ قاعده‌مند.",
+    generateButton: "تولیدِ گزارشِ نشست",
+    exporting: "در حالِ برون‌بری…",
+    generatedTemplate: "— تولیدشده در {0}",
+    isolatesHeader: "ایزوله‌ها",
+    interpretationsHeader: "تفسیرها",
+    sha256Header: "sha256",
+    downloadButton: "دریافتِ گزارشِ PDF",
+    savedNoteTemplate: "گزارشِ PDF ذخیره شد ({0}، خلاصه وارسی شد).",
+    cancelledNote: "ذخیره لغو شد.",
+  },
+
   /**
    * Persian twin of ``mdLoadTopology`` (a real translation; the
    * machine tokens — the topology/trajectory formats (.pdb / .gro /

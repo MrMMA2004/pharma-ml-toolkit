@@ -179,6 +179,24 @@ class TestDlBlock:
         assert dl["importable"] is True
         assert dl["cudaAvailable"] is expected
 
+    def test_cuda_devices_carry_vram_or_an_honest_null(self, client):
+        # part30 phase 7 §9: every CUDA device row carries vramBytes
+        # (torch.cuda.get_device_properties().total_memory) or an
+        # honest null when the properties probe fails — never a
+        # fabricated capacity. The CPU-only host (this sandbox's real
+        # branch) keeps the device list honestly empty. The report's
+        # top-level measuredAt is the §9 timestamp; the torch build and
+        # cudaBuildVersion blocks already ride the DL block.
+        cuda_available = _torch_cuda_firsthand()
+        dl = _get(client).json()["computeDevices"]["dl"]
+        if cuda_available:
+            assert dl["devices"], "a CUDA host must list its devices"
+            for dev in dl["devices"]:
+                assert "vramBytes" in dev
+                assert dev["vramBytes"] is None or dev["vramBytes"] > 0
+        else:
+            assert dl["devices"] == []
+
     def test_offered_tokens_match_the_verdict(self, client):
         body = _get(client).json()
         dl = body["computeDevices"]["dl"]
@@ -234,7 +252,9 @@ class TestDlBlock:
             "cudaAvailable": True,
             "cudaBuildVersion": "12.4",
             "deviceCount": 1,
-            "devices": [{"index": 0, "name": "NVIDIA GeForce RTX 4090"}],
+            "devices": [
+                {"index": 0, "name": "NVIDIA GeForce RTX 4090", "vramBytes": 24553775104}
+            ],
             "deviceTokens": ["auto", "cpu", "cuda"],
             "autoResolvesTo": "cuda",
             "reason": "torch.cuda.is_available() is True (fabricated probe)",

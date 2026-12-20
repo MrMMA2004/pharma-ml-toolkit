@@ -14,6 +14,17 @@ Honest by construction: every table row comes from the session's own
 export payload; empty sections render as an explicit "no rows in this
 session" note and never invent data.  The research boundary rides the
 title-page metrics, the methods table and the artifact metadata.
+
+Bilingual (part30 Phase 8): ``locale=`` resolves every report string —
+table titles, empty-state notes, metric keys, title/subtitle, the
+limitations prose, the methods board — through
+:mod:`pharmaml.amr.i18n`; ``"fa-IR"`` additionally switches the PDF
+script lane to the bundled Vazirmatn faces (real Persian glyphs, RTL
+body alignment).  The MACHINE payload is never touched: locale never
+enters the exported JSON, so the route's sha256 digest stays
+locale-invariant (the digest contract is documented at the route), and
+the artifact ``meta.boundary`` keeps the canonical English boundary
+sentence verbatim for provenance on every locale.
 """
 
 from __future__ import annotations
@@ -22,11 +33,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from .i18n import DEFAULT_LOCALE, Locale, tr
 from .taxonomy_sources import SOURCE_LICENSES
 
 __all__ = ["AMR_REPORT_VERSION", "build_amr_pdf_report"]
 
-AMR_REPORT_VERSION = "1.0.0-part24-pdf-report"
+AMR_REPORT_VERSION = "1.1.0-part30-phase8-bilingual"
 
 
 def _empty_frame(columns: list[str], note: str) -> Any:
@@ -97,19 +109,28 @@ def build_amr_pdf_report(
     *,
     payload_sha256: str = "",
     workflow: str = "bacteriology-amr",
+    locale: Locale = DEFAULT_LOCALE,
 ) -> dict[str, Any]:
     """Render the AMR session PDF and register it as an artifact.
 
     ``payload`` is the exact session export payload built by
     ``POST /api/v1/amr/export/report`` (report_type, generated_at,
-    engine_version, boundary, manifest, sections).  Returns the
-    registered artifact view.
+    engine_version, boundary, manifest, sections).  ``locale`` resolves
+    the report strings (the default ``"en"`` renders today's exact
+    English document, byte-stable); ``"fa-IR"`` renders the Persian
+    lane — same session data, same tables, Vazirmatn script.  Returns
+    the registered artifact view.
     """
     import pandas as pd
 
     from pharmaml.viz.report import save_pdf_report
 
     from . import AMR_ENGINE_VERSION, MODULE_STATUS
+
+    # the PDF script lane rides the locale: fa-IR → the bundled
+    # Vazirmatn faces + RTL alignment; everything else → the classic
+    # Helvetica lane (byte-stable English)
+    script = "arabic" if locale == "fa-IR" else "latin"
 
     sections = payload.get("sections") or {}
     manifest = payload.get("manifest") or {}
@@ -119,91 +140,99 @@ def build_amr_pdf_report(
     boundary = str(payload.get("boundary") or "")
     engine_version = str(payload.get("engine_version") or AMR_ENGINE_VERSION)
     generated_at = str(payload.get("generated_at") or "")
+    # the research boundary the PDF prints: the canonical English
+    # sentence on the en lane (the payload value, byte-exact), the
+    # Persian rendering on the fa-IR lane.  The canonical English
+    # sentence ALWAYS rides the artifact meta verbatim (provenance).
+    boundary_display = boundary if locale == "en" else tr("boundary.research", locale)
 
     tables: dict[str, Any] = {}
     iso_rows = _isolate_rows(isolates)
     if iso_rows:
-        tables["Isolate registry"] = pd.DataFrame(iso_rows)
+        tables[tr("report.table.isolates", locale)] = pd.DataFrame(iso_rows)
     else:
-        tables["Isolate registry"] = _empty_frame(
+        tables[tr("report.table.isolates", locale)] = _empty_frame(
             ["isolate_id", "tax_id", "specimen_kind"],
-            "No isolates registered in this session.",
+            tr("report.note.no_isolates", locale),
         )
 
     interp_rows = _interpretation_rows(interpretations)
     if interp_rows:
-        tables["AST observations and interpretations"] = pd.DataFrame(interp_rows)
+        tables[tr("report.table.ast", locale)] = pd.DataFrame(interp_rows)
     else:
-        tables["AST observations and interpretations"] = _empty_frame(
+        tables[tr("report.table.ast", locale)] = _empty_frame(
             ["isolate_id", "antimicrobial", "category"],
-            "No AST interpretations recorded in this session.",
+            tr("report.note.no_interpretations", locale),
         )
 
     gene_rows = _gene_rows(gene_calls)
     if gene_rows:
-        tables["Resistance gene calls"] = pd.DataFrame(gene_rows)
+        tables[tr("report.table.genes", locale)] = pd.DataFrame(gene_rows)
     else:
-        tables["Resistance gene calls"] = _empty_frame(
+        tables[tr("report.table.genes", locale)] = _empty_frame(
             ["isolate_id", "gene_calls", "n_genes"],
-            "No resistance gene-call sets imported in this session.",
+            tr("report.note.no_gene_calls", locale),
         )
 
     method_rows = [{
-        "component": "Software version",
+        "component": tr("report.methods.software_version", locale),
         "value": f"PharmaML {engine_version}",
-        "source": "pharmaml.amr module board",
+        "source": tr("report.methods.module_board", locale),
     }]
-    for name, status in sorted(MODULE_STATUS.items()):
+    # the module board rows: state + scope resolve through the registry
+    # (en == MODULE_STATUS byte-exact — the i18n pin tests hold the two
+    # in lockstep, so the classic English PDF can never drift)
+    for name in sorted(MODULE_STATUS):
         method_rows.append({
             "component": name,
-            "value": str(status.get("state", "")),
-            "source": str(status.get("scope", "")),
+            "value": tr(f"module_status.{name}.state", locale),
+            "source": tr(f"module_status.{name}.scope", locale),
         })
     for source, record in sorted(SOURCE_LICENSES.items()):
         method_rows.append({
-            "component": f"Taxonomy source: {source}",
+            "component": tr("report.methods.taxonomy_source", locale).format(
+                source=source
+            ),
             "value": record.license,
             "source": record.source_url,
         })
-    tables["Methods, standards and sources"] = pd.DataFrame(method_rows)
+    tables[tr("report.table.methods", locale)] = pd.DataFrame(method_rows)
 
     limitation_rows = [
-        {"limitation": boundary},
+        {"limitation": boundary_display},
         {
-            "limitation": (
-                "Breakpoint interpretations follow the standard and table "
-                "version recorded on each row; rows marked synthetic_demo "
-                "are demonstration data, not licensed tables."
-            ),
+            "limitation": tr("report.limitation.breakpoints", locale),
         },
         {
-            "limitation": (
-                "Gene-call evidence comes from the imported caller output; "
-                "the discordance report is the place where genotype and "
-                "phenotype disagreements are surfaced."
-            ),
+            "limitation": tr("report.limitation.genetics", locale),
         },
         {
-            "limitation": (
-                f"Session digest (sha256 over canonical JSON): "
-                f"{payload_sha256 or 'not supplied'}"
+            "limitation": tr("report.limitation.digest", locale).format(
+                digest=payload_sha256 or tr("report.digest.not_supplied", locale)
             ),
         },
     ]
-    tables["Limitations and provenance"] = pd.DataFrame(limitation_rows)
+    tables[tr("report.table.limitations", locale)] = pd.DataFrame(limitation_rows)
 
     metrics = {
-        "Report type": str(payload.get("report_type") or "bacteriology-amr-session-export"),
-        "Generated at": generated_at,
-        "Engine version": engine_version,
-        "Isolates": manifest.get("n_isolates", len(isolates)),
-        "Interpretations": manifest.get(
+        tr("report.metric.report_type", locale): str(
+            payload.get("report_type") or "bacteriology-amr-session-export"
+        ),
+        tr("report.metric.generated_at", locale): generated_at,
+        tr("report.metric.engine_version", locale): engine_version,
+        tr("report.metric.isolates", locale): manifest.get(
+            "n_isolates", len(isolates)
+        ),
+        tr("report.metric.interpretations", locale): manifest.get(
             "n_interpretations",
             sum(len(v or []) for v in interpretations.values()),
         ),
-        "Gene-call sets": manifest.get("n_gene_call_sets", len(gene_calls)),
-        "Payload sha256": payload_sha256 or "not supplied",
-        "Boundary": boundary,
+        tr("report.metric.gene_call_sets", locale): manifest.get(
+            "n_gene_call_sets", len(gene_calls)
+        ),
+        tr("report.metric.payload_sha256", locale): payload_sha256
+        or tr("report.digest.not_supplied", locale),
+        tr("report.metric.boundary", locale): boundary_display,
     }
 
     with tempfile.TemporaryDirectory(prefix="pharmaml-amr-report-") as tmp:
@@ -213,11 +242,14 @@ def build_amr_pdf_report(
             tables=tables,
             metrics=metrics,
             out_path=out_path,
-            title="PharmaML AMR session report",
-            subtitle=(
-                f"Bacteriology & AMR — engine {engine_version} — "
-                "research use only"
+            title=tr("report.title", locale),
+            subtitle=tr("report.subtitle", locale).format(
+                engine_version=engine_version
             ),
+            script=script,
+            contents_heading=tr("report.heading.contents", locale),
+            metrics_heading=tr("report.heading.metrics", locale),
+            more_rows_note=tr("report.note.more_rows", locale),
         )
         data = out_path.read_bytes()
 
@@ -241,6 +273,7 @@ def build_amr_pdf_report(
             "boundary": boundary,
             "pages": 1 + len(tables),
             "report_version": AMR_REPORT_VERSION,
+            "locale": locale,
         },
         provenance={"workflow": workflow},
     )

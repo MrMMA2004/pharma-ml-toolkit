@@ -109,6 +109,7 @@ from pharmaml.utils.io import ensure_directory
 from pharmaml.viz._compat import close_figure, figure_to_base64, save_figure
 
 __all__ = [
+    "PDF_SCRIPTS",
     "PDF_THEMES",
     "REPORT_THEMES",
     "TABLE_FORMATS",
@@ -226,6 +227,27 @@ REPORT_THEMES: tuple[str, ...] = ("auto", "light", "dark")
 #: resolves any OS preference before the call (the playground maps its
 #: theme radios through ``_resolve_auto_theme``).
 PDF_THEMES: tuple[str, ...] = ("light", "dark")
+
+#: Scripts :func:`save_pdf_report` understands (part30 Phase 8).
+#: ``"latin"`` is the classic built-in-Helvetica lane -- byte-identical
+#: to every prior release, the latin-1 transliteration still applied;
+#: ``"arabic"`` is the Persian lane: the bundled Vazirmatn faces
+#: (``viz/fonts/``, real Unicode glyphs -- no ``?`` degradation),
+#: harfbuzz text shaping when uharfbuzz is importable, and right-aligned
+#: RTL body text.  No ``"auto"``: the script is a property of the CALLER's
+#: strings (a locale choice the caller made), never of the host machine.
+PDF_SCRIPTS: tuple[str, ...] = ("latin", "arabic")
+
+#: The bundled Vazirmatn faces (v33.003, OFL -- see viz/fonts/OFL.txt)
+#: the ``"arabic"`` script lane registers, per fpdf style slot.  The
+#: family ships no italic cut: the ``I`` slot resolves to the regular
+#: face (a plain -- never fabricated-slanted -- rendering for the
+#: subtitle line) instead of fpdf's "undefined font style" failure.
+_PDF_ARABIC_FONTS: dict[str, str] = {
+    "": "Vazirmatn-Regular.ttf",
+    "B": "Vazirmatn-Bold.ttf",
+    "I": "Vazirmatn-Regular.ttf",
+}
 
 #: The dark-ink variant's palette (100x-129) -- deliberately the
 #: playground's own dark theme, so a PDF saved while the app is dark
@@ -443,6 +465,36 @@ def _latin1_safe(text: str) -> str:
     return text.encode("latin-1", errors="replace").decode("latin-1")
 
 
+def _setup_arabic_pdf_fonts(pdf: Any) -> None:
+    """Register the bundled Vazirmatn faces and enable text shaping.
+
+    The fonts live beside this module (``viz/fonts/``) — the editable
+    install and a wheel install both reach them through ``__file__``
+    (package-data carries the directory); a missing file raises the
+    typed :class:`DependencyError` naming it.  A missing uharfbuzz
+    degrades honestly: shaping stays OFF while the Vazirmatn glyphs
+    still render — nothing claims otherwise.
+    """
+    fonts_dir = Path(__file__).with_name("fonts")
+    for style, filename in _PDF_ARABIC_FONTS.items():
+        path = fonts_dir / filename
+        if not path.is_file():
+            raise DependencyError(
+                f"the arabic PDF script lane is missing the bundled font "
+                f"file {filename!r} (expected at {path}) — reinstall the "
+                "pharmaml package so src/pharmaml/viz/fonts ships intact"
+            )
+        pdf.add_font("Vazirmatn", style, path)
+    try:
+        # uharfbuzz present → shaped, bidi-ordered Persian; absent → the
+        # honest fallback: unshaped-but-real Vazirmatn glyphs.
+        pdf.set_text_shaping(True)
+    except Exception as exc:  # noqa: BLE001 - fpdf raises FPDFException
+        # when uharfbuzz is not importable — degrade, never fabricate
+        _LOG.debug("PDF text shaping unavailable (%s); the arabic lane "
+                   "renders unshaped Vazirmatn glyphs", exc)
+
+
 def _plain_value(value: Any) -> str:
     """Format a cell for the document writers (compact floats, ascii NaN)."""
     if isinstance(value, float):
@@ -469,6 +521,8 @@ def _pdf_write(
     style: str = "",
     h: float = 6.0,
     color: tuple[int, int, int] | None = None,
+    font_family: str = "Helvetica",
+    align: str | None = None,
 ) -> None:
     """Write one wrapping text block, pinned to the left margin.
 
@@ -483,12 +537,21 @@ def _pdf_write(
     output stays byte-identical; a tuple is applied before the block,
     and because fpdf colours STICK across writes, every dark-mode call
     passes its colour explicitly -- nothing drifts back to a stale ink.
+
+    ``font_family`` / ``align`` (part30 Phase 8) are the script lane's
+    knobs: the latin default (Helvetica, ``align=None`` -- fpdf's own
+    multi_cell alignment default) is byte-identical to every prior
+    release, while the arabic lane passes the registered Vazirmatn
+    family and ``align="R"`` so the body blocks read right-to-left.
     """
     pdf.set_x(pdf.l_margin)
-    pdf.set_font("Helvetica", style, size)
+    pdf.set_font(font_family, style, size)
     if color is not None:
         pdf.set_text_color(*color)
-    pdf.multi_cell(0, h, text)
+    if align is None:
+        pdf.multi_cell(0, h, text)
+    else:
+        pdf.multi_cell(0, h, text, align=align)
 
 
 def save_pdf_report(
@@ -500,6 +563,10 @@ def save_pdf_report(
     subtitle: str | None = None,
     close: bool = True,
     theme: str = "light",
+    script: str = "latin",
+    contents_heading: str = "Contents",
+    metrics_heading: str = "Metrics",
+    more_rows_note: str = "... ({count} more rows)",
 ) -> Path:
     """Write a multi-page PDF document report (metrics, tables, figures).
 
@@ -552,6 +619,25 @@ def save_pdf_report(
         Figures stay readable in both variants -- in the dark one they
         sit on a white plate, the same bright-plate look the dark HTML
         report gives its embedded figures.
+    script:
+        (part30 Phase 8) The script lane: ``"latin"`` (default -- the
+        built-in Helvetica + latin-1 transliteration described above,
+        byte-identical to every prior release) or ``"arabic"`` -- the
+        Persian lane: the bundled Vazirmatn faces render REAL Unicode
+        glyphs (no ``?`` degradation, the transliteration is skipped
+        entirely), harfbuzz text shaping applies when uharfbuzz is
+        importable (absent: the honest unshaped fallback, still real
+        glyphs), and the body blocks are right-aligned for RTL reading.
+        This function does NOT translate anything -- the caller passes
+        already-localized strings; the script only switches the font /
+        shaping / alignment machinery.
+    contents_heading, metrics_heading:
+        The two title-page section headings (defaults are today's exact
+        English) -- a localized caller (the AMR fa-IR report lane)
+        passes its own.
+    more_rows_note:
+        The truncation-note template for tables longer than 38 rows,
+        with one ``{count}`` hole (default is today's exact English).
 
     Returns
     -------
@@ -561,15 +647,22 @@ def save_pdf_report(
     Raises
     ------
     DependencyError
-        If fpdf is not installed.
+        If fpdf is not installed, or the ``"arabic"`` script lane's
+        bundled Vazirmatn font file is missing.
     ValueError
-        If ``theme`` is not one of :data:`PDF_THEMES`.
+        If ``theme`` is not one of :data:`PDF_THEMES`, or ``script`` is
+        not one of :data:`PDF_SCRIPTS`.
     """
     if theme not in PDF_THEMES:
         raise ValueError(
             f"theme must be one of {PDF_THEMES}, got {theme!r} -- a PDF's ink "
             "is frozen at write time, so resolve any OS preference at the "
             "caller (the playground maps its theme radios first)"
+        )
+    if script not in PDF_SCRIPTS:
+        raise ValueError(
+            f"script must be one of {PDF_SCRIPTS}, got {script!r} -- the "
+            "script is the caller's locale choice, never guessed here"
         )
     for name in figures:
         _validate_bundle_name(name)
@@ -602,15 +695,49 @@ def save_pdf_report(
         # creates mid-table, so a long dark table never bleeds white.
         pdf.set_page_background(_PDF_DARK["page"])
 
+    # (part30 Phase 8) the script lane: the arabic lane registers the
+    # bundled Vazirmatn faces + text shaping BEFORE any page is written
+    # (a missing font raises the typed error before an output file
+    # exists); the latin lane never touches the font machinery.
+    arabic = script == "arabic"
+    if arabic:
+        _setup_arabic_pdf_fonts(pdf)
+    family = "Vazirmatn" if arabic else "Helvetica"
+    # the arabic lane right-aligns the body blocks for RTL reading; the
+    # latin lane keeps fpdf's own multi_cell default (byte-stable)
+    body_align: str | None = "R" if arabic else None
+
+    def _txt(text: str) -> str:
+        # the arabic lane skips the latin-1 degradation entirely --
+        # Vazirmatn covers Persian + Latin + punctuation
+        return text if arabic else _latin1_safe(text)
+
+    def _write(
+        text: str,
+        size: int,
+        style: str = "",
+        h: float = 6.0,
+        color: tuple[int, int, int] | None = None,
+    ) -> None:
+        _pdf_write(
+            pdf, _txt(text), size, style=style, h=h, color=color,
+            font_family=family, align=body_align,
+        )
+
     # Title page: heading, optional subtitle, the CONTENTS section
     # (100x-135), then the metrics as name: value.
     pdf.add_page()
-    _pdf_write(pdf, _latin1_safe(title), 16, style="B", h=10, color=accent)
+    _write(title, 16, style="B", h=10, color=accent)
     if subtitle:
-        _pdf_write(pdf, _latin1_safe(subtitle), 11, style="I", h=7, color=muted)
+        _write(subtitle, 11, style="I", h=7, color=muted)
 
     def _page_heading(name: str) -> str:
         """The string a page's own heading prints (TOC lines match it)."""
+        if arabic:
+            # Persian headings carry no case -- ``.title()`` would
+            # corrupt the Latin tokens inside them (AST -> Ast); the
+            # caller's localized name prints verbatim
+            return name
         return _latin1_safe(name.replace("_", " ").title())
 
     # (100x-135) the mini table-of-contents: every page name, tables
@@ -621,27 +748,24 @@ def save_pdf_report(
     # stay honest (the list is never truncated or capped).
     if tables or figures:
         pdf.ln(4)
-        _pdf_write(pdf, "Contents", 12, style="B", h=8, color=accent)
+        _write(contents_heading, 12, style="B", h=8, color=accent)
         # BOTH key lists, walked separately -- a name shared by a table
         # and a figure is TWO pages, and the list says so twice (a dict
         # merge would silently drop one of them).
         for name in [*(tables or {}), *figures]:
-            _pdf_write(pdf, _page_heading(name), 10, h=6, color=ink)
+            _write(_page_heading(name), 10, h=6, color=ink)
     if metrics is not None:
         pdf.ln(4)
-        _pdf_write(pdf, "Metrics", 12, style="B", h=8, color=accent)
+        _write(metrics_heading, 12, style="B", h=8, color=accent)
         for row in metrics_to_dataframe(metrics).itertuples(index=False):
-            _pdf_write(
-                pdf, _latin1_safe(f"{row[0]}: {_plain_value(row[1])}"), 10, h=6, color=ink
-            )
+            _write(f"{row[0]}: {_plain_value(row[1])}", 10, h=6, color=ink)
 
     # One page per table: bold header row, then the body, 60 rows max.
     for name, frame in (tables or {}).items():
         pdf.add_page()
-        _pdf_write(pdf, _page_heading(name), 13, style="B", h=9, color=accent)
-        _pdf_write(
-            pdf,
-            _latin1_safe(" | ".join(str(col) for col in frame.columns)),
+        _write(_page_heading(name), 13, style="B", h=9, color=accent)
+        _write(
+            " | ".join(str(col) for col in frame.columns),
             9,
             style="B",
             color=muted,
@@ -649,10 +773,11 @@ def save_pdf_report(
         shown = frame.head(_PDF_TABLE_MAX_ROWS)
         for row in shown.itertuples(index=False):
             line = " | ".join(_plain_value(value) for value in row)
-            _pdf_write(pdf, _latin1_safe(line), 9, h=6, color=ink)
+            _write(line, 9, h=6, color=ink)
         if len(frame) > _PDF_TABLE_MAX_ROWS:
-            _pdf_write(
-                pdf, f"... ({len(frame) - _PDF_TABLE_MAX_ROWS} more rows)", 9, h=6, color=muted
+            _write(
+                more_rows_note.format(count=len(frame) - _PDF_TABLE_MAX_ROWS),
+                9, h=6, color=muted,
             )
 
     # One page per figure: render to a temporary png (Agg, headless-safe)
@@ -663,7 +788,7 @@ def save_pdf_report(
             png_path = Path(tmp) / f"{name}.png"
             save_figure(figure, png_path)
             pdf.add_page()
-            _pdf_write(pdf, _page_heading(name), 13, style="B", h=9, color=accent)
+            _write(_page_heading(name), 13, style="B", h=9, color=accent)
             if dark:
                 # White plate under the figure: matplotlib renders on
                 # white, and a raw white png on a near-black page reads

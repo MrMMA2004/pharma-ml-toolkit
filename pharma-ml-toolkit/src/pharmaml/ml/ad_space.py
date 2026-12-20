@@ -231,12 +231,29 @@ class AdSpaceModel:
                 "AD space needs finite descriptors"
             )
         if self.kind == "subset":
-            # positional selection of the caller's ordered subset
-            index = [self.feature_names.index(f) for f in self.selected_features]
+            # positional selection of the caller's ordered subset — the
+            # fitted-selection narrow first (an unfitted space refuses
+            # with the typed error instead of a None dereference)
+            selected = self.selected_features
+            names = self.feature_names
+            if selected is None or names is None:
+                raise DataValidationError(
+                    "the subset AD space is not fitted — the ordered "
+                    "feature selection is missing"
+                )
+            index = [names.index(f) for f in selected]
             return matrix[:, index]
         if self.kind == "pca":
-            scaled = (matrix - self.fitted_mean) / self.fitted_scale
-            return scaled @ self.components.T
+            mean = self.fitted_mean
+            scale = self.fitted_scale
+            components = self.components
+            if mean is None or scale is None or components is None:
+                raise DataValidationError(
+                    "the PCA AD space is not fitted — the projection "
+                    "parameters are missing"
+                )
+            scaled = (matrix - mean) / scale
+            return scaled @ components.T
         return matrix
 
     # ----------------------------------------------------------- describe
@@ -378,6 +395,14 @@ def fit_ad_space(
             training_digest=digest,
         )
     if kind == "subset":
+        # the honest guard: kind "subset" only arises from a spec, so a
+        # missing spec here is the unfitted-selection contract refusing
+        # with the typed error (never a None dereference)
+        if spec is None:
+            raise DataValidationError(
+                "the subset AD space needs a feature-selection spec "
+                "(spec.features)"
+            )
         if not spec.features:
             raise DataValidationError(
                 "the subset AD space needs a non-empty ordered features "

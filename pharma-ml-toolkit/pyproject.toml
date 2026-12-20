@@ -125,6 +125,18 @@ reports = [
     # only exporting needs it (same contract as matplotlib).
     "Pillow>=10.0",
 ]
+persian-reports = [
+    # part30 Phase 8 — the Persian (fa-IR) AMR report lane.  EXTENDS
+    # the `reports` extra (install -e ".[reports,persian-reports]"
+    # — extras cannot self-reference): fpdf2 already rides `reports`
+    # (the lane needs add_font + set_text_shaping, fpdf2 >= 2.7.9);
+    # the bundled Vazirmatn v33.003 OFL fonts ship inside the package
+    # (viz/fonts/, package-data — no PyPI dependency); this extra adds
+    # ONLY the harfbuzz shaping engine.  A missing uharfbuzz degrades
+    # honestly: unshaped-but-real Vazirmatn glyphs, never '?'
+    # degradation (viz/report.py's fallback).
+    "uharfbuzz>=0.50",
+]
 # (part25 Phase-12, items 70-72) The evaluated optional extras: each is
 # lazy-imported inside its calling surface, answers the typed
 # DependencyError with its pip hint when absent, and carries its
@@ -205,11 +217,14 @@ dev = [
     "httpx>=0.27",
     "hypothesis>=6.100",
     # Pinned to the exact patch (100x-22-c): the zero-finding lint
-    # baseline was verified under ruff 0.17.1, the version CI installs.
+    # baseline was verified under ruff 0.17.1, the version CI installs
+    # (ci.yml line 285 pins ruff==0.17.1 explicitly; requirements.txt
+    # documents the same; part30 phase 9 trued the pin to it after the
+    # 0.17.7 drift made pyproject disagree with the CI lane).
     # A range let a developer resolve a newer 0.17 patch whose new
     # default rules flag code CI accepts (SIM102 was the first case), so
     # local lint disagreed with CI. An exact pin keeps the two equal.
-    "ruff==0.17.7",
+    "ruff==0.17.1",
 ]
 
 [project.scripts]
@@ -222,7 +237,17 @@ Homepage = "https://github.com/MrMMA2004/pharma-ml-toolkit"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pharmaml = ["py.typed", "viz/paper.mplstyle"]
+pharmaml = [
+    "py.typed",
+    "viz/paper.mplstyle",
+    # part30 Phase 8 — the bundled Persian faces for the arabic PDF
+    # script lane (viz/report.py) + their OFL license record; the
+    # fonts MUST ride package-data or a wheel install loses them and
+    # the lane answers the typed DependencyError naming the file.
+    "viz/fonts/Vazirmatn-Regular.ttf",
+    "viz/fonts/Vazirmatn-Bold.ttf",
+    "viz/fonts/OFL.txt",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]

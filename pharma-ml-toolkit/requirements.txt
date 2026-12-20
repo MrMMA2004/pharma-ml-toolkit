@@ -112,6 +112,22 @@ tqdm==4.70.1
 #                     # export: lossless 16-bit TIFFs, multi-page stacks,
 #                     # LZW/DEFLATE, quality-controlled JPEGs
 
+# Persian (fa-IR) PDF report lane (part30 Phase 8 — the AMR report's
+# `script="arabic"` lane in viz/report.py; pyproject extra:
+# `persian-reports`, which EXTENDS the `reports` extra above — install
+# `pip install -e '.[reports,persian-reports]'`). uharfbuzz is the
+# harfbuzz shaping engine fpdf2's set_text_shaping(True) drives; when
+# absent the lane degrades honestly (unshaped-but-real Vazirmatn
+# glyphs — never the latin-1 '?' degradation). The Persian face pair
+# itself is BUNDLED inside the package (src/pharmaml/viz/fonts/, an
+# OFL-licensed asset riding package-data, not a PyPI dependency):
+#   Vazirmatn v33.003 (SIL Open Font License 1.1 — see
+#   viz/fonts/OFL.txt), sha256 Vazirmatn-Regular.ttf
+#   b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56
+#   sha256 Vazirmatn-Bold.ttf
+#   f635fdbea28f265de395ba83b4b1570dcf2f58d13c65469e61903b1c2d2ae723
+# uharfbuzz==0.57.0
+
 # FastAPI sidecar (the /api/v1 server surface -- the React/Tauri app's
 # backend; `pip install -e '.[api]'` or uncomment to run the server
 # outside the dev container. Versions verified live in the venv at the

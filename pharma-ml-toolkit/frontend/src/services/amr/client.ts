@@ -183,6 +183,10 @@ export interface ExportReportView {
   };
   sha256: string;
   note: string;
+  /** part30 Phase 8 — the report locale the export answered with
+   * ("en" | "fa-IR"); optional so older recorded responses and mocks
+   * stay valid. The digest/manifest above is locale-independent. */
+  locale?: "en" | "fa-IR";
   /** part24 module 10 — the registered PDF report artifact (optional
    * so older recorded responses and mocks stay valid). */
   artifact?: ArtifactView;
@@ -581,6 +585,9 @@ export function parseExportReport(raw: unknown): ExportReportView {
     },
     sha256: asString(r.sha256, "sha256"),
     note: asString(r.note, "note"),
+    ...(r.locale === "en" || r.locale === "fa-IR"
+      ? { locale: r.locale }
+      : {}),
     ...(artifact ? { artifact } : {}),
   };
 }
@@ -1104,8 +1111,20 @@ export const amrApi = {
     };
   },
 
-  exportReport: async (): Promise<ExportReportView> =>
-    parseExportReport(await api.post<unknown>("/api/v1/amr/export/report")),
+  /** part30 Phase 8 — the locale-bearing export: the optional body
+   *  names the report locale ("en" | "fa-IR"); no body stays the
+   *  default English lane. The digest/manifest payload is
+   *  locale-independent (only the note + PDF + artifact meta answer
+   *  the locale). */
+  exportReport: async (
+    locale?: "en" | "fa-IR",
+  ): Promise<ExportReportView> =>
+    parseExportReport(
+      await api.post<unknown>(
+        "/api/v1/amr/export/report",
+        locale ? { locale } : undefined,
+      ),
+    ),
 
   /** `POST /api/v1/amr/surveillance/import` — the documented
    *  GLASS/EARS-Net-shaped aggregate CSV import: the ORIGINAL
