@@ -9,6 +9,7 @@ import {
   WorkflowShell,
   type WorkflowStageDef,
 } from "@/components/workflow/WorkflowShell";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import {
   Card,
   CardContent,
@@ -1735,6 +1736,79 @@ export function VisualizationPage({
     [generated],
   );
 
+  const visualizationStageResult = useMemo<StageResultPayload | null>(() => {
+    if (stage === "generate" || stage === "inspect") {
+      const artifacts = [
+        statResult === null ? null : statResult.artifact,
+        interactiveResult === null ? null : interactiveResult.artifact,
+        tableResult === null ? null : tableResult.artifact,
+        reportBody === null ? null : reportBody.artifact,
+      ].filter((artifact): artifact is ArtifactView => artifact !== null);
+      const rows: Record<string, unknown>[] = [];
+      if (statResult !== null) {
+        for (const [key, value] of statsEntries(statResult.stats)) {
+          rows.push({ section: "stat", metric: key, value });
+        }
+      }
+      if (interactiveResult !== null) {
+        rows.push({
+          section: "interactive",
+          n_traces: interactiveResult.n_traces,
+          trace_types: interactiveResult.trace_types.join(", "),
+          source: interactiveResult.source,
+          html_bytes: interactiveResult.html_bytes,
+        });
+      }
+      if (tableResult !== null) {
+        rows.push({ section: "table", rows: tableResult.rows });
+      }
+      if (reportBody !== null) {
+        rows.push({
+          section: "report",
+          title: reportBody.title,
+          figures: reportBody.figures,
+        });
+      }
+      return rows.length > 0 || artifacts.length > 0
+        ? {
+            title: stage === "generate" ? "Generated visualization" : "Visualization result",
+            rows,
+            artifacts,
+          }
+        : null;
+    }
+    if (stage === "compare") {
+      const artifacts = [...comparePair];
+      const rows = comparePair.map((artifact) => ({
+        artifact_id: artifact.artifact_id,
+        filename: artifact.filename,
+        kind: artifact.kind,
+        size_bytes: artifact.size_bytes,
+        created_at: artifact.created_at,
+      }));
+      return rows.length > 0 ? { title: "Comparison", rows, artifacts } : null;
+    }
+    if (stage === "export") {
+      const artifacts = [
+        selectedArtifact,
+        tableResult === null ? null : tableResult.artifact,
+        reportBody === null ? null : reportBody.artifact,
+      ].filter((artifact): artifact is ArtifactView => artifact !== null);
+      return artifacts.length > 0
+        ? { title: "Visualization export", artifacts }
+        : null;
+    }
+    return null;
+  }, [
+    stage,
+    statResult,
+    interactiveResult,
+    tableResult,
+    reportBody,
+    comparePair,
+    selectedArtifact,
+  ]);
+
   // -- the render ------------------------------------------------------
 
   return (
@@ -1746,6 +1820,7 @@ export function VisualizationPage({
     // page's own orientation prose + demo-data lane ride the
     // caller-owned overviewExtra under the shell's Overview.
     <WorkflowShell
+      stageResult={visualizationStageResult}
       workflowId="visualization"
       title="Visualization"
       purpose="Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export."

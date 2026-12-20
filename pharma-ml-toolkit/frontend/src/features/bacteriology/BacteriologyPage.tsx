@@ -19,7 +19,7 @@
  * SYNTHETIC cohorts); Reports is the manifest + sha256 export.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
   AlertTriangle,
@@ -53,6 +53,10 @@ import {
   WorkflowShell,
   type WorkflowStageDef,
 } from "@/components/workflow/WorkflowShell";
+import type {
+  StageFigureItem,
+  StageResultPayload,
+} from "@/components/workflow/StageVisualizationDownload";
 import type {
   AmrFigureFamily,
   AmrStatusView,
@@ -183,6 +187,35 @@ export function BacteriologyPage({
   onStageRequestConsumed,
 }: BacteriologyPageProps) {
   const [stage, setStage] = useState<BacteriologyStageId>("overview");
+  const [stageResults, setStageResults] = useState<
+    Partial<Record<BacteriologyStageId, StageResultPayload | null>>
+  >({});
+  const reportStageResult = useCallback(
+    (id: BacteriologyStageId, payload: StageResultPayload | null) => {
+      setStageResults((prev) => {
+        if ((prev[id] ?? null) === payload) return prev;
+        return { ...prev, [id]: payload };
+      });
+    },
+    [],
+  );
+  const reporters = useMemo(() => {
+    const make =
+      (id: BacteriologyStageId) => (payload: StageResultPayload | null) =>
+        reportStageResult(id, payload);
+    return {
+      organisms: make("organisms"),
+      isolates: make("isolates"),
+      antibiotics: make("antibiotics"),
+      ast: make("ast"),
+      resistance: make("resistance"),
+      genomics: make("genomics"),
+      epidemiology: make("epidemiology"),
+      ml: make("ml"),
+      reports: make("reports"),
+      audit: make("audit"),
+    };
+  }, [reportStageResult]);
 
   // part27 Phase 5 (r444) — the global subsection search's exact-section
   // routing: consume the pending request once (the nonce lets repeated
@@ -210,17 +243,18 @@ export function BacteriologyPage({
       activeStage={stage}
       onStageChange={(id) => setStage(id as BacteriologyStageId)}
       overviewExtra={<OverviewStage onGo={setStage} />}
+      stageResult={stageResults[stage] ?? undefined}
     >
-      {stage === "organisms" && <OrganismsStage />}
-      {stage === "isolates" && <IsolatesStage />}
-      {stage === "antibiotics" && <AntibioticsStage />}
-      {stage === "ast" && <AstStage />}
-      {stage === "resistance" && <ResistanceStage />}
-      {stage === "genomics" && <GenomicsStage />}
-      {stage === "epidemiology" && <EpidemiologyStage />}
-      {stage === "ml" && <MlStage />}
-      {stage === "reports" && <ReportsStage />}
-      {stage === "audit" && <WorkspaceAuditStage />}
+      {stage === "organisms" && <OrganismsStage onResult={reporters.organisms} />}
+      {stage === "isolates" && <IsolatesStage onResult={reporters.isolates} />}
+      {stage === "antibiotics" && <AntibioticsStage onResult={reporters.antibiotics} />}
+      {stage === "ast" && <AstStage onResult={reporters.ast} />}
+      {stage === "resistance" && <ResistanceStage onResult={reporters.resistance} />}
+      {stage === "genomics" && <GenomicsStage onResult={reporters.genomics} />}
+      {stage === "epidemiology" && <EpidemiologyStage onResult={reporters.epidemiology} />}
+      {stage === "ml" && <MlStage onResult={reporters.ml} />}
+      {stage === "reports" && <ReportsStage onResult={reporters.reports} />}
+      {stage === "audit" && <WorkspaceAuditStage onResult={reporters.audit} />}
     </WorkflowShell>
   );
 }
@@ -435,7 +469,11 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
 // Stage 2 — Organisms
 // ---------------------------------------------------------------------------
 
-function OrganismsStage() {
+function OrganismsStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r558 — the thirty-rounds firing continuing) the
   // Organisms stage lane's chrome rides the live locale through the
   // ``amrOrganisms`` branch (the taxonomy import/history cards below
@@ -468,6 +506,28 @@ function OrganismsStage() {
   useEffect(() => {
     load("");
   }, [load]);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (rows === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Organism catalog",
+      rows: rows.map((o) => ({
+        scientific_name: o.scientific_name,
+        tax_id: o.tax_id,
+        gram_stain: o.gram_stain,
+        oxygen_requirement: o.oxygen_requirement,
+        organism_group: o.organism_group,
+        bppl_tier: o.bppl_tier,
+        genus: o.genus,
+        family: o.family,
+      })),
+    });
+  }, [rows, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const fetchDetail = () => {
     const taxId = Number(detailTaxId.trim());
@@ -664,7 +724,11 @@ function OrganismsStage() {
 // Stage 3 — Isolates
 // ---------------------------------------------------------------------------
 
-function IsolatesStage() {
+function IsolatesStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
   // isolate registry table's chrome (the loading label, the
   // count-carrying caption template, the five column headers, the
@@ -690,6 +754,29 @@ function IsolatesStage() {
   }, []);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (rows === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Isolate registry",
+      rows: rows.map((iso) => ({
+        isolate_id: iso.isolate_id,
+        tax_id: iso.tax_id,
+        specimen_kind: iso.specimen.kind,
+        source_site: iso.specimen.source_site,
+        collected_at: iso.specimen.collected_at,
+        geography: iso.specimen.geography,
+        subject_label: iso.subject_label,
+        lab_id: iso.lab_id,
+        registered_at: iso.registered_at,
+      })),
+    });
+  }, [rows, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const loadDemo = () => {
     setNotice("");
@@ -760,7 +847,11 @@ function IsolatesStage() {
 // Stage 4 — Antibiotics
 // ---------------------------------------------------------------------------
 
-function AntibioticsStage() {
+function AntibioticsStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
   // antibiotic catalog table's chrome (the loading label, the
   // count-carrying caption template, the five column headers, the
@@ -784,6 +875,26 @@ function AntibioticsStage() {
   }, []);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (rows === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Antibiotic catalog",
+      rows: rows.map((a) => ({
+        generic_name: a.generic_name,
+        drug_class: a.drug_class,
+        mechanism: a.mechanism,
+        aware_group: a.aware_group,
+        rule_categories: a.rule_categories.join(", "),
+        aliases: a.aliases.join(", "),
+      })),
+    });
+  }, [rows, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   if (error) return <ErrorSurface error={error} retry={load} />;
   if (rows === null) return <LoadingCard label={isolatesStrings.antibioticsLoadingLabel} />;
@@ -837,7 +948,11 @@ function AntibioticsStage() {
 // Stage 5 — AST & breakpoints
 // ---------------------------------------------------------------------------
 
-function AstStage() {
+function AstStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
   // AST interpretation table's chrome (the demo-panel button with
   // its busy label, the caption, the seven column headers, and the
@@ -857,6 +972,7 @@ function AstStage() {
   const [interps, setInterps] = useState<InterpretationView[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [astFigure, setAstFigure] = useState<ArtifactView | null>(null);
 
   const load = useCallback(() => {
     setError("");
@@ -867,6 +983,42 @@ function AstStage() {
   }, []);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const figures: StageFigureItem[] = [];
+    if (astFigure !== null) {
+      figures.push({
+        id: `amr-ast-figure-${astFigure.artifact_id}`,
+        label: "AST figure",
+        artifact: astFigure,
+      });
+    }
+    if (interps.length === 0 && figures.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "AST interpretations",
+      rows: interps.map((it) => ({
+        isolate_id: it.observation.isolate_id,
+        antimicrobial: it.observation.antimicrobial,
+        method: it.observation.method,
+        value: it.observation.value,
+        unit: it.observation.unit,
+        operator: it.observation.operator,
+        category: it.category,
+        category_label: it.category_label,
+        category_system: it.category_system,
+        table_version: it.table_version,
+        breakpoint_row_id: it.breakpoint_row_id,
+        explanation: it.explanation,
+      })),
+      figures,
+      artifacts: astFigure !== null ? [astFigure] : [],
+    });
+  }, [interps, astFigure, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const runDemoPanel = () => {
     setBusy(true);
@@ -981,6 +1133,7 @@ function AstStage() {
           label: "Load the demo AST panel (16 interpreted cells)",
           run: () => amrApi.loadDemoCohort(),
         }}
+        onFigure={setAstFigure}
       />
     </div>
   );
@@ -990,7 +1143,11 @@ function AstStage() {
 // Stage 6 — Resistance
 // ---------------------------------------------------------------------------
 
-function ResistanceStage() {
+function ResistanceStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r589 — the thirty-rounds firing continuing) the
   // phenotype-calls table's chrome (the caption, the four column
   // headers, the empty state) rides the live locale through the
@@ -1005,6 +1162,27 @@ function ResistanceStage() {
   const [calls, setCalls] = useState<ResistanceCallView[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (calls === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Resistance phenotype calls",
+      rows: calls.map((c) => ({
+        phenotype: c.phenotype,
+        status: c.status,
+        categories_tested: c.categories_tested,
+        categories_total: c.categories_total,
+        ruleset_version: c.ruleset_version,
+        explanation: c.explanation,
+        evidence: c.evidence.map((e) => e.statement).join("; "),
+      })),
+    });
+  }, [calls, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = () => {
     setBusy(true);
@@ -1075,7 +1253,11 @@ const DEMO_AMRFINDER = `## AMRFinderPlus version 4.0.3, database 2024-01-31.1
 Protein identifier\tContig id\tStart\tStop\tStrand\tGene symbol\tSequence name\tElement type\tElement symbol\tClass\tSubclass\tMethod\tTarget length\tReference length\tCoverage\tIdentity
 WP_1\tc1\t100\t200\t+\tTEM-1\tTEM-1\tAMR\tblaTEM-1\tBETA-LACTAM\tBETA-LACTAM\tEXACTX\t296\t296\t100.0\t100.0`;
 
-function GenomicsStage() {
+function GenomicsStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
   // stage's own chrome rides the live locale through the
   // ``amrGenomics`` branch while every VALUE stays machine — the
@@ -1094,6 +1276,71 @@ function GenomicsStage() {
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadResult, setUploadResult] = useState<StageResultPayload | null>(null);
+  const [qcFigure, setQcFigure] = useState<ArtifactView | null>(null);
+  const [concordanceFigure, setConcordanceFigure] = useState<ArtifactView | null>(null);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const rows: Record<string, unknown>[] = [];
+    if (result !== null) {
+      for (const g of result.gene_calls) {
+        rows.push({
+          kind: "gene_call",
+          tool: result.tool,
+          gene_symbol: g.gene_symbol,
+          class_of_resistance: g.class_of_resistance,
+        });
+      }
+      for (const d of result.discordance) {
+        rows.push({
+          kind: "discordance",
+          antimicrobial: d.antimicrobial,
+          phenotype: d.phenotype,
+          genotype: d.genotype,
+          discordance: d.discordance,
+        });
+      }
+      if (result.not_assessed_reason !== "") {
+        rows.push({
+          kind: "not_assessed",
+          reason: result.not_assessed_reason,
+        });
+      }
+    }
+    if (uploadResult?.rows !== undefined) {
+      rows.push(...uploadResult.rows);
+    }
+    const figures: StageFigureItem[] = [];
+    if (qcFigure !== null) {
+      figures.push({
+        id: `amr-genome-qc-${qcFigure.artifact_id}`,
+        label: "Genome QC figure",
+        artifact: qcFigure,
+      });
+    }
+    if (concordanceFigure !== null) {
+      figures.push({
+        id: `amr-concordance-${concordanceFigure.artifact_id}`,
+        label: "Gene-phenotype concordance figure",
+        artifact: concordanceFigure,
+      });
+    }
+    if (rows.length === 0 && figures.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Genomics result",
+      rows,
+      figures,
+      artifacts: [
+        ...(qcFigure !== null ? [qcFigure] : []),
+        ...(concordanceFigure !== null ? [concordanceFigure] : []),
+      ],
+    });
+  }, [result, uploadResult, qcFigure, concordanceFigure, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = () => {
     setBusy(true);
@@ -1176,7 +1423,7 @@ function GenomicsStage() {
         )}
       </CardContent>
     </Card>
-    <GenomeUploadLane />
+    <GenomeUploadLane onResult={setUploadResult} />
     {/* part26 R20 — the genome-qc figure family over the validated
         uploads (every retained record drawn; duplicates flagged,
         never merged) */}
@@ -1201,6 +1448,7 @@ function GenomicsStage() {
           await amrApi.uploadGenome(first.isolate_id, file);
         },
       }}
+      onFigure={setQcFigure}
     />
     {/* part26 R22 — the gene-phenotype-concordance figure family (the
         genomics x AST joint lane; the visual companion of the
@@ -1229,6 +1477,7 @@ function GenomicsStage() {
           });
         },
       }}
+      onFigure={setConcordanceFigure}
     />
     </div>
   );
@@ -1243,7 +1492,11 @@ function GenomicsStage() {
  *  the same vocabulary). */
 const GENOME_UPLOAD_ACCEPT = ".fasta,.fa,.fna,.gbk,.gb,.gbff";
 
-function GenomeUploadLane() {
+function GenomeUploadLane({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
   // upload lane's chrome rides the same ``amrGenomics`` branch (the
   // title/description, the no-isolates note, the demo loader pair,
@@ -1267,6 +1520,43 @@ function GenomeUploadLane() {
       .then(setIsolates)
       .catch(() => setIsolates([]));
   }, []);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (result === null) {
+      onResult(null);
+      return;
+    }
+    const rows: Record<string, unknown>[] = [
+      {
+        kind: "genome_upload",
+        upload_id: result.upload_id,
+        isolate_id: result.isolate_id,
+        organism_name: result.organism_name,
+        filename: result.filename,
+        format: result.format,
+        size_bytes: result.size_bytes,
+        sha256: result.sha256,
+        parser_version: result.parser_version,
+        records: result.summary.records,
+        total_bp: result.summary.total_bp,
+        n50_bp: result.summary.n50_bp,
+        gc_percent: result.summary.gc_percent,
+        ambiguous_fraction: result.summary.ambiguous_fraction,
+        duplicate_flagged: result.duplicate_flagged,
+      },
+      ...result.summary.record_details.map((r) => ({
+        kind: "genome_record",
+        record_id: r.record_id,
+        length_bp: r.length_bp,
+        gc_percent: r.gc_percent,
+        ambiguous_bases: r.ambiguous_bases,
+        accession: r.accession,
+      })),
+    ];
+    onResult({ title: "Genome upload result", rows });
+  }, [result, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   useEffect(() => {
     loadIsolates();
@@ -1546,12 +1836,14 @@ function AmrFiguresCard({
   families,
   seed,
   surveillanceRows,
+  onFigure,
 }: {
   cardTitle: string;
   cardDescription: ReactNode;
   families: readonly AmrFigureFamily[];
   seed?: { label: string; run: () => Promise<unknown> };
   surveillanceRows?: () => Record<string, unknown>[] | null;
+  onFigure?: (artifact: ArtifactView | null) => void;
 }) {
   // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
   // shared figure card's own chrome rides the ``amrGenomics`` branch:
@@ -1602,6 +1894,11 @@ function AmrFiguresCard({
   const [seedBusy, setSeedBusy] = useState(false);
   const [seeded, setSeeded] = useState(false);
   const [digest, setDigest] = useState<string | null>(null);
+
+  useEffect(() => {
+    onFigure?.(figure);
+  }, [figure, onFigure]);
+  useEffect(() => () => onFigure?.(null), [onFigure]);
 
   const renderFigure = () => {
     const rows =
@@ -1830,7 +2127,11 @@ function AmrFiguresCard({
 // Stage 8 — Epidemiology
 // ---------------------------------------------------------------------------
 
-function EpidemiologyStage() {
+function EpidemiologyStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
   // antibiogram rows table's chrome (the caption, the six column
   // headers, the empty state) rides the live locale through the
@@ -1851,6 +2152,52 @@ function EpidemiologyStage() {
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [surveillanceResult, setSurveillanceResult] = useState<StageResultPayload | null>(null);
+  const [surveillanceFigure, setSurveillanceFigure] = useState<ArtifactView | null>(null);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const rows: Record<string, unknown>[] = [];
+    if (data !== null) {
+      for (const r of data.rows) {
+        rows.push({
+          kind: "antibiogram",
+          organism: r.organism,
+          antimicrobial: r.antimicrobial,
+          n_tested: r.n_tested,
+          n_susceptible: r.n_susceptible,
+          proportion_susceptible: r.proportion_susceptible,
+          ci_low: r.ci_low,
+          ci_high: r.ci_high,
+          suppressed: r.suppressed,
+          first_isolate_policy: r.first_isolate_policy,
+          time_window: r.time_window,
+        });
+      }
+    }
+    if (surveillanceResult?.rows !== undefined) {
+      rows.push(...surveillanceResult.rows);
+    }
+    const figures: StageFigureItem[] = [];
+    if (surveillanceFigure !== null) {
+      figures.push({
+        id: `amr-surveillance-trend-${surveillanceFigure.artifact_id}`,
+        label: "Surveillance trend figure",
+        artifact: surveillanceFigure,
+      });
+    }
+    if (rows.length === 0 && figures.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Epidemiology result",
+      rows,
+      figures,
+      artifacts: surveillanceFigure !== null ? [surveillanceFigure] : [],
+    });
+  }, [data, surveillanceResult, surveillanceFigure, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = () => {
     setBusy(true);
@@ -1920,7 +2267,10 @@ function EpidemiologyStage() {
       {/* the r426 connect-up — the GLASS/EARS-Net-shaped surveillance
           import card (POST /api/v1/amr/surveillance/import's first SPA
           consumer; the part24 honest queue item) */}
-      <SurveillanceImportCard />
+      <SurveillanceImportCard
+        onResult={setSurveillanceResult}
+        onFigure={setSurveillanceFigure}
+      />
     </div>
   );
 }
@@ -1929,7 +2279,11 @@ function EpidemiologyStage() {
 // Stage 9 — AMR ML (the part24 Batch 5 training lane)
 // ---------------------------------------------------------------------------
 
-function MlStage() {
+function MlStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r557 — the thirty-rounds firing continuing) the
   // AMR ML stage lane's chrome rides the live locale through the
   // ``amrMl`` branch (the shared figure card below keeps its own
@@ -1979,6 +2333,7 @@ function MlStage() {
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [rocFigure, setRocFigure] = useState<ArtifactView | null>(null);
 
   useEffect(() => {
     amrApi
@@ -1986,6 +2341,70 @@ function MlStage() {
       .then(setTasks)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const rows: Record<string, unknown>[] = [];
+    if (cohort !== null) {
+      rows.push({
+        kind: "cohort",
+        task: cohort.task,
+        n_rows: cohort.n_rows,
+        n_subjects: cohort.n_subjects,
+        n_internal_subjects: cohort.n_internal_subjects,
+        n_external_subjects: cohort.n_external_subjects,
+        n_discordant: cohort.n_discordant,
+        synthetic: cohort.synthetic,
+        note: cohort.note,
+      });
+    }
+    if (run !== null) {
+      rows.push({
+        kind: "leakage_report",
+        run_index: run.run_index,
+        decision_threshold: run.decision_threshold,
+        n_train_subjects: run.leakage_report.n_train_subjects,
+        n_holdout_subjects: run.leakage_report.n_holdout_subjects,
+        n_external_subjects: run.leakage_report.n_external_subjects,
+        subject_overlap_empty: run.leakage_report.subject_overlap_empty,
+        external_in_train: run.leakage_report.external_in_train,
+        repeat_isolates_grouped: run.leakage_report.repeat_isolates_grouped,
+        n_discordant_rows: run.leakage_report.n_discordant_rows,
+      });
+      for (const m of run.metrics) {
+        rows.push({
+          kind: "metric",
+          run_index: run.run_index,
+          split: m.split,
+          n_isolates: m.n_isolates,
+          accuracy: m.accuracy,
+          balanced_accuracy: m.balanced_accuracy,
+          sensitivity: m.sensitivity,
+          specificity: m.specificity,
+          auroc: m.auroc,
+        });
+      }
+    }
+    const figures: StageFigureItem[] = [];
+    if (rocFigure !== null) {
+      figures.push({
+        id: `amr-ml-roc-${rocFigure.artifact_id}`,
+        label: "AMR ML ROC figure",
+        artifact: rocFigure,
+      });
+    }
+    if (rows.length === 0 && figures.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "AMR ML result",
+      rows,
+      figures,
+      artifacts: rocFigure !== null ? [rocFigure] : [],
+    });
+  }, [cohort, run, rocFigure, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const task = tasks[taskIndex];
 
@@ -2159,6 +2578,7 @@ function MlStage() {
           });
         },
       }}
+      onFigure={setRocFigure}
     />
     </>
   );
@@ -2168,7 +2588,11 @@ function MlStage() {
 // Stage 10 — Reports
 // ---------------------------------------------------------------------------
 
-function ReportsStage() {
+function ReportsStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   const [report, setReport] = useState<{
     payload: {
       report_type: string;
@@ -2182,6 +2606,30 @@ function ReportsStage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveNote, setSaveNote] = useState("");
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (report === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Session report",
+      rows: [
+        {
+          report_type: report.payload.report_type,
+          generated_at: report.payload.generated_at,
+          n_isolates: report.payload.manifest.n_isolates,
+          n_interpretations: report.payload.manifest.n_interpretations,
+          n_gene_call_sets: report.payload.manifest.n_gene_call_sets,
+          sha256: report.sha256,
+          boundary: report.payload.boundary,
+        },
+      ],
+      artifacts: report.artifact !== undefined ? [report.artifact] : [],
+    });
+  }, [report, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = () => {
     setBusy(true);
@@ -2293,7 +2741,11 @@ const VERDICT_STYLES: Record<string, string> = {
   gap: "border-dashed border-[var(--color-border)] text-[var(--color-muted-foreground)]",
 };
 
-function WorkspaceAuditStage() {
+function WorkspaceAuditStage({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
   // workspace audit board's chrome (the loading label, the board
   // caption, the three column headers, the empty state) rides the
@@ -2319,6 +2771,26 @@ function WorkspaceAuditStage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (report === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Workspace audit",
+      rows: report.findings.map((f) => ({
+        item: f.item,
+        title: f.title,
+        verdict: f.verdict,
+        evidence: f.evidence.join("; "),
+        notes: f.notes.join("; "),
+        skipped: f.skipped.join("; "),
+      })),
+    });
+  }, [report, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   return (
     <Card>
@@ -2648,7 +3120,13 @@ const SURVEILLANCE_SAMPLE = `source,region,period,organism,antimicrobial,n_isola
 GLASS-demo,EMR-North,2023,Escherichia coli,ciprofloxacin,120,66,,laboratory sentinel only (not population-based),country-year
 GLASS-demo,EMR-South,2023,Klebsiella pneumoniae,meropenem,80,8,,convenience sample (not population-based),country-year`;
 
-function SurveillanceImportCard() {
+function SurveillanceImportCard({
+  onResult,
+  onFigure,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+  onFigure?: (artifact: ArtifactView | null) => void;
+}) {
   // part27 Phase 6 (r590 — the thirty-rounds firing continuing) the
   // surveillance-import lane's table chrome (the sr-only CSV label,
   // the imported-records caption, the eight column headers, the
@@ -2668,6 +3146,32 @@ function SurveillanceImportCard() {
   const [result, setResult] = useState<SurveillanceImportView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (result === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Surveillance import",
+      rows: result.records.map((r) => ({
+        kind: "surveillance_record",
+        source: r.source,
+        region: r.region,
+        period: r.period,
+        organism: r.organism,
+        antimicrobial: r.antimicrobial,
+        n_isolates_tested: r.n_isolates_tested,
+        n_nonsusceptible: r.n_nonsusceptible,
+        proportion_nonsusceptible: r.proportion_nonsusceptible,
+        denominator_note: r.denominator_note,
+        aggregation_level: r.aggregation_level,
+        reported_metric: r.reported_metric,
+      })),
+    });
+  }, [result, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = () => {
     if (!csvText.trim()) {
@@ -2801,6 +3305,7 @@ function SurveillanceImportCard() {
             }))
           : null
       }
+      onFigure={onFigure}
     />
     </>
   );

@@ -20,6 +20,7 @@ import {
   WorkflowShell,
   type WorkflowStageDef,
 } from "@/components/workflow/WorkflowShell";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { DataQualityCard } from "@/components/quality/DataQualityCard";
 import {
@@ -1933,8 +1934,111 @@ export function DatasetsPage({
   const selectedColumns = selected?.columns ?? [];
   const numericCandidates = selected?.feature_names ?? [];
 
+  const datasetsStageResult = useMemo<StageResultPayload | null>(() => {
+    const metricRows = (
+      value: unknown,
+      section: string,
+    ): Record<string, unknown>[] => {
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        return [];
+      }
+      return Object.entries(value as Record<string, unknown>)
+        .filter(
+          ([, entry]) =>
+            entry === null ||
+            typeof entry === "string" ||
+            typeof entry === "number" ||
+            typeof entry === "boolean",
+        )
+        .map(([metric, entry]) => ({ section, metric, value: entry }));
+    };
+    const previewRows = (): Record<string, unknown>[] => {
+      if (preview === null) {
+        return [];
+      }
+      return preview.rows.map((row) =>
+        Object.fromEntries(
+          preview.columns.map((column, index) => [column, row[index] ?? null]),
+        ),
+      );
+    };
+    if (stage === "import" || stage === "export") {
+      const rows = previewRows();
+      const artifacts = [exportArtifact, computedExportArtifact].filter(
+        (artifact): artifact is ArtifactView => artifact !== null,
+      );
+      return rows.length > 0 || artifacts.length > 0
+        ? {
+            title: stage === "import" ? "Imported dataset" : "Dataset export",
+            rows,
+            artifacts,
+          }
+        : null;
+    }
+    if (stage === "inspect" || stage === "validate") {
+      const rows = previewRows();
+      return rows.length > 0
+        ? { title: "Dataset preview", rows }
+        : null;
+    }
+    if (stage === "clean") {
+      const rows = [
+        ...metricRows(stdReport, "standardization"),
+        ...metricRows(epReport, "endpoint preparation"),
+      ];
+      return rows.length > 0
+        ? { title: "Cleaning report", rows }
+        : null;
+    }
+    if (stage === "descriptor-generation" && descriptorFrame !== null) {
+      const rows = descriptorFrame.rows.map((row) =>
+        Object.fromEntries(
+          descriptorFrame.columns.map((column, index) => [
+            column,
+            row[index] ?? null,
+          ]),
+        ),
+      );
+      const artifacts = [computedExportArtifact].filter(
+        (artifact): artifact is ArtifactView => artifact !== null,
+      );
+      return rows.length > 0 || artifacts.length > 0
+        ? { title: "Descriptor / fingerprint matrix", rows, artifacts }
+        : null;
+    }
+    if (stage === "split-leakage-audit") {
+      const rows = metricRows(splitReport, "split");
+      return rows.length > 0
+        ? { title: "Split / leakage audit", rows }
+        : null;
+    }
+    if (stage === "visualize") {
+      const rows = statResult === null ? [] : metricRows(statResult.stats, "stat");
+      const artifacts = [
+        statResult === null ? null : statResult.artifact,
+        chemFigureResult === null ? null : chemFigureResult.artifact,
+      ].filter((artifact): artifact is ArtifactView => artifact !== null);
+      return rows.length > 0 || artifacts.length > 0
+        ? { title: "Dataset visualization", rows, artifacts }
+        : null;
+    }
+    return null;
+  }, [
+    stage,
+    preview,
+    exportArtifact,
+    computedExportArtifact,
+    stdReport,
+    epReport,
+    descriptorFrame,
+    splitReport,
+    statResult,
+    chemFigureResult,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={datasetsStageResult}
       workflowId="datasets"
       title="Datasets"
       purpose="Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export."

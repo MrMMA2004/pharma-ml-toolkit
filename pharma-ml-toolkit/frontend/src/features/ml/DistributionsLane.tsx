@@ -34,6 +34,7 @@ import {
   type DistributionDiagnosticsView,
 } from "@/services/ml/distributions";
 import { fmtN, useTranslation } from "@/services/i18n";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const SELECT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -68,7 +69,11 @@ function parseList(text: string): number[] {
 // the lane
 // ---------------------------------------------------------------------------
 
-export function DistributionsLane() {
+export function DistributionsLane({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+} = {}) {
   const [specs, setSpecs] = useState<Record<string, DistributionSpecView>>({});
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [kind, setKind] = useState<string>("normal");
@@ -92,6 +97,82 @@ export function DistributionsLane() {
     useState<DistributionDiagnosticsView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const rows: Record<string, unknown>[] = [];
+    if (evaluation !== null) {
+      evaluation.values.forEach((value, index) => {
+        rows.push({
+          kind: "evaluate",
+          distribution: evaluation.kind,
+          family: evaluation.family,
+          measure: evaluation.measure,
+          index,
+          value,
+          cdf: evaluation.cdf_values[index] ?? null,
+          units: evaluation.units,
+        });
+      });
+    }
+    if (quantileResult !== null) {
+      quantileResult.values.forEach((value, index) => {
+        rows.push({
+          kind: "quantile",
+          distribution: quantileResult.kind,
+          index,
+          value,
+        });
+      });
+    }
+    if (sampleResult !== null) {
+      rows.push({
+        kind: "sample_summary",
+        distribution: sampleResult.kind,
+        size: sampleResult.size,
+        seed: sampleResult.seed,
+        population_mean: sampleResult.population_mean,
+        population_std: sampleResult.population_std,
+      });
+      sampleResult.values.slice(0, 200).forEach((value, index) => {
+        rows.push({ kind: "sample", distribution: sampleResult.kind, index, value });
+      });
+    }
+    if (summary !== null) {
+      rows.push({
+        kind: "summary",
+        distribution: summary.kind,
+        mean: summary.mean,
+        variance: summary.variance,
+        std: summary.std,
+        skewness: summary.skewness,
+        excess_kurtosis: summary.excess_kurtosis,
+        median: summary.median,
+        support: summary.support.join(", "),
+      });
+    }
+    if (diagnostics !== null) {
+      rows.push({
+        kind: "diagnostics",
+        distribution: diagnostics.kind,
+        n: diagnostics.n,
+        sample_mean: diagnostics.sample_mean,
+        sample_std: diagnostics.sample_std,
+        population_mean: diagnostics.population_mean,
+        population_std: diagnostics.population_std,
+        test_name: diagnostics.test.name,
+        statistic: diagnostics.test.statistic,
+        p_value: diagnostics.test.p_value,
+        verdict: diagnostics.test.verdict,
+      });
+    }
+    if (rows.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({ title: "Distribution result", rows });
+  }, [evaluation, quantileResult, sampleResult, summary, diagnostics, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   // (part27 Phase 6, r532 — the thirty-rounds firing continuing) the ML
   // page-body's statistical-distributions lane rides the live locale

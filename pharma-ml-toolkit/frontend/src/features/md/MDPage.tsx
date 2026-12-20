@@ -66,6 +66,7 @@ import {
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
 /**
  * part23 Stage D §6.3 — the numeric analysis options keep their string
@@ -2586,8 +2587,113 @@ export function MDPage({  stageRequest = null,
     [xvgResult],
   );
 
+  const mdStageResult = useMemo<StageResultPayload | null>(() => {
+    const studyArtifacts =
+      studyBody === null ? [] : [...studyBody.artifacts];
+    const figures: NonNullable<StageResultPayload["figures"]>[number][] = [];
+    const addCurve = (
+      id: string,
+      label: string,
+      curve: readonly { x: number; y: number }[] | null,
+    ) => {
+      if (curve === null || curve.length === 0) {
+        return;
+      }
+      figures.push({
+        id,
+        label,
+        plotly: {
+          data: [
+            {
+              type: "scatter",
+              mode: "lines",
+              x: curve.map((point) => point.x),
+              y: curve.map((point) => point.y),
+              name: label,
+            },
+          ],
+          layout: { xaxis: { title: { text: "frame / index" } } },
+        },
+      });
+    };
+    if (stage === "execute" || stage === "inspect") {
+      return exportRows.length > 0 || studyArtifacts.length > 0
+        ? {
+            title:
+              stage === "inspect" ? "Trajectory analysis" : "Analysis output",
+            rows: exportRows,
+            artifacts: studyArtifacts,
+          }
+        : null;
+    }
+    if (stage === "visualize") {
+      addCurve("rmsd", "RMSD per frame (Å)", rmsdCurve);
+      addCurve("rg", "Radius of gyration per frame (Å)", rgCurve);
+      addCurve("q", "Native contact fraction per frame", qCurve);
+      addCurve("rmsf", "RMSF per atom", rmsfCurve);
+      addCurve("anm", "ANM fluctuations per atom", anmCurve);
+      addCurve("xvg", ".xvg series", xvgCurve);
+      const artifacts = [
+        ...(mdSeries === null ? [] : [mdSeries.artifact]),
+        ...studyArtifacts,
+      ];
+      return figures.length > 0 || exportRows.length > 0 || artifacts.length > 0
+        ? {
+            title: "Trajectory curves and figures",
+            rows: exportRows,
+            figures,
+            artifacts,
+          }
+        : null;
+    }
+    if (stage === "export") {
+      const rows =
+        exportRows.length > 0
+          ? exportRows
+          : studyBody === null
+            ? []
+            : [
+                {
+                  title: studyBody.title,
+                  seed: studyBody.seed,
+                  n_frames: studyBody.metrics.n_frames,
+                  n_atoms: studyBody.metrics.n_atoms,
+                  rmsd_first: studyBody.metrics.rmsd_first,
+                  rmsd_last: studyBody.metrics.rmsd_last,
+                  rmsf_max: studyBody.metrics.rmsf_max,
+                  rg_first: studyBody.metrics.rg_first,
+                  rg_last: studyBody.metrics.rg_last,
+                },
+              ];
+      return rows.length > 0 || exportArtifact !== null
+        ? {
+            title: "Analysis export",
+            rows,
+            artifacts: [
+              ...(exportArtifact === null ? [] : [exportArtifact]),
+              ...studyArtifacts,
+            ],
+          }
+        : null;
+    }
+    return null;
+  }, [
+    stage,
+    exportRows,
+    studyBody,
+    mdSeries,
+    rmsdCurve,
+    rgCurve,
+    qCurve,
+    rmsfCurve,
+    anmCurve,
+    xvgCurve,
+    exportArtifact,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={mdStageResult}
       workflowId="molecular-dynamics"
       title="Molecular Dynamics Analysis"
       purpose="Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation."

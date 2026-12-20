@@ -75,6 +75,7 @@ import type { TrainingMetricsPoint } from "@/services/dl/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
  * workflow:
@@ -1847,8 +1848,113 @@ export function GenerativePage({
   const lastIterationProgress =
     lastIteration === null ? 0 : lastIteration.progress;
 
+  const generativeStageResult = useMemo<StageResultPayload | null>(() => {
+    if (stage === "generate") {
+      return workingSet.length > 0
+        ? {
+            title: "Generated candidates",
+            rows: workingSet.map((row) => ({
+              smiles: row.smiles,
+              score: row.score,
+            })),
+          }
+        : null;
+    }
+    if (stage === "validate" && validity !== null) {
+      return {
+        title: "Validation verdicts",
+        rows: [
+          ...validity.valid.map((smiles) => ({ smiles, verdict: "valid" })),
+          ...validity.invalid.map((smiles) => ({ smiles, verdict: "invalid" })),
+        ],
+      };
+    }
+    if (stage === "properties" && descriptorFrame !== null) {
+      return {
+        title: "Computed properties",
+        rows: propertyRows.map((row) => {
+          const record: Record<string, unknown> = { SMILES: row.smiles };
+          descriptorFrame.columns.forEach((column, index) => {
+            if (column === "SMILES" || row.values === null) {
+              return;
+            }
+            record[column] = row.values[index] ?? null;
+          });
+          return record;
+        }),
+      };
+    }
+    if (stage === "filter" && propertyRows.length > 0) {
+      return {
+        title: "Filtered candidates",
+        rows: filteredRows.map((row) => ({
+          smiles: row.smiles,
+          value: row.value,
+          kept: row.kept,
+        })),
+      };
+    }
+    if (stage === "rank" && rankedRows.length > 0) {
+      return {
+        title: "Ranked candidates",
+        rows: rankedRows.map((row, index) => ({
+          rank: index + 1,
+          smiles: row.smiles,
+          kept: row.kept,
+          score: row.score,
+        })),
+      };
+    }
+    if (stage === "visualize") {
+      const figures = [
+        lossFigure === null ? null : { id: "loss", label: "Prior loss curve", artifact: lossFigure },
+        rankFigure === null ? null : { id: "rank", label: "Ranked score profile", artifact: rankFigure },
+      ].filter((item): item is NonNullable<typeof item> => item !== null);
+      return figures.length > 0 || rankedRows.length > 0
+        ? {
+            title: "Generative result",
+            figures,
+            rows: rankedRows.map((row) => ({
+              smiles: row.smiles,
+              score: row.score,
+            })),
+          }
+        : null;
+    }
+    if (stage === "export") {
+      return exportRows.length > 0 || exportArtifact !== null
+        ? {
+            title: "Exported ranked molecules",
+            rows: exportRows,
+            artifacts: exportArtifact === null ? [] : [exportArtifact],
+          }
+        : null;
+    }
+    if (stage === "selfies-robustness" && selfiesResult !== null) {
+      return {
+        title: "SELFIES robustness",
+        artifacts: [selfiesResult.artifact],
+      };
+    }
+    return null;
+  }, [
+    stage,
+    workingSet,
+    validity,
+    descriptorFrame,
+    propertyRows,
+    filteredRows,
+    rankedRows,
+    lossFigure,
+    rankFigure,
+    exportRows,
+    exportArtifact,
+    selfiesResult,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={generativeStageResult}
       workflowId="generative-ai"
       title="Generative AI"
       purpose="Select Generation Method → Define Starting Molecules → Configure Constraints/Objectives → Generate → Validate → Calculate Properties → Filter → Rank → Visualize → Export — with the generative annexes (SELFIES robustness, the feature-space GAN & diffusion lanes)."

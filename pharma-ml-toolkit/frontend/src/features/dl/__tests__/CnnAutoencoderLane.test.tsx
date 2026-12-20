@@ -488,8 +488,9 @@ describe("the tabular autoencoder lane", () => {
     expect(
       screen.getByText(/never ground truth/i),
     ).toBeVisible();
-    // the 2-D latent renders the projection (the stubbed figure lane)
-    expect(screen.getByTestId("plotly-stub")).toBeVisible();
+    // the 2-D latent renders the projection (the stubbed figure lane);
+    // the stage result visualization section adds a second copy below it
+    expect(screen.getAllByTestId("plotly-stub")[0]).toBeVisible();
 
     // part23 §5.2/§5.3 — the latent projection carries the per-point
     // identity: the row index and its own reconstruction error in
@@ -520,7 +521,7 @@ describe("the tabular autoencoder lane", () => {
     ]);
     // a click names the row's own index and reconstruction error
     await userEvent.click(
-      screen.getByRole("button", { name: "select-trace-1-point-0" }),
+      screen.getAllByRole("button", { name: "select-trace-1-point-0" })[0],
     );
     expect(
       await screen.findByText(

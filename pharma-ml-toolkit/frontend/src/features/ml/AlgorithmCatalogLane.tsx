@@ -29,6 +29,7 @@ import {
   type AlgorithmCategoryView,
 } from "@/services/ml/algorithmCatalog";
 import { fmtN, useTranslation } from "@/services/i18n";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const INPUT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -107,7 +108,11 @@ function CardFields({ card }: { readonly card: AlgorithmCardView }) {
   );
 }
 
-export function AlgorithmCatalogLane() {
+export function AlgorithmCatalogLane({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+} = {}) {
   // (r534 — part27 Phase 6, the thirty-rounds firing continuing) the ML
   // page's Algorithm Catalog annex lane rides the live locale through the
   // ``mlAlgorithmCatalog`` branch: the title template with its policy
@@ -210,6 +215,39 @@ export function AlgorithmCatalogLane() {
     () => searchCards ?? cards,
     [searchCards, cards],
   );
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (shown.length === 0 && categories.length === 0) {
+      onResult(null);
+      return;
+    }
+    const rows: Record<string, unknown>[] =
+      shown.length > 0
+        ? shown.map((card) => ({
+            kind: "algorithm",
+            name: card.name,
+            categories: card.categories.join(", "),
+            task: card.task,
+            engine: card.engine,
+            status: card.status,
+            schema: card.schema,
+            validation: card.validation,
+            resources: card.resources,
+            limitations: card.limitations,
+            persistence: card.persistence,
+            tags: card.tags.join(", "),
+          }))
+        : categories.map((cat) => ({
+            kind: "category",
+            category: cat.category,
+            n_algorithms: cat.nAlgorithms,
+            algorithms: cat.algorithms.join(", "),
+            n_entries: nEntries,
+          }));
+    onResult({ title: "Algorithm catalog", rows });
+  }, [shown, categories, nEntries, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   return (
     <section aria-label={algorithmCatalogStrings.laneSectionAria}>

@@ -68,6 +68,7 @@ import { GridBoxViewer } from "@/components/docking/GridBoxViewer";
 // part27 Phase 11 (r669) — the structured engine-failure report panel
 import { EngineDiagnosticsPanel } from "@/components/docking/EngineDiagnosticsPanel";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import {
   SUGGESTED_SPACINGS,
   spacingIssue,
@@ -2641,8 +2642,116 @@ export function DockingPage({  stageRequest = null,
       ? (dockProgress[dockProgress.length - 1] ?? null)
       : null;
 
+  const dockingStageResult = useMemo<StageResultPayload | null>(() => {
+    if (stage === "ligands") {
+      const rows = ligandText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== "")
+        .map((smiles) => ({ smiles }));
+      return rows.length > 0 ? { title: "Ligand list", rows } : null;
+    }
+    if (stage === "prepare" && ligandResult !== null) {
+      return {
+        title: "Prepared ligands",
+        artifacts: [ligandResult.artifact],
+      };
+    }
+    if (stage === "receptor" && receptorResult !== null) {
+      return {
+        title: "Prepared receptor",
+        rows: receptorResult.report
+          ? Object.entries(receptorResult.report).map(([key, value]) => ({
+              metric: key,
+              value,
+            }))
+          : [],
+        artifacts: receptorResult.artifact ? [receptorResult.artifact] : [],
+      };
+    }
+    if (stage === "engine" && enginesCatalog !== null) {
+      return {
+        title: "Engine catalog",
+        rows: enginesCatalog.engines.map((engine) => ({
+          name: engine.name,
+          bundled: engine.bundled,
+          binary: engine.binary,
+          launchable: engine.launchable,
+          boundary_note: engine.boundary_note,
+        })),
+      };
+    }
+    if (stage === "dock") {
+      const rows =
+        dockRowsView !== null
+          ? [...dockRowsView.rows]
+          : vinaResult === null
+            ? []
+            : vinaResult.poses.map((pose) => ({ ...pose }));
+      return rows.length > 0
+        ? { title: "Docking results", rows }
+        : null;
+    }
+    if (stage === "poses") {
+      const rows =
+        vinaResult === null
+          ? []
+          : vinaResult.poses.map((pose) => ({ ...pose }));
+      const artifacts = poseFigure === null ? [] : [poseFigure];
+      return rows.length > 0 || artifacts.length > 0
+        ? { title: "Parsed poses", rows, artifacts }
+        : null;
+    }
+    if (stage === "interactions") {
+      const rows = consensusResult === null ? [] : [...consensusResult.rows];
+      const artifacts = [contactsFigure, posesControlFigure].filter(
+        (artifact): artifact is ArtifactView => artifact !== null,
+      );
+      return rows.length > 0 || artifacts.length > 0
+        ? { title: "Interaction analysis", rows, artifacts }
+        : null;
+    }
+    if (stage === "visualize") {
+      const artifacts = [poseFigure, contactsFigure, posesControlFigure].filter(
+        (artifact): artifact is ArtifactView => artifact !== null,
+      );
+      return exportRows.length > 0 || artifacts.length > 0
+        ? {
+            title: "Docking figures and poses",
+            rows: exportRows,
+            artifacts,
+          }
+        : null;
+    }
+    if (stage === "export") {
+      return exportRows.length > 0 || exportArtifact !== null
+        ? {
+            title: "Docking export",
+            rows: exportRows,
+            artifacts: exportArtifact === null ? [] : [exportArtifact],
+          }
+        : null;
+    }
+    return null;
+  }, [
+    stage,
+    ligandText,
+    ligandResult,
+    receptorResult,
+    enginesCatalog,
+    dockRowsView,
+    vinaResult,
+    poseFigure,
+    contactsFigure,
+    posesControlFigure,
+    consensusResult,
+    exportRows,
+    exportArtifact,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={dockingStageResult}
       workflowId="molecular-docking"
       title="Molecular Docking"
       purpose="Select Ligands → Prepare Ligands → Prepare Receptor → Define Binding Site/Grid → Configure Engine → Run Docking → Inspect Poses → Analyze Interactions → Visualize → Export."

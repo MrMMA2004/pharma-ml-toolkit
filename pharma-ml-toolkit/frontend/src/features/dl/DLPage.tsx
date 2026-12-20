@@ -6,6 +6,11 @@ import {
   WorkflowShell,
   type WorkflowStageDef,
 } from "@/components/workflow/WorkflowShell";
+import type {
+  StageFigureItem,
+  StageResultPayload,
+  StageResultRow,
+} from "@/components/workflow/StageVisualizationDownload";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
@@ -642,16 +647,9 @@ function MpnnModelCard({ result }: { result: MpnnTrainResult }) {
  *  names the real edge under the chart; the edges/nodes decoration
  *  traces are interactive: false (a click on a plain line or node
  *  marker is never misattributed as an edge). */
-function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
+function buildGnnExplainTraces(row: GnnExplainGraphRow): PlotTrace[] {
   const topSet = new Set(row.top_edges);
   const nodes = row.layout.nodes;
-  const [selected, setSelected] = useState<readonly unknown[] | null>(null);
-  // §5.3 — no stale selection across a new explained graph
-  useEffect(() => {
-    setSelected(null);
-  }, [row]);
-  // the edge segments (null-separated, one trace) + the sized-edge
-  // midpoints (the score-scaled markers) + the node markers
   const segX: (number | null)[] = [];
   const segY: (number | null)[] = [];
   const midX: number[] = [];
@@ -679,7 +677,7 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
     midColor.push(topSet.has(i) ? "#d97706" : "#a8a29e");
     midData.push([i, src ?? null, dst ?? null, score, topSet.has(i)]);
   }
-  const traces: PlotTrace[] = [
+  return [
     {
       type: "scatter",
       mode: "lines",
@@ -721,6 +719,16 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
       showlegend: false,
     },
   ];
+}
+
+function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
+  const topSet = new Set(row.top_edges);
+  const [selected, setSelected] = useState<readonly unknown[] | null>(null);
+  // §5.3 — no stale selection across a new explained graph
+  useEffect(() => {
+    setSelected(null);
+  }, [row]);
+  const traces = buildGnnExplainTraces(row);
   // §5.3 — a click maps the marker's own customdata into the detail
   // line (the edge identity, never the midpoint coordinates)
   const handlePointSelect = (point: PlotPoint): void => {
@@ -936,6 +944,166 @@ function TuneTrialsChart({ report }: { report: DLTuneReport }) {
  * call and result type stays in this page exactly as it shipped —
  * the shell owns only the chrome.
  */
+/** Real per-epoch loss history as the shared loss-curve Plotly traces. */
+function dlLossTraces(
+  points: readonly TrainingMetricsPoint[],
+): PlotTrace[] {
+  const series = (key: "train_loss" | "val_loss") =>
+    points
+      .filter((p) => {
+        const value = p[key];
+        return value !== null && Number.isFinite(value);
+      })
+      .map((p) => ({ epoch: p.epoch, value: p[key] as number }));
+  const train = series("train_loss");
+  const val = series("val_loss");
+  const traces: PlotTrace[] = [];
+  if (train.length > 0) {
+    traces.push({
+      type: "scatter",
+      mode: "lines+markers",
+      name: "train loss",
+      x: train.map((p) => p.epoch),
+      y: train.map((p) => p.value),
+      hovertemplate: "epoch %{x} · train %{y:.4g}<extra></extra>",
+      line: { color: "var(--chart-1)", width: 2 },
+      marker: { size: 4 },
+    });
+  }
+  if (val.length > 0) {
+    traces.push({
+      type: "scatter",
+      mode: "lines+markers",
+      name: "val loss",
+      x: val.map((p) => p.epoch),
+      y: val.map((p) => p.value),
+      hovertemplate: "epoch %{x} · val %{y:.4g}<extra></extra>",
+      line: { color: "var(--chart-3)", width: 2, dash: "dash" },
+      marker: { size: 4 },
+    });
+  }
+  return traces;
+}
+
+/** The training bundle's history as the shared chart's point contract. */
+function dlHistoryPoints(
+  model: DLModelView,
+): readonly TrainingMetricsPoint[] {
+  const history = model.training?.history ?? [];
+  const epochs = model.training?.epochs_run ?? history.length;
+  let best: number | null = null;
+  let bestEpoch = 0;
+  return history.map((row) => {
+    if (row.val_loss !== null && Number.isFinite(row.val_loss)) {
+      if (best === null || row.val_loss < best) {
+        best = row.val_loss;
+        bestEpoch = row.epoch;
+      }
+    }
+    return {
+      epoch: row.epoch,
+      epochs,
+      train_loss: row.train_loss,
+      val_loss: row.val_loss,
+      best_val: best,
+      stale: row.epoch - bestEpoch,
+    };
+  });
+}
+
+/** The stage rows of one prediction answer (evaluation rows first). */
+function dlPredictRows(result: PredictResponse): StageResultRow[] {
+  const evaluation = buildEvaluationExportRows(result);
+  if (evaluation.rows.length > 0) {
+    return evaluation.rows;
+  }
+  return buildPredictionExportRows(result).rows;
+}
+
+/** The real evaluation figures: parity scatter or confusion heatmap. */
+function dlEvaluationFigures(result: PredictResponse): StageFigureItem[] {
+  const evaluation = result.evaluation;
+  if (evaluation === null) {
+    return [];
+  }
+  const figures: StageFigureItem[] = [];
+  const confusion = evaluation.class_metrics?.confusion;
+  if (confusion !== undefined && confusion.labels.length > 0) {
+    figures.push({
+      id: "dl-confusion",
+      label: "Confusion matrix",
+      description: "Actual against predicted class counts from the evaluation block.",
+      plotly: {
+        data: [
+          {
+            type: "heatmap",
+            z: confusion.matrix.map((row) => [...row]),
+            x: [...confusion.labels],
+            y: [...confusion.labels],
+            colorscale: "Viridis",
+            hovertemplate:
+              "actual %{y} · predicted %{x}: %{z}<extra></extra>",
+          },
+        ],
+        layout: {
+          xaxis: { title: { text: "predicted" } },
+          yaxis: { title: { text: "actual" } },
+        },
+      },
+    });
+  }
+  const points = evaluation.rows
+    .map((row) => ({
+      actual: typeof row.actual === "number" ? row.actual : null,
+      predicted: typeof row.predicted === "number" ? row.predicted : null,
+    }))
+    .filter(
+      (p): p is { actual: number; predicted: number } =>
+        p.actual !== null &&
+        p.predicted !== null &&
+        Number.isFinite(p.actual) &&
+        Number.isFinite(p.predicted),
+    );
+  if (points.length > 0) {
+    const values = points.flatMap((p) => [p.actual, p.predicted]);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    figures.push({
+      id: "dl-parity",
+      label: "Actual vs predicted",
+      description: "One point per evaluated sample, with the identity line.",
+      plotly: {
+        data: [
+          {
+            type: "scatter",
+            mode: "markers",
+            name: "samples",
+            x: points.map((p) => p.actual),
+            y: points.map((p) => p.predicted),
+            hovertemplate:
+              "actual %{x:.4g} · predicted %{y:.4g}<extra></extra>",
+            marker: { color: "var(--chart-1)", size: 6 },
+          },
+          {
+            type: "scatter",
+            mode: "lines",
+            name: "identity",
+            x: [min, max],
+            y: [min, max],
+            line: { color: "var(--chart-3)", width: 1, dash: "dash" },
+            interactive: false,
+          },
+        ],
+        layout: {
+          xaxis: { title: { text: "actual" } },
+          yaxis: { title: { text: "predicted" } },
+        },
+      },
+    });
+  }
+  return figures;
+}
+
 const DL_STAGES: readonly WorkflowStageDef[] = [
   {
     id: "select-dataset",
@@ -2397,9 +2565,538 @@ export function DLPage({
   const selectedEntry =
     networks.find((entry) => entry.network === selectedNetwork) ?? null;
 
+  const dlStageResult = useMemo<StageResultPayload | null>(() => {
+    const rows: StageResultRow[] = [];
+    const figures: StageFigureItem[] = [];
+    const artifacts: ArtifactView[] = [];
+    let title: string | undefined;
+
+    const historyPoints =
+      trainedModel !== null ? dlHistoryPoints(trainedModel) : [];
+    const historyTraces =
+      historyPoints.length >= 2 ? dlLossTraces(historyPoints) : [];
+
+    switch (stage) {
+      case "select-dataset": {
+        if (datasets.length === 0) return null;
+        title = "Dataset registry";
+        for (const ds of datasets) {
+          rows.push({
+            dataset_id: ds.dataset_id,
+            name: ds.name,
+            rows: ds.shape[0],
+            columns: ds.shape[1],
+            target: ds.target,
+            task: ds.task,
+            created_at: ds.created_at,
+          });
+        }
+        break;
+      }
+      case "validate": {
+        if (selected === null) return null;
+        title = "Dataset validation";
+        rows.push({
+          dataset_id: selected.dataset_id,
+          name: selected.name,
+          rows: selected.shape[0],
+          columns: selected.shape[1],
+          target: selected.target,
+          task: selected.task,
+          n_features: selected.n_features,
+          dropped_columns: selected.dropped_columns.join(", "),
+          categorical_columns: selected.categorical_columns.join(", "),
+        });
+        break;
+      }
+      case "preprocess": {
+        if (selected === null) return null;
+        title = "Preprocessing policy";
+        rows.push({
+          dataset: selected.name,
+          task: selected.task,
+          n_features: selected.n_features,
+          dropped_columns: selected.dropped_columns.join(", "),
+          categorical_columns: selected.categorical_columns.join(", "),
+          policy: "standardisation fitted on the training rows",
+        });
+        break;
+      }
+      case "select-architecture": {
+        if (networkRows.length === 0) return null;
+        title = "Torch architecture catalog";
+        for (const { entry, usable } of networkRows) {
+          rows.push({
+            network: entry.network,
+            class: entry.class,
+            task: entry.task,
+            engine: entry.engine,
+            usable,
+          });
+        }
+        break;
+      }
+      case "configure-model": {
+        title = "Model configuration";
+        rows.push({
+          network: selectedNetwork === "" ? "default" : selectedNetwork,
+          hidden_layers: hiddenLayersText.trim() === "" ? "default" : hiddenLayersText,
+          dropout,
+          activation,
+          batchnorm,
+          ttr_d_model: ttrDModel,
+          ttr_n_heads: ttrHeads,
+          ttr_n_blocks: ttrBlocks,
+        });
+        break;
+      }
+      case "configure-training": {
+        title = "Training configuration";
+        rows.push({
+          epochs,
+          batch_size: batchSize,
+          learning_rate: learningRate,
+          weight_decay: weightDecay,
+          patience,
+          val_split: valSplit,
+          random_state: randomState,
+          device,
+        });
+        break;
+      }
+      case "train": {
+        if (trainedModel === null && tuneResult === null) return null;
+        title = "Training result";
+        if (trainedModel !== null) {
+          rows.push({
+            kind: "model",
+            model_id: trainedModel.model_id,
+            name: trainedModel.name,
+            task: trainedModel.task,
+            engine: trainedModel.engine,
+            n_train_rows: trainedModel.n_train_rows,
+            cv_mean: trainedModel.cv_mean,
+            cv_std: trainedModel.cv_std,
+            fit_seconds: trainedModel.fit_seconds,
+          });
+        }
+        if (tuneResult !== null) {
+          for (const trial of tuneResult.trials) {
+            rows.push({
+              kind: "tune_trial",
+              trial: trial.number,
+              value: trial.value,
+              params: JSON.stringify(trial.params),
+            });
+          }
+          const trialNumbers = tuneResult.trials.map((t) => t.number);
+          const trialValues = tuneResult.trials.map((t) => t.value);
+          if (trialNumbers.length > 0) {
+            figures.push({
+              id: "dl-tune-trials",
+              label: "Tune trials",
+              description: "The study's own trial values.",
+              plotly: {
+                data: [
+                  {
+                    type: "scatter",
+                    mode: "markers+lines",
+                    name: "trial value",
+                    x: trialNumbers,
+                    y: trialValues,
+                    hovertemplate:
+                      "trial %{x} · value %{y:.4g}<extra></extra>",
+                    marker: { color: "var(--chart-1)", size: 6 },
+                  },
+                ],
+                layout: {
+                  xaxis: { title: { text: "trial" } },
+                  yaxis: { title: { text: "value" } },
+                },
+              },
+            });
+          }
+        }
+        if (historyTraces.length > 0) {
+          figures.push({
+            id: "dl-loss-curve",
+            label: "Training loss curve",
+            description: "The fit's own per-epoch train and validation loss.",
+            plotly: {
+              data: historyTraces,
+              layout: {
+                xaxis: { title: { text: "epoch" } },
+                yaxis: { title: { text: "loss" } },
+              },
+            },
+          });
+        }
+        break;
+      }
+      case "monitor": {
+        if (metricsPoints.length === 0) return null;
+        title = "Training telemetry";
+        for (const point of metricsPoints) {
+          rows.push({
+            epoch: point.epoch,
+            epochs: point.epochs,
+            train_loss: point.train_loss,
+            val_loss: point.val_loss,
+            best_val: point.best_val,
+            stale: point.stale,
+          });
+        }
+        if (metricsPoints.length >= 2) {
+          figures.push({
+            id: "dl-monitor-loss",
+            label: "Live loss curve",
+            description: "The real per-epoch telemetry points.",
+            plotly: {
+              data: dlLossTraces(metricsPoints),
+              layout: {
+                xaxis: { title: { text: "epoch" } },
+                yaxis: { title: { text: "loss" } },
+              },
+            },
+          });
+        }
+        break;
+      }
+      case "evaluate-predictions": {
+        if (predictResult === null) return null;
+        title = "Evaluation and predictions";
+        rows.push(...dlPredictRows(predictResult));
+        figures.push(...dlEvaluationFigures(predictResult));
+        break;
+      }
+      case "visualize": {
+        if (metricsPoints.length === 0 && figureArtifact === null) return null;
+        title = "Visualize result";
+        for (const point of metricsPoints) {
+          rows.push({
+            epoch: point.epoch,
+            train_loss: point.train_loss,
+            val_loss: point.val_loss,
+            best_val: point.best_val,
+          });
+        }
+        if (metricsPoints.length >= 2) {
+          figures.push({
+            id: "dl-visualize-loss",
+            label: "Loss curve",
+            description: "The per-epoch train and validation loss.",
+            plotly: {
+              data: dlLossTraces(metricsPoints),
+              layout: {
+                xaxis: { title: { text: "epoch" } },
+                yaxis: { title: { text: "loss" } },
+              },
+            },
+          });
+        }
+        if (figureArtifact !== null) {
+          figures.push({
+            id: "dl-figure-artifact",
+            label: `${figureFormat} loss-curve figure`,
+            artifact: figureArtifact,
+          });
+          artifacts.push(figureArtifact);
+        }
+        break;
+      }
+      case "save-checkpoint": {
+        title = "Checkpoint and export";
+        if (checkpointArtifact !== null) {
+          rows.push({
+            kind: "checkpoint",
+            filename: checkpointArtifact.filename,
+            content_type: checkpointArtifact.content_type,
+            size_bytes: checkpointArtifact.size_bytes,
+            sha256: checkpointArtifact.sha256,
+          });
+          artifacts.push(checkpointArtifact);
+        }
+        if (exportArtifact !== null) {
+          rows.push({
+            kind: "export",
+            source: exportSource,
+            format: exportFormat,
+            filename: exportArtifact.filename,
+            content_type: exportArtifact.content_type,
+            size_bytes: exportArtifact.size_bytes,
+            sha256: exportArtifact.sha256,
+          });
+          artifacts.push(exportArtifact);
+        }
+        if (efficiencyResult !== null) {
+          rows.push({
+            kind: "efficiency",
+            network: efficiencyResult.network,
+            efficiency_mode: efficiencyResult.efficiencyMode,
+            n_weights: efficiencyResult.nWeights,
+            method: efficiencyResult.method,
+            bits_per_weight: efficiencyResult.bitsPerWeight,
+            memory_savings: efficiencyResult.memorySavings,
+            target_sparsity: efficiencyResult.targetSparsity,
+            achieved_sparsity: efficiencyResult.achievedSparsity,
+            n_zeroed: efficiencyResult.nZeroed,
+            note: efficiencyResult.note,
+          });
+          if (efficiencyResult.artifact !== null) {
+            artifacts.push(efficiencyResult.artifact);
+          }
+        }
+        if (rows.length === 0 && artifacts.length === 0) return null;
+        break;
+      }
+      case "graph-neural-network": {
+        if (
+          gnnTrainResult === null &&
+          gnnPredictResult === null &&
+          gnnExplainResult === null
+        ) {
+          return null;
+        }
+        title = "Graph neural network result";
+        if (gnnTrainResult !== null) {
+          rows.push({
+            kind: "train",
+            model_id: gnnTrainResult.model.model_id,
+            name: gnnTrainResult.model.name,
+            train_accuracy: gnnTrainResult.train_accuracy,
+            n_graphs: gnnTrainResult.n_graphs,
+            classes: gnnTrainResult.classes.join(", "),
+            conv: gnnTrainResult.conv,
+            pool: gnnTrainResult.pool,
+            loss_history_tail: gnnTrainResult.loss_history_tail.join(", "),
+          });
+        }
+        if (gnnPredictResult !== null) {
+          gnnPredictResult.predictions.forEach((prediction, index) => {
+            rows.push({
+              kind: "prediction",
+              model_id: gnnPredictResult.model_id,
+              index,
+              prediction,
+              probabilities:
+                gnnPredictResult.probabilities?.[index]?.join(", ") ?? null,
+            });
+          });
+        }
+        if (gnnExplainResult !== null) {
+          for (const graph of gnnExplainResult.graphs) {
+            rows.push({
+              kind: "explain_graph",
+              model_id: gnnExplainResult.model_id,
+              index: graph.index,
+              method: graph.method,
+              n_nodes: graph.n_nodes,
+              n_edges: graph.n_edges,
+              target_class: graph.target_class,
+              fidelity_plus: graph.fidelity_plus,
+              fidelity_minus: graph.fidelity_minus,
+              sparsity: graph.sparsity,
+              top_edges: graph.top_edges.join(","),
+            });
+            figures.push({
+              id: `dl-gnn-explain-${graph.index}`,
+              label: `Explained graph ${graph.index}`,
+              description:
+                "The sized-edge scatter over the backend's own node layout.",
+              plotly: {
+                data: buildGnnExplainTraces(graph),
+                layout: {
+                  showlegend: false,
+                  margin: { t: 8, r: 8, b: 8, l: 8 },
+                  xaxis: { zeroline: false, showgrid: false },
+                  yaxis: {
+                    zeroline: false,
+                    showgrid: false,
+                    scaleanchor: "x",
+                  },
+                },
+              },
+            });
+          }
+        }
+        break;
+      }
+      case "directed-mpnn": {
+        if (mpnnTrainResult === null && mpnnPredictResult === null) {
+          return null;
+        }
+        title = "D-MPNN result";
+        if (mpnnTrainResult !== null) {
+          rows.push({
+            kind: "train",
+            model_id: mpnnTrainResult.model.model_id,
+            name: mpnnTrainResult.model.name,
+            val_rmse: mpnnTrainResult.val_rmse,
+            val_n: mpnnTrainResult.val_n,
+            val_correlation: mpnnTrainResult.val_correlation,
+            n_rows: mpnnTrainResult.n_rows,
+            n_rejected: mpnnTrainResult.n_rejected,
+            n_parameters: mpnnTrainResult.n_parameters,
+            train_history_tail: mpnnTrainResult.train_history_tail.join(", "),
+          });
+          for (const rejected of mpnnTrainResult.rejected) {
+            rows.push({
+              kind: "train_rejected",
+              index: rejected.index,
+              smiles: rejected.smiles,
+              error: rejected.error,
+            });
+          }
+        }
+        if (mpnnPredictResult !== null) {
+          for (const prediction of mpnnPredictResult.predictions) {
+            rows.push({
+              kind: "prediction",
+              model_id: mpnnPredictResult.model_id,
+              index: prediction.index,
+              smiles: prediction.smiles,
+              prediction: prediction.prediction,
+            });
+          }
+          for (const rejected of mpnnPredictResult.rejected) {
+            rows.push({
+              kind: "predict_rejected",
+              index: rejected.index,
+              smiles: rejected.smiles,
+              error: rejected.error,
+            });
+          }
+        }
+        break;
+      }
+      case "sequence-cnn": {
+        if (cnnTrainResult === null && cnnPredictResult === null) return null;
+        title = "Sequence CNN result";
+        if (cnnTrainResult !== null) {
+          rows.push({
+            kind: "train",
+            model_id: cnnTrainResult.model.model_id,
+            name: cnnTrainResult.model.name,
+            seq_len: cnnTrainResult.seqLen,
+            n_channels: cnnTrainResult.nChannels,
+            n_iter: cnnTrainResult.nIter,
+            classes: cnnTrainResult.classes?.join(", ") ?? null,
+            train_accuracy: cnnTrainResult.trainAccuracy,
+            train_mae: cnnTrainResult.trainMae,
+          });
+        }
+        if (cnnPredictResult !== null) {
+          cnnPredictResult.predictions.forEach((prediction, index) => {
+            rows.push({
+              kind: "prediction",
+              model_id: cnnPredictResult.modelId,
+              index,
+              prediction,
+              probabilities:
+                cnnPredictResult.probabilities?.[index]?.join(", ") ?? null,
+            });
+          });
+        }
+        break;
+      }
+      case "tabular-autoencoder": {
+        if (aeTrainResult === null && aeEncodeResult === null) return null;
+        title = "Tabular autoencoder result";
+        if (aeTrainResult !== null) {
+          rows.push({
+            kind: "train",
+            model_id: aeTrainResult.model.model_id,
+            name: aeTrainResult.model.name,
+            latent_dim: aeTrainResult.latentDim,
+            n_iter: aeTrainResult.nIter,
+            mean_reconstruction_error: aeTrainResult.meanReconstructionError,
+          });
+        }
+        if (aeEncodeResult !== null) {
+          const top = new Set(aeEncodeResult.topOutliers.map((o) => o.index));
+          aeEncodeResult.latent.forEach((latent, index) => {
+            rows.push({
+              kind: "encode",
+              index,
+              latent: latent.join(", "),
+              reconstruction_error:
+                aeEncodeResult.reconstructionErrors[index] ?? null,
+              top_outlier: top.has(index),
+            });
+          });
+          if (aeEncodeResult.latentDim === 2) {
+            figures.push({
+              id: "dl-ae-latent",
+              label: "Latent projection",
+              description:
+                "The 2-D latent coordinates with the top reconstruction errors marked.",
+              plotly: {
+                data: buildLatentTraces(aeEncodeResult),
+                layout: {
+                  xaxis: { title: { text: "latent 1" } },
+                  yaxis: { title: { text: "latent 2" } },
+                },
+              },
+            });
+          }
+        }
+        break;
+      }
+      default:
+        return null;
+    }
+
+    if (rows.length === 0 && figures.length === 0 && artifacts.length === 0) {
+      return null;
+    }
+    return { title, rows, figures, artifacts };
+  }, [
+    stage,
+    datasets,
+    selected,
+    networkRows,
+    selectedNetwork,
+    hiddenLayersText,
+    dropout,
+    activation,
+    batchnorm,
+    ttrDModel,
+    ttrHeads,
+    ttrBlocks,
+    epochs,
+    batchSize,
+    learningRate,
+    weightDecay,
+    patience,
+    valSplit,
+    randomState,
+    device,
+    trainedModel,
+    tuneResult,
+    metricsPoints,
+    predictResult,
+    figureArtifact,
+    figureFormat,
+    checkpointArtifact,
+    exportArtifact,
+    exportSource,
+    exportFormat,
+    efficiencyResult,
+    gnnTrainResult,
+    gnnPredictResult,
+    gnnExplainResult,
+    mpnnTrainResult,
+    mpnnPredictResult,
+    cnnTrainResult,
+    cnnPredictResult,
+    aeTrainResult,
+    aeEncodeResult,
+  ]);
+
   return (
     <WorkflowShell
       workflowId="deep-learning"
+      stageResult={dlStageResult ?? undefined}
       title="Deep Learning"
       purpose="Select Dataset → Validate → Preprocess → Select Architecture → Configure Model → Configure Training → Train → Monitor → Evaluate → Visualize → Save Checkpoint / Export — with the representation annexes (GNN/MPNN, D-MPNN, Sequence CNN, the tabular autoencoder)."
       boundaryNotice="Research modeling only — a deep model is only as good as its split and its domain: treat a small-molecule network's gains over tuned classical models as real only when the split and the domain say so, and never use these outputs for clinical or regulatory decisions."
