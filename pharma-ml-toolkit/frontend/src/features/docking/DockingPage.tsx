@@ -1994,7 +1994,7 @@ export function DockingPage({  stageRequest = null,
       const message = describeError(error);
       setCampaignError(
         message.includes("docking engine unavailable")
-          ? `${message} — install AutoDock Vina (or wine for the Windows build) and restart the sidecar`
+          ? `${message} — install the AutoDock Vina engine for this platform and restart the sidecar`
           : message,
       );
     } finally {
