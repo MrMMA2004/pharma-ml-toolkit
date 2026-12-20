@@ -194,14 +194,14 @@ called accepted, a Persian-speaking reviewer MUST perform exactly these checks:
 Commands (run this round, all green):
 
 ```
-/home/z/.venv/bin/python -m pytest tests/api/test_amr_i18n.py \
+«venv»/bin/python -m pytest tests/api/test_amr_i18n.py \
     tests/api/test_amr_report_pdf.py tests/test_amr_breakpoints.py \
     tests/test_amr_resistance.py -q          # → 55 passed
-/home/z/.venv/bin/python -m pytest tests/api/test_amr.py \
+«venv»/bin/python -m pytest tests/api/test_amr.py \
     tests/api/test_amr_report_pdf.py tests/api/test_amr_i18n.py -q  # → 60 passed
-/home/z/.venv/bin/ruff check src/pharmaml/amr/i18n.py src/pharmaml/amr/report.py \
+«venv»/bin/ruff check src/pharmaml/amr/i18n.py src/pharmaml/amr/report.py \
     src/pharmaml/viz/report.py src/pharmaml/api/routes/amr.py  # → All checks passed
-/home/z/.venv/bin/mypy src/pharmaml/amr/i18n.py src/pharmaml/amr/report.py \
+«venv»/bin/mypy src/pharmaml/amr/i18n.py src/pharmaml/amr/report.py \
     src/pharmaml/viz/report.py src/pharmaml/api/routes/amr.py  # → Success: no issues in 4 files
 ```
 

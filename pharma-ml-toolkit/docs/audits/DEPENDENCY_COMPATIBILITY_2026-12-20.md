@@ -1,7 +1,7 @@
 # Dependency Compatibility and Version Decisions — Phase 9 Audit (part30)
 
 **Date:** 2026-12-20 · **Round:** r732 window · **Checkout:** v1.2.299 tree.
-**Method:** the live venv (`/home/z/.venv`, Python 3.12.15) — imports
+**Method:** the live venv (`«venv»`, Python 3.12.15) — imports
 verified at the pins, `pip check` triaged per package against the
 toolkit's declared surface, requirements.txt↔pyproject consistency
 pinned by the standing gates (`tests/test_requirements.py`,
