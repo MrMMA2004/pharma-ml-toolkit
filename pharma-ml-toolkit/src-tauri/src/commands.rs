@@ -80,18 +80,24 @@ pub struct SaveArtifactOutcome {
     pub read_back_bytes: Option<u64>,
 }
 
-/// `invoke("save_artifact", { filename, bytes })` — the Phase-8
-/// download broker.  `bytes` is the artifact's byte array (the
-/// frontend fetched it through the token-guarded download lane and
-/// verified the SHA-256 before invoking); `filename` is the sanitized
-/// suggestion.  The dialog + the one-file write run on a blocking
-/// thread (`spawn_blocking` — the async command never stalls the
-/// runtime or the window's event loop); a cancelled dialog answers
-/// `{saved: false, path: null}`, never an error.
+/// `invoke("save_artifact", { filename, bytes, extension })` — the
+/// Phase-8 download broker, part30 Phase 5-trued.  `bytes` is the
+/// artifact's byte array (the frontend fetched it through the
+/// token-guarded download lane and verified the SHA-256 **and the
+/// format signature** before invoking); `filename` is the sanitized
+/// suggestion (the registry view's trusted name — never a
+/// header-fabricated `.bin`); `extension` (optional, lowercase, the
+/// frontend's trusted derivation) arms the native dialog's
+/// format-specific file filter so a `csv` save offers `*.csv`, an
+/// `xlsx` save offers `*.xlsx`.  The dialog + the one-file write run
+/// on a blocking thread (`spawn_blocking` — the async command never
+/// stalls the runtime or the window's event loop); a cancelled dialog
+/// answers `{saved: false, path: null}`, never an error.
 #[tauri::command]
 pub async fn save_artifact(
     filename: String,
     bytes: Vec<u8>,
+    extension: Option<String>,
 ) -> Result<SaveArtifactOutcome, String> {
     // defense in depth: the suggested name is a bare file name (no
     // path separators, no parent hops) even if a caller forgets the
@@ -105,9 +111,29 @@ pub async fn save_artifact(
             .to_string();
         if bare.is_empty() { "artifact".to_string() } else { bare }
     };
+    // defense in depth on the filter extension too: lowercase ascii
+    // alphanumeric, at most 8 chars — a caller can never smuggle a
+    // dialog filter glob or a separator through the trusted lane
+    let filter_extension: Option<String> = extension
+        .as_deref()
+        .map(str::trim)
+        .filter(|e| {
+            !e.is_empty()
+                && e.len() <= 8
+                && e.chars().all(|c| c.is_ascii_alphanumeric())
+        })
+        .map(|e| e.to_ascii_lowercase());
     let prefill = suggestion.clone();
     let picked = tauri::async_runtime::spawn_blocking(move || {
-        rfd::FileDialog::new().set_file_name(&prefill).save_file()
+        let mut dialog = rfd::FileDialog::new().set_file_name(&prefill);
+        if let Some(ext) = filter_extension.as_deref() {
+            // part30 Phase 5 — the native dialog's own format filter:
+            // the trusted extension from the artifact's registry view
+            // (the wrong-`.bin` class dies at the dialog itself — a
+            // `csv` artifact can only be saved as `*.csv`)
+            dialog = dialog.add_filter(&format!("{ext} file"), &[ext.to_string()]);
+        }
+        dialog.save_file()
     })
     .await
     .map_err(|err| format!("the save-dialog task failed: {err}"))?;

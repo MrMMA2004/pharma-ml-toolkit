@@ -467,7 +467,7 @@ describe("part26 R15 — the ML train result card's explainability & plots lane"
 
     // the figure artifacts ride the existing verified-download lane
     artifactsMocks.download.mockResolvedValue({
-      blob: new Blob(["png"]),
+      blob: new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: "image/png" }),
       filename: "shap-importance.png",
       sha256: "a".repeat(64),
       actual_sha256: "a".repeat(64),

@@ -155,6 +155,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.utils import resample
 
 from pharmaml.exceptions import DataValidationError, ModelError
+from pharmaml.ml.ad_space import AdSpaceModel, AdSpaceSpec, fit_ad_space
 from pharmaml.logger import get_logger
 
 _LOG = get_logger(__name__)
@@ -268,6 +269,22 @@ def _feature_names(X: pd.DataFrame | np.ndarray) -> list[str]:
     return [f"f{i}" for i in range(np.asarray(X).shape[1])]
 
 
+def _ad_space_names(ad: AdSpaceModel) -> list[str]:
+    """The AD feature space's own column labels (part30 Phase 4).
+
+    ``full`` keeps the source schema; ``subset`` keeps the caller's
+    ordered selection; ``pca`` labels the principal axes. These are
+    the names the distance geometry was actually measured in — the
+    RESULT's ``feature_names``, distinct from the model's untouched
+    source schema (which rides ``ad_space['feature_names']``).
+    """
+    if ad.kind == "subset" and ad.selected_features is not None:
+        return list(ad.selected_features)
+    if ad.kind == "pca":
+        return [f"PC{i + 1}" for i in range(ad.ad_dimension)]
+    return list(ad.feature_names)
+
+
 @dataclass(slots=True)
 class ApplicabilityDomainResult:
     """Outcome of a full applicability-domain analysis.
@@ -323,6 +340,7 @@ class ApplicabilityDomainResult:
     reliable: np.ndarray | None = None
     uncertainty_kind: str | None = None
     fit_seconds: float = 0.0
+    ad_space: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Flat dict summary (no per-row arrays) for logs and reports."""
@@ -340,6 +358,7 @@ class ApplicabilityDomainResult:
             "reliable": None if self.reliable is None else int(self.reliable.sum()),
             "uncertainty_kind": self.uncertainty_kind,
             "fit_seconds": self.fit_seconds,
+            "ad_space": self.ad_space,
         }
 
     def to_frame(self, names: list[str] | pd.Series | None = None) -> pd.DataFrame:
@@ -981,6 +1000,8 @@ def applicability_domain(
     random_state: int = 0,
     uncertainty: bool = True,
     progress: ProgressCallback | None = None,
+    ad_space: AdSpaceSpec | None = None,
+    dataset_id: str | None = None,
 ) -> ApplicabilityDomainResult:
     """The uploaded workflow end-to-end, one call.
 
@@ -1012,11 +1033,24 @@ def applicability_domain(
         Run the bootstrap half at all.
     progress:
         Optional ``report(done, total)`` fired per bootstrap fit.
+    ad_space:
+        The AD feature space (part30 Phase 4) — the distance half runs
+        in a reproducible representation (the full space within
+        :data:`~pharmaml.ml.ad_space.AD_METHOD_CAP`, a user-selected
+        subset, or a PCA projection fitted on TRAINING rows only) while
+        the bootstrap/prediction half keeps the model's FULL original
+        feature matrix. ``None`` resolves automatically (full space
+        within the cap, else PCA).
+    dataset_id:
+        The training dataset's session identity — carried into the
+        result's ``ad_space`` persistence block (provenance).
 
     Returns
     -------
     ApplicabilityDomainResult
-        With the reliability table available as ``result.to_frame()``.
+        With the reliability table available as ``result.to_frame()``
+        and the fitted AD space's self-describing contract on
+        ``result.ad_space``.
 
     Raises
     ------
@@ -1024,9 +1058,15 @@ def applicability_domain(
         From either half — invalid knobs, feature mismatches, or an
         estimator without an honest uncertainty surface.
     DataValidationError
-        On non-numeric / non-finite descriptor matrices.
+        On non-numeric / non-finite descriptor matrices, or an invalid
+        AD-space specification.
     """
-    result = knn_applicability_domain(X_train, X_test, k=k, percentile=percentile)
+    ad = fit_ad_space(X_train, ad_space, dataset_id=dataset_id)
+    train_ad = ad.transform(X_train)
+    test_ad = ad.transform(X_test)
+    result = knn_applicability_domain(train_ad, test_ad, k=k, percentile=percentile)
+    result.feature_names = _ad_space_names(ad)
+    result.ad_space = ad.describe()
     if not uncertainty:
         return result
     boot = bootstrap_uncertainty(
@@ -1099,6 +1139,7 @@ class WilliamsResult:
     test_leverage: np.ndarray | None = None
     test_inside: np.ndarray | None = None
     test_predicted: np.ndarray | None = None
+    ad_space: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Flat dict summary (no per-row arrays) for logs and reports."""
@@ -1121,6 +1162,7 @@ class WilliamsResult:
             else int(self.test_leverage.size),
             "test_inside": None if self.test_inside is None
             else int(np.count_nonzero(self.test_inside)),
+            "ad_space": self.ad_space,
         }
 
     def to_frame(self, names: list[str] | pd.Series | None = None) -> pd.DataFrame:
@@ -1162,6 +1204,8 @@ def leverage_williams(
     X_test: pd.DataFrame | np.ndarray | None = None,
     *,
     residual_limit: float = 3.0,
+    ad_space: AdSpaceSpec | None = None,
+    dataset_id: str | None = None,
 ) -> WilliamsResult:
     """Leverage/Williams applicability domain (the regression companion).
 
@@ -1260,7 +1304,12 @@ def leverage_williams(
         raise ModelError(
             f"model must be a fitted estimator with predict(), got {type(model).__name__}"
         )
-    train = _numeric_matrix(X_train, "X_train")
+    # part30 Phase 4 — the hat matrix runs in the AD feature space
+    # (the full space within the method cap, a caller's ordered subset,
+    # or a PCA projection fitted on TRAINING rows only) while the
+    # model's own predictions keep the FULL original feature matrix.
+    ad = fit_ad_space(X_train, ad_space, dataset_id=dataset_id)
+    train = ad.transform(X_train)
     y = _numeric_vector(y_train, "y_train", finite=True)
     n, p = train.shape
     if y.size != n:
@@ -1316,8 +1365,9 @@ def leverage_williams(
     test_inside: np.ndarray | None = None
     test_predicted: np.ndarray | None = None
     if X_test is not None:
-        test = _numeric_matrix(X_test, "X_test")
-        _validate_descriptor_schema(X_train, X_test, train, test)
+        # the SAME fitted AD-space transform on the query rows (the
+        # leakage-safety rule — never a fresh fit on query data)
+        test = ad.transform(X_test)
         m = test.shape[0]
         query_design = np.column_stack([np.ones(m), test])
         test_leverage = np.clip(
@@ -1346,10 +1396,11 @@ def leverage_williams(
         train_std_residuals=std_residuals,
         train_inside=train_inside,
         rmse=rmse,
-        feature_names=_feature_names(X_train),
+        feature_names=_ad_space_names(ad),
         test_leverage=test_leverage,
         test_inside=test_inside,
         test_predicted=test_predicted,
+        ad_space=ad.describe(),
     )
 
 

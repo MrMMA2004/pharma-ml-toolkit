@@ -39,7 +39,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from pharmaml.api.routes._helpers import _matrix
+from pharmaml.api.routes._helpers import _matrix, _matrix_wide
 from pharmaml.exceptions import DataValidationError, DependencyError, ModelError
 
 # part29 Phase H — the heavy-engine imports are DEFERRED to first call
@@ -70,6 +70,34 @@ class KnnRequest(BaseModel):
     metric: Literal["euclidean", "manhattan", "cosine"] = "euclidean"
 
 
+class AdSpaceSpecModel(BaseModel):
+    """part30 Phase 4 — the requested AD representation.
+
+    ``auto`` (the default) resolves at fit time: the full space within
+    the method cap, else a PCA projection fitted on training rows
+    only. ``full``/``subset``/``pca`` name the representation
+    explicitly; the subset lane's 50-feature selection bound is an
+    explicit METHOD-level constraint (the raw-matrix paste lane keeps
+    its own request guard — a model's own width is never blocked).
+    """
+
+    kind: Literal["auto", "full", "subset", "pca"] = "auto"
+    features: list[str] | None = None
+    n_components: int | None = Field(default=None, ge=1, le=50)
+
+
+def _ad_space_spec(model: AdSpaceSpecModel | None):
+    """The engine's AdSpaceSpec (None = auto) — the fit-time resolver."""
+    if model is None or model.kind == "auto":
+        return None
+    from pharmaml.ml.ad_space import AdSpaceSpec  # deferred (Phase H)
+
+    return AdSpaceSpec(
+        kind=model.kind, features=model.features,
+        n_components=model.n_components,
+    )
+
+
 class ADAnalyzeRequest(BaseModel):
     # renamed for a unique OpenAPI component name: a same-named
     # request model lives in routes/md.py, and FastAPI's collision
@@ -85,6 +113,7 @@ class ADAnalyzeRequest(BaseModel):
     uncertainty: bool = True
     random_state: int = Field(default=0, ge=0, le=2**31 - 1)
     figure: bool = False
+    ad_space: AdSpaceSpecModel | None = None
     mode: Literal["job", "sync"] = "job"
 
 
@@ -103,6 +132,7 @@ class WilliamsRequest(BaseModel):
     )
     residual_limit: float = Field(default=3.0, gt=0.0, le=10.0)
     figure: bool = False
+    ad_space: AdSpaceSpecModel | None = None
     mode: Literal["job", "sync"] = "job"
 
 
@@ -138,6 +168,26 @@ def applicability_domain_catalog(request: Request) -> dict:
             "inside_ad", "low_uncertainty", "reliable",
         ],
         "williams_columns": ["name", "leverage", "std_residual", "inside"],
+        "ad_space": {
+            "default": "auto",
+            "kinds": ["auto", "full", "subset", "pca"],
+            "method_cap": 50,
+            "paste_lane_cap": 50,
+            "subset_selection_cap": 50,
+            "request_keys": ["kind", "features", "n_components"],
+            "response_keys": [
+                "kind", "n_source_features", "ad_dimension",
+                "feature_names", "selected_features", "n_components",
+                "explained_variance", "dataset_id", "training_digest",
+                "fitted_on", "method_cap", "projection", "limitations",
+            ],
+            "note": (
+                "the model keeps its full original ordered feature matrix; "
+                "the distance/leverage geometry runs in the fitted AD space "
+                "(full within the cap, an ordered subset, or a PCA "
+                "projection fitted on training rows only)"
+            ),
+        },
     }
 
 
@@ -195,6 +245,8 @@ def _analyze_body(
     manager=None,
     job_id: str | None = None,
     cancel_event=None,
+    ad_space=None,
+    dataset_id: str | None = None,
 ) -> dict:
     """Job/sync body: the REAL applicability_domain analysis."""
     # part29 Phase H — the deferred engine imports (first call pays the
@@ -230,6 +282,8 @@ def _analyze_body(
             random_state=random_state,
             uncertainty=uncertainty,
             progress=progress_adapter,
+            ad_space=ad_space,
+            dataset_id=dataset_id,
         )
     except (DataValidationError, ModelError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -294,7 +348,9 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
         )
     X_train = dataset.X
     y_train = dataset.y
-    x_test = _matrix(req.x_test, "x_test")
+    # part30 Phase 4 — the model-backed parse: the width contract is
+    # the MODEL's own (checked right below), not the paste lane's 50
+    x_test = _matrix_wide(req.x_test, "x_test")
     if X_train.shape[1] != x_test.shape[1]:
         raise HTTPException(
             status_code=422,
@@ -304,6 +360,7 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
                 f"{x_test.shape[1]}"
             ),
         )
+    ad_space_spec = _ad_space_spec(req.ad_space)
     # bind nothing else: the body imports CancelledJob at module level
     if req.mode == "sync":
         return {
@@ -313,6 +370,8 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
                 req.percentile, req.n_models, req.uncertainty,
                 req.random_state, req.figure,
                 artifact_store=request.app.state.artifact_store,
+                ad_space=ad_space_spec,
+                dataset_id=dataset_id,
             ),
         }
     manager = request.app.state.job_manager
@@ -329,6 +388,9 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
             "n_models": req.n_models,
             "uncertainty": req.uncertainty,
             "figure": req.figure,
+            "ad_space": (
+                req.ad_space.model_dump() if req.ad_space is not None else None
+            ),
         },
         model_record=model_record,
         X_train=X_train,
@@ -342,6 +404,8 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
         figure=req.figure,
         artifact_store=request.app.state.artifact_store,
         manager=manager,
+        ad_space=ad_space_spec,
+        dataset_id=dataset_id,
     )
     return {"mode": "job", "job": record.public()}
 
@@ -357,6 +421,8 @@ def _williams_body(
     manager=None,
     job_id: str | None = None,
     cancel_event=None,
+    ad_space=None,
+    dataset_id: str | None = None,
 ) -> dict:
     """Job/sync body: the REAL leverage_williams analysis (B-4)."""
     # part29 Phase H — the deferred engine imports (first call pays the
@@ -380,6 +446,8 @@ def _williams_body(
             y_train,
             x_test,
             residual_limit=residual_limit,
+            ad_space=ad_space,
+            dataset_id=dataset_id,
         )
     except (DataValidationError, ModelError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -470,7 +538,11 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
         )
     X_train = dataset.X
     y_train = dataset.y
-    x_test = _matrix(req.x_test, "x_test") if req.x_test is not None else None
+    # part30 Phase 4 — the model-backed parse (the width contract is
+    # the MODEL's own, checked below, not the paste lane's 50)
+    x_test = (
+        _matrix_wide(req.x_test, "x_test") if req.x_test is not None else None
+    )
     if x_test is not None and X_train.shape[1] != x_test.shape[1]:
         raise HTTPException(
             status_code=422,
@@ -480,6 +552,7 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
                 f"{x_test.shape[1]}"
             ),
         )
+    ad_space_spec = _ad_space_spec(req.ad_space)
     if req.mode == "sync":
         return {
             "mode": "sync",
@@ -487,6 +560,8 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
                 model_record, X_train, y_train, x_test, req.residual_limit,
                 req.figure,
                 artifact_store=request.app.state.artifact_store,
+                ad_space=ad_space_spec,
+                dataset_id=dataset_id,
             ),
         }
     manager = request.app.state.job_manager
@@ -500,6 +575,9 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
             "n_test": len(req.x_test) if req.x_test is not None else 0,
             "residual_limit": req.residual_limit,
             "figure": req.figure,
+            "ad_space": (
+                req.ad_space.model_dump() if req.ad_space is not None else None
+            ),
         },
         model_record=model_record,
         X_train=X_train,
@@ -509,6 +587,8 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
         figure=req.figure,
         artifact_store=request.app.state.artifact_store,
         manager=manager,
+        ad_space=ad_space_spec,
+        dataset_id=dataset_id,
     )
     return {"mode": "job", "job": record.public()}
 

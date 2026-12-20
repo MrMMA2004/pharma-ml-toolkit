@@ -80,6 +80,8 @@ import {
   parseWilliamsResult,
   type ADAnalyzeResult,
   type ADFrameRow,
+  type AdSpaceBlock,
+  type AdSpaceRequestSpec,
   type DomainBoxReport,
   type DriftResult,
   type KnnDomainResult,
@@ -870,6 +872,53 @@ function parseMatrixLines(text: string, label: string): number[][] {
     rows.push(row);
   });
   return rows;
+}
+
+/**
+ * part30 Phase 4 — the AD-space request builder: `auto` rides null
+ * (the fit-time resolver at the backend: the full space within the
+ * method cap, else a leakage-safe PCA projection); `subset` parses
+ * the comma-separated ordered selection (trimmed, empty and duplicate
+ * selections refused up front — the honest pre-flight that mirrors
+ * the engine's own guards); `pca` takes the explicit component count;
+ * `full` rides the identity within the cap.
+ */
+function adSpaceRequest(
+  kind: "auto" | "full" | "subset" | "pca",
+  featuresText: string,
+  nComponents: number,
+): AdSpaceRequestSpec | null {
+  if (kind === "auto") {
+    return null;
+  }
+  if (kind === "subset") {
+    const features = featuresText
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0);
+    if (features.length === 0) {
+      throw new Error(
+        "the subset AD space needs a non-empty ordered feature selection",
+      );
+    }
+    const seen = new Set<string>();
+    for (const name of features) {
+      if (seen.has(name)) {
+        throw new Error(
+          `the subset selection carries a duplicate feature name: ${name}`,
+        );
+      }
+      seen.add(name);
+    }
+    return { kind, features, nComponents: null };
+  }
+  if (kind === "pca") {
+    if (!Number.isFinite(nComponents) || nComponents < 1) {
+      throw new Error("n_components must be a positive integer");
+    }
+    return { kind, features: null, nComponents: Math.floor(nComponents) };
+  }
+  return { kind, features: null, nComponents: null };
 }
 
 /**
@@ -1793,6 +1842,16 @@ export function MLPage({
   const [adNModels, setAdNModels] = useState(30);
   const [adUncertainty, setAdUncertainty] = useState(true);
   const [adFigure, setAdFigure] = useState(false);
+  // part30 Phase 4 — the AD feature-space request: auto (the default)
+  // resolves at fit time (full within the method cap, else a
+  // leakage-safe PCA projection); subset takes an ordered feature
+  // selection; pca takes an explicit component count. Machine-token
+  // labels per the k/percentile/n_jobs precedent.
+  const [adSpaceKind, setAdSpaceKind] = useState<
+    "auto" | "full" | "subset" | "pca"
+  >("auto");
+  const [adSpaceFeatures, setAdSpaceFeatures] = useState("");
+  const [adSpaceComponents, setAdSpaceComponents] = useState(20);
   const [adJobId, setAdJobId] = useState<string | null>(null);
   const [adError, setAdError] = useState<string | null>(null);
   const [adResult, setAdResult] = useState<ADAnalyzeResult | null>(null);
@@ -2646,11 +2705,11 @@ export function MLPage({
       if (features.length === 0) {
         throw new Error("the trained model's view carries no feature list");
       }
-      if (features.length > AD_MAX_FEATURES) {
-        throw new Error(
-          `the model trained on ${features.length} features; the AD engine's own cap is ${AD_MAX_FEATURES}`,
-        );
-      }
+      // part30 Phase 4 — the wide-model refusal is GONE: the model-backed
+      // lanes accept the model's own width (the distance geometry runs
+      // in the fitted AD space; the bootstrap predictions keep the full
+      // matrix). The 50-feature cap stays a METHOD-level constraint on
+      // the raw-matrix paste lane only.
       const columns = await Promise.all(
         features.map((name) => datasetsApi.column(datasetId, name, 500)),
       );
@@ -2716,6 +2775,11 @@ export function MLPage({
         nModels: adNModels,
         uncertainty: adUncertainty,
         figure: adFigure,
+        adSpace: adSpaceRequest(
+          adSpaceKind,
+          adSpaceFeatures,
+          adSpaceComponents,
+        ),
         mode: "job",
       });
       if (response.mode === "job") {
@@ -2734,6 +2798,9 @@ export function MLPage({
     adNModels,
     adUncertainty,
     adFigure,
+    adSpaceKind,
+    adSpaceFeatures,
+    adSpaceComponents,
   ]);
 
   const handleAnalyzeResult = useCallback((result: unknown) => {
@@ -2765,6 +2832,11 @@ export function MLPage({
         xTest: adXTest,
         residualLimit: williamsResidualLimit,
         figure: williamsFigure,
+        adSpace: adSpaceRequest(
+          adSpaceKind,
+          adSpaceFeatures,
+          adSpaceComponents,
+        ),
         mode: "job",
       });
       if (response.mode === "job") {
@@ -2775,7 +2847,15 @@ export function MLPage({
     } finally {
       setWilliamsBusy(false);
     }
-  }, [selectedTrained, adXTest, williamsResidualLimit, williamsFigure]);
+  }, [
+    selectedTrained,
+    adXTest,
+    williamsResidualLimit,
+    williamsFigure,
+    adSpaceKind,
+    adSpaceFeatures,
+    adSpaceComponents,
+  ]);
 
   const handleWilliamsResult = useCallback((result: unknown) => {
     try {
@@ -4586,7 +4666,9 @@ export function MLPage({
         status =
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise";
       }
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, artifact);
       return status;
     },
     [],
@@ -5652,6 +5734,54 @@ export function MLPage({
                       className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     />
                   </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    ad_space
+                    <select
+                      value={adSpaceKind}
+                      onChange={(event) =>
+                        setAdSpaceKind(
+                          event.target.value as
+                            | "auto"
+                            | "full"
+                            | "subset"
+                            | "pca",
+                        )
+                      }
+                      className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    >
+                      <option value="auto">auto</option>
+                      <option value="full">full</option>
+                      <option value="subset">subset</option>
+                      <option value="pca">pca</option>
+                    </select>
+                  </label>
+                  {adSpaceKind === "subset" ? (
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      features
+                      <input
+                        type="text"
+                        value={adSpaceFeatures}
+                        onChange={(event) => setAdSpaceFeatures(event.target.value)}
+                        placeholder="f0, f1, f2 (ordered)"
+                        className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                  ) : null}
+                  {adSpaceKind === "pca" ? (
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      n_components
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={adSpaceComponents}
+                        onChange={(event) =>
+                          setAdSpaceComponents(Number(event.target.value))
+                        }
+                        className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                  ) : null}
                   <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                     <input
                       type="checkbox"
@@ -10870,7 +11000,49 @@ function ADQueryScatter({
   );
 }
 
-/** The AD analysis result card — every key as it arrived. */
+/**
+ * part30 Phase 4 — the AD-space explanation (§6): the original
+ * feature count, the AD-space dimension, the representation kind and
+ * the honest limitations, rendered verbatim from the fitted space's
+ * own describe() block. The model's predictions never pass through
+ * the projection — the chips say so plainly.
+ */
+function AdSpaceChips({ block }: { block: AdSpaceBlock }) {
+  return (
+    <div className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] p-2">
+      <div className="flex flex-wrap gap-2">
+        <span className="rounded-md bg-[var(--color-card)] px-2 py-1 text-[11px] font-medium text-[var(--color-foreground)]">
+          ad_space: {block.kind} · {block.ad_dimension} of{" "}
+          {block.n_source_features} descriptors
+        </span>
+        <span className="rounded-md bg-[var(--color-card)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+          fitted_on: {block.fitted_on}
+        </span>
+        {block.n_components !== null ? (
+          <span className="rounded-md bg-[var(--color-card)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+            n_components: {block.n_components}
+          </span>
+        ) : null}
+        {block.dataset_id !== null ? (
+          <span className="rounded-md bg-[var(--color-card)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+            dataset: {block.dataset_id}
+          </span>
+        ) : null}
+        <span className="rounded-md bg-[var(--color-card)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+          training_digest: {block.training_digest?.slice(0, 16) ?? "—"}…
+        </span>
+      </div>
+      {block.limitations.length > 0 ? (
+        <ul className="mt-1.5 list-disc pl-5 text-[11px] leading-relaxed text-[var(--color-muted-foreground)]">
+          {block.limitations.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function ADResultCard({
   result,
   artifactStatus,
@@ -10921,6 +11093,9 @@ function ADResultCard({
           fit_seconds: {analysis.fit_seconds.toFixed(2)}
         </span>
       </div>
+      {analysis.ad_space !== null ? (
+        <AdSpaceChips block={analysis.ad_space} />
+      ) : null}
       <ADQueryScatter analysis={analysis} />
       {analysis.frame.length > 0 ? (
         <div className="mt-3 overflow-hidden rounded-lg border border-[var(--color-border)]">
@@ -11025,6 +11200,9 @@ function WilliamsResultCard({
             : `${analysis.test_inside ?? 0}/${analysis.n_test} inside`}
         </span>
       </div>
+      {analysis.ad_space !== null ? (
+        <AdSpaceChips block={analysis.ad_space} />
+      ) : null}
       <WilliamsScatter analysis={analysis} />
       {analysis.frame.length > 0 ? (
         <div className="mt-3 overflow-hidden rounded-lg border border-[var(--color-border)]">

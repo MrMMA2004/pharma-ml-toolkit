@@ -508,7 +508,9 @@ function StudioDatabaseSection() {
     setError(null);
     try {
       const download = await artifactsApi.download(backupArtifact.artifact_id);
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, backupArtifact);
     } catch (err) {
       setError(_errorMessage(err));
     } finally {

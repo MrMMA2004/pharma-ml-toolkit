@@ -2308,7 +2308,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
 
     // the digest-verified download rides the artifact registry lane
     artifactsMocks.download.mockResolvedValueOnce({
-      blob: new Blob(["png"], { type: "image/png" }),
+      blob: new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: "image/png" }),
       filename: "chem-similarity-heatmap.png",
       sha256: "d".repeat(64),
       actual_sha256: "d".repeat(64),

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pharmaml"
-version = "1.2.298"
+version = "1.2.299"
 description = "Research-oriented Python toolkit for QSAR, pharmaceutical calculations, cheminformatics, and molecular-docking workflows."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -70,6 +70,19 @@ explain = [
 ]
 deep = [
     "torch>=2.0",
+]
+windows-telemetry = [
+    # part30 Phase 6 — the CPU-temperature WMI fallback bridge: the
+    # runtime/cpu_temperature.py probe imports wmi/pythoncom LAZILY on
+    # Windows hosts only. Marker-gated so every Linux/macOS install
+    # (the QA chain included) resolves nothing; the frozen Windows
+    # sidecar pins the exact pair in
+    # packaging/windows/installer-requirements.txt and collects the
+    # hiddenimports in packaging/windows/pharmaml_backend.spec (the
+    # reported "no value is estimated" root cause was the pair's
+    # absence from the installer set).
+    "WMI==1.5.1; sys_platform == 'win32'",
+    "pywin32==311; sys_platform == 'win32'",
 ]
 selfies = [
     # (100x-162) the SELFIES surface (chem/selfies_codec.py) -- the

@@ -559,10 +559,16 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     try {
       const artifact = await mlApi.exportTrained(model.model_id);
       const download = await artifactsApi.download(artifact.artifact_id);
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted-name resolution + the
+      // format-signature verification ride saveDownloadedBlob itself
+      const outcome = await saveDownloadedBlob(
+        download,
+        download.filename,
+        artifact,
+      );
       setActionStatus({
         kind: "exported",
-        filename: download.filename,
+        filename: outcome.filename,
         sizeBytes: artifact.size_bytes,
         digest: {
           verified: download.digest_verified,
@@ -601,10 +607,16 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
       const download = await artifactsApi.download(
         response.artifact.artifact_id,
       );
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted-name resolution + the
+      // format-signature verification ride saveDownloadedBlob itself
+      const outcome = await saveDownloadedBlob(
+        download,
+        download.filename,
+        response.artifact,
+      );
       setActionStatus({
         kind: "reported",
-        filename: download.filename,
+        filename: outcome.filename,
         sizeBytes: response.artifact.size_bytes,
         digest: {
           verified: download.digest_verified,

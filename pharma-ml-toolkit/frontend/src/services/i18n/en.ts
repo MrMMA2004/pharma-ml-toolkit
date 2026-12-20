@@ -1790,7 +1790,7 @@ export const en = {
     figureToggleLabel: "figure artifact",
     analyzeButton: "Run the AD analysis",
     submittingLabel: "Submitting…",
-    analyzeNoteTemplate: "The analyze lane runs as a managed job: the kNN distance domain over standardized features, and — with bootstrap uncertainty on — the n_models ensemble whose per-member fits drive the live progress. The figure toggle registers the real plot_applicability_domain artifact. The engine's own feature cap is {0}; larger models are refused here honestly instead of failing server-side.",
+    analyzeNoteTemplate: "The analyze lane runs as a managed job: the kNN distance domain over the fitted AD space (the full standardized features within the {0} method cap, else a leakage-safe PCA projection fitted on training rows only), and — with bootstrap uncertainty on — the n_models ensemble whose per-member fits drive the live progress; the model's own predictions keep the full feature matrix whatever its width. The figure toggle registers the real plot_applicability_domain artifact.",
     williamsHeader: "Leverage / Williams lane",
     williamsBadge: "regression models only",
     williamsNotRegressionNote: "The backend refuses this lane honestly for a classification model — a classifier's labels have no residual scale to standardize (the route 422s). Train or select a regression model to arm it.",

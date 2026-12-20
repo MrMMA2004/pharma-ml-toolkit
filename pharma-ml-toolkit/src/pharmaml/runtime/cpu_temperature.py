@@ -88,6 +88,15 @@ _GPU_FAMILIES = (
 #: kernel's unreadable-zone sentinel -273.15 °C included).
 _MIN_PLAUSIBLE_CELSIUS = -30.0
 
+#: the strict WMI-query bound — a hung WMI call answers after the
+#: bounded wait, never a hung system route (part30 Phase 6 item 4).
+_WMI_QUERY_TIMEOUT_SECONDS = 2.0
+
+#: the documented ACPI "no reading" sentinel (2732 tenths-K ≈ 0.05 °C
+#: — served by firmware that has no reading to give; refused, never
+#: reported as a temperature).
+_WMI_SENTINEL_TENTHS_KELVIN = 2732
+
 
 @dataclass(frozen=True)
 class CpuTemperatureReading:
@@ -253,47 +262,102 @@ def probe_psutil(psutil_module) -> CpuTemperatureReading:
     )
 
 
-def _wmi_thermal_zone_probe() -> tuple[float, str] | None:
-    """The Windows WMI fallback probe (best effort, never fatal).
+def _wmi_thermal_zone_probe(
+    bridge_factory=None,
+    com_module=None,
+    timeout: float = _WMI_QUERY_TIMEOUT_SECONDS,
+) -> tuple[float, str] | None:
+    """The Windows WMI thermal-zone probe (part30 Phase 6-trued).
 
-    ``MSAcpi_ThermalZoneTemperature`` answers in tenths of Kelvin. The
-    bridge (``wmi``/``pythoncom``) is an optional dependency this probe
-    does not require; when absent or when the zone table is empty the
-    caller answers honest unavailable.
+    The seams are injectable so the contract tests drive the whole
+    lane off-platform: ``bridge_factory(namespace=...)`` builds the WMI
+    bridge (the real one is ``wmi.WMI``); ``com_module`` is the
+    ``pythoncom`` seam. COM is initialized ON THE QUERYING THREAD
+    (``CoInitialize``/``CoUninitialize`` bracket the query — COM's
+    apartment rule: a worker thread's WMI call needs the init on THAT
+    thread); the query itself is bounded by ``timeout`` — a hung WMI
+    call answers ``None`` after the bounded wait, never a hung system
+    route (the worker is a daemon, so an unkillable COM call can
+    never block shutdown either).
+
+    ``MSAcpi_ThermalZoneTemperature`` answers in tenths of Kelvin;
+    the documented ACPI "no reading" sentinel (2732 tenths-K ≈
+    0.05 °C) is refused explicitly, never served as a reading. The
+    bridge is an optional dependency: when absent the caller answers
+    honest unavailable.
     """
-    try:
-        import wmi  # type: ignore[import-not-found]
-    except ImportError:
-        return None
-    try:
-        bridge = wmi.WMI(namespace="root\\WMI")  # type: ignore[attr-defined]
-        zones = bridge.MSAcpi_ThermalZoneTemperature()
-        if not zones:
+    if bridge_factory is None or com_module is None:
+        # the default lane: import the optional bridge + the COM seam
+        try:
+            import pythoncom  # type: ignore[import-not-found]
+            import wmi  # type: ignore[import-not-found]
+        except ImportError:
             return None
-        zone = zones[0]
-        kelvin_tenths = float(zone.CurrentTemperature)
-        celsius = kelvin_tenths / 10.0 - 273.15
-        if not _plausible(celsius):
+        com_module = com_module or pythoncom
+        if bridge_factory is None:
+            bridge_factory = wmi.WMI
+
+    def _query() -> tuple[float, str] | None:
+        try:
+            com_module.CoInitialize()
+            try:
+                bridge = bridge_factory(namespace="root\\WMI")
+                zones = bridge.MSAcpi_ThermalZoneTemperature()
+                if not zones:
+                    return None
+                zone = zones[0]
+                kelvin_tenths = float(zone.CurrentTemperature)
+                if kelvin_tenths == _WMI_SENTINEL_TENTHS_KELVIN:
+                    # the documented firmware "no reading" sentinel —
+                    # 0.05 °C is a sentinel, not a die temperature
+                    return None
+                celsius = kelvin_tenths / 10.0 - 273.15
+                if not _plausible(celsius):
+                    return None
+                return celsius, "MSAcpi_ThermalZoneTemperature"
+            finally:
+                com_module.CoUninitialize()
+        except Exception:  # noqa: BLE001 — optional lane, never fatal:
+            # a missing WMI class, a permissions refusal, a malformed
+            # firmware row — every crash class answers the honest None
             return None
-        return celsius, "MSAcpi_ThermalZoneTemperature"
-    except Exception:  # noqa: BLE001 — optional lane, best effort
+
+    holder: list[tuple[float, str] | None] = [None]
+
+    def _worker() -> None:
+        holder[0] = _query()
+
+    thread = threading.Thread(
+        target=_worker, daemon=True, name="pharmaml-wmi-thermal-zone"
+    )
+    thread.start()
+    thread.join(timeout)
+    if thread.is_alive():
+        # the strict timeout: the bounded wait is over — the hung WMI
+        # call never hangs the route (the daemon finishes or dies with
+        # the process, never blocking shutdown)
         return None
+    return holder[0]
 
 
-def _probe_wmi_thermal_zone(psutil_module=None) -> CpuTemperatureReading:
+def _probe_wmi_thermal_zone(
+    psutil_module=None, bridge_factory=None
+) -> CpuTemperatureReading:
     if sys.platform != "win32":
         return _unavailable(
             PROVIDER_WMI_THERMAL_ZONE,
             "the WMI thermal-zone lane only applies to Windows hosts",
             error_code="lane-not-applicable",
         )
-    probed = _wmi_thermal_zone_probe()
+    probed = _wmi_thermal_zone_probe(bridge_factory=bridge_factory)
     if probed is None:
         return _unavailable(
             PROVIDER_WMI_THERMAL_ZONE,
             "the Windows WMI thermal-zone table exposed no usable CPU "
-            "reading (the optional wmi bridge or the ACPI zone table "
-            "is absent on this host)",
+            "reading — check the wmi/pythoncom bridge in the frozen "
+            "sidecar's dependency set and the firmware's ACPI "
+            "thermal-zone table (MSAcpi_ThermalZoneTemperature; laptop "
+            "boards expose the zone more often than desktops)",
             error_code="wmi-zone-unavailable",
         )
     celsius, zone_name = probed

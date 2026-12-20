@@ -1853,7 +1853,9 @@ export function MDPage({  stageRequest = null,
         status =
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise";
       }
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, artifact);
       return status;
     },
     [],

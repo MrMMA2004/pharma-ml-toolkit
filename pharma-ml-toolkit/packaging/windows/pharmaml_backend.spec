@@ -57,6 +57,16 @@ hiddenimports = [
     # braces: a lazy import the static scan misses would silently
     # reproduce the disk-only installed app).
     "psutil",
+    # part30 Phase 6 — the CPU-temperature Windows fallback lane: the
+    # wmi/pythoncom bridge is imported LAZILLY inside
+    # runtime/cpu_temperature.py's probe, exactly the class the static
+    # scan misses; without these entries the frozen sidecar's import
+    # dies with ImportError and the WMI lane can never produce a
+    # reading (the reported "no value is estimated" root cause).
+    "wmi",
+    "pythoncom",
+    "win32com",
+    "win32timezone",
     # mordred's descriptor registry is discovered dynamically.
     *collect_submodules("mordred"),
     # matplotlib figure-export backends the backend figure routes

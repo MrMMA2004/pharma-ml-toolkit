@@ -36,5 +36,24 @@ def _matrix(rows: list[list[float]], what: str) -> np.ndarray:
     return matrix
 
 
+def _matrix_wide(rows: list[list[float]], what: str) -> np.ndarray:
+    """The model-backed parse (part30 Phase 4): numeric 2-D validation
+    with NO feature cap — the width contract is the MODEL's own
+    (checked against the trained feature count at the call site), not
+    the paste lane's blanket 50. The raw-matrix paste lane keeps
+    :func:`_matrix` and its explicit method-level cap."""
+    try:
+        matrix = np.asarray(rows, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=422, detail=f"{what} must be numeric rows: {exc}"
+        ) from exc
+    if matrix.ndim != 2:
+        raise HTTPException(
+            status_code=422, detail=f"{what} must be a 2-D rows x features array"
+        )
+    return matrix
+
+
 def _uuid12() -> str:
     return uuid.uuid4().hex[:12]

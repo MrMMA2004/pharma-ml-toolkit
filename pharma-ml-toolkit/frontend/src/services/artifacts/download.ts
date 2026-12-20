@@ -50,6 +50,28 @@ export class ArtifactDigestMismatchError extends Error {
   }
 }
 
+/**
+ * part30 Phase 5 — the format mismatch: the artifact's BYTES do not
+ * carry their own format's signature (an `.xlsx` that is not the
+ * OpenXML/ZIP container, a `.png` without the PNG magic, a `.json`
+ * that does not parse, a text format that is not decodable text).
+ * The save was REFUSED before any dialog opened — no bytes landed.
+ */
+export class ArtifactFormatMismatchError extends Error {
+  readonly filename: string;
+  readonly expected: string;
+
+  constructor(filename: string, expected: string) {
+    super(
+      `artifact format mismatch — ${filename} must carry ${expected}; ` +
+        "the save was refused (no dialog opened, nothing was written)",
+    );
+    this.name = "ArtifactFormatMismatchError";
+    this.filename = filename;
+    this.expected = expected;
+  }
+}
+
 /** How the bytes reached the disk. */
 export type SaveChannel = "browser-anchor" | "tauri-save-dialog";
 
@@ -129,6 +151,8 @@ export function sanitizeArtifactFilename(
 export interface SavedBlobOutcome {
   readonly saved: boolean;
   readonly channel: SaveChannel;
+  /** The trusted, resolved filename that actually rode the save. */
+  readonly filename: string;
   /** The Tauri dialog's absolute path (the browser lane has none). */
   readonly path: string | null;
   /** `true` when the Tauri dialog was cancelled (nothing landed). */
@@ -137,28 +161,61 @@ export interface SavedBlobOutcome {
 }
 
 /**
- * Write already-verified download bytes to disk.
+ * The trusted name authority for a save (part30 Phase 5): the
+ * registry VIEW's own `filename`/`artifact_id` pair — the
+ * Content-Disposition header's name (when present) rides second and
+ * a missing header NEVER fabricates a `` `.bin` `` fallback.
+ */
+export interface ArtifactNameSource {
+  readonly filename: string | null;
+  readonly artifact_id: string;
+}
+
+/**
+ * Write already-verified download bytes to disk — the part30
+ * Phase 5 artifact contract on every lane that saves bytes:
  *
- * In the Tauri desktop host the `save_artifact` IPC broker opens the
- * native save dialog and writes the bytes. A browser has no IPC broker,
- * so a Blob object URL drives an `<a download>` click, revoked on the
- * next macrotask (a same-task revoke can race the browser's download
- * initiation and the click then does nothing).
+ * * the trusted filename is resolved VIEW-FIRST (`source.filename`,
+ *   else the header's name, else the sanitized `artifact-<id>`
+ *   fallback) — a header-fabricated `` `${artifactId}.bin` `` can
+ *   never shadow the registry view's backend-sanitized name;
+ * * the bytes must carry their own format's signature
+ *   (`verifyArtifactFormat`) before anything reaches a dialog or a
+ *   disk — a mismatch refuses the save (no dialog, no bytes);
+ * * inside the Tauri host the `save_artifact` IPC broker opens the
+ *   NATIVE save dialog pre-filled with the trusted name AND the
+ *   trusted extension (the format-specific filter); in the browser
+ *   a Blob object URL drives an `<a download>` click, revoked on
+ *   the next macrotask (a same-task revoke can race the browser's
+ *   download initiation and the click then does nothing).
  */
 export async function saveDownloadedBlob(
   download: ArtifactDownload,
-  filename: string,
+  filename: string | null,
+  source?: ArtifactNameSource,
 ): Promise<SavedBlobOutcome> {
+  const trusted = sanitizeArtifactFilename(
+    source?.filename || filename || "",
+    source?.artifact_id ?? "download",
+  );
+  await verifyArtifactFormat(trusted, download.blob);
   if (isTauriRuntime()) {
     const bytes = new Uint8Array(await download.blob.arrayBuffer());
+    // part30 Phase 5 — the TRUSTED extension rides the IPC so the
+    // native dialog's filter honors the artifact's format
+    const extension =
+      /\.[A-Za-z0-9]{1,8}$/.exec(trusted)?.[0]?.slice(1).toLowerCase() ??
+      null;
     const outcome = await invoke<TauriSaveOutcome>("save_artifact", {
-      filename,
+      filename: trusted,
       bytes: Array.from(bytes),
+      ...(extension !== null ? { extension } : {}),
     });
     if (!outcome.saved) {
       return {
         saved: false,
         channel: "tauri-save-dialog",
+        filename: trusted,
         path: null,
         cancelled: true,
         read_back_verified: null,
@@ -167,6 +224,7 @@ export async function saveDownloadedBlob(
     return {
       saved: true,
       channel: "tauri-save-dialog",
+      filename: trusted,
       path: outcome.path,
       cancelled: false,
       read_back_verified:
@@ -181,7 +239,7 @@ export async function saveDownloadedBlob(
   try {
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = filename;
+    anchor.download = trusted;
     anchor.rel = "noopener";
     anchor.style.display = "none";
     document.body.appendChild(anchor);
@@ -196,6 +254,7 @@ export async function saveDownloadedBlob(
   return {
     saved: true,
     channel: "browser-anchor",
+    filename: trusted,
     path: null,
     cancelled: false,
     read_back_verified: null,
@@ -215,9 +274,11 @@ interface TauriSaveOutcome {
 /**
  * Fetch, verify, and REALLY save one artifact.
  *
- * Throws `ArtifactDigestMismatchError` when the bytes fail the
- * digest check (nothing lands), and re-throws transport errors as-is
- * (a 404 between list and click, a dead backend, ...). A cancelled
+ * Throws `ArtifactDigestMismatchError` when the bytes fail the digest
+ * check (nothing lands), `ArtifactFormatMismatchError` when the bytes
+ * fail their own format's signature check (part30 Phase 5 — no
+ * dialog, no bytes on disk), and re-throws transport errors as-is (a
+ * 404 between list and click, a dead backend, ...). A cancelled
  * Tauri dialog resolves `{saved: false, cancelled: true}`.
  */
 export async function saveArtifact(
@@ -245,18 +306,26 @@ export async function saveArtifact(
       download.actual_sha256,
     );
   }
-  const filename = sanitizeArtifactFilename(
-    download.filename || view.filename,
-    artifact.artifact_id,
-  );
+  // part30 Phase 5 — the registry VIEW's backend-sanitized filename is
+  // the AUTHORITY; the Content-Disposition header's name only rides
+  // when the view carries none (never in practice). The old order
+  // (header first) let the download lane's header-fabricated
+  // `` `${artifactId}.bin` `` shadow the view — the reported "Export
+  // saves an unrelated .bin" defect. `saveDownloadedBlob` owns the
+  // trusted-name resolution, the format-signature verification and
+  // the extension-bearing IPC for every lane.
   const size = download.blob.size;
   // 3. the real save (the Tauri broker in the desktop host, a Blob
   // anchor click in the browser)
-  const outcome = await saveDownloadedBlob(download, filename);
+  const outcome = await saveDownloadedBlob(
+    download,
+    download.filename,
+    view,
+  );
   return {
     saved: outcome.saved,
     channel: outcome.channel,
-    filename,
+    filename: outcome.filename,
     path: outcome.path,
     size_bytes: outcome.saved ? size : 0,
     sha256: download.sha256,
@@ -265,4 +334,130 @@ export async function saveArtifact(
     read_back_verified: outcome.read_back_verified,
     cancelled: outcome.cancelled,
   };
+}
+
+/**
+ * part30 Phase 5 — the artifact's bytes must carry their OWN format's
+ * signature before anything reaches a save dialog or a disk.
+ *
+ * The format family is read from the (already-sanitized, view-first)
+ * filename's extension; the backend registry guarantees the extension
+ * and the MIME agree, so the bytes are the last unverified hop:
+ *
+ * * `xlsx`/`xlsm`/`docx` (OpenXML) and `zip` — the `PK\u0003\u0004`
+ *   container signature;
+ * * `png` — the 8-byte PNG magic;
+ * * `pdf` — the `%PDF-` header;
+ * * `json` — decodable text AND a successful `JSON.parse`;
+ * * `csv`/`tsv`/`txt`/`md` — decodable UTF-8 text (binary bytes
+ *   refuse — a spreadsheet's extension never whitewashes them);
+ * * any other extension — no known signature contract, no check
+ *   (an unknown format is never guessed).
+ *
+ * A mismatch throws `ArtifactFormatMismatchError` — refused BEFORE the
+ * save (no dialog, no bytes on disk).
+ */
+async function verifyArtifactFormat(
+  filename: string,
+  blob: Blob,
+): Promise<void> {
+  const extension =
+    (/\.[A-Za-z0-9]{1,8}$/.exec(filename)?.[0] ?? "")
+      .toLowerCase()
+      .slice(1);
+  if (extension === "") {
+    return;
+  }
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const isZip =
+    bytes.length >= 4 &&
+    bytes[0]! === 0x50 &&
+    bytes[1]! === 0x4b &&
+    bytes[2]! === 0x03 &&
+    bytes[3]! === 0x04;
+  const isPng =
+    bytes.length >= 8 &&
+    bytes[0]! === 0x89 &&
+    bytes[1]! === 0x50 &&
+    bytes[2]! === 0x4e &&
+    bytes[3]! === 0x47 &&
+    bytes[4]! === 0x0d &&
+    bytes[5]! === 0x0a &&
+    bytes[6]! === 0x1a &&
+    bytes[7]! === 0x0a;
+  const isPdf =
+    bytes.length >= 5 &&
+    bytes[0]! === 0x25 &&
+    bytes[1]! === 0x50 &&
+    bytes[2]! === 0x44 &&
+    bytes[3]! === 0x46;
+  const decodesAsText = (): boolean => {
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      return true;
+    } catch {
+      return false;
+  }
+  };
+  switch (extension) {
+    case "xlsx":
+    case "xlsm":
+    case "docx":
+    case "zip":
+      if (!isZip) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "the OpenXML/ZIP container signature (PK\\u0003\\u0004)",
+        );
+      }
+      return;
+    case "png":
+      if (!isPng) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "the PNG signature (\\u2119NG magic bytes)",
+        );
+      }
+      return;
+    case "pdf":
+      if (!isPdf) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "the PDF header (%PDF)",
+        );
+      }
+      return;
+    case "json": {
+      if (!decodesAsText()) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "decodable UTF-8 JSON text",
+        );
+      }
+      try {
+        JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "parseable JSON (JSON.parse)",
+        );
+      }
+      return;
+    }
+    case "csv":
+    case "tsv":
+    case "txt":
+    case "md":
+      if (!decodesAsText()) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "decodable UTF-8 text (binary bytes refuse the save)",
+        );
+      }
+      return;
+    default:
+      // no known signature contract for this extension — the format
+      // is never guessed, the bytes are never whitewashed
+      return;
+  }
 }

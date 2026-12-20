@@ -465,12 +465,40 @@ export interface ADFrameRow {
 }
 
 /**
- * The `analysis` dict — `ApplicabilityDomainResult.as_dict()` plus the
- * route-added `frame` records. The count fields (`inside_ad`,
- * `low_uncertainty`, `reliable`) are COUNTS over the query rows, not
- * per-row flags; the nullables state plainly that the bootstrap half
- * was skipped.
+ * part30 Phase 4 — the requested AD representation (the request-side
+ * spec; `auto` resolves at fit time: full within the method cap, else
+ * PCA). The model keeps its full original ordered feature matrix —
+ * only the distance/leverage geometry rides the AD space.
  */
+export interface AdSpaceRequestSpec {
+  readonly kind: "auto" | "full" | "subset" | "pca";
+  readonly features?: readonly string[] | null;
+  readonly nComponents?: number | null;
+}
+
+/**
+ * part30 Phase 4 — the fitted AD space's self-describing contract
+ * (`AdSpaceModel.describe()`): the exact source schema, the
+ * transformation kind and fitted parameters, the training-dataset
+ * identity/digest, the method cap, and the honest limitations the
+ * UI renders verbatim.
+ */
+export interface AdSpaceBlock {
+  readonly kind: "full" | "subset" | "pca";
+  readonly n_source_features: number;
+  readonly ad_dimension: number;
+  readonly feature_names: readonly string[];
+  readonly selected_features: readonly string[] | null;
+  readonly n_components: number | null;
+  readonly explained_variance: readonly number[] | null;
+  readonly dataset_id: string | null;
+  readonly training_digest: string | null;
+  readonly fitted_on: string;
+  readonly method_cap: number;
+  readonly projection: string;
+  readonly limitations: readonly string[];
+}
+
 export interface ADAnalysis {
   readonly k: number;
   readonly percentile: number;
@@ -485,6 +513,9 @@ export interface ADAnalysis {
   readonly uncertainty_kind: string | null;
   readonly fit_seconds: number;
   readonly frame: readonly ADFrameRow[];
+  /** part30 Phase 4 — the fitted AD space's self-describing contract
+   * (null on legacy payloads that predate the block). */
+  readonly ad_space: AdSpaceBlock | null;
 }
 
 /** The analyze result payload (job COMPLETED / the sync result half). */
@@ -529,6 +560,9 @@ export interface WilliamsAnalysis {
   readonly frame: readonly WilliamsFrameRow[];
   readonly test_frame: readonly WilliamsTestRow[];
   readonly feature_names: readonly string[];
+  /** part30 Phase 4 — the fitted AD space the hat matrix ran in
+   * (null on legacy payloads that predate the block). */
+  readonly ad_space: AdSpaceBlock | null;
 }
 
 /** The williams result payload (job COMPLETED / the sync result half). */
@@ -896,6 +930,10 @@ export interface ADAnalyzeOptions {
   readonly nModels: number;
   readonly uncertainty: boolean;
   readonly figure: boolean;
+  /** part30 Phase 4 — the requested AD representation (auto when
+   * null/omitted: the full space within the method cap, else a
+   * leakage-safe PCA projection). */
+  readonly adSpace?: AdSpaceRequestSpec | null;
   readonly mode?: "job" | "sync";
 }
 
@@ -905,6 +943,9 @@ export interface WilliamsOptions {
   readonly xTest: readonly (readonly number[])[] | null;
   readonly residualLimit: number;
   readonly figure: boolean;
+  /** part30 Phase 4 — the requested AD representation for the hat
+   * matrix (auto when null/omitted). */
+  readonly adSpace?: AdSpaceRequestSpec | null;
   readonly mode?: "job" | "sync";
 }
 
@@ -2603,6 +2644,15 @@ export const mlApi = {
       uncertainty: options.uncertainty,
       random_state: 0,
       figure: options.figure,
+      ad_space: options.adSpace
+        ? {
+            kind: options.adSpace.kind,
+            features: options.adSpace.features
+              ? [...options.adSpace.features]
+              : null,
+            n_components: options.adSpace.nComponents ?? null,
+          }
+        : null,
       mode: options.mode ?? "job",
     };
     const raw = (await api.post(
@@ -2634,6 +2684,15 @@ export const mlApi = {
       x_test: options.xTest === null ? null : options.xTest.map((row) => [...row]),
       residual_limit: options.residualLimit,
       figure: options.figure,
+      ad_space: options.adSpace
+        ? {
+            kind: options.adSpace.kind,
+            features: options.adSpace.features
+              ? [...options.adSpace.features]
+              : null,
+            n_components: options.adSpace.nComponents ?? null,
+          }
+        : null,
       mode: options.mode ?? "job",
     };
     const raw = (await api.post(
@@ -4041,7 +4100,59 @@ export function parseDomainBoxReport(
   };
 }
 
-/** Narrow the analysis dict — every key surfaced as it arrives. */
+/**
+ * part30 Phase 4 — narrow the fitted AD space's describe() block:
+ * the shape/kind and the two dimension counts are required; the
+ * fitted parameters ride as-presented (the subset selection, the
+ * PCA explained-variance vector); the limitations render verbatim.
+ * A malformed block throws rather than rendering as if honest.
+ */
+function parseAdSpaceBlock(raw: unknown, what: string): AdSpaceBlock {
+  const r = expectObject(raw, `${what} ad_space`);
+  const kind = r["kind"];
+  const nSource = r["n_source_features"];
+  const adDimension = r["ad_dimension"];
+  if (
+    (kind !== "full" && kind !== "subset" && kind !== "pca") ||
+    typeof nSource !== "number" ||
+    typeof adDimension !== "number"
+  ) {
+    throw new Error(
+      `${what} ad_space: kind/n_source_features/ad_dimension are malformed`,
+    );
+  }
+  const featureNamesRaw = r["feature_names"];
+  if (!Array.isArray(featureNamesRaw)) {
+    throw new Error(`${what} ad_space: feature_names is not a list`);
+  }
+  const selectedRaw = r["selected_features"];
+  const explainedRaw = r["explained_variance"];
+  const limitationsRaw = r["limitations"];
+  return {
+    kind,
+    n_source_features: nSource,
+    ad_dimension: adDimension,
+    feature_names: featureNamesRaw.map((name) => String(name)),
+    selected_features: Array.isArray(selectedRaw)
+      ? selectedRaw.map((name) => String(name))
+      : null,
+    n_components: asNumber(r["n_components"]),
+    explained_variance: Array.isArray(explainedRaw)
+      ? explainedRaw.map(
+          (v) => asNumber(v) ?? 0,
+        )
+      : null,
+    dataset_id: asString(r["dataset_id"]),
+    training_digest: asString(r["training_digest"]),
+    fitted_on: asString(r["fitted_on"]) ?? "",
+    method_cap: asNumber(r["method_cap"]) ?? 50,
+    projection: asString(r["projection"]) ?? "",
+    limitations: Array.isArray(limitationsRaw)
+      ? limitationsRaw.map((note) => String(note))
+      : [],
+  };
+}
+
 function parseADAnalysis(raw: unknown, what: string): ADAnalysis {
   const r = expectObject(raw, what);
   const k = r["k"];
@@ -4079,6 +4190,10 @@ function parseADAnalysis(raw: unknown, what: string): ADAnalysis {
     uncertainty_kind: asString(r["uncertainty_kind"]),
     fit_seconds: asNumber(r["fit_seconds"]) ?? 0,
     frame,
+    ad_space:
+      r["ad_space"] === undefined || r["ad_space"] === null
+        ? null
+        : parseAdSpaceBlock(r["ad_space"], what),
   };
 }
 
@@ -4416,6 +4531,10 @@ function parseWilliamsAnalysis(
           typeof f === "string" ? f : String(f),
         )
       : [],
+    ad_space:
+      r["ad_space"] === undefined || r["ad_space"] === null
+        ? null
+        : parseAdSpaceBlock(r["ad_space"], what),
   };
 }
 

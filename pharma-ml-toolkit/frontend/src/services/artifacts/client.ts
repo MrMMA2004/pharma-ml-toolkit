@@ -94,7 +94,11 @@ export interface ArtifactEvicted {
  */
 export interface ArtifactDownload {
   readonly blob: Blob;
-  readonly filename: string;
+  /** The route's `Content-Disposition` name — `null` when the header
+   * is unreadable (part30 Phase 5: the save lane then falls back to
+   * the registry view's filename; a fabricated fallback extension is
+   * exactly the wrong-`.bin` defect class). */
+  readonly filename: string | null;
   readonly sha256: string;
   readonly actual_sha256: string | null;
   readonly digest_verified: boolean | null;
@@ -278,10 +282,15 @@ export const artifactsApi = {
     const response = await api.raw(
       `/api/v1/artifacts/${encodeURIComponent(artifactId)}/download`,
     );
+    // part30 Phase 5 — a missing/unreadable Content-Disposition NEVER
+    // fabricates a name: the header's name rides as `null` and the
+    // SAVE lane falls back to the registry view's own backend-
+    // sanitized filename (the old `` `${artifactId}.bin` `` fallback
+    // is exactly the "Export saves an unrelated .bin" defect)
     const filename =
       (response.headers.get("content-disposition") ?? "")
         .split("filename=")[1]
-        ?.replace(/^"|"$/g, "") ?? `${artifactId}.bin`;
+        ?.replace(/^["']|["']$/g, "") ?? null;
     const sha256 =
       response.headers.get("x-artifact-sha256") ??
       (response.headers.get("etag") ?? "").replace(/^"|"$/g, "");

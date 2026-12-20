@@ -38,6 +38,15 @@ tqdm==4.70.1
 # rdkit==2026.9.3
 # mordred==1.2.0
 
+# Windows telemetry (part30 Phase 6 -- the CPU-temperature WMI
+# fallback bridge, Windows hosts only, marker-gated sys_platform ==
+# 'win32' -- the Linux QA chain never installs it; the frozen Windows
+# sidecar pins the exact pair in packaging/windows/installer-
+# requirements.txt and collects the hiddenimports in
+# packaging/windows/pharmaml_backend.spec):
+# WMI==1.5.1
+# pywin32==311
+
 # Docking preparation (SMILES -> PDBQT, receptor grids):
 # rdkit==2026.9.3
 # meeko==0.8.0

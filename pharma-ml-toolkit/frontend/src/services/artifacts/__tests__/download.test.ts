@@ -34,7 +34,12 @@ function view(overrides: Partial<ArtifactView> = {}): ArtifactView {
 
 function downloadBody(overrides: Record<string, unknown> = {}) {
   return {
-    blob: new Blob([new Uint8Array([104, 101, 108, 108, 111])], {
+    // part30 Phase 5 — the bytes carry the REAL PNG signature (the
+    // format contract: signature-less bytes now refuse the save)
+    blob: new Blob([
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      new Uint8Array([104, 101, 108, 108, 111]),
+    ], {
       type: "image/png",
     }),
     filename: "probe.png",
@@ -283,8 +288,8 @@ describe("saveDownloadedBlob (the shared delivery lane)", () => {
     invokeMock.mockResolvedValue({
       saved: true,
       path: "C:\\\\Users\\\\lab\\\\Downloads\\\\probe.png",
-      bytes_written: 5,
-      read_back_bytes: 5,
+      bytes_written: 13,
+      read_back_bytes: 13,
     });
     const result = await saveDownloadedBlob(
       {
@@ -299,7 +304,8 @@ describe("saveDownloadedBlob (the shared delivery lane)", () => {
     expect(invokeMock).toHaveBeenCalledTimes(1);
     expect(invokeMock).toHaveBeenCalledWith("save_artifact", {
       filename: "probe.png",
-      bytes: [104, 101, 108, 108, 111],
+      bytes: [137, 80, 78, 71, 13, 10, 26, 10, 104, 101, 108, 108, 111],
+      extension: "png",
     });
     expect(result).toMatchObject({
       saved: true,
@@ -330,7 +336,7 @@ describe("saveArtifact (the Tauri lane)", () => {
     invokeMock.mockResolvedValue({
       saved: true,
       path: "C:\\Users\\lab\\Downloads\\probe.png",
-      bytes_written: 5,
+      bytes_written: 13,
     });
     const result = await saveArtifact({
       artifact_id: ARTIFACT.artifact_id,
@@ -340,7 +346,8 @@ describe("saveArtifact (the Tauri lane)", () => {
     expect(invokeMock).toHaveBeenCalledTimes(1);
     expect(invokeMock).toHaveBeenCalledWith("save_artifact", {
       filename: "probe.png",
-      bytes: [104, 101, 108, 108, 111],
+      bytes: [137, 80, 78, 71, 13, 10, 26, 10, 104, 101, 108, 108, 111],
+      extension: "png",
     });
     expect(result.saved).toBe(true);
     expect(result.channel).toBe("tauri-save-dialog");

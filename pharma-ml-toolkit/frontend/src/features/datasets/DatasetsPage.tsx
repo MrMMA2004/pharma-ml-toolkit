@@ -1487,7 +1487,9 @@ export function DatasetsPage({
       } else {
         setComputedDigestStatus("DIGEST MISMATCH — the downloaded bytes differ from the route's promise");
       }
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, computedExportArtifact);
     } catch (error) {
       setComputedDigestStatus(describeError(error));
     }
@@ -1788,7 +1790,9 @@ export function DatasetsPage({
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
         );
       }
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, statResult.artifact);
     } catch (error) {
       setVizDigestStatus(describeError(error));
     }
@@ -1871,7 +1875,9 @@ export function DatasetsPage({
           "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
         );
       }
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, chemFigureResult.artifact);
     } catch (error) {
       setChemFigureDigestStatus(describeError(error));
     }
@@ -1924,7 +1930,9 @@ export function DatasetsPage({
       } else {
         setDigestStatus("DIGEST MISMATCH — the downloaded bytes differ from the route's promise");
       }
-      await saveDownloadedBlob(download, download.filename);
+      // part30 Phase 5 — the view-first trusted name + the format
+      // signature verification ride saveDownloadedBlob itself
+      await saveDownloadedBlob(download, download.filename, exportArtifact);
     } catch (error) {
       setDigestStatus(describeError(error));
     }

@@ -25,8 +25,9 @@ const mlMocks = vi.hoisted(() => ({
 }));
 // the shared save lane (the absorbed freebuff followups): jsdom has no
 // createObjectURL/Tauri host, so the real saveDownloadedBlob would throw
-// before the status line renders — mock it resolved like every other
-// save-lane consumer test does
+// before the status line renders — mock it resolved with the real
+// SavedBlobOutcome shape (part30 Phase 5: the status now reads
+// outcome.filename — the trusted name the lane resolved)
 const saveLaneMocks = vi.hoisted(() => ({ saveDownloadedBlob: vi.fn() }));
 vi.mock("@/services/artifacts/download", () => ({
   saveDownloadedBlob: saveLaneMocks.saveDownloadedBlob,
@@ -82,7 +83,14 @@ const REPORT_ARTIFACT = {
 };
 
 beforeEach(() => {
-  saveLaneMocks.saveDownloadedBlob.mockReset().mockResolvedValue(undefined);
+  saveLaneMocks.saveDownloadedBlob.mockReset().mockResolvedValue({
+    saved: true,
+    channel: "browser-anchor",
+    filename: "logistic_regression-report.pdf",
+    path: null,
+    cancelled: false,
+    read_back_verified: null,
+  });
   mlMocks.catalog.mockResolvedValue({
     models: [
       {
