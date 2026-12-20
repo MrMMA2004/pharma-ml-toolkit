@@ -210,6 +210,16 @@ export interface paths {
          *     interpretations (both sides — reproducibility), resistance calls,
          *     genomics imports and the antibiogram, each section stating its
          *     engine/table versions. The sha256 is over the canonical JSON bytes.
+         *
+         *     (part30 Phase 8) ``body.locale`` renders the companion PDF report
+         *     in that locale (``"en"`` — the classic English document; ``"fa-IR"``
+         *     — Persian through the bundled Vazirmatn lane).  DIGEST CONTRACT:
+         *     the locale is a RENDERING knob only — it never enters ``payload``,
+         *     so the canonical JSON and its sha256 digest are IDENTICAL for the
+         *     same session whether the caller exports en or fa-IR (the i18n
+         *     tests pin this by freezing the timestamp and comparing both
+         *     lanes' digests).  Only the response ``note``, the PDF's rendered
+         *     strings and the artifact ``meta.locale`` change with the body.
          */
         post: operations["export_report_api_v1_amr_export_report_post"];
         delete?: never;
@@ -4800,6 +4810,23 @@ export interface components {
         AdmetScoreRequest: {
             /** Smiles */
             smiles: string[];
+        };
+        /**
+         * AmrExportIn
+         * @description The optional report-export body — the locale knob (part30 Phase 8).
+         *
+         *     The body is OPTIONAL end-to-end: a POST without a body (every
+         *     pre-phase-8 caller) defaults to ``"en"`` and behaves exactly as
+         *     before; an unknown locale token fails pydantic validation with a
+         *     422 instead of silently falling back.
+         */
+        AmrExportIn: {
+            /**
+             * Locale
+             * @default en
+             * @enum {string}
+             */
+            locale: "en" | "fa-IR";
         };
         /**
          * AmrFigureRequest
@@ -10130,7 +10157,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AmrExportIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -10141,6 +10172,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

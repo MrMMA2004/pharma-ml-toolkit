@@ -88,7 +88,13 @@ def test_export_report_en_lane_stays_byte_stable_under_the_locale_knob():
         return record.data
 
     def _mask_creation_date(data: bytes) -> bytes:
-        return re.sub(rb"/CreationDate \(D:\d+Z\)", b"", data)
+        # fpdf2 writes two time-seeded identity stamps the lane does not
+        # control: the /CreationDate (second resolution) AND the trailer's
+        # /ID pair (the document UUID hashed from content + the current
+        # time — verified by a 1.2s-gap reproduction: the /ID flips while
+        # the content bytes hold). Both are masked before the comparison.
+        data = re.sub(rb"/CreationDate \(D:\d+Z\)", b"", data)
+        return re.sub(rb"/ID \[<[0-9A-F]+><[0-9A-F]+>\]", b"", data)
 
     assert view_default["meta"]["locale"] == "en"
     assert view_en["meta"]["locale"] == "en"
