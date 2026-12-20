@@ -471,7 +471,7 @@ class ModelStore:
         views = [r.view() for r in self._items.values()]
         return sorted(views, key=lambda v: v["created_at"])
 
-    def records(self) -> list[TrainedModelRecord]:
+    def records(self) -> builtins.list[TrainedModelRecord]:
         """The live records oldest-first — the ``list()`` twin for
         callers that need the fitted estimators (part30 Phase 3: the
         API layer derives the capability block at read time; the
