@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StartupGate } from "@/app/StartupGate";
@@ -134,9 +134,16 @@ describe("the startup surface under the live locale (phase 6 flight 3)", () => {
     );
     await screen.findByTestId("startup-ready");
     emitStreamState({ state: "reconnecting", lastSequence: -1, attempts: 2, hello: null, terminalReason: null });
-    expect(
-      screen.getByText("اتصالِ دوبارهٔ جریانِ رویدادِ زنده (تلاشِ 2)"),
-    ).toBeInTheDocument();
+    // r734 flake repair (the CI-runner class): the reconnect banner is
+    // asserted through waitFor so the gate's own async re-poll lane can
+    // never race the synchronous read (the runner saw the ready state
+    // once; local runs and the r733 CI runs were green -- the timing
+    // window is real, so the assert is now timing-robust).
+    await waitFor(() => {
+      expect(
+        screen.getByText("اتصالِ دوبارهٔ جریانِ رویدادِ زنده (تلاشِ 2)"),
+      ).toBeInTheDocument();
+    });
     emitStreamState({
       state: "closed",
       lastSequence: -1,
@@ -144,8 +151,10 @@ describe("the startup surface under the live locale (phase 6 flight 3)", () => {
       hello: null,
       terminalReason: "untrusted origin",
     });
-    expect(
-      screen.getByText(/به‌روزرسانی‌های زنده بسته شد — untrusted origin؛ پیشرفتِ کار به نظرسنجیِ REST برمی‌گردد/),
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByText(/به‌روزرسانی‌های زنده بسته شد — untrusted origin؛ پیشرفتِ کار به نظرسنجیِ REST برمی‌گردد/),
+      ).toBeInTheDocument();
+    });
   });
 });
