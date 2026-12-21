@@ -1,0 +1,53 @@
+........................................................................ [ 72%]
+...........................                                              [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/api/test_contracts.py: 2 warnings
+tests/api/test_system.py: 10 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_data_echo.py: 7 warnings
+tests/api/test_visualization_interactive.py: 24 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:256: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/api/test_contracts.py: 4 warnings
+tests/api/test_system.py: 20 warnings
+tests/api/test_system_diagnostics.py: 38 warnings
+tests/api/test_visualization_chem.py: 32 warnings
+tests/api/test_visualization_data_echo.py: 14 warnings
+tests/api/test_visualization_interactive.py: 48 warnings
+tests/api/test_visualization_stat_matrix.py: 28 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/api/test_contracts.py: 2 warnings
+tests/api/test_system.py: 10 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_data_echo.py: 7 warnings
+tests/api/test_visualization_interactive.py: 24 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:263: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

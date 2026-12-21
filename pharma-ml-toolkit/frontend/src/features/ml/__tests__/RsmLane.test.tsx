@@ -818,8 +818,10 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
         goals: null,
       });
     });
-    // the Plotly contour lane renders off the grid payload
-    expect(await screen.findByTestId("plotly-stub")).toBeInTheDocument();
+    // the Plotly contour lane renders off the grid payload (the shared
+    // stage section adds its own figure stub alongside the lane's — the
+    // contour-specific figure state below carries the precise pin)
+    expect((await screen.findAllByTestId("plotly-stub")).length).toBeGreaterThan(0);
     // part23 §5.3 — the contour trace carries the grid payload itself
     // (x = factor_y actual, y = factor_x actual, z = the modelled
     // response) with the §5.3 hovertemplate naming all three values
@@ -983,9 +985,11 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
     await waitFor(() => {
       expect(mlMocks.rsmExport).toHaveBeenCalledWith("rsm-test000001");
     });
+    // the shared section's registered-files line pins the filename and
+    // the exact size in one place (the page's own save-outcome line
+    // renders the same artifact with its digest suffix alongside it)
     expect(
-      await screen.findByText(/rsm-rsm-test000001\.joblib/),
+      await screen.findByText("rsm-rsm-test000001.joblib · 4096 B"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/4096 B/)).toBeInTheDocument();
   });
 });

@@ -234,8 +234,10 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
     expect(options.cutoff).toBe(5);
     expect(options.format).toBe("PNG");
     await waitFor(() => {
+      // the shared section's registered-files line (exact string — the
+      // page's own artifact span carries the sha suffix alongside it)
       expect(
-        screen.getByText(/docking-contact-map\.png/),
+        screen.getByText("docking-contact-map.png · 28642 B"),
       ).toBeInTheDocument();
     });
   });

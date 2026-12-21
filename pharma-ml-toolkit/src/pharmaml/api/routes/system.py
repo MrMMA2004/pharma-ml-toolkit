@@ -1522,8 +1522,10 @@ def preflight() -> dict:
                 docking_launchable.append(str(entry["name"]))
             else:
                 docking_missing.append(str(entry["name"]))
-    except Exception:  # noqa: BLE001 — a probe failure is reported, not raised
-        pass
+    except Exception as exc:  # noqa: BLE001 — a probe failure is reported, not raised
+        logging.getLogger(__name__).debug(
+            "preflight docking engine catalog probe failed: %s", exc
+        )
     return {
         "ready": not missing and not docking_missing,
         "missing": missing,

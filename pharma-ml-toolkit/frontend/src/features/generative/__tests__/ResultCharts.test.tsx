@@ -704,7 +704,11 @@ describe("part23 §5.1 — the relocated SELFIES-robustness lane", () => {
     expect(
       screen.getByText(/the response carries no plottable arrays/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/chem-selfies-robustness\.png/)).toBeInTheDocument();
+    // the shared section's registered-files line (exact string — the
+    // page's own artifact span carries the sha suffix alongside it)
+    expect(
+      screen.getByText("chem-selfies-robustness.png · 48210 B"),
+    ).toBeInTheDocument();
   });
 
   it("refuses the missing smiles column HERE (the client's own pre-flight, never fired)", async () => {

@@ -64,7 +64,6 @@ from pharmaml.chem.selfies_codec import selfies_robustness_experiment
 from pharmaml.chem.similarity import tanimoto_matrix
 from pharmaml.chem.tables import compare_tables
 from pharmaml.exceptions import DataValidationError, DependencyError
-from .artifacts import ArtifactProvenance
 from pharmaml.viz._compat import PALETTE, close_figure
 from pharmaml.viz.chem_plots import (
     plot_descriptor_distributions,
@@ -98,6 +97,7 @@ from pharmaml.viz.statplots import (
 from ..events import EventType
 from ..jobs import CancelledJob
 from ..stores import json_safe
+from .artifacts import ArtifactProvenance
 
 router = APIRouter(prefix="/visualization", tags=["visualization"])
 

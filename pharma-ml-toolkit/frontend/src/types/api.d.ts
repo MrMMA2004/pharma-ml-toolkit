@@ -4309,6 +4309,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preflight
+         * @description Report optional dependencies and docking engines missing on this host.
+         *
+         *     Pure metadata probes: never imports the heavy wheels, never fails the
+         *     request. The client shows the list before a stage fails at run time.
+         */
+        get: operations["preflight_api_v1_system_preflight_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/presets": {
         parameters: {
             query?: never;
@@ -9754,11 +9777,11 @@ export interface components {
              * @enum {string}
              */
             format: "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
             /** Rows */
             rows: {
                 [key: string]: unknown;
             }[];
-            provenance?: components["schemas"]["ArtifactProvenance"] | null;
         };
         /** WilliamsRequest */
         WilliamsRequest: {
@@ -16907,6 +16930,28 @@ export interface operations {
         };
     };
     system_diagnostics_api_v1_system_diagnostics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    preflight_api_v1_system_preflight_get: {
         parameters: {
             query?: never;
             header?: never;

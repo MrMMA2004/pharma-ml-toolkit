@@ -674,9 +674,18 @@ describe("the Visualize stage lane under the live locale (r542)", () => {
         name: fa.datasetsVisualize.chemRenderButton,
       }),
     );
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("chemistry figures: table-comparison needs a second dataset");
-    expect(alert).toHaveTextContent("درخواست شکست خورد:");
+    // the shared stage section renders its own banner beside the stage's
+    // error banner — at least one carries the machine string verbatim
+    // under the Persian chrome
+    const alerts = await screen.findAllByRole("alert");
+    expect(
+      alerts.some(
+        (candidate) =>
+          candidate.textContent?.includes(
+            "chemistry figures: table-comparison needs a second dataset",
+          ) && candidate.textContent?.includes("درخواست شکست خورد:"),
+      ),
+    ).toBe(true);
     expect(vizMocks.chem).not.toHaveBeenCalled();
 
     // every VALUE stays machine: the stats badges, both selects'

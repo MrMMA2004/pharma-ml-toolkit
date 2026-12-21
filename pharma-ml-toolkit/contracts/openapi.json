@@ -10791,6 +10791,16 @@
             "title": "Format",
             "type": "string"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rows": {
             "items": {
               "additionalProperties": true,
@@ -20170,6 +20180,30 @@
           }
         },
         "summary": "System Diagnostics",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/preflight": {
+      "get": {
+        "description": "Report optional dependencies and docking engines missing on this host.\n\nPure metadata probes: never imports the heavy wheels, never fails the\nrequest. The client shows the list before a stage fails at run time.",
+        "operationId": "preflight_api_v1_system_preflight_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preflight Api V1 System Preflight Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Preflight",
         "tags": [
           "system"
         ]

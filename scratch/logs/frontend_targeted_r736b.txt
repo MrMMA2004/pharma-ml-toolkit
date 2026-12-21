@@ -1,0 +1,27 @@
+
+added 217 packages in 7s
+
+> pharmaml-studio-frontend@1.2.301 test
+> vitest run --testTimeout=30000 --hookTimeout=30000 src/features/docking/__tests__/DockFigureLane.test.tsx src/features/generative/__tests__/ResultCharts.test.tsx src/features/ml/__tests__/RsmLane.test.tsx
+
+
+ RUN  v5.1.2 /home/z/my-project/pharma-ml-toolkit/frontend
+
+ ✓ src/features/ml/__tests__/RsmLane.test.tsx (9 tests) 1155ms
+   ✓ the Experimental Design & Response Surface lane of the Machine Learning workspace (9)
+     ✓ renders the stage with the registry vocabulary and the factor editor 311ms
+ ✓ src/features/generative/__tests__/ResultCharts.test.tsx (6 tests) 760ms
+   ✓ part23 §5.2 — the MOSES property-shift chart (1)
+     ✓ renders the audit's own shifts as grouped generated-vs-reference bars 329ms
+ ✓ src/features/docking/__tests__/DockFigureLane.test.tsx (3 tests) 1482ms
+   ✓ the DOCK-4 figure lane of the Docking workspace (3)
+     ✓ plots the energy distribution over the parsed poses (the scan adapter) 1178ms
+
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  10:24:16
+   Duration  7.99s (tests 45%, transform 25%, environment 18%, import 9%, setup 3%)
+
+    Isolate  3 workers spawned · ~569ms startup each (spawn + environment, per file)
+             at least ~1.14s faster with isolate: false — reuses workers across files instead of one per file
+

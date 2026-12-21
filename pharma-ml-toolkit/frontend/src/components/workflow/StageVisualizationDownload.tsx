@@ -890,13 +890,15 @@ export function StageVisualizationDownload({
               <p className="text-sm font-medium">Registered figures and artifacts</p>
               <div className="grid gap-4 lg:grid-cols-2">
                 {allArtifacts.map((artifact, index) => {
-                  const kindLabel = artifact.content_type.startsWith("image/")
+                  const contentType = artifact.content_type ?? "";
+                  const kindLabel = contentType.startsWith("image/")
                     ? "figure"
                     : "file";
                   return (
                     <div key={artifact.artifact_id} className="space-y-2">
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        Registered {kindLabel} {index + 1} · {artifact.content_type}
+                        Registered {kindLabel} {index + 1} ·{" "}
+                        {contentType || "type unspecified"}
                       </p>
                       <ArtifactFigurePreview
                         artifact={artifact}
@@ -967,17 +969,26 @@ export function StageVisualizationDownload({
               <p className="text-sm font-medium">Registered files</p>
               <div className="flex flex-wrap gap-2">
                 {downloadArtifacts.map((artifact, index) => (
-                  <Button
+                  <div
                     key={artifact.artifact_id}
-                    size="sm"
-                    variant="outline"
-                    disabled={artifactBusy !== null}
-                    onClick={() => void handleArtifactDownload(artifact)}
-                    aria-label={`Download registered artifact ${index + 1}`}
+                    className="flex flex-col gap-1"
                   >
-                    <ImageIcon aria-hidden className="h-3.5 w-3.5" />
-                    {artifactBusy === artifact.artifact_id ? "Saving…" : "Download file"}
-                  </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={artifactBusy !== null}
+                      onClick={() => void handleArtifactDownload(artifact)}
+                      aria-label={`Download registered artifact ${index + 1}`}
+                    >
+                      <ImageIcon aria-hidden className="h-3.5 w-3.5" />
+                      {artifactBusy === artifact.artifact_id
+                        ? "Saving…"
+                        : "Download file"}
+                    </Button>
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      {artifact.filename} · {artifact.size_bytes} B
+                    </p>
+                  </div>
                 ))}
               </div>
               {artifactNote !== null ? (
