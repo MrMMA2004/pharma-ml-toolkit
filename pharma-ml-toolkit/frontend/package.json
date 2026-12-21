@@ -12,6 +12,7 @@
     "generate:types": "openapi-typescript ../contracts/openapi.json --output src/types/api.d.ts",
     "test": "vitest run",
     "e2e": "playwright test",
+    "qa:smoke": "node scripts/qa-smoke.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4",
     "@testing-library/jest-dom": "^8.0.0",

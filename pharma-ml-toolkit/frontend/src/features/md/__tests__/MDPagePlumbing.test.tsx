@@ -45,10 +45,10 @@ vi.mock("@/services/jobs/client", () => ({
   jobsApi: { status: vi.fn(), cancel: vi.fn(), list: vi.fn(), result: vi.fn() },
 }));
 
-vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn(), listByWorkflow: vi.fn() },
-  parseArtifactView: vi.fn(),
-}));
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

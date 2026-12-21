@@ -2589,6 +2589,7 @@ export function DockingPage({  stageRequest = null,
         format: exportFormat,
         filename:
           exportSource === "dock-rows" ? "docking-dock-rows" : "docking-poses",
+        workflow: "molecular-docking",
       });
       setExportArtifact(artifact);
     } catch (error) {

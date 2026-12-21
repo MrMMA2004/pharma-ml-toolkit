@@ -67,7 +67,7 @@ vi.mock("@/components/charts/PlotlyFigure", () => ({
 }));
 
 vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn() },
+  artifactsApi: { download: vi.fn(), list: vi.fn(async () => []) },
 }));
 
 const POSES = {

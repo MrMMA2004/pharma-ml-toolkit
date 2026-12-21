@@ -50,6 +50,11 @@ const pkpdMocks = vi.hoisted(() => ({
   sensitivity: vi.fn(),
 }));
 
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
+
 vi.mock("@/services/pkpd/client", async (importOriginal) => {
   // the real module keeps its types + validators; only the two
   // networked calls the lane rides are mocked (the catalog every

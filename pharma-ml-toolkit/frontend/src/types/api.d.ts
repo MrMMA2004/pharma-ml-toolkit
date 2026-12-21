@@ -9707,6 +9707,7 @@ export interface components {
              * @default table
              */
             filename: string;
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
         };
         /** WilliamsRequest */
         WilliamsRequest: {

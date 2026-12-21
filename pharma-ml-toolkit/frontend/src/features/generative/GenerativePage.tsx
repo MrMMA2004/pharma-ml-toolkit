@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { SuggestedTextValueInput } from "@/components/inputs/SuggestedTextValueInput"; // part25 Phase 11 item 66
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import {
   Card,
   CardContent,
@@ -1780,6 +1781,7 @@ export function GenerativePage({
         rows: exportRows,
         format: exportFormat,
         filename: "generative-ranked-molecules",
+        workflow: "generative-ai",
       });
       setExportArtifact(artifact);
     } catch (error) {
@@ -1849,6 +1851,52 @@ export function GenerativePage({
     lastIteration === null ? 0 : lastIteration.progress;
 
   const generativeStageResult = useMemo<StageResultPayload | null>(() => {
+    if (stage === "select-method") {
+      return {
+        title: "Selected generation method",
+        rows: [{ field: "method", value: method }],
+      };
+    }
+    if (stage === "starting-molecules") {
+      const seeds = inlineSmiles
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== "");
+      if (seeds.length === 0 && selectedDataset === null) {
+        return null;
+      }
+      const rows = seeds.slice(0, 200).map((smiles, index) => ({
+        index: index + 1,
+        smile: smiles,
+      }));
+      if (selectedDataset !== null) {
+        rows.unshift({
+          index: 0,
+          smile: `dataset: ${selectedDataset.name}`,
+        });
+      }
+      return { title: "Starting molecules", rows };
+    }
+    if (stage === "constraints-objectives") {
+      const prior = trainedPrior ?? selectedPrior;
+      return {
+        title: "Constraints and objectives",
+        rows: [
+          {
+            field: "prior",
+            value: prior === null ? (selectedPriorId || "none selected") : prior.name,
+          },
+          {
+            field: "objective",
+            value: objectiveKind,
+          },
+          {
+            field: "representation",
+            value: representation,
+          },
+        ],
+      };
+    }
     if (stage === "generate") {
       return workingSet.length > 0
         ? {
@@ -1939,6 +1987,14 @@ export function GenerativePage({
     return null;
   }, [
     stage,
+    method,
+    inlineSmiles,
+    selectedDataset,
+    trainedPrior,
+    selectedPrior,
+    selectedPriorId,
+    objectiveKind,
+    representation,
     workingSet,
     validity,
     descriptorFrame,
@@ -3973,20 +4029,15 @@ export function GenerativePage({
         {propertyColumns.length > 0 ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1 text-xs">
-                property
-                <select
-                  value={filterColumn}
-                  onChange={(event) => setFilterColumn(event.target.value)}
-                  className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
-                >
-                  {propertyColumns.map((column) => (
-                    <option key={column.name} value={column.name}>
-                      {column.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SearchableSelect
+                label="property"
+                value={filterColumn}
+                onChange={setFilterColumn}
+                options={propertyColumns.map((column) => ({
+                  value: column.name,
+                  label: column.name,
+                }))}
+              />
               <label className="flex flex-col gap-1 text-xs">
                 min (blank = none)
                 <input
@@ -4030,20 +4081,12 @@ export function GenerativePage({
         {rankKeys.length > 0 ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1 text-xs">
-                ranking key
-                <select
-                  value={rankKey}
-                  onChange={(event) => setRankKey(event.target.value)}
-                  className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
-                >
-                  {rankKeys.map((key) => (
-                    <option key={key} value={key}>
-                      {key}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SearchableSelect
+                label="ranking key"
+                value={rankKey}
+                onChange={setRankKey}
+                options={rankKeys.map((key) => ({ value: key, label: key }))}
+              />
               <label className="flex flex-col gap-1 text-xs">
                 direction
                 <select

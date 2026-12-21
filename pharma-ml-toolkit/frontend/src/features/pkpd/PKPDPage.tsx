@@ -2062,6 +2062,7 @@ export function PKPDPage({
         rows: exportRows,
         format: exportFormat,
         filename: `pkpd-${exportSource}`,
+        workflow: "pkpd",
       });
       setExportArtifact(artifact);
       setExportDigest(await verifiedDownload(artifact));
@@ -4181,6 +4182,14 @@ export function PKPDPage({
                   : `${activeCurve.length} real curve points`}
                 {pdResult === null ? " · run the PD model for the response curve" : ""}
               </span>
+              {pdResult === null ? (
+                <Button
+                  variant="outline"
+                  onClick={() => setStage("fit")}
+                >
+                  Go to the PD model
+                </Button>
+              ) : null}
             </div>
             {exposureArtifact !== null ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">

@@ -98,10 +98,10 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
-vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn(), listByWorkflow: vi.fn() },
-  parseArtifactView: vi.fn(),
-}));
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
 
 // keeps the plotly bundle out of this lane's render
 vi.mock("@/components/charts/PlotlyFigure", () => ({

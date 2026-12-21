@@ -1596,6 +1596,7 @@ export function VisualizationPage({
           rows,
           format: tableFormat,
           filename: tableFilename,
+          workflow: "visualization",
         });
         setTableResult(result);
         rememberGenerated(result.artifact);

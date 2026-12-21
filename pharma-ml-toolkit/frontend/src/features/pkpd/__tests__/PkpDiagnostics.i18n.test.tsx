@@ -48,6 +48,11 @@ const pkpdMocks = vi.hoisted(() => ({
   nlmeDiagnostics: vi.fn(),
 }));
 
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
+
 vi.mock("@/services/pkpd/client", async (importOriginal) => {
   // the real module keeps its types + validators (the page narrows
   // through the REAL parse helpers); only the four networked calls

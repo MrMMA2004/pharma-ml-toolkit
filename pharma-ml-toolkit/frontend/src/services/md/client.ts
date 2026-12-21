@@ -592,6 +592,8 @@ export interface TableExportOptions {
   /** The backend's own export enum (visualization.py's own literals). */
   readonly format: "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
   readonly filename: string;
+  /** The workflow that owns the exported artifact (shown in its artifacts card). */
+  readonly workflow?: string;
 }
 
 // -- the md-series figure answer view ----------------------------------
@@ -1023,6 +1025,9 @@ export const mdApi = {
       rows: [...options.rows],
       format: options.format,
       filename: options.filename,
+      ...(options.workflow !== undefined
+        ? { provenance: { workflow: options.workflow } }
+        : {}),
     };
     const raw = (await api.post(
       "/api/v1/visualization/table",

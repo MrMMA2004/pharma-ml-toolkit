@@ -563,6 +563,7 @@ export function StageVisualizationDownload({
           rows: suppliedRows,
           format,
           filename: slugify(effectiveTitle),
+          ...(workflow !== undefined ? { workflow } : {}),
         });
         const saved = await saveArtifact({
           artifact_id: response.artifact.artifact_id,

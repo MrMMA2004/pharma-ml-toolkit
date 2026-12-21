@@ -20,9 +20,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useEventStreamState } from "@/hooks/useJobTracking";
 import { MineralMark } from "@/components/brand/MineralMark";
 import {
+  checkBackendRestarted,
+  fetchPreflight,
   initializeBackend,
   restartBackend,
   StartupError,
+  type PreflightReport,
   type StartupInfo,
   type StartupFailureCause,
 } from "@/services/api/startup";
@@ -177,6 +180,8 @@ export function StartupGate({ children }: { children: ReactNode }) {
         </span>
       )}
       <ConnectionBanner />
+      <DependencyBanner />
+      <RestartWatcher />
       {children}
     </>
   );
@@ -214,4 +219,94 @@ function ConnectionBanner() {
       {label}
     </div>
   );
+}
+
+
+/**
+ * Show the optional dependencies that are missing on this host before a
+ * stage fails at run time. Silent when everything is present; dismissible.
+ */
+function DependencyBanner() {
+  const [report, setReport] = useState<PreflightReport | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void fetchPreflight().then((next) => {
+      if (alive) {
+        setReport(next);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (dismissed || report === null) {
+    return null;
+  }
+  const missing = report.missing;
+  const noEngine = report.docking.missing.length > 0;
+  if (missing.length === 0 && !noEngine) {
+    return null;
+  }
+  return (
+    <div
+      role="status"
+      data-testid="dependency-banner"
+      className="flex flex-wrap items-start justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950"
+    >
+      <div className="min-w-0">
+        <p className="font-semibold">Some optional features are not ready on this host</p>
+        <ul className="mt-1 list-disc pl-5">
+          {missing.map((item) => (
+            <li key={item.id}>
+              <span className="font-medium">{item.label}</span> is missing: {item.purpose}.
+            </li>
+          ))}
+          {noEngine && (
+            <li>
+              <span className="font-medium">Docking engines</span> are missing: {report.docking.missing.join(", ")}.
+            </li>
+          )}
+        </ul>
+        <p className="mt-1">
+          Install the optional packages and restart the backend to enable these features.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        aria-label="Dismiss dependency notice"
+        className="rounded-md border border-amber-400 px-2 py-1 font-medium text-amber-950 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Reload the page when the backend process restarts, so stale job state
+ * from the previous process is cleared together with all client caches.
+ */
+function RestartWatcher() {
+  useEffect(() => {
+    let cancelled = false;
+    const check = async () => {
+      if (cancelled) return;
+      const restarted = await checkBackendRestarted();
+      if (restarted && !cancelled) {
+        window.location.reload();
+      }
+    };
+    const id = window.setInterval(() => {
+      void check();
+    }, 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
+  return null;
 }

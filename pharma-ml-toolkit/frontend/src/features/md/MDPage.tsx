@@ -2467,6 +2467,7 @@ export function MDPage({  stageRequest = null,
         rows: exportRows,
         format: exportFormat,
         filename: "md-analysis",
+        workflow: "molecular-dynamics",
       });
       setExportArtifact(artifact);
       setExportDigest(await verifiedDownload(artifact));
@@ -2507,6 +2508,7 @@ export function MDPage({  stageRequest = null,
         rows,
         format: exportFormat,
         filename: "md-study-summary",
+        workflow: "molecular-dynamics",
       });
       setExportArtifact(artifact);
       setExportDigest(await verifiedDownload(artifact));
@@ -2616,6 +2618,41 @@ export function MDPage({  stageRequest = null,
         },
       });
     };
+    if (stage === "load-topology-trajectory") {
+      if (loadedShape === null && loadResult === null) {
+        return null;
+      }
+      const rows: Record<string, unknown>[] = [];
+      rows.push({ field: "source", value: sourceKey });
+      if (loadedShape !== null) {
+        rows.push({ field: "loaded", value: loadedShape });
+      }
+      if (loadResult !== null) {
+        rows.push({ field: "trajectory_id", value: loadResult.trajectory_id });
+        rows.push({ field: "frames", value: loadResult.n_frames });
+        rows.push({ field: "atoms", value: loadResult.n_atoms });
+        rows.push({ field: "mdanalysis", value: loadResult.mdanalysis });
+      }
+      return { title: "Loaded topology/trajectory", rows };
+    }
+    if (stage === "validate") {
+      if (coordsStack === null || coordsStack.length === 0) {
+        return null;
+      }
+      const nFrames = coordsStack.length;
+      const nAtoms = coordsStack[0]?.length ?? 0;
+      return {
+        title: "Validated trajectory",
+        rows: [
+          { field: "frames", value: nFrames },
+          { field: "atoms", value: nAtoms },
+          {
+            field: "masses",
+            value: coordsMassesValue === null ? "none" : coordsMassesValue.length,
+          },
+        ],
+      };
+    }
     if (stage === "execute" || stage === "inspect") {
       return exportRows.length > 0 || studyArtifacts.length > 0
         ? {
@@ -2678,6 +2715,12 @@ export function MDPage({  stageRequest = null,
     }
     return null;
   }, [
+    stage,
+    loadedShape,
+    loadResult,
+    sourceKey,
+    coordsStack,
+    coordsMassesValue,
     stage,
     exportRows,
     studyBody,
