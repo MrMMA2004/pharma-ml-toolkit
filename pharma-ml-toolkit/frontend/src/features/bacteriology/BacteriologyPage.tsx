@@ -317,7 +317,12 @@ function DataTable({
     );
   }
   return (
-    <div className="max-h-96 max-w-full overflow-x-auto overflow-y-auto rounded-lg border border-[var(--color-border)]">
+    <div
+      className="max-h-96 max-w-full overflow-x-auto overflow-y-auto rounded-lg border border-[var(--color-border)]"
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+    >
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 bg-[var(--color-card)]">

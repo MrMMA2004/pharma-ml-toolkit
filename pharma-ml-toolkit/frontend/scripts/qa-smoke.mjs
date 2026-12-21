@@ -81,18 +81,11 @@ const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
 });
 const page = await context.newPage();
+page.setDefaultTimeout(15_000);
 
 let currentWorkspace = "boot";
-// Demo-sample trials may hit a sample the backend rejects; those calls
-// are retried with the next sample and reported only when all fail.
-let demoAttempt = false;
-let demoAttemptIssues = [];
 function recordIssue(issue) {
-  if (demoAttempt) {
-    demoAttemptIssues.push(issue);
-  } else {
-    issues.push(issue);
-  }
+  issues.push(issue);
 }
 page.on("console", (message) => {
   if (message.type() === "error") {
@@ -141,39 +134,54 @@ async function loadDemoData() {
     await overview.click();
     await page.waitForTimeout(500);
   }
-  const total = await page.getByRole("button", { name: "Load demo" }).count();
-  if (total === 0) return "no demo card";
-  let tried = 0;
-  let lastError = "";
-  for (let i = 0; i < total && tried < 6; i += 1) {
-    const button = page.getByRole("button", { name: "Load demo" }).nth(i);
+  const anyDemo = await page.getByRole("button", { name: "Load demo" }).count();
+  if (anyDemo === 0) return "no demo card";
+  // Prefer a sample this workflow can load directly: non-tabular samples,
+  // or a table that names its target column. A feature-only matrix with no
+  // target column is rejected by the backend's tabular importer (422).
+  const rows = page
+    .locator("li")
+    .filter({ has: page.getByRole("button", { name: "Load demo" }) });
+  const count = await rows.count();
+  const candidates = [];
+  for (let i = 0; i < count; i += 1) {
+    const row = rows.nth(i);
+    const title = (await row.innerText()).slice(0, 120);
+    const text = await row.innerText();
+    const button = row.getByRole("button", { name: "Load demo" });
     if (!(await button.isEnabled())) continue;
-    tried += 1;
-    demoAttempt = true;
-    demoAttemptIssues = [];
+    const tabular = text.includes("table \u2192 dataset");
+    const hasTarget = /target\s+\S/.test(text);
+    candidates.push({ title, button, preferred: !tabular || hasTarget });
+  }
+  candidates.sort((a, b) => Number(b.preferred) - Number(a.preferred));
+  if (candidates.length === 0) return "no enabled demo sample";
+
+  let lastError = "";
+  for (const candidate of candidates.slice(0, 6)) {
     let failed = false;
     try {
-      await button.click();
+      await candidate.button.click();
       await page.getByRole("button", { name: "Confirm load" }).first().click();
       await page.waitForTimeout(1200);
-      const alert = page.locator('[role="alert"]').first();
-      if ((await page.locator('[role="alert"]').count()) > 0) {
-        lastError = (await alert.innerText()).slice(0, 200);
+      const alert = page.locator('[role="alert"]').filter({ hasText: /load failed|catalog failed/i });
+      if ((await alert.count()) > 0) {
+        lastError = (await alert.last().innerText()).slice(0, 200);
         failed = true;
       }
     } catch (error) {
       lastError = String(error).slice(0, 200);
       failed = true;
     }
-    demoAttempt = false;
     if (!failed) {
       return "loaded";
     }
-    // discard the errors from this rejected trial before the next sample
-    demoAttemptIssues = [];
+    recordIssue({
+      workspace: currentWorkspace,
+      kind: "demo",
+      detail: `${candidate.title}: ${lastError}`,
+    });
   }
-  // every trial failed: keep the errors as real issues
-  issues.push(...demoAttemptIssues);
   return `demo load error: ${lastError || "no sample loaded"}`;
 }
 
@@ -218,11 +226,11 @@ for (const [id, label] of WORKSPACES) {
       .withTags(["wcag2a", "wcag2aa"])
       .analyze();
     for (const violation of results.violations) {
-      if (violation.impact === "serious" || violation.impact === "critical") {
+      for (const node of violation.nodes) {
         issues.push({
           workspace: id,
           kind: "a11y",
-          detail: `${violation.id} (${violation.impact}, ${violation.nodes.length} node(s)): ${violation.help}`,
+          detail: `${violation.id} (${violation.impact ?? "unknown"}, ${violation.nodes.length} node(s)): ${violation.help} at ${node.target.join(" ")}`,
         });
       }
     }

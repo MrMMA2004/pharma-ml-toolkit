@@ -54,6 +54,8 @@ import { systemApi } from "@/services/system/client";
 import type { ComputeSchedulerAnswer } from "@/services/system/compute";
 import {
   KEYBOARD_GEOMETRY_STEP,
+  PANEL_MAX_WIDTH,
+  PANEL_MIN_WIDTH,
   clampGeometry,
   clampWidth,
   loadPanelState,
@@ -725,6 +727,9 @@ export function ResourceMonitorPanel() {
         tabIndex={0}
         aria-label={monitor.resizeAria}
         role="separator"
+        aria-valuemin={PANEL_MIN_WIDTH}
+        aria-valuemax={PANEL_MAX_WIDTH}
+        aria-valuenow={geometry.width}
         onPointerDown={onResizePointerDown}
         onKeyDown={onResizeKeyDown}
         className="mt-auto flex h-3 w-full cursor-col-resize items-center justify-center rounded-b-lg border-t border-[var(--color-border)] text-[var(--color-muted-foreground)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
