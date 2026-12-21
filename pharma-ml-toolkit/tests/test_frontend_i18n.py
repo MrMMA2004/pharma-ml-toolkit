@@ -5294,7 +5294,7 @@ def test_the_dl_save_checkpoint_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "dlSaveCheckpoint")
     fa_branch = _ts_branch(I18N / "fa.ts", "dlSaveCheckpoint")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 35
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 37
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -21121,7 +21121,7 @@ def test_the_dl_export_efficiency_gnn_aria_branch_is_bilingual() -> None:
     fa_branch = _ts_branch(I18N / "fa.ts", "dlSaveCheckpoint")
 
     assert sorted(en_branch) == sorted(fa_branch)
-    assert len(en_branch) == 35
+    assert len(en_branch) == 37
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["exportSourceAria"] == "export source"

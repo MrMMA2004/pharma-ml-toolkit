@@ -148,12 +148,17 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "Precomputed molecular descriptors plus a binary activity "
-            "label — the standard QSAR classification shape."
+            "420 UNIQUE drug-like molecules (a deterministic decorated "
+            "library): RDKit-computed descriptors (MolWt, MolLogP, TPSA, "
+            "H-bond counts, rotatable bonds, LabuteASA, ring counts) plus "
+            "a BINARY activity label from a documented reproducible rule — "
+            "synthetic, labelled as such."
         ),
         "scientific_context": (
             "Structure–activity screening: descriptor space -> active/"
-            "inactive decision boundary."
+            "inactive decision boundary (synthetic demo data; the "
+            "pre-r734 file attached random descriptors to 3 repeated "
+            "molecules)."
         ),
         "workflows": ("datasets", "machine-learning"),
         "target": "activity",
@@ -235,13 +240,15 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "Compounds carrying both a SMILES column (chemistry-ready) "
-            "and an activity label — one table feeds the descriptor "
-            "stage AND the model stage."
+            "180 UNIQUE molecules — the toolkit's 12-molecule seed "
+            "universe plus 168 deterministic decorated derivatives — "
+            "each row carrying real RDKit descriptors, a BINARY activity "
+            "label from a documented rule, and its SMILES (synthetic)."
         ),
         "scientific_context": (
             "SMILES + descriptors + activity: the chemistry-to-model "
-            "bridge in one file."
+            "bridge in one file, chemically consistent (one row, one "
+            "molecule, one label)."
         ),
         "workflows": ("datasets", "machine-learning", "chemistry"),
         "target": "activity",
@@ -293,12 +300,35 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "library_columns": {"name": "name", "smiles": "SMILES"},
         "description": (
             "A compact ligand list (name + SMILES) sized for a first "
-            "docking campaign — feeds ligand preparation."
+            "docking campaign — feeds ligand preparation. All eight "
+            "structures are RDKit-valid (the planted invalid rows live "
+            "in the data_audit fixture)."
         ),
         "scientific_context": (
             "Ligand-side input for receptor docking runs."
         ),
         "workflows": ("molecular-docking",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "ligand-library-planted",
+        "title": "Ligand library — planted audit fixture",
+        "filename": "data_audit/ligand_library_planted.csv",
+        "kind": "library",
+        "file_type": "csv",
+        "library_columns": {"name": "name", "smiles": "SMILES"},
+        "description": (
+            "The SAME 8-row library plus two deliberately broken rows "
+            "(not_a_smiles + an empty SMILES) — the explicit negative "
+            "fixture the data-audit / ligand-prep demos run against; "
+            "never a clean default."
+        ),
+        "scientific_context": (
+            "Data-audit negative fixture: error detection and quality "
+            "reporting."
+        ),
+        "workflows": ("molecular-docking", "datasets"),
         "target": None,
         "task": None,
     },
@@ -360,20 +390,42 @@ _CATALOG: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "cellline-screen",
-        "title": "Cell-line sensitivity screen (LN_IC50)",
+        "title": "Cell-line sensitivity screen (LN_IC50 + AUC)",
         "filename": "cellline_screen.csv",
         "kind": "tabular",
         "file_type": "csv",
         "description": (
             "Cell-line / tissue / compound rows with the LN_IC50 "
-            "response value — the response (target) side of the "
-            "drug-response lane."
+            "response value and the correlated AUC column — the "
+            "CLEAN, workflow-ready response (target) side of the "
+            "drug-response lane (23 lines x 8 drugs, no missing, no "
+            "duplicates; synthetic)."
         ),
         "scientific_context": (
             "Sensitivity labels (natural-log IC50) joining the "
             "expression matrix on cell_line."
         ),
         "workflows": ("datasets", "deep-learning", "drugresponse"),
+        "target": "LN_IC50",
+        "task": "regression",
+    },
+    {
+        "id": "cellline-screen-planted",
+        "title": "Cell-line screen — planted audit fixture",
+        "filename": "data_audit/cellline_screen_planted.csv",
+        "kind": "tabular",
+        "file_type": "csv",
+        "description": (
+            "The same screen with ONE duplicated assay repeat and ONE "
+            "missing LN_IC50 planted — the explicit negative fixture "
+            "the response-audit demos run against; never a clean "
+            "default."
+        ),
+        "scientific_context": (
+            "Data-audit negative fixture: error detection and quality "
+            "reporting."
+        ),
+        "workflows": ("datasets", "drugresponse"),
         "target": "LN_IC50",
         "task": "regression",
     },

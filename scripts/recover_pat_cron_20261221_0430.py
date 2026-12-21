@@ -121,9 +121,9 @@ for label, t in candidates:
 
 tok = source = None
 if valid93:
-    tok, source = valid93[0]
+    source, tok = valid93[0]
 elif valid:
-    tok, source = valid[0]
+    source, tok = valid[0]
 
 if tok is None:
     print("RECOVERY: no shape-valid token found in any known source")

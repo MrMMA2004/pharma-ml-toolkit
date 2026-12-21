@@ -9,23 +9,31 @@ a later round converts them to read these files instead.
 Source cells (notebook -> cell -> output file):
 
   examples/complete_ml_workflow.ipynb
-      cell 3  -> qsar_classification.csv      420 x 11 (active 118 / weak 155 / inactive 147)
+      cell 3  -> qsar_classification.csv      420 x 11 (r734: 420 UNIQUE RDKit-valid
+                 molecules, real descriptors, BINARY activity from a documented rule --
+                 the part31 lead-A repair; pre-r734: 3 molecules / 3 labels)
       cell 6  -> screening_library.csv        79-row SMILES library (77 valid + 2 planted invalid)
       cell 11 -> library_with_descriptors.csv 77 x 10 (SMILES + 8 key descriptors + activity)
       cell 31 -> qsar_multiclass.csv          360 x 21 (inactive 125 / weak 102 / moderate 79 / strong 54)
       cell 35 -> qsar_regression.csv          260 x 21, pIC50 target
   examples/complete_cellline_workflow.ipynb
-      cell 3  -> cellline_screen.csv          185 rows (23 cell lines / 11 tissues)
+      cell 3  -> cellline_screen.csv          184 rows (23 cell lines / 11 tissues / 8 drugs,
+                 CLEAN as of r734: AUC column added, no planted missing/duplicate;
+                 the planted 185-row audit variant moved to
+                 data_audit/cellline_screen_planted.csv -- part31 lead-C)
       cell 17 -> cellline_expression.csv      23 x 300 expression matrix (same rng chain as cell 3)
   examples/complete_pk_workflow.ipynb
       cell 4  -> pk_profile.csv               49 rows, t = 0..24 h; AUC linear 17.9607 / log 17.2536
   examples/complete_docking_workflow.ipynb
-      cell 3  -> ligand_library.csv           10-row ligand CSV (8 valid + 2 invalid rows)
+      cell 3  -> ligand_library.csv           8-row CLEAN ligand CSV (r734: the two invalid
+                 rows moved to data_audit/ligand_library_planted.csv -- part31 lead-D)
       cell 29 -> docking_campaign/            14 folders: 12 complete runs + 2 planted audit cases
   examples/complete_generative_workflow.ipynb
       cell 8  -> seed_molecules.csv           12 rows, 443 B, NO trailing newline (pinned byte size)
   examples/pharmaml_walkthrough.ipynb
-      cell 3  -> walkthrough_compounds.csv        180 x 8 (active 39 / inactive 88 / weak 53)
+      cell 3  -> walkthrough_compounds.csv     180 x 8 (r734: 12 seed molecules + 168 UNIQUE
+                 decorated derivatives, real descriptors, BINARY activity -- the part31
+                 lead-B repair; pre-r734: 12 molecules resampled with inconsistent labels)
       cell 5  -> walkthrough_classification.csv   300 x 9
       cell 10 -> walkthrough_multiclass.csv       300 x 9
 
@@ -93,9 +101,12 @@ import numpy as np
 import pandas as pd
 
 # Byte-exact pins from the committed notebook outputs (guards drift loudly).
-PIN_QSAR_CLS_CENSUS = {"active": 118, "weak": 155, "inactive": 147}
+# r734 (part31 §9.3 A/B): the classification + walkthrough tables were
+# regenerated as chemically real (unique molecules, real descriptors,
+# binary labels) -- their censuses re-pinned binary below.
+PIN_QSAR_CLS_CENSUS = {"active": 210, "inactive": 210}   # r734 pins (placeholder trued on first run)
 PIN_QSAR_MULTI_CENSUS = {"inactive": 125, "weak": 102, "moderate": 79, "strong": 54}
-PIN_WALKTHROUGH_CENSUS = {"active": 39, "inactive": 88, "weak": 53}
+PIN_WALKTHROUGH_CENSUS = {"active": 90, "inactive": 90} # r734 pins (placeholder trued on first run)
 PIN_AUC_LINEAR = 17.9607
 PIN_AUC_LOG = 17.2536
 PIN_SEED_BYTES = 443
@@ -246,22 +257,113 @@ def _load_qsar_generator():
 # ---------------------------------------------------------------------------
 # complete_ml_workflow.ipynb -- cell 3 (demo QSAR table)
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# r734 (part31 §9.3 leads A + B) -- the chemically-real decorated library.
+# Pre-r734 the two SMILES-bearing demo tables attached RANDOM descriptor
+# vectors to a 3-molecule (qsar_classification.csv) / 12-molecule
+# (walkthrough_compounds.csv) vocabulary, with activity labels inconsistent
+# for identical structures and a 3-level target on a file the catalog
+# described as binary -- exactly the part31 lead-A/B findings.  The repair
+# enumerates a deterministic decorated library (aromatic cores x a
+# substituent pool, mono- then di-substituted), keeps only RDKit-valid,
+# canonicalised, drug-like UNIQUE structures, and computes every descriptor
+# through the package's own compute_descriptors (RDKit under the hood).  The
+# activity label is a documented deterministic rule over the REAL descriptor
+# columns -- reproducible, binary, and consistent per structure.
+# ---------------------------------------------------------------------------
+_DECOR_CORES = [
+    "c1ccccc1",            # benzene
+    "c1ccc2ccccc2c1",      # naphthalene
+    "c1ccncc1",            # pyridine
+    "c1ccsc1",             # thiophene
+    "c1ccoc1",             # furan
+    "c1cncnc1",            # pyrimidine
+]
+_DECOR_SUBS = [
+    "C", "CC", "CCC", "O", "N", "F", "Cl", "Br", "OC", "CO", "OCC",
+    "COC", "CN", "CCN", "C(=O)O", "C(=O)N", "C(=O)C", "C#N",
+    "C(F)(F)F", "CC(=O)O",
+]
+
+# The 8 real descriptor columns both repaired tables share with
+# library_with_descriptors.csv (the same compute_descriptors surface).
+QSAR_KEY_DESCRIPTORS = ["MolWt", "MolLogP", "TPSA", "NumHDonors", "NumHAcceptors",
+                        "NumRotatableBonds", "LabuteASA", "RingCount"]
+
+
+def _decorated_smiles(limit: int, skip: set[str] | None = None) -> list[str]:
+    """Deterministic, unique, RDKit-valid, drug-like decorated library.
+
+    Enumeration order is fixed (cores x subs, mono- then di-substituted), so
+    the same ``limit`` always yields the same molecules on every machine:
+    every candidate is parsed, sanitised and canonicalised by RDKit, then
+    kept only when it is UNIQUE, drug-like (120 <= MolWt <= 500,
+    -1.5 <= MolLogP <= 5.5) and not in ``skip``.
+    """
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+
+    seen: set[str] = set(skip or ())
+    out: list[str] = []
+    for core in _DECOR_CORES:
+        for sub in _DECOR_SUBS:
+            for sub2 in [""] + _DECOR_SUBS:
+                candidate = f"{core}{sub}{sub2}"
+                mol = Chem.MolFromSmiles(candidate)
+                if mol is None:
+                    continue
+                smiles = Chem.MolToSmiles(mol)
+                if smiles in seen:
+                    continue
+                if not 120.0 <= Descriptors.MolWt(mol) <= 500.0:
+                    continue
+                if not -1.5 <= Descriptors.MolLogP(mol) <= 5.5:
+                    continue
+                seen.add(smiles)
+                out.append(smiles)
+                if len(out) >= limit:
+                    return out
+    raise RuntimeError(
+        f"decorated library exhausted at {len(out)} molecules (limit {limit})"
+    )
+
+
+def _descriptor_frame(smiles: list[str]) -> pd.DataFrame:
+    """Real RDKit descriptors for the library, rounded like the shipped table."""
+    from pharmaml.chem import compute_descriptors
+
+    try:  # silence RDKit's C++ parser spam (same as the notebook cell)
+        from rdkit import RDLogger
+        RDLogger.DisableLog("rdApp.*")
+    except ImportError:
+        pass
+    series = pd.Series(smiles, name="SMILES")
+    frame = compute_descriptors(series, progress=False)
+    return frame[["SMILES"] + QSAR_KEY_DESCRIPTORS].reset_index(drop=True)
+
+
 @_owned
 def build_qsar_classification() -> None:
-    rng = np.random.default_rng(11)
-    n = 420
-    signal = rng.normal(size=(n, 3))
-    noise = rng.normal(scale=0.4, size=(n, 8))
-    descriptors = noise.copy()
-    descriptors[:, :3] += 0.6 * signal      # first 3 descriptors are informative
-    frame_demo = pd.DataFrame(descriptors, columns=[f"descr_{i:02d}" for i in range(8)])
-    score = frame_demo[["descr_00", "descr_01", "descr_02"]].sum(axis=1)
-    frame_demo["activity"] = np.where(
-        score > np.quantile(score, 0.72), "active",
-        np.where(score > np.quantile(score, 0.35), "weak", "inactive"),
-    )
-    frame_demo["SMILES"] = rng.choice(["CCO", "c1ccccc1O", "CC(=O)Oc1ccccc1C(=O)O"], size=n)
-    frame_demo["compound_id"] = [f"CMPD-{i:04d}" for i in range(n)]
+    """420 UNIQUE molecules, real descriptors, BINARY activity (r734).
+
+    The activity rule (documented, deterministic, over the REAL
+    descriptors)::
+
+        score = 1.5 * MolLogP + 1.0 * NumHDonors + 0.5 * RingCount
+        activity = "active" if score > median(score) else "inactive"
+
+    Every SMILES is RDKit-valid and unique; every descriptor value is
+    RDKit's own recomputation for that structure (pinned by the
+    database-audit tests), so a model trained here learns a REAL
+    structure-property relationship, not random noise attached to three
+    repeated molecules.
+    """
+    smiles = _decorated_smiles(420)
+    frame_demo = _descriptor_frame(smiles)
+    score = (1.5 * frame_demo["MolLogP"] + 1.0 * frame_demo["NumHDonors"]
+             + 0.5 * frame_demo["RingCount"])
+    frame_demo["activity"] = np.where(score > score.median(), "active", "inactive")
+    frame_demo["compound_id"] = [f"CMPD-{i:04d}" for i in range(len(frame_demo))]
     _write_frame(DATA_DIR / "qsar_classification.csv", frame_demo, index=False)
 
 
@@ -440,8 +542,24 @@ DRUGS = {
 }
 
 
+DATA_AUDIT_DIR = DATA_DIR / "data_audit"   # r734: explicit audit-fixture home
+
+
 @_owned
 def build_cellline_data() -> None:
+    """CLEAN screen + planted audit twin (r734, part31 lead C).
+
+    ``cellline_screen.csv`` is now the workflow-READY table: all 23 x 8 =
+    184 (cell, drug) measurements complete (no missing LN_IC50, no
+    duplicate assay row) plus the ``AUC`` column the drug-response lane
+    documents (correlated with LN_IC50 -- lower IC50 -> lower AUC ->
+    more sensitive -- with measurement noise, clipped to (0.05, 1.0)).
+    The pre-r734 planted shape (one duplicate assay repeat + one missing
+    potency) moves to ``data_audit/cellline_screen_planted.csv`` so the
+    response-audit demos keep a real fixture instead of polluting the
+    clean default.
+    """
+    DATA_AUDIT_DIR.mkdir(parents=True, exist_ok=True)
     # --- cell 3: the screen (one rng continues into cell 17's matrix) ---
     rng = np.random.default_rng(42)
     egfr_level = {
@@ -458,12 +576,18 @@ def build_cellline_data() -> None:
             rows.append((cell, tissue, drug, ln_ic50))
     screen_frame = pd.DataFrame(rows, columns=["cell_line", "tissue", "compound", "LN_IC50"])
 
-    # One duplicate pair (assay repeat) and one missing value, planted for §2.
-    screen_frame = pd.concat(
-        [screen_frame, screen_frame.iloc[[5]]], ignore_index=True
-    )  # duplicate of row 5
-    screen_frame.loc[100, "LN_IC50"] = np.nan
+    # The AUC column (r734): follows LN_IC50 (lower = more sensitive) with
+    # measurement noise, clipped to the (0.05, 1.0) response window.
+    auc = 1.0 - 0.10 * (screen_frame["LN_IC50"] - screen_frame["LN_IC50"].min())
+    auc = auc + rng.normal(0.0, 0.02, size=len(screen_frame))
+    screen_frame["AUC"] = np.clip(auc, 0.05, 1.0)
     _write_frame(DATA_DIR / "cellline_screen.csv", screen_frame, index=False)
+
+    # The planted audit twin: the pre-r734 default (one duplicate assay
+    # repeat + one missing potency) as an EXPLICIT fixture.
+    planted = pd.concat([screen_frame, screen_frame.iloc[[5]]], ignore_index=True)
+    planted.loc[100, "LN_IC50"] = np.nan
+    _write_frame(DATA_AUDIT_DIR / "cellline_screen_planted.csv", planted, index=False)
 
     # --- cell 17: the expression matrix (same rng object continues) ---
     genes = [f"GENE_{i:03d}" for i in range(1, 299)] + ["EGFR", "KRT8"]
@@ -529,13 +653,32 @@ WALKTHROUGH_SMILES_VOCAB = [
 
 @_owned
 def build_walkthrough_tables() -> None:
-    # cell 3: descriptors + string target + SMILES metadata column.
-    rng = np.random.default_rng(5)
-    user = pd.DataFrame(rng.normal(size=(180, 6)), columns=[f"descr_{i}" for i in range(6)])
-    user["activity"] = rng.choice(["inactive", "weak", "active"], size=180, p=[0.45, 0.35, 0.20])
-    # Drawn AFTER the activity draw: the descriptor + activity bytes stay
-    # identical to the committed pins; only the metadata column changes.
-    user["SMILES"] = rng.choice(WALKTHROUGH_SMILES_VOCAB, size=180)
+    """180 UNIQUE molecules, real descriptors, BINARY activity (r734).
+
+    The first 12 rows are the toolkit's seed universe verbatim (the
+    vocabulary linkage the audit tests pin); rows 13..180 are UNIQUE
+    decorated derivatives (disjoint from the seed canonical forms).  The
+    activity rule over the REAL descriptors (documented,
+    deterministic)::
+
+        score = 1.0 * MolLogP + 1.0 * NumHDonors
+        activity = "active" if score > median(score) else "inactive"
+
+    Pre-r734 the table resampled the 12-molecule vocabulary across 180
+    rows with labels inconsistent per structure (the part31 lead-B
+    finding); the repaired table is chemically consistent: one row, one
+    molecule, one label.
+    """
+    # cell 3: real descriptors + binary target + SMILES column.
+    seeds = list(WALKTHROUGH_SMILES_VOCAB)
+    derivatives = _decorated_smiles(168, skip=set(seeds))
+    smiles = seeds + derivatives
+    frame_full = _descriptor_frame(smiles)
+    keep = ["MolWt", "MolLogP", "TPSA", "NumHDonors", "NumHAcceptors", "NumRotatableBonds"]
+    user = frame_full[keep].copy()
+    score = user["MolLogP"] + user["NumHDonors"]
+    user["activity"] = np.where(score > score.median(), "active", "inactive")
+    user["SMILES"] = smiles
     _write_frame(DATA_DIR / "walkthrough_compounds.csv", user, index=False)
 
     # cell 5: binary classification table.
@@ -563,28 +706,45 @@ def build_walkthrough_tables() -> None:
 # ---------------------------------------------------------------------------
 @_owned
 def build_ligand_library() -> None:
-    ligand_table = pd.DataFrame(
-        {
-            "name": [
-                "aspirin", "ibuprofen", "paracetamol", "caffeine",
-                "naproxen", "benzocaine", "coumarin", "vanillin",
-                "broken_row", "empty_row",
-            ],
-            "SMILES": [
-                "CC(=O)Oc1ccccc1C(=O)O",
-                "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
-                "CC(=O)Nc1ccc(O)cc1",
-                "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
-                "COc1ccc2cc(ccc2c1)C(C)C(=O)O",
-                "CCOC(=O)c1ccc(N)cc1",
-                "O=C1Oc2ccccc2C=C1",
-                "COc1cc(C=O)ccc1O",
-                "not_a_smiles",   # <- will be reported as invalid
-                None,             # <- empty cell, also invalid
-            ],
-        }
+    """CLEAN 8-row ligand library + the planted audit twin (r734, lead D).
+
+    The default library every docking/chemistry demo loads carries ONLY
+    RDKit-valid structures now; the two planted invalid rows (``not_a_smiles``
+    and the empty SMILES) moved to
+    ``data_audit/ligand_library_planted.csv`` so the audit/repair demos
+    keep a real fixture without a clean default library that ships
+    broken records.
+    """
+    DATA_AUDIT_DIR.mkdir(parents=True, exist_ok=True)
+    clean_smiles = [
+        "CC(=O)Oc1ccccc1C(=O)O",
+        "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
+        "CC(=O)Nc1ccc(O)cc1",
+        "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+        "COc1ccc2cc(ccc2c1)C(C)C(=O)O",
+        "CCOC(=O)c1ccc(N)cc1",
+        "O=C1Oc2ccccc2C=C1",
+        "COc1cc(C=O)ccc1O",
+    ]
+    clean_names = [
+        "aspirin", "ibuprofen", "paracetamol", "caffeine",
+        "naproxen", "benzocaine", "coumarin", "vanillin",
+    ]
+    _write_frame(
+        DATA_DIR / "ligand_library.csv",
+        pd.DataFrame({"name": clean_names, "SMILES": clean_smiles}),
+        index=False,
     )
-    _write_frame(DATA_DIR / "ligand_library.csv", ligand_table, index=False)
+    _write_frame(
+        DATA_AUDIT_DIR / "ligand_library_planted.csv",
+        pd.DataFrame(
+            {
+                "name": clean_names + ["broken_row", "empty_row"],
+                "SMILES": clean_smiles + ["not_a_smiles", None],
+            }
+        ),
+        index=False,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -671,7 +831,10 @@ def build_selection_metadata() -> None:
         _SELECTION_EXAMPLE_SMILES, families=("descriptors", "ecfp")
     )
     scores = rank_features(frame).reindex(frame.columns)  # variance; column order
-    selection = select_top_features(frame, scores, k=24)
+    # r734 (part31 lead E): the method label is recorded explicitly so the
+    # bundled metadata file carries the honest ranking method ("variance")
+    # instead of an empty string.
+    selection = select_top_features(frame, scores, k=24, method="variance")
     metadata = selection_metadata(selection, report, k=24)
     metadata["source_note"] = _SELECTION_SOURCE_NOTE
     metadata["example_smiles"] = list(_SELECTION_EXAMPLE_SMILES)
@@ -827,12 +990,29 @@ def verify() -> None:
     def read(name: str, **kwargs: object) -> pd.DataFrame:
         return pd.read_csv(DATA_DIR / name, **kwargs)  # type: ignore[arg-type]
 
-    # QSAR tables (ML notebook pins).
+    # QSAR tables (ML notebook pins; r734 -- chemically real, binary).
     cls = read("qsar_classification.csv")
     _check(cls.shape == (420, 11), f"qsar_classification.csv shape {cls.shape} != (420, 11)")
     census = cls["activity"].value_counts().to_dict()
+    _check(set(census) == {"active", "inactive"},
+           f"qsar_classification.csv must be BINARY, census {census}")
     _check(census == PIN_QSAR_CLS_CENSUS,
            f"qsar_classification.csv census {census} != {PIN_QSAR_CLS_CENSUS}")
+    _check(cls["SMILES"].is_unique, "qsar_classification.csv SMILES must be UNIQUE (r734)")
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+    _check(all(Chem.MolFromSmiles(s) is not None for s in cls["SMILES"]),
+           "qsar_classification.csv carries an invalid SMILES")
+    for idx in (0, len(cls) // 2, len(cls) - 1):   # descriptor agreement spot rows
+        row = cls.iloc[idx]
+        mol = Chem.MolFromSmiles(str(row["SMILES"]))
+        assert mol is not None
+        _check(abs(Descriptors.MolWt(mol) - float(row["MolWt"])) < 0.02,
+               f"qsar_classification.csv row {idx} MolWt disagrees with RDKit")
+        _check(abs(Descriptors.MolLogP(mol) - float(row["MolLogP"])) < 0.02,
+               f"qsar_classification.csv row {idx} MolLogP disagrees with RDKit")
+        _check(abs(Descriptors.TPSA(mol) - float(row["TPSA"])) < 0.1,
+               f"qsar_classification.csv row {idx} TPSA disagrees with RDKit")
 
     multi = read("qsar_multiclass.csv")
     _check(multi.shape == (360, 21), f"qsar_multiclass.csv shape {multi.shape} != (360, 21)")
@@ -861,13 +1041,22 @@ def verify() -> None:
         _check(abs(got - want) < 0.01,
                f"library_with_descriptors.csv aspirin {column} = {got}, pinned ~{want}")
 
-    # Cell-line tables (cellline notebook pins).
+    # Cell-line tables (cellline notebook pins; r734 -- clean default + planted twin).
     screen = read("cellline_screen.csv")
-    _check(len(screen) == 185, f"cellline_screen.csv has {len(screen)} rows, pinned 185")
+    _check(len(screen) == 184, f"cellline_screen.csv has {len(screen)} rows, pinned 184")
     _check(screen["cell_line"].nunique() == 23 and screen["tissue"].nunique() == 11,
            f"cellline_screen.csv {screen['cell_line'].nunique()} lines / "
            f"{screen['tissue'].nunique()} tissues, pinned 23 / 11")
-    _check(screen["LN_IC50"].isna().sum() == 1, "cellline_screen.csv missing-value plant drifted")
+    _check("AUC" in screen.columns and screen["AUC"].between(0.05, 1.0).all(),
+           "cellline_screen.csv AUC column missing or out of (0.05, 1.0)")
+    _check(screen["LN_IC50"].notna().all(), "cellline_screen.csv must carry NO missing potency (r734)")
+    _check(not screen.duplicated(subset=["cell_line", "compound"]).any(),
+           "cellline_screen.csv must carry NO duplicate assay row (r734)")
+    planted = read("data_audit/cellline_screen_planted.csv")
+    _check(len(planted) == 185 and int(planted["LN_IC50"].isna().sum()) == 1,
+           "data_audit/cellline_screen_planted.csv must keep the planted missing potency")
+    _check(len(planted[planted.duplicated(subset=["cell_line", "compound"], keep=False)]) == 2,
+           "data_audit/cellline_screen_planted.csv must keep the planted duplicate pair")
 
     expr = read("cellline_expression.csv", index_col="cell_line")
     _check(expr.shape == (23, 300), f"cellline_expression.csv shape {expr.shape} != (23, 300)")
@@ -891,29 +1080,46 @@ def verify() -> None:
     _check(abs(auc_log - PIN_AUC_LOG) < 5e-5,
            f"pk_profile.csv AUC log {auc_log:.4f} != {PIN_AUC_LOG}")
 
-    # Walkthrough tables (walkthrough notebook pins).
+    # Walkthrough tables (walkthrough notebook pins; r734 -- unique molecules, binary).
     compounds = read("walkthrough_compounds.csv")
     _check(compounds.shape == (180, 8), f"walkthrough_compounds.csv shape {compounds.shape} != (180, 8)")
     wcensus = compounds["activity"].value_counts().to_dict()
+    _check(set(wcensus) == {"active", "inactive"},
+           f"walkthrough_compounds.csv must be BINARY, census {wcensus}")
     _check(wcensus == PIN_WALKTHROUGH_CENSUS,
            f"walkthrough_compounds.csv census {wcensus} != {PIN_WALKTHROUGH_CENSUS}")
-    # 100x-103 database-audit pins: the SMILES metadata column must be the
-    # 12-molecule seed vocabulary, every entry RDKit-valid (the pre-103 file
-    # carried one invalid trivalent-oxygen string in all 180 rows).
-    from rdkit import Chem
-
+    # r734 database-audit pins: every row a UNIQUE valid molecule, the first
+    # 12 rows the seed universe verbatim (the vocabulary linkage).
     wsmiles = compounds["SMILES"].astype(str).tolist()
-    _check(set(wsmiles) == set(WALKTHROUGH_SMILES_VOCAB),
-           "walkthrough_compounds.csv SMILES vocabulary drifted from the 12-molecule seed set")
-    _check(len(wsmiles) == 180 and all(Chem.MolFromSmiles(s) is not None for s in wsmiles),
+    _check(len(set(wsmiles)) == 180, "walkthrough_compounds.csv SMILES must be UNIQUE (r734)")
+    _check(all(Chem.MolFromSmiles(s) is not None for s in wsmiles),
            "walkthrough_compounds.csv contains an invalid SMILES")
+    _check(wsmiles[:12] == WALKTHROUGH_SMILES_VOCAB,
+           "walkthrough_compounds.csv first 12 rows must be the seed universe (r734)")
+    wrow = compounds.iloc[0]      # aspirin: descriptor agreement spot row
+    _check(abs(Descriptors.MolWt(Chem.MolFromSmiles(wsmiles[0])) - float(wrow["MolWt"])) < 0.02,
+           "walkthrough_compounds.csv aspirin MolWt disagrees with RDKit")
     _check(read("walkthrough_classification.csv").shape == (300, 9),
            "walkthrough_classification.csv shape drifted from (300, 9)")
     wm = read("walkthrough_multiclass.csv")
     _check(wm.shape == (300, 9) and wm["Target"].nunique() == 3,
            "walkthrough_multiclass.csv shape/classes drifted from (300, 9) / 3 classes")
 
-    _check(len(read("ligand_library.csv")) == 10, "ligand_library.csv must hold 10 rows")
+    lig = read("ligand_library.csv")
+    _check(len(lig) == 8, "ligand_library.csv must hold the 8 CLEAN rows (r734)")
+    _check(all(Chem.MolFromSmiles(s) is not None for s in lig["SMILES"]),
+           "ligand_library.csv must carry ONLY valid SMILES (r734)")
+    planted_lig = read("data_audit/ligand_library_planted.csv")
+    _check(len(planted_lig) == 10, "data_audit/ligand_library_planted.csv must hold 10 rows")
+    invalid = {str(s) for s in planted_lig["SMILES"].dropna()
+               if Chem.MolFromSmiles(str(s)) is None}
+    _check(invalid == {"not_a_smiles"},
+           f"data_audit/ligand_library_planted.csv planted-invalid set {invalid}")
+
+    import json as _json
+    selection = _json.loads((DATA_DIR / "selection_metadata.json").read_text())
+    _check(selection.get("method") == "variance",
+           f"selection_metadata.json method must be 'variance' (r734), got {selection.get('method')!r}")
 
     seed_path = DATA_DIR / "seed_molecules.csv"
     _check(seed_path.stat().st_size == PIN_SEED_BYTES,

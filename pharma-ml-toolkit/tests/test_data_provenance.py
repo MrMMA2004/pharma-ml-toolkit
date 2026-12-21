@@ -256,10 +256,22 @@ class TestNotebookDataReferences:
         loaded: set[str] = set()
         for names in self.REFERENCES.values():
             loaded.update(names)
-        shipped = {p.name for p in DATA.iterdir()}
-        orphans = sorted(shipped - loaded)
+        # r734 (part31 §9.4): the explicit data_audit negative fixtures ship
+        # as CATALOG samples -- served by the runtime samples API and pinned
+        # by the database-audit regression guards.  That is their load
+        # contract; counting the catalog's served filenames as "loaded"
+        # keeps the orphan rule exact (anything neither notebook-loaded nor
+        # catalog-served remains an orphan the audit still catches).
+        from pharmaml.api.routes.samples import _CATALOG
+
+        served = {str(entry["filename"]) for entry in _CATALOG}
+        shipped = {p.name for p in DATA.iterdir() if p.is_file()} | {
+            f"data_audit/{p.name}" for p in (DATA / "data_audit").glob("*")
+            if p.is_file()
+        }
+        orphans = sorted(shipped - loaded - served)
         assert not orphans, (
-            f"examples/data entries no executed notebook loads: {orphans} "
+            f"examples/data entries neither notebook-loaded nor catalog-served: {orphans} "
             "(ship them, load them, or remove them — the audit does not guess)"
         )
 

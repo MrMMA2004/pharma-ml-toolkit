@@ -22,15 +22,17 @@ required sections, local references, URL links).
 | pharmaml-design-themes | Design system | theme family/registry/tokens | `skills/pharmaml-design-themes/SKILL.md` |
 | pharmaml-performance-profiling | Performance | startup/import/profiling | `skills/pharmaml-performance-profiling/SKILL.md` |
 | pharmaml-scratch-hygiene | Repository | scratch cleanup/inventory/dedup | `skills/pharmaml-scratch-hygiene/SKILL.md` |
+| pharmaml-stage-visualization | Stage contract | stage-level/DOM order/download section coverage | `skills/pharmaml-stage-visualization/SKILL.md` |
+| pharmaml-demo-data-validation | Demo data | demo-data/sample-catalog/RDKit validation | `skills/pharmaml-demo-data-validation/SKILL.md` |
 
 ## Router lanes (how they are discovered)
 
 | Lane | Project skill(s) added |
 |---|---|
-| ml-scientific | pharmaml-ml-debugging |
+| ml-scientific | pharmaml-ml-debugging, pharmaml-demo-data-validation |
 | python-backend | pharmaml-export-pipeline, pharmaml-performance-profiling |
 | tauri-rust | pharmaml-tauri-windows-debugging, pharmaml-hardware-telemetry |
-| react-frontend | pharmaml-i18n-fa-rtl, pharmaml-design-themes |
+| react-frontend | pharmaml-i18n-fa-rtl, pharmaml-design-themes, pharmaml-stage-visualization |
 | docs-repository | pharmaml-scratch-hygiene |
 
 The packs ride ALONGSIDE the curated ECC skills per lane (never
@@ -39,9 +41,12 @@ rides its dedicated lane.
 
 ## Provenance and license
 
-All eight packs are original project-authored content (repository
+All ten packs are original project-authored content (repository
 MIT license), derived from this repository's own audit documents and
-test receipts. External links are references to official
+test receipts. The two part31 packs (r734) —
+`pharmaml-stage-visualization` and `pharmaml-demo-data-validation` —
+cite the stage-contract and demo-data QA evidence bases the same way.
+External links are references to official
 documentation (Tauri 2, FastAPI, scikit-learn, joblib, React,
 psutil, LibreHardwareMonitor [evaluated + excluded, reference only],
 W3C/WCAG, GitHub docs) — no copied skill content, no license

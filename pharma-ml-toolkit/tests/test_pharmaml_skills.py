@@ -111,7 +111,7 @@ def test_packs_ride_alongside_ecc_skills() -> None:
 
 def test_validator_cli_end_to_end() -> None:
     out = _run(VALIDATOR)
-    assert "8 packs" in out
+    assert "10 packs" in out
 
 
 def _load_router():

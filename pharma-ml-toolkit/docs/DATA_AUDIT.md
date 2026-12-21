@@ -24,13 +24,28 @@ These are planted on purpose so the notebooks' audit/repair sections have
 something real to demo; the tests pin their exact counts:
 
 - `screening_library.csv` — 2 planted invalid SMILES (`not_a_smiles`, `C1CC`)
-- `ligand_library.csv` — 1 planted invalid SMILES + 1 empty-SMILES row
-- `cellline_screen.csv` — 1 duplicate assay replicate + 1 missing LN_IC50
+- `data_audit/ligand_library_planted.csv` — the r734 home of the planted
+  invalid/empty ligand rows (the CLEAN `ligand_library.csv` default now
+  ships 8 valid rows only)
+- `data_audit/cellline_screen_planted.csv` — the r734 home of the planted
+  duplicate-assay/missing-potency rows (the CLEAN `cellline_screen.csv`
+  default now ships all 184 measurements complete + the AUC column)
 - `docking_campaign/` — 12 complete runs + `08_benzocaine` (MISSING_LOG) +
   `10_nicotine` (INCOMPLETE) audit cases
-- `walkthrough_compounds.csv` — 12-vocab SMILES resampled across 180 rows
 - `library_with_descriptors.csv` — includes real small molecules below
   100 Da (pyrrole 67.09, phenol 94.11, glycine 75.07 …)
+
+## The r734 remediation (part31 Phase 8 — see docs/QA/DEMO_DATA_SCIENTIFIC_QA.md)
+
+`qsar_classification.csv` and `walkthrough_compounds.csv` were
+REGENERATED as chemically real (unique RDKit-valid molecules, real
+descriptor values, BINARY labels from documented rules) — the part31
+lead-A/B defects (random descriptors on 3 repeated molecules;
+inconsistent labels on 12 resampled molecules) are closed.  The
+clean/planted split is now a formal two-lane discipline: clean
+defaults carry no plants; every planted case lives in
+`data_audit/` or its documented campaign folder.  The full before/
+after record: `docs/QA/DEMO_DATA_SCIENTIFIC_QA.md`.
 
 ## Invariants pinned by `tests/test_database_audit.py`
 

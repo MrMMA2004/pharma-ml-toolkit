@@ -61,7 +61,7 @@
     "ecfp": 2048
   },
   "k_requested": 24,
-  "method": "",
+  "method": "variance",
   "n_molecules": 8,
   "dropped": [],
   "total_features": 2091,

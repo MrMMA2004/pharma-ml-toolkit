@@ -142,7 +142,7 @@ class TestPreview:
         assert r.status_code == 200
         body = r.json()
         assert body["kind"] == "tabular"
-        assert body["columns"][:3] == ["descr_00", "descr_01", "descr_02"]
+        assert body["columns"][:3] == ["SMILES", "MolWt", "MolLogP"]
         assert body["returned"] == 3
         assert body["n_rows"] >= body["returned"]
         assert body["dtypes"]

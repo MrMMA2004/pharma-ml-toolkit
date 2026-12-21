@@ -1,18 +1,24 @@
-"""Database-audit regression guards (100x-103).
+"""Database-audit regression guards (100x-103; r734 part31 remediation).
 
-The shipped example-data inventory is a *database*: 13 CSVs + the docking
+The shipped example-data inventory is a *database*: 15 CSVs + the docking
 campaign + 2 PDB files, every one pinned here.  The full 526-check audit
 lives in ``scratch/audit_database_103.py`` (the one-shot auditor); these
 tests pin the invariants that must never drift silently:
 
 - structural integrity: shapes, ragged-row freedom, missing-cell budget
-  (the *designed* plants only), trailing-newline convention
+  (the *designed* plants only, now in ``data_audit/``),
+  trailing-newline convention
 - chemical integrity: every SMILES RDKit-valid except the documented
   planted-invalid rows; descriptors match RDKit recomputation
 - semantic integrity: label censuses, the assay-plausible pIC50 window,
   LN_IC50 physical range, PK AUC pins, campaign audit-case tally
 - cross-file coverage: screened cell lines have expression, campaign
-  folders match ligands.csv, walkthrough vocabulary == seed molecules
+  folders match ligands.csv, walkthrough molecules seeded from the
+  12-molecule universe
+- r734 (part31 §9.3): qsar_classification.csv + walkthrough_compounds.csv
+  carry UNIQUE RDKit-valid molecules with REAL descriptor values and
+  BINARY labels; the clean default tables carry NO planted defects; the
+  planted audit fixtures live in ``examples/data/data_audit/``
 
 Pre-1.2.46 history this guards against repeating:
 - walkthrough_compounds.csv carried ONE invalid SMILES ("CCO(C)C",
@@ -21,6 +27,17 @@ Pre-1.2.46 history this guards against repeating:
   ~20 femtomolar -- chemically impossible; now clipped to [3, 11]);
 - pk_profile.csv drifted one repr-digit from its generator after a venv
   reset (the idempotent builder now catches that on every run).
+
+Pre-r734 history (the part31 lead-A/B/C/D/E remediation):
+- qsar_classification.csv attached random descriptors to 3 repeated
+  molecules with a 3-level target on a file the catalog called binary;
+- walkthrough_compounds.csv resampled 12 molecules across 180 rows with
+  labels inconsistent per structure;
+- cellline_screen.csv carried the planted missing/duplicate rows in the
+  CLEAN default (now an explicit data_audit fixture);
+- ligand_library.csv shipped 2 invalid rows in the clean default (now
+  an explicit data_audit fixture);
+- selection_metadata.json carried an empty ``method`` field.
 """
 
 from __future__ import annotations
@@ -41,8 +58,10 @@ from pharmaml.pharma.pk import auc_trapezoid
 
 TOOLKIT_ROOT = Path(__file__).resolve().parents[1]
 DATA = TOOLKIT_ROOT / "examples" / "data"
+AUDIT = DATA / "data_audit"     # r734: the explicit audit-fixture home
 
-# The planted-invalid design (documented audit cases, NOT errors).
+# The planted-invalid design (documented audit cases, NOT errors) -- now
+# confined to the explicit data_audit fixtures + the screening lane.
 PLANTED_INVALID_SCREEN = {"not_a_smiles", "C1CC"}
 PLANTED_INVALID_LIGAND = {"not_a_smiles"}
 
@@ -71,8 +90,11 @@ class TestStructuralIntegrity:
     """Every shipped CSV parses cleanly with the designed missing-cell budget."""
 
     DESIGNED_NAN: ClassVar[dict[str, dict[str, int]]] = {
-        "ligand_library.csv": {"SMILES": 1},      # the planted empty-SMILES row
-        "cellline_screen.csv": {"LN_IC50": 1},    # the planted missing potency
+        # r734: the CLEAN defaults carry no planted missing cells; the
+        # planted budget moved to the explicit data_audit fixtures.
+        "screening_library.csv": {},
+        "ligand_library_planted.csv": {"SMILES": 1},   # the planted empty-SMILES row
+        "cellline_screen_planted.csv": {"LN_IC50": 1}, # the planted missing potency
     }
 
     def test_no_ragged_rows_anywhere(self) -> None:
@@ -122,8 +144,9 @@ class TestChemicalIntegrity:
             ("library_with_descriptors.csv", "SMILES", set()),
             ("seed_molecules.csv", "smiles", set()),
             ("docking_campaign/ligands.csv", "SMILES", set()),
+            ("ligand_library.csv", "SMILES", set()),          # r734: clean default
             ("screening_library.csv", "SMILES", PLANTED_INVALID_SCREEN),
-            ("ligand_library.csv", "SMILES", PLANTED_INVALID_LIGAND),
+            ("data_audit/ligand_library_planted.csv", "SMILES", PLANTED_INVALID_LIGAND),
         ]
         for name, col, planted in cases:
             frame = _read(name)
@@ -132,10 +155,12 @@ class TestChemicalIntegrity:
             }
             assert invalid == planted, f"{name}: invalid SMILES {sorted(invalid)} != {sorted(planted)}"
 
-    def test_walkthrough_vocabulary_is_the_seed_universe(self) -> None:
+    def test_walkthrough_seeded_from_the_universe_and_unique(self) -> None:
+        """r734: 12 seed molecules verbatim + 168 unique decorated derivatives."""
         frame = _read("walkthrough_compounds.csv")
-        assert set(frame["SMILES"]) == set(SEED_VOCAB)
-        assert frame["SMILES"].nunique() == 12, "the 12-molecule vocabulary must stay diverse"
+        smiles = frame["SMILES"].astype(str).tolist()
+        assert smiles[:12] == SEED_VOCAB, "first 12 rows must be the seed universe"
+        assert len(set(smiles)) == 180, "every walkthrough row must be a UNIQUE molecule"
 
     def test_library_descriptors_match_rdkit(self) -> None:
         from rdkit.Chem import Descriptors
@@ -148,6 +173,31 @@ class TestChemicalIntegrity:
             assert abs(Descriptors.MolLogP(mol) - row["MolLogP"]) < 0.02, row["SMILES"]
             assert abs(Descriptors.TPSA(mol) - row["TPSA"]) < 0.1, row["SMILES"]
 
+    def test_qsar_classification_descriptors_match_rdkit(self) -> None:
+        """r734 (part31 §9.3 A): the shipped descriptors are RDKit's own values."""
+        from rdkit.Chem import Descriptors
+
+        frame = _read("qsar_classification.csv")
+        for idx in (0, len(frame) // 2, len(frame) - 1):
+            row = frame.iloc[idx]
+            mol = Chem.MolFromSmiles(str(row["SMILES"]))
+            assert mol is not None, row["SMILES"]
+            assert abs(Descriptors.MolWt(mol) - row["MolWt"]) < 0.02, row["SMILES"]
+            assert abs(Descriptors.MolLogP(mol) - row["MolLogP"]) < 0.02, row["SMILES"]
+            assert abs(Descriptors.TPSA(mol) - row["TPSA"]) < 0.1, row["SMILES"]
+
+    def test_walkthrough_compounds_descriptors_match_rdkit(self) -> None:
+        """r734 (part31 §9.3 B): same agreement for the walkthrough table."""
+        from rdkit.Chem import Descriptors
+
+        frame = _read("walkthrough_compounds.csv")
+        for idx in (0, 12, len(frame) - 1):
+            row = frame.iloc[idx]
+            mol = Chem.MolFromSmiles(str(row["SMILES"]))
+            assert mol is not None, row["SMILES"]
+            assert abs(Descriptors.MolWt(mol) - row["MolWt"]) < 0.02, row["SMILES"]
+            assert abs(Descriptors.MolLogP(mol) - row["MolLogP"]) < 0.02, row["SMILES"]
+
 
 class TestSemanticIntegrity:
     """Censuses, physical ranges and the PK/campaign pins."""
@@ -156,9 +206,10 @@ class TestSemanticIntegrity:
         frame = _read("qsar_classification.csv")
         assert frame.shape == (420, 11)
         assert frame["activity"].value_counts().to_dict() == {
-            "active": 118, "weak": 155, "inactive": 147,
+            "active": 210, "inactive": 210,
         }
         assert frame["compound_id"].is_unique
+        assert frame["SMILES"].is_unique, "r734: one row, one molecule"
         assert not frame.duplicated().any()
 
     def test_qsar_regression_pIC50_assay_window(self) -> None:
@@ -180,23 +231,31 @@ class TestSemanticIntegrity:
         frame = _read("walkthrough_compounds.csv")
         assert frame.shape == (180, 8)
         assert frame["activity"].value_counts().to_dict() == {
-            "inactive": 88, "weak": 53, "active": 39,
+            "active": 90, "inactive": 90,
         }
 
-    def test_cellline_screen_plants_and_ranges(self) -> None:
+    def test_cellline_screen_clean_default(self) -> None:
+        """r734 (part31 lead C): the shipped default is workflow-ready."""
         screen = _read("cellline_screen.csv")
-        assert len(screen) == 185
+        assert len(screen) == 184
         assert screen["cell_line"].nunique() == 23
         assert screen["tissue"].nunique() == 11
-        # one tissue per line, no contradictions
         assert (screen.groupby("cell_line")["tissue"].nunique() == 1).all()
-        # the designed plants: exactly one missing potency + one duplicate pair
+        assert int(screen["LN_IC50"].isna().sum()) == 0, "clean default: no missing potency"
+        assert not screen.duplicated(subset=["cell_line", "compound"]).any(), (
+            "clean default: no duplicate assay row"
+        )
+        assert "AUC" in screen.columns and screen["AUC"].between(0.05, 1.0).all()
+        values = screen["LN_IC50"]
+        assert values.between(-7, 7).all(), f"LN_IC50 {values.min()} .. {values.max()}"
+
+    def test_cellline_screen_planted_fixture(self) -> None:
+        """r734: the planted audit twin keeps the pre-r734 default's defects."""
+        screen = _read("data_audit/cellline_screen_planted.csv")
+        assert len(screen) == 185
         assert int(screen["LN_IC50"].isna().sum()) == 1
         dupe = screen[screen.duplicated(subset=["cell_line", "compound"], keep=False)]
         assert len(dupe) == 2, "the planted assay-repeat pair"
-        # physical range: ln(IC50 µM) from 1 nM to 1 mM
-        values = screen["LN_IC50"].dropna()
-        assert values.between(-7, 7).all(), f"LN_IC50 {values.min()} .. {values.max()}"
 
     def test_cellline_expression_shape_and_coverage(self) -> None:
         expr = _read("cellline_expression.csv")

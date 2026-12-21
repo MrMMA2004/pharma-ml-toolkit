@@ -48,19 +48,20 @@ LANES: dict[str, dict] = {
         "project": ["pharmaml-export-pipeline", "pharmaml-performance-profiling"],
     },
     "ml-scientific": {
-        # part29 Phase J: the ML execution debugging project skill joins
-        # the lane (predict/cancel/split/leakage recall words added).
+        # r734 (part31 Phase 8): the demo-data-validation project skill
+        # joins the lane (demo-data / sample-catalog recall words added).
         "keywords": ["ml", "machine learning", "model", "training", "dataset",
                      "torch", "pytorch", "regression", "classification", "docking",
                      "molecular", "descriptor", "qsar", "benchmark", "scientific",
-                     "predict", "split", "overfit", "leakage", "cancel"],
+                     "predict", "split", "overfit", "leakage", "cancel",
+                     "demo data", "sample catalog", "smiles validation", "data audit"],
         "ecc": ["mle-workflow", "pytorch-patterns", "ai-regression-testing",
                 "benchmark-methodology"],
         "superpowers": ["brainstorming", "writing-plans",
                         "subagent-driven-development",
                         "test-driven-development", "systematic-debugging",
                         "verification-before-completion"],
-        "project": ["pharmaml-ml-debugging"],
+        "project": ["pharmaml-ml-debugging", "pharmaml-demo-data-validation"],
     },
     "react-frontend": {
         # part28 Phase 2 — the smallest useful route fix: the design-system
@@ -75,12 +76,15 @@ LANES: dict[str, dict] = {
                      "chart", "plotly", "css", "responsive", "ui", "workspace",
                      "design", "visual", "palette", "typograph",
                      "persian", "farsi", " fa ", "rtl", "localization",
-                     "i18n", "translation", "bilingual", "theme"],
+                     "i18n", "translation", "bilingual", "theme",
+                     "dom order", "download section", "stage-level",
+                     "coverage matrix", "visualization coverage"],
         "ecc": ["react-patterns", "react-testing", "react-performance",
                 "frontend-a11y", "design-system", "frontend-design-direction"],
         "superpowers": ["brainstorming", "writing-plans", "executing-plans",
                         "test-driven-development", "systematic-debugging"],
-        "project": ["pharmaml-i18n-fa-rtl", "pharmaml-design-themes"],
+        "project": ["pharmaml-i18n-fa-rtl", "pharmaml-design-themes",
+                    "pharmaml-stage-visualization"],
     },
     "tauri-rust": {
         # part29 Phase J: the tauri-windows-debugging and hardware-telemetry
