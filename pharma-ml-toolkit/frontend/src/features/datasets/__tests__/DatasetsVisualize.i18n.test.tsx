@@ -259,7 +259,15 @@ beforeEach(() => {
   chemistryMocks.registerFeatureFrames.mockReset();
   chemistryMocks.descriptors.mockReset();
   chemistryMocks.fingerprints.mockReset();
-  artifactsMocks.download.mockReset();
+  artifactsMocks.download.mockReset().mockResolvedValue({
+    blob: new Blob(["png"], { type: "image/png" }),
+    filename: "stat-histogram.png",
+    sha256: "f".repeat(64),
+    actual_sha256: "f".repeat(64),
+    digest_verified: true,
+  });
+  URL.createObjectURL = vi.fn(() => "blob:preview");
+  URL.revokeObjectURL = vi.fn();
   datasetsMocks.endpoint.mockReset();
   vizMocks.chem.mockReset();
   datasetsMocks.split.mockReset();

@@ -890,13 +890,14 @@ export function StageVisualizationDownload({
               <p className="text-sm font-medium">Registered figures and artifacts</p>
               <div className="grid gap-4 lg:grid-cols-2">
                 {allArtifacts.map((artifact, index) => {
-                  const kindLabel = artifact.content_type.startsWith("image/")
+                  const contentType = artifact.content_type ?? "";
+                  const kindLabel = contentType.startsWith("image/")
                     ? "figure"
                     : "file";
                   return (
                     <div key={artifact.artifact_id} className="space-y-2">
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        Registered {kindLabel} {index + 1} · {artifact.content_type}
+                        Registered {kindLabel} {index + 1} · {contentType || "unknown type"}
                       </p>
                       <ArtifactFigurePreview
                         artifact={artifact}
