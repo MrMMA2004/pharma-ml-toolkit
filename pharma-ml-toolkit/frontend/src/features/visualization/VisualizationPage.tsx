@@ -1820,7 +1820,7 @@ export function VisualizationPage({
     // page's own orientation prose + demo-data lane ride the
     // caller-owned overviewExtra under the shell's Overview.
     <WorkflowShell
-      stageResult={visualizationStageResult}
+      stageResult={visualizationStageResult ?? undefined}
       workflowId="visualization"
       title="Visualization"
       purpose="Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export."

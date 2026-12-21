@@ -1954,7 +1954,7 @@ export function GenerativePage({
 
   return (
     <WorkflowShell
-      stageResult={generativeStageResult}
+      stageResult={generativeStageResult ?? undefined}
       workflowId="generative-ai"
       title="Generative AI"
       purpose="Select Generation Method → Define Starting Molecules → Configure Constraints/Objectives → Generate → Validate → Calculate Properties → Filter → Rank → Visualize → Export — with the generative annexes (SELFIES robustness, the feature-space GAN & diffusion lanes)."

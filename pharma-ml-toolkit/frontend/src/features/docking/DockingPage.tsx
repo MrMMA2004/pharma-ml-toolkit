@@ -2751,7 +2751,7 @@ export function DockingPage({  stageRequest = null,
 
   return (
     <WorkflowShell
-      stageResult={dockingStageResult}
+      stageResult={dockingStageResult ?? undefined}
       workflowId="molecular-docking"
       title="Molecular Docking"
       purpose="Select Ligands → Prepare Ligands → Prepare Receptor → Define Binding Site/Grid → Configure Engine → Run Docking → Inspect Poses → Analyze Interactions → Visualize → Export."

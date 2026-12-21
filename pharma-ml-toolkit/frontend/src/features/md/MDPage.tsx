@@ -2693,7 +2693,7 @@ export function MDPage({  stageRequest = null,
 
   return (
     <WorkflowShell
-      stageResult={mdStageResult}
+      stageResult={mdStageResult ?? undefined}
       workflowId="molecular-dynamics"
       title="Molecular Dynamics Analysis"
       purpose="Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation."

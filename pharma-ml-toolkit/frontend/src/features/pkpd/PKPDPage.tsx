@@ -2271,7 +2271,7 @@ export function PKPDPage({
 
   return (
     <WorkflowShell
-      stageResult={pkpdStageResult}
+      stageResult={pkpdStageResult ?? undefined}
       workflowId="pkpd"
       title="PK/PD"
       purpose="Import Data → Inspect → Select Model → Configure Parameters → Fit/Simulate → Diagnostics → Exposure/Response Visualization → Export — every lane the REAL pharmacometrics backend."

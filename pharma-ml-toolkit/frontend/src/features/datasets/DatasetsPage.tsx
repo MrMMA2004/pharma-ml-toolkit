@@ -2038,7 +2038,7 @@ export function DatasetsPage({
 
   return (
     <WorkflowShell
-      stageResult={datasetsStageResult}
+      stageResult={datasetsStageResult ?? undefined}
       workflowId="datasets"
       title="Datasets"
       purpose="Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export."

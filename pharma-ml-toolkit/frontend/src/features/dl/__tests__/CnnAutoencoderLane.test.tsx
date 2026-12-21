@@ -521,7 +521,7 @@ describe("the tabular autoencoder lane", () => {
     ]);
     // a click names the row's own index and reconstruction error
     await userEvent.click(
-      screen.getAllByRole("button", { name: "select-trace-1-point-0" })[0],
+      screen.getAllByRole("button", { name: "select-trace-1-point-0" })[0]!,
     );
     expect(
       await screen.findByText(

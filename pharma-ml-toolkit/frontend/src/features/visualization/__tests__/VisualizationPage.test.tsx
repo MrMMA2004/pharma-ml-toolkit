@@ -256,6 +256,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     artifactsMocks.delete.mockResolvedValue({ evicted: true, artifact_id: "art-0001" });
     await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
+    const listCallsBeforeDelete = artifactsMocks.list.mock.calls.length;
 
     await userEvent.click(
       screen.getByRole("button", { name: "Delete artifact solubility-histogram.png" }),
@@ -271,7 +272,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
       await screen.findByText(/Deleted "solubility-histogram.png" from the artifact registry\./),
     ).toBeInTheDocument();
     // the registry refreshed — the row left the list
-    expect(artifactsMocks.list).toHaveBeenCalledTimes(2);
+    expect(artifactsMocks.list).toHaveBeenCalledTimes(listCallsBeforeDelete + 1);
     await waitFor(() => {
       expect(screen.queryByText("solubility-histogram.png")).toBeNull();
     });
@@ -283,6 +284,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     );
     await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
+    const listCallsBeforeDelete = artifactsMocks.list.mock.calls.length;
 
     await userEvent.click(
       screen.getByRole("button", { name: "Delete artifact solubility-histogram.png" }),
@@ -295,7 +297,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
         /"solubility-histogram.png" was already gone \(404\) — registry refreshed\./,
       ),
     ).toBeInTheDocument();
-    expect(artifactsMocks.list).toHaveBeenCalledTimes(2);
+    expect(artifactsMocks.list).toHaveBeenCalledTimes(listCallsBeforeDelete + 1);
   });
 
   it("every other failure stays on the confirmation card verbatim", async () => {
@@ -304,6 +306,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     );
     await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
+    const listCallsBeforeDelete = artifactsMocks.list.mock.calls.length;
 
     await userEvent.click(
       screen.getByRole("button", { name: "Delete artifact solubility-histogram.png" }),
@@ -319,6 +322,6 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     expect(
       screen.getByText(/Delete artifact “solubility-histogram.png”\?/),
     ).toBeInTheDocument();
-    expect(artifactsMocks.list).toHaveBeenCalledTimes(1);
+    expect(artifactsMocks.list).toHaveBeenCalledTimes(listCallsBeforeDelete);
   });
 });

@@ -220,13 +220,20 @@ function ArtifactFigurePreview({
   artifact: ArtifactView;
   label: string;
 }) {
+  const contentType = artifact.content_type ?? "";
+  const filename = artifact.filename ?? "";
   const isImage =
-    artifact.content_type.startsWith("image/") ||
-    /\.(png|jpe?g|svg|tiff?|webp)$/i.test(artifact.filename);
-  if (!isImage) {
+    contentType.startsWith("image/") ||
+    /\.(png|jpe?g|svg|tiff?|webp)$/i.test(filename);
+  const canPreviewInBrowser =
+    isImage &&
+    !/tiff?/i.test(contentType) &&
+    !/\.tiff?$/i.test(filename);
+  if (!canPreviewInBrowser) {
     return (
       <p className="text-xs text-[var(--color-muted-foreground)]">
-        {artifact.filename} · {artifact.content_type}
+        {filename} · {contentType}
+        {isImage ? " — preview is not available in the browser. Use Download." : ""}
       </p>
     );
   }
@@ -394,12 +401,20 @@ export function StageVisualizationDownload({
     if (numericColumns.length < 2 || suppliedRows.length < 2) {
       return null;
     }
-    const matrix = numericColumns.map((column) =>
-      suppliedRows.map((row) => toNumber(row[column]) ?? 0),
+    // Only use columns that are numeric in every row. Missing values must
+    // not become zeros in a pair grid or clustermap.
+    const completeColumns = numericColumns.filter((column) =>
+      suppliedRows.every((row) => toNumber(row[column]) !== null),
+    );
+    if (completeColumns.length < 2) {
+      return null;
+    }
+    const matrix = completeColumns.map((column) =>
+      suppliedRows.map((row) => toNumber(row[column]) as number),
     );
     return {
       matrix,
-      rowLabels: numericColumns,
+      rowLabels: completeColumns,
       colLabels: suppliedRows.map((_, index) => String(index + 1)),
     };
   }, [numericColumns, suppliedRows]);

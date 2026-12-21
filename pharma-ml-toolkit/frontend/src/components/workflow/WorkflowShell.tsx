@@ -483,6 +483,7 @@ export function WorkflowShell({
           <div className="mt-3">{children}</div>
           {stageResult === null ? null : (
             <StageVisualizationDownload
+              key={activeStage}
               title={stageResult?.title}
               rows={stageResult?.rows}
               figures={stageResult?.figures}
