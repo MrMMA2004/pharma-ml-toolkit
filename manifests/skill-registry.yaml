@@ -1,0 +1,3716 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-21",
+  "canonical_root": ".agents/skills",
+  "spec": {
+    "name": "Agent Skills",
+    "url": "https://agentskills.io/specification",
+    "checked_at": "2026-12-21",
+    "fields": [
+      "name",
+      "description",
+      "license",
+      "compatibility",
+      "metadata",
+      "allowed-tools"
+    ]
+  },
+  "task_classes": {
+    "repository-exploration": {
+      "order": 10,
+      "description": "Explore repository structure, entry points, or onboarding.",
+      "keywords": [
+        "explore",
+        "inspect",
+        "overview",
+        "onboarding",
+        "where is",
+        "locate",
+        "repository structure",
+        "codebase"
+      ],
+      "mandatory": [
+        "codebase-onboarding"
+      ],
+      "conditional": [
+        {
+          "skill": "architecture-audit",
+          "role": "recommended",
+          "requires_any": [
+            "architecture",
+            "module",
+            "dependency",
+            "boundary",
+            "structure"
+          ],
+          "file_patterns": [
+            "docs/ARCHITECTURE",
+            "src/pharmaml/"
+          ]
+        },
+        {
+          "skill": "repo-scan",
+          "role": "optional",
+          "requires_any": [
+            "census",
+            "dead code",
+            "third-party assets"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "new-feature": {
+      "order": 20,
+      "description": "Implement new behavior across one or more layers.",
+      "keywords": [
+        "add",
+        "implement",
+        "build",
+        "create",
+        "new feature",
+        "extend",
+        "support"
+      ],
+      "phrases": [
+        "add a feature",
+        "new feature",
+        "implement a",
+        "build a",
+        "create a",
+        "add a small"
+      ],
+      "mandatory": [
+        "brainstorming",
+        "writing-plans",
+        "test-driven-development",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "architecture-audit",
+          "role": "recommended",
+          "requires_any": [
+            "architecture",
+            "module boundary",
+            "layer",
+            "dependency cycle"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "fastapi",
+            "api",
+            "service",
+            "endpoint",
+            "route"
+          ],
+          "file_patterns": [
+            "src/pharmaml/",
+            "api/routes/"
+          ]
+        },
+        {
+          "skill": "fastapi-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "fastapi",
+            "route",
+            "endpoint",
+            "pydantic"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "react-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "react",
+            "frontend",
+            "component",
+            "ui",
+            "tsx",
+            "workspace"
+          ],
+          "file_patterns": [
+            ".tsx",
+            "frontend/src/"
+          ]
+        },
+        {
+          "skill": "scientific-ml-validation",
+          "role": "recommended",
+          "requires_any": [
+            "ml",
+            "model",
+            "training",
+            "qsar",
+            "dataset",
+            "scientific"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "cheminformatics-validation",
+          "role": "recommended",
+          "requires_any": [
+            "smiles",
+            "rdkit",
+            "descriptor",
+            "molecule",
+            "molecular",
+            "chemistry"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "security-audit",
+          "role": "recommended",
+          "requires_any": [
+            "security",
+            "auth",
+            "token",
+            "upload",
+            "subprocess",
+            "path"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "desktop-release-qa",
+          "role": "recommended",
+          "requires_any": [
+            "tauri",
+            "desktop",
+            "installer",
+            "windows",
+            "packaging"
+          ],
+          "file_patterns": [
+            "src-tauri/",
+            "packaging/"
+          ]
+        },
+        {
+          "skill": "ci-cd-recovery",
+          "role": "recommended",
+          "requires_any": [
+            "workflow",
+            "github actions",
+            "ci"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "integration-audit",
+          "role": "recommended",
+          "requires_any": [
+            "integration",
+            "api contract",
+            "frontend backend",
+            "connectivity"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "brainstorming",
+        "architecture-audit",
+        "integration-audit",
+        "security-audit",
+        "writing-plans",
+        "python-engineering",
+        "fastapi-patterns",
+        "react-patterns",
+        "scientific-ml-validation",
+        "cheminformatics-validation",
+        "desktop-release-qa",
+        "ci-cd-recovery",
+        "test-driven-development",
+        "verification-before-completion"
+      ]
+    },
+    "bug-fix": {
+      "order": 30,
+      "description": "Diagnose and fix a defect with regression proof.",
+      "keywords": [
+        "bug",
+        "error",
+        "crash",
+        "broken",
+        "failing",
+        "failure",
+        "exception",
+        "regression bug",
+        "fix",
+        "debug"
+      ],
+      "mandatory": [
+        "systematic-debugging",
+        "test-driven-development",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "fastapi",
+            "api",
+            "script"
+          ],
+          "file_patterns": [
+            ".py"
+          ]
+        },
+        {
+          "skill": "react-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "react",
+            "frontend",
+            "component",
+            "tsx",
+            "ui"
+          ],
+          "file_patterns": [
+            ".tsx",
+            ".ts"
+          ]
+        },
+        {
+          "skill": "scientific-ml-validation",
+          "role": "recommended",
+          "requires_any": [
+            "model",
+            "training",
+            "leakage",
+            "dataset",
+            "ml"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "cheminformatics-validation",
+          "role": "recommended",
+          "requires_any": [
+            "smiles",
+            "rdkit",
+            "descriptor",
+            "molecule",
+            "chemistry"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "integration-audit",
+          "role": "recommended",
+          "requires_any": [
+            "integration",
+            "api contract",
+            "frontend backend",
+            "websocket"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "security-audit",
+          "role": "recommended",
+          "requires_any": [
+            "security",
+            "auth",
+            "token",
+            "permission",
+            "injection"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test matrix",
+            "coverage",
+            "regression suite",
+            "qa"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "systematic-debugging",
+        "integration-audit",
+        "architecture-audit",
+        "python-engineering",
+        "react-patterns",
+        "scientific-ml-validation",
+        "cheminformatics-validation",
+        "security-audit",
+        "test-driven-development",
+        "regression-and-qa",
+        "verification-before-completion"
+      ]
+    },
+    "integration-debugging": {
+      "order": 35,
+      "description": "Trace or repair broken frontend/backend, API, WebSocket, or job integration.",
+      "keywords": [
+        "integration",
+        "broken connection",
+        "api contract",
+        "websocket",
+        "endpoint mismatch",
+        "frontend backend",
+        "trace endpoint",
+        "client mismatch"
+      ],
+      "mandatory": [
+        "integration-audit",
+        "systematic-debugging",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "fastapi",
+            "route",
+            "handler"
+          ],
+          "file_patterns": [
+            "api/routes/"
+          ]
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "qa",
+            "regression",
+            "smoke"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "security-audit",
+          "role": "recommended",
+          "requires_any": [
+            "auth",
+            "token",
+            "cors",
+            "websocket security"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "react-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "react",
+            "frontend",
+            "client",
+            "component"
+          ],
+          "file_patterns": [
+            "frontend/src/services/"
+          ]
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "integration-audit",
+        "systematic-debugging",
+        "python-engineering",
+        "react-patterns",
+        "security-audit",
+        "test-driven-development",
+        "regression-and-qa",
+        "verification-before-completion"
+      ]
+    },
+    "refactoring": {
+      "order": 40,
+      "description": "Restructure code without changing external behavior.",
+      "keywords": [
+        "refactor",
+        "cleanup",
+        "clean up",
+        "simplify",
+        "extract",
+        "rename",
+        "restructure",
+        "tech debt"
+      ],
+      "mandatory": [
+        "test-driven-development",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "architecture-audit",
+          "role": "recommended",
+          "requires_any": [
+            "architecture",
+            "module",
+            "boundary",
+            "cycle",
+            "layer"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "module",
+            "script"
+          ],
+          "file_patterns": [
+            ".py"
+          ]
+        },
+        {
+          "skill": "react-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "react",
+            "frontend",
+            "component"
+          ],
+          "file_patterns": [
+            ".tsx"
+          ]
+        }
+      ],
+      "optional": []
+    },
+    "architecture-change": {
+      "order": 50,
+      "description": "Modify architecture, module boundaries, or dependency direction.",
+      "keywords": [
+        "architecture",
+        "module boundary",
+        "dependency cycle",
+        "circular dependency",
+        "layer",
+        "architecture drift",
+        "separation of concerns",
+        "restructure module"
+      ],
+      "mandatory": [
+        "architecture-audit",
+        "writing-plans",
+        "test-driven-development",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "integration-audit",
+          "role": "recommended",
+          "requires_any": [
+            "integration",
+            "api contract",
+            "frontend backend"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "module"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "architecture-audit",
+        "integration-audit",
+        "writing-plans",
+        "python-engineering",
+        "test-driven-development",
+        "verification-before-completion"
+      ]
+    },
+    "security-review": {
+      "order": 60,
+      "description": "Review or harden security-sensitive surfaces.",
+      "keywords": [
+        "security",
+        "vulnerability",
+        "authorization",
+        "authentication",
+        "secrets",
+        "path traversal",
+        "subprocess",
+        "xss",
+        "injection",
+        "penetration",
+        "hardening",
+        "prompt injection",
+        "tauri security",
+        "local service security"
+      ],
+      "mandatory": [
+        "security-audit",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "qa",
+            "regression",
+            "review"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "fastapi"
+          ],
+          "file_patterns": [
+            ".py"
+          ]
+        },
+        {
+          "skill": "desktop-release-qa",
+          "role": "recommended",
+          "requires_any": [
+            "tauri",
+            "desktop",
+            "capabilities"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [
+        {
+          "skill": "security-review",
+          "role": "optional",
+          "requires_any": [
+            "security review",
+            "csp cors",
+            "secret leak"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "workflow_order": [
+        "security-audit",
+        "desktop-release-qa",
+        "regression-and-qa",
+        "verification-before-completion"
+      ]
+    },
+    "security-sensitive-change": {
+      "order": 62,
+      "description": "Change code on an authentication, upload, sandbox, or secret boundary.",
+      "keywords": [
+        "auth",
+        "token",
+        "session",
+        "upload",
+        "sandbox",
+        "capability",
+        "secret",
+        "permission"
+      ],
+      "mandatory": [
+        "security-audit",
+        "test-driven-development",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "qa",
+            "regression"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "testing": {
+      "order": 70,
+      "description": "Plan or run tests, QA, browser checks, or regression passes.",
+      "keywords": [
+        "test",
+        "tests",
+        "testing",
+        "qa",
+        "regression",
+        "coverage",
+        "vitest",
+        "pytest",
+        "e2e",
+        "browser",
+        "smoke",
+        "test matrix"
+      ],
+      "mandatory": [
+        "regression-and-qa",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "test-driven-development",
+          "role": "optional",
+          "requires_any": [
+            "tdd",
+            "failing test",
+            "write a test",
+            "bug",
+            "fix"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "browser-qa",
+          "role": "optional",
+          "requires_any": [
+            "browser qa",
+            "browser smoke",
+            "playwright"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "e2e-testing",
+          "role": "optional",
+          "requires_any": [
+            "e2e",
+            "end-to-end"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-testing",
+          "role": "optional",
+          "requires_any": [
+            "pytest",
+            "python test"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "react-testing",
+          "role": "optional",
+          "requires_any": [
+            "vitest",
+            "react test",
+            "testing library"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "regression-and-qa",
+        "python-testing",
+        "react-testing",
+        "browser-qa",
+        "e2e-testing",
+        "verification-before-completion"
+      ]
+    },
+    "ml-development": {
+      "order": 80,
+      "description": "Develop or validate ML/DL training, evaluation, and benchmarks.",
+      "keywords": [
+        "ml",
+        "machine learning",
+        "model",
+        "train",
+        "training",
+        "hyperparameter",
+        "cross-validation",
+        "cross validation",
+        "leakage",
+        "deep learning",
+        "pytorch",
+        "clustering",
+        "class imbalance",
+        "feature selection",
+        "explainability",
+        "reproducibility",
+        "semi-supervised",
+        "multi-response",
+        "qsar",
+        "regression model",
+        "regression task",
+        "classification",
+        "benchmark",
+        "scientific ml"
+      ],
+      "mandatory": [
+        "scientific-ml-validation"
+      ],
+      "conditional": [
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "train",
+            "training",
+            "implement",
+            "code",
+            "script",
+            "workflow"
+          ],
+          "file_patterns": [
+            ".py",
+            "src/pharmaml/ml/"
+          ]
+        },
+        {
+          "skill": "test-driven-development",
+          "role": "recommended",
+          "requires_any": [
+            "add",
+            "fix",
+            "change",
+            "implement",
+            "modify",
+            "new"
+          ],
+          "file_patterns": [
+            ".py"
+          ]
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "qa",
+            "benchmark",
+            "validate",
+            "evaluate",
+            "check"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "verification-before-completion",
+          "role": "recommended",
+          "requires_any": [
+            "train",
+            "training",
+            "evaluate",
+            "validate",
+            "validation",
+            "benchmark",
+            "change",
+            "fix",
+            "review"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "pytorch-patterns",
+          "role": "optional",
+          "requires_any": [
+            "pytorch",
+            "torch",
+            "neural"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "scientific-ml-validation",
+        "python-engineering",
+        "test-driven-development",
+        "regression-and-qa",
+        "verification-before-completion"
+      ]
+    },
+    "cheminformatics": {
+      "order": 90,
+      "description": "Validate or develop chemical structure, descriptor, and feature workflows.",
+      "keywords": [
+        "smiles",
+        "rdkit",
+        "cheminformatics",
+        "descriptor",
+        "fingerprint",
+        "scaffold",
+        "molecule",
+        "molecular",
+        "chemical",
+        "stereochemistry",
+        "sanitization",
+        "normalization"
+      ],
+      "mandatory": [
+        "cheminformatics-validation"
+      ],
+      "conditional": [
+        {
+          "skill": "scientific-ml-validation",
+          "role": "recommended",
+          "requires_any": [
+            "model",
+            "modeling",
+            "modelling",
+            "qsar",
+            "train",
+            "regression",
+            "classification",
+            "feature selection"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "validate",
+            "validation",
+            "test",
+            "workflow",
+            "descriptor",
+            "pipeline"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "implement",
+            "code",
+            "fix",
+            "script"
+          ],
+          "file_patterns": [
+            ".py"
+          ]
+        },
+        {
+          "skill": "verification-before-completion",
+          "role": "recommended",
+          "requires_any": [
+            "validate",
+            "fix",
+            "change",
+            "workflow"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "cheminformatics-validation",
+        "scientific-ml-validation",
+        "python-engineering",
+        "regression-and-qa",
+        "verification-before-completion"
+      ]
+    },
+    "frontend-development": {
+      "order": 100,
+      "description": "Develop or fix the React/Vite Studio UI or Next.js console.",
+      "keywords": [
+        "react",
+        "frontend",
+        "component",
+        "tsx",
+        "vite",
+        "css",
+        "ui",
+        "workspace",
+        "accessibility",
+        "a11y",
+        "responsive",
+        "chart",
+        "button",
+        "modal",
+        "form"
+      ],
+      "mandatory": [
+        "react-patterns"
+      ],
+      "conditional": [
+        {
+          "skill": "react-testing",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "vitest",
+            "component",
+            "fix",
+            "add",
+            "change"
+          ],
+          "file_patterns": [
+            ".test.tsx",
+            ".spec.tsx"
+          ]
+        },
+        {
+          "skill": "frontend-a11y",
+          "role": "recommended",
+          "requires_any": [
+            "accessibility",
+            "a11y",
+            "aria",
+            "component",
+            "ui",
+            "form",
+            "button",
+            "modal"
+          ],
+          "file_patterns": [
+            "src/features/",
+            "src/components/"
+          ]
+        },
+        {
+          "skill": "design-system",
+          "role": "optional",
+          "requires_any": [
+            "design",
+            "token",
+            "palette",
+            "theme",
+            "typography"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "react-performance",
+          "role": "optional",
+          "requires_any": [
+            "performance",
+            "render",
+            "memo",
+            "large table",
+            "bundle"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "verification-before-completion",
+          "role": "recommended",
+          "requires_any": [
+            "fix",
+            "change",
+            "add",
+            "implement",
+            "test",
+            "build"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "backend-development": {
+      "order": 110,
+      "description": "Develop or fix Python/FastAPI service behavior.",
+      "keywords": [
+        "backend",
+        "fastapi",
+        "api",
+        "route",
+        "endpoint",
+        "pydantic",
+        "service",
+        "sidecar",
+        "websocket",
+        "server",
+        "python"
+      ],
+      "mandatory": [
+        "python-engineering"
+      ],
+      "conditional": [
+        {
+          "skill": "fastapi-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "fastapi",
+            "pydantic",
+            "endpoint schema",
+            "dependency injection"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-testing",
+          "role": "recommended",
+          "requires_any": [
+            "pytest",
+            "test",
+            "coverage"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "test-driven-development",
+          "role": "recommended",
+          "requires_any": [
+            "add",
+            "fix",
+            "implement",
+            "change",
+            "feature"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "verification-before-completion",
+          "role": "recommended",
+          "requires_any": [
+            "add",
+            "fix",
+            "change",
+            "endpoint",
+            "route",
+            "implement"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "security-audit",
+          "role": "recommended",
+          "requires_any": [
+            "auth",
+            "token",
+            "upload",
+            "subprocess",
+            "permission"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "integration-audit",
+          "role": "recommended",
+          "requires_any": [
+            "integration",
+            "contract",
+            "frontend",
+            "client"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "python-patterns",
+          "role": "optional",
+          "requires_any": [
+            "idiom",
+            "pep 8",
+            "typing",
+            "type hints"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "database-changes": {
+      "order": 120,
+      "description": "Change database schema, migrations, persistence, backup, or restore.",
+      "keywords": [
+        "database",
+        "schema",
+        "migration",
+        "prisma",
+        "sqlite",
+        "backup",
+        "restore",
+        "persistence",
+        "query"
+      ],
+      "mandatory": [
+        "python-engineering",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "writing-plans",
+          "role": "recommended",
+          "requires_any": [
+            "schema",
+            "migration",
+            "backup",
+            "restore"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "migration",
+            "query",
+            "backup"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "security-audit",
+          "role": "recommended",
+          "requires_any": [
+            "backup",
+            "restore",
+            "path",
+            "auth"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "integration-audit",
+          "role": "recommended",
+          "requires_any": [
+            "persistence",
+            "api",
+            "integration"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "desktop-integration": {
+      "order": 130,
+      "description": "Change or debug Tauri host, sidecar lifecycle, or desktop packaging.",
+      "keywords": [
+        "tauri",
+        "desktop",
+        "sidecar",
+        "installer",
+        "windows",
+        "exe",
+        "msi",
+        "nsis",
+        "cargo",
+        "rust",
+        "uninstall"
+      ],
+      "mandatory": [
+        "desktop-release-qa"
+      ],
+      "conditional": [
+        {
+          "skill": "windows-desktop-e2e",
+          "role": "optional",
+          "requires_any": [
+            "windows",
+            "e2e",
+            "installer",
+            "tauri"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "rust-patterns",
+          "role": "recommended",
+          "requires_any": [
+            "rust",
+            "tauri",
+            "cargo"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "verification-before-completion",
+          "role": "recommended",
+          "requires_any": [
+            "build",
+            "release",
+            "change",
+            "fix"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "qa",
+            "install"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "desktop-release-qa",
+        "rust-patterns",
+        "windows-desktop-e2e",
+        "regression-and-qa",
+        "verification-before-completion"
+      ]
+    },
+    "performance-optimization": {
+      "order": 140,
+      "description": "Measure and improve performance or memory use.",
+      "keywords": [
+        "performance",
+        "profile",
+        "profiling",
+        "slow",
+        "optimize",
+        "speedup",
+        "memory",
+        "latency",
+        "gpu",
+        "bottleneck",
+        "parallel execution",
+        "large dataset"
+      ],
+      "mandatory": [
+        "performance-profiling",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "python-engineering",
+          "role": "recommended",
+          "requires_any": [
+            "python",
+            "backend",
+            "job",
+            "training",
+            "dataset",
+            "data processing"
+          ],
+          "file_patterns": [
+            ".py"
+          ]
+        },
+        {
+          "skill": "react-performance",
+          "role": "recommended",
+          "requires_any": [
+            "react",
+            "frontend",
+            "render",
+            "bundle"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "benchmark",
+            "fix",
+            "validate"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "documentation": {
+      "order": 150,
+      "description": "Update documentation, guides, or skill documentation only.",
+      "keywords": [
+        "docs",
+        "documentation",
+        "readme",
+        "guide",
+        "changelog",
+        "documentation only",
+        "docstring"
+      ],
+      "phrases": [
+        "docs only",
+        "documentation only"
+      ],
+      "mandatory": [
+        "living-docs-governance"
+      ],
+      "conditional": [
+        {
+          "skill": "writing-skills",
+          "role": "recommended",
+          "requires_any": [
+            "skill",
+            "skills",
+            "skill.md",
+            "skill routing",
+            "skill registry",
+            "skill catalog"
+          ],
+          "file_patterns": [
+            "docs/skills/",
+            ".agents/skills/"
+          ]
+        },
+        {
+          "skill": "architecture-decision-records",
+          "role": "optional",
+          "requires_any": [
+            "adr",
+            "architecture decision",
+            "decision record"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "codebase-onboarding",
+          "role": "optional",
+          "requires_any": [
+            "onboarding",
+            "repository map"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "living-docs-governance",
+        "writing-skills",
+        "architecture-decision-records",
+        "codebase-onboarding"
+      ]
+    },
+    "ci-cd": {
+      "order": 160,
+      "description": "Diagnose or change GitHub Actions, CI, or supply-chain workflows.",
+      "keywords": [
+        "ci",
+        "github actions",
+        "ci pipeline",
+        "build pipeline",
+        "release pipeline",
+        "runner",
+        "failing build",
+        "artifact",
+        "workflow yaml",
+        "workflow file",
+        "ci workflow"
+      ],
+      "mandatory": [
+        "ci-cd-recovery",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "fix",
+            "run",
+            "failure"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "security-audit",
+          "role": "optional",
+          "requires_any": [
+            "security",
+            "scan",
+            "vulnerability",
+            "supply chain"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "desktop-release-qa",
+          "role": "optional",
+          "requires_any": [
+            "windows",
+            "release",
+            "installer"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": []
+    },
+    "release-preparation": {
+      "order": 170,
+      "description": "Prepare or verify a release or installer build.",
+      "keywords": [
+        "release",
+        "ship",
+        "publish",
+        "package",
+        "packaging",
+        "version bump",
+        "checksum",
+        "sbom",
+        "installer build"
+      ],
+      "mandatory": [
+        "desktop-release-qa",
+        "verification-before-completion"
+      ],
+      "conditional": [
+        {
+          "skill": "ci-cd-recovery",
+          "role": "recommended",
+          "requires_any": [
+            "ci",
+            "github",
+            "workflow",
+            "release workflow"
+          ],
+          "file_patterns": [
+            ".github/workflows/"
+          ]
+        },
+        {
+          "skill": "security-audit",
+          "role": "recommended",
+          "requires_any": [
+            "security",
+            "auth",
+            "token",
+            "vulnerability",
+            "security-sensitive"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "regression-and-qa",
+          "role": "recommended",
+          "requires_any": [
+            "test",
+            "qa",
+            "regression"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "requesting-code-review",
+          "role": "recommended",
+          "requires_any": [
+            "review",
+            "merge"
+          ],
+          "file_patterns": []
+        }
+      ],
+      "optional": [],
+      "workflow_order": [
+        "desktop-release-qa",
+        "ci-cd-recovery",
+        "security-audit",
+        "regression-and-qa",
+        "requesting-code-review",
+        "verification-before-completion"
+      ]
+    },
+    "full-project-audit": {
+      "order": 180,
+      "description": "Run a broad multidisciplinary audit across architecture, integration, security, QA, and performance.",
+      "keywords": [
+        "full audit",
+        "project audit",
+        "comprehensive audit",
+        "repository audit",
+        "full project audit",
+        "full-project audit",
+        "audit whole",
+        "whole repository",
+        "audit repository"
+      ],
+      "phrases": [
+        "full project audit",
+        "full-project audit",
+        "comprehensive project audit",
+        "audit the repository",
+        "audit the whole repository"
+      ],
+      "mandatory": [
+        "architecture-audit",
+        "integration-audit",
+        "security-audit",
+        "regression-and-qa",
+        "performance-profiling"
+      ],
+      "conditional": [],
+      "optional": [],
+      "workflow_order": [
+        "architecture-audit",
+        "integration-audit",
+        "security-audit",
+        "regression-and-qa",
+        "performance-profiling"
+      ]
+    }
+  },
+  "file_signals": {
+    "frontend-development": [
+      ".tsx",
+      ".jsx",
+      ".css",
+      "frontend/src/"
+    ],
+    "backend-development": [
+      "api/routes/",
+      "src/pharmaml/api/"
+    ],
+    "ml-development": [
+      "src/pharmaml/ml/",
+      "src/pharmaml/application/deep_learning.py"
+    ],
+    "cheminformatics": [
+      "src/pharmaml/chem/"
+    ],
+    "desktop-integration": [
+      "src-tauri/",
+      "packaging/windows/"
+    ],
+    "ci-cd": [
+      ".github/workflows/"
+    ],
+    "documentation": [
+      "docs/",
+      ".md"
+    ]
+  },
+  "skills": [
+    {
+      "name": "ai-regression-testing",
+      "category": "scientific",
+      "description": "Regression testing strategies for AI-assisted development. Sandbox-mode API testing without database dependencies, automated bug-check workflows, and patterns to catch AI blind spots where the same model writes and reviews code. Use when adding regression coverage to AI-assisted code, or when the same model both wrote and reviewed a change.",
+      "purpose": "Curated ECC engineering support skill: ai-regression-testing.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/ai-regression-testing",
+      "trigger_keywords": [
+        "ai regression",
+        "model regression"
+      ],
+      "positive_examples": [
+        "Use ai-regression-testing for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use ai-regression-testing."
+      ],
+      "task_classes": [
+        "ml-development",
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "api-design",
+      "category": "backend",
+      "description": "REST API design patterns including resource naming, status codes, pagination, filtering, error responses, versioning, and rate limiting for production APIs. Use when designing or reviewing REST endpoints, resource names, status codes, pagination, or versioning.",
+      "purpose": "Curated ECC engineering support skill: api-design.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/api-design",
+      "trigger_keywords": [
+        "api contract",
+        "api design",
+        "openapi",
+        "versioning",
+        "schema"
+      ],
+      "positive_examples": [
+        "Use api-design for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use api-design."
+      ],
+      "task_classes": [
+        "backend-development",
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "architecture-audit",
+      "category": "specialized",
+      "description": "Use when reviewing PharmaML repository structure, module boundaries, dependency cycles, separation of concerns, technical debt, or architecture drift. Covers the FastAPI backend, pharma-ml-toolkit modules, React/Vite frontend, Tauri host, and root Next.js console. Do not use for a one-line bug fix or a docs-only edit that does not change architecture.",
+      "purpose": "PharmaML-specific capability: architecture-audit.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/architecture-audit",
+      "trigger_keywords": [
+        "architecture",
+        "module boundary",
+        "dependency cycle",
+        "circular dependency",
+        "architecture drift",
+        "technical debt",
+        "separation of concerns"
+      ],
+      "positive_examples": [
+        "Audit repository architecture and find circular dependencies in backend modules"
+      ],
+      "negative_examples": [
+        "Fix a typo in the README only"
+      ],
+      "task_classes": [
+        "architecture-change",
+        "full-project-audit",
+        "refactoring"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "integration-audit",
+        "python-engineering"
+      ],
+      "conflicting_skills": [],
+      "priority": 12,
+      "risk_level": "low",
+      "verification": [
+        "import graph cycle report",
+        "architecture boundary tests"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "architecture-decision-records",
+      "category": "specialized",
+      "description": "Capture architectural decisions as numbered ADR markdown files in docs/adr/ with context, alternatives considered, consequences, and an index README. Use when the user says 'record this decision' or 'ADR this', chooses between frameworks or databases, discusses trade-offs, or asks why the codebase is shaped this way.",
+      "purpose": "Curated ECC engineering support skill: architecture-decision-records.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/architecture-decision-records",
+      "trigger_keywords": [
+        "adr",
+        "architecture decision",
+        "decision record"
+      ],
+      "positive_examples": [
+        "Use architecture-decision-records for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use architecture-decision-records."
+      ],
+      "task_classes": [
+        "architecture-change",
+        "documentation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "benchmark-methodology",
+      "category": "scientific",
+      "description": "Score a scoped competitor set into comparable profile cards: nine weighted dimensions (positioning, voice, visual craft, offer packaging, evidence, enterprise-readiness, thought leadership, pricing, client tension) with 1-5 evidence-anchored rubrics and a tension 2x2 plot. Use when benchmarking or scoring competitors, building a competitive comparison matrix, or grading rival positioning before assembling the report; runs after competitive-platform-analysis and before competitive-report-structure.",
+      "purpose": "Curated ECC engineering support skill: benchmark-methodology.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/benchmark-methodology",
+      "trigger_keywords": [
+        "benchmark",
+        "baseline comparison"
+      ],
+      "positive_examples": [
+        "Use benchmark-methodology for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use benchmark-methodology."
+      ],
+      "task_classes": [
+        "ml-development",
+        "performance-optimization"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "brainstorming",
+      "category": "core",
+      "description": "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation).",
+      "purpose": "explore requirements and design options before implementation",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/brainstorming",
+      "trigger_keywords": [
+        "brainstorm",
+        "requirements",
+        "design options",
+        "tradeoff"
+      ],
+      "positive_examples": [
+        "Use brainstorming while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need brainstorming."
+      ],
+      "task_classes": [
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [
+        "ponytail"
+      ],
+      "priority": 8,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "browser-qa",
+      "category": "specialized",
+      "description": "Run automated post-deploy UI verification with a browser automation MCP (claude-in-chrome, Playwright, or Puppeteer): console-error and Core Web Vitals smoke checks, form and auth-flow interaction tests, screenshot visual regression across three breakpoints, and axe-core accessibility audits ending in a SHIP / DO-NOT-SHIP verdict. Use when testing a deployed feature on staging or preview, before shipping frontend changes, reviewing a frontend PR, or checking responsive layout and accessibility.",
+      "purpose": "Curated ECC engineering support skill: browser-qa.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/browser-qa",
+      "trigger_keywords": [
+        "browser qa",
+        "browser smoke",
+        "playwright smoke"
+      ],
+      "positive_examples": [
+        "Use browser-qa for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use browser-qa."
+      ],
+      "task_classes": [
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "cheminformatics-validation",
+      "category": "scientific",
+      "description": "Use when validating SMILES, RDKit sanitization, descriptors, fingerprints, duplicate or normalized structures, stereochemistry, scaffolds, or chemical data quality in PharmaML. Covers explicit reporting of invalid molecules. Do not use for pure PK/PD math without chemical structures or for UI-only work.",
+      "purpose": "PharmaML-specific capability: cheminformatics-validation.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/scientific/cheminformatics-validation",
+      "trigger_keywords": [
+        "smiles",
+        "rdkit",
+        "descriptor",
+        "fingerprint",
+        "scaffold",
+        "stereochemistry",
+        "sanitization",
+        "invalid molecule",
+        "molecular normalization",
+        "cheminformatics"
+      ],
+      "positive_examples": [
+        "Validate a molecular descriptor workflow with invalid SMILES and duplicate structures"
+      ],
+      "negative_examples": [
+        "Profile GPU memory during model inference only"
+      ],
+      "task_classes": [
+        "cheminformatics",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "scientific-ml-validation"
+      ],
+      "conflicting_skills": [],
+      "priority": 18,
+      "risk_level": "high",
+      "verification": [
+        "invalid/duplicate counts",
+        "focused chemistry tests"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "ci-cd-recovery",
+      "category": "devops",
+      "description": "Use when diagnosing or fixing GitHub Actions failures in PharmaML: Python/pytest installs, Node/Vitest/build lanes, Windows packaging/NSIS, release workflows, artifacts, workflow contracts, or supply-chain scans. Do not claim a CI failure is fixed without checking the actual run result or local equivalent. Do not use for local-only code changes that do not involve CI.",
+      "purpose": "PharmaML-specific capability: ci-cd-recovery.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/devops/ci-cd-recovery",
+      "trigger_keywords": [
+        "github actions",
+        "workflow",
+        "ci",
+        "pipeline",
+        "failing build",
+        "runner",
+        "artifact",
+        "dependency installation failure"
+      ],
+      "positive_examples": [
+        "Diagnose a failing GitHub Actions workflow and pipeline install error"
+      ],
+      "negative_examples": [
+        "Add a local-only unit test helper"
+      ],
+      "task_classes": [
+        "ci-cd",
+        "release-preparation",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 28,
+      "risk_level": "low",
+      "verification": [
+        "local reproduction command",
+        "workflow contract tests"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "codebase-onboarding",
+      "category": "specialized",
+      "description": "Analyze an unfamiliar codebase and generate a structured onboarding guide with architecture map, key entry points, conventions, and a starter CLAUDE.md. Use when joining a new project or setting up Claude Code for the first time in a repo.",
+      "purpose": "Curated ECC engineering support skill: codebase-onboarding.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/codebase-onboarding",
+      "trigger_keywords": [
+        "onboarding",
+        "repository map",
+        "project overview"
+      ],
+      "positive_examples": [
+        "Use codebase-onboarding for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use codebase-onboarding."
+      ],
+      "task_classes": [
+        "repository-exploration",
+        "documentation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "deployment-patterns",
+      "category": "desktop",
+      "description": "Deployment workflows, CI/CD pipeline patterns, Docker containerization, health checks, rollback strategies, and production readiness checklists for web applications. Use when setting up CI/CD, containerizing an app, or checking production readiness before a release.",
+      "purpose": "Curated ECC engineering support skill: deployment-patterns.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/deployment-patterns",
+      "trigger_keywords": [
+        "deployment",
+        "release artifact",
+        "packaging pipeline"
+      ],
+      "positive_examples": [
+        "Use deployment-patterns for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use deployment-patterns."
+      ],
+      "task_classes": [
+        "release-preparation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "design-system",
+      "category": "frontend",
+      "description": "Generate a design system from an existing codebase or audit one for visual consistency: extract tokens (colors, typography, spacing, shadows) into design-tokens.json and CSS custom properties with DESIGN.md rationale and an interactive HTML preview, score the UI across 10 dimensions, and flag AI-slop patterns. Use when starting a design system, auditing visual consistency before a redesign, or reviewing a PR that touches styling.",
+      "purpose": "Curated ECC engineering support skill: design-system.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/design-system",
+      "trigger_keywords": [
+        "design system",
+        "design token",
+        "palette",
+        "theme"
+      ],
+      "positive_examples": [
+        "Use design-system for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use design-system."
+      ],
+      "task_classes": [
+        "frontend-development"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "desktop-release-qa",
+      "category": "desktop",
+      "description": "Use when validating or changing PharmaML Studio's Tauri desktop host, FastAPI sidecar lifecycle, Windows EXE/MSI/NSIS packaging, clean install/uninstall, app data paths, backend handshake/health, or release verification. Do not use for root Next.js deployment only.",
+      "purpose": "PharmaML-specific capability: desktop-release-qa.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/desktop/desktop-release-qa",
+      "trigger_keywords": [
+        "tauri",
+        "desktop",
+        "windows release",
+        "installer",
+        "exe",
+        "msi",
+        "nsis",
+        "uninstall",
+        "sidecar",
+        "packaging"
+      ],
+      "positive_examples": [
+        "Prepare a Windows release checklist for Tauri packaging and clean install"
+      ],
+      "negative_examples": [
+        "Add a FastAPI query parameter only"
+      ],
+      "task_classes": [
+        "desktop-integration",
+        "release-preparation",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "ci-cd-recovery",
+        "security-audit"
+      ],
+      "conflicting_skills": [],
+      "priority": 22,
+      "risk_level": "medium",
+      "verification": [
+        "packaging checks",
+        "installer smoke evidence",
+        "health handshake check"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "diagnosing-superpowers",
+      "category": "core",
+      "description": "Use when a superpowers session went wrong and your human partner wants to know why \u2014 repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, \"it took too long\", \"why is it so expensive\", \"what is it doing\" \u2014 or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.",
+      "purpose": "diagnose conflicts or failures in the Superpowers workflow",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/diagnosing-superpowers",
+      "trigger_keywords": [
+        "skill conflict",
+        "superpowers problem",
+        "skill not working"
+      ],
+      "positive_examples": [
+        "Use diagnosing-superpowers while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need diagnosing-superpowers."
+      ],
+      "task_classes": [
+        "documentation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 26,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "dispatching-parallel-agents",
+      "category": "core",
+      "description": "Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies",
+      "purpose": "dispatch independent parallel investigation tasks",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/dispatching-parallel-agents",
+      "trigger_keywords": [
+        "parallel investigation",
+        "dispatch agents"
+      ],
+      "positive_examples": [
+        "Use dispatching-parallel-agents while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need dispatching-parallel-agents."
+      ],
+      "task_classes": [
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 36,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "e2e-testing",
+      "category": "specialized",
+      "description": "Playwright E2E testing patterns, Page Object Model, configuration, CI/CD integration, artifact management, and flaky test strategies. Use when writing Playwright tests, structuring page objects, or fixing flaky E2E runs in CI.",
+      "purpose": "Curated ECC engineering support skill: e2e-testing.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/e2e-testing",
+      "trigger_keywords": [
+        "e2e",
+        "end-to-end test"
+      ],
+      "positive_examples": [
+        "Use e2e-testing for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use e2e-testing."
+      ],
+      "task_classes": [
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "executing-plans",
+      "category": "core",
+      "description": "Use when executing an implementation plan in the current session as the implementer yourself \u2014 your human partner chose inline execution, or no subagent tool is available",
+      "purpose": "execute an existing implementation plan with checkpoints",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/executing-plans",
+      "trigger_keywords": [
+        "execute plan",
+        "follow the plan",
+        "plan checkpoints"
+      ],
+      "positive_examples": [
+        "Use executing-plans while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need executing-plans."
+      ],
+      "task_classes": [
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 20,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "fastapi-patterns",
+      "category": "backend",
+      "description": "FastAPI best practices covering project structure, Pydantic v2 schemas, dependency injection, async handlers, authentication, authorization, transactional service layers, and testing with httpx and pytest. Use when building or reviewing FastAPI apps \u2014 Pydantic schemas, dependencies, async handlers, auth, or tests.",
+      "purpose": "Curated ECC engineering support skill: fastapi-patterns.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/fastapi-patterns",
+      "trigger_keywords": [
+        "fastapi",
+        "endpoint",
+        "pydantic",
+        "dependency injection"
+      ],
+      "positive_examples": [
+        "Use fastapi-patterns for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use fastapi-patterns."
+      ],
+      "task_classes": [
+        "backend-development",
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "finishing-a-development-branch",
+      "category": "core",
+      "description": "Use when implementation is complete, all tests pass, and you need to decide how to integrate the work",
+      "purpose": "finish a development branch cleanly after verification",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/finishing-a-development-branch",
+      "trigger_keywords": [
+        "finish branch",
+        "merge branch",
+        "cleanup worktree"
+      ],
+      "positive_examples": [
+        "Use finishing-a-development-branch while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need finishing-a-development-branch."
+      ],
+      "task_classes": [
+        "release-preparation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 80,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "frontend-a11y",
+      "category": "frontend",
+      "description": "Accessibility patterns for React and Next.js \u2014 semantic HTML, ARIA attributes, form labeling, keyboard navigation, focus management, and screen reader support. Use when building or reviewing forms, modals, dropdowns, tooltips, or tabs, fixing a11y lint or code-review findings, or wiring up keyboard navigation and focus management.",
+      "purpose": "Curated ECC engineering support skill: frontend-a11y.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/frontend-a11y",
+      "trigger_keywords": [
+        "accessibility",
+        "a11y",
+        "aria",
+        "keyboard",
+        "focus"
+      ],
+      "positive_examples": [
+        "Use frontend-a11y for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use frontend-a11y."
+      ],
+      "task_classes": [
+        "frontend-development"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "frontend-design-direction",
+      "category": "frontend",
+      "description": "Set an ECC-specific frontend design direction for production UI work. Use when building or improving websites, dashboards, applications, components, landing pages, visual tools, or any web UI that needs stronger product-specific design judgment.",
+      "purpose": "Curated ECC engineering support skill: frontend-design-direction.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/frontend-design-direction",
+      "trigger_keywords": [
+        "visual design",
+        "typography",
+        "design direction"
+      ],
+      "positive_examples": [
+        "Use frontend-design-direction for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use frontend-design-direction."
+      ],
+      "task_classes": [
+        "frontend-development"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "generating-python-installer",
+      "category": "desktop",
+      "description": "Commercial-grade Python installer expert for Windows: Nuitka extreme compilation, dist slimming, DLL footprint analysis, and Inno Setup packaging to ship the smallest, fastest installers. Use when a Python app must ship as a minimal, fast-starting Windows installer; not for basic script-to-exe conversion. \u4e2d\u6587\u89e6\u53d1\uff1aNuitka \u6781\u9650\u4f18\u5316\u3001Python \u5546\u4e1a\u6253\u5305\u3001\u6781\u9650\u7f16\u8bd1 Python\u3001dist \u7626\u8eab\u3001DLL \u5206\u6790\u3001\u6700\u5c0f\u5b89\u88c5\u5305\u3001\u6700\u5feb\u542f\u52a8\u3001\u5546\u4e1a\u7ea7\u6253\u5305\u98ce\u683c",
+      "purpose": "Curated ECC engineering support skill: generating-python-installer.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/generating-python-installer",
+      "trigger_keywords": [
+        "pyinstaller",
+        "python installer",
+        "inno setup"
+      ],
+      "positive_examples": [
+        "Use generating-python-installer for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use generating-python-installer."
+      ],
+      "task_classes": [
+        "desktop-integration",
+        "release-preparation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "integration-audit",
+      "category": "specialized",
+      "description": "Use when tracing frontend/backend connectivity, API contracts, authentication, WebSocket events, persistence, background jobs, or workflow execution in PharmaML Studio and the root web console. Covers end-to-end feature flow and broken connections. Do not use as a substitute for a full security review or a focused unit fix.",
+      "purpose": "PharmaML-specific capability: integration-audit.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/integration-audit",
+      "trigger_keywords": [
+        "integration",
+        "api contract",
+        "broken connection",
+        "endpoint mapping",
+        "websocket",
+        "frontend backend",
+        "end-to-end tracing"
+      ],
+      "positive_examples": [
+        "Investigate an integration problem between the frontend client and FastAPI endpoint"
+      ],
+      "negative_examples": [
+        "Rename a CSS class without changing API calls"
+      ],
+      "task_classes": [
+        "integration-debugging",
+        "full-project-audit",
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "architecture-audit",
+        "regression-and-qa"
+      ],
+      "conflicting_skills": [],
+      "priority": 14,
+      "risk_level": "low",
+      "verification": [
+        "route inventory",
+        "focused API or browser test"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "living-docs-governance",
+      "category": "specialized",
+      "description": "Keep a long-lived project's documentation from rotting by assigning existing project docs clear constitution, map, status, and history roles, then wiring the active agent harness to those canonical sources. Use in the maintain phase when docs drift from code, agents lose context between sessions, or intentional removals keep being recreated. Prefer adopting the repository's current docs structure over creating new root files. \u4e2d\u6587\u89e6\u53d1\uff1a\u6587\u6863\u6cbb\u7406\u3001\u6d3b\u6587\u6863\u3001\u9879\u76ee\u72b6\u6001\u8ffd\u8e2a\u3001\u9632\u6587\u6863\u6f02\u79fb\u3001\u9879\u76ee\u5730\u56fe\u3001\u5065\u5eb7\u4eea\u8868\u76d8\u3001\u5220\u9664\u533a\u3001\u957f\u671f\u9879\u76ee\u6cbb\u7406",
+      "purpose": "Curated ECC engineering support skill: living-docs-governance.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/living-docs-governance",
+      "trigger_keywords": [
+        "living docs",
+        "documentation governance",
+        "docs drift",
+        "documentation"
+      ],
+      "positive_examples": [
+        "Use living-docs-governance for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use living-docs-governance."
+      ],
+      "task_classes": [
+        "documentation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "mle-workflow",
+      "category": "scientific",
+      "description": "Production machine-learning engineering workflow for data contracts, reproducible training, model evaluation, deployment, monitoring, and rollback. Use when building, reviewing, or hardening ML systems beyond one-off notebooks.",
+      "purpose": "Curated ECC engineering support skill: mle-workflow.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/mle-workflow",
+      "trigger_keywords": [
+        "ml workflow",
+        "training pipeline",
+        "ml development"
+      ],
+      "positive_examples": [
+        "Use mle-workflow for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use mle-workflow."
+      ],
+      "task_classes": [
+        "ml-development"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "performance-profiling",
+      "category": "specialized",
+      "description": "Use when profiling or improving PharmaML CPU, memory, GPU, large-dataset, parallel, async job, database, or frontend performance. Requires measurement before claims and resource-aware limits. Do not use to launch expensive experiments or unbounded parallel workloads without checking available CPU, RAM, and GPU first.",
+      "purpose": "PharmaML-specific capability: performance-profiling.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/performance-profiling",
+      "trigger_keywords": [
+        "performance",
+        "profile",
+        "profiling",
+        "slow",
+        "bottleneck",
+        "memory",
+        "latency",
+        "gpu utilization",
+        "parallel execution"
+      ],
+      "positive_examples": [
+        "Profile memory and CPU bottleneck for a large dataset processing job"
+      ],
+      "negative_examples": [
+        "Rename a test fixture for clarity"
+      ],
+      "task_classes": [
+        "performance-optimization",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "python-engineering",
+        "regression-and-qa"
+      ],
+      "conflicting_skills": [],
+      "priority": 27,
+      "risk_level": "medium",
+      "verification": [
+        "bounded measurement before and after",
+        "resource envelope recorded"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "pharmaml-skill-router",
+      "category": "specialized",
+      "description": "Use when starting any non-trivial PharmaML engineering task to classify the task, select the smallest useful set of Skills, order them, and verify completion. Covers repository exploration, features, bugs, refactors, architecture, security, testing, ML/DL, cheminformatics, frontend, backend, database, desktop, performance, docs, CI/CD, releases, and full audits. Do not use to execute the domain task itself; after routing, read and follow each selected SKILL.md.",
+      "purpose": "PharmaML-specific capability: pharmaml-skill-router.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/pharmaml-skill-router",
+      "trigger_keywords": [
+        "route skills",
+        "skill routing",
+        "skill registry",
+        "skills validation"
+      ],
+      "positive_examples": [
+        "Use pharmaml-skill-router to validate skill routing and the skill registry"
+      ],
+      "negative_examples": [
+        "Fix a numeric bug in PK/PD calculation"
+      ],
+      "task_classes": [
+        "documentation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 5,
+      "risk_level": "low",
+      "verification": [
+        "validate-routing.py",
+        "skills ecosystem tests"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "python-engineering",
+      "category": "python",
+      "description": "Use when writing, reviewing, or fixing Python in PharmaML: package structure, type hints, exceptions, logging, async code, packaging, dependency management, memory, or parallel processing. Targets Python >=3.10 and the pinned requirements stack. Do not use for root Next.js TypeScript work or docs-only edits.",
+      "purpose": "PharmaML-specific capability: python-engineering.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/python/python-engineering",
+      "trigger_keywords": [
+        "python",
+        "type hints",
+        "async",
+        "logging",
+        "packaging",
+        "pydantic",
+        "fastapi",
+        "backend"
+      ],
+      "positive_examples": [
+        "Add a small backend FastAPI feature and fix Python type hints"
+      ],
+      "negative_examples": [
+        "Write a React TypeScript button component"
+      ],
+      "task_classes": [
+        "backend-development",
+        "new-feature",
+        "bug-fix",
+        "refactoring",
+        "database-changes"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [
+        "pytest for Python test lanes"
+      ],
+      "related_skills": [
+        "test-driven-development",
+        "regression-and-qa"
+      ],
+      "conflicting_skills": [],
+      "priority": 24,
+      "risk_level": "low",
+      "verification": [
+        "focused pytest lane",
+        "import check without optional extras"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "python-patterns",
+      "category": "python",
+      "description": "Pythonic idioms, PEP 8 standards, type hints, and best practices for building robust, efficient, and maintainable Python applications. Use when writing or reviewing Python code and idiomatic structure, typing, or PEP 8 is in question.",
+      "purpose": "Curated ECC engineering support skill: python-patterns.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/python-patterns",
+      "trigger_keywords": [
+        "python",
+        "typing",
+        "idiom",
+        "pep 8",
+        "async"
+      ],
+      "positive_examples": [
+        "Use python-patterns for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use python-patterns."
+      ],
+      "task_classes": [
+        "backend-development",
+        "bug-fix",
+        "refactoring"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [
+        "python-engineering"
+      ],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "python-testing",
+      "category": "python",
+      "description": "Python testing strategies using pytest, TDD methodology, fixtures, mocking, parametrization, and coverage requirements. Use when writing pytest tests \u2014 fixtures, mocks, parametrization, or coverage.",
+      "purpose": "Curated ECC engineering support skill: python-testing.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/python-testing",
+      "trigger_keywords": [
+        "pytest",
+        "python test",
+        "fixture",
+        "coverage"
+      ],
+      "positive_examples": [
+        "Use python-testing for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use python-testing."
+      ],
+      "task_classes": [
+        "backend-development",
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "pytorch-patterns",
+      "category": "scientific",
+      "description": "PyTorch deep learning patterns and best practices for building robust, efficient, and reproducible training pipelines, model architectures, and data loading. Use when writing or reviewing PyTorch training loops, model architectures, or data loading, or when a run will not reproduce.",
+      "purpose": "Curated ECC engineering support skill: pytorch-patterns.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/pytorch-patterns",
+      "trigger_keywords": [
+        "pytorch",
+        "torch",
+        "neural network"
+      ],
+      "positive_examples": [
+        "Use pytorch-patterns for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use pytorch-patterns."
+      ],
+      "task_classes": [
+        "ml-development"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "react-patterns",
+      "category": "frontend",
+      "description": "React 18/19 patterns including hooks discipline, server/client component boundaries, Suspense + error boundaries, form actions, data fetching, state management decision trees, and accessibility-first composition. Use when writing or reviewing React components.",
+      "purpose": "Curated ECC engineering support skill: react-patterns.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/react-patterns",
+      "trigger_keywords": [
+        "react",
+        "component",
+        "hook",
+        "frontend"
+      ],
+      "positive_examples": [
+        "Use react-patterns for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use react-patterns."
+      ],
+      "task_classes": [
+        "frontend-development",
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "react-performance",
+      "category": "frontend",
+      "description": "React and Next.js performance optimization patterns adapted from Vercel Engineering's React Best Practices (https://github.com/vercel-labs/agent-skills). Organizes 70+ rules across 8 priority categories \u2014 waterfalls, bundle size, server-side, client fetching, re-render, rendering, JS micro-perf, advanced. Use when writing, reviewing, or refactoring React/Next.js code for performance.",
+      "purpose": "Curated ECC engineering support skill: react-performance.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/react-performance",
+      "trigger_keywords": [
+        "react performance",
+        "render",
+        "bundle",
+        "large table"
+      ],
+      "positive_examples": [
+        "Use react-performance for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use react-performance."
+      ],
+      "task_classes": [
+        "frontend-development",
+        "performance-optimization"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "react-testing",
+      "category": "frontend",
+      "description": "React component testing with React Testing Library, Vitest/Jest, MSW for network mocking, accessibility assertions with axe, and the decision boundary between component tests and Playwright/Cypress end-to-end runs. Use when writing or fixing tests for React components, hooks, or pages.",
+      "purpose": "Curated ECC engineering support skill: react-testing.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/react-testing",
+      "trigger_keywords": [
+        "react test",
+        "vitest",
+        "testing library"
+      ],
+      "positive_examples": [
+        "Use react-testing for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use react-testing."
+      ],
+      "task_classes": [
+        "frontend-development",
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "receiving-code-review",
+      "category": "core",
+      "description": "Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation",
+      "purpose": "evaluate and act on code review feedback carefully",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/receiving-code-review",
+      "trigger_keywords": [
+        "review feedback",
+        "address review",
+        "code review response"
+      ],
+      "positive_examples": [
+        "Use receiving-code-review while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need receiving-code-review."
+      ],
+      "task_classes": [
+        "bug-fix",
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 61,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "regression-and-qa",
+      "category": "specialized",
+      "description": "Use when planning or running PharmaML unit, integration, API, frontend, browser, scientific workflow, or cross-platform regression tests, including targeted Vitest, pytest, unittest, Playwright QA smoke, and Windows packaging checks. Do not use to waive failing tests or to claim coverage from code inspection alone.",
+      "purpose": "PharmaML-specific capability: regression-and-qa.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/regression-and-qa",
+      "trigger_keywords": [
+        "regression",
+        "qa",
+        "test matrix",
+        "coverage gap",
+        "failed tests",
+        "cross-platform testing"
+      ],
+      "positive_examples": [
+        "Build a regression test matrix and run QA for the changed Python module"
+      ],
+      "negative_examples": [
+        "Reorder logging imports without behavior change"
+      ],
+      "task_classes": [
+        "testing",
+        "full-project-audit",
+        "bug-fix"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [
+        "pytest for Python test lanes"
+      ],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 26,
+      "risk_level": "low",
+      "verification": [
+        "fresh test command output",
+        "failed/skipped counts"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "repo-scan",
+      "category": "specialized",
+      "description": "Bootstrap pointer that installs the external repo-scan skill from a pinned, reviewable commit. Use when repo-scan must be installed before running its cross-stack source-code asset audit; this ECC pointer does not perform the audit itself.",
+      "purpose": "Curated ECC engineering support skill: repo-scan.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/repo-scan",
+      "trigger_keywords": [
+        "repo scan",
+        "repository census",
+        "cross-stack code audit"
+      ],
+      "positive_examples": [
+        "Use repo-scan for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use repo-scan."
+      ],
+      "task_classes": [
+        "repository-exploration",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "requesting-code-review",
+      "category": "core",
+      "description": "Use when completing tasks, implementing major features, or before merging to verify work meets requirements",
+      "purpose": "request an independent review before merge or release",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/requesting-code-review",
+      "trigger_keywords": [
+        "code review",
+        "review request",
+        "review diff"
+      ],
+      "positive_examples": [
+        "Use requesting-code-review while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need requesting-code-review."
+      ],
+      "task_classes": [
+        "release-preparation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 60,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "rust-patterns",
+      "category": "desktop",
+      "description": "Idiomatic Rust patterns, ownership, error handling, traits, concurrency, and best practices for building safe, performant applications. Use when writing or reviewing Rust code and ownership, error handling, traits, or concurrency is in question.",
+      "purpose": "Curated ECC engineering support skill: rust-patterns.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/rust-patterns",
+      "trigger_keywords": [
+        "rust",
+        "cargo",
+        "tauri host"
+      ],
+      "positive_examples": [
+        "Use rust-patterns for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use rust-patterns."
+      ],
+      "task_classes": [
+        "desktop-integration"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "rust-testing",
+      "category": "desktop",
+      "description": "Rust testing patterns including unit tests, integration tests, async testing, property-based testing, mocking, and coverage. Follows TDD methodology. Use when writing Rust tests \u2014 unit, integration, async, property-based, or coverage.",
+      "purpose": "Curated ECC engineering support skill: rust-testing.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/rust-testing",
+      "trigger_keywords": [
+        "rust test",
+        "cargo test"
+      ],
+      "positive_examples": [
+        "Use rust-testing for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use rust-testing."
+      ],
+      "task_classes": [
+        "desktop-integration",
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "scientific-ml-validation",
+      "category": "scientific",
+      "description": "Use when designing, reviewing, or changing ML/DL workflows in PharmaML: data leakage, preprocessing fit scope, cross-validation, feature selection, class imbalance, evaluation, tuning, reproducibility, model persistence, explainability, or benchmarks across classification, regression, clustering, semi-supervised, deep, and multi-response tasks. Do not use for pure UI or packaging changes.",
+      "purpose": "PharmaML-specific capability: scientific-ml-validation.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/scientific/scientific-ml-validation",
+      "trigger_keywords": [
+        "leakage",
+        "cross-validation",
+        "cross validation",
+        "feature selection",
+        "class imbalance",
+        "hyperparameter",
+        "reproducibility",
+        "explainability",
+        "qsar",
+        "train",
+        "model evaluation",
+        "scientific ml",
+        "semi-supervised",
+        "multi-response"
+      ],
+      "positive_examples": [
+        "Review a QSAR training workflow for data leakage and cross-validation design"
+      ],
+      "negative_examples": [
+        "Update the release installer checklist"
+      ],
+      "task_classes": [
+        "ml-development",
+        "cheminformatics",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "cheminformatics-validation",
+        "python-engineering"
+      ],
+      "conflicting_skills": [],
+      "priority": 20,
+      "risk_level": "high",
+      "verification": [
+        "leakage tests",
+        "split audit",
+        "metric and reproducibility report"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "security-audit",
+      "category": "specialized",
+      "description": "Use when reviewing PharmaML for authentication, authorization, input validation, secrets, dependency risk, path or file access, subprocess use, WebSocket security, Tauri capabilities, local service exposure, data leaks, or prompt injection in untrusted content. Do not use for general code style review without a security question.",
+      "purpose": "PharmaML-specific capability: security-audit.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/security-audit",
+      "trigger_keywords": [
+        "security",
+        "vulnerability",
+        "authorization",
+        "authentication",
+        "secrets",
+        "path traversal",
+        "subprocess",
+        "websocket security",
+        "tauri security",
+        "prompt injection"
+      ],
+      "positive_examples": [
+        "Perform a security review of local service authentication and file access"
+      ],
+      "negative_examples": [
+        "Improve chart colors in the dashboard"
+      ],
+      "task_classes": [
+        "security-review",
+        "full-project-audit",
+        "security-sensitive-change"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "regression-and-qa",
+        "desktop-release-qa"
+      ],
+      "conflicting_skills": [],
+      "priority": 16,
+      "risk_level": "medium",
+      "verification": [
+        "focused security tests",
+        "supply chain audit"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "security-review",
+      "category": "specialized",
+      "description": "Security review checklist and patterns for adding authentication, handling user input, managing secrets, creating API endpoints, or implementing payment and sensitive features.",
+      "purpose": "Curated ECC engineering support skill: security-review.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/security-review",
+      "trigger_keywords": [
+        "csp",
+        "cors",
+        "secret leak",
+        "vulnerability"
+      ],
+      "positive_examples": [
+        "Use security-review for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use security-review."
+      ],
+      "task_classes": [
+        "security-review"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [
+        "security-audit"
+      ],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "subagent-driven-development",
+      "category": "core",
+      "description": "Use when executing implementation plans with independent tasks in the current session",
+      "purpose": "split implementation work across delegated subagents when supported",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/subagent-driven-development",
+      "trigger_keywords": [
+        "subagent",
+        "parallel agents",
+        "delegate implementation"
+      ],
+      "positive_examples": [
+        "Use subagent-driven-development while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need subagent-driven-development."
+      ],
+      "task_classes": [
+        "ml-development",
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [
+        "executing-plans"
+      ],
+      "priority": 35,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "systematic-debugging",
+      "category": "core",
+      "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+      "purpose": "find root cause before proposing a fix",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/systematic-debugging",
+      "trigger_keywords": [
+        "debug",
+        "root cause",
+        "reproduce bug",
+        "investigate failure"
+      ],
+      "positive_examples": [
+        "Use systematic-debugging while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need systematic-debugging."
+      ],
+      "task_classes": [
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 10,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "tdd-workflow",
+      "category": "specialized",
+      "description": "Test-driven development workflow: write a failing test first, watch it fail, implement the smallest change to green, then refactor with 80%+ coverage across unit, integration, and E2E tests. Use when writing a new feature, fixing a bug, refactoring, or when told to write failing tests first.",
+      "purpose": "Curated ECC engineering support skill: tdd-workflow.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/tdd-workflow",
+      "trigger_keywords": [
+        "tdd workflow"
+      ],
+      "positive_examples": [
+        "Use tdd-workflow for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use tdd-workflow."
+      ],
+      "task_classes": [
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [
+        "test-driven-development"
+      ],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "test-driven-development",
+      "category": "core",
+      "description": "Use when implementing any feature or bugfix, before writing implementation code",
+      "purpose": "write a failing test before production code",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/test-driven-development",
+      "trigger_keywords": [
+        "tdd",
+        "test driven",
+        "failing test",
+        "test first",
+        "red green refactor"
+      ],
+      "positive_examples": [
+        "Use test-driven-development while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need test-driven-development."
+      ],
+      "task_classes": [
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 50,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "using-git-worktrees",
+      "category": "core",
+      "description": "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback",
+      "purpose": "use isolated git worktrees for parallel branch work",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/using-git-worktrees",
+      "trigger_keywords": [
+        "git worktree",
+        "isolated branch",
+        "parallel branch"
+      ],
+      "positive_examples": [
+        "Use using-git-worktrees while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need using-git-worktrees."
+      ],
+      "task_classes": [
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 18,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "using-superpowers",
+      "category": "core",
+      "description": "Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions",
+      "purpose": "discover and apply the right process skills at task start",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/using-superpowers",
+      "trigger_keywords": [
+        "which skill",
+        "choose skill",
+        "workflow skill"
+      ],
+      "positive_examples": [
+        "Use using-superpowers while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need using-superpowers."
+      ],
+      "task_classes": [
+        "new-feature",
+        "bug-fix"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 5,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "verification-before-completion",
+      "category": "core",
+      "description": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+      "purpose": "run fresh verification before claiming completion",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/verification-before-completion",
+      "trigger_keywords": [
+        "verify",
+        "completion evidence",
+        "confirm fix",
+        "run tests before done"
+      ],
+      "positive_examples": [
+        "Use verification-before-completion while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need verification-before-completion."
+      ],
+      "task_classes": [
+        "new-feature"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 95,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "verification-loop",
+      "category": "specialized",
+      "description": "Run a six-phase verification of a Claude Code session's work \u2014 build, type check, lint, tests with coverage, security grep, and diff review \u2014 then produce a PASS/FAIL verification report. Use when verifying work after completing a feature or refactor, before creating a PR, or when quality gates must pass.",
+      "purpose": "Curated ECC engineering support skill: verification-loop.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/verification-loop",
+      "trigger_keywords": [
+        "verification loop"
+      ],
+      "positive_examples": [
+        "Use verification-loop for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use verification-loop."
+      ],
+      "task_classes": [
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [
+        "verification-before-completion"
+      ],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "windows-desktop-e2e",
+      "category": "desktop",
+      "description": "E2E testing for Windows native desktop apps (WPF, WinForms, Win32/MFC, Qt) using pywinauto and Windows UI Automation. Use when writing E2E tests for a Windows native desktop app with pywinauto or UI Automation.",
+      "purpose": "Curated ECC engineering support skill: windows-desktop-e2e.",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "path": ".agents/skills/windows-desktop-e2e",
+      "trigger_keywords": [
+        "windows e2e",
+        "tauri e2e",
+        "installer e2e"
+      ],
+      "positive_examples": [
+        "Use windows-desktop-e2e for this related task."
+      ],
+      "negative_examples": [
+        "Unrelated chore; do not use windows-desktop-e2e."
+      ],
+      "task_classes": [
+        "desktop-integration",
+        "release-preparation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant lane"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 70,
+      "risk_level": "low",
+      "verification": [
+        "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "writing-plans",
+      "category": "core",
+      "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+      "purpose": "turn an agreed design into an ordered implementation plan",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/writing-plans",
+      "trigger_keywords": [
+        "plan",
+        "implementation plan",
+        "roadmap steps"
+      ],
+      "positive_examples": [
+        "Write an implementation plan for a new feature"
+      ],
+      "negative_examples": [
+        "Fix a one-line spelling error"
+      ],
+      "task_classes": [
+        "new-feature",
+        "architecture-change",
+        "backend-development"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 30,
+      "risk_level": "low",
+      "verification": [
+        "plan maps each step to a verification command"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "writing-skills",
+      "category": "core",
+      "description": "Use when creating new skills, editing existing skills, or verifying skills work before deployment",
+      "purpose": "author or update SKILL.md workflows and tests",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "path": "skills/superpowers/writing-skills",
+      "trigger_keywords": [
+        "skill",
+        "skills",
+        "skill.md",
+        "skill documentation"
+      ],
+      "positive_examples": [
+        "Use writing-skills while working on this engineering task."
+      ],
+      "negative_examples": [
+        "Unrelated task that does not need writing-skills."
+      ],
+      "task_classes": [
+        "documentation"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and current repository state"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [],
+      "conflicting_skills": [],
+      "priority": 25,
+      "risk_level": "low",
+      "verification": [
+        "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    }
+  ]
+}

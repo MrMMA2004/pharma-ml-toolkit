@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "checked_at": "2026-12-21",
+  "method": "GitHub API repository metadata and latest commit query; contents inspected locally for vendored sources",
+  "sources": [
+    {
+      "repository": "https://github.com/obra/superpowers",
+      "exists": true,
+      "archived": false,
+      "license": "MIT",
+      "latest_commit_checked": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "latest_commit_date": "2026-12-12T00:00:15Z",
+      "pinned_ref": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "pinned_version": "v7.0.2",
+      "vendored": true,
+      "local_path": "skills/superpowers",
+      "decision": "Already pinned and manifest-verified. Keep pinned commit; do not auto-update.",
+      "overlap": "Core engineering workflow skills; planner variants are not duplicated."
+    },
+    {
+      "repository": "https://github.com/agentskills/agentskills",
+      "exists": true,
+      "archived": false,
+      "license": "Apache-2.0",
+      "latest_commit_checked": "83021e2be457a9b6679148719c1f6074f0ad975e",
+      "latest_commit_date": "2026-11-04T19:47:24Z",
+      "vendored": false,
+      "decision": "Specification reference only; frontmatter validator follows the SKILL.md spec."
+    },
+    {
+      "repository": "https://github.com/anthropics/skills",
+      "exists": true,
+      "archived": false,
+      "license": "not declared by GitHub API",
+      "latest_commit_checked": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "latest_commit_date": "2026-12-04T17:28:56Z",
+      "vendored": false,
+      "decision": "Do not vendor until license/redistribution is explicit. Existing project content skills and Superpowers cover needed workflows."
+    },
+    {
+      "repository": "https://github.com/openai/plugins",
+      "exists": true,
+      "archived": false,
+      "license": "not declared by GitHub API",
+      "latest_commit_checked": "9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4",
+      "latest_commit_date": "2026-12-18T00:03:21Z",
+      "vendored": false,
+      "decision": "Referenced for Codex integration concepts only (AGENTS.md + .agents/skills); no plugin installer vendored."
+    },
+    {
+      "repository": "https://github.com/OthmanAdi/planning-with-files",
+      "exists": true,
+      "archived": false,
+      "license": "MIT",
+      "latest_commit_checked": "c4f7d19c38c5459c7e37c4ac66399a403963338a",
+      "latest_commit_date": "2026-12-21T17:06:50Z",
+      "vendored": false,
+      "decision": "Optional reference only; overlaps existing Superpowers writing-plans and would create two competing planning systems."
+    },
+    {
+      "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "exists": true,
+      "archived": false,
+      "license": "MIT",
+      "latest_commit_checked": "80b938ed4c823726fc5bc43bd69fb4c2e7b5ef14",
+      "latest_commit_date": "2026-12-21T19:05:57Z",
+      "vendored": false,
+      "decision": "Optional reference only; existing design-system and frontend-design-direction skills cover distinct UI needs without extra catalog size."
+    },
+    {
+      "repository": "https://github.com/dietrichgebert/ponytail",
+      "exists": true,
+      "archived": false,
+      "license": "MIT",
+      "latest_commit_checked": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "latest_commit_date": "2026-12-14T17:44:57Z",
+      "vendored": false,
+      "decision": "Optional reference only; generic minimal-change guidance overlaps repository rules and brainstorming; not vendored."
+    },
+    {
+      "repository": "https://github.com/affaan-m/ECC",
+      "exists": true,
+      "archived": false,
+      "license": "MIT",
+      "latest_commit_checked": "checked-in-manifest",
+      "pinned_ref": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "vendored": true,
+      "local_path": "skills/ecc",
+      "decision": "Existing manifest-pinned import preserved; curated subset copied under .agents/skills unchanged."
+    }
+  ]
+}

@@ -104,6 +104,16 @@ lockfile for this app; the CI `Web console` job installs with `npm ci`. Browser-
 - Run `python scripts/check_github_page.py` and `python -m unittest discover -s tests -p 'test_github_page.py'` for landing-page changes. Label screenshots with their actual version or capture round and environment; distinguish browser previews from packaged-install or clean-machine evidence. If `CITATION.cff` names a version, keep it aligned with the checkout. Update links and evidence rather than relabeling old screenshots as current.
 - Regenerate the decorative social card with `python scripts/build_social_preview.py` (requires Pillow). GitHub does not pick it up from a commit: upload `pharma-ml-toolkit/docs/assets/github-social-preview.png` under **Settings → General → Social preview** if you have repository admin access.
 
+## Skills ecosystem
+
+Before non-trivial work, route the task with
+`python3 .agents/skills/pharmaml-skill-router/scripts/route.py "<task>"`.
+Skills live in `.agents/skills/` and `skills/superpowers/`; do not edit pinned
+upstream copies. After changing Skills, manifests, adapters, or routing, run
+`python3 scripts/validate-skills.py`. See
+[docs/skills/README.md](docs/skills/README.md) and
+[SECURITY.md](SECURITY.md).
+
 ## Pull request checklist
 
 Before requesting review:
@@ -114,5 +124,6 @@ Before requesting review:
 4. Update documentation and versioned artifacts only when the change requires them.
 5. Note any unrun tests, optional dependencies or platform limitations honestly.
 6. Confirm that no credentials, private data or unrelated generated files are included.
+7. If Skills, adapters, or routing changed, run `python3 scripts/validate-skills.py`.
 
 By contributing, you agree that your contribution may be distributed under the repository's [MIT License](LICENSE).
