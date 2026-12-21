@@ -262,9 +262,23 @@ class TestNotebookDataReferences:
         # contract; counting the catalog's served filenames as "loaded"
         # keeps the orphan rule exact (anything neither notebook-loaded nor
         # catalog-served remains an orphan the audit still catches).
-        from pharmaml.api.routes.samples import _CATALOG
+        # The minimal-env subprocess lanes (the SA / release-portability
+        # venvs install rdkit but NOT fastapi) cannot import the FastAPI
+        # route module -- there the served filenames fall back to a
+        # dependency-free scan of the route source (the same "filename"
+        # literals the catalog declares).
+        served: set[str] = set()
+        try:
+            from pharmaml.api.routes.samples import _CATALOG
 
-        served = {str(entry["filename"]) for entry in _CATALOG}
+            served = {str(entry["filename"]) for entry in _CATALOG}
+        except ImportError:
+            import re
+
+            route_src = (
+                TOOLKIT_ROOT / "src" / "pharmaml" / "api" / "routes" / "samples.py"
+            ).read_text(encoding="utf-8")
+            served = set(re.findall(r'"filename":\s*"([^"]+)"', route_src))
         shipped = {p.name for p in DATA.iterdir() if p.is_file()} | {
             f"data_audit/{p.name}" for p in (DATA / "data_audit").glob("*")
             if p.is_file()
