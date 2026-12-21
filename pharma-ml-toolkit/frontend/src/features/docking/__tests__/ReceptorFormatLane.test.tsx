@@ -50,7 +50,7 @@ vi.mock("@/services/websocket/client", () => ({
 }));
 
 vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn() },
+  artifactsApi: { download: vi.fn(), list: vi.fn(async () => []) },
 }));
 
 const MEKKO_REPORT = {

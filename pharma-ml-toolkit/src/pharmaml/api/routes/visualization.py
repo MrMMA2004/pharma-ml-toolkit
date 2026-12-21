@@ -64,6 +64,7 @@ from pharmaml.chem.selfies_codec import selfies_robustness_experiment
 from pharmaml.chem.similarity import tanimoto_matrix
 from pharmaml.chem.tables import compare_tables
 from pharmaml.exceptions import DataValidationError, DependencyError
+from .artifacts import ArtifactProvenance
 from pharmaml.viz._compat import PALETTE, close_figure
 from pharmaml.viz.chem_plots import (
     plot_descriptor_distributions,
@@ -246,6 +247,7 @@ class VisualizationTableRequest(BaseModel):
     rows: list[dict[str, Any]] = Field(min_length=1, max_length=_MAX_ROWS)
     format: Literal["csv", "tsv", "xlsx", "md", "json", "html"] = "csv"
     filename: str = "table"
+    provenance: ArtifactProvenance | None = None
 
 
 class ReportRequest(BaseModel):
@@ -726,6 +728,7 @@ def md_series(req: MdSeriesRequest, request: Request) -> dict:
             "series": list(req.series.keys()),
             "n_series": len(series_map),
         },
+        provenance={"workflow": "md"},
     )
     return {
         "n_series": len(series_map),
@@ -1006,6 +1009,7 @@ def table(req: VisualizationTableRequest, request: Request) -> dict:
             "columns": int(frame.shape[1]),
             "column_names": [str(c) for c in frame.columns],
         },
+        provenance=req.provenance.block() if req.provenance is not None else None,
     )
     return {"artifact": record.view(), "rows": len(frame)}
 

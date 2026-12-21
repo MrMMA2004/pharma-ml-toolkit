@@ -39,6 +39,7 @@ import {
   type SamplingDrawView,
 } from "@/services/ml/dataCleaning";
 import { fmtN, useTranslation } from "@/services/i18n";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const SELECT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -79,7 +80,11 @@ const DEFAULT_CHAIN: CleaningOpPayload[] = [
 // the cleaning half
 // ---------------------------------------------------------------------------
 
-function CleaningWorkbench() {
+function CleaningWorkbench({
+  onResult,
+}: {
+  onResult?: (run: CleaningRunView | null) => void;
+} = {}) {
   // (part27 Phase 6, r533 — the thirty-rounds firing continuing) the ML
   // page's Cleaning/Sampling annex lane rides the live locale through the
   // ``mlCleaningSampling`` branch (the FeatureChips precedent — the
@@ -100,6 +105,11 @@ function CleaningWorkbench() {
   const [derived, setDerived] = useState<DerivedDatasetView[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    onResult?.(run);
+  }, [run, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   useEffect(() => {
     let cancelled = false;
@@ -361,7 +371,11 @@ function CleaningWorkbench() {
 // the sampling half
 // ---------------------------------------------------------------------------
 
-function SamplingDesigner() {
+function SamplingDesigner({
+  onResult,
+}: {
+  onResult?: (draw: SamplingDrawView | null) => void;
+} = {}) {
   // (r533 continued) the sampling half rides the same branch: the card
   // title, the designs' catalog line, the design select's display names,
   // the n/seed labels with the seed suffixes, the Draw button with its
@@ -393,6 +407,11 @@ function SamplingDesigner() {
   const [draw, setDraw] = useState<SamplingDrawView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    onResult?.(draw);
+  }, [draw, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   useEffect(() => {
     let cancelled = false;
@@ -573,16 +592,76 @@ function SamplingDesigner() {
 // the lane
 // ---------------------------------------------------------------------------
 
-export function CleaningSamplingLane() {
+export function CleaningSamplingLane({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+} = {}) {
   const { t } = useTranslation();
   const cleaningSamplingStrings = t.mlCleaningSampling;
+  const [cleanResult, setCleanResult] = useState<CleaningRunView | null>(null);
+  const [sampleResult, setSampleResult] = useState<SamplingDrawView | null>(null);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const rows: Record<string, unknown>[] = [];
+    if (cleanResult !== null) {
+      rows.push({
+        kind: "cleaning_summary",
+        source_name: cleanResult.sourceName,
+        fit_scope: cleanResult.fitScope,
+        dry_run: cleanResult.dryRun,
+        n_changed: cleanResult.nChanged,
+        n_dropped: cleanResult.nDropped,
+        n_rows: cleanResult.nRows,
+        registration_name: cleanResult.registration?.name ?? null,
+      });
+      cleanResult.reports.forEach((report, index) => {
+        rows.push({
+          kind: "cleaning_report",
+          index,
+          report_kind: report.kind,
+          n_changed: report.nChanged,
+          n_dropped: report.nDropped,
+          notes: report.notes.join("; "),
+        });
+      });
+    }
+    if (sampleResult !== null) {
+      rows.push({
+        kind: "sampling_summary",
+        design: sampleResult.design,
+        probability: sampleResult.probability,
+        representative: sampleResult.representative,
+        seed: sampleResult.seed,
+        n_population: sampleResult.nPopulation,
+        n_sample: sampleResult.nSample,
+        statement: sampleResult.statement,
+      });
+      const columns = Object.keys(sampleResult.columns);
+      for (let i = 0; i < sampleResult.nSample; i++) {
+        const row: Record<string, unknown> = { kind: "sample_row", index: i };
+        for (const column of columns) {
+          row[column] = sampleResult.columns[column]?.[i] ?? null;
+        }
+        rows.push(row);
+      }
+    }
+    if (rows.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({ title: "Cleaning and sampling result", rows });
+  }, [cleanResult, sampleResult, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
+
   return (
     <section
       aria-label={cleaningSamplingStrings.laneSectionAria}
       className="space-y-4"
     >
-      <CleaningWorkbench />
-      <SamplingDesigner />
+      <CleaningWorkbench onResult={setCleanResult} />
+      <SamplingDesigner onResult={setSampleResult} />
     </section>
   );
 }

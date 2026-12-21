@@ -98,7 +98,7 @@ vi.mock("@/services/artifacts/client", async (importOriginal) => {
     await importOriginal<typeof import("@/services/artifacts/client")>();
   return {
     ...actual,
-    artifactsApi: { ...actual.artifactsApi, download: artifactsMocks.download },
+    artifactsApi: { ...actual.artifactsApi, download: artifactsMocks.download, list: vi.fn(async () => []) },
   };
 });
 

@@ -21,6 +21,7 @@ import {
 import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { getEventStream } from "@/services/websocket/client";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import {
   WorkflowShell,
   type WorkflowStageDef,
@@ -2063,6 +2064,7 @@ export function PKPDPage({
         rows: exportRows,
         format: exportFormat,
         filename: `pkpd-${exportSource}`,
+        workflow: "pkpd",
       });
       setExportArtifact(artifact);
       setExportDigest(await verifiedDownload(artifact));
@@ -2157,8 +2159,122 @@ export function PKPDPage({
     [series],
   );
 
+  const pkpdStageResult = useMemo<StageResultPayload | null>(() => {
+    if (stage === "import") {
+      return seriesView !== null && seriesView.length > 0
+        ? {
+            title: "Imported concentration-time series",
+            rows: seriesView.map((point) => ({
+              time: point.time,
+              concentration: point.conc,
+            })),
+          }
+        : null;
+    }
+    if (stage === "inspect" && ncaResult !== null) {
+      const rows: Record<string, unknown>[] = Object.entries(ncaResult.summary).map(
+        ([metric, value]) => ({ metric, value }),
+      );
+      for (const [metric, value] of Object.entries(ncaResult.terminal)) {
+        rows.push({ metric: `terminal_${metric}`, value });
+      }
+      return rows.length > 0
+        ? { title: "Non-compartmental analysis", rows }
+        : null;
+    }
+    if (stage === "select-model" && catalog !== null) {
+      return {
+        title: "PK/PD model catalog",
+        rows: catalog.groups.map((group) => ({
+          group: group.group,
+          routes: group.routes.join(", "),
+          backend: group.backend,
+        })),
+      };
+    }
+    if (stage === "configure" && sensResult !== null) {
+      return {
+        title: "Parameter sensitivity",
+        rows: Object.entries(sensResult).map(([parameter, value]) => ({
+          parameter,
+          value,
+        })),
+      };
+    }
+    if (stage === "fit") {
+      const rows = exportRows;
+      return rows.length > 0 ? { title: "Fit / simulation", rows } : null;
+    }
+    if (stage === "diagnostics") {
+      const rows: Record<string, unknown>[] = [];
+      if (ddiResult !== null) {
+        rows.push(...Object.entries(ddiResult).map(([metric, value]) => ({
+          section: "DDI",
+          metric,
+          value,
+        })));
+      }
+      if (diagResult !== null) {
+        rows.push(...Object.entries(diagResult).map(([metric, value]) => ({
+          section: "diagnostics",
+          metric,
+          value,
+        })));
+      }
+      if (rows.length === 0 && nlmeBody !== null) {
+        rows.push(...Object.entries(nlmeBody).map(([metric, value]) => ({
+          section: "NLME",
+          metric,
+          value,
+        })));
+      }
+      return rows.length > 0
+        ? { title: "Diagnostics", rows }
+        : null;
+    }
+    if (stage === "visualize") {
+      const artifacts = [exposureArtifact, responseArtifact].filter(
+        (artifact): artifact is ArtifactView => artifact !== null,
+      );
+      return artifacts.length > 0 || exportRows.length > 0
+        ? {
+            title: "Exposure / response figures",
+            rows: exportRows,
+            artifacts,
+          }
+        : null;
+    }
+    if (stage === "export") {
+      const artifacts = [exportArtifact, exposureArtifact, responseArtifact].filter(
+        (artifact): artifact is ArtifactView => artifact !== null,
+      );
+      return exportRows.length > 0 || artifacts.length > 0
+        ? {
+            title: "PK/PD export",
+            rows: exportRows,
+            artifacts,
+          }
+        : null;
+    }
+    return null;
+  }, [
+    stage,
+    seriesView,
+    ncaResult,
+    catalog,
+    sensResult,
+    exportRows,
+    ddiResult,
+    diagResult,
+    nlmeBody,
+    exposureArtifact,
+    responseArtifact,
+    exportArtifact,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={pkpdStageResult ?? undefined}
       workflowId="pkpd"
       title="PK/PD"
       purpose="Import Data → Inspect → Select Model → Configure Parameters → Fit/Simulate → Diagnostics → Exposure/Response Visualization → Export — every lane the REAL pharmacometrics backend."
@@ -4068,6 +4184,14 @@ export function PKPDPage({
                   : `${activeCurve.length} real curve points`}
                 {pdResult === null ? " · run the PD model for the response curve" : ""}
               </span>
+              {pdResult === null ? (
+                <Button
+                  variant="outline"
+                  onClick={() => setStage("fit")}
+                >
+                  Go to the PD model
+                </Button>
+              ) : null}
             </div>
             {exposureArtifact !== null ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">

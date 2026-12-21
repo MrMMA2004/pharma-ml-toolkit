@@ -13,7 +13,7 @@
  * a projection, the route stays the single source.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Boxes } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/card";
 import { useTranslation } from "@/services/i18n";
 import { mlApi, type AdCatalogView } from "@/services/ml/client";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -39,10 +40,31 @@ function describeDefaults(defaults: Readonly<Record<string, unknown>>): string {
   );
 }
 
-export function AdCatalogLane() {
+export function AdCatalogLane({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+} = {}) {
   const [catalog, setCatalog] = useState<AdCatalogView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (catalog === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "AD method catalog",
+      rows: catalog.entryPoints.map((entry) => ({
+        route: entry.route,
+        backend: entry.backend,
+        defaults: JSON.stringify(entry.defaults),
+      })),
+    });
+  }, [catalog, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   // (part27 Phase 6, r536 — the thirty-rounds firing continuing) the ML
   // page's AD-method catalog annex lane rides the live locale through

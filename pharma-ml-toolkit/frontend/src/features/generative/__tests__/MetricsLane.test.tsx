@@ -88,10 +88,10 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
-vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn() },
-  parseArtifactView: vi.fn(),
-}));
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
 
 // part23 §5.2 — the property-shift grouped bar chart renders through
 // the shared PlotlyFigure; stubbed at the component boundary (the

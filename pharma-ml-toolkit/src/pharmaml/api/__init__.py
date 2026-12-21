@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import logging
 import os
+import uuid
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -135,6 +136,7 @@ def create_app(
         openapi_url="/api/openapi.json",
     )
 
+    app.state.instance_id = uuid.uuid4().hex
     app.state.security = secure
     app.state.bus = bus
     app.state.job_manager = job_manager

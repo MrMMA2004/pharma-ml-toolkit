@@ -1473,3 +1473,63 @@ def compute_scheduler_state(request: Request) -> dict:
         "liveJobs": state["live_jobs"],
         "admissions": scheduler.telemetry()[-20:],
     }
+
+
+_PREFLIGHT_ITEMS = (
+    ("rdkit", "RDKit", "Chemistry and ML", ["chem", "ml", "pkpd", "docking", "md", "generative"]),
+    ("meeko", "Meeko", "Docking ligand preparation", ["docking"]),
+    ("torch", "PyTorch", "Deep learning and neural generative models", ["dl", "semi-supervised", "generative", "ml"]),
+    ("matplotlib", "Matplotlib", "Figures and report export", ["visualization", "pkpd", "md", "docking"]),
+    ("selfies", "SELFIES", "SELFIES generative encoding", ["generative"]),
+    ("MDAnalysis", "MDAnalysis", "MD trajectory file loading", ["md"]),
+)
+
+
+def _module_present(name: str) -> bool:
+    import importlib.util
+
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+@router.get("/preflight")
+def preflight() -> dict:
+    """Report optional dependencies and docking engines missing on this host.
+
+    Pure metadata probes: never imports the heavy wheels, never fails the
+    request. The client shows the list before a stage fails at run time.
+    """
+    missing: list[dict] = []
+    for module, label, purpose, workspaces in _PREFLIGHT_ITEMS:
+        if not _module_present(module):
+            missing.append(
+                {
+                    "id": module,
+                    "label": label,
+                    "purpose": purpose,
+                    "workspaces": list(workspaces),
+                }
+            )
+    docking_missing: list[str] = []
+    docking_launchable: list[str] = []
+    try:
+        from pharmaml.application.docking import engine_catalog
+
+        for entry in engine_catalog():
+            if entry.get("launchable"):
+                docking_launchable.append(str(entry["name"]))
+            else:
+                docking_missing.append(str(entry["name"]))
+    except Exception:  # noqa: BLE001 — a probe failure is reported, not raised
+        pass
+    return {
+        "ready": not missing and not docking_missing,
+        "missing": missing,
+        "docking": {
+            "launchable": docking_launchable,
+            "missing": docking_missing,
+        },
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+    }

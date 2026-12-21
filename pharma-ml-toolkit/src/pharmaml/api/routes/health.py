@@ -32,6 +32,7 @@ def health(request: Request) -> dict:
         "event_bus_last_sequence": state.bus.last_sequence,
         "jobs_active": len(active),
         "token_sha256": state.security.token_sha256,
+        "instance_id": getattr(state, "instance_id", None),
     }
 
 

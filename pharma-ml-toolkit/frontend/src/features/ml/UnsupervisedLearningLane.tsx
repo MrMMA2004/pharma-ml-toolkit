@@ -14,7 +14,7 @@
  * numbers: degenerate backend answers surface as their own states.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, FlaskConical, Radar, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import {
   unsupervisedApi,
 } from "@/services/ml/unsupervised";
 import { fmtN, useTranslation } from "@/services/i18n";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const SELECT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -75,8 +76,10 @@ type ClusterMethod =
 
 export function UnsupervisedLearningLane({
   selected,
+  onResult,
 }: {
   selected: DatasetView | null;
+  onResult?: (payload: StageResultPayload | null) => void;
 }) {
   const [method, setMethod] = useState<ClusterMethod>("dbscan");
   const [epsText, setEpsText] = useState("");
@@ -107,6 +110,59 @@ export function UnsupervisedLearningLane({
   const [pcaResult, setPcaResult] = useState<PcaResultView | null>(null);
   const [pcaError, setPcaError] = useState<string | null>(null);
   const [pcaBusy, setPcaBusy] = useState(false);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    const rows: Record<string, unknown>[] = [];
+    if (clusterResult !== null) {
+      rows.push({
+        kind: "cluster_summary",
+        method: clusterResult.method,
+        n_samples: clusterResult.labels.n,
+        n_clusters: clusterResult.labels.unique.filter((v) => v >= 0).length,
+        has_noise: clusterResult.labels.unique.includes(-1),
+        silhouette: clusterResult.diagnostics.silhouette,
+        davies_bouldin: clusterResult.diagnostics.davies_bouldin,
+        calinski_harabasz: clusterResult.diagnostics.calinski_harabasz,
+        noise_count: clusterResult.diagnostics.noise_count,
+        noise_ratio: clusterResult.diagnostics.noise_ratio,
+        summary: clusterResult.summary,
+      });
+    }
+    if (anomalyResult !== null) {
+      rows.push({
+        kind: "anomaly_summary",
+        method: anomalyResult.method,
+        dataset_id: anomalyResult.dataset_id,
+        n_samples: anomalyResult.n_samples,
+        n_features: anomalyResult.n_features,
+        n_outliers: anomalyResult.n_outliers,
+        anomaly_fraction: anomalyResult.anomaly_fraction,
+        score_threshold: anomalyResult.score_threshold,
+        summary: anomalyResult.summary,
+      });
+      anomalyResult.scores_preview.forEach((score, index) => {
+        rows.push({ kind: "anomaly_score", index, score });
+      });
+    }
+    if (pcaResult !== null) {
+      pcaResult.explained_variance_ratio.forEach((ratio, index) => {
+        rows.push({
+          kind: "pca_component",
+          component: index + 1,
+          explained_variance_ratio: ratio,
+          cumulative_variance: pcaResult.cumulative_variance[index] ?? null,
+          total_variance_explained: pcaResult.total_variance_explained,
+        });
+      });
+    }
+    if (rows.length === 0) {
+      onResult(null);
+      return;
+    }
+    onResult({ title: "Unsupervised learning result", rows });
+  }, [clusterResult, anomalyResult, pcaResult, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   // (part27 Phase 6, flight 46 — the thirty-rounds firing continuing) the
   // ML page-body's Unsupervised Learning lane rides the live locale through
@@ -804,13 +860,53 @@ export function UnsupervisedLearningLane({
 // ---------------------------------------------------------------------------
 type RlMethod = "q_learning" | "sarsa" | "dqn" | "reinforce" | "actor_critic";
 
-export function ReinforceLane() {
+export function ReinforceLane({
+  onResult,
+}: {
+  onResult?: (payload: StageResultPayload | null) => void;
+}) {
   const [method, setMethod] = useState<RlMethod>("q_learning");
   const [episodes, setEpisodes] = useState(150);
   const [seed, setSeed] = useState(42);
   const [runResult, setRunResult] = useState<ReinforceRunView | null>(null);
   const [rlError, setRlError] = useState<string | null>(null);
   const [rlBusy, setRlBusy] = useState(false);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (runResult === null) {
+      onResult(null);
+      return;
+    }
+    const rows: Record<string, unknown>[] = [
+      {
+        kind: "run_summary",
+        method: runResult.method,
+        env: runResult.env,
+        success_rate: runResult.success_rate,
+        episodes: runResult.reward_curve.episodes,
+        first_20_mean: runResult.reward_curve.first_20_mean,
+        last_20_mean: runResult.reward_curve.last_20_mean,
+        max: runResult.reward_curve.max,
+        min: runResult.reward_curve.min,
+        convergence_episode: runResult.convergence_episode,
+        experimental: runResult.experimental,
+        notes: runResult.notes.join("; "),
+      },
+      ...Object.entries(runResult.policy).map(([state, value]) => ({
+        kind: "policy",
+        state,
+        value,
+      })),
+      ...runResult.value_table_preview.map((value, index) => ({
+        kind: "value_table",
+        index,
+        value,
+      })),
+    ];
+    onResult({ title: "Reinforcement learning result", rows });
+  }, [runResult, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   // (part27 Phase 6, flight 46 — the thirty-rounds firing continuing) the
   // ML page-body's Reinforcement Learning lane rides the live locale through

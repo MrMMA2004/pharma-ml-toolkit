@@ -40,6 +40,26 @@ export interface StartupInfo {
   readonly version: string;
   /** Whether the scientific core (RDKit) imported cleanly. */
   readonly scientificCore: boolean;
+  /** Identity of this backend process; a change means the backend restarted. */
+  readonly instanceId?: string | null;
+}
+
+/** One optional dependency that is missing on the backend host. */
+export interface PreflightMissingItem {
+  readonly id: string;
+  readonly label: string;
+  readonly purpose: string;
+  readonly workspaces: readonly string[];
+}
+
+/** `GET /api/v1/system/preflight` — optional dependencies + docking engines. */
+export interface PreflightReport {
+  readonly ready: boolean;
+  readonly missing: readonly PreflightMissingItem[];
+  readonly docking: {
+    readonly launchable: readonly string[];
+    readonly missing: readonly string[];
+  };
 }
 
 /**
@@ -88,6 +108,7 @@ interface HealthReport {
   readonly status: string;
   readonly version: string;
   readonly scientific_core: boolean;
+  readonly instance_id?: string | null;
 }
 
 /**
@@ -250,8 +271,10 @@ async function wireAndVerify(
     source,
     version: health.version || endpoint.version,
     scientificCore: health.scientific_core,
+    instanceId: health.instance_id ?? null,
   };
   lastStartupInfo = info;
+  observedInstanceId = info.instanceId ?? null;
   return info;
 }
 
@@ -265,6 +288,56 @@ export function getLastStartupInfo(): StartupInfo | null {
 }
 
 let lastStartupInfo: StartupInfo | null = null;
+let observedInstanceId: string | null = null;
+
+/** Fetch the optional-dependency preflight report for the startup banner. */
+export async function fetchPreflight(): Promise<PreflightReport | null> {
+  try {
+    const raw = await api.get<Partial<PreflightReport>>(
+      "/api/v1/system/preflight",
+    );
+    if (raw === null || typeof raw !== "object") {
+      return null;
+    }
+    const docking = raw.docking ?? { launchable: [], missing: [] };
+    return {
+      ready: Boolean(raw.ready),
+      missing: Array.isArray(raw.missing) ? raw.missing : [],
+      docking: {
+        launchable: Array.isArray(docking.launchable) ? docking.launchable : [],
+        missing: Array.isArray(docking.missing) ? docking.missing : [],
+      },
+    };
+  } catch {
+    // the banner is a notice, never a startup blocker
+    return null;
+  }
+}
+
+/**
+ * Poll the health endpoint and report when the backend process changed.
+ * Returns true once when a NEW instance id appears after startup.
+ */
+export async function checkBackendRestarted(): Promise<boolean> {
+  try {
+    const health = await api.get<HealthReport>("/api/v1/health");
+    const next = health.instance_id ?? null;
+    if (next === null) {
+      return false;
+    }
+    if (observedInstanceId === null) {
+      observedInstanceId = next;
+      return false;
+    }
+    if (next !== observedInstanceId) {
+      observedInstanceId = next;
+      return true;
+    }
+  } catch {
+    // backend down: the next poll or the WS banner reports it
+  }
+  return false;
+}
 
 /** Pull the backend's `detail` payload out of an ApiError, if any. */
 function apiErrorDetail(detail: unknown): string {

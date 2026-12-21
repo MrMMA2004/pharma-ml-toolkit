@@ -81,10 +81,10 @@ vi.mock("@/services/jobs/client", () => ({
   jobsApi: { result: jobsMocks.result },
 }));
 
-vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn() },
-  parseArtifactView: vi.fn(),
-}));
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
 
 vi.mock("@/services/visualization/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/visualization/client")>();

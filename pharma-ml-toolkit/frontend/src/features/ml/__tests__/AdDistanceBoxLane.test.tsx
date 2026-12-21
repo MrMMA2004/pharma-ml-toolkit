@@ -105,10 +105,10 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
-vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn() },
-  parseArtifactView: vi.fn(),
-}));
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
 
 vi.mock("@/components/charts/PlotlyFigure", () => ({
   PlotlyFigure: () => <div data-testid="plotly-stub" />,

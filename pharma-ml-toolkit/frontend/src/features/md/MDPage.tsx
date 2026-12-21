@@ -66,6 +66,7 @@ import {
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
 /**
  * part23 Stage D §6.3 — the numeric analysis options keep their string
@@ -2468,6 +2469,7 @@ export function MDPage({  stageRequest = null,
         rows: exportRows,
         format: exportFormat,
         filename: "md-analysis",
+        workflow: "molecular-dynamics",
       });
       setExportArtifact(artifact);
       setExportDigest(await verifiedDownload(artifact));
@@ -2508,6 +2510,7 @@ export function MDPage({  stageRequest = null,
         rows,
         format: exportFormat,
         filename: "md-study-summary",
+        workflow: "molecular-dynamics",
       });
       setExportArtifact(artifact);
       setExportDigest(await verifiedDownload(artifact));
@@ -2588,8 +2591,154 @@ export function MDPage({  stageRequest = null,
     [xvgResult],
   );
 
+  const mdStageResult = useMemo<StageResultPayload | null>(() => {
+    const studyArtifacts =
+      studyBody === null ? [] : [...studyBody.artifacts];
+    const figures: NonNullable<StageResultPayload["figures"]>[number][] = [];
+    const addCurve = (
+      id: string,
+      label: string,
+      curve: readonly { x: number; y: number }[] | null,
+    ) => {
+      if (curve === null || curve.length === 0) {
+        return;
+      }
+      figures.push({
+        id,
+        label,
+        plotly: {
+          data: [
+            {
+              type: "scatter",
+              mode: "lines",
+              x: curve.map((point) => point.x),
+              y: curve.map((point) => point.y),
+              name: label,
+            },
+          ],
+          layout: { xaxis: { title: { text: "frame / index" } } },
+        },
+      });
+    };
+    if (stage === "load-topology-trajectory") {
+      if (loadedShape === null && loadResult === null) {
+        return null;
+      }
+      const rows: Record<string, unknown>[] = [];
+      rows.push({ field: "source", value: sourceKey });
+      if (loadedShape !== null) {
+        rows.push({ field: "loaded", value: loadedShape });
+      }
+      if (loadResult !== null) {
+        rows.push({ field: "trajectory_id", value: loadResult.trajectory_id });
+        rows.push({ field: "frames", value: loadResult.n_frames });
+        rows.push({ field: "atoms", value: loadResult.n_atoms });
+        rows.push({ field: "mdanalysis", value: loadResult.mdanalysis });
+      }
+      return { title: "Loaded topology/trajectory", rows };
+    }
+    if (stage === "validate") {
+      if (coordsStack === null || coordsStack.length === 0) {
+        return null;
+      }
+      const nFrames = coordsStack.length;
+      const nAtoms = coordsStack[0]?.length ?? 0;
+      return {
+        title: "Validated trajectory",
+        rows: [
+          { field: "frames", value: nFrames },
+          { field: "atoms", value: nAtoms },
+          {
+            field: "masses",
+            value: coordsMassesValue === null ? "none" : coordsMassesValue.length,
+          },
+        ],
+      };
+    }
+    if (stage === "execute" || stage === "inspect") {
+      return exportRows.length > 0 || studyArtifacts.length > 0
+        ? {
+            title:
+              stage === "inspect" ? "Trajectory analysis" : "Analysis output",
+            rows: exportRows,
+            artifacts: studyArtifacts,
+          }
+        : null;
+    }
+    if (stage === "visualize") {
+      addCurve("rmsd", "RMSD per frame (Å)", rmsdCurve);
+      addCurve("rg", "Radius of gyration per frame (Å)", rgCurve);
+      addCurve("q", "Native contact fraction per frame", qCurve);
+      addCurve("rmsf", "RMSF per atom", rmsfCurve);
+      addCurve("anm", "ANM fluctuations per atom", anmCurve);
+      addCurve("xvg", ".xvg series", xvgCurve);
+      const artifacts = [
+        ...(mdSeries === null ? [] : [mdSeries.artifact]),
+        ...studyArtifacts,
+      ];
+      return figures.length > 0 || exportRows.length > 0 || artifacts.length > 0
+        ? {
+            title: "Trajectory curves and figures",
+            rows: exportRows,
+            figures,
+            artifacts,
+          }
+        : null;
+    }
+    if (stage === "export") {
+      const rows =
+        exportRows.length > 0
+          ? exportRows
+          : studyBody === null
+            ? []
+            : [
+                {
+                  title: studyBody.title,
+                  seed: studyBody.seed,
+                  n_frames: studyBody.metrics.n_frames,
+                  n_atoms: studyBody.metrics.n_atoms,
+                  rmsd_first: studyBody.metrics.rmsd_first,
+                  rmsd_last: studyBody.metrics.rmsd_last,
+                  rmsf_max: studyBody.metrics.rmsf_max,
+                  rg_first: studyBody.metrics.rg_first,
+                  rg_last: studyBody.metrics.rg_last,
+                },
+              ];
+      return rows.length > 0 || exportArtifact !== null
+        ? {
+            title: "Analysis export",
+            rows,
+            artifacts: [
+              ...(exportArtifact === null ? [] : [exportArtifact]),
+              ...studyArtifacts,
+            ],
+          }
+        : null;
+    }
+    return null;
+  }, [
+    stage,
+    loadedShape,
+    loadResult,
+    sourceKey,
+    coordsStack,
+    coordsMassesValue,
+    stage,
+    exportRows,
+    studyBody,
+    mdSeries,
+    rmsdCurve,
+    rgCurve,
+    qCurve,
+    rmsfCurve,
+    anmCurve,
+    xvgCurve,
+    exportArtifact,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={mdStageResult ?? undefined}
       workflowId="molecular-dynamics"
       title="Molecular Dynamics Analysis"
       purpose="Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation."
@@ -2904,7 +3053,9 @@ export function MDPage({  stageRequest = null,
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 {loadedShape === null
                   ? "load a trajectory source first (stage one)"
-                  : `the ${loadedShape}`}
+                  : loadedShape.startsWith("the ")
+                    ? loadedShape
+                    : `the ${loadedShape}`}
               </p>
             )}
           </CardContent>
@@ -2932,10 +3083,10 @@ export function MDPage({  stageRequest = null,
             </CardHeader>
             <CardContent className="text-sm text-[var(--color-muted-foreground)]">
               <p>
-                The 3D playback renders the validated stack — load a
-                trajectory source in stage one first (the seeded demo, an
-                inline coordinate stack, or pasted `.xvg` text). The view
-                draws only frames that actually arrived.
+                The 3D playback renders a validated inline coordinate
+                stack — choose Inline coordinate stack in stage one and
+                load it to see frames here. The view draws only frames
+                that actually arrived.
               </p>
             </CardContent>
           </Card>

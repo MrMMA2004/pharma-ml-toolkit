@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { SuggestedTextValueInput } from "@/components/inputs/SuggestedTextValueInput"; // part25 Phase 11 item 66
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import {
   Card,
   CardContent,
@@ -75,6 +76,7 @@ import type { TrainingMetricsPoint } from "@/services/dl/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
  * workflow:
@@ -1781,6 +1783,7 @@ export function GenerativePage({
         rows: exportRows,
         format: exportFormat,
         filename: "generative-ranked-molecules",
+        workflow: "generative-ai",
       });
       setExportArtifact(artifact);
     } catch (error) {
@@ -1849,8 +1852,167 @@ export function GenerativePage({
   const lastIterationProgress =
     lastIteration === null ? 0 : lastIteration.progress;
 
+  const generativeStageResult = useMemo<StageResultPayload | null>(() => {
+    if (stage === "select-method") {
+      return {
+        title: "Selected generation method",
+        rows: [{ field: "method", value: method }],
+      };
+    }
+    if (stage === "starting-molecules") {
+      const seeds = inlineSmiles
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== "");
+      if (seeds.length === 0 && selectedDataset === null) {
+        return null;
+      }
+      const rows = seeds.slice(0, 200).map((smiles, index) => ({
+        index: index + 1,
+        smile: smiles,
+      }));
+      if (selectedDataset !== null) {
+        rows.unshift({
+          index: 0,
+          smile: `dataset: ${selectedDataset.name}`,
+        });
+      }
+      return { title: "Starting molecules", rows };
+    }
+    if (stage === "constraints-objectives") {
+      const prior = trainedPrior ?? selectedPrior;
+      return {
+        title: "Constraints and objectives",
+        rows: [
+          {
+            field: "prior",
+            value: prior === null ? (selectedPriorId || "none selected") : prior.name,
+          },
+          {
+            field: "objective",
+            value: objectiveKind,
+          },
+          {
+            field: "representation",
+            value: representation,
+          },
+        ],
+      };
+    }
+    if (stage === "generate") {
+      return workingSet.length > 0
+        ? {
+            title: "Generated candidates",
+            rows: workingSet.map((row) => ({
+              smiles: row.smiles,
+              score: row.score,
+            })),
+          }
+        : null;
+    }
+    if (stage === "validate" && validity !== null) {
+      return {
+        title: "Validation verdicts",
+        rows: [
+          ...validity.valid.map((smiles) => ({ smiles, verdict: "valid" })),
+          ...validity.invalid.map((smiles) => ({ smiles, verdict: "invalid" })),
+        ],
+      };
+    }
+    if (stage === "properties" && descriptorFrame !== null) {
+      return {
+        title: "Computed properties",
+        rows: propertyRows.map((row) => {
+          const record: Record<string, unknown> = { SMILES: row.smiles };
+          descriptorFrame.columns.forEach((column, index) => {
+            if (column === "SMILES" || row.values === null) {
+              return;
+            }
+            record[column] = row.values[index] ?? null;
+          });
+          return record;
+        }),
+      };
+    }
+    if (stage === "filter" && propertyRows.length > 0) {
+      return {
+        title: "Filtered candidates",
+        rows: filteredRows.map((row) => ({
+          smiles: row.smiles,
+          value: row.value,
+          kept: row.kept,
+        })),
+      };
+    }
+    if (stage === "rank" && rankedRows.length > 0) {
+      return {
+        title: "Ranked candidates",
+        rows: rankedRows.map((row, index) => ({
+          rank: index + 1,
+          smiles: row.smiles,
+          kept: row.kept,
+          score: row.score,
+        })),
+      };
+    }
+    if (stage === "visualize") {
+      const figures = [
+        lossFigure === null ? null : { id: "loss", label: "Prior loss curve", artifact: lossFigure },
+        rankFigure === null ? null : { id: "rank", label: "Ranked score profile", artifact: rankFigure },
+      ].filter((item): item is NonNullable<typeof item> => item !== null);
+      return figures.length > 0 || rankedRows.length > 0
+        ? {
+            title: "Generative result",
+            figures,
+            rows: rankedRows.map((row) => ({
+              smiles: row.smiles,
+              score: row.score,
+            })),
+          }
+        : null;
+    }
+    if (stage === "export") {
+      return exportRows.length > 0 || exportArtifact !== null
+        ? {
+            title: "Exported ranked molecules",
+            rows: exportRows,
+            artifacts: exportArtifact === null ? [] : [exportArtifact],
+          }
+        : null;
+    }
+    if (stage === "selfies-robustness" && selfiesResult !== null) {
+      return {
+        title: "SELFIES robustness",
+        artifacts: [selfiesResult.artifact],
+      };
+    }
+    return null;
+  }, [
+    stage,
+    method,
+    inlineSmiles,
+    selectedDataset,
+    trainedPrior,
+    selectedPrior,
+    selectedPriorId,
+    objectiveKind,
+    representation,
+    workingSet,
+    validity,
+    descriptorFrame,
+    propertyRows,
+    filteredRows,
+    rankedRows,
+    lossFigure,
+    rankFigure,
+    exportRows,
+    exportArtifact,
+    selfiesResult,
+  ]);
+
   return (
     <WorkflowShell
+      stageResult={generativeStageResult ?? undefined}
       workflowId="generative-ai"
       title="Generative AI"
       purpose="Select Generation Method → Define Starting Molecules → Configure Constraints/Objectives → Generate → Validate → Calculate Properties → Filter → Rank → Visualize → Export — with the generative annexes (SELFIES robustness, the feature-space GAN & diffusion lanes)."
@@ -3869,20 +4031,15 @@ export function GenerativePage({
         {propertyColumns.length > 0 ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1 text-xs">
-                property
-                <select
-                  value={filterColumn}
-                  onChange={(event) => setFilterColumn(event.target.value)}
-                  className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
-                >
-                  {propertyColumns.map((column) => (
-                    <option key={column.name} value={column.name}>
-                      {column.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SearchableSelect
+                label="property"
+                value={filterColumn}
+                onChange={setFilterColumn}
+                options={propertyColumns.map((column) => ({
+                  value: column.name,
+                  label: column.name,
+                }))}
+              />
               <label className="flex flex-col gap-1 text-xs">
                 min (blank = none)
                 <input
@@ -3926,20 +4083,12 @@ export function GenerativePage({
         {rankKeys.length > 0 ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1 text-xs">
-                ranking key
-                <select
-                  value={rankKey}
-                  onChange={(event) => setRankKey(event.target.value)}
-                  className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
-                >
-                  {rankKeys.map((key) => (
-                    <option key={key} value={key}>
-                      {key}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SearchableSelect
+                label="ranking key"
+                value={rankKey}
+                onChange={setRankKey}
+                options={rankKeys.map((key) => ({ value: key, label: key }))}
+              />
               <label className="flex flex-col gap-1 text-xs">
                 direction
                 <select

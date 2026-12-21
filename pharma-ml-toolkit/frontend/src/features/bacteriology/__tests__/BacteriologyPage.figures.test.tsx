@@ -48,7 +48,7 @@ vi.mock("@/services/amr/client", () => ({
 }));
 
 vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: vi.fn() },
+  artifactsApi: { download: vi.fn(), list: vi.fn(async () => []) },
 }));
 
 // r684: the figures' download rides the REAL save lane — the module

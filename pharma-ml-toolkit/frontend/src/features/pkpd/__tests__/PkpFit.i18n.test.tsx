@@ -58,6 +58,11 @@ const jobState = vi.hoisted(() => {
   return state;
 });
 
+vi.mock("@/services/artifacts/client", async () => {
+  const { createArtifactsClientMock } = await import("@/test/artifactsClientMock");
+  return createArtifactsClientMock();
+});
+
 vi.mock("@/hooks/useJobTracking", () => ({
   useJob: (jobId: string | null) => ({
     snapshot: jobId === null ? null : jobState.snapshots[jobId] ?? null,

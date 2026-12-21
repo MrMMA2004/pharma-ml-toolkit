@@ -9758,6 +9758,7 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
         };
         /** WilliamsRequest */
         WilliamsRequest: {

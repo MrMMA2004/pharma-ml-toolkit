@@ -109,7 +109,7 @@ vi.mock("@/services/chemistry/client", async (importOriginal) => {
 
 const artifactsMocks = vi.hoisted(() => ({ download: vi.fn() }));
 vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: artifactsMocks.download },
+  artifactsApi: { download: artifactsMocks.download, list: vi.fn(async () => []) },
 }));
 
 const jobsMocks = vi.hoisted(() => ({ result: vi.fn() }));

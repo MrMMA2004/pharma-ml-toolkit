@@ -49,7 +49,7 @@ vi.mock("@/services/ml/client", () => ({
 }));
 const downloadMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/artifacts/client", () => ({
-  artifactsApi: { download: downloadMock },
+  artifactsApi: { download: downloadMock, list: vi.fn(async () => []) },
 }));
 
 import { ModelRegistry } from "@/components/registry/ModelRegistry";

@@ -13,7 +13,7 @@
  * a 422 surfaces verbatim in the banner.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ListFilter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import {
   type TopKReportView,
 } from "@/services/ml/client";
 import { fmtN, useTranslation } from "@/services/i18n";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const SELECT_CLASS =
   "rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -54,8 +55,10 @@ function describeError(error: unknown): string {
 
 export function FeatureSelectionLane({
   selected,
+  onResult,
 }: {
   readonly selected: DatasetView | null;
+  readonly onResult?: (payload: StageResultPayload | null) => void;
 }) {
   const [method, setMethod] = useState<MethodValue>("f_classif");
   const [kText, setKText] = useState("5");
@@ -63,6 +66,30 @@ export function FeatureSelectionLane({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TopKReportView | null>(null);
+
+  useEffect(() => {
+    if (onResult === undefined) return;
+    if (report === null) {
+      onResult(null);
+      return;
+    }
+    onResult({
+      title: "Feature selection report",
+      rows: report.frequency.map((entry) => ({
+        feature: entry.feature,
+        folds_selected: entry.foldsSelected,
+        score: report.scores?.[entry.feature] ?? null,
+        method: report.method,
+        k: report.k,
+        cv: report.cv,
+        selected: report.selectedColumns.includes(entry.feature),
+        claims_predictive_relevance: report.claimsPredictiveRelevance,
+        selection_note: report.selectionNote,
+        fewer_than_k_reason: report.fewerThanKReason,
+      })),
+    });
+  }, [report, onResult]);
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   // (part27 Phase 6, r535 — the thirty-rounds firing continuing) the ML
   // page's Feature Selection annex lane rides the live locale through the

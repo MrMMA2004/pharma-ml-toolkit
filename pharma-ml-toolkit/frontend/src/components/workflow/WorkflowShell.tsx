@@ -41,6 +41,10 @@ import {
 } from "lucide-react";
 import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
 import {
+  StageVisualizationDownload,
+  type StageResultPayload,
+} from "@/components/workflow/StageVisualizationDownload";
+import {
   fmt,
   pageChromeFor,
   stageVocabularyFor,
@@ -96,6 +100,12 @@ export interface WorkflowShellProps {
   /** The active stage's content — the shell never owns domain logic. */
   readonly children: ReactNode;
   /**
+   * The active stage's own result data for the automatic
+   * Visualization + Download section. Omit to fall back to the
+   * workflow's registered artifacts; pass null to hide the section.
+   */
+  readonly stageResult?: StageResultPayload | null;
+  /**
    * part27 Phase 5 (r444) — the overview's optional domain slot: the
    * caller's own overview content (a live status board, guidance
    * cards) rendered UNDER the registry cards. The shell still owns
@@ -137,6 +147,7 @@ export function WorkflowShell({
   onStageChange,
   children,
   overviewExtra,
+  stageResult,
 }: WorkflowShellProps) {
   const { locale, t } = useTranslation();
   const chrome = t.workflowChrome;
@@ -470,6 +481,18 @@ export function WorkflowShell({
             {activeStageStrings?.description ?? activeStageDef.description}
           </p>
           <div className="mt-3">{children}</div>
+          {stageResult === null ? null : (
+            <StageVisualizationDownload
+              key={activeStage}
+              title={stageResult?.title}
+              rows={stageResult?.rows}
+              figures={stageResult?.figures}
+              artifacts={stageResult?.artifacts}
+              workflow={workflowId}
+              stageLabel={activeStageStrings?.label ?? activeStageDef.label}
+              fallbackToWorkflowArtifacts
+            />
+          )}
         </section>
       ) : null}
     </div>
