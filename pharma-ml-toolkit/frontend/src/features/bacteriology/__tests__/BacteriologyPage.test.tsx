@@ -41,6 +41,19 @@ import { saveArtifact } from "@/services/artifacts/download";
 
 vi.mock("@/services/artifacts/download", () => ({ saveArtifact: vi.fn() }));
 
+const samplesMocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  preview: vi.fn(),
+  load: vi.fn(),
+}));
+vi.mock("@/services/samples/client", () => ({
+  samplesApi: {
+    list: samplesMocks.list,
+    preview: samplesMocks.preview,
+    load: samplesMocks.load,
+  },
+}));
+
 vi.mock("@/services/amr/client", () => ({
   amrApi: {
     status: vi.fn(),
@@ -166,6 +179,31 @@ beforeEach(() => {
     ast_panel_loaded: 16,
     synthetic: true,
   });
+  samplesMocks.list.mockResolvedValue({
+    count: 1,
+    workflow: "bacteriology-amr",
+    samples: [
+      {
+        sample_id: "amr-demo-cohort",
+        title: "Bacteriology & AMR demo cohort (synthetic)",
+        filename: "amr_demo_cohort.csv",
+        kind: "tabular",
+        file_type: "csv",
+        series_columns: null,
+        library_columns: null,
+        description:
+          "SYNTHETIC donor/isolate + AST panel, every row marked SYNTHETIC_DEMO.",
+        scientific_context: "Synthetic microbiology demo data.",
+        workflows: ["bacteriology-amr"],
+        target: "interpretation",
+        task: "classification",
+        size_bytes: 4096,
+        sha256: "a".repeat(64),
+        available: true,
+        cleanup: "removable via the Datasets workspace",
+      },
+    ],
+  });
 });
 
 describe("the workspace registry (part24 Stage 3 + part26 R03)", () => {
@@ -227,6 +265,16 @@ describe("the BacteriologyPage", () => {
     expect(screen.getByText(/seed catalog \+ search/i)).toBeInTheDocument();
     expect(
       screen.getByText(/implemented \(synthetic cohorts\)/i),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the shared Demo Data section for the bacteriology-amr workflow on the overview", async () => {
+    render(<BacteriologyPage />);
+    await waitFor(() =>
+      expect(samplesMocks.list).toHaveBeenCalledWith("bacteriology-amr"),
+    );
+    expect(
+      await screen.findByText("Bacteriology & AMR demo cohort (synthetic)"),
     ).toBeInTheDocument();
   });
 
