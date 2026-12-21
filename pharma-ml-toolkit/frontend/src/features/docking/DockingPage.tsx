@@ -2652,7 +2652,11 @@ export function DockingPage({  stageRequest = null,
         .map((line) => line.trim())
         .filter((line) => line !== "")
         .map((smiles) => ({ smiles }));
-      return rows.length > 0 ? { title: "Ligand list", rows } : null;
+      // the stage-result title rides the live locale (the
+      // dockingLigands branch — never a frozen literal)
+      return rows.length > 0
+        ? { title: ligandStrings.ligandListTitle, rows }
+        : null;
     }
     if (stage === "prepare" && ligandResult !== null) {
       return {

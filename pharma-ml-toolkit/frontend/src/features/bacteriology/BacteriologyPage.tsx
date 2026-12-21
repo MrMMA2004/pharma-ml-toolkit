@@ -1165,7 +1165,9 @@ function ResistanceStage({
       return;
     }
     onResult({
-      title: "Resistance phenotype calls",
+      // the stage-result title rides the live locale like the table's
+      // own caption (the amrIsolates branch — never a frozen literal)
+      title: isolatesStrings.phenotypeCallsCaption,
       rows: calls.map((c) => ({
         phenotype: c.phenotype,
         status: c.status,

@@ -1,0 +1,24 @@
+........................................................................ [ 19%]
+......................F................................................. [ 38%]
+..........F..F....................F..F..F..F..F..............F.....F.... [ 58%]
+.F.....F........F........F..F....................F..F................... [ 77%]
+........................................................................ [ 97%]
+..........                                                               [100%]
+=========================== short test summary info ============================
+FAILED tests/test_frontend_i18n.py::test_the_ml_evaluate_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_unsupervised_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_reinforcement_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_distributions_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_cleaning_sampling_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_algorithm_catalog_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_feature_selection_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_ad_method_catalog_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_datasets_split_leakage_audit_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_datasets_export_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_generative_generate_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_genomics_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_pkpd_configure_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_ml_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_docking_ligands_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_organisms_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_viz_compare_lane_consumes_the_dictionary

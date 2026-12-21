@@ -82,12 +82,15 @@ def test_screen_audit_real_numbers(studio_app, qtbot) -> None:
     _settle(qtbot, studio_app)
 
     text = page.report_text()
-    assert "185 rows -> 184 unique pairs" in text
+    # r736 trueing (the part31 demo-data remediation): the shipped
+    # screen is the CLEAN 184-row lane — the planted duplicate/NaN twin
+    # moved to examples/data/data_audit/cellline_screen_planted.csv
+    # (covered by the toolkit's database-audit guards); the audit
+    # reports ok: no issues found.
+    assert "184 rows -> 184 unique pairs" in text
     assert "23 lines x 8 compounds" in text
     assert "metric LN_IC50" in text
-    assert "duplicate pairs: MCF-7 / crizotinib (2)" in text
-    assert "missing metric values" in text
-    assert "1 replicate pair(s) collapsed" in text
+    assert "audit: ok: no issues found (0)" in text
     assert "matrix 23x8 pivoted" in text
 
     frame = page.model_frame()
@@ -147,15 +150,17 @@ def test_mad_ranking_real_numbers(studio_app, qtbot) -> None:
     _settle(qtbot, studio_app)
 
     text = page.report_text()
+    # r736 trueing (the part31 demo-data remediation): the rebuilt
+    # expression table's most-variable pin — GENE_229, MAD 1.372.
     assert "top 10 of 300 genes by MAD" in text
-    assert "most variable: GENE_115" in text
+    assert "most variable: GENE_229" in text
 
     frame = page.model_frame()
     assert frame is not None
     assert len(frame) == 10
     assert {"gene", "MAD"} <= set(frame.columns)
-    assert frame["gene"].iloc[0] == "GENE_115"
-    assert abs(float(frame["MAD"].iloc[0]) - 1.1874) < 5e-3
+    assert frame["gene"].iloc[0] == "GENE_229"
+    assert abs(float(frame["MAD"].iloc[0]) - 1.3716) < 5e-3
     # ranked most-variable-first
     assert float(frame["MAD"].iloc[0]) >= float(frame["MAD"].iloc[-1])
 
@@ -179,18 +184,20 @@ def test_biomarkers_real_numbers(studio_app, qtbot) -> None:
     _settle(qtbot, studio_app)
 
     text = page.report_text()
+    # r736 trueing (the part31 demo-data remediation): the rebuilt
+    # screen/expression pair's strongest pin — GENE_268, rho 0.568.
     assert "300 genes correlated" in text
     assert "0 significant at FDR < 0.05" in text
-    assert "strongest |rho| 0.610" in text
-    assert "GENE_144" in text
+    assert "strongest |rho| 0.568" in text
+    assert "GENE_268" in text
     assert "more resistant" in text  # direction_of_association(positive rho)
 
     frame = page.model_frame()
     assert frame is not None
     assert len(frame) == 8
     assert {"gene", "rho", "p_value", "fdr", "significant"} <= set(frame.columns)
-    assert frame["gene"].iloc[0] == "GENE_144"
-    assert abs(float(frame["rho"].iloc[0]) - 0.609684) < 1e-3
+    assert frame["gene"].iloc[0] == "GENE_268"
+    assert abs(float(frame["rho"].iloc[0]) - 0.568182) < 1e-3
 
     # the normalized expression cache landed for the next run
     assert page._expr_norm is not None and page._expr_norm.shape == (23, 300)

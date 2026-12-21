@@ -158,10 +158,11 @@ def test_mini_batch_kmeans(studio_app, qtbot) -> None:
     page._cluster_method.setCurrentText("mini-batch k-means")
     page._cluster_k.setValue(3)
     _run(page, page._start_cluster, qtbot, studio_app)
-    # probe: mini-batch k=3 -> silhouette 0.445717, sizes 30/40/7.
+    # probe r736 (the part31 remediated demo table): mini-batch k=3 ->
+    # silhouette 0.438, inertia 7.388e+04, sizes 30/39/8.
     assert "mini-batch k-means · k=3 · 77 rows" in page.report_text()
-    assert "silhouette 0.446" in page.report_text()
-    assert "sizes 30/40/7" in page.report_text()
+    assert "silhouette 0.438" in page.report_text()
+    assert "sizes 30/39/8" in page.report_text()
 
 
 def test_gmm_bic_sweep_real_numbers(studio_app, qtbot) -> None:

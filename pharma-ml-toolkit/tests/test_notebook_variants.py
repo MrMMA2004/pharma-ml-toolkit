@@ -182,7 +182,10 @@ def test_ml_workflow_persistence_audit_is_committed():
         for out in c.get("outputs", [])
     )
     assert "audit: OK" in outputs
-    assert "missing 2 feature(s): descr_00, descr_01" in outputs
+    # r736 trueing (the part31 demo-data remediation): the drifted
+    # columns are the remediated table's own first two real descriptors
+    # (the drift demo drops feature_names[0] and renames [1]).
+    assert "missing 2 feature(s): MolWt, MolLogP" in outputs
     assert (
         "2 extra column(s) the model does not know: renamed_feature, batch_id"
         in outputs

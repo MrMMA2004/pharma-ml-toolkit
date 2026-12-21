@@ -13,8 +13,9 @@ descriptor features, 208 train / 52 test at seed 42) where DeepMLPRegressor
 (32,16, 40 epochs) lands R² 0.891 / RMSE 0.957 / MAE 0.758 with Pearson r
 0.945 and an overfit gap of 0.061, the numpy-autograd twin lands R² 0.791,
 and the 420-row QSAR classification table (target activity, 8 features,
-336 train / 84 test) where DeepMLPClassifier reaches accuracy 0.952 with
-F1 macro 0.953 over active/inactive/weak (24/29/31 test rows).
+336 train / 84 test) where DeepMLPClassifier reaches accuracy 0.976 with
+F1 macro 0.976 over the remediated binary labels active/inactive (42/42
+test rows — the part31 demo-data remediation retired the weak class).
 """
 
 from __future__ import annotations
@@ -132,15 +133,18 @@ def test_classification_real_numbers(studio_app, qtbot) -> None:
     page._dataset_combo.setCurrentText("qsar_classification.csv (bundled)")
     _run(page, page._start_train, qtbot, studio_app)
     text = page.report_text()
-    # probe: accuracy 0.952381, balanced 0.953853, f1_macro 0.952778,
-    # supports 24/29/31 over active/inactive/weak.
-    assert text.startswith("DeepMLPClassifier · classification · accuracy 0.952")
-    assert "balanced 0.954 · F1 macro 0.953" in text
-    assert "3 classes (active 24/inactive 29/weak 31 test rows)" in text
+    # probe r736 (the part31 remediated binary-label table): accuracy
+    # 0.976, balanced 0.976, F1 macro 0.976, supports 42/42 over
+    # active/inactive — the 3-class weak lane retired with the
+    # documented-rule binary labels; 336 train / 84 test over 8
+    # features unchanged.
+    assert text.startswith("DeepMLPClassifier · classification · accuracy 0.976")
+    assert "balanced 0.976 · F1 macro 0.976" in text
+    assert "2 classes (active 42/inactive 42 test rows)" in text
     assert "336 train / 84 test rows over 8 features" in text
     model = page._table.model()
-    assert model.rowCount() == 3  # one row per actual class
-    assert model.columnCount() == 4  # actual \ predicted + the three classes
+    assert model.rowCount() == 2  # one row per actual class (the binary labels)
+    assert model.columnCount() == 3  # actual \ predicted + the two classes
     assert model.data(model.index(0, 0)) == "actual active"
 
 

@@ -1,0 +1,16 @@
+............F.FF......F..sFF............................................ [ 38%]
+F...........F..F..F..F..F............................................... [ 77%]
+...........................................                              [100%]
+=========================== short test summary info ============================
+FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_bridge_composes_the_surgery_image_section
+FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
+FAILED tests/test_web_parity.py::TestSessionReportInspect::test_trace_inspect_text_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsTwin::test_the_derivation_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsCensus::test_the_census_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsSpotlight::test_the_legs_and_confession_pin
+FAILED tests/test_web_parity.py::TestPreviewKeyboardSpotlight::test_the_keyboard_map_pins
+FAILED tests/test_web_parity.py::TestLigandReportContract::test_the_collector_walks_the_ligands_group

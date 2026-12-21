@@ -2194,7 +2194,9 @@ export function PKPDPage({
     }
     if (stage === "configure" && sensResult !== null) {
       return {
-        title: "Parameter sensitivity",
+        // the stage-result title rides the live locale (the
+        // pkpdConfigure branch — never a frozen literal)
+        title: configureStrings.sensTitle,
         rows: Object.entries(sensResult).map(([parameter, value]) => ({
           parameter,
           value,

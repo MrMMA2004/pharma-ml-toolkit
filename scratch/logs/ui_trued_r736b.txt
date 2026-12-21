@@ -1,0 +1,4 @@
+........................................................................ [ 73%]
+..........................                                               [100%]
+/home/z/.venv/lib/python3.12/site-packages/pyqtgraph/graphicsItems/ViewBox/ViewBox.py:1798: RuntimeWarning: Failed to disconnect (NoneType) from signal "destroyed()".
+  k.destroyed.disconnect()

@@ -1,0 +1,26 @@
+BIO_AUDIT>>>
+Screen — 184 rows -> 184 unique pairs · 23 lines x 8 compounds · metric LN_IC50 · audit: ok: no issues found (0) · matrix 23x8 pivoted · 0.1s
+<<<BIO_AUDIT
+.qt.core.qobject.connect: QObject::connect(QStyleHints, QStyleHints): unique connections require a pointer to member function of a QObject subclass
+qt.core.qobject.connect: QObject::connect(QStyleHints, QStyleHints): unique connections require a pointer to member function of a QObject subclass
+qt.core.qobject.connect: QObject::connect(QStyleHints, QStyleHints): unique connections require a pointer to member function of a QObject subclass
+qt.core.qobject.connect: QObject::connect(QStyleHints, QStyleHints): unique connections require a pointer to member function of a QObject subclass
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+[13:17:50] DEPRECATION WARNING: please use MorganGenerator
+LAB_SCREEN>>>
+23 cell lines x 8 compounds, 0 NaN hole(s) (masked). Finite LN_IC50: min -0.177930 (most sensitive) / max 4.424495 (most resistant) / mean 3.026494. Most sensitive: A549 / erlotinib; most resistant: U-251 / sorafenib. Loaded in 0.0s.
+<<<LAB_SCREEN
+.UNS_CLUSTER>>>
+mini-batch k-means · k=3 · 77 rows · silhouette 0.438 · inertia 7.388e+04 · sizes 30/39/8 · fitted in 0.0s
+<<<UNS_CLUSTER
+.

@@ -1025,9 +1025,12 @@ export const mdApi = {
       rows: [...options.rows],
       format: options.format,
       filename: options.filename,
-      ...(options.workflow !== undefined
-        ? { provenance: { workflow: options.workflow } }
-        : {}),
+      // explicit null = the unowned artifact lane (the model's optional
+      // field is always present in the request — the keys stay mirrored)
+      provenance:
+        options.workflow !== undefined
+          ? { workflow: options.workflow }
+          : null,
     };
     const raw = (await api.post(
       "/api/v1/visualization/table",

@@ -112,11 +112,14 @@ def test_doctor_report_format_and_exit_codes() -> None:
 def test_doctor_collect_live() -> None:
     """On the healthy sandbox every check answers, the stack is OK.
 
-    18 checks since the Mineral round: the 16 part7 checks plus the
-    two font-status checks (§5: the interface/technical font's
-    availability is reported through diagnostics, WARN not FAIL)."""
+    19 checks: the 16 part7 checks plus the two font-status checks (§5:
+    the interface/technical font's availability is reported through
+    diagnostics, WARN not FAIL) plus the SA-score data check (the r736
+    trueing of the stale 18 pin — the r414 round added the official
+    RDKit SA Score database check and the local four-e pin never rode
+    the bump)."""
     checks = collect_checks()
-    assert len(checks) == 18
+    assert len(checks) == 19
     assert all(c.status in (OK, WARN, FAIL) for c in checks)
     by_name = {c.name: c for c in checks}
     for name in ("python", "PySide6", "shiboken6", "QtWidgets",

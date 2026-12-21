@@ -6985,7 +6985,12 @@ def test_the_ml_unsupervised_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<UnsupervisedLearningLane selected={selected} />" in page
+    assert (  # r736 trueing: the absorb wires onResult into the lane render
+        "<UnsupervisedLearningLane\n"
+        "          selected={selected}\n"
+        "          onResult={setUnsupervisedResult}\n"
+        "        />" in page
+    )
     assert 'stage === "unsupervised-learning"' in page
     # the machine rows stay machine — the method option tokens, the
     # request vocabulary, the aria-labels, and the host's own reports
@@ -7156,7 +7161,7 @@ def test_the_ml_reinforcement_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<ReinforceLane />" in page
+    assert "<ReinforceLane onResult={setReinforceResult} />" in page
     assert 'stage === "reinforcement-learning"' in page
     # the machine rows stay machine — the request vocabulary, the
     # policy report, the engine's own notes, and the aria landmark
@@ -8739,7 +8744,7 @@ def test_the_ml_distributions_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<DistributionsLane />" in page
+    assert "<DistributionsLane onResult={setDistributionsResult} />" in page
     assert 'stage === "distributions"' in page
     # the machine rows stay machine — the aria vocabulary, the math
     # column headers, the honest-null phrases, the backend parameter
@@ -9042,7 +9047,7 @@ def test_the_ml_cleaning_sampling_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<CleaningSamplingLane />" in page
+    assert "<CleaningSamplingLane onResult={setCleaningResult} />" in page
     assert 'stage === "cleaning-sampling"' in page
     # the machine rows stay machine — the request vocabulary, the
     # backend's own prose fields, the demo fixture names, and the
@@ -9264,7 +9269,7 @@ def test_the_ml_algorithm_catalog_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<AlgorithmCatalogLane />" in page
+    assert "<AlgorithmCatalogLane onResult={setAlgorithmCatalogResult} />" in page
     assert 'stage === "algorithm-catalog"' in page
     # the machine rows stay machine — the entry names, the status
     # vocabulary, the tags, the hyperparameters, the card prose, the
@@ -9491,7 +9496,12 @@ def test_the_ml_feature_selection_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<FeatureSelectionLane selected={selected} />" in page
+    assert (  # r736 trueing: the absorb wires onResult into the lane render
+        "<FeatureSelectionLane\n"
+        "          selected={selected}\n"
+        "          onResult={setFeatureSelectionResult}\n"
+        "        />" in page
+    )
     assert 'stage === "feature-selection"' in page
     # the machine rows stay machine — the method option values, the
     # request vocabulary, the aria-labels, and the host's own reports
@@ -9706,7 +9716,7 @@ def test_the_ml_ad_method_catalog_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert "<AdCatalogLane />" in page
+    assert "<AdCatalogLane onResult={setAdCatalogResult} />" in page
     assert 'stage === "ad-method-catalog"' in page
     # the machine rows stay machine — the registry's own answer rides
     # verbatim: the method entry point names, the engine names, the
@@ -10882,10 +10892,10 @@ def _split_stage_region(src: str) -> str:
     (``stage === "visualize"``) — the slice the region-scoped
     re-frozen-literal refusals police (phrases a neighboring stage
     could legitimately carry stay out of scope)."""
-    start = src.find('stage === "split-leakage-audit"')
-    assert start != -1, "the split stage gate left the page"
-    end = src.find('stage === "visualize"', start)
-    assert end != -1, "the following stage gate left the page"
+    start = src.find('{stage === "split-leakage-audit" && (')
+    assert start != -1, "the split stage render gate left the page"
+    end = src.find('{stage === "visualize" && (', start)
+    assert end != -1, "the following stage render gate left the page"
     return src[start:end]
 
 
@@ -11425,8 +11435,8 @@ def test_the_datasets_export_lane_consumes_the_dictionary() -> None:
     # stage's computed-frame pair — and the artifact line's "bytes ·
     # sha256" fragment — the computed lane's own rendering) are scoped
     # to this slice so they refuse only this stage's re-freezes
-    gate = 'stage === "export"'
-    assert gate in src, "the export stage gate left the page"
+    gate = '{stage === "export" && ('
+    assert gate in src, "the export stage render gate left the page"
     region = src[src.index(gate):]
 
     assert "useTranslation" in src, "the page left the binding"
@@ -12003,15 +12013,20 @@ GENERATIVE_PAGE = SRC / "features" / "generative" / "GenerativePage.tsx"
 
 def _generative_generate_stage_region(src: str) -> str:
     """The stage-gated region of the Generate lane: from the
-    ``stage === "generate"`` gate to the next stage gate
-    (``stage === "validate"``) — the slice the region-scoped
+    ``stage === "generate"`` RENDER gate to the next stage render
+    gate (``stage === "validate"``) — the slice the region-scoped
     re-frozen-literal refusals police (phrases the Configure stage's
     knobs or the Validate stage's prose legitimately carry stay out of
-    scope)."""
-    start = src.find('stage === "generate"')
-    assert start != -1, "the generate stage gate left the page"
-    end = src.find('stage === "validate"', start)
-    assert end != -1, "the following stage gate left the page"
+    scope).
+
+    (r736 trueing: the region anchors on the RENDER gate form — the
+    freebuff absorb added an earlier ``if (stage === "generate")``
+    stage RESULT-payload builder above the render tree; see the
+    constraints extractor's note.)"""
+    start = src.find('{stage === "generate" && (')
+    assert start != -1, "the generate stage render gate left the page"
+    end = src.find('{stage === "validate" && (', start)
+    assert end != -1, "the following stage render gate left the page"
     return src[start:end]
 
 
@@ -12961,9 +12976,9 @@ def _amr_genomics_stage_region(src: str) -> str:
     the stage function's gate to the Epidemiology stage's gate (the
     region carries the genome upload lane and the shared figure-lane
     machinery inside it)."""
-    start = src.find("function GenomicsStage()")
+    start = src.find("function GenomicsStage(")
     assert start != -1, "the genomics stage gate left the page"
-    end = src.find("function EpidemiologyStage()", start)
+    end = src.find("function EpidemiologyStage(", start)
     assert end != -1, "the epidemiology stage gate left the page"
     return src[start:end]
 
@@ -14231,10 +14246,10 @@ def test_the_pkpd_configure_lane_consumes_the_dictionary() -> None:
     assert "useTranslation" in src, "the page left the binding"
     assert "t.pkpdConfigure" in src
     assert "configureStrings" in src, "the lane var left the page top"
-    start = src.find('stage === "configure"')
-    assert start != -1, "the configure stage gate left the page"
-    end = src.find('stage === "fit"', start)
-    assert end != -1, "the following stage gate left the page"
+    start = src.find('{stage === "configure" && (')
+    assert start != -1, "the configure stage render gate left the page"
+    end = src.find('{stage === "fit" && (', start)
+    assert end != -1, "the following stage render gate left the page"
     region = src[start:end]
 
     # the lookup render sites — one pin per key of the branch (55)
@@ -14658,9 +14673,9 @@ def _amr_ml_stage_region(src: str) -> str:
     """The ML stage's own slice of the Bacteriology page — from the
     stage function's gate to the Reports stage's gate (the region
     carries the amr-ml-roc figure card's call site at its tail)."""
-    start = src.find("function MlStage()")
+    start = src.find("function MlStage(")
     assert start != -1, "the ML stage gate left the page"
-    end = src.find("function ReportsStage()", start)
+    end = src.find("function ReportsStage(", start)
     assert end != -1, "the reports stage gate left the page"
     return src[start:end]
 
@@ -15110,15 +15125,21 @@ GENERATIVE_PAGE = SRC / "features" / "generative" / "GenerativePage.tsx"
 
 def _generative_constraints_stage_region(src: str) -> str:
     """The stage-gated region of the Configure Constraints/Objectives
-    lane: from the ``stage === "constraints-objectives"`` gate to the
-    next stage gate (``stage === "generate"``) — the slice the
+    lane: from the ``stage === "constraints-objectives"`` RENDER gate to
+    the next stage render gate (``stage === "generate"``) — the slice the
     region-scoped re-frozen-literal refusals police (phrases the
     Generate stage's prose, the annex stages' own toggles, or the
-    page's own comments legitimately carry stay out of scope)."""
-    start = src.find('stage === "constraints-objectives"')
-    assert start != -1, "the constraints-objectives stage gate left the page"
-    end = src.find('stage === "generate"', start)
-    assert end != -1, "the following stage gate left the page"
+    page's own comments legitimately carry stay out of scope).
+
+    (r736 trueing: the region anchors on the RENDER gate form
+    ``{stage === "constraints-objectives" && (`` — the freebuff absorb
+    added an earlier ``if (stage === "constraints-objectives")`` stage
+    RESULT-payload builder above the render tree, and the first-occurrence
+    find would slice that data block instead of the policed chrome.)"""
+    start = src.find('{stage === "constraints-objectives" && (')
+    assert start != -1, "the constraints-objectives stage render gate left the page"
+    end = src.find('{stage === "generate" && (', start)
+    assert end != -1, "the following stage render gate left the page"
     return src[start:end]
 
 
@@ -15529,9 +15550,9 @@ def _amr_ml_stage_region(src: str) -> str:
     """The ML stage's own slice of the Bacteriology page — from the
     stage function's gate to the Reports stage's gate (the region
     carries the amr-ml-roc figure card's call site at its tail)."""
-    start = src.find("function MlStage()")
+    start = src.find("function MlStage(")
     assert start != -1, "the ML stage gate left the page"
-    end = src.find("function ReportsStage()", start)
+    end = src.find("function ReportsStage(", start)
     assert end != -1, "the reports stage gate left the page"
     return src[start:end]
 
@@ -18618,9 +18639,9 @@ def _amr_organisms_stage_region(src: str) -> str:
     the region-scoped re-frozen-literal refusals police; the taxonomy
     import/history cards the stage renders are defined outside it — a
     neighboring lane, not this one's to ride)."""
-    start = src.find("function OrganismsStage()")
+    start = src.find("function OrganismsStage(")
     assert start != -1, "the organisms stage gate left the page"
-    end = src.find("function IsolatesStage()", start)
+    end = src.find("function IsolatesStage(", start)
     assert end != -1, "the isolates stage gate left the page"
     return src[start:end]
 
@@ -18951,9 +18972,9 @@ def _viz_compare_stage_region(src: str) -> str:
     the choose stage's own catalog table headers, the stage registry's
     own ``Compare`` label, the ArtifactRow's own Select button — stay
     out of scope)."""
-    start = src.find('stage === "compare"')
-    assert start != -1, "the compare stage gate left the page"
-    end = src.find('stage === "export"', start)
+    start = src.find('{stage === "compare" && (')
+    assert start != -1, "the compare stage render gate left the page"
+    end = src.find('{stage === "export" && (', start)
     assert end != -1, "the following stage gate left the page"
     return src[start:end]
 

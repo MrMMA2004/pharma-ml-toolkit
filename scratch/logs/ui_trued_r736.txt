@@ -1,0 +1,13 @@
+......F.F.............................................                   [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 'most variable: GENE_115' in 'Variable genes — top 10 of 300 genes by MAD · most variable: GENE_229 (MAD 1.372) · 0.0s'
+/home/z/my-project/pharma-ml-toolkit/legacy/tests_ui/test_biology_page.py:154: AssertionError: assert 'most variable: GENE_115' in 'Variable genes — top 10 of 300 genes by MAD · most variable: GENE_229 (MAD 1.372) · 0.0s'
+E   AssertionError: assert 'strongest |rho| 0.610' in 'Biomarkers — 300 genes correlated · 0 significant at FDR < 0.05 · strongest |rho| 0.568 (GENE_268, expression high -> more resistant) — cisplatin · 0.1s'
+------------------------------ Captured log call -------------------------------
+WARNING  pharmaml.biology.biomarkers:biomarkers.py:217 only 0 significant association(s) -- returning the top 8 of all 300 association(s) ranked by |rho|
+/home/z/my-project/pharma-ml-toolkit/legacy/tests_ui/test_biology_page.py:187: AssertionError: assert 'strongest |rho| 0.610' in 'Biomarkers — 300 genes correlated · 0 significant at FDR < 0.05 · strongest |rho| 0.568 (GENE_268, expression high -> more resistant) — cisplatin · 0.1s'
+=========================== short test summary info ============================
+FAILED legacy/tests_ui/test_biology_page.py::test_mad_ranking_real_numbers - ...
+FAILED legacy/tests_ui/test_biology_page.py::test_biomarkers_real_numbers - A...
+/home/z/.venv/lib/python3.12/site-packages/pyqtgraph/graphicsItems/ViewBox/ViewBox.py:1798: RuntimeWarning: Failed to disconnect (NoneType) from signal "destroyed()".
+  k.destroyed.disconnect()

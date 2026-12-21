@@ -168,24 +168,25 @@ def test_library_real_numbers(studio_app, qtbot) -> None:
     _settle(qtbot, studio_app)
 
     text = page.report_text()
-    assert "10 rows · 8 valid · 2 invalid (broken_row, empty_row)" in text
+    # r736 trueing (the part31 demo-data remediation): the shipped
+    # library is the CLEAN 8-row lane — zero invalid rows; the broken
+    # and empty rows live in the planted data_audit twin (covered by
+    # the toolkit's database-audit guards, not the legacy page lane).
+    assert "8 rows · 8 valid · 0 invalid" in text
 
     frame = page.model_frame()
     assert frame is not None
-    assert len(frame) == 10
+    assert len(frame) == 8
     assert {"name", "smiles", "status", "error", "num_heavy_atoms", "n_rotatable"} <= set(frame.columns)
-    # the invalid rows ride the table with their reasons, properties NaN
-    broken = frame.loc[frame["name"] == "broken_row"].iloc[0]
-    assert broken["status"] == "invalid"
-    assert broken["error"] == "RDKit could not parse this SMILES"
-    assert pd_is_na(broken["num_heavy_atoms"])
-    empty = frame.loc[frame["name"] == "empty_row"].iloc[0]
-    assert empty["error"] == "empty or non-text SMILES cell"
-    # the valid rows carry the RDKit properties the prep card reports
+    # every shipped row is valid — the RDKit properties the prep card
+    # reports ride every row (the invalid-row lane lives in the
+    # planted data_audit twin)
     naproxen = frame.loc[frame["name"] == "naproxen"].iloc[0]
+    assert naproxen["status"] == "valid"
     assert int(naproxen["num_heavy_atoms"]) == 17
     assert int(naproxen["n_rotatable"]) == 3
     caffeine = frame.loc[frame["name"] == "caffeine"].iloc[0]
+    assert caffeine["status"] == "valid"
     assert int(caffeine["n_rotatable"]) == 0  # rigid xanthine
 
 

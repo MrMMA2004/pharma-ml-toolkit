@@ -1885,7 +1885,7 @@ export function GenerativePage({
         title: "Constraints and objectives",
         rows: [
           {
-            field: "prior",
+            field: "prior name",
             value: prior === null ? (selectedPriorId || "none selected") : prior.name,
           },
           {

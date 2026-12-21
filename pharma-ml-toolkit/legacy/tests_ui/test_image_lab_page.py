@@ -258,16 +258,19 @@ def test_response_matrix_end_to_end(studio_app, qtbot) -> None:
     _settle(qtbot, studio_app)
 
     text = page._screen_report.text()
-    assert "23 cell lines x 8 compounds, 1 NaN hole(s) (masked)" in text
+    # r736 trueing (the part31 demo-data remediation): the clean screen
+    # carries no NaN hole (the planted hole lives in the data_audit
+    # twin); the min/max anchors are unchanged, the mean trued.
+    assert "23 cell lines x 8 compounds, 0 NaN hole(s) (masked)" in text
     assert "min -0.177930 (most sensitive)" in text
     assert "max 4.424495 (most resistant)" in text
-    assert "mean 3.020384" in text
+    assert "mean 3.026494" in text
     assert "Most sensitive: A549 / erlotinib" in text
     assert "most resistant: U-251 / sorafenib" in text
 
     values = page._screen_panel.values()
     assert values is not None and values.shape == (23, 8)
-    assert int(np.isnan(values).sum()) == 1
+    assert int(np.isnan(values).sum()) == 0
     # the axes carry the real names (ticks set from the pivot)
     assert page._screen_panel.image_item().image is not None
 

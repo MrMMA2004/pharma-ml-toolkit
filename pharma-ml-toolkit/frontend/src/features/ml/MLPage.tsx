@@ -5132,7 +5132,9 @@ export function MLPage({
       }
       case "compare": {
         if (trainedModels.length === 0 && selectedTrained === null) return null;
-        title = "Trained model comparison";
+        // data-descriptive payload title — the i18n-migrated selector
+        // phrase stays off the payload title
+        title = "Model comparison";
         const listed =
           trainedModels.length > 0
             ? trainedModels

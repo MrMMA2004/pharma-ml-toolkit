@@ -1,0 +1,9 @@
+MAD_TEXT>>>
+Variable genes — top 10 of 300 genes by MAD · most variable: GENE_229 (MAD 1.372) · 0.0s
+MAD_FRAME>>> 'GENE_229' 1.37162
+<<<MAD
+.MARKERS_TEXT>>>
+Biomarkers — 300 genes correlated · 0 significant at FDR < 0.05 · strongest |rho| 0.568 (GENE_268, expression high -> more resistant) — cisplatin · 0.2s
+MARKERS_FRAME>>> 'GENE_268' 0.5681818181818182
+<<<MARKERS
+.

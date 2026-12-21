@@ -92,6 +92,12 @@ requires_lightgbm = pytest.mark.skipif(
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 LIBRARY_CSV = PACKAGE_ROOT / "examples" / "data" / "ligand_library.csv"
+# r736 trueing (the part31 demo-data remediation): the planted twin
+# lives in the data_audit negative-fixture lane — the clean shipped
+# library deliberately carries no invalid rows.
+PLANTED_LIBRARY_CSV = (
+    PACKAGE_ROOT / "examples" / "data" / "data_audit" / "ligand_library_planted.csv"
+)
 FEATURES_SOURCE = PACKAGE_ROOT / "src" / "pharmaml" / "chem" / "features.py"
 
 ASPIRIN = "CC(=O)Oc1ccccc1C(=O)O"
@@ -591,10 +597,14 @@ class TestFullFamilyRun:
         self, full_library: tuple[pd.DataFrame, FeatureReport]
     ) -> None:
         frame, report = full_library
-        assert report.dropped == [(8, "not_a_smiles"), (9, "")]
+        # r736 trueing (the part31 demo-data remediation): the shipped
+        # library is the CLEAN 8-row lane — zero dropped rows; the two
+        # deliberately broken rows live in the planted data_audit twin
+        # (the dedicated planted lane in TestSelectionMetadata).
+        assert report.dropped == []
         assert report.n_valid == 8
         assert report.smiles == VALID_LIBRARY_SMILES
-        assert frame.index.tolist() == list(range(8))  # the two bad rows are last
+        assert frame.index.tolist() == list(range(8))  # every shipped row is valid
 
     def test_values_are_floats_and_informative(
         self, full_library: tuple[pd.DataFrame, FeatureReport]
@@ -1043,7 +1053,11 @@ class TestSelectionMetadata:
             "erg": 315,
         }
         assert meta["n_molecules"] == 8
-        assert meta["dropped"] == [[8, "not_a_smiles"], [9, ""]]
+        # r736 trueing (the part31 demo-data remediation): the shipped
+        # library is the CLEAN 8-row lane — zero dropped rows; the two
+        # invalid rows the assertion used to pin live in the planted
+        # data_audit twin, exercised by the dedicated lane below.
+        assert meta["dropped"] == []
         assert meta["total_features"] == (
             12_800 + 7 * 2048 + 167 + 79 + 315 + 9 + RISM_DESCRIPTOR_COUNT + len(
                 rdMolDescriptors.Properties.GetAvailableProperties()
@@ -1051,6 +1065,27 @@ class TestSelectionMetadata:
         )
         assert meta["k_requested"] == 3
         assert meta["selected_features"] == selection.selected
+
+    def test_planted_library_reports_the_dropped_rows(self) -> None:
+        """The data_audit planted twin carries the two invalid rows the
+        clean shipped library deliberately lacks (the part31 two-lane
+        clean/audit discipline): the drop report keeps its contract —
+        the row index and the offending string verbatim."""
+        planted = pd.read_csv(PLANTED_LIBRARY_CSV, dtype={"SMILES": str})
+        smiles = [
+            "" if pd.isna(value) else str(value) for value in planted["SMILES"]
+        ]
+        assert len(smiles) == 10
+        frame, report = compute_feature_frame(smiles)
+        scores = pd.Series(
+            np.linspace(1.0, 0.0, frame.shape[1]), index=frame.columns
+        )
+        selection = select_top_features(frame, scores, k=3)
+        meta = selection_metadata(selection, report, k=3)
+        assert meta["n_molecules"] == 8
+        assert meta["dropped"] == [[8, "not_a_smiles"], [9, ""]]
+        assert report.dropped == [(8, "not_a_smiles"), (9, "")]
+        assert report.n_valid == 8
 
 
 # ---------------------------------------------------------------------------
