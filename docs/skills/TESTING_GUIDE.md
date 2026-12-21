@@ -20,7 +20,8 @@ This runs:
    compatibility matrix, installed agent CLIs.
 6. `tests/test_skills_ecosystem.py` — stdlib unittest suite (frontmatter,
    references, registry, routing, conflicts, licenses, adapters, install
-   idempotency, unsafe pattern detector, legacy hash parity checks when run).
+   idempotency, unsafe pattern detector, curated-copy hash parity, and
+   reviewed-update apply/rollback tests against a temporary repository copy).
 
 ## Focused Commands
 

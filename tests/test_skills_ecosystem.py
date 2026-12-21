@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,34 @@ audit = _load("audit_skills", SCRIPTS / "audit-skills.py")
 compat = _load("check_agent_compatibility", SCRIPTS / "check-agent-compatibility.py")
 installer = _load("install_skills", SCRIPTS / "install_skills.py")
 routing = _load("validate_routing", ROOT / ".agents/skills/pharmaml-skill-router/scripts/validate-routing.py")
+
+
+def _make_temp_repo(base: Path) -> Path:
+    """Copy the minimal repository surface needed by validation scripts."""
+    dest = base / "repo"
+    dest.mkdir()
+    for rel in (".agents", "skills", "scripts", "manifests", "adapters", ".cursor", "docs/skills"):
+        shutil.copytree(ROOT / rel, dest / rel)
+    for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "THIRD_PARTY_NOTICES.md",
+                 "SECURITY.md", "README.md", "CONTRIBUTING.md"):
+        if (ROOT / name).is_file():
+            shutil.copy2(ROOT / name, dest / name)
+    return dest
+
+
+def _reviewed_upstream(repo: Path, target: str, upstream: Path) -> Path:
+    src = repo / "skills" / target
+    (upstream / "skills").mkdir(parents=True)
+    for directory in sorted(p for p in src.iterdir() if p.is_dir()):
+        shutil.copytree(directory, upstream / "skills" / directory.name)
+    for name in ("LICENSE", "README.md"):
+        if (src / name).is_file():
+            shutil.copy2(src / name, upstream / name)
+    return upstream
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class StructureAndFrontmatterTests(unittest.TestCase):
@@ -130,11 +159,20 @@ class RegistryAndLicenseTests(unittest.TestCase):
             self.assertIn("security_review", source)
             self.assertIn("retrieved_at", source)
 
-    def test_upstream_pins_and_licenses_preserved(self):
+    def test_upstream_pins_and_licenses_are_consistent(self):
         sp = json.loads((ROOT / "skills/superpowers/MANIFEST.json").read_text())
         ecc = json.loads((ROOT / "skills/ecc/MANIFEST.json").read_text())
-        self.assertEqual(sp["upstream"]["commit"], "22f0b463e7a5e579904dd6211a520321035526f7")
-        self.assertEqual(ecc["upstream"]["commit"], "4adeee6732a12d1540f49a4d50a38ce8c97f9a53")
+        lock = json.loads((ROOT / "manifests/skills.lock.json").read_text())
+        lock_sources = {s["id"]: s for s in lock["sources"]}
+        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
+        for source_id, manifest in (("obra/superpowers", sp), ("affaan-m/ECC", ecc)):
+            commit = manifest["upstream"]["commit"]
+            self.assertRegex(commit, r"^[0-9a-f]{40}$")
+            self.assertEqual(lock_sources[source_id]["pinned_ref"], commit)
+            self.assertRegex(lock_sources[source_id]["pinned_ref"], r"^[0-9a-f]{40}$")
+            self.assertEqual(lock_sources[source_id]["retrieved_at"], manifest["upstream"]["import_date"])
+            self.assertIn(commit, notices)
+            self.assertIn(f"({manifest['skill_count']} skills, {manifest['file_count']} files)", notices)
         self.assertTrue((ROOT / "skills/superpowers/LICENSE").is_file())
         self.assertTrue((ROOT / "skills/ecc/LICENSE").is_file())
         sources = json.loads((ROOT / "manifests/upstream-sources.json").read_text())
@@ -257,12 +295,14 @@ class SecurityAndAdapterTests(unittest.TestCase):
             self.assertEqual(len(list(out.glob("*/SKILL.md"))), count)
 
     def test_update_helper_check_mode_does_not_change_tree(self):
+        lock = json.loads((ROOT / "manifests/skills.lock.json").read_text())
+        pinned = next(s["pinned_ref"] for s in lock["sources"] if s["id"] == "obra/superpowers")
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/update_skills.py"), "superpowers"],
             cwd=ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("check-only", result.stdout)
-        self.assertIn("22f0b463e7a5e579904dd6211a520321035526f7", result.stdout)
+        self.assertIn(pinned, result.stdout)
 
     def test_required_docs_and_ci_workflow_exist(self):
         for name in ("README.md", "ARCHITECTURE.md", "SKILL_CATALOG.md", "ROUTING_GUIDE.md",
@@ -272,6 +312,180 @@ class SecurityAndAdapterTests(unittest.TestCase):
             self.assertTrue(path.is_file(), f"missing docs/skills/{name}")
             self.assertGreater(path.stat().st_size, 200, f"thin docs/skills/{name}")
         self.assertTrue((ROOT / ".github/workflows/skills-validate.yml").is_file())
+
+
+
+
+class ReviewedUpdateApplyTests(unittest.TestCase):
+    def _run_apply(self, repo: Path, target: str, upstream: Path, ref: str, *extra: str):
+        return subprocess.run(
+            [sys.executable, str(repo / "scripts/update_skills.py"), target,
+             "--apply", "--upstream-dir", str(upstream), "--ref", ref, *extra],
+            cwd=repo, capture_output=True, text=True, timeout=180,
+        )
+
+    def test_reviewed_apply_replaces_existing_trees_and_refreshes_provenance(self):
+        with tempfile.TemporaryDirectory(prefix="pharmaml-update-apply-") as tmp:
+            base = Path(tmp)
+            repo = _make_temp_repo(base)
+            lock_path = repo / "manifests/skills.lock.json"
+            registry_path = repo / ".agents/skills/pharmaml-skill-router/references/skill-registry.yaml"
+            notices_path = repo / "THIRD_PARTY_NOTICES.md"
+            upstream_doc = repo / "docs/skills/UPSTREAM_SOURCES.md"
+            today = "2026-12-21"
+
+            # --- Superpowers: modify an existing skill, add a new one, remove a stale file ---
+            sp_up = _reviewed_upstream(repo, "superpowers", base / "upstream-superpowers")
+            changed = sp_up / "skills/brainstorming/SKILL.md"
+            changed.write_text(changed.read_text(encoding="utf-8") + "\nControlled update probe.\n", encoding="utf-8")
+            probe = sp_up / "skills/update-probe"
+            probe.mkdir()
+            (probe / "SKILL.md").write_text(
+                "---\nname: update-probe\ndescription: Use when verifying a controlled Skills update; "
+                "do not use outside update verification.\nlicense: MIT\n---\n# Update Probe\n",
+                encoding="utf-8",
+            )
+            stale = repo / "skills/superpowers/brainstorming/stale-file.txt"
+            stale.write_text("stale\n", encoding="utf-8")
+            sp_ref = "a" * 40
+            res = subprocess.run(
+                [sys.executable, str(repo / "scripts/update_skills.py"), "superpowers",
+                 "--apply", "--upstream-dir", str(sp_up), "--ref", sp_ref,
+                 "--version", "v9.9.9", "--commit-date", "2026-12-20T12:00:00Z"],
+                cwd=repo, capture_output=True, text=True, timeout=180,
+                env={**__import__("os").environ, "PHARMAML_SKILLS_TODAY": today},
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("replaced existing pinned tree: skills/superpowers", res.stdout)
+            self.assertIn("post-validation: passed", res.stdout)
+            self.assertFalse(stale.exists(), "stale file survived full tree replacement")
+            self.assertEqual(
+                _sha(repo / "skills/superpowers/brainstorming/SKILL.md"),
+                _sha(changed),
+            )
+            self.assertTrue((repo / "skills/superpowers/update-probe/SKILL.md").is_file())
+
+            sp_manifest = json.loads((repo / "skills/superpowers/MANIFEST.json").read_text())
+            self.assertEqual(sp_manifest["upstream"]["commit"], sp_ref)
+            self.assertEqual(sp_manifest["upstream"]["upstream_version"], "v9.9.9")
+            self.assertEqual(sp_manifest["upstream"]["import_date"], today)
+            self.assertEqual(sp_manifest["upstream"]["commit_date"], "2026-12-20T12:00:00Z")
+            self.assertIn("controlled reviewed update", sp_manifest["upstream"]["imported_by"])
+            self.assertEqual(sp_manifest["skill_count"], 16)
+            self.assertEqual(sp_manifest["file_count"], sum(len(s["files"]) for s in sp_manifest["skills"]))
+            self.assertEqual(_sha(repo / "skills/superpowers/LICENSE"), sp_manifest["upstream"]["license_sha256"])
+            lock = json.loads(lock_path.read_text())
+            sp_source = next(s for s in lock["sources"] if s["id"] == "obra/superpowers")
+            self.assertEqual(sp_source["pinned_ref"], sp_ref)
+            self.assertEqual(sp_source["pinned_version"], "v9.9.9")
+            self.assertEqual(sp_source["retrieved_at"], today)
+            lock_skills = {s["name"]: s for s in lock["skills"]}
+            self.assertEqual(lock_skills["brainstorming"]["skill_md_sha256"],
+                             _sha(repo / "skills/superpowers/brainstorming/SKILL.md"))
+            self.assertIn(sp_ref, lock_skills["update-probe"]["source"])
+            self.assertEqual(lock_skills["update-probe"]["version"], "v9.9.9")
+            registry = json.loads(registry_path.read_text())
+            self.assertEqual((repo / "manifests/skill-registry.yaml").read_bytes(), registry_path.read_bytes())
+            reg_by_name = {s["name"]: s for s in registry["skills"]}
+            self.assertIn(sp_ref, reg_by_name["brainstorming"]["source"])
+            self.assertIn("(v9.9.9)", reg_by_name["brainstorming"]["source"])
+            self.assertEqual(reg_by_name["update-probe"]["version"], "v9.9.9")
+            upstream_meta = json.loads((repo / "manifests/upstream-sources.json").read_text())
+            sp_meta = next(s for s in upstream_meta["sources"] if s["repository"] == "https://github.com/obra/superpowers")
+            self.assertEqual(sp_meta["pinned_ref"], sp_ref)
+            self.assertEqual(sp_meta["latest_commit_checked"], sp_ref)
+            self.assertIn("Reviewed update", sp_meta["decision"])
+            notices = notices_path.read_text()
+            self.assertIn(sp_ref, notices)
+            self.assertIn("(16 skills,", notices)
+            self.assertIn("v9.9.9", notices)
+            self.assertIn(sp_ref, upstream_doc.read_text())
+            self.assertIn("Last controlled update:", upstream_doc.read_text())
+
+            # --- ECC: modify a curated skill, remove an uncurated skill ---
+            ecc_before = json.loads((repo / "skills/ecc/MANIFEST.json").read_text())
+            ecc_up = _reviewed_upstream(repo, "ecc", base / "upstream-ecc")
+            curated_changed = ecc_up / "skills/python-patterns/SKILL.md"
+            curated_changed.write_text(
+                curated_changed.read_text(encoding="utf-8") + "\nCurated update probe.\n",
+                encoding="utf-8",
+            )
+            shutil.rmtree(ecc_up / "skills/accessibility")
+            ecc_ref = "b" * 40
+            res = subprocess.run(
+                [sys.executable, str(repo / "scripts/update_skills.py"), "ecc",
+                 "--apply", "--upstream-dir", str(ecc_up), "--ref", ecc_ref,
+                 "--commit-date", "2026-12-19T08:00:00Z"],
+                cwd=repo, capture_output=True, text=True, timeout=180,
+                env={**__import__("os").environ, "PHARMAML_SKILLS_TODAY": today},
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("refreshed 28 curated ECC copies under .agents/skills", res.stdout)
+            self.assertIn("post-validation: passed", res.stdout)
+            self.assertFalse((repo / "skills/ecc/accessibility").exists(), "removed upstream skill survived")
+            self.assertEqual(_sha(repo / "skills/ecc/python-patterns/SKILL.md"), _sha(curated_changed))
+            self.assertEqual(
+                _sha(repo / ".agents/skills/python-patterns/SKILL.md"),
+                _sha(curated_changed),
+            )
+            ecc_manifest = json.loads((repo / "skills/ecc/MANIFEST.json").read_text())
+            self.assertEqual(ecc_manifest["upstream"]["commit"], ecc_ref)
+            self.assertNotIn("upstream_version", ecc_manifest["upstream"])
+            self.assertEqual(ecc_manifest["skill_count"], ecc_before["skill_count"] - 1)
+            self.assertIn("controlled reviewed update", ecc_manifest["upstream"]["imported_by"])
+            lock = json.loads(lock_path.read_text())
+            ecc_source = next(s for s in lock["sources"] if s["id"] == "affaan-m/ECC")
+            self.assertEqual(ecc_source["pinned_ref"], ecc_ref)
+            self.assertEqual(ecc_source["pinned_version"], "commit-2026-12-19")
+            self.assertEqual(ecc_source["retrieved_at"], today)
+            lock_skills = {s["name"]: s for s in lock["skills"]}
+            self.assertEqual(lock_skills["python-patterns"]["skill_md_sha256"],
+                             _sha(repo / ".agents/skills/python-patterns/SKILL.md"))
+            self.assertIn(ecc_ref, lock_skills["python-patterns"]["source"])
+            registry = json.loads(registry_path.read_text())
+            reg_by_name = {s["name"]: s for s in registry["skills"]}
+            self.assertIn(ecc_ref, reg_by_name["python-patterns"]["source"])
+            # Superpowers pin stays at the previously applied value.
+            self.assertIn(sp_ref, reg_by_name["brainstorming"]["source"])
+            upstream_meta = json.loads((repo / "manifests/upstream-sources.json").read_text())
+            ecc_meta = next(s for s in upstream_meta["sources"] if s["repository"] == "https://github.com/affaan-m/ECC")
+            self.assertEqual(ecc_meta["pinned_ref"], ecc_ref)
+            self.assertEqual(ecc_meta["pinned_version"], "commit-2026-12-19")
+            notices = notices_path.read_text()
+            self.assertIn(ecc_ref, notices)
+            self.assertIn(f"({ecc_manifest['skill_count']} skills,", notices)
+            self.assertIn(ecc_ref, upstream_doc.read_text())
+
+    def test_failed_post_validation_rolls_back_update(self):
+        with tempfile.TemporaryDirectory(prefix="pharmaml-update-rollback-") as tmp:
+            base = Path(tmp)
+            repo = _make_temp_repo(base)
+            watched = [
+                "skills/superpowers/brainstorming/SKILL.md",
+                "skills/superpowers/MANIFEST.json",
+                "manifests/skills.lock.json",
+                "manifests/upstream-sources.json",
+                "manifests/skill-registry.yaml",
+                ".agents/skills/pharmaml-skill-router/references/skill-registry.yaml",
+                "THIRD_PARTY_NOTICES.md",
+                "docs/skills/UPSTREAM_SOURCES.md",
+            ]
+            before = {rel: _sha(repo / rel) for rel in watched}
+            sp_up = _reviewed_upstream(repo, "superpowers", base / "upstream-superpowers")
+            broken = sp_up / "skills/brainstorming/SKILL.md"
+            broken.write_text(
+                "---\nname: brainstorming\ndescription: short\nlicense: MIT\n---\n# Broken\n",
+                encoding="utf-8",
+            )
+            res = self._run_apply(
+                repo, "superpowers", sp_up, "c" * 40,
+                "--version", "v-bad", "--commit-date", "2026-12-18T00:00:00Z",
+            )
+            self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("restored previous files from backup", res.stdout)
+            self.assertIn("post-validation: rolled back", res.stdout)
+            after = {rel: _sha(repo / rel) for rel in watched}
+            self.assertEqual(before, after, "rollback did not restore all changed files")
 
 
 if __name__ == "__main__":

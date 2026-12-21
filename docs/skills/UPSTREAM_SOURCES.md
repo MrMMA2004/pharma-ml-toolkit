@@ -57,10 +57,16 @@ of non-vendored sources is in `manifests/upstream-sources.json`.
 ## Controlled Update Procedure
 
 1. Review the new upstream diff, license, scripts, hooks, and network calls.
-2. Pin the new commit in `manifests/skills.lock.json` or source manifest.
-3. Use `scripts/update-skills.ps1` / `scripts/update-skills.sh` in check mode
-   first; `-Apply`/`--apply` is required to copy files.
-4. Run `python3 scripts/validate-skills.py` and the existing manifest tests.
+2. Run `scripts/update-skills.ps1` / `scripts/update-skills.sh` in check mode.
+3. Apply the reviewed checkout with `-Apply`/`--apply`, `--upstream-dir`, and
+   the reviewed full commit SHA in `--ref` (plus `--version` when needed and
+   `--commit-date` for a non-git checkout). Apply replaces the existing pinned
+   tree, refreshes the source manifest, registry, lock hashes/pins, notices,
+   and this document, and validates before and after; failed post-validation
+   rolls the files back.
+4. Run `python3 scripts/validate-skills.py`, the existing toolkit manifest
+   tests, and `python3 scripts/install_skills.py`.
 5. Record the update in the changelog/worklog.
 
-Never update pinned sources silently.
+See [MAINTENANCE.md](MAINTENANCE.md#update-pinned-upstream-sources) for exact
+commands. Never update pinned sources silently.

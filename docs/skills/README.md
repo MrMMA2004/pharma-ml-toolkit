@@ -37,7 +37,9 @@ python3 scripts/install_skills.py
 ```
 
 Windows PowerShell wrappers are in `scripts/install-skills.ps1` and
-`scripts/update-skills.ps1`. Bash wrappers are also provided.
+`scripts/update-skills.ps1`. Bash wrappers are also provided. The update
+wrapper supports a reviewed, validated replacement of pinned Superpowers/ECC
+trees with automatic rollback on failed post-validation.
 
 ## What Is Here
 

@@ -5,8 +5,9 @@ Controlled check/update procedure for pinned upstream Skills.
 .DESCRIPTION
 Runs validation before and after. Default is local check only (no network).
 Use -Fetch to verify the pinned upstream commit in a temp folder.
-Use -Apply -UpstreamDir <path> to copy reviewed NEW skills only; existing
-pinned trees are never overwritten automatically.
+Use -Apply with a reviewed checkout and commit metadata to REPLACE the pinned
+tree, refresh its manifest, lock hashes, and provenance. On a failed
+post-validation the previous files are restored.
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -15,6 +16,9 @@ param(
     [switch]$Fetch,
     [switch]$Apply,
     [string]$UpstreamDir = "",
+    [string]$Ref = "",
+    [string]$Version = "",
+    [string]$CommitDate = "",
     [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot)
 )
 $ErrorActionPreference = "Stop"
@@ -26,9 +30,14 @@ if ($Fetch) { $argsList += "--fetch" }
 if ($Apply) {
     $argsList += "--apply"
     if ([string]::IsNullOrWhiteSpace($UpstreamDir)) {
-        throw "-Apply requires -UpstreamDir with a reviewed checkout at the pinned commit."
+        throw "-Apply requires -UpstreamDir with a reviewed checkout at the new commit."
     }
-    $argsList += @("--upstream-dir", $UpstreamDir)
+    if ([string]::IsNullOrWhiteSpace($Ref)) {
+        throw "-Apply requires -Ref with the reviewed full 40-character commit SHA."
+    }
+    $argsList += @("--upstream-dir", $UpstreamDir, "--ref", $Ref)
+    if (-not [string]::IsNullOrWhiteSpace($Version)) { $argsList += @("--version", $Version) }
+    if (-not [string]::IsNullOrWhiteSpace($CommitDate)) { $argsList += @("--commit-date", $CommitDate) }
 }
 Push-Location $RepoRoot
 try {

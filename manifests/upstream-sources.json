@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "checked_at": "2026-12-21",
-  "method": "GitHub API repository metadata and latest commit query; contents inspected locally for vendored sources",
+  "method": "GitHub API repository metadata and latest commit query; contents inspected locally for vendored sources; controlled updates via scripts/update_skills.py",
   "sources": [
     {
       "repository": "https://github.com/obra/superpowers",

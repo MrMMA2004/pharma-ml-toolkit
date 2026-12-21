@@ -7,7 +7,9 @@ Deterministic: regenerating twice produces identical JSON bytes.
 from __future__ import annotations
 
 import json
+import os
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +20,7 @@ if str(ROOT) not in sys.path:
 from scripts.skills_lib import (  # noqa: E402
     AGENTS_SKILLS,
     COMPATIBILITY_PATH,
+    ECC_DIR,
     LOCK_PATH,
     MIRROR_REGISTRY_PATH,
     REGISTRY_PATH,
@@ -25,11 +28,45 @@ from scripts.skills_lib import (  # noqa: E402
     UPSTREAM_SOURCES_PATH,
     active_skills,
     dump_json,
+    load_yaml_json,
     parse_frontmatter,
     sha256_file,
 )
 
-TODAY = "2026-12-21"
+# Date used in generated provenance. The update flow sets PHARMAML_SKILLS_TODAY
+# explicitly; normal runs use the current UTC date.
+TODAY = os.environ.get("PHARMAML_SKILLS_TODAY", date.today().isoformat())
+
+def pinned_sources() -> dict[str, Any]:
+    """Read pinned commits/versions from the source manifests.
+
+    The manifests are the source of truth so a controlled update cannot leave
+    the registry, lock file, and notices on an old hardcoded commit.
+    """
+    sp_manifest = load_yaml_json(SUPERPOWERS_DIR / "MANIFEST.json")
+    ecc_manifest = load_yaml_json(ECC_DIR / "MANIFEST.json")
+    sp_up = sp_manifest["upstream"]
+    ecc_up = ecc_manifest["upstream"]
+    ecc_date = str(ecc_up.get("commit_date", ""))[:10]
+    return {
+        "superpowers": {
+            "commit": sp_up["commit"],
+            "version": sp_up.get("upstream_version") or f"commit-{sp_up['commit'][:12]}",
+            "import_date": sp_up.get("import_date", TODAY),
+            "commit_date": sp_up.get("commit_date", ""),
+            "license": "MIT",
+            "manifest": sp_manifest,
+        },
+        "ecc": {
+            "commit": ecc_up["commit"],
+            "version": ecc_up.get("upstream_version") or f"commit-{ecc_date}",
+            "import_date": ecc_up.get("import_date", TODAY),
+            "commit_date": ecc_up.get("commit_date", ""),
+            "license": "MIT",
+            "manifest": ecc_manifest,
+        },
+    }
+
 
 SUPERPOWERS_LICENSED = {
     "brainstorming": ("explore requirements and design options before implementation", ["brainstorm", "requirements", "design options", "tradeoff"]),
@@ -523,6 +560,9 @@ def _as_list(value: Any) -> list[str]:
 
 def build_registry() -> dict[str, Any]:
     task_classes = build_task_classes()
+    pins = pinned_sources()
+    sp = pins["superpowers"]
+    ecc = pins["ecc"]
     skills: list[dict[str, Any]] = []
     # Superpowers core
     for item in active_skills():
@@ -540,9 +580,9 @@ def build_registry() -> dict[str, Any]:
                 "category": "core",
                 "description": fm.get("description", ""),
                 "purpose": purpose,
-                "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
-                "license": "MIT",
-                "version": "v7.0.2",
+                "source": f"obra/superpowers@{sp['commit']} ({sp['version']})",
+                "license": sp["license"],
+                "version": sp["version"],
                 "path": item["path"],
                 "trigger_keywords": triggers,
                 "positive_examples": _as_list(meta["positive"]) if meta else [f"Use {name} while working on this engineering task."],
@@ -564,9 +604,9 @@ def build_registry() -> dict[str, Any]:
                 "category": cat,
                 "description": fm.get("description", ""),
                 "purpose": f"Curated ECC engineering support skill: {name}.",
-                "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
-                "license": "MIT",
-                "version": "pinned-2026-12-01",
+                "source": f"affaan-m/ECC@{ecc['commit']}",
+                "license": ecc["license"],
+                "version": f"pinned-{ecc['import_date']}",
                 "path": item["path"],
                 "trigger_keywords": ECC_CONDITIONAL.get(name, [name.replace("-", " ")]),
                 "positive_examples": [f"Use {name} for this related task."],
@@ -707,6 +747,9 @@ CONFLICTS = {
 
 
 def build_lock(registry: dict[str, Any]) -> dict[str, Any]:
+    pins = pinned_sources()
+    sp = pins["superpowers"]
+    ecc = pins["ecc"]
     entries = []
     for skill in registry["skills"]:
         p = ROOT / skill["path"]
@@ -734,24 +777,24 @@ def build_lock(registry: dict[str, Any]) -> dict[str, Any]:
             {
                 "id": "obra/superpowers",
                 "repository": "https://github.com/obra/superpowers",
-                "pinned_ref": "22f0b463e7a5e579904dd6211a520321035526f7",
-                "pinned_version": "v7.0.2",
-                "license": "MIT",
+                "pinned_ref": sp["commit"],
+                "pinned_version": sp["version"],
+                "license": sp["license"],
                 "local_path": "skills/superpowers",
                 "manifest": "skills/superpowers/MANIFEST.json",
-                "retrieved_at": "2026-12-07",
+                "retrieved_at": str(sp["import_date"]),
                 "security_review": "imported verbatim; no upstream hooks, plugins, or installers imported",
             },
             {
                 "id": "affaan-m/ECC",
                 "repository": "https://github.com/affaan-m/ECC",
-                "pinned_ref": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
-                "pinned_version": "commit-2026-11-19",
-                "license": "MIT",
+                "pinned_ref": ecc["commit"],
+                "pinned_version": ecc["version"],
+                "license": ecc["license"],
                 "local_path": "skills/ecc",
                 "manifest": "skills/ecc/MANIFEST.json",
-                "retrieved_at": "2026-12-01",
-                "security_review": "imported verbatim; all 660 files hashed in manifest; upstream agent configs not imported",
+                "retrieved_at": str(ecc["import_date"]),
+                "security_review": f"imported verbatim; all {ecc['manifest'].get('file_count', 0)} files hashed in manifest; upstream agent configs not imported",
             },
             {
                 "id": "pharma-ml-custom",
@@ -769,24 +812,73 @@ def build_lock(registry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _previous_upstream_sources() -> dict[str, dict[str, Any]]:
+    if not UPSTREAM_SOURCES_PATH.is_file():
+        return {}
+    try:
+        data = load_yaml_json(UPSTREAM_SOURCES_PATH)
+    except (OSError, ValueError, json.JSONDecodeError):
+        return {}
+    return {s.get("repository", ""): s for s in data.get("sources", []) if isinstance(s, dict)}
+
+
 def build_upstream_sources() -> dict[str, Any]:
+    pins = pinned_sources()
+    sp = pins["superpowers"]
+    ecc = pins["ecc"]
+    previous = _previous_upstream_sources()
+    sp_prev = previous.get("https://github.com/obra/superpowers")
+    if sp_prev and sp_prev.get("pinned_ref") == sp["commit"]:
+        sp_latest = sp_prev.get("latest_commit_checked", sp["commit"])
+        sp_latest_date = sp_prev.get("latest_commit_date", sp["commit_date"])
+        sp_decision = sp_prev.get(
+            "decision", "Already pinned and manifest-verified. Keep pinned commit; do not auto-update."
+        )
+    else:
+        sp_latest = sp["commit"]
+        sp_latest_date = sp["commit_date"]
+        sp_decision = f"Reviewed update pinned to {sp['commit'][:12]} via scripts/update_skills.py; manifest and lock refreshed; do not auto-update."
+    ecc_prev = previous.get("https://github.com/affaan-m/ECC")
+    if ecc_prev and ecc_prev.get("pinned_ref") == ecc["commit"]:
+        ecc_entry = dict(ecc_prev)
+        ecc_entry.update({
+            "pinned_ref": ecc["commit"],
+            "vendored": True,
+            "local_path": "skills/ecc",
+        })
+        if "latest_commit_checked" not in ecc_entry:
+            ecc_entry["latest_commit_checked"] = "checked-in-manifest"
+    else:
+        ecc_entry = {
+            "repository": "https://github.com/affaan-m/ECC",
+            "exists": True,
+            "archived": False,
+            "license": ecc["license"],
+            "latest_commit_checked": ecc["commit"],
+            "latest_commit_date": ecc["commit_date"],
+            "pinned_ref": ecc["commit"],
+            "pinned_version": ecc["version"],
+            "vendored": True,
+            "local_path": "skills/ecc",
+            "decision": f"Reviewed update pinned to {ecc['commit'][:12]} via scripts/update_skills.py; manifest, curated copies, and lock refreshed.",
+        }
     return {
         "schema_version": "1.0",
         "checked_at": TODAY,
-        "method": "GitHub API repository metadata and latest commit query; contents inspected locally for vendored sources",
+        "method": "GitHub API repository metadata and latest commit query; contents inspected locally for vendored sources; controlled updates via scripts/update_skills.py",
         "sources": [
             {
                 "repository": "https://github.com/obra/superpowers",
                 "exists": True,
                 "archived": False,
                 "license": "MIT",
-                "latest_commit_checked": "522986dabe61efd8bee711a6ffe30df679cf6195",
-                "latest_commit_date": "2026-12-12T00:00:15Z",
-                "pinned_ref": "22f0b463e7a5e579904dd6211a520321035526f7",
-                "pinned_version": "v7.0.2",
+                "latest_commit_checked": sp_latest,
+                "latest_commit_date": sp_latest_date,
+                "pinned_ref": sp["commit"],
+                "pinned_version": sp["version"],
                 "vendored": True,
                 "local_path": "skills/superpowers",
-                "decision": "Already pinned and manifest-verified. Keep pinned commit; do not auto-update.",
+                "decision": sp_decision,
                 "overlap": "Core engineering workflow skills; planner variants are not duplicated.",
             },
             {
@@ -849,17 +941,7 @@ def build_upstream_sources() -> dict[str, Any]:
                 "vendored": False,
                 "decision": "Optional reference only; generic minimal-change guidance overlaps repository rules and brainstorming; not vendored.",
             },
-            {
-                "repository": "https://github.com/affaan-m/ECC",
-                "exists": True,
-                "archived": False,
-                "license": "MIT",
-                "latest_commit_checked": "checked-in-manifest",
-                "pinned_ref": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
-                "vendored": True,
-                "local_path": "skills/ecc",
-                "decision": "Existing manifest-pinned import preserved; curated subset copied under .agents/skills unchanged.",
-            },
+            ecc_entry,
         ],
     }
 
