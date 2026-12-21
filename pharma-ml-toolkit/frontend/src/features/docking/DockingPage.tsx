@@ -2703,7 +2703,25 @@ export function DockingPage({  stageRequest = null,
         : null;
     }
     if (stage === "interactions") {
-      const rows = consensusResult === null ? [] : [...consensusResult.rows];
+      let rows: Record<string, unknown>[] = [];
+      if (consensusResult !== null) {
+        rows = [...consensusResult.rows];
+      } else if (contactsResult !== null) {
+        rows = contactsResult.contacts.map((contact) => ({ ...contact }));
+      } else if (rmsdResult !== null) {
+        rows = rmsdResult.rmsd.map((value, index) => ({
+          pose: index + 1,
+          rmsd: value,
+        }));
+      } else if (leResult !== null) {
+        rows = [
+          {
+            affinity_kcal_mol: leResult.affinity_kcal_mol,
+            num_heavy_atoms: leResult.num_heavy_atoms,
+            ligand_efficiency: leResult.ligand_efficiency,
+          },
+        ];
+      }
       const artifacts = [contactsFigure, posesControlFigure].filter(
         (artifact): artifact is ArtifactView => artifact !== null,
       );
@@ -2744,6 +2762,9 @@ export function DockingPage({  stageRequest = null,
     poseFigure,
     contactsFigure,
     posesControlFigure,
+    contactsResult,
+    rmsdResult,
+    leResult,
     consensusResult,
     exportRows,
     exportArtifact,

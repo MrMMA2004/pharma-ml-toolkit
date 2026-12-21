@@ -3008,7 +3008,9 @@ export function MDPage({  stageRequest = null,
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 {loadedShape === null
                   ? "load a trajectory source first (stage one)"
-                  : `the ${loadedShape}`}
+                  : loadedShape.startsWith("the ")
+                    ? loadedShape
+                    : `the ${loadedShape}`}
               </p>
             )}
           </CardContent>
@@ -3036,10 +3038,10 @@ export function MDPage({  stageRequest = null,
             </CardHeader>
             <CardContent className="text-sm text-[var(--color-muted-foreground)]">
               <p>
-                The 3D playback renders the validated stack — load a
-                trajectory source in stage one first (the seeded demo, an
-                inline coordinate stack, or pasted `.xvg` text). The view
-                draws only frames that actually arrived.
+                The 3D playback renders a validated inline coordinate
+                stack — choose Inline coordinate stack in stage one and
+                load it to see frames here. The view draws only frames
+                that actually arrived.
               </p>
             </CardContent>
           </Card>

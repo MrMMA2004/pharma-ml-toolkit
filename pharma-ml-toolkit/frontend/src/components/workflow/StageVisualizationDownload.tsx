@@ -888,17 +888,22 @@ export function StageVisualizationDownload({
             <div className="space-y-2">
               <p className="text-sm font-medium">Registered figures and artifacts</p>
               <div className="grid gap-4 lg:grid-cols-2">
-                {allArtifacts.map((artifact, index) => (
-                  <div key={artifact.artifact_id} className="space-y-2">
-                    <p className="text-xs text-[var(--color-muted-foreground)]">
-                      Registered figure {index + 1} · {artifact.content_type}
-                    </p>
-                    <ArtifactFigurePreview
-                      artifact={artifact}
-                      label={`${effectiveTitle} registered figure ${index + 1}`}
-                    />
-                  </div>
-                ))}
+                {allArtifacts.map((artifact, index) => {
+                  const kindLabel = artifact.content_type.startsWith("image/")
+                    ? "figure"
+                    : "file";
+                  return (
+                    <div key={artifact.artifact_id} className="space-y-2">
+                      <p className="text-xs text-[var(--color-muted-foreground)]">
+                        Registered {kindLabel} {index + 1} · {artifact.content_type}
+                      </p>
+                      <ArtifactFigurePreview
+                        artifact={artifact}
+                        label={`${effectiveTitle} registered ${kindLabel} ${index + 1}`}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : null}

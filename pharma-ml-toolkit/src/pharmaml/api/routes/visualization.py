@@ -726,6 +726,7 @@ def md_series(req: MdSeriesRequest, request: Request) -> dict:
             "series": list(req.series.keys()),
             "n_series": len(series_map),
         },
+        provenance={"workflow": "md"},
     )
     return {
         "n_series": len(series_map),
