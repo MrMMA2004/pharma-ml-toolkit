@@ -163,6 +163,7 @@ The page shows evidence. It is not a certificate. Read these limits with every c
 | [Frontend development notes](pharma-ml-toolkit/frontend/README.md) | React/Tauri Studio frontend architecture and commands |
 | [Which part to change](docs/WHICH_PART_TO_CHANGE.md) | Pick the right surface before reading code |
 | [Clean-machine install checklist](pharma-ml-toolkit/docs/QA/CLEAN_MACHINE_INSTALL_CHECKLIST.md) | The steps and the record for the unrecorded offline install check |
+| [Skills ecosystem](docs/skills/README.md) | Project-local Skills, router, agent adapters, validation, and security policy |
 | [Contribution guide](CONTRIBUTING.md) | Development, local CI mirror, tests, accessibility, and pull requests |
 | [Changelog](pharma-ml-toolkit/CHANGELOG.md) | Version history and recorded verification evidence |
 
@@ -177,6 +178,7 @@ pharma-ml-toolkit/frontend/  React + TypeScript Studio frontend
 pharma-ml-toolkit/src-tauri/ Tauri 2 desktop host
 pharma-ml-toolkit/legacy/    Retired PySide6 launcher and archival code
 src/                         Separate Next.js web console
+.agents/skills/              Project-local Skills, router, and curated ECC copies
 scripts/                     Repository and web integration tools
 tests/                       Web, packaging, and landing-page checks
 .github/workflows/           CI, nightly suite, and Windows release checks

@@ -1,0 +1,25 @@
+---
+description: "PharmaML Skills routing and repository workflow pointers"
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# PharmaML Skills Rule
+
+Before non-trivial work:
+
+1. Follow root `AGENTS.md` and the repository scopes it defines.
+2. Canonical Skills live in `.agents/skills/` and `skills/superpowers/`.
+   Cursor discovers `.agents/skills/` natively; do not duplicate Skill bodies
+   into rules.
+3. Route the task:
+
+   ```bash
+   python3 .agents/skills/pharmaml-skill-router/scripts/route.py "<task>"
+   ```
+
+4. Read each selected `SKILL.md` completely, verify with fresh output, and
+   record the Skills used.
+
+Keep app text and docs English-only. Do not reintroduce retired PySide6 or
+`studio.py` entry points. Full guide: `docs/skills/README.md`.

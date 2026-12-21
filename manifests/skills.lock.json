@@ -1,0 +1,910 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-21",
+  "policy": "Pinned third-party sources; never auto-update without review and validation.",
+  "sources": [
+    {
+      "id": "obra/superpowers",
+      "repository": "https://github.com/obra/superpowers",
+      "pinned_ref": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "pinned_version": "v7.0.2",
+      "license": "MIT",
+      "local_path": "skills/superpowers",
+      "manifest": "skills/superpowers/MANIFEST.json",
+      "retrieved_at": "2026-12-07",
+      "security_review": "imported verbatim; no upstream hooks, plugins, or installers imported"
+    },
+    {
+      "id": "affaan-m/ECC",
+      "repository": "https://github.com/affaan-m/ECC",
+      "pinned_ref": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "pinned_version": "commit-2026-11-19",
+      "license": "MIT",
+      "local_path": "skills/ecc",
+      "manifest": "skills/ecc/MANIFEST.json",
+      "retrieved_at": "2026-12-01",
+      "security_review": "imported verbatim; all 660 files hashed in manifest; upstream agent configs not imported"
+    },
+    {
+      "id": "pharma-ml-custom",
+      "repository": "local repository",
+      "pinned_ref": "repository-HEAD",
+      "pinned_version": "1.0.0",
+      "license": "MIT",
+      "local_path": ".agents/skills",
+      "manifest": "manifests/skills.lock.json",
+      "retrieved_at": "2026-12-21",
+      "security_review": "authored for PharmaML; stdlib-only helper scripts; reviewed by audit-skills.py"
+    }
+  ],
+  "skills": [
+    {
+      "name": "ai-regression-testing",
+      "category": "scientific",
+      "path": ".agents/skills/ai-regression-testing",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "83f2f5c4083af5762dd658f742d4a390eb3a6f969d835f69e8f47efba296c127",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "api-design",
+      "category": "backend",
+      "path": ".agents/skills/api-design",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "250e464413a13c0eb93cc73447b423df1f9aa8e4f80e5e68c41f895b2c33e352",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "architecture-audit",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/architecture-audit",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "a959212cfb63ffe055656ce26e2c130c28b795b0de3791b43ce0748ede310119",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "architecture-decision-records",
+      "category": "specialized",
+      "path": ".agents/skills/architecture-decision-records",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "263b20e81801aa5fa7e75eaec6c38345c0ac028ca0edbd67b1b9071c5fcbe11f",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "benchmark-methodology",
+      "category": "scientific",
+      "path": ".agents/skills/benchmark-methodology",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "f24585262b9c3e106dc27d45f75c4b965501680a16ff6dc5a9995a53322549df",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "brainstorming",
+      "category": "core",
+      "path": "skills/superpowers/brainstorming",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "2c9ca71f94886f9ca9f4aef055f7cafb3e1a9bdf3aeebf8f4cb547c69405d207",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "browser-qa",
+      "category": "specialized",
+      "path": ".agents/skills/browser-qa",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "6226f5fb711aca989a3c7fec9e0eeab15049741b54dc5bbe4165fc95a1e1d967",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "cheminformatics-validation",
+      "category": "scientific",
+      "path": ".agents/skills/scientific/cheminformatics-validation",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "0eb966a79a72a4c544e7f2b586a38b488626ba7782f21c0d1d0222e0effbbe9f",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "ci-cd-recovery",
+      "category": "devops",
+      "path": ".agents/skills/devops/ci-cd-recovery",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "484a02860db74b0334a51717cf8a00b071ebac7984900094ccc7660cbb15f072",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "codebase-onboarding",
+      "category": "specialized",
+      "path": ".agents/skills/codebase-onboarding",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "ef88873a4b0d0fe155c0a196ffecd5c7b5e28edd00fbbdb5c1fd2ca8fd0eb6f0",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "deployment-patterns",
+      "category": "desktop",
+      "path": ".agents/skills/deployment-patterns",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "b864abd1954570c4a469b7e1deb897e57858d25db2fd98d035ff7bca4a15b9b6",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "design-system",
+      "category": "frontend",
+      "path": ".agents/skills/design-system",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "1969e4cb6cd13cdafff5f84353047d6e55cebc24e1a595ec48e6e2c666f3d8b1",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "desktop-release-qa",
+      "category": "desktop",
+      "path": ".agents/skills/desktop/desktop-release-qa",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "262393eecb9096998c53d7a5ca3866f356644998f2122907ab5b7f768dd8951a",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "diagnosing-superpowers",
+      "category": "core",
+      "path": "skills/superpowers/diagnosing-superpowers",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "3143de8695c5a2d63e8b1675f33837578076f464deb127c2ebdd0b46fceef886",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "dispatching-parallel-agents",
+      "category": "core",
+      "path": "skills/superpowers/dispatching-parallel-agents",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "1968923066f3b707eb01d1992cdf4c42284c3855f70253b9cd5000ff45fca13c",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "e2e-testing",
+      "category": "specialized",
+      "path": ".agents/skills/e2e-testing",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "b0e00e7e17cb259101139900816c5528aed18dd10bcf5f9cb42cfc35baf8a755",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "executing-plans",
+      "category": "core",
+      "path": "skills/superpowers/executing-plans",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "deaf176fa179827e80f2ea3101db3ea90fdf562ebef340eba761e4687940f5f5",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "fastapi-patterns",
+      "category": "backend",
+      "path": ".agents/skills/fastapi-patterns",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "3ad1bb7ce5d48722d41504e4b84bbc2c9898e9accc1e5a659ec0418be11b4553",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "finishing-a-development-branch",
+      "category": "core",
+      "path": "skills/superpowers/finishing-a-development-branch",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "8db5a922b242dd4e1bf824cb91c13b3e8d8e8a86d6ceaf7f0774eb9cce909d65",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "frontend-a11y",
+      "category": "frontend",
+      "path": ".agents/skills/frontend-a11y",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "e00991a3f4d47fcf1529dd74a080afcf46137dc5061e70dc6e3da7b27f2ae3f3",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "frontend-design-direction",
+      "category": "frontend",
+      "path": ".agents/skills/frontend-design-direction",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "71a40f7bc4a28da01b54527fe5590f6055c93adc630e6ceee8c892b35c980893",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "generating-python-installer",
+      "category": "desktop",
+      "path": ".agents/skills/generating-python-installer",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "47e73ef601d900be3b5ccb5d1a1ba2371d3e46c67b5243c1810e51cd2d8f62f3",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "integration-audit",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/integration-audit",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "676f68e7263d9f11ebae8cc93896c7a4e77aa6421c0f2c94039c987269f2f812",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "living-docs-governance",
+      "category": "specialized",
+      "path": ".agents/skills/living-docs-governance",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "fc5c19666eee0c4949e429fe012c81c47f932da4e736aa7d70463a3a3f7d632b",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "mle-workflow",
+      "category": "scientific",
+      "path": ".agents/skills/mle-workflow",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "2497888dd543ca7bdf5d0cb4d90fce023eb2c1c14f860f0af8e8be42423131b4",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "performance-profiling",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/performance-profiling",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "4c2a644c76913a50482a4e5878d8201bd8bd0bc589599b953c41f967175058d5",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "pharmaml-skill-router",
+      "category": "specialized",
+      "path": ".agents/skills/pharmaml-skill-router",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "f9d28beaa6966fecf6436b079e6dc1c6c082f3b5975724cf73998e8fcceea1fd",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "python-engineering",
+      "category": "python",
+      "path": ".agents/skills/python/python-engineering",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "89dcff27dc2c31f9741518f9f17b88e46dd1244cce4f7fbd8972bd58b83c37c6",
+      "local_modifications": "none",
+      "dependencies": [
+        "pytest for Python test lanes"
+      ],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "python-patterns",
+      "category": "python",
+      "path": ".agents/skills/python-patterns",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "103e0130dac33a49d26705fc5a2df804980fcab6a0138d65bc7f370a987d49f6",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "python-testing",
+      "category": "python",
+      "path": ".agents/skills/python-testing",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "8f8c24020abbf953727c5995abce8aabeb28d2a593cbc39b7e5de36cf5002abd",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "pytorch-patterns",
+      "category": "scientific",
+      "path": ".agents/skills/pytorch-patterns",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "168c8740f548414a75f576265ddb03329be98ed57f06c5edaf79c7cd4b6a9cf4",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "react-patterns",
+      "category": "frontend",
+      "path": ".agents/skills/react-patterns",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "f3208d44a5d553038c42e046cec4dc16e4a3d90a9dbf931f883a2e21919a64a9",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "react-performance",
+      "category": "frontend",
+      "path": ".agents/skills/react-performance",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "react-testing",
+      "category": "frontend",
+      "path": ".agents/skills/react-testing",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "51c18b4e28285bb876ef469e47c6f53108b5a9f900950a60e897c3c24826a65e",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "receiving-code-review",
+      "category": "core",
+      "path": "skills/superpowers/receiving-code-review",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "091df1629510af1b92fc4abd6f96732ebedb4cb2c0f3457e8f2740b0504a2438",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "regression-and-qa",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/regression-and-qa",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "f10e4da5c6db3dc4071d5a1ee34c863edda452676e0c53972661b10731f49f72",
+      "local_modifications": "none",
+      "dependencies": [
+        "pytest for Python test lanes"
+      ],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "repo-scan",
+      "category": "specialized",
+      "path": ".agents/skills/repo-scan",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "b3318f6263629467d895d71a281cb64575d9d5de12c96d97cd1d19c66734e98e",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "requesting-code-review",
+      "category": "core",
+      "path": "skills/superpowers/requesting-code-review",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "2180e14a448e9410bec88e6646a2d1f0ce7fdd58de27388c1e052e929679d2bc",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "rust-patterns",
+      "category": "desktop",
+      "path": ".agents/skills/rust-patterns",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "51379df2bd92a482309e109e5a210210842594f660cceeb2d68d18e995108edf",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "rust-testing",
+      "category": "desktop",
+      "path": ".agents/skills/rust-testing",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "02a9a40dcc42dd21d14730d29b13ee0a8b274694360585dc0fadb2602eb56ddf",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "scientific-ml-validation",
+      "category": "scientific",
+      "path": ".agents/skills/scientific/scientific-ml-validation",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "6a2e9196c4bf1ce40f2ae02b8519f5040f03331d5eda3e109cf67570136047c0",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "security-audit",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/security-audit",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "1c599b6926de3953ed3621cee28cff1b7f933534b24cc9b66fb04ecc402032ac",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "security-review",
+      "category": "specialized",
+      "path": ".agents/skills/security-review",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "58fe0f172e73c3f870cb2e65b9dc171316643808e95e8c1a2b6ea59fc3291760",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "subagent-driven-development",
+      "category": "core",
+      "path": "skills/superpowers/subagent-driven-development",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "1baf70e307bde682c462513c86116333f1f066168c6710f45145bf5f0b00828d",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "systematic-debugging",
+      "category": "core",
+      "path": "skills/superpowers/systematic-debugging",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "51c6435d98c83c42c96ba7c35725a0b2c376cd487fb1a4e6bd0ddbe7e33ef202",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "tdd-workflow",
+      "category": "specialized",
+      "path": ".agents/skills/tdd-workflow",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "32cadd702f7430e87a626c1e9f4044b11b288ed41588c625f0c3e2a73fea15ce",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "test-driven-development",
+      "category": "core",
+      "path": "skills/superpowers/test-driven-development",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "64b03fce4aee5a97a93160cea8111f3ba13a17b7c001db4bd5836d67fd10705d",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "using-git-worktrees",
+      "category": "core",
+      "path": "skills/superpowers/using-git-worktrees",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "8cfb86f121269e8f7f12361e6795c4f6738828340e28964c9229d365666c9edd",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "using-superpowers",
+      "category": "core",
+      "path": "skills/superpowers/using-superpowers",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "82c5c8866ad7f5dd4440ce66bd7806ba48a2f13771beae5cf112e53f08fe36ba",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "verification-before-completion",
+      "category": "core",
+      "path": "skills/superpowers/verification-before-completion",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "2befe7fc55bcadaa3d97dd9e8efeb633d2561c0ebe74c5a8b17c4d9e7e4520b3",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "verification-loop",
+      "category": "specialized",
+      "path": ".agents/skills/verification-loop",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "9ee288d426660b0c785f534a003a4960fb4d8083a21302d8a4fd9b035b2edbb1",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "windows-desktop-e2e",
+      "category": "desktop",
+      "path": ".agents/skills/windows-desktop-e2e",
+      "source": "affaan-m/ECC@4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "version": "pinned-2026-12-01",
+      "skill_md_sha256": "cbc93a1e2514ecdcee30da744aa13eb6c0ebe4948ca3dfff52b287df4f9f0814",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "writing-plans",
+      "category": "core",
+      "path": "skills/superpowers/writing-plans",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "a6c67c1900064347c2a329990dd3c555657c51c3ec53b259a08aa01a2c26139a",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "writing-skills",
+      "category": "core",
+      "path": "skills/superpowers/writing-skills",
+      "source": "obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7 (v7.0.2)",
+      "license": "MIT",
+      "version": "v7.0.2",
+      "skill_md_sha256": "8cb3ac68c6d8c4bb46886b998b09af7989643cab8bd0e46ee86dd62e64546bbe",
+      "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    }
+  ]
+}

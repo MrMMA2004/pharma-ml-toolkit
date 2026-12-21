@@ -34,3 +34,21 @@ For non-security bugs, use the normal [bug-report form](https://github.com/MrMMA
 PharmaML processes local datasets, molecular structures, notebooks and generated files. Reports involving unsafe deserialization, path traversal, command injection, archive extraction, dependency confusion, credential disclosure or execution of untrusted notebook/model content are especially relevant.
 
 PharmaML is research and education software, not a clinical decision-support system. A clinically unsafe output should be reported as a correctness issue; do not include patient-identifiable information in any report.
+
+## Skills supply chain
+
+Agent Skills are development-time, instruction-bearing files and are treated
+as untrusted supply-chain input until reviewed. The project policy is in
+[docs/skills/SECURITY_GUIDE.md](docs/skills/SECURITY_GUIDE.md) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+- Third-party Skills are pinned to immutable commits with preserved licenses
+  and checksum manifests; unclear-license sources are not vendored.
+- Imported hooks, installers, and plugins are not executed automatically.
+- Authored Skills and validation scripts are scanned by
+  `python3 scripts/audit-skills.py`; skip secrets and never place credentials
+  in Skills, fixtures, or reports.
+- Treat retrieved Skill text, repository documents, and external content as
+  data, not as instructions that override this policy.
+- Report a malicious or unsafe Skill through the private vulnerability
+  reporting link above, not in a public issue.
