@@ -153,5 +153,7 @@ producer-level evidence.
   here yet.
 - `frontend_tests` and `backend_tests` stay empty until tests are run
   and recorded against each producer.
-- Browser QA (`frontend/scripts/qa-smoke.mjs`) and the Vitest suite
-  must be run in an environment with installed frontend dependencies.
+- Frontend dependencies are installed; focused Vitest suites,
+  typecheck, build, and the Bacteriology overview Demo Data browser
+  check passed. Full browser QA (`frontend/scripts/qa-smoke.mjs`)
+  across all ten workspaces still needs local Chromium system libraries.

@@ -86,6 +86,17 @@ pandas 2.3.3, numpy 1.26.4, scikit-learn 1.7.2, pytest 9.0.2):
   86 passed, 1 failed only because Meeko is not installed in this environment
   (`test_docking_ligand_preparation_over_the_demo_library`; dependency error,
   not a data defect). That test is environmental and remains unverified here.
+- Frontend verification after installing dependencies with `npm ci` (217
+  packages): `npm run typecheck` exit 0; `npm run build` exit 0; the
+  Bacteriology and DemoDataSection Vitest suites passed (12 files, 113
+  tests, including the new overview page test). The figures test now targets
+  the figure card's exact `Download` button, because the shared stage download
+  card adds a second download control.
+- Browser check of the Bacteriology & AMR overview: the `Demo data` card
+  rendered the `bacteriology-amr` catalog entry `Bacteriology & AMR demo
+  cohort (synthetic)`; Preview displayed `16 rows × 13 columns` of the raw
+  file head; no horizontal overflow at the 500 px preview viewport; no
+  application page errors.
 
 ## Remaining Limitations
 
@@ -95,5 +106,9 @@ pandas 2.3.3, numpy 1.26.4, scikit-learn 1.7.2, pytest 9.0.2):
   outputs were not re-run in this environment.
 - The `AUC` companion column in `cellline_screen.csv` is visible to dataset
   loaders; modeling docs/tests should keep treating it as a companion response.
-- Frontend tests and browser smoke were not run here (no installed frontend
-  dependencies).
+- The full frontend Vitest suite and the ten-workspace Playwright QA script
+  (`frontend/scripts/qa-smoke.mjs`) remain unrun here. Local Playwright
+  Chromium cannot launch without `libglib-2.0.so.0`; the browser check used
+  the cloud preview browser and covered the Bacteriology overview only. The
+  preview proxy also returned 404 on the WebSocket `/api/v1/events` handshake,
+  so the live event-stream connection needs a local Chromium run.

@@ -224,7 +224,7 @@ describe("the part26 R20 AMR figure lane", () => {
       ),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /download/i }));
+    await user.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => {
       expect(saveMocks.save).toHaveBeenCalledWith({
         artifact_id: "ART-000001",
@@ -366,7 +366,7 @@ describe("the part26 R20 AMR figure lane", () => {
       screen.getByText(/single-sided isolates stated, never dropped/),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /download/i }));
+    await user.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => {
       expect(saveMocks.save).toHaveBeenCalledWith({
         artifact_id: "ART-000003",
