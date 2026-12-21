@@ -255,6 +255,17 @@ def validate_static() -> int:
         "qt-material": "qt_material",
         "fpdf2": "fpdf",
         "python-multipart": "python_multipart",
+        # r733 (the part30 Phase-6 follow-through): the WMI/pywin32
+        # thermal-zone bridge pins landed in installer-requirements.txt
+        # with r731, but this probe's map never learned their import
+        # names -- the WMI 1.5.1 wheel installs the LOWERCASE wmi module
+        # (import_module("WMI") is a case-sensitive miss), and pywin32
+        # (the distribution name) exposes win32com as an importable
+        # surface -- exactly what wmi.py itself imports at module top.
+        # Caught by the v1.2.301 Windows Release lane's step-20 static
+        # gate, which the cancelled r731/r732 lanes had hidden.
+        "WMI": "wmi",
+        "pywin32": "win32com",
     }
     bad = []
     for dist in pins:
