@@ -412,9 +412,24 @@ jobs:
           }
           $owned = Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt" |
             ForEach-Object { ($_ -split "  ", 2)[1] }
+          # r738 — the sums-file self-entry defect (the v1.2.303 smoke
+          # catch, run 50890160718): the merge below walked the release's
+          # OWN asset list -- which carries the SHA256SUMS.txt that the
+          # Release lane had already attached -- and appended ITS digest
+          # as an entry inside the NEW sums file. A checksum file can
+          # never carry its own hash (the smoke's coverage rule documents
+          # the same exclusion: "a checksum file can never contain its own
+          # hash; the release pipeline's step 22 excludes it at generation
+          # with the same rule" -- the generation-side filter above
+          # honors it, the merge-side filter below now does too). The
+          # self-entry produced a guaranteed MISMATCH at verification
+          # (expected = the OLD sums file's digest, actual = the NEW
+          # file's) and killed the Install Smoke lane. The merge now
+          # skips the sums file itself: same class as the step-22
+          # generation filter, never a weakened check.
           foreach ($line in @($assets)) {
             $dg, $n = $line -split "`t", 2
-            if ($n -and ($owned -notcontains $n) -and $dg -match '^sha256:([0-9a-f]{64})$') {
+            if ($n -and ($n -ne "SHA256SUMS.txt") -and ($owned -notcontains $n) -and $dg -match '^sha256:([0-9a-f]{64})$') {
               Add-Content "$env:RELEASE_DIR/SHA256SUMS.txt" "$($dg.Substring(7))  $n"
             }
           }
