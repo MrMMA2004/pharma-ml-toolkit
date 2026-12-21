@@ -199,6 +199,22 @@
       }
     },
     {
+      "name": "demo-data-validation",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/demo-data-validation",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "93490a51f2a1ddbbd4f07b3cc2ddc27ee2727bed48090c492a86e42b836e0a3b",
+      "local_modifications": "none",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
       "name": "deployment-patterns",
       "category": "desktop",
       "path": ".agents/skills/deployment-patterns",
@@ -303,6 +319,22 @@
       "version": "v7.0.2",
       "skill_md_sha256": "deaf176fa179827e80f2ea3101db3ea90fdf562ebef340eba761e4687940f5f5",
       "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "export-pipeline",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/export-pipeline",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "f7c61b0b55547bbf5ca099bf1013f28a8c661668ef2dff15aabaeb43cc5b593f",
+      "local_modifications": "none",
       "dependencies": [],
       "security_review": {
         "status": "reviewed-no-executable-hook",
@@ -723,6 +755,22 @@
       "version": "pinned-2026-12-01",
       "skill_md_sha256": "58fe0f172e73c3f870cb2e65b9dc171316643808e95e8c1a2b6ea59fc3291760",
       "local_modifications": "imported verbatim; no local edits",
+      "dependencies": [],
+      "security_review": {
+        "status": "reviewed-no-executable-hook",
+        "reviewed_at": "2026-12-21",
+        "notes": "SKILL.md and bundled scripts inspected by scripts/audit-skills.py; no secrets, telemetry, or forced install hooks."
+      }
+    },
+    {
+      "name": "stage-visualization",
+      "category": "specialized",
+      "path": ".agents/skills/specialized/stage-visualization",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "skill_md_sha256": "cb2c8d6944f67fa59c52d77716e1791384fcffd0c83abe370eb7101d640af288",
+      "local_modifications": "none",
       "dependencies": [],
       "security_review": {
         "status": "reviewed-no-executable-hook",

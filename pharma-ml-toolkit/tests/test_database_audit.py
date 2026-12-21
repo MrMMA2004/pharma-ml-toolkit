@@ -43,8 +43,12 @@ TOOLKIT_ROOT = Path(__file__).resolve().parents[1]
 DATA = TOOLKIT_ROOT / "examples" / "data"
 
 # The planted-invalid design (documented audit cases, NOT errors).
+# The ligand/cell-line malformed rows moved to tests/data audit fixtures so
+# the shipped workflow-ready demo files stay clean.
 PLANTED_INVALID_SCREEN = {"not_a_smiles", "C1CC"}
 PLANTED_INVALID_LIGAND = {"not_a_smiles"}
+AUDIT_LIGANDS = TOOLKIT_ROOT / "tests" / "data" / "audit_ligand_library_invalid.csv"
+AUDIT_SCREEN = TOOLKIT_ROOT / "tests" / "data" / "audit_cellline_screen_issues.csv"
 
 # The toolkit's 12-molecule seed universe (seed_molecules.csv order).
 SEED_VOCAB = [
@@ -70,10 +74,9 @@ def _read(name: str) -> pd.DataFrame:
 class TestStructuralIntegrity:
     """Every shipped CSV parses cleanly with the designed missing-cell budget."""
 
-    DESIGNED_NAN: ClassVar[dict[str, dict[str, int]]] = {
-        "ligand_library.csv": {"SMILES": 1},      # the planted empty-SMILES row
-        "cellline_screen.csv": {"LN_IC50": 1},    # the planted missing potency
-    }
+    # Clean workflow-ready demo files have no missing cells; the planted
+    # audit rows live in tests/data/audit_*.csv fixtures.
+    DESIGNED_NAN: ClassVar[dict[str, dict[str, int]]] = {}
 
     def test_no_ragged_rows_anywhere(self) -> None:
         for path in sorted(DATA.rglob("*.csv")):
@@ -123,7 +126,7 @@ class TestChemicalIntegrity:
             ("seed_molecules.csv", "smiles", set()),
             ("docking_campaign/ligands.csv", "SMILES", set()),
             ("screening_library.csv", "SMILES", PLANTED_INVALID_SCREEN),
-            ("ligand_library.csv", "SMILES", PLANTED_INVALID_LIGAND),
+            ("ligand_library.csv", "SMILES", set()),
         ]
         for name, col, planted in cases:
             frame = _read(name)
@@ -131,11 +134,37 @@ class TestChemicalIntegrity:
                 str(s) for s in frame[col].dropna() if Chem.MolFromSmiles(str(s)) is None
             }
             assert invalid == planted, f"{name}: invalid SMILES {sorted(invalid)} != {sorted(planted)}"
+        audit = pd.read_csv(AUDIT_LIGANDS)
+        audit_invalid = {
+            str(s) for s in audit["SMILES"].dropna()
+            if Chem.MolFromSmiles(str(s)) is None
+        }
+        assert audit_invalid == PLANTED_INVALID_LIGAND
+        assert int(audit["SMILES"].isna().sum()) == 1
 
-    def test_walkthrough_vocabulary_is_the_seed_universe(self) -> None:
-        frame = _read("walkthrough_compounds.csv")
-        assert set(frame["SMILES"]) == set(SEED_VOCAB)
-        assert frame["SMILES"].nunique() == 12, "the 12-molecule vocabulary must stay diverse"
+    def test_molecular_demo_tables_are_unique_and_rdkit_computed(self) -> None:
+        from rdkit.Chem import Descriptors
+
+        for name, smiles_count, prefix, count in (
+            ("qsar_classification.csv", 420, "descr_", 8),
+            ("walkthrough_compounds.csv", 180, "descr_", 6),
+        ):
+            frame = _read(name)
+            assert frame["SMILES"].nunique() == smiles_count, name
+            assert frame["SMILES"].is_unique or name != "qsar_classification.csv"
+            desc_cols = [c for c in frame.columns if c.startswith(prefix)]
+            assert len(desc_cols) == count, name
+            # descriptors agree with RDKit recomputation for a sample of rows
+            for _, row in frame.head(10).iterrows():
+                mol = Chem.MolFromSmiles(row["SMILES"])
+                assert mol is not None, row["SMILES"]
+                assert abs(Descriptors.MolWt(mol) - float(row[desc_cols[0]])) < 0.02
+                assert abs(Descriptors.MolLogP(mol) - float(row[desc_cols[1]])) < 0.02
+        # every structure carries exactly one row/label (no repeated structure
+        # with contradictory activity)
+        w = _read("walkthrough_compounds.csv")
+        assert not w.duplicated().any()
+        assert w.groupby("SMILES")["activity"].nunique().max() == 1
 
     def test_library_descriptors_match_rdkit(self) -> None:
         from rdkit.Chem import Descriptors
@@ -159,6 +188,7 @@ class TestSemanticIntegrity:
             "active": 118, "weak": 155, "inactive": 147,
         }
         assert frame["compound_id"].is_unique
+        assert frame["SMILES"].nunique() == 420, "unique molecules, not repeated structures"
         assert not frame.duplicated().any()
 
     def test_qsar_regression_pIC50_assay_window(self) -> None:
@@ -183,26 +213,43 @@ class TestSemanticIntegrity:
             "inactive": 88, "weak": 53, "active": 39,
         }
 
-    def test_cellline_screen_plants_and_ranges(self) -> None:
+    def test_cellline_screen_clean_and_ranges(self) -> None:
         screen = _read("cellline_screen.csv")
-        assert len(screen) == 185
-        assert screen["cell_line"].nunique() == 23
-        assert screen["tissue"].nunique() == 11
+        assert len(screen) == 192  # 24 lines x 8 compounds, no planted issues
+        assert screen["cell_line"].nunique() == 24
+        assert screen["tissue"].nunique() == 10
         # one tissue per line, no contradictions
         assert (screen.groupby("cell_line")["tissue"].nunique() == 1).all()
-        # the designed plants: exactly one missing potency + one duplicate pair
-        assert int(screen["LN_IC50"].isna().sum()) == 1
-        dupe = screen[screen.duplicated(subset=["cell_line", "compound"], keep=False)]
-        assert len(dupe) == 2, "the planted assay-repeat pair"
+        # clean workflow-ready file: no missing potency, no duplicate pair
+        assert int(screen["LN_IC50"].isna().sum()) == 0
+        assert not screen.duplicated(subset=["cell_line", "compound"]).any()
+        assert "AUC" in screen.columns
+        assert screen["AUC"].between(0.0, 1.0).all()
         # physical range: ln(IC50 µM) from 1 nM to 1 mM
         values = screen["LN_IC50"].dropna()
         assert values.between(-7, 7).all(), f"LN_IC50 {values.min()} .. {values.max()}"
 
+    def test_cellline_audit_fixture_keeps_planted_issues(self) -> None:
+        audit = pd.read_csv(AUDIT_SCREEN)
+        assert len(audit) == 193  # 192 pairs + 1 duplicate assay replicate
+        assert int(audit["LN_IC50"].isna().sum()) == 1
+        dupe = audit[audit.duplicated(subset=["cell_line", "compound"], keep=False)]
+        assert len(dupe) == 2, "the planted assay-repeat pair"
+        assert set(audit.columns) == {"cell_line", "compound", "tissue", "LN_IC50", "AUC"}
+
     def test_cellline_expression_shape_and_coverage(self) -> None:
         expr = _read("cellline_expression.csv")
-        assert expr.shape == (23, 301)  # cell_line + 298 GENE + EGFR + KRT8
+        assert expr.shape == (24, 301)  # cell_line + 298 GENE + EGFR + KRT8
         screen = _read("cellline_screen.csv")
         assert set(screen["cell_line"]) == set(expr["cell_line"]), "screen/expression coverage"
+
+    def test_amr_demo_cohort_is_labelled_synthetic(self) -> None:
+        amr = _read("amr_demo_cohort.csv")
+        assert len(amr) == 16
+        assert set(amr["data_status"]) == {"SYNTHETIC_DEMO"}
+        assert amr["isolate_id"].nunique() >= 6
+        assert amr["organism"].str.len().gt(0).all()
+        assert amr["interpretation"].notna().all()
 
     def test_pk_profile_structure_and_auc_pins(self) -> None:
         pk = _read("pk_profile.csv")

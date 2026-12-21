@@ -26,9 +26,9 @@ scientific or clinical validity of a method or result.
   missing packages raise an informative `DependencyError` instead of crashing at import time.
 * **Runs anywhere**: local, Docker (`Dockerfile` included), or CI (GitHub Actions workflow included).
 * **Deterministic examples**: the executed notebooks run entirely on the shipped
-  `examples/data/` inventory (43 files — every input table, the demo receptor and the demo
+  `examples/data/` inventory (46 files — every input table, the demo receptor and the demo
   docking campaign; see the tree below), regenerated deterministically by
-  `scratch/build_example_data.py`; the example scripts keep their fixed seeds — no external
+  `tools/build_example_data.py`; the example scripts keep their fixed seeds — no external
   datasets required. A pytest freshness guard also pins every executed notebook's
   committed outputs to the *shipped* version (the setup cell prints
   `pharmaml <version>`), so the committed evidence can never silently predate the
@@ -320,22 +320,23 @@ pharma-ml-toolkit/
 ├── LICENSE                 # MIT — the pyproject declaration, materialised
 ├── docs/COVERAGE.md        # the one-by-one RAR audit: every original file → its PharmaML surface
 ├── docs/LEAKAGE_AUDIT.md   # the data-leakage audit: the rar's 28 leaky files, the toolkit's guards, the web mirror's fix
-├── docs/DATA_AUDIT.md     # the database audit: every shipped data file checked for gaps and errors (2 real ones fixed)
+├── docs/DATA_AUDIT.md     # the database audit + demo-data remediation: every shipped data file checked for gaps and errors
 ├── tests/                   # 9169 pytest cases across all domains (incl. test_database_audit.py — the shipped-data inventory guards, test_docking_prep.py, test_campaign.py, test_biology.py, test_neural.py, test_cellline_examples.py, test_descriptors.py, test_rism.py, test_hierarchical.py, test_tuner.py, test_format_converters.py, test_features.py, test_playground.py, test_data_provenance.py — the notebook→builder round-trip guards, test_web_parity.py — the TS-mirror parity guards + data/ fixtures)
 ├── examples/                # runnable demos + eight executed notebooks (complete ML · complete docking · complete PK/PD · complete cell line · complete molecule generation · complete deep learning · complete tuning & hierarchical · walkthrough) + seven no-output twins
-│   └── data/                # the shipped demo inventory — 43 files, ~720 KB (audited 526-check clean, docs/DATA_AUDIT.md), every executed notebook
+│   └── data/                # the shipped demo inventory — 46 files (docs/DATA_AUDIT.md), every executed notebook
 │                            #   loads its inputs from here (never fabricates sample data);
-│                            #   regenerate deterministically via scratch/build_example_data.py
-│       ├── qsar_classification.csv        # ML §1      420 × 11 (active 118 / weak 155 / inactive 147)
+│                            #   regenerate deterministically via tools/build_example_data.py
+│       ├── qsar_classification.csv        # ML §1      420 × 11 unique RDKit molecules + synthetic activity (118/155/147)
 │       ├── screening_library.csv          # ML §2       79-row SMILES library (77 valid + 2 planted invalid)
 │       ├── library_with_descriptors.csv   # ML §3       77 × 10 (8 key descriptors + activity)
 │       ├── qsar_multiclass.csv            # ML §8      360 × 21 (inactive 125 / weak 102 / moderate 79 / strong 54)
 │       ├── qsar_regression.csv            # ML §9      260 × 21, pIC50 clipped to the assay window [3, 11]
-│       ├── cellline_screen.csv            # cellline §1 185 rows: 23 cell lines × 8 compounds across 11 tissues
-│       │                                  #   (+1 duplicate pair, +1 missing value to audit)
-│       ├── cellline_expression.csv        # cellline §6 23 × 300 expression matrix (EGFR/KRT8 markers planted)
+│       ├── cellline_screen.csv            # cellline §1 clean 192 rows: 24 cell lines × 8 compounds across 10 tissues (LN_IC50 + AUC)
+│       │                                  #   audit fixture (duplicate + missing value): tests/data/audit_cellline_screen_issues.csv
+│       ├── cellline_expression.csv        # cellline §6 24 × 300 expression matrix (EGFR/KRT8 markers planted)
 │       ├── pk_profile.csv                 # PK §1       49 samples, t = 0..24 h (AUC lin 17.9607 / log 17.2536)
-│       ├── ligand_library.csv             # docking §1  10 rows (8 valid + 2 planted invalid)
+│       ├── ligand_library.csv             # docking §1  clean 8 valid ligands; malformed rows in tests/data/audit_ligand_library_invalid.csv
+│       ├── amr_demo_cohort.csv            # bacteriology 16-row synthetic AST cohort (data_status = SYNTHETIC_DEMO)
 │       ├── lysozyme_1aki.pdb              # docking §2  real lysozyme, RCSB entry 1AKI (public domain)
 │       ├── docking_campaign/              # docking §6  14 folders: 12 complete runs (r.dlg cluster table
 │       │                                  #   + r.glg each) + 2 planted audit cases + ligands.csv manifest
@@ -343,12 +344,12 @@ pharma-ml-toolkit/
 │       │       ├── 10_nicotine/           #   INCOMPLETE case — interrupted before clustering
 │       │       └── ligands.csv            #   14-row (name, SMILES) manifest mapping folders to structures
 │       ├── seed_molecules.csv             # generative §1b  12 named drugs for seeding (443 B, pinned)
-│       ├── walkthrough_compounds.csv      # walkthrough  180 × 8 (active 39 / inactive 88 / weak 53; SMILES = the 12-molecule seed vocab)
+│       ├── walkthrough_compounds.csv      # walkthrough  180 × 8 unique RDKit molecules + synthetic activity (39/88/53)
 │       ├── walkthrough_classification.csv # walkthrough  300 × 9 binary target
 │       └── walkthrough_multiclass.csv     # walkthrough  300 × 9, 3 classes
-│                            # Provenance: every file is byte-identical to what the corresponding
-│                            #   notebook cell originally generated (same seeds, same code path — see
-│                            #   the map in scratch/build_example_data.py). PDBs come from RCSB entries
+│                            # Provenance: every file is byte-identical to the builder in
+│                            #   tools/build_example_data.py (see its module docstring for the map
+│                            #   and the synthetic generators). PDBs come from RCSB entries
 │                            #   1AKI/1CRN (public domain; tests/data/1crn.pdb is the second one) and
 │                            #   are re-downloaded only when missing.
 ├── docs/                    # INDEX.md — auto-generated module/API index
@@ -390,7 +391,8 @@ data-entry stages (CSV and PDB in), executed end-to-end without a docking engine
 (the demo campaign tree uses the real AutoDock4 `.dlg` format):
 
 > §1 ligand-library import (`load_ligand_csv` on the shipped
-> `examples/data/ligand_library.csv` — 10 rows, 8 valid + 2 planted invalid;
+> `examples/data/ligand_library.csv` — 8 clean valid ligands; the planted
+> malformed rows live in `tests/data/audit_ligand_library_invalid.csv`;
 > SMILES column auto-detected, RDKit validation, invalid rows exported to
 > `failed_smiles.csv`, then `prepare_ligand_library` builds the folder-per-ligand
 > campaign tree) → §2 protein import & preparation (`prepare_protein` on a real
@@ -442,10 +444,12 @@ the twins' cell sources to the executed originals.
 ### The complete cell line process in one notebook
 
 `examples/complete_cellline_workflow.ipynb` — the cell line zero-to-one-hundred
-walkthrough, executed with all outputs committed (23 cell lines across 11 tissues,
+walkthrough, executed with all outputs committed (24 cell lines across 10 tissues,
 8 compounds, 300 genes — planted structure that the analysis genuinely recovers;
-the screen and the expression matrix ship as `examples/data/cellline_screen.csv`
-and `examples/data/cellline_expression.csv`):
+the clean screen (LN_IC50 + AUC) and the expression matrix ship as
+`examples/data/cellline_screen.csv` and `examples/data/cellline_expression.csv`;
+the planted duplicate/missing audit fixture lives in
+`tests/data/audit_cellline_screen_issues.csv`):
 
 > §1 data entry (GDSC-style response screen, validated on the way in) → §2 QC
 > audit (missing values, duplicate pairs, replicate collapse, **§2b replicate

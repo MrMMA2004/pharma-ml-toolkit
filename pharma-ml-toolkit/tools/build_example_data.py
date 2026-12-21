@@ -9,23 +9,29 @@ a later round converts them to read these files instead.
 Source cells (notebook -> cell -> output file):
 
   examples/complete_ml_workflow.ipynb
-      cell 3  -> qsar_classification.csv      420 x 11 (active 118 / weak 155 / inactive 147)
+      cell 3  -> qsar_classification.csv      420 x 11 unique molecules, RDKit descriptors,
+                                               synthetic activity (118/155/147) -- see
+                                               examples/make_synthetic_qsar_data.py
       cell 6  -> screening_library.csv        79-row SMILES library (77 valid + 2 planted invalid)
       cell 11 -> library_with_descriptors.csv 77 x 10 (SMILES + 8 key descriptors + activity)
       cell 31 -> qsar_multiclass.csv          360 x 21 (inactive 125 / weak 102 / moderate 79 / strong 54)
       cell 35 -> qsar_regression.csv          260 x 21, pIC50 target
   examples/complete_cellline_workflow.ipynb
-      cell 3  -> cellline_screen.csv          185 rows (23 cell lines / 11 tissues)
-      cell 17 -> cellline_expression.csv      23 x 300 expression matrix (same rng chain as cell 3)
+      cell 3  -> cellline_screen.csv          clean 192 rows (24 cell lines / 10 tissues,
+                                               LN_IC50 + AUC) from make_synthetic_cellline_data.py
+      cell 17 -> cellline_expression.csv      24 x 300 expression matrix (same generator)
+      audit   -> tests/data/audit_cellline_screen_issues.csv  planted duplicate + missing value
   examples/complete_pk_workflow.ipynb
       cell 4  -> pk_profile.csv               49 rows, t = 0..24 h; AUC linear 17.9607 / log 17.2536
   examples/complete_docking_workflow.ipynb
-      cell 3  -> ligand_library.csv           10-row ligand CSV (8 valid + 2 invalid rows)
+      cell 3  -> ligand_library.csv           clean 8-row valid ligand library
+      audit   -> tests/data/audit_ligand_library_invalid.csv  planted malformed rows
       cell 29 -> docking_campaign/            14 folders: 12 complete runs + 2 planted audit cases
   examples/complete_generative_workflow.ipynb
       cell 8  -> seed_molecules.csv           12 rows, 443 B, NO trailing newline (pinned byte size)
   examples/pharmaml_walkthrough.ipynb
-      cell 3  -> walkthrough_compounds.csv        180 x 8 (active 39 / inactive 88 / weak 53)
+      cell 3  -> walkthrough_compounds.csv        180 unique synthetic molecules,
+                                                  RDKit descriptors + synthetic activity (39/88/53)
       cell 5  -> walkthrough_classification.csv   300 x 9
       cell 10 -> walkthrough_multiclass.csv       300 x 9
 
@@ -248,20 +254,18 @@ def _load_qsar_generator():
 # ---------------------------------------------------------------------------
 @_owned
 def build_qsar_classification() -> None:
-    rng = np.random.default_rng(11)
-    n = 420
-    signal = rng.normal(size=(n, 3))
-    noise = rng.normal(scale=0.4, size=(n, 8))
-    descriptors = noise.copy()
-    descriptors[:, :3] += 0.6 * signal      # first 3 descriptors are informative
-    frame_demo = pd.DataFrame(descriptors, columns=[f"descr_{i:02d}" for i in range(8)])
-    score = frame_demo[["descr_00", "descr_01", "descr_02"]].sum(axis=1)
-    frame_demo["activity"] = np.where(
-        score > np.quantile(score, 0.72), "active",
-        np.where(score > np.quantile(score, 0.35), "weak", "inactive"),
+    """420 unique synthetic molecules with RDKit-computed descriptors.
+
+    The activity label is a reproducible SYNTHETIC rule over a
+    physicochemical score (not an experimental assay), documented in
+    ``examples/make_synthetic_qsar_data.py``. Counts stay pinned to
+    118 active / 155 weak / 147 inactive.
+    """
+    generator = _load_qsar_generator()
+    frame_demo = generator.make_molecular_activity_table(
+        n_samples=420, seed=11, n_descriptors=8,
+        n_active=118, n_weak=155, include_compound_id=True,
     )
-    frame_demo["SMILES"] = rng.choice(["CCO", "c1ccccc1O", "CC(=O)Oc1ccccc1C(=O)O"], size=n)
-    frame_demo["compound_id"] = [f"CMPD-{i:04d}" for i in range(n)]
     _write_frame(DATA_DIR / "qsar_classification.csv", frame_demo, index=False)
 
 
@@ -440,40 +444,37 @@ DRUGS = {
 }
 
 
+def _load_cellline_generator():
+    """Import examples/make_synthetic_cellline_data.py (the shared generator)."""
+    spec = importlib.util.spec_from_file_location(
+        "make_synthetic_cellline_data",
+        ROOT / "examples" / "make_synthetic_cellline_data.py",
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @_owned
 def build_cellline_data() -> None:
-    # --- cell 3: the screen (one rng continues into cell 17's matrix) ---
-    rng = np.random.default_rng(42)
-    egfr_level = {
-        name: rng.normal(9.0, 0.8) if tissue == "lung" else rng.normal(5.5, 0.9)
-        for name, tissue in CELL_LINES.items()
-    }
-    egfr_z = (pd.Series(egfr_level) - pd.Series(egfr_level).mean()) / pd.Series(egfr_level).std()
+    """Clean 24-line response + expression tables from the shared generator.
 
-    rows = []
-    for cell, tissue in CELL_LINES.items():
-        for drug, (base, tissue_map, egfr_coef) in DRUGS.items():
-            ln_ic50 = base + tissue_map.get(tissue, 0.0) + egfr_coef * egfr_z[cell]
-            ln_ic50 += rng.normal(0.0, 0.18)
-            rows.append((cell, tissue, drug, ln_ic50))
-    screen_frame = pd.DataFrame(rows, columns=["cell_line", "tissue", "compound", "LN_IC50"])
-
-    # One duplicate pair (assay repeat) and one missing value, planted for §2.
-    screen_frame = pd.concat(
-        [screen_frame, screen_frame.iloc[[5]]], ignore_index=True
-    )  # duplicate of row 5
-    screen_frame.loc[100, "LN_IC50"] = np.nan
+    The main files are workflow-ready: 24 cell lines x 8 compounds = 192
+    rows with LN_IC50 and AUC, no duplicate pair and no missing value.
+    The planted audit cases (one duplicate assay replicate + one missing
+    LN_IC50) are preserved separately in
+    ``tests/data/audit_cellline_screen_issues.csv``.
+    """
+    generator = _load_cellline_generator()
+    screen_frame = generator.make_response_screen(seed=42, plant_issues=False)
     _write_frame(DATA_DIR / "cellline_screen.csv", screen_frame, index=False)
-
-    # --- cell 17: the expression matrix (same rng object continues) ---
-    genes = [f"GENE_{i:03d}" for i in range(1, 299)] + ["EGFR", "KRT8"]
-    base = rng.normal(6.0, 1.0, size=(len(CELL_LINES), len(genes) - 2))
-    expression = pd.DataFrame(base, index=list(CELL_LINES), columns=genes[:-2])
-    expression["EGFR"] = [egfr_level[c] for c in CELL_LINES]        # planted biomarker
-    expression["KRT8"] = [                                        # planted breast marker
-        rng.normal(9.0, 0.7) if t == "breast" else rng.normal(5.0, 0.8)
-        for t in CELL_LINES.values()
-    ]
+    _write_frame(
+        TESTS_DATA_DIR / "audit_cellline_screen_issues.csv",
+        generator.make_response_screen(seed=42, plant_issues=True),
+        index=False,
+    )
+    expression = generator.make_expression_matrix(seed=43)
     expression.index.name = "cell_line"
     _write_frame(DATA_DIR / "cellline_expression.csv", expression, index=True)
 
@@ -529,13 +530,15 @@ WALKTHROUGH_SMILES_VOCAB = [
 
 @_owned
 def build_walkthrough_tables() -> None:
-    # cell 3: descriptors + string target + SMILES metadata column.
-    rng = np.random.default_rng(5)
-    user = pd.DataFrame(rng.normal(size=(180, 6)), columns=[f"descr_{i}" for i in range(6)])
-    user["activity"] = rng.choice(["inactive", "weak", "active"], size=180, p=[0.45, 0.35, 0.20])
-    # Drawn AFTER the activity draw: the descriptor + activity bytes stay
-    # identical to the committed pins; only the metadata column changes.
-    user["SMILES"] = rng.choice(WALKTHROUGH_SMILES_VOCAB, size=180)
+    # cell 3: 180 unique synthetic molecules with RDKit descriptors and a
+    # reproducible SYNTHETIC three-level activity rule (no duplicate
+    # structures carrying contradictory labels). Counts stay pinned to
+    # 39 active / 53 weak / 88 inactive.
+    generator = _load_qsar_generator()
+    user = generator.make_molecular_activity_table(
+        n_samples=180, seed=5, n_descriptors=6,
+        n_active=39, n_weak=53, include_compound_id=False,
+    )
     _write_frame(DATA_DIR / "walkthrough_compounds.csv", user, index=False)
 
     # cell 5: binary classification table.
@@ -563,12 +566,19 @@ def build_walkthrough_tables() -> None:
 # ---------------------------------------------------------------------------
 @_owned
 def build_ligand_library() -> None:
+    """Clean 8-ligand library; malformed rows kept as an audit fixture.
+
+    ``examples/data/ligand_library.csv`` is workflow-ready (8 valid
+    structures). The two planted malformed records (``not_a_smiles`` and
+    an empty SMILES) live in
+    ``tests/data/audit_ligand_library_invalid.csv`` so the chemistry
+    workflow can still demonstrate validation failures.
+    """
     ligand_table = pd.DataFrame(
         {
             "name": [
                 "aspirin", "ibuprofen", "paracetamol", "caffeine",
                 "naproxen", "benzocaine", "coumarin", "vanillin",
-                "broken_row", "empty_row",
             ],
             "SMILES": [
                 "CC(=O)Oc1ccccc1C(=O)O",
@@ -579,12 +589,17 @@ def build_ligand_library() -> None:
                 "CCOC(=O)c1ccc(N)cc1",
                 "O=C1Oc2ccccc2C=C1",
                 "COc1cc(C=O)ccc1O",
-                "not_a_smiles",   # <- will be reported as invalid
-                None,             # <- empty cell, also invalid
             ],
         }
     )
     _write_frame(DATA_DIR / "ligand_library.csv", ligand_table, index=False)
+    invalid_table = pd.DataFrame(
+        {
+            "name": ["broken_row", "empty_row"],
+            "SMILES": ["not_a_smiles", None],
+        }
+    )
+    _write_frame(TESTS_DATA_DIR / "audit_ligand_library_invalid.csv", invalid_table, index=False)
 
 
 # ---------------------------------------------------------------------------
@@ -671,7 +686,7 @@ def build_selection_metadata() -> None:
         _SELECTION_EXAMPLE_SMILES, families=("descriptors", "ecfp")
     )
     scores = rank_features(frame).reindex(frame.columns)  # variance; column order
-    selection = select_top_features(frame, scores, k=24)
+    selection = select_top_features(frame, scores, k=24, method="variance")
     metadata = selection_metadata(selection, report, k=24)
     metadata["source_note"] = _SELECTION_SOURCE_NOTE
     metadata["example_smiles"] = list(_SELECTION_EXAMPLE_SMILES)
@@ -679,6 +694,73 @@ def build_selection_metadata() -> None:
     # verbatim) -- kept byte-identical so --check stays clean.
     payload = json.dumps(metadata, indent=2).encode("utf-8")
     _write_if_changed(DATA_DIR / "selection_metadata.json", payload)
+
+
+@_owned
+def build_amr_demo_cohort() -> None:
+    """Clearly-labelled SYNTHETIC Bacteriology/AMR demo table.
+
+    Built from the engine's own deterministic demo cohort and AST panel
+    (``pharmaml.amr``), interpreted with the EUCAST synthetic demo table.
+    Every row carries ``data_status = SYNTHETIC_DEMO``; these values are
+    demo data, never real patient or laboratory measurements.
+    """
+    from pharmaml.amr.ast import (
+        ASTMethod,
+        ASTObservation,
+        ASTValidationError,
+        ASTValueUnit,
+        parse_operator,
+        parse_reported_value,
+        validate_or_raise,
+    )
+    from pharmaml.amr.breakpoints import StandardProvider, default_registry, interpret
+    from pharmaml.amr.isolates import DEMO_AST_PANEL, IsolateRegistry
+    from pharmaml.amr.taxonomy import get_organism
+
+    registry = IsolateRegistry()
+    registry.load_demo_cohort()
+    isolates = {iso.isolate_id: iso for iso in registry.list()}
+    breakpoints = default_registry()
+    rows: list[dict[str, object]] = []
+    for isolate_id, antimicrobial, method, reported, unit in DEMO_AST_PANEL:
+        iso = isolates[isolate_id]
+        organism = get_organism(iso.tax_id)
+        assert organism is not None
+        try:
+            value, operator = parse_reported_value(reported)
+        except ASTValidationError:
+            value, operator = float(reported.strip()), parse_operator("")
+        obs = ASTObservation(
+            isolate_id=isolate_id,
+            antimicrobial=antimicrobial,
+            method=ASTMethod(method),
+            value=value,
+            unit=ASTValueUnit(unit),
+            operator=operator,
+        )
+        validate_or_raise(obs)
+        scope = ";".join(
+            s for s in (organism.scientific_name, organism.organism_group) if s
+        )
+        interp = interpret(obs, scope, breakpoints, provider=StandardProvider.EUCAST)
+        rows.append({
+            "isolate_id": isolate_id,
+            "organism": organism.scientific_name,
+            "tax_id": iso.tax_id,
+            "specimen": iso.specimen.kind,
+            "source_site": iso.specimen.source_site,
+            "collected_at": iso.specimen.collected_at.isoformat(),
+            "subject_label": iso.subject_label,
+            "antimicrobial": antimicrobial,
+            "method": method,
+            "reported_value": reported,
+            "unit": unit,
+            "interpretation": str(interp.as_dict().get("category")),
+            "data_status": "SYNTHETIC_DEMO",
+        })
+    frame = pd.DataFrame(rows)
+    _write_frame(DATA_DIR / "amr_demo_cohort.csv", frame, index=False)
 
 
 # ---------------------------------------------------------------------------
@@ -861,16 +943,23 @@ def verify() -> None:
         _check(abs(got - want) < 0.01,
                f"library_with_descriptors.csv aspirin {column} = {got}, pinned ~{want}")
 
-    # Cell-line tables (cellline notebook pins).
+    # Cell-line tables (clean 24-line generator output + audit fixture).
     screen = read("cellline_screen.csv")
-    _check(len(screen) == 185, f"cellline_screen.csv has {len(screen)} rows, pinned 185")
-    _check(screen["cell_line"].nunique() == 23 and screen["tissue"].nunique() == 11,
+    _check(len(screen) == 192, f"cellline_screen.csv has {len(screen)} rows, pinned 192")
+    _check(screen["cell_line"].nunique() == 24 and screen["tissue"].nunique() == 10,
            f"cellline_screen.csv {screen['cell_line'].nunique()} lines / "
-           f"{screen['tissue'].nunique()} tissues, pinned 23 / 11")
-    _check(screen["LN_IC50"].isna().sum() == 1, "cellline_screen.csv missing-value plant drifted")
+           f"{screen['tissue'].nunique()} tissues, pinned 24 / 10")
+    _check("AUC" in screen.columns, "cellline_screen.csv lost its AUC column")
+    _check(screen["LN_IC50"].isna().sum() == 0,
+           "cellline_screen.csv must be clean (no missing LN_IC50)")
+    _check(not screen.duplicated(["cell_line", "compound"]).any(),
+           "cellline_screen.csv must be clean (no duplicate pairs)")
+    audit_screen = pd.read_csv(TESTS_DATA_DIR / "audit_cellline_screen_issues.csv")
+    _check(len(audit_screen) == 193 and audit_screen["LN_IC50"].isna().sum() == 1,
+           "tests/data audit cellline fixture drifted (expected 193 rows / 1 missing)")
 
     expr = read("cellline_expression.csv", index_col="cell_line")
-    _check(expr.shape == (23, 300), f"cellline_expression.csv shape {expr.shape} != (23, 300)")
+    _check(expr.shape == (24, 300), f"cellline_expression.csv shape {expr.shape} != (24, 300)")
 
     # PK profile: the committed-output pins, computed through the package
     # (log value reflects the round-20a log-trapezoid fix; the notebook's
@@ -897,23 +986,46 @@ def verify() -> None:
     wcensus = compounds["activity"].value_counts().to_dict()
     _check(wcensus == PIN_WALKTHROUGH_CENSUS,
            f"walkthrough_compounds.csv census {wcensus} != {PIN_WALKTHROUGH_CENSUS}")
-    # 100x-103 database-audit pins: the SMILES metadata column must be the
-    # 12-molecule seed vocabulary, every entry RDKit-valid (the pre-103 file
-    # carried one invalid trivalent-oxygen string in all 180 rows).
+    # Walkthrough compounds: 180 unique molecules, each valid and carrying
+    # one consistent synthetic label (no repeated structure with
+    # contradictory activity).
     from rdkit import Chem
 
     wsmiles = compounds["SMILES"].astype(str).tolist()
-    _check(set(wsmiles) == set(WALKTHROUGH_SMILES_VOCAB),
-           "walkthrough_compounds.csv SMILES vocabulary drifted from the 12-molecule seed set")
-    _check(len(wsmiles) == 180 and all(Chem.MolFromSmiles(s) is not None for s in wsmiles),
+    _check(len(set(wsmiles)) == 180,
+           "walkthrough_compounds.csv must carry 180 unique molecules")
+    _check(all(Chem.MolFromSmiles(s) is not None for s in wsmiles),
            "walkthrough_compounds.csv contains an invalid SMILES")
+    _check(not compounds.duplicated().any(),
+           "walkthrough_compounds.csv contains duplicate rows")
     _check(read("walkthrough_classification.csv").shape == (300, 9),
            "walkthrough_classification.csv shape drifted from (300, 9)")
     wm = read("walkthrough_multiclass.csv")
     _check(wm.shape == (300, 9) and wm["Target"].nunique() == 3,
            "walkthrough_multiclass.csv shape/classes drifted from (300, 9) / 3 classes")
 
-    _check(len(read("ligand_library.csv")) == 10, "ligand_library.csv must hold 10 rows")
+    cls_smiles = cls["SMILES"].astype(str).tolist()
+    _check(len(set(cls_smiles)) == 420 and all(Chem.MolFromSmiles(s) is not None for s in cls_smiles),
+           "qsar_classification.csv must carry 420 unique valid molecules")
+
+    ligands = read("ligand_library.csv")
+    _check(len(ligands) == 8, "ligand_library.csv must hold 8 clean rows")
+    _check(all(Chem.MolFromSmiles(str(s)) is not None for s in ligands["SMILES"]),
+           "ligand_library.csv must contain only valid SMILES")
+    audit_ligands = pd.read_csv(TESTS_DATA_DIR / "audit_ligand_library_invalid.csv")
+    _check(len(audit_ligands) == 2 and audit_ligands["SMILES"].isna().sum() == 1,
+           "tests/data audit ligand fixture drifted (expected 2 rows / 1 missing)")
+
+    metadata = json.loads((DATA_DIR / "selection_metadata.json").read_text(encoding="utf-8"))
+    _check(metadata.get("method") == "variance",
+           f"selection_metadata.json method must be 'variance', got {metadata.get('method')!r}")
+
+    amr = read("amr_demo_cohort.csv")
+    _check(len(amr) == 16, f"amr_demo_cohort.csv has {len(amr)} rows, pinned 16")
+    _check(set(amr["data_status"]) == {"SYNTHETIC_DEMO"},
+           "amr_demo_cohort.csv must be clearly labelled SYNTHETIC_DEMO")
+    _check(amr["isolate_id"].nunique() >= 6 and amr["interpretation"].notna().all(),
+           "amr_demo_cohort.csv interpretation/isolate coverage drifted")
 
     seed_path = DATA_DIR / "seed_molecules.csv"
     _check(seed_path.stat().st_size == PIN_SEED_BYTES,
@@ -1085,6 +1197,7 @@ def main(argv: list[str] | None = None) -> None:
     build_ligand_library()
     build_seed_molecules()
     build_selection_metadata()
+    build_amr_demo_cohort()
     build_docking_campaign()
     if check_only:
         if _drift_report() != 0:

@@ -9,7 +9,7 @@ computes selection accuracy over explicit cases and registry examples.
   review, testing, scientific ML, cheminformatics, integration debugging,
   Windows release, docs only (text and files), full audit, unrelated UI-only,
   and no-match.
-- 54 registry skills each have at least one positive and one negative example;
+- 57 registry skills each have at least one positive and one negative example;
   positive examples must select the skill, negative examples must not.
 - 2 conflict cases verify lower-priority alternatives are suppressed.
 - 1 explicit negative invocation checks "do not use ..." suppression.
@@ -25,7 +25,7 @@ python3 .agents/skills/pharmaml-skill-router/scripts/validate-routing.py --json
 ## Observed Result (2026-12-21)
 
 - Task cases: 14, failures: 0.
-- Registry example pairs: 54, failures: 0.
+- Registry example pairs: 57, failures: 0.
 - Conflict checks: 2, failures: 0.
 - Negative invocation check: 1, failures: 0.
 - Simulated tasks: 8, failures: 0.

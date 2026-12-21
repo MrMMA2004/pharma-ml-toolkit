@@ -1,0 +1,3286 @@
+{
+  "schema": "pharmaml-stage-coverage/1",
+  "generated_by": "tools/build_stage_coverage.py",
+  "shared_component": "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+  "shell": "frontend/src/components/workflow/WorkflowShell.tsx",
+  "status_vocabulary": [
+    "PASS",
+    "PARTIAL",
+    "MISSING",
+    "BLOCKED",
+    "NOT_APPLICABLE"
+  ],
+  "summary": {
+    "workflows": 10,
+    "producers": 110,
+    "status_counts": {
+      "PARTIAL": 106,
+      "NOT_APPLICABLE": 4
+    },
+    "computational_workflows_wired": 9
+  },
+  "workflows": [
+    {
+      "workflow": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_count": 10,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_count": 8,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_count": 15,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_count": 10,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_count": 12,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "introduction",
+      "page": "frontend/src/features/introduction/IntroductionPage.tsx",
+      "stage_count": 4,
+      "stage_result_wired": false,
+      "shared_visualization_download_block": false
+    },
+    {
+      "workflow": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_count": 7,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_count": 29,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_count": 8,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    },
+    {
+      "workflow": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_count": 7,
+      "stage_result_wired": true,
+      "shared_visualization_download_block": true
+    }
+  ],
+  "producers": [
+    {
+      "producer_id": "bacteriology-amr:organisms",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "organisms",
+      "stage_label": "Organisms",
+      "description": "Manage the reference organism vocabulary the surveillance hangs on.",
+      "input_component": "stage controls inside the page",
+      "computation": "organisms",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:isolates",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "isolates",
+      "stage_label": "Isolates",
+      "description": "Register the isolates \u2014 the laboratory's own entities with their provenance.",
+      "input_component": "stage controls inside the page",
+      "computation": "isolates",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:antibiotics",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "antibiotics",
+      "stage_label": "Antibiotics",
+      "description": "Manage the antibiotic vocabulary and its classes.",
+      "input_component": "stage controls inside the page",
+      "computation": "antibiotics",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:ast",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "ast",
+      "stage_label": "AST & Breakpoints",
+      "description": "Enter the susceptibility measurements and interpret them through the versioned EUCAST / CLSI / FDA rulesets \u2014 raw AST/MIC becomes S/I/R calls.",
+      "input_component": "stage controls inside the page",
+      "computation": "ast",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:resistance",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "resistance",
+      "stage_label": "Resistance",
+      "description": "Classify the resistance phenotypes \u2014 MDR/XDR/PDR by the standard definitions.",
+      "input_component": "stage controls inside the page",
+      "computation": "resistance",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:genomics",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "genomics",
+      "stage_label": "Genomics",
+      "description": "The genomics lane \u2014 resistance determinants over the isolate set.",
+      "input_component": "stage controls inside the page",
+      "computation": "genomics",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:epidemiology",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "epidemiology",
+      "stage_label": "Epidemiology",
+      "description": "The surveillance view \u2014 the resistance epidemiology over the isolate set.",
+      "input_component": "stage controls inside the page",
+      "computation": "epidemiology",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:ml",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "ml",
+      "stage_label": "AMR ML",
+      "description": "The leakage-controlled genotype\u2192phenotype training lane over clearly-labelled SYNTHETIC cohorts \u2014 no clinical claim.",
+      "input_component": "stage controls inside the page",
+      "computation": "ml",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:reports",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "reports",
+      "stage_label": "Reports",
+      "description": "Assemble the audit-ready outputs \u2014 the workflow's own report artifacts.",
+      "input_component": "stage controls inside the page",
+      "computation": "reports",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "bacteriology-amr:audit",
+      "workflow_id": "bacteriology-amr",
+      "page": "frontend/src/features/bacteriology/BacteriologyPage.tsx",
+      "stage_id": "audit",
+      "stage_label": "Workspace Audit",
+      "description": "The live workspace audit \u2014 the executable findings board over this workspace's own lanes (items 93\u2013102).",
+      "input_component": "stage controls inside the page",
+      "computation": "audit",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "bacteriology-amr",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/bacteriology/BacteriologyPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:import",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "import",
+      "stage_label": "Import",
+      "description": "Bring a molecular table in from CSV/TSV/Excel or reference a registered dataset.",
+      "input_component": "stage controls inside the page",
+      "computation": "import",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:inspect",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "inspect",
+      "stage_label": "Inspect",
+      "description": "Profile the table before any science \u2014 types, missing values, duplicates.",
+      "input_component": "stage controls inside the page",
+      "computation": "inspect",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:validate",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "validate",
+      "stage_label": "Validate",
+      "description": "Run the validation rules \u2014 structures that parse, properties in plausible ranges.",
+      "input_component": "stage controls inside the page",
+      "computation": "validate",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:clean",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "clean",
+      "stage_label": "Clean / Standardize / Select Columns",
+      "description": "Chemically-aware cleaning, standardization, and the column selection that trims to the informative few.",
+      "input_component": "stage controls inside the page",
+      "computation": "clean",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:descriptor-generation",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "descriptor-generation",
+      "stage_label": "Descriptor / Fingerprint Generation",
+      "description": "The backend's own featurization engine \u2014 descriptors and fingerprints over the standardized structures.",
+      "input_component": "stage controls inside the page",
+      "computation": "descriptor-generation",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:split-leakage-audit",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "split-leakage-audit",
+      "stage_label": "Split / Leakage Audit",
+      "description": "Carve train/validation/test splits and audit for the leakage that would flatter a model.",
+      "input_component": "stage controls inside the page",
+      "computation": "split-leakage-audit",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:visualize",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "visualize",
+      "stage_label": "Visualize",
+      "description": "The dataset's own distribution and property plots \u2014 the workflow-owned view.",
+      "input_component": "stage controls inside the page",
+      "computation": "visualize",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "datasets:export",
+      "workflow_id": "datasets",
+      "page": "frontend/src/features/datasets/DatasetsPage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "Write the dataset, its features, and its audit trail to portable formats.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "datasets",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/datasets/DatasetsPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:select-dataset",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "select-dataset",
+      "stage_label": "Select Dataset",
+      "description": "The session registry, one dataset selected.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-dataset",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:validate",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "validate",
+      "stage_label": "Validate",
+      "description": "Read-only, from the registered dataset's own loader policy.",
+      "input_component": "stage controls inside the page",
+      "computation": "validate",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:preprocess",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "preprocess",
+      "stage_label": "Preprocess",
+      "description": "The torch estimator's own standardisation, fitted on the training rows.",
+      "input_component": "stage controls inside the page",
+      "computation": "preprocess",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:select-architecture",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "select-architecture",
+      "stage_label": "Select Architecture",
+      "description": "The live torch catalog, task-matched.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-architecture",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:configure-model",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "configure-model",
+      "stage_label": "Configure Model",
+      "description": "The architecture overrides (hidden layers, dropout, activation, batchnorm).",
+      "input_component": "stage controls inside the page",
+      "computation": "configure-model",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:configure-training",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "configure-training",
+      "stage_label": "Configure Training",
+      "description": "Epochs, batch size, optimiser, early stopping, the validation split, seed, device.",
+      "input_component": "stage controls inside the page",
+      "computation": "configure-training",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:train",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "train",
+      "stage_label": "Train",
+      "description": "Job mode \u2014 the torch network's own fit, tracked live.",
+      "input_component": "stage controls inside the page",
+      "computation": "train",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:monitor",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "monitor",
+      "stage_label": "Monitor",
+      "description": "The live loss and validation curves \u2014 the REAL per-epoch telemetry.",
+      "input_component": "stage controls inside the page",
+      "computation": "monitor",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:evaluate-predictions",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "evaluate-predictions",
+      "stage_label": "Evaluate \u2014 Inspect Predictions",
+      "description": "The SINGLE session prediction path, dataset mode, sync.",
+      "input_component": "stage controls inside the page",
+      "computation": "evaluate-predictions",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:visualize",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "visualize",
+      "stage_label": "Visualize",
+      "description": "The loss-curve figure artifact through the real export stack.",
+      "input_component": "stage controls inside the page",
+      "computation": "visualize",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:save-checkpoint",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "save-checkpoint",
+      "stage_label": "Save Checkpoint / Export",
+      "description": "The joblib bundle with the metadata sidecar + the digest-verified table export.",
+      "input_component": "stage controls inside the page",
+      "computation": "save-checkpoint",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:graph-neural-network",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "graph-neural-network",
+      "stage_label": "GNN / MPNN \u2014 the graph lane",
+      "description": "The REAL GraphClassifier (conv stack \u2192 pool \u2192 linear head) over inline graphs or the synthetic motif fixture.",
+      "input_component": "stage controls inside the page",
+      "computation": "graph-neural-network",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:directed-mpnn",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "directed-mpnn",
+      "stage_label": "D-MPNN \u2014 the molecular lane",
+      "description": "The REAL numpy chemprop-style directed message passing \u2014 SMILES in, property out.",
+      "input_component": "stage controls inside the page",
+      "computation": "directed-mpnn",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:sequence-cnn",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "sequence-cnn",
+      "stage_label": "Sequence CNN \u2014 the convolutional lane",
+      "description": "The REAL 1-D temporal conv (kernel \u2192 batch-norm \u2192 ReLU, avg+max pool) over 3-D sequences or the motif fixture.",
+      "input_component": "stage controls inside the page",
+      "computation": "sequence-cnn",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "deep-learning:tabular-autoencoder",
+      "workflow_id": "deep-learning",
+      "page": "frontend/src/features/dl/DLPage.tsx",
+      "stage_id": "tabular-autoencoder",
+      "stage_label": "Tabular autoencoder \u2014 the representation lane",
+      "description": "The REAL encoder/decoder pair \u2014 latent representation, reconstruction, dimensionality reduction, anomaly ranking by reconstruction error.",
+      "input_component": "stage controls inside the page",
+      "computation": "tabular-autoencoder",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "deep-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/dl/DLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:ligands",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "ligands",
+      "stage_label": "Select Ligands",
+      "description": "Paste one SMILES per row \u2014 parsed to the deduplicated list the dock lane docks.",
+      "input_component": "stage controls inside the page",
+      "computation": "ligands",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:prepare",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "prepare",
+      "stage_label": "Prepare Ligands",
+      "description": "The REAL RDKit ETKDG embedding + Meeko typing \u2014 a registered, digest-verified artifact.",
+      "input_component": "stage controls inside the page",
+      "computation": "prepare",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:receptor",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "receptor",
+      "stage_label": "Prepare Receptor",
+      "description": "The REAL prepare_protein audit + the cleaned receptor artifact.",
+      "input_component": "stage controls inside the page",
+      "computation": "receptor",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:binding-site-grid",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "binding-site-grid",
+      "stage_label": "Define Binding Site/Grid",
+      "description": "A manual center/size box or a REAL DOCKSTRING target box.",
+      "input_component": "stage controls inside the page",
+      "computation": "binding-site-grid",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:engine",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "engine",
+      "stage_label": "Configure Engine",
+      "description": "The route's own honest catalog + the DOCKSTRING benchmark objectives.",
+      "input_component": "stage controls inside the page",
+      "computation": "engine",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:dock",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "dock",
+      "stage_label": "Run Docking",
+      "description": "The REAL dock_smiles_array \u2014 job mode by default, REST-authoritative.",
+      "input_component": "stage controls inside the page",
+      "computation": "dock",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:poses",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "poses",
+      "stage_label": "Inspect Poses",
+      "description": "The REAL parsers over pasted engine logs \u2014 vina table + AutoDock4 DLG.",
+      "input_component": "stage controls inside the page",
+      "computation": "poses",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:interactions",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "interactions",
+      "stage_label": "Analyze Interactions",
+      "description": "Contacts + PLIF, symmetry-aware pose RMSD, ligand efficiency, consensus.",
+      "input_component": "stage controls inside the page",
+      "computation": "interactions",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:visualize",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "visualize",
+      "stage_label": "Visualize",
+      "description": "The parsed poses' REAL affinity profile \u2014 a bar chart per mode.",
+      "input_component": "stage controls inside the page",
+      "computation": "visualize",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-docking:export",
+      "workflow_id": "molecular-docking",
+      "page": "frontend/src/features/docking/DockingPage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "The pose/dock rows through the rows-based table lane, digest-verified.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-docking",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/docking/DockingPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:select-method",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "select-method",
+      "stage_label": "Select Generation Method",
+      "description": "Pick the generative method \u2014 the sampler, the evolutionary search, the MCTS planner, or the RL lane, each with its own contract.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-method",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:starting-molecules",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "starting-molecules",
+      "stage_label": "Define Starting Molecules",
+      "description": "Supply the seed structures the method starts from.",
+      "input_component": "stage controls inside the page",
+      "computation": "starting-molecules",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:constraints-objectives",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "constraints-objectives",
+      "stage_label": "Configure Constraints/Objectives",
+      "description": "State the hard constraints and the scored objectives generation must respect.",
+      "input_component": "stage controls inside the page",
+      "computation": "constraints-objectives",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:generate",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "generate",
+      "stage_label": "Generate",
+      "description": "Run the generator as a real job \u2014 live progress with cancellation.",
+      "input_component": "stage controls inside the page",
+      "computation": "generate",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:validate",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "validate",
+      "stage_label": "Validate",
+      "description": "Check every candidate: parseable, chemically valid, inside the stated constraints.",
+      "input_component": "stage controls inside the page",
+      "computation": "validate",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:properties",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "properties",
+      "stage_label": "Calculate Properties",
+      "description": "Compute each survivor's property profile.",
+      "input_component": "stage controls inside the page",
+      "computation": "properties",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:filter",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "filter",
+      "stage_label": "Filter",
+      "description": "Apply the filters \u2014 the hard cuts that decide what survives.",
+      "input_component": "stage controls inside the page",
+      "computation": "filter",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:rank",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "rank",
+      "stage_label": "Rank",
+      "description": "Order the survivors by the declared objectives.",
+      "input_component": "stage controls inside the page",
+      "computation": "rank",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:visualize",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "visualize",
+      "stage_label": "Visualize",
+      "description": "The structures and their property landscape \u2014 the workflow-owned view.",
+      "input_component": "stage controls inside the page",
+      "computation": "visualize",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:export",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "Write the ranked structures and their profiles to portable formats.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:selfies-robustness",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "selfies-robustness",
+      "stage_label": "SELFIES robustness \u2014 validity under corruption",
+      "description": "VIZ-3's chem lane (kind selfies-robustness) over a registered dataset's own SMILES column \u2014 how much survives corruption.",
+      "input_component": "stage controls inside the page",
+      "computation": "selfies-robustness",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "generative-ai:feature-generative",
+      "workflow_id": "generative-ai",
+      "page": "frontend/src/features/generative/GenerativePage.tsx",
+      "stage_id": "feature-generative",
+      "stage_label": "Feature-space GAN & diffusion \u2014 the generative model lanes",
+      "description": "part18 \u00a75.6's FEATURE-space GAN and diffusion models over the selected dataset's feature matrix \u2014 synthetic feature-space rows, never molecular structures.",
+      "input_component": "stage controls inside the page",
+      "computation": "feature-generative",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "generative-ai",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/generative/GenerativePage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "introduction:workspaces",
+      "workflow_id": "introduction",
+      "page": "frontend/src/features/introduction/IntroductionPage.tsx",
+      "stage_id": "workspaces",
+      "stage_label": "The Ten Workspaces",
+      "description": "The fixed left-to-right workspace directory \u2014 the data-to-insight order every workflow hangs on.",
+      "input_component": "stage controls inside the page",
+      "computation": "workspaces",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "introduction",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/introduction/IntroductionPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "justification": "Informational/overview stage; no user data input or computational operation.",
+      "note": "Informational/overview stage; no user data input or computational operation."
+    },
+    {
+      "producer_id": "introduction:census",
+      "workflow_id": "introduction",
+      "page": "frontend/src/features/introduction/IntroductionPage.tsx",
+      "stage_id": "census",
+      "stage_label": "Live Capability Census",
+      "description": "The live backend capability census \u2014 what is integrated, queued, or reference-only, straight from the registry (never a static list).",
+      "input_component": "stage controls inside the page",
+      "computation": "census",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "introduction",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/introduction/IntroductionPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "justification": "Informational/overview stage; no user data input or computational operation.",
+      "note": "Informational/overview stage; no user data input or computational operation."
+    },
+    {
+      "producer_id": "introduction:design-directions",
+      "workflow_id": "introduction",
+      "page": "frontend/src/features/introduction/IntroductionPage.tsx",
+      "stage_id": "design-directions",
+      "stage_label": "Design Directions Evidence",
+      "description": "The design-canvas extraction evidence: why Mineral won, the three numbered principles, and the documented alternatives (documentation only \u2014 never selectable themes).",
+      "input_component": "stage controls inside the page",
+      "computation": "design-directions",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "introduction",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/introduction/IntroductionPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "justification": "Informational/overview stage; no user data input or computational operation.",
+      "note": "Informational/overview stage; no user data input or computational operation."
+    },
+    {
+      "producer_id": "introduction:database",
+      "workflow_id": "introduction",
+      "page": "frontend/src/features/introduction/IntroductionPage.tsx",
+      "stage_id": "database",
+      "stage_label": "The Studio Database",
+      "description": "The studio database section: registered datasets, saved artifacts, and the restore lane \u2014 the durable local store.",
+      "input_component": "stage controls inside the page",
+      "computation": "database",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "introduction",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/introduction/IntroductionPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "justification": "Informational/overview stage; no user data input or computational operation.",
+      "note": "Informational/overview stage; no user data input or computational operation."
+    },
+    {
+      "producer_id": "molecular-dynamics:load-topology-trajectory",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "load-topology-trajectory",
+      "stage_label": "Load Topology/Trajectory",
+      "description": "Bring the simulation's topology and trajectory pair in.",
+      "input_component": "stage controls inside the page",
+      "computation": "load-topology-trajectory",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-dynamics:validate",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "validate",
+      "stage_label": "Validate",
+      "description": "Check the topology/trajectory consistency before analysis.",
+      "input_component": "stage controls inside the page",
+      "computation": "validate",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-dynamics:select-analysis",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "select-analysis",
+      "stage_label": "Select Analysis",
+      "description": "Pick the documented trajectory analyses \u2014 RMSD/RMSF, geometry, the trajectory metrics.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-analysis",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-dynamics:execute",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "execute",
+      "stage_label": "Run Selected Analysis",
+      "description": "Run the analysis as a real job with cancellation.",
+      "input_component": "stage controls inside the page",
+      "computation": "execute",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-dynamics:inspect",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "inspect",
+      "stage_label": "Inspect",
+      "description": "Read the analysis outputs \u2014 the numbers behind the trajectory's story.",
+      "input_component": "stage controls inside the page",
+      "computation": "inspect",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-dynamics:visualize",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "visualize",
+      "stage_label": "Visualize",
+      "description": "The trajectory's own plots \u2014 the workflow-owned view of the analysis.",
+      "input_component": "stage controls inside the page",
+      "computation": "visualize",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "molecular-dynamics:export",
+      "workflow_id": "molecular-dynamics",
+      "page": "frontend/src/features/md/MDPage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "Write the analysis tables and figures to portable formats.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "molecular-dynamics",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/md/MDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:select-dataset",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "select-dataset",
+      "stage_label": "Select Dataset",
+      "description": "Pick the prepared dataset \u2014 the session registry, one dataset selected.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-dataset",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:target-features",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "target-features",
+      "stage_label": "Target & Features",
+      "description": "The read-only target and feature columns, from the registered dataset's own loader policy.",
+      "input_component": "stage controls inside the page",
+      "computation": "target-features",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:preprocess",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "preprocess",
+      "stage_label": "Preprocess",
+      "description": "The training pipeline's own imputation and scaling \u2014 fitted inside the split, never before it.",
+      "input_component": "stage controls inside the page",
+      "computation": "preprocess",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:configure-split-cv",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "configure-split-cv",
+      "stage_label": "Configure Split / CV",
+      "description": "The CV folds, hyperparameter search, workers, and seed \u2014 the guard against optimistic metrics.",
+      "input_component": "stage controls inside the page",
+      "computation": "configure-split-cv",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:select-algorithm",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "select-algorithm",
+      "stage_label": "Select Algorithm",
+      "description": "Pick the estimator from the registry catalog, task-synced to the dataset's own task.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-algorithm",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:configure-hyperparameters",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "configure-hyperparameters",
+      "stage_label": "Configure Hyperparameters",
+      "description": "The estimator's parameter overrides as JSON \u2014 the route's own defaults unless overridden.",
+      "input_component": "stage controls inside the page",
+      "computation": "configure-hyperparameters",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:train",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "train",
+      "stage_label": "Train",
+      "description": "Fit the model as a real managed job \u2014 live progress, cancellation, and a lineage run record.",
+      "input_component": "stage controls inside the page",
+      "computation": "train",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:evaluate-predictions",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "evaluate-predictions",
+      "stage_label": "Evaluate \u2014 Inspect Predictions",
+      "description": "The model's predictions over the selected dataset \u2014 the parity scatter with per-click sample metadata and the confusion heatmap.",
+      "input_component": "stage controls inside the page",
+      "computation": "evaluate-predictions",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:compare",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "compare",
+      "stage_label": "Compare",
+      "description": "The session's trained models side by side, ranked by CV mean.",
+      "input_component": "stage controls inside the page",
+      "computation": "compare",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:applicability-domain",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "applicability-domain",
+      "stage_label": "Applicability Domain",
+      "description": "The bounded column bridge + the bootstrap ensemble \u2014 where the model may be trusted.",
+      "input_component": "stage controls inside the page",
+      "computation": "applicability-domain",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:admet-profile",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "admet-profile",
+      "stage_label": "ADMET Profile",
+      "description": "The vendored admet_ai registry + the physchem panel \u2014 sync, per molecule.",
+      "input_component": "stage controls inside the page",
+      "computation": "admet-profile",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:drug-target-interaction",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "drug-target-interaction",
+      "stage_label": "Drug\u2013Target Interaction",
+      "description": "DeepDTA's alphabets + the paired ECFP/AAC featurization \u2014 sync, per pair.",
+      "input_component": "stage controls inside the page",
+      "computation": "drug-target-interaction",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:drug-repurposing",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "drug-repurposing",
+      "stage_label": "Drug Repurposing",
+      "description": "The CaDRReS recommender over the seeded SYNTHETIC screen \u2014 ranked candidates, sync.",
+      "input_component": "stage controls inside the page",
+      "computation": "drug-repurposing",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:drug-response",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "drug-response",
+      "stage_label": "Cancer Cell-Line Drug Response",
+      "description": "The bilinear CaDRReS-style model over the seeded SYNTHETIC screen \u2014 sensitivity ranking + biomarkers, sync.",
+      "input_component": "stage controls inside the page",
+      "computation": "drug-response",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:pharmacogenomics",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "pharmacogenomics",
+      "stage_label": "Pharmacogenomics",
+      "description": "The classic GDSC ANOVA over the seeded SYNTHETIC screen \u2014 top associations + volcano + the guarded baseline, sync.",
+      "input_component": "stage controls inside the page",
+      "computation": "pharmacogenomics",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:multiobjective-optimization",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "multiobjective-optimization",
+      "stage_label": "Multi-objective Optimization",
+      "description": "The Pareto HPO study over the seeded SYNTHETIC frame \u2014 front + crowding + the 2-D indicator, sync.",
+      "input_component": "stage controls inside the page",
+      "computation": "multiobjective-optimization",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:workflow-builder",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "workflow-builder",
+      "stage_label": "Workflow Builder",
+      "description": "The construct/save/reproduce surface over the in-tree engines \u2014 templates, the editable spec, validation, sync + job runs, the ledger.",
+      "input_component": "stage controls inside the page",
+      "computation": "workflow-builder",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:semi-supervised-learning",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "semi-supervised-learning",
+      "stage_label": "Semi-supervised Learning",
+      "description": "The classification lane + the part26 R21 regression lane \u2014 each refuses the other's datasets by design.",
+      "input_component": "stage controls inside the page",
+      "computation": "semi-supervised-learning",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:explainability",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "explainability",
+      "stage_label": "Explainability & Uncertainty",
+      "description": "The real SHAP lane + the AD bootstrap's uncertainty surface.",
+      "input_component": "stage controls inside the page",
+      "computation": "explainability",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:multiresponse-regression",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "multiresponse-regression",
+      "stage_label": "Multi-Response Regression",
+      "description": "The generic multi-output ML lane \u2014 per-target metrics, the masked multi-task missing lane, ordered predictions.",
+      "input_component": "stage controls inside the page",
+      "computation": "multiresponse-regression",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:experimental-design",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "experimental-design",
+      "stage_label": "Experimental Design & Response Surface",
+      "description": "The RSM engine \u2014 design generators, the second-order fit, contours, desirability optimisation.",
+      "input_component": "stage controls inside the page",
+      "computation": "experimental-design",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:export",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "A registered table artifact + a digest-verified download.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:unsupervised-learning",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "unsupervised-learning",
+      "stage_label": "Unsupervised Learning",
+      "description": "Density, mode-seeking, graph clustering and anomaly detection over the REAL backend \u2014 no target column, degenerate outcomes reported honestly.",
+      "input_component": "stage controls inside the page",
+      "computation": "unsupervised-learning",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:reinforcement-learning",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "reinforcement-learning",
+      "stage_label": "Reinforcement Learning",
+      "description": "The EXPERIMENTAL Q-learning / SARSA lane over the real engine.",
+      "input_component": "stage controls inside the page",
+      "computation": "reinforcement-learning",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:distributions",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "distributions",
+      "stage_label": "Statistical Distributions",
+      "description": "The nine scipy-backed families \u2014 density/mass + CDF evaluation, PPF quantiles, and the seeded sampling with goodness-of-fit diagnostics.",
+      "input_component": "stage controls inside the page",
+      "computation": "distributions",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:cleaning-sampling",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "cleaning-sampling",
+      "stage_label": "Data Cleaning & Sampling",
+      "description": "The auditable cleaning pipeline with preview/apply/undo and per-row reasons, plus the survey sampling designs with their honest statements.",
+      "input_component": "stage controls inside the page",
+      "computation": "cleaning-sampling",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:algorithm-catalog",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "algorithm-catalog",
+      "stage_label": "Algorithm Catalog",
+      "description": "The algorithm taxonomy over the live registry \u2014 categorised model cards with the engine audit (native / external / reference).",
+      "input_component": "stage controls inside the page",
+      "computation": "algorithm-catalog",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:feature-selection",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "feature-selection",
+      "stage_label": "Feature Selection",
+      "description": "The leakage-safe Top-K lane \u2014 supervised methods select INSIDE each CV fold; unsupervised methods never claim predictive relevance.",
+      "input_component": "stage controls inside the page",
+      "computation": "feature-selection",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "machine-learning:ad-method-catalog",
+      "workflow_id": "machine-learning",
+      "page": "frontend/src/features/ml/MLPage.tsx",
+      "stage_id": "ad-method-catalog",
+      "stage_label": "AD Method Catalog",
+      "description": "The applicability-domain method catalog \u2014 the registry's own answer for the four AD entry points: engines, defaults, result columns.",
+      "input_component": "stage controls inside the page",
+      "computation": "ad-method-catalog",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "machine-learning",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/ml/MLPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:import",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "import",
+      "stage_label": "Import Data",
+      "description": "The pasted concentration-time series (time conc per line), or a registered dataset's own time/conc columns.",
+      "input_component": "stage controls inside the page",
+      "computation": "import",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:inspect",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "inspect",
+      "stage_label": "Non-Compartmental Analysis",
+      "description": "The REAL non-compartmental analysis: NCA, the terminal-phase regression, and the steady-state interval metrics.",
+      "input_component": "stage controls inside the page",
+      "computation": "inspect",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:select-model",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "select-model",
+      "stage_label": "Select Model",
+      "description": "The backend's own /pkpd/catalog model inventory \u2014 never a client-side guess.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-model",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:configure",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "configure",
+      "stage_label": "Configure Parameters",
+      "description": "The selected model's own parameters (the route's own defaults) and the parameter-sensitivity lane.",
+      "input_component": "stage controls inside the page",
+      "computation": "configure",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:fit",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "fit",
+      "stage_label": "Fit/Simulate",
+      "description": "The selected model executed on the REAL backend \u2014 the analytic lanes, the ODE engine, and the custom compartmental card.",
+      "input_component": "stage controls inside the page",
+      "computation": "fit",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:diagnostics",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "diagnostics",
+      "stage_label": "Diagnostics",
+      "description": "The DDI risk assessment, the NLME estimation, and the popPK diagnostics over the fit.",
+      "input_component": "stage controls inside the page",
+      "computation": "diagnostics",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:visualize",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "visualize",
+      "stage_label": "Exposure/Response Visualization",
+      "description": "REAL figure artifacts through the \u00a717 four-format export stack.",
+      "input_component": "stage controls inside the page",
+      "computation": "visualize",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "pkpd:export",
+      "workflow_id": "pkpd",
+      "page": "frontend/src/features/pkpd/PKPDPage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "The rows-based table lane (the backend's own 5000-row cap mirrored) and the workflow's own artifacts.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "pkpd",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/pkpd/PKPDPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:select-source",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "select-source",
+      "stage_label": "Select Dataset/Analysis Result",
+      "description": "Pick the dataset or analysis result to read.",
+      "input_component": "stage controls inside the page",
+      "computation": "select-source",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:choose-visualization",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "choose-visualization",
+      "stage_label": "Choose Visualization",
+      "description": "Choose the visualization type for the source.",
+      "input_component": "stage controls inside the page",
+      "computation": "choose-visualization",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:variables",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "variables",
+      "stage_label": "Variables",
+      "description": "Map the variables \u2014 which columns and roles the chart uses.",
+      "input_component": "stage controls inside the page",
+      "computation": "variables",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:generate",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "generate",
+      "stage_label": "Generate",
+      "description": "Render the figure from the mapped data.",
+      "input_component": "stage controls inside the page",
+      "computation": "generate",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:inspect",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "inspect",
+      "stage_label": "Inspect",
+      "description": "Read the figure \u2014 the interactive inspection of what was drawn.",
+      "input_component": "stage controls inside the page",
+      "computation": "inspect",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:compare",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "compare",
+      "stage_label": "Compare",
+      "description": "The comparison lane \u2014 side-by-side reads across sources.",
+      "input_component": "stage controls inside the page",
+      "computation": "compare",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    },
+    {
+      "producer_id": "visualization:export",
+      "workflow_id": "visualization",
+      "page": "frontend/src/features/visualization/VisualizationPage.tsx",
+      "stage_id": "export",
+      "stage_label": "Export",
+      "description": "Write the figures and their data to portable formats.",
+      "input_component": "stage controls inside the page",
+      "computation": "export",
+      "visualizations": [
+        "StageVisualizationDownload: table / interactive Plotly charts / backend statplots / stage figures"
+      ],
+      "downloads": [
+        "StageVisualizationDownload: table exports (CSV, TSV, XLSX, Markdown, JSON, HTML), HTML report, registered stage artifacts"
+      ],
+      "artifact_owner": "visualization",
+      "dom_order": "WorkflowShell renders stage children, then StageVisualizationDownload (Visualization section before Download section)",
+      "evidence": [
+        "frontend/src/components/workflow/StageVisualizationDownload.tsx",
+        "frontend/src/components/workflow/WorkflowShell.tsx",
+        "frontend/src/features/visualization/VisualizationPage.tsx"
+      ],
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PARTIAL",
+      "justification": "",
+      "note": "Shared Visualization + Download block is rendered after the stage content by WorkflowShell; producer-level DOM-order and serializer test evidence is not exhaustive."
+    }
+  ]
+}

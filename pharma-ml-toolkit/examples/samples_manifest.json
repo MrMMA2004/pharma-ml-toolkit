@@ -2,6 +2,17 @@
   "schema": "pharmaml-samples-manifest/1",
   "entries": [
     {
+      "sample_id": "amr-demo-cohort",
+      "relative_path": "amr_demo_cohort.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 2284,
+      "sha256": "144f5486cf64450337d34f54f50dd3b3c010c4f44be59ae5190dba923fcaff93",
+      "workflows": [
+        "bacteriology-amr"
+      ]
+    },
+    {
       "sample_id": "aspirin-docking-log",
       "relative_path": "docking_campaign/01_aspirin/r.dlg",
       "file_type": "dlg",
@@ -28,8 +39,8 @@
       "relative_path": "cellline_expression.csv",
       "file_type": "csv",
       "kind": "tabular",
-      "size_bytes": 64180,
-      "sha256": "35c7f6d0119b11ea902ba73b381244ee73e19a6adcabe1d84c06554e8639d8c8",
+      "size_bytes": 66865,
+      "sha256": "f23557df8e30963c6303738219241df4f37f6dba4cb18b82af718672b72ab3f2",
       "workflows": [
         "datasets",
         "deep-learning",
@@ -41,8 +52,8 @@
       "relative_path": "cellline_screen.csv",
       "file_type": "csv",
       "kind": "tabular",
-      "size_bytes": 6127,
-      "sha256": "a7c84b656cb1186e3688d149a2e4be7270ac69d88174ddf065e004990bf29dc0",
+      "size_bytes": 7485,
+      "sha256": "51b4d4ca939662d67b0b3699677a78f20772c3495532f98bfb12672e2ded414e",
       "workflows": [
         "datasets",
         "deep-learning",
@@ -79,8 +90,8 @@
       "relative_path": "ligand_library.csv",
       "file_type": "csv",
       "kind": "library",
-      "size_bytes": 303,
-      "sha256": "d3c58b75b7ce72b3be7540c16a7e0342d000329b20153907a3f365dbb69da40c",
+      "size_bytes": 268,
+      "sha256": "c7484970a383e9aa7893022259abd30a87035db97353faee9c573e325d81c336",
       "workflows": [
         "molecular-docking"
       ]
@@ -114,8 +125,8 @@
       "relative_path": "qsar_classification.csv",
       "file_type": "csv",
       "kind": "tabular",
-      "size_bytes": 43883,
-      "sha256": "e2e10f5e76a35e3b4fb60f18557e31909e6f86fdb1382cbb5855bf85152789b0",
+      "size_bytes": 34372,
+      "sha256": "1ec4e13f04f242dd598d5ce829bac4594db660b6323d23cce9e92bb769649f48",
       "workflows": [
         "datasets",
         "machine-learning"
@@ -186,8 +197,8 @@
       "relative_path": "walkthrough_compounds.csv",
       "file_type": "csv",
       "kind": "tabular",
-      "size_bytes": 16108,
-      "sha256": "a5fe6e4afe626be2ef0d98dafc1692a636eeb36bc837dc1ec04a2f1ff6828e90",
+      "size_bytes": 10505,
+      "sha256": "711566229c8a82e3819998540b5c1fe6b3474ce77063e32d3e09d8ab3c188dda",
       "workflows": [
         "datasets",
         "machine-learning",

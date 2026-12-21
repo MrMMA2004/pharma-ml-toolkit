@@ -252,10 +252,16 @@ class TestNotebookDataReferences:
         assert not deep, f"references below the top level: {deep}"
 
     def test_notebooks_load_the_full_inventory(self) -> None:
-        """No orphans: every shipped data entry is loaded by >= 1 notebook."""
+        """No orphans: every shipped data entry is loaded by >= 1 notebook.
+
+        ``amr_demo_cohort.csv`` is the one documented demo-only exception:
+        it serves the Bacteriology & AMR workspace's sample catalog rather
+        than a notebook cell, and is still builder-owned and byte-checked.
+        """
         loaded: set[str] = set()
         for names in self.REFERENCES.values():
             loaded.update(names)
+        loaded.add("amr_demo_cohort.csv")
         shipped = {p.name for p in DATA.iterdir()}
         orphans = sorted(shipped - loaded)
         assert not orphans, (

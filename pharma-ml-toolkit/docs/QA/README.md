@@ -14,6 +14,13 @@ purpose: every round keeps its evidence. This page is the way in.
 | [BLOCKED_TESTS_AND_SOLUTIONS.md](BLOCKED_TESTS_AND_SOLUTIONS.md) | Tests that cannot run here, and why |
 | [PERFORMANCE_BASELINES.md](PERFORMANCE_BASELINES.md) | Measured performance baselines |
 | [CI_AND_ALERT_TRIAGE_R478.md](CI_AND_ALERT_TRIAGE_R478.md) | CI failures, code-scanning alerts, the path guards |
+| [STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md](STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md) | Stage-level Visualization + Download matrix (generated; check with `tools/build_stage_coverage.py --check`) |
+| [STAGE_COVERAGE_STATUS.json](STAGE_COVERAGE_STATUS.json) | Machine-readable stage/producer coverage status |
+| [ARTIFACT_FORMAT_SUPPORT_MATRIX.md](ARTIFACT_FORMAT_SUPPORT_MATRIX.md) | Actual backend figure/table/report formats and integrity rules |
+| [DEMO_DATA_SCIENTIFIC_QA.md](DEMO_DATA_SCIENTIFIC_QA.md) | Demo-data scientific audit, remediation, and evidence |
+| [STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md](STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md) | What was and was not verified this round |
+| [PROJECT_REMEDIATION_REPORT.md](PROJECT_REMEDIATION_REPORT.md) | Defects fixed this round with root cause and evidence |
+| [REMAINING_GAPS.md](REMAINING_GAPS.md) | Honest open items after this round |
 
 ## Security
 
