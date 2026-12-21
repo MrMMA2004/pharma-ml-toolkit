@@ -1,0 +1,5259 @@
+{
+  "generated_at": "2026-12-21T16:09:16Z",
+  "generator": "scripts/build_stage_coverage_matrix.py",
+  "scope": "part31 Phase 6 — the machine-readable stage-level producer coverage matrix, derived from the live frontend source (stage registries, stageResult payload builders, dispatch case ranges, annex lanes, keyword-matched suites)",
+  "status_vocabulary": [
+    "PASS",
+    "PARTIAL",
+    "MISSING",
+    "BLOCKED",
+    "NOT_APPLICABLE"
+  ],
+  "workflows": [
+    {
+      "workflow_id": "ml",
+      "page": "ml/MLPage.tsx",
+      "route": "src/pharmaml/api/routes/ml.py",
+      "stages": 29,
+      "with_viz_download_pair": 29
+    },
+    {
+      "workflow_id": "dl",
+      "page": "dl/DLPage.tsx",
+      "route": "src/pharmaml/api/routes/dl.py",
+      "stages": 15,
+      "with_viz_download_pair": 15
+    },
+    {
+      "workflow_id": "docking",
+      "page": "docking/DockingPage.tsx",
+      "route": "src/pharmaml/api/routes/docking.py",
+      "stages": 10,
+      "with_viz_download_pair": 10
+    },
+    {
+      "workflow_id": "generative",
+      "page": "generative/GenerativePage.tsx",
+      "route": "src/pharmaml/api/routes/generative.py",
+      "stages": 12,
+      "with_viz_download_pair": 12
+    },
+    {
+      "workflow_id": "pkpd",
+      "page": "pkpd/PKPDPage.tsx",
+      "route": "src/pharmaml/api/routes/pkpd.py",
+      "stages": 8,
+      "with_viz_download_pair": 8
+    },
+    {
+      "workflow_id": "md",
+      "page": "md/MDPage.tsx",
+      "route": "src/pharmaml/api/routes/md.py",
+      "stages": 7,
+      "with_viz_download_pair": 7
+    },
+    {
+      "workflow_id": "bacteriology",
+      "page": "bacteriology/BacteriologyPage.tsx",
+      "route": "src/pharmaml/api/routes/amr.py",
+      "stages": 10,
+      "with_viz_download_pair": 10
+    },
+    {
+      "workflow_id": "datasets",
+      "page": "datasets/DatasetsPage.tsx",
+      "route": "src/pharmaml/api/routes/datasets.py",
+      "stages": 8,
+      "with_viz_download_pair": 8
+    },
+    {
+      "workflow_id": "visualization",
+      "page": "visualization/VisualizationPage.tsx",
+      "route": "src/pharmaml/api/routes/visualization.py",
+      "stages": 7,
+      "with_viz_download_pair": 7
+    }
+  ],
+  "producers": [
+    {
+      "producer_id": "ml-overview",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "ml-select-dataset",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "select-dataset",
+      "operation": "Select Dataset — Pick the prepared dataset — the session registry, one dataset selected.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Dataset registry",
+        "dataset_id",
+        "name",
+        "rows",
+        "columns",
+        "target",
+        "task",
+        "created_at"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/FeatureSelectionLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLFeatureSelection.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPagePlumbing.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-target-features",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "target-features",
+      "operation": "Target & Features — The read-only target and feature columns, from ",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Target and features",
+        "dataset_id",
+        "name",
+        "target",
+        "task",
+        "n_features",
+        "feature_names",
+        "dropped_columns",
+        "categorical_columns"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/FeatureSelectionLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLFeatureSelection.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPagePlumbing.test.tsx",
+        "frontend/src/features/ml/__tests__/MLTargetFeatures.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-preprocess",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "preprocess",
+      "operation": "Preprocess — The training pipeline's own imputation and scaling ",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Preprocessing policy",
+        "dataset",
+        "target",
+        "n_features",
+        "dropped_columns",
+        "categorical_columns"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLMultiresponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponseAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPreprocess.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLResidualAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLWorkflowBuilder.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLWorkflowBuilderAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiresponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/WorkflowBuilderLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-configure-split-cv",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "configure-split-cv",
+      "operation": "Configure Split / CV — The CV folds, hyperparameter search, workers, and ",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Split and cross-validation configuration",
+        "split_strategy",
+        "split_test_size",
+        "split_smiles_column",
+        "split_group_column",
+        "n_jobs",
+        "random_state"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLSplitCV.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/TrainSplitLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-select-algorithm",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "select-algorithm",
+      "operation": "Select Algorithm — Pick the estimator from the registry catalog, ",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Algorithm catalog",
+        "name",
+        "task",
+        "available",
+        "requires",
+        "notes",
+        "selected",
+        "model"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx",
+        "frontend/src/features/ml/__tests__/FeatureSelectionLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAlgorithm.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAlgorithmCatalog.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLFeatureSelection.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-configure-hyperparameters",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "configure-hyperparameters",
+      "operation": "Configure Hyperparameters — The estimator's parameter overrides as JSON — ",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Hyperparameter configuration"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLHyperparameters.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-train",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "train",
+      "operation": "Train — Fit the model as a real managed job — live progress, ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Training result",
+        "model_id",
+        "name",
+        "task",
+        "dataset_id",
+        "target",
+        "n_train_rows",
+        "cv_mean",
+        "cv_std",
+        "fit_seconds",
+        "best_params",
+        "features",
+        "heldout_rows",
+        "test_size",
+        "random_state"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AdDistanceBoxLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdSpaceRequestLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdmetLane.test.tsx",
+        "frontend/src/features/ml/__tests__/CleaningSamplingLane.test.tsx",
+        "frontend/src/features/ml/__tests__/ConformalLane.test.tsx",
+        "frontend/src/features/ml/__tests__/DriftLane.test.tsx",
+        "frontend/src/features/ml/__tests__/DrugResponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/DtaLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmet.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmetDtaAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAlgorithm.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLApplicabilityDomain.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLApplicabilityDomainAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLCleaningSampling.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLCompare.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLConformalAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDrugResponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDta.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLEvaluate.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLEvaluateCapabilityGate.test.tsx",
+        "frontend/src/features/ml/__tests__/MLExperimentalDesign.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLExperimentalDesignAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLExplainability.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLExport.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLHyperparameters.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLLanesTailsAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiobjective.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiobjectiveAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponseAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPagePlumbing.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPharmacogenomics.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPreprocess.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLReinforcement.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLRepurposing.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLResidualAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSemiSupervised.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSemiSupervisedRegressionAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSplitCV.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLTargetFeatures.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLTrain.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLWorkflowBuilder.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLWorkflowBuilderAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiobjectiveLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiresponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/PharmacogenomicsLane.test.tsx",
+        "frontend/src/features/ml/__tests__/RepurposingLane.test.tsx",
+        "frontend/src/features/ml/__tests__/ResultExplainabilityLane.test.tsx",
+        "frontend/src/features/ml/__tests__/RsmLane.test.tsx",
+        "frontend/src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx",
+        "frontend/src/features/ml/__tests__/StageDParamsTables.test.tsx",
+        "frontend/src/features/ml/__tests__/StageDSuggestedInputs.test.tsx",
+        "frontend/src/features/ml/__tests__/TrainSplitLane.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx",
+        "frontend/src/features/ml/__tests__/WorkflowBuilderLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-evaluate-predictions",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "evaluate-predictions",
+      "operation": "Evaluate — Inspect Predictions — The model's predictions over the selected dataset — the parity scatter ",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Evaluation and predictions"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLEvaluate.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLEvaluateCapabilityGate.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-compare",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "compare",
+      "operation": "Compare — The session's trained models side by side, ranked by CV mean.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Model comparison",
+        "model_id",
+        "name",
+        "task",
+        "dataset_id",
+        "target",
+        "n_train_rows",
+        "cv_mean",
+        "cv_std",
+        "fit_seconds",
+        "created_at",
+        "selected"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/DriftLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLCompare.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-applicability-domain",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "applicability-domain",
+      "operation": "Applicability Domain — The bounded column bridge + the bootstrap ensemble ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Applicability domain result",
+        "kind",
+        "k",
+        "percentile",
+        "distance_threshold",
+        "n_train",
+        "n_test",
+        "inside_ad",
+        "n_models",
+        "uncertainty_threshold",
+        "low_uncertainty",
+        "reliable",
+        "fit_seconds",
+        "name",
+        "predicted",
+        "prediction_sd",
+        "knn_distance",
+        "n_features",
+        "leverage_threshold",
+        "residual_limit",
+        "rmse",
+        "train_inside",
+        "n_train_outlier_leverage",
+        "n_train_outlier_residual",
+        "test_inside",
+        "leverage",
+        "std_residual",
+        "inside",
+        "train_knn_mean",
+        "n_inside",
+        "checked",
+        "reason",
+        "n_rows",
+        "n_out",
+        "fraction_out",
+        "below",
+        "above",
+        "reference",
+        "n_drifted",
+        "drift_share",
+        "warn_psi",
+        "shift_psi",
+        "summary",
+        "feature",
+        "psi",
+        "ks_statistic",
+        "ks_pvalue",
+        "reference_mean",
+        "current_mean",
+        "mean_direction",
+        "verdict"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AdCatalogLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdDistanceBoxLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdSpaceRequestLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdmetLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdMethodCatalog.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmet.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmetDtaAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLApplicabilityDomain.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLApplicabilityDomainAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-admet-profile",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "admet-profile",
+      "operation": "ADMET Profile — The vendored admet_ai registry + the physchem panel — sync, per molecule.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:ADMET scorecard",
+        "smiles",
+        "valid",
+        "low_confidence_endpoints",
+        "error"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AdmetLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdMethodCatalog.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmet.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmetDtaAria.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-drug-target-interaction",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "drug-target-interaction",
+      "operation": "Drug–Target Interaction — DeepDTA's alphabets + the paired ECFP/AAC featurization — sync, per pair.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Drug-target interaction features",
+        "kind",
+        "n_pairs",
+        "n_kept",
+        "n_dropped",
+        "n_ligand_features",
+        "n_protein_features",
+        "n_features",
+        "dipeptides",
+        "affinity",
+        "index",
+        "smiles",
+        "protein",
+        "valid",
+        "reason"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/DrugResponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/DtaLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmetDtaAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDrugResponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDta.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLTargetFeatures.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-drug-repurposing",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "drug-repurposing",
+      "operation": "Drug Repurposing — The CaDRReS recommender over the seeded SYNTHETIC ",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Drug repurposing screen",
+        "kind",
+        "n_cells",
+        "n_drugs",
+        "n_observed",
+        "epochs_run",
+        "observed_rmse",
+        "metrics",
+        "cell_line",
+        "rank",
+        "drug",
+        "predicted_ic50"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/DrugResponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDrugResponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLRepurposing.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/RepurposingLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-drug-response",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "drug-response",
+      "operation": "Cancer Cell-Line Drug Response — The bilinear CaDRReS-style model over the seeded SYNTHETIC ",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Drug response analysis",
+        "kind",
+        "n_cells",
+        "n_drugs",
+        "n_observed",
+        "epochs_run",
+        "pearson_r",
+        "metrics",
+        "cv_summary",
+        "cell_line",
+        "rank",
+        "drug",
+        "predicted_score",
+        "feature",
+        "weight"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/DrugResponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDrugResponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponseAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiobjectiveLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiresponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/PharmacogenomicsLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-pharmacogenomics",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "pharmacogenomics",
+      "operation": "Pharmacogenomics — The classic GDSC ANOVA over the seeded SYNTHETIC screen — ",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Pharmacogenomics associations",
+        "kind",
+        "n_rows",
+        "n_drugs_tested",
+        "n_features_tested",
+        "top_k",
+        "ordering",
+        "drug",
+        "feature",
+        "n_pos",
+        "n_neg",
+        "mean_pos",
+        "mean_neg",
+        "delta_mean",
+        "effect_size",
+        "t_pvalue",
+        "pvalue",
+        "qvalue",
+        "fdr_percent",
+        "verdict"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLPharmacogenomics.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiobjectiveLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiresponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/PharmacogenomicsLane.test.tsx",
+        "frontend/src/features/ml/__tests__/WorkflowBuilderLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-multiobjective-optimization",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "multiobjective-optimization",
+      "operation": "Multi-objective Optimization — The Pareto HPO study over the seeded SYNTHETIC frame ",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Multi-objective optimization",
+        "trial",
+        "params",
+        "values",
+        "objectives",
+        "scalar",
+        "crowding"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLMultiobjective.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiobjectiveAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiobjectiveLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-workflow-builder",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "workflow-builder",
+      "operation": "Workflow Builder — The construct/save/reproduce surface over the in-tree engines — templates, ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Workflow builder result",
+        "kind",
+        "valid",
+        "node_count",
+        "spec_digest",
+        "topological_order",
+        "errors",
+        "run_id",
+        "workflow_name",
+        "state",
+        "seed",
+        "started_at",
+        "completed_at",
+        "node_counts"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLWorkflowBuilder.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLWorkflowBuilderAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/WorkflowBuilderLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-semi-supervised-learning",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "semi-supervised-learning",
+      "operation": "Semi-supervised Learning — The classification lane + the semi-supervised regression ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Semi-supervised result",
+        "kind",
+        "method",
+        "dataset_id",
+        "target",
+        "n_labeled",
+        "n_unlabeled",
+        "n_pseudo_labeled",
+        "n_labels",
+        "classes",
+        "fit_seconds",
+        "model_id",
+        "confidence_summary",
+        "n_repeats",
+        "heldout_accuracy",
+        "heldout_f1_macro",
+        "baseline_accuracy",
+        "baseline_f1_macro",
+        "train_accuracy_on_labeled",
+        "delta_vs_baseline",
+        "n_labeled_start",
+        "n_labeled_end",
+        "stopping_reason",
+        "baseline_comparison",
+        "iteration",
+        "n_candidate_unlabeled",
+        "n_accepted",
+        "n_rejected",
+        "mean_uncertainty",
+        "accept_threshold"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLSemiSupervised.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSemiSupervisedRegressionAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLUnsupervised.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLUnsupervisedAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-explainability",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "explainability",
+      "operation": "Explainability & Uncertainty — The real SHAP lane + the AD bootstrap's uncertainty surface.",
+      "input_component": "Card, CardContent, Button, CardHeader, CardTitle",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Explainability and uncertainty",
+        "kind",
+        "model_id",
+        "model_name",
+        "task",
+        "engine",
+        "n_rows_available",
+        "n_samples",
+        "n_features",
+        "base_value",
+        "feature",
+        "mean_abs_shap",
+        "alpha",
+        "radius",
+        "n_calibration",
+        "rank",
+        "mean_width",
+        "empirical",
+        "prediction",
+        "lower",
+        "upper",
+        "conditional",
+        "classes",
+        "threshold",
+        "prediction_set",
+        "set_size",
+        "covered"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLExplainability.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLLanesTailsAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/ResultExplainabilityLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-multiresponse-regression",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "multiresponse-regression",
+      "operation": "Multi-Response Regression — The generic multi-output ML lane — per-target metrics, the ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Multi-response regression result",
+        "kind",
+        "model_id",
+        "name",
+        "strategy",
+        "mechanism",
+        "dataset_name",
+        "n_rows",
+        "train_rows",
+        "test_rows",
+        "r2",
+        "rmse",
+        "mae",
+        "mse",
+        "explained_variance",
+        "n_test_rows",
+        "uniform",
+        "weighted",
+        "r2_mean",
+        "r2_std",
+        "actual",
+        "predicted",
+        "residual"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/DrugResponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDrugResponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponseAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSemiSupervisedRegressionAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiresponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-experimental-design",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "experimental-design",
+      "operation": "Experimental Design & Response Surface — The RSM engine — design generators, the second-order ",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Experimental design result",
+        "kind",
+        "type",
+        "alpha",
+        "alpha_type",
+        "n_factors",
+        "runs",
+        "center_points",
+        "replicates",
+        "randomized",
+        "seed",
+        "blocks",
+        "run_id",
+        "run_order",
+        "block",
+        "run_type",
+        "coded",
+        "actual",
+        "model_id",
+        "name",
+        "target",
+        "n_train_rows",
+        "dropped_rows",
+        "fit_seconds",
+        "n_runs",
+        "df_residual",
+        "rank",
+        "r2",
+        "adj_r2",
+        "pred_r2",
+        "rmse",
+        "press",
+        "outliers_flagged",
+        "influential_flagged",
+        "term",
+        "label",
+        "term_kind",
+        "estimate",
+        "std_error",
+        "t",
+        "p",
+        "ci_low",
+        "ci_high",
+        "run",
+        "zone",
+        "z_name",
+        "factor_x",
+        "factor_y",
+        "grid_points",
+        "x_coded",
+        "x_actual",
+        "combined_desirability",
+        "weights",
+        "total_weight",
+        "goal",
+        "prediction",
+        "individual_desirability",
+        "weight",
+        "exponent"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLExperimentalDesign.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLExperimentalDesignAria.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-export",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "export",
+      "operation": "Export — A registered table artifact + a digest-verified download.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Export result",
+        "kind",
+        "filename",
+        "content_type",
+        "size_bytes",
+        "sha256"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLExperimentalDesign.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLExport.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponse.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLMultiresponseAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLPagePlumbing.test.tsx",
+        "frontend/src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MultiresponseLane.test.tsx",
+        "frontend/src/features/ml/__tests__/RsmLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-unsupervised-learning",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "unsupervised-learning",
+      "operation": "Unsupervised Learning — Density, mode-seeking, graph clustering and anomaly detection over the REAL ",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "reinforceApi.train",
+        "unsupervisedApi.anomaly",
+        "unsupervisedApi.cluster",
+        "unsupervisedApi.pca"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/MLUnsupervised.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLUnsupervisedAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_datasets_ml_artifacts.py",
+        "tests/api/test_ml_cancel_and_predict_contract.py",
+        "tests/api/test_ml_drift.py",
+        "tests/api/test_ml_export_e2e.py",
+        "tests/api/test_ml_feature_selection.py",
+        "tests/api/test_ml_parallelism_safety.py",
+        "tests/api/test_ml_pdf_reports.py",
+        "tests/api/test_ml_predict_capability_contract.py",
+        "tests/api/test_ml_predict_evaluation_curves.py",
+        "tests/api/test_ml_registry.py",
+        "tests/api/test_ml_worker_termination.py",
+        "tests/api/test_model_evaluation.py",
+        "tests/test_amr_ml.py",
+        "tests/test_frontend_ml_ad_lanes.py",
+        "tests/test_frontend_ml_drift.py",
+        "tests/test_frontend_model_evaluation.py",
+        "tests/test_ml_catalog.py",
+        "tests/test_ml_feature_selection.py",
+        "tests/test_ml_parallelism_reproduction.py",
+        "tests/test_ml_pipeline.py",
+        "tests/test_ml_workspace.py",
+        "tests/test_model_card.py",
+        "tests/test_pharmaml_skills.py",
+        "tests/test_threat_model_surfaces.py",
+        "tests/test_training_provenance.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-reinforcement-learning",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "reinforcement-learning",
+      "operation": "Reinforcement Learning — The EXPERIMENTAL Q-learning / SARSA lane over the real engine.",
+      "input_component": "in-page section",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLReinforcement.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx",
+        "frontend/src/features/ml/__tests__/WorkflowBuilderLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-distributions",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "distributions",
+      "operation": "Statistical Distributions — The nine scipy-backed families — density/mass + CDF evaluation, PPF quantiles, ",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "distributionsApi.diagnostics",
+        "distributionsApi.evaluate",
+        "distributionsApi.quantiles",
+        "distributionsApi.sample",
+        "distributionsApi.summary"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/DistributionsLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLDistributions.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLLanesTailsAria.i18n.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_datasets_ml_artifacts.py",
+        "tests/api/test_ml_cancel_and_predict_contract.py",
+        "tests/api/test_ml_drift.py",
+        "tests/api/test_ml_export_e2e.py",
+        "tests/api/test_ml_feature_selection.py",
+        "tests/api/test_ml_parallelism_safety.py",
+        "tests/api/test_ml_pdf_reports.py",
+        "tests/api/test_ml_predict_capability_contract.py",
+        "tests/api/test_ml_predict_evaluation_curves.py",
+        "tests/api/test_ml_registry.py",
+        "tests/api/test_ml_worker_termination.py",
+        "tests/api/test_model_evaluation.py",
+        "tests/test_amr_ml.py",
+        "tests/test_frontend_ml_ad_lanes.py",
+        "tests/test_frontend_ml_drift.py",
+        "tests/test_frontend_model_evaluation.py",
+        "tests/test_ml_catalog.py",
+        "tests/test_ml_feature_selection.py",
+        "tests/test_ml_parallelism_reproduction.py",
+        "tests/test_ml_pipeline.py",
+        "tests/test_ml_workspace.py",
+        "tests/test_model_card.py",
+        "tests/test_pharmaml_skills.py",
+        "tests/test_threat_model_surfaces.py",
+        "tests/test_training_provenance.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-cleaning-sampling",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "cleaning-sampling",
+      "operation": "Data Cleaning & Sampling — The auditable cleaning pipeline with preview/apply/undo and per-row reasons, ",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "cleaningApi.apply",
+        "cleaningApi.preview",
+        "cleaningApi.undo"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/CleaningSamplingLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLCleaningSampling.i18n.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_datasets_ml_artifacts.py",
+        "tests/api/test_ml_cancel_and_predict_contract.py",
+        "tests/api/test_ml_drift.py",
+        "tests/api/test_ml_export_e2e.py",
+        "tests/api/test_ml_feature_selection.py",
+        "tests/api/test_ml_parallelism_safety.py",
+        "tests/api/test_ml_pdf_reports.py",
+        "tests/api/test_ml_predict_capability_contract.py",
+        "tests/api/test_ml_predict_evaluation_curves.py",
+        "tests/api/test_ml_registry.py",
+        "tests/api/test_ml_worker_termination.py",
+        "tests/api/test_model_evaluation.py",
+        "tests/test_amr_ml.py",
+        "tests/test_frontend_ml_ad_lanes.py",
+        "tests/test_frontend_ml_drift.py",
+        "tests/test_frontend_model_evaluation.py",
+        "tests/test_ml_catalog.py",
+        "tests/test_ml_feature_selection.py",
+        "tests/test_ml_parallelism_reproduction.py",
+        "tests/test_ml_pipeline.py",
+        "tests/test_ml_workspace.py",
+        "tests/test_model_card.py",
+        "tests/test_pharmaml_skills.py",
+        "tests/test_threat_model_surfaces.py",
+        "tests/test_training_provenance.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-algorithm-catalog",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "algorithm-catalog",
+      "operation": "Algorithm Catalog — The algorithm taxonomy over the live registry — categorised model ",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AdCatalogLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdMethodCatalog.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAlgorithm.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAlgorithmCatalog.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-feature-selection",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "feature-selection",
+      "operation": "Feature Selection — The leakage-safe Top-K lane — supervised methods select INSIDE each ",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "mlApi.featureSelection"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/FeatureSelectionLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLFeatureSelection.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLTargetFeatures.i18n.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_datasets_ml_artifacts.py",
+        "tests/api/test_ml_cancel_and_predict_contract.py",
+        "tests/api/test_ml_drift.py",
+        "tests/api/test_ml_export_e2e.py",
+        "tests/api/test_ml_feature_selection.py",
+        "tests/api/test_ml_parallelism_safety.py",
+        "tests/api/test_ml_pdf_reports.py",
+        "tests/api/test_ml_predict_capability_contract.py",
+        "tests/api/test_ml_predict_evaluation_curves.py",
+        "tests/api/test_ml_registry.py",
+        "tests/api/test_ml_worker_termination.py",
+        "tests/api/test_model_evaluation.py",
+        "tests/test_amr_ml.py",
+        "tests/test_frontend_ml_ad_lanes.py",
+        "tests/test_frontend_ml_drift.py",
+        "tests/test_frontend_model_evaluation.py",
+        "tests/test_ml_catalog.py",
+        "tests/test_ml_feature_selection.py",
+        "tests/test_ml_parallelism_reproduction.py",
+        "tests/test_ml_pipeline.py",
+        "tests/test_ml_workspace.py",
+        "tests/test_model_card.py",
+        "tests/test_pharmaml_skills.py",
+        "tests/test_threat_model_surfaces.py",
+        "tests/test_training_provenance.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "ml-ad-method-catalog",
+      "workflow_id": "ml",
+      "page": "MLPage",
+      "navigation_stage": "ad-method-catalog",
+      "operation": "AD Method Catalog — The applicability-domain method catalog — the registry's own answer ",
+      "input_component": "Button, Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "mlApi.adCatalog"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "ml",
+      "frontend_tests": [
+        "frontend/src/features/ml/__tests__/AdCatalogLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdDistanceBoxLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdSpaceRequestLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AdmetLane.test.tsx",
+        "frontend/src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdMethodCatalog.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmet.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAdmetDtaAria.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/MLAlgorithmCatalog.i18n.test.tsx",
+        "frontend/src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_datasets_ml_artifacts.py",
+        "tests/api/test_ml_cancel_and_predict_contract.py",
+        "tests/api/test_ml_drift.py",
+        "tests/api/test_ml_export_e2e.py",
+        "tests/api/test_ml_feature_selection.py",
+        "tests/api/test_ml_parallelism_safety.py",
+        "tests/api/test_ml_pdf_reports.py",
+        "tests/api/test_ml_predict_capability_contract.py",
+        "tests/api/test_ml_predict_evaluation_curves.py",
+        "tests/api/test_ml_registry.py",
+        "tests/api/test_ml_worker_termination.py",
+        "tests/api/test_model_evaluation.py",
+        "tests/test_amr_ml.py",
+        "tests/test_frontend_ml_ad_lanes.py",
+        "tests/test_frontend_ml_drift.py",
+        "tests/test_frontend_model_evaluation.py",
+        "tests/test_ml_catalog.py",
+        "tests/test_ml_feature_selection.py",
+        "tests/test_ml_parallelism_reproduction.py",
+        "tests/test_ml_pipeline.py",
+        "tests/test_ml_workspace.py",
+        "tests/test_model_card.py",
+        "tests/test_pharmaml_skills.py",
+        "tests/test_threat_model_surfaces.py",
+        "tests/test_training_provenance.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-overview",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "dl-select-dataset",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "select-dataset",
+      "operation": "Select Dataset — The session registry, one dataset selected.",
+      "input_component": "in-page section",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Dataset registry",
+        "dataset_id",
+        "name",
+        "rows",
+        "columns",
+        "target",
+        "task",
+        "created_at"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLPagePlumbing.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DeviceSelectorLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-validate",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "validate",
+      "operation": "Validate — Read-only, from the registered dataset's own loader policy.",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Dataset validation",
+        "dataset_id",
+        "name",
+        "rows",
+        "columns",
+        "target",
+        "task",
+        "n_features",
+        "dropped_columns",
+        "categorical_columns"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLConfigureModel.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLGnn.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSequence.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLValidate.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/GnnLane.test.tsx",
+        "frontend/src/features/dl/__tests__/StageDSuggestedInputs.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-preprocess",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "preprocess",
+      "operation": "Preprocess — The torch estimator's own standardisation, fitted on the training rows.",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Preprocessing policy",
+        "dataset",
+        "task",
+        "n_features",
+        "dropped_columns",
+        "categorical_columns",
+        "policy"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLPreprocess.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-select-architecture",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "select-architecture",
+      "operation": "Select Architecture — The live torch catalog, task-matched.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Torch architecture catalog",
+        "network",
+        "class",
+        "task",
+        "engine"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLArchitecture.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLPagePlumbing.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DeviceSelectorLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-configure-model",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "configure-model",
+      "operation": "Configure Model — The architecture overrides (hidden layers, dropout, activation, batchnorm).",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Model configuration",
+        "network",
+        "hidden_layers",
+        "ttr_d_model",
+        "ttr_n_heads",
+        "ttr_n_blocks"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLConfigureModel.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLConfigureTraining.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-configure-training",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "configure-training",
+      "operation": "Configure Training — Epochs, batch size, optimiser, early stopping, ",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Training configuration",
+        "batch_size",
+        "learning_rate",
+        "weight_decay",
+        "val_split",
+        "random_state"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLConfigureModel.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLConfigureTraining.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-train",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "train",
+      "operation": "Train — Job mode — the torch network's own fit, tracked live.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Training result",
+        "kind",
+        "model_id",
+        "name",
+        "task",
+        "engine",
+        "n_train_rows",
+        "cv_mean",
+        "cv_std",
+        "fit_seconds",
+        "trial",
+        "value",
+        "params"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/CnnAutoencoderLane.test.tsx",
+        "frontend/src/features/dl/__tests__/DLArchitecture.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLAutoencoder.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLConfigureModel.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLConfigureTraining.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLEvaluate.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLExplainMolecularCnnAeAria.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLExportEfficiencyGnnAria.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLExportOneClick.test.tsx",
+        "frontend/src/features/dl/__tests__/DLGnn.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLMonitor.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLMpnn.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLPagePlumbing.test.tsx",
+        "frontend/src/features/dl/__tests__/DLPreprocess.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSaveCheckpoint.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSequence.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLTrain.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLTransformerTuneAria.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLValidate.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLVisualize.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DeviceSelectorLane.test.tsx",
+        "frontend/src/features/dl/__tests__/EfficiencyLane.test.tsx",
+        "frontend/src/features/dl/__tests__/EvaluateStageCharts.test.tsx",
+        "frontend/src/features/dl/__tests__/GnnExplainLane.test.tsx",
+        "frontend/src/features/dl/__tests__/GnnLane.test.tsx",
+        "frontend/src/features/dl/__tests__/MpnnLane.test.tsx",
+        "frontend/src/features/dl/__tests__/ResultExplainabilityLane.test.tsx",
+        "frontend/src/features/dl/__tests__/StageDSuggestedInputs.test.tsx",
+        "frontend/src/features/dl/__tests__/TuneLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-monitor",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "monitor",
+      "operation": "Monitor — The live loss and validation curves — the REAL per-epoch telemetry.",
+      "input_component": "Card, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Training telemetry",
+        "epoch",
+        "epochs",
+        "train_loss",
+        "val_loss",
+        "best_val",
+        "stale"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLMonitor.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-evaluate-predictions",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "evaluate-predictions",
+      "operation": "Evaluate — Inspect Predictions — The SINGLE session prediction path, dataset mode, sync.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Evaluation and predictions"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLEvaluate.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/EvaluateStageCharts.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-visualize",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "visualize",
+      "operation": "Visualize — The loss-curve figure artifact through the real export stack.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Visualize result",
+        "epoch",
+        "train_loss",
+        "val_loss",
+        "best_val"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLVisualize.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-save-checkpoint",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "save-checkpoint",
+      "operation": "Save Checkpoint / Export — The joblib bundle with the metadata sidecar + the digest-verified table export.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Checkpoint and export",
+        "kind",
+        "filename",
+        "content_type",
+        "size_bytes",
+        "sha256",
+        "source",
+        "format",
+        "network",
+        "efficiency_mode",
+        "n_weights",
+        "method",
+        "bits_per_weight",
+        "memory_savings",
+        "target_sparsity",
+        "achieved_sparsity",
+        "n_zeroed",
+        "note"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLPagePlumbing.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSaveCheckpoint.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-graph-neural-network",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "graph-neural-network",
+      "operation": "GNN / MPNN — the graph lane — The REAL GraphClassifier (conv stack → pool → linear head) ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Graph neural network result",
+        "kind",
+        "model_id",
+        "name",
+        "train_accuracy",
+        "n_graphs",
+        "classes",
+        "conv",
+        "pool",
+        "loss_history_tail",
+        "probabilities",
+        "index",
+        "method",
+        "n_nodes",
+        "n_edges",
+        "target_class",
+        "fidelity_plus",
+        "fidelity_minus",
+        "sparsity",
+        "top_edges"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLExportEfficiencyGnnAria.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLGnn.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/GnnExplainLane.test.tsx",
+        "frontend/src/features/dl/__tests__/GnnLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-directed-mpnn",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "directed-mpnn",
+      "operation": "D-MPNN — the molecular lane — The REAL numpy chemprop-style directed message passing — SMILES in, property out.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:D-MPNN result",
+        "kind",
+        "model_id",
+        "name",
+        "val_rmse",
+        "val_n",
+        "val_correlation",
+        "n_rows",
+        "n_rejected",
+        "n_parameters",
+        "train_history_tail",
+        "index",
+        "smiles",
+        "error",
+        "prediction"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/DLMpnn.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/MpnnLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-sequence-cnn",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "sequence-cnn",
+      "operation": "Sequence CNN — the convolutional lane — The REAL 1-D temporal conv (kernel → batch-norm → ReLU, ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Sequence CNN result",
+        "kind",
+        "model_id",
+        "name",
+        "seq_len",
+        "n_channels",
+        "n_iter",
+        "classes",
+        "train_accuracy",
+        "train_mae",
+        "probabilities"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/CnnAutoencoderLane.test.tsx",
+        "frontend/src/features/dl/__tests__/DLExplainMolecularCnnAeAria.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLSequence.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "dl-tabular-autoencoder",
+      "workflow_id": "dl",
+      "page": "DLPage",
+      "navigation_stage": "tabular-autoencoder",
+      "operation": "Tabular autoencoder — the representation lane — The REAL encoder/decoder pair — latent representation, reconstruction, ",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "title:Tabular autoencoder result",
+        "kind",
+        "model_id",
+        "name",
+        "latent_dim",
+        "n_iter",
+        "mean_reconstruction_error",
+        "latent",
+        "reconstruction_error",
+        "top_outlier"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "dl",
+      "frontend_tests": [
+        "frontend/src/features/dl/__tests__/CnnAutoencoderLane.test.tsx",
+        "frontend/src/features/dl/__tests__/DLAutoencoder.i18n.test.tsx",
+        "frontend/src/features/dl/__tests__/DLExplainMolecularCnnAeAria.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-overview",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "docking-ligands",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "ligands",
+      "operation": "Select Ligands — Paste one SMILES per row — parsed to the deduplicated list the dock lane docks.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/CampaignLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingEngineDock.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLifecycleLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLigands.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-prepare",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "prepare",
+      "operation": "Prepare Ligands — The REAL RDKit ETKDG embedding + Meeko typing — a registered, digest-verified artifact.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/BadResidueLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLigands.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/StructureImportLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-receptor",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "receptor",
+      "operation": "Prepare Receptor — The REAL prepare_protein audit + the cleaned receptor artifact.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/BadResidueLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockFigureLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingBindingSiteGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingEngineDock.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLifecycleLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingPagePlumbing.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx",
+        "frontend/src/features/docking/__tests__/PosePlifCharts.test.tsx",
+        "frontend/src/features/docking/__tests__/PosesVsControlLane.test.tsx",
+        "frontend/src/features/docking/__tests__/ReceptorFormatLane.test.tsx",
+        "frontend/src/features/docking/__tests__/StructureImportLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-binding-site-grid",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "binding-site-grid",
+      "operation": "Define Binding Site/Grid — A manual center/size box or a REAL DOCKSTRING target box.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/DockingBindingSiteGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-engine",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "engine",
+      "operation": "Configure Engine — The route's own honest catalog + the DOCKSTRING benchmark objectives.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/BadResidueLane.test.tsx",
+        "frontend/src/features/docking/__tests__/CampaignLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockFigureLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingBindingSiteGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingEngineDock.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLifecycleLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLigands.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingPagePlumbing.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx",
+        "frontend/src/features/docking/__tests__/PosePlifCharts.test.tsx",
+        "frontend/src/features/docking/__tests__/PosesVsControlLane.test.tsx",
+        "frontend/src/features/docking/__tests__/ReceptorFormatLane.test.tsx",
+        "frontend/src/features/docking/__tests__/StageDSuggestedInputs.test.tsx",
+        "frontend/src/features/docking/__tests__/StructureImportLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-dock",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "dock",
+      "operation": "Run Docking — The REAL dock_smiles_array — job mode by default, REST-authoritative.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/BadResidueLane.test.tsx",
+        "frontend/src/features/docking/__tests__/CampaignLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockFigureLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingBindingSiteGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingEngineDock.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLifecycleLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingLigands.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingPagePlumbing.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx",
+        "frontend/src/features/docking/__tests__/PosePlifCharts.test.tsx",
+        "frontend/src/features/docking/__tests__/PosesVsControlLane.test.tsx",
+        "frontend/src/features/docking/__tests__/ReceptorFormatLane.test.tsx",
+        "frontend/src/features/docking/__tests__/StageDSuggestedInputs.test.tsx",
+        "frontend/src/features/docking/__tests__/StructureImportLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-poses",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "poses",
+      "operation": "Inspect Poses — The REAL parsers over pasted engine logs — vina table + AutoDock4 DLG.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/DockFigureLane.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingBindingSiteGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/PosePlifCharts.test.tsx",
+        "frontend/src/features/docking/__tests__/PosesVsControlLane.test.tsx",
+        "frontend/src/features/docking/__tests__/StageDSuggestedInputs.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-interactions",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "interactions",
+      "operation": "Analyze Interactions — Contacts + PLIF, symmetry-aware pose RMSD, ligand efficiency, consensus.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingTails.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-visualize",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "visualize",
+      "operation": "Visualize — The parsed poses' REAL affinity profile — a bar chart per mode.",
+      "input_component": "Button, Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "docking-export",
+      "workflow_id": "docking",
+      "page": "DockingPage",
+      "navigation_stage": "export",
+      "operation": "Export — The pose/dock rows through the rows-based table lane, digest-verified.",
+      "input_component": "Button, Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "docking",
+      "frontend_tests": [
+        "frontend/src/features/docking/__tests__/DockingPagePlumbing.test.tsx",
+        "frontend/src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-overview",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "generative-select-method",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "select-method",
+      "operation": "Select Generation Method — Pick the generative method — the sampler, the evolutionary search, the MCTS planner, or the RL lane, each with its own contract.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativeConstraints.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeConstraintsAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeGenerate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeGenerateAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativePagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-starting-molecules",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "starting-molecules",
+      "operation": "Define Starting Molecules — Supply the seed structures the method starts from.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativeValidate.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-constraints-objectives",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "constraints-objectives",
+      "operation": "Configure Constraints/Objectives — State the hard constraints and the scored objectives generation must respect.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativeConstraints.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeConstraintsAria.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-generate",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "generate",
+      "operation": "Generate — Run the generator as a real job — live progress with cancellation.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativeConstraints.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeGenerate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeGenerateAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidateAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/MetricsLane.test.tsx",
+        "frontend/src/features/generative/__tests__/ResultCharts.test.tsx",
+        "frontend/src/features/generative/__tests__/RlLane.test.tsx",
+        "frontend/src/features/generative/__tests__/StagePropertiesDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-validate",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "validate",
+      "operation": "Validate — Check every candidate: parseable, chemically valid, inside the stated constraints.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/FeatureGenerativeLane.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeConstraints.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidateAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-properties",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "properties",
+      "operation": "Calculate Properties — Compute each survivor's property profile.",
+      "input_component": "in-page section",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/StagePropertiesDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-filter",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "filter",
+      "operation": "Filter — Apply the filters — the hard cuts that decide what survives.",
+      "input_component": "in-page section",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativeGenerate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidateAria.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-rank",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "rank",
+      "operation": "Rank — Order the survivors by the declared objectives.",
+      "input_component": "in-page section",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativeGenerate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativePagePlumbing.test.tsx",
+        "frontend/src/features/generative/__tests__/MctsLane.test.tsx",
+        "frontend/src/features/generative/__tests__/RlLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-visualize",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "visualize",
+      "operation": "Visualize — The structures and their property landscape — the workflow-owned view.",
+      "input_component": "Button, Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativePagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-export",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "export",
+      "operation": "Export — Write the ranked structures and their profiles to portable formats.",
+      "input_component": "Button, Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/GenerativePagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-selfies-robustness",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "selfies-robustness",
+      "operation": "SELFIES robustness — validity under corruption — VIZ-3's chem lane (kind selfies-robustness) over a registered dataset's own SMILES column — how much survives corruption.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/ResultCharts.test.tsx",
+        "frontend/src/features/generative/__tests__/SelfiesLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "generative-feature-generative",
+      "workflow_id": "generative",
+      "page": "GenerativePage",
+      "navigation_stage": "feature-generative",
+      "operation": "Feature-space GAN & diffusion — the generative model lanes — FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "generative",
+      "frontend_tests": [
+        "frontend/src/features/generative/__tests__/FeatureGenerativeLane.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeConstraints.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeConstraintsAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeGenerate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeGenerateAria.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativePagePlumbing.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidate.i18n.test.tsx",
+        "frontend/src/features/generative/__tests__/GenerativeValidateAria.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-overview",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "pkpd-import",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "import",
+      "operation": "Import Data — The pasted concentration-time series (time conc per line), or a registered dataset's own time/conc columns.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx",
+        "frontend/src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx",
+        "frontend/src/features/pkpd/__tests__/DdiVerdictCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/OdeModelCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpConfigure.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpDiagnostics.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpFit.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdDatasetsLabels.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdMdGenTails.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx",
+        "frontend/src/features/pkpd/__tests__/StageInspectVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-inspect",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "inspect",
+      "operation": "Non-Compartmental Analysis — The REAL non-compartmental analysis: NCA, the terminal-phase regression, and the steady-state interval metrics.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/StageInspectVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-select-model",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "select-model",
+      "operation": "Select Model — The backend's own /pkpd/catalog model inventory — never a client-side guess.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/OdeModelCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdDatasetsLabels.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-configure",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "configure",
+      "operation": "Configure Parameters — The selected model's own parameters (the route's own defaults) and the parameter-sensitivity lane.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpConfigure.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdDatasetsLabels.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-fit",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "fit",
+      "operation": "Fit/Simulate — The selected model executed on the REAL backend — the analytic lanes, the ODE engine, and the custom compartmental card.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpConfigure.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpDiagnostics.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpFit.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdDatasetsLabels.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdMdGenTails.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx",
+        "frontend/src/features/pkpd/__tests__/StageInspectVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-diagnostics",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "diagnostics",
+      "operation": "Diagnostics — The DDI risk assessment, the NLME estimation, and the popPK diagnostics over the fit.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpConfigure.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpDiagnostics.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/PkpdDatasetsLabels.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-visualize",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "visualize",
+      "operation": "Exposure/Response Visualization — REAL figure artifacts through the four-format export stack.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/StageInspectVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "pkpd-export",
+      "workflow_id": "pkpd",
+      "page": "PKPDPage",
+      "navigation_stage": "export",
+      "operation": "Export — The rows-based table lane (the backend's own 5000-row cap mirrored) and the workflow's own artifacts.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "pkpd",
+      "frontend_tests": [
+        "frontend/src/features/pkpd/__tests__/PkpdMdGenTails.i18n.test.tsx",
+        "frontend/src/features/pkpd/__tests__/StageInspectVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-overview",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "md-load-topology-trajectory",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "load-topology-trajectory",
+      "operation": "Load Topology/Trajectory — Bring the simulation's topology and trajectory pair in.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "field",
+        "value"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/MDLoadTopology.i18n.test.tsx",
+        "frontend/src/features/md/__tests__/TrajectoryUploadLane.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-validate",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "validate",
+      "operation": "Validate — Check the topology/trajectory consistency before analysis.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/MDInspect.i18n.test.tsx",
+        "frontend/src/features/md/__tests__/MDLoadTopology.i18n.test.tsx",
+        "frontend/src/features/md/__tests__/MDSelectAnalysis.i18n.test.tsx",
+        "frontend/src/features/md/__tests__/RdfDihedralLane.test.tsx",
+        "frontend/src/features/md/__tests__/ResultCharts.test.tsx",
+        "frontend/src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-select-analysis",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "select-analysis",
+      "operation": "Select Analysis — Pick the documented trajectory analyses — RMSD/RMSF, geometry, the trajectory metrics.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/MDPagePlumbing.test.tsx",
+        "frontend/src/features/md/__tests__/MDSelectAnalysis.i18n.test.tsx",
+        "frontend/src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-execute",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "execute",
+      "operation": "Run Selected Analysis — Run the analysis as a real job with cancellation.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/StageExecuteVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-inspect",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "inspect",
+      "operation": "Inspect — Read the analysis outputs — the numbers behind the trajectory's story.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/HbondTimelineCard.test.tsx",
+        "frontend/src/features/md/__tests__/MDInspect.i18n.test.tsx",
+        "frontend/src/features/md/__tests__/ResultCharts.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-visualize",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "visualize",
+      "operation": "Visualize — The trajectory's own plots — the workflow-owned view of the analysis.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/StageExecuteVisualizeDomOrder.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": true,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "md-export",
+      "workflow_id": "md",
+      "page": "MDPage",
+      "navigation_stage": "export",
+      "operation": "Export — Write the analysis tables and figures to portable formats.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "md",
+      "frontend_tests": [
+        "frontend/src/features/md/__tests__/MDPagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-overview",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "bacteriology-organisms",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "organisms",
+      "operation": "Organisms — Manage the reference organism vocabulary the surveillance hangs on.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrOrganisms.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-isolates",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "isolates",
+      "operation": "Isolates — Register the isolates — the laboratory's own entities with their provenance.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrGenomics.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrMl.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-antibiotics",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "antibiotics",
+      "operation": "Antibiotics — Manage the antibiotic vocabulary and its classes.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.interpret",
+        "amrApi.isolates",
+        "amrApi.loadDemoCohort"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-ast",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "ast",
+      "operation": "AST & Breakpoints — Enter the susceptibility measurements and interpret them through the versioned EUCAST / CLSI / FDA rulesets — raw AST/MIC becomes S/I/R calls.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.classify",
+        "amrApi.interpret",
+        "amrApi.isolates",
+        "amrApi.loadDemoCohort"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrGenomics.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-resistance",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "resistance",
+      "operation": "Resistance — Classify the resistance phenotypes — MDR/XDR/PDR by the standard definitions.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.classify",
+        "amrApi.genomicsImport",
+        "amrApi.isolates",
+        "amrApi.loadDemoCohort",
+        "amrApi.uploadGenome"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrGenomics.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-genomics",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "genomics",
+      "operation": "Genomics — The genomics lane — resistance determinants over the isolate set.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.antibiogram",
+        "amrApi.genomicsImport",
+        "amrApi.isolates",
+        "amrApi.loadDemoCohort",
+        "amrApi.uploadGenome"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrGenomics.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-epidemiology",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "epidemiology",
+      "operation": "Epidemiology — The surveillance view — the resistance epidemiology over the isolate set.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.antibiogram",
+        "amrApi.generateMlCohort",
+        "amrApi.trainMl"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-ml",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "ml",
+      "operation": "AMR ML — The leakage-controlled genotype→phenotype training lane over clearly-labelled SYNTHETIC cohorts — no clinical claim.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.generateMlCohort",
+        "amrApi.trainMl"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrGenomics.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrMl.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrOrganisms.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-reports",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "reports",
+      "operation": "Reports — Assemble the audit-ready outputs — the workflow's own report artifacts.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "bacteriology-audit",
+      "workflow_id": "bacteriology",
+      "page": "BacteriologyPage",
+      "navigation_stage": "audit",
+      "operation": "Workspace Audit — The live workspace audit — the executable findings board over this workspace's own lanes (items 93–102).",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "amrApi.classify",
+        "amrApi.genomicsImport",
+        "amrApi.interpret",
+        "amrApi.isolates",
+        "amrApi.loadDemoCohort",
+        "amrApi.uploadGenome"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "bacteriology",
+      "frontend_tests": [
+        "frontend/src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.test.tsx",
+        "frontend/src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx"
+      ],
+      "backend_tests": [
+        "tests/api/test_amr.py",
+        "tests/api/test_amr_e2e.py",
+        "tests/api/test_amr_figures.py",
+        "tests/api/test_amr_i18n.py",
+        "tests/api/test_amr_report_pdf.py",
+        "tests/test_amr_aware_sync.py",
+        "tests/test_amr_breakpoints.py",
+        "tests/test_amr_domain.py",
+        "tests/test_amr_epi.py",
+        "tests/test_amr_genome_upload.py",
+        "tests/test_amr_genomics.py",
+        "tests/test_amr_ml.py",
+        "tests/test_amr_plots.py",
+        "tests/test_amr_resistance.py",
+        "tests/test_amr_taxonomy_sources.py",
+        "tests/test_amr_workspace_audit.py",
+        "tests/test_biology.py"
+      ],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-overview",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "datasets-import",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "import",
+      "operation": "Import — Bring a molecular table in from CSV/TSV/Excel or reference a registered dataset.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsClean.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsDescriptorGeneration.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsExport.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsFeatureSelection.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsImport.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsInspect.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPage.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsSplitLeakageAudit.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsTail.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsValidate.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsVisualize.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx",
+        "frontend/src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-inspect",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "inspect",
+      "operation": "Inspect — Profile the table before any science — types, missing values, duplicates.",
+      "input_component": "Button, Card, CardHeader, CardTitle, CardContent",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsInspect.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-validate",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "validate",
+      "operation": "Validate — Run the validation rules — structures that parse, properties in plausible ranges.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsValidate.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-clean",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "clean",
+      "operation": "Clean / Standardize / Select Columns — Chemically-aware cleaning, standardization, and the column selection that trims to the informative few.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsClean.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsFeatureSelection.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPage.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-descriptor-generation",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "descriptor-generation",
+      "operation": "Descriptor / Fingerprint Generation — The backend's own featurization engine — descriptors and fingerprints over the standardized structures.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsDescriptorGeneration.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsTail.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-split-leakage-audit",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "split-leakage-audit",
+      "operation": "Split / Leakage Audit — Carve train/validation/test splits and audit for the leakage that would flatter a model.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsSplitLeakageAudit.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-visualize",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "visualize",
+      "operation": "Visualize — The dataset's own distribution and property plots — the workflow-owned view.",
+      "input_component": "Card, CardContent, Button, CardHeader, CardTitle",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsVisualize.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "datasets-export",
+      "workflow_id": "datasets",
+      "page": "DatasetsPage",
+      "navigation_stage": "export",
+      "operation": "Export — Write the dataset, its features, and its audit trail to portable formats.",
+      "input_component": "Card, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "datasets",
+      "frontend_tests": [
+        "frontend/src/features/datasets/__tests__/DatasetsExport.i18n.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPage.test.tsx",
+        "frontend/src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-overview",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "overview",
+      "operation": "the shell's overview navigation chrome",
+      "input_component": "WorkflowShell",
+      "computation": "WORKFLOW_DEFINITIONS registry lookup (no API call)",
+      "output_contract": [
+        "introduction lines",
+        "stage registry cards"
+      ],
+      "visualizations": [],
+      "downloads": [],
+      "artifact_owner": "shell",
+      "frontend_tests": [],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "NOT_APPLICABLE",
+      "not_applicable_justification": "the overview stage is the WorkflowShell's navigation chrome — no user data input, no computation, no result payload; it renders the registry verbatim (the single-source rule)"
+    },
+    {
+      "producer_id": "visualization-select-source",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "select-source",
+      "operation": "Select Dataset/Analysis Result — Pick the dataset or analysis result to read.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/DatasetColumnBridge.test.tsx",
+        "frontend/src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx",
+        "frontend/src/features/visualization/__tests__/StatMatrixKinds.test.tsx",
+        "frontend/src/features/visualization/__tests__/VisualizationPage.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizPagePlumbing.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizVariables.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-choose-visualization",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "choose-visualization",
+      "operation": "Choose Visualization — Choose the visualization type for the source.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx",
+        "frontend/src/features/visualization/__tests__/VisualizationPage.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizPlotFamilies.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-variables",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "variables",
+      "operation": "Variables — Map the variables — which columns and roles the chart uses.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/VizVariables.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-generate",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "generate",
+      "operation": "Generate — Render the figure from the mapped data.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "section",
+        "metric",
+        "n_traces",
+        "trace_types",
+        "source",
+        "html_bytes",
+        "rows",
+        "title",
+        "figures"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/InteractiveFigureLane.test.tsx",
+        "frontend/src/features/visualization/__tests__/StatMatrixKinds.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizCompare.i18n.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizInspect.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-inspect",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "inspect",
+      "operation": "Inspect — Read the figure — the interactive inspection of what was drawn.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [
+        "section",
+        "metric",
+        "n_traces",
+        "trace_types",
+        "source",
+        "html_bytes",
+        "rows",
+        "title",
+        "figures"
+      ],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/VizInspect.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-compare",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "compare",
+      "operation": "Compare — The comparison lane — side-by-side reads across sources.",
+      "input_component": "Card, CardHeader, CardTitle, CardContent, Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/StatMatrixKinds.test.tsx",
+        "frontend/src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizCompare.i18n.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizPagePlumbing.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    },
+    {
+      "producer_id": "visualization-export",
+      "workflow_id": "visualization",
+      "page": "VisualizationPage",
+      "navigation_stage": "export",
+      "operation": "Export — Write the figures and their data to portable formats.",
+      "input_component": "Button",
+      "computation": [
+        "local state only (no API call)"
+      ],
+      "output_contract": [],
+      "visualizations": [
+        "stage result table",
+        "interactive charts (Plotly traces)",
+        "backend statplots family",
+        "figure artifacts"
+      ],
+      "downloads": [
+        "csv",
+        "tsv",
+        "xlsx",
+        "md",
+        "json",
+        "html table exports",
+        "html report",
+        "registered artifacts (digest-verified save)"
+      ],
+      "artifact_owner": "visualization",
+      "frontend_tests": [
+        "frontend/src/features/visualization/__tests__/DatasetColumnBridge.test.tsx",
+        "frontend/src/features/visualization/__tests__/InteractiveFigureLane.test.tsx",
+        "frontend/src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx",
+        "frontend/src/features/visualization/__tests__/StatMatrixKinds.test.tsx",
+        "frontend/src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx",
+        "frontend/src/features/visualization/__tests__/VisualizationPage.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizCompare.i18n.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizInspect.i18n.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizPagePlumbing.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizPlotFamilies.i18n.test.tsx",
+        "frontend/src/features/visualization/__tests__/VizVariables.i18n.test.tsx"
+      ],
+      "backend_tests": [],
+      "dom_order_verified": false,
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "total_rows": 115,
+    "by_status": {
+      "NOT_APPLICABLE": 9,
+      "PASS": 106
+    }
+  }
+}

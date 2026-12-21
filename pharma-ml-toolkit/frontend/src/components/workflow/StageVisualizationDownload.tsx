@@ -32,7 +32,10 @@ import {
 } from "@/components/ui/card";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import { artifactsApi, type ArtifactView } from "@/services/artifacts/client";
-import { saveArtifact } from "@/services/artifacts/download";
+import {
+  createPreviewObjectUrl,
+  saveArtifact,
+} from "@/services/artifacts/download";
 import { vizApi } from "@/services/visualization/client";
 
 export type StageResultRow = Readonly<Record<string, unknown>>;
@@ -165,7 +168,7 @@ function ArtifactImage({ artifact, label }: { artifact: ArtifactView; label: str
 
   useEffect(() => {
     let active = true;
-    let objectUrl: string | null = null;
+    let disposePreview: (() => void) | null = null;
     setUrl(null);
     setError(null);
     void (async () => {
@@ -174,8 +177,14 @@ function ArtifactImage({ artifact, label }: { artifact: ArtifactView; label: str
         if (!active) {
           return;
         }
-        objectUrl = URL.createObjectURL(download.blob);
-        setUrl(objectUrl);
+        // r737 — the inline-preview lane routes through the shared
+        // download service (the phase-15/16 invariant: only
+        // services/artifacts/download.ts touches the URL factory),
+        // so the preview's object URL is created and disposed by the
+        // same owner as every other Blob URL in the app.
+        const preview = createPreviewObjectUrl(download.blob);
+        disposePreview = preview.dispose;
+        setUrl(preview.url);
       } catch (cause) {
         if (active) {
           setError(describeError(cause));
@@ -184,8 +193,8 @@ function ArtifactImage({ artifact, label }: { artifact: ArtifactView; label: str
     })();
     return () => {
       active = false;
-      if (objectUrl !== null) {
-        URL.revokeObjectURL(objectUrl);
+      if (disposePreview !== null) {
+        disposePreview();
       }
     };
   }, [artifact.artifact_id]);

@@ -121,6 +121,28 @@ export interface ArtifactIdentity {
  * falls back to `artifact-<id>` (extension preserved when it was the
  * only sane part).
  */
+/**
+ * The inline-preview object-URL lane (r737 — the save-lane invariant's
+ * other face): `URL.createObjectURL`/`URL.revokeObjectURL` may be
+ * touched ONLY inside this service (the phase-15/16 architecture
+ * invariant — one Blob owner, no ad-hoc anchors), so every component
+ * that needs an inline image preview (the StageVisualizationDownload
+ * figure previews) routes through this helper instead of calling the
+ * URL factory itself. The revoke stays paired: the caller receives
+ * the object URL AND the matching disposer so the URL never leaks
+ * past the preview's lifetime.
+ */
+export function createPreviewObjectUrl(blob: Blob): {
+  url: string;
+  dispose: () => void;
+} {
+  const url = URL.createObjectURL(blob);
+  return {
+    url,
+    dispose: () => URL.revokeObjectURL(url),
+  };
+}
+
 export function sanitizeArtifactFilename(
   filename: string,
   artifactId: string,

@@ -2216,8 +2216,12 @@ class TestNotebookArtifacts:
 
         # The replicate-CV verdict must stay committed: the demo pair
         # (same median 2.0, ten-fold different noise) is the section's
-        # teaching output, and the shipped duplicate (MCF-7 x
-        # crizotinib, byte-identical rows) collapses with CV 0.0.
+        # teaching output. Since the r734 demo-data remediation the
+        # shipped CLEAN screen carries no duplicate rows (the planted
+        # MCF-7 x crizotinib twin moved to the data_audit negative
+        # fixture), so the real-data aggregate is empty by
+        # construction -- the honest empty table, never a fabricated
+        # duplicate.
         cv_cell = next(
             (c for c in code_cells if "replicate_variability(demo_screen)" in c.source),
             None,
@@ -2229,8 +2233,11 @@ class TestNotebookArtifacts:
         )
         assert "70.710678" in cv_text, "demo pair A's CV changed"
         assert "7.071068" in cv_text, "demo pair B's CV changed"
-        assert "MCF-7 crizotinib" in cv_text, "shipped duplicate pair vanished"
-        assert "3.712163" in cv_text, "collapsed median drifted"
+        assert "Empty DataFrame" in cv_text, (
+            "the clean screen's replicate aggregate must be honestly empty "
+            "(the planted duplicate twin lives in data_audit, never the "
+            "clean default)"
+        )
         cv_table = "".join(
             "".join(o.get("data", {}).get("text/plain", ""))
             for o in cv_cell.get("outputs", [])
