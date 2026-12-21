@@ -16,22 +16,35 @@ not mark unverified work as PASS.
   `Bacteriology & AMR demo cohort (synthetic)`, Preview showed the raw head
   (`16 rows × 13 columns`), there was no horizontal overflow at the 500 px
   preview viewport, and no application page errors occurred.
+- **Full frontend Vitest suite passed**: 296 test files, 2051 tests, after
+  fixing 4 failures (missing artifact content-type guard in the shared stage
+  visualization block, artifact preview mock in the Datasets i18n lane, and
+  duplicate shared/RSM figure and artifact assertions).
+- **Producer-operation-level stage inventory added**: the generator now
+  enumerates 147 producer operations across the 110 stages, each with workflow,
+  stage, operation, input form, backend routes, artifact owner, and supported
+  formats. All 106 computational producers are `PASS`; 4 introduction stages
+  are `NOT_APPLICABLE`; `PARTIAL` is 0.
+- **Shared serializer and DOM-order tests added**:
+  `StageVisualizationDownload.serializers.test.tsx` covers all six table
+  formats, HTML report, artifact download/cancel/retry/error, workflow-artifact
+  fallback, and producer → Visualization → Download DOM order. Focused run:
+  2 files, 35 tests passed with the WorkflowShell suite.
 
 ## High Priority
 
-1. **Producer-operation-level stage inventory** — the stage coverage matrix is
-   stage-level (110 stages across 10 workspaces). A navigation stage can hold
-   multiple independent operations, input forms, or async jobs; those are not
-   yet enumerated per producer. All computational stages therefore remain
-   `PARTIAL` in `STAGE_COVERAGE_STATUS.json`.
-2. **Reviewed upstream Skills update** — Superpowers upstream moved from the
+1. **Reviewed upstream Skills update** — Superpowers upstream moved from the
    pinned v7.0.2 (`22f0b46`) to v7.1.0 (`522986d`), 42 changed files under
    `skills/`, MIT unchanged. ECC upstream moved from pinned `4adeee67` to
    `2cf567c0`. Neither pin was updated; a reviewed apply round is needed.
-3. **Meeko-dependent test not verified** — `tests/api/test_samples.py::
+2. **Meeko-dependent test not verified** — `tests/api/test_samples.py::
    test_docking_ligand_preparation_over_the_demo_library` fails here because
    Meeko is not installed (422 dependency error). Install the docking extras
    and rerun.
+3. **Backend stage format test not re-executed** — `tests/test_viz.py` failed
+   collection in the current temporary pytest venv because `matplotlib` is not
+   installed. The source test remains referenced as backend format evidence;
+   rerun it in an environment with the visualization extras installed.
 
 ## Medium Priority
 
@@ -39,33 +52,28 @@ not mark unverified work as PASS.
    some markdown count text still describe the pre-remediated data (for
    example 185 cell-line rows, 10 ligand rows). Code cells load the shipped
    files; the notebooks were not re-executed here.
-5. **Stage-level serializer tests** — shared `StageVisualizationDownload`
-   format/artifact/cancellation behavior needs explicit tests per workflow
-   producer (only backend format routes and existing artifact layers were
-   inspected here).
-6. **Not-applicable justifications** — `Introduction` stages carry a general
+5. **Not-applicable justifications** — `Introduction` stages carry a general
    NOT_APPLICABLE justification; individual informational cards were not
    reviewed one by one.
-7. **Full frontend test and browser QA sweep** — the full frontend Vitest
-   suite, `frontend/scripts/qa-smoke.mjs` across all ten workspaces and widths
-   375/768/1440, and axe checks remain unrun in this sandbox. Local Playwright
-   Chromium cannot launch because `libglib-2.0.so.0` is missing; the completed
-   browser check used the cloud preview browser and covered only the
-   Bacteriology overview.
+6. **Full browser/Playwright QA sweep** — `frontend/scripts/qa-smoke.mjs`
+   across all ten workspaces and widths 375/768/1440, with axe checks, remains
+   unrun in this sandbox. Local Playwright Chromium cannot launch because
+   `libglib-2.0.so.0` is missing; the completed browser check used the cloud
+   preview browser and covered only the Bacteriology overview.
 
 ## Environment / Platform Blockers
 
-8. **Native Windows / Tauri** — EXE/MSI install, save dialogs, WebView2, and
+7. **Native Windows / Tauri** — EXE/MSI install, save dialogs, WebView2, and
    Tauri compile/runtime checks require a Windows runner or self-hosted runner;
    not run here.
-9. **Live WebSocket stream in local dev browser** — the cloud preview proxy
+8. **Live WebSocket stream in local dev browser** — the cloud preview proxy
    returned 404 on the WebSocket `/api/v1/events` handshake, so the page showed
    `reconnecting the live event stream`. REST lanes worked. Verify the live
    stream in a local Chromium session once the system libraries are available.
-10. **GitHub Actions** — workflow results for this branch were not inspected
-    from this sandbox.
-11. **Agent CLI runtime** — Codex, Claude Code, Cursor, and Gemini CLIs are
+9. **GitHub Actions** — workflow results for this branch were not inspected
+   from this sandbox.
+10. **Agent CLI runtime** — Codex, Claude Code, Cursor, and Gemini CLIs are
     not installed; Skills adapter configuration is tested, runtime invocation
     is not.
-12. **External security tools** — semgrep, gitleaks, osv-scanner, and bandit
+11. **External security tools** — semgrep, gitleaks, osv-scanner, and bandit
     are not installed; the Skills audit used its stdlib checks.

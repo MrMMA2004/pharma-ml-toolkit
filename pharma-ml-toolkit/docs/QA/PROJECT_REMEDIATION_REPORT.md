@@ -21,6 +21,7 @@ verification.
 | D-31-06 | Sample catalog + Bacteriology/AMR demo data | No AMR sample entry or workflow tag; no demo data entry point in the Bacteriology overview | Samples lane predated the tenth workspace | Added synthetic `amr_demo_cohort.csv` (16 rows, `SYNTHETIC_DEMO`), catalog entry, workflow tag, and `DemoDataSection` in the overview | Samples packaging load test; backend catalog tests; `npm ci`, `npm run typecheck`, `npm run build`, Bacteriology + DemoDataSection Vitest suites, and browser check of the overview Demo data card with Preview (`16 rows × 13 columns`) |
 | D-31-07 | Stage coverage evidence | No machine-readable producer/stage matrix or drift guard | Documentation only in round reports | Added `tools/build_stage_coverage.py`, generated `STAGE_COVERAGE_STATUS.json` + `STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md`, and `tests/test_stage_coverage.py` | Generator `--check`; coverage test |
 | D-31-08 | Skills gaps | No PharmaML skill covered stage visualization, export pipeline, or demo-data validation specifically | Existing 54-skill registry had generic lanes only | Added `stage-visualization`, `export-pipeline`, `demo-data-validation` SKILL.md files, `CUSTOM_META`, conditionals, related links; regenerated registry/lock/adapters | `scripts/validate-skills.py` exit 0 (57 active skills, 57 registry entries, 24 ecosystem tests OK) |
+| D-31-09 | Stage operation inventory and serializer evidence | Stage coverage matrix was stage-level (110 rows) with all 106 computational stages `PARTIAL`; no producer-operation enumeration or serializer/format tests | Navigation stages can own multiple operations, and the shared block's serializer/lifecycle contract lacked dedicated frontend tests | Enumerated 147 producer operations with workflow, stage, operation, input form, backend routes, artifact owner, and supported formats in `tools/build_stage_coverage.py`; added `StageVisualizationDownload.serializers.test.tsx` covering six table formats, HTML report, artifact download/cancel/retry/error, fallback, and DOM order; guarded with `tests/test_stage_coverage.py` | `build_stage_coverage.py --check` exit 0 (106 `PASS`, 0 `PARTIAL`, 4 `NOT_APPLICABLE`); `pytest tests/test_stage_coverage.py` 5 passed; focused Vitest 2 files/35 tests passed; full frontend Vitest suite passed 296 files/2051 tests; `npm run typecheck` exit 0 |
 
 ## Upstream Skills Review
 
@@ -40,9 +41,9 @@ verification.
 
 ## Unresolved Items
 
-See `REMAINING_GAPS.md`. Key items: per-operation producer enumeration,
-full cross-workspace frontend Vitest/Playwright QA execution (local Chromium
-system libraries are missing; the focused Bacteriology DemoDataSection tests
-and overview browser check passed), live WebSocket stream over the local dev
-proxy, native Windows save/Tauri tests, Meeko-dependent docking test, notebook
-output refresh, and a reviewed upstream Superpowers update.
+See `REMAINING_GAPS.md`. Key items: full cross-workspace browser/Playwright
+QA execution (local Chromium system libraries are missing; the full frontend
+Vitest suite, focused Bacteriology DemoDataSection tests, and overview browser
+check passed), live WebSocket stream over the local dev proxy, native Windows
+save/Tauri tests, Meeko-dependent docking test, notebook output refresh, and a
+reviewed upstream Superpowers update.

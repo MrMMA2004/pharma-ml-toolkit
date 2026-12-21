@@ -92,6 +92,11 @@ pandas 2.3.3, numpy 1.26.4, scikit-learn 1.7.2, pytest 9.0.2):
   tests, including the new overview page test). The figures test now targets
   the figure card's exact `Download` button, because the shared stage download
   card adds a second download control.
+- The full frontend Vitest suite passed after fixing 4 failures: 296 files,
+  2051 tests. A new shared serializer/DOM-order lane
+  (`StageVisualizationDownload.serializers.test.tsx`, 7 tests) also passes with
+  the WorkflowShell suite (2 files, 35 tests) and `npm run typecheck` passes;
+  the full suite was not rerun after adding that new test file.
 - Browser check of the Bacteriology & AMR overview: the `Demo data` card
   rendered the `bacteriology-amr` catalog entry `Bacteriology & AMR demo
   cohort (synthetic)`; Preview displayed `16 rows × 13 columns` of the raw
@@ -106,9 +111,9 @@ pandas 2.3.3, numpy 1.26.4, scikit-learn 1.7.2, pytest 9.0.2):
   outputs were not re-run in this environment.
 - The `AUC` companion column in `cellline_screen.csv` is visible to dataset
   loaders; modeling docs/tests should keep treating it as a companion response.
-- The full frontend Vitest suite and the ten-workspace Playwright QA script
-  (`frontend/scripts/qa-smoke.mjs`) remain unrun here. Local Playwright
-  Chromium cannot launch without `libglib-2.0.so.0`; the browser check used
-  the cloud preview browser and covered the Bacteriology overview only. The
-  preview proxy also returned 404 on the WebSocket `/api/v1/events` handshake,
-  so the live event-stream connection needs a local Chromium run.
+- The ten-workspace Playwright QA script (`frontend/scripts/qa-smoke.mjs`)
+  remains unrun here. Local Playwright Chromium cannot launch without
+  `libglib-2.0.so.0`; the browser check used the cloud preview browser and
+  covered the Bacteriology overview only. The preview proxy also returned 404
+  on the WebSocket `/api/v1/events` handshake, so the live event-stream
+  connection needs a local Chromium run.
