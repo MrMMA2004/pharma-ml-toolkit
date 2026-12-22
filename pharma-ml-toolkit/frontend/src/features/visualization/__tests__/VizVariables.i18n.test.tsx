@@ -710,7 +710,7 @@ describe("the r559 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.vizVariables).sort()).toEqual(
       Object.keys(en.vizVariables).sort(),
     );
-    expect(Object.keys(en.vizVariables)).toHaveLength(63);
+    expect(Object.keys(en.vizVariables)).toHaveLength(67);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities
@@ -748,6 +748,15 @@ describe("the r559 dictionaries (the data guards)", () => {
     expect(en.vizVariables.bridgeMatrixPullingLabel).toBe(
       "Pulling aligned matrix…",
     );
+    // part33 Phase 3.2 — the validation diagnostics disclosure's own
+    // chrome (the lane/status/raw labels; the message itself stays
+    // machine — the route's/engine's own words verbatim)
+    expect(en.vizVariables.validationDiagnosticsSummary).toBe(
+      "Validation diagnostics — the raw refusal detail",
+    );
+    expect(en.vizVariables.validationDiagnosticsLane).toBe("Blamed lane");
+    expect(en.vizVariables.validationDiagnosticsStatus).toBe("HTTP status");
+    expect(en.vizVariables.validationDiagnosticsRaw).toBe("Raw detail");
     expect(en.vizVariables.bridgeEmptyState).toBe(
       "No datasets registered yet — import one in the Datasets workspace to plot its columns.",
     );

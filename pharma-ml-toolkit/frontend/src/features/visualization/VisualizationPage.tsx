@@ -36,6 +36,8 @@ import {
   assertReportBounds,
   assertStatBounds,
   assertStatMatrixBounds,
+  classifyStatLane,
+  describeStatError,
   STAT_MATRIX_MAX_ROWS,
   vizApi,
   parseJobProgressPayload,
@@ -45,6 +47,8 @@ import {
   type InteractiveLayoutView,
   type JobProgressPayload,
   type ReportBodyView,
+  type StatErrorView,
+  type StatLane,
   type StatResponse,
   type VizCatalogResponse,
   type VizTableResponse,
@@ -314,6 +318,25 @@ function ErrorBanner({ message }: { message: string }) {
       <span className="font-medium">Request failed:</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
+  );
+}
+
+/**
+ * part33 Phase 3.2 — the field-anchored lane refusal: the actionable
+ * message rendered directly under the exact selector it indicts,
+ * linked by the textarea's own `aria-describedby` (the id rides the
+ * `stat-lane-<lane>` prefix the tests anchor on). The message is the
+ * route's/engine's own words verbatim — never a bare "API 422".
+ */
+function LaneErrorNote({ lane, message }: { lane: StatLane; message: string }) {
+  return (
+    <p
+      id={`stat-lane-${lane}`}
+      role="alert"
+      className="mt-1 text-xs text-[var(--color-destructive)]"
+    >
+      {message}
+    </p>
   );
 }
 
@@ -1072,7 +1095,24 @@ export function VisualizationPage({
   // stage 4: the generated lanes
   const [busy, setBusy] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
+  // part33 Phase 3.2 — the field-anchored stat refusals: ONE lane's
+  // actionable message (anchored at the exact selector it indicts via
+  // aria-describedby) + the raw structured detail preserved for the
+  // expandable diagnostics. At most one lane is blamed per run.
+  const [statFieldErrors, setStatFieldErrors] = useState<
+    Partial<Record<StatLane, string>>
+  >({});
+  const [statDiagnostics, setStatDiagnostics] = useState<StatErrorView | null>(
+    null,
+  );
   const [statResult, setStatResult] = useState<StatResponse | null>(null);
+  // The single blamed lane's echo for the Generate stage (the anchored
+  // form renders on the Variables stage's paste-lane card); the
+  // `general` lane keeps only the honest banner + the diagnostics.
+  const statLaneError: StatErrorView | null =
+    statDiagnostics !== null && statDiagnostics.lane !== "general"
+      ? statDiagnostics
+      : null;
   const [tableResult, setTableResult] = useState<VizTableResponse | null>(null);
   const [reportJobId, setReportJobId] = useState<string | null>(null);
   // R433 (part26 Phase 2 / R11): the managed run's liveness guard —
@@ -1622,9 +1662,25 @@ export function VisualizationPage({
   }, [reportJobId]);
 
   // stage 4: the generate lane
+  // part33 Phase 3.2 — the field-anchored stat failure: ONE lane's
+  // message (aria-describedby-anchored at the selector) + the raw
+  // detail preserved for the diagnostics; the general lane keeps the
+  // honest banner. The backend's validation stays the authority — this
+  // only routes the presentation.
+  const failStatLane = useCallback((lane: StatLane, error: unknown) => {
+    const view = describeStatError(error);
+    setStatFieldErrors({ [lane]: view.message });
+    // the diagnostics report the lane WE blamed (the static one for
+    // the pre-flight refusals — the classifier's own guess never
+    // contradicts the anchor the user sees)
+    setStatDiagnostics({ ...view, lane });
+  }, []);
+
   const handleGenerate = useCallback(async () => {
     setBusy(true);
     setRunError(null);
+    setStatFieldErrors({});
+    setStatDiagnostics(null);
     setStatResult(null);
     setTableResult(null);
     setReportJobId(null);
@@ -1636,61 +1692,166 @@ export function VisualizationPage({
           // the VIZ-2 matrix kinds: the pasted column set rides the
           // DataFrame-wide engines; the four values lanes stay out of
           // the payload entirely.
-          const matrix = parseNumberMatrix(matrixText, "the matrix lane");
-          const rowLabels =
-            rowLabelsText.trim() === ""
-              ? null
-              : parseLabelList(rowLabelsText, "the row labels lane");
-          const colLabels =
-            colLabelsText.trim() === ""
-              ? null
-              : parseLabelList(colLabelsText, "the column labels lane");
-          assertStatMatrixBounds("stat", statKind, matrix, rowLabels, colLabels);
-          const result = await vizApi.stat({
-            kind: statKind,
-            values: null,
-            x: null,
-            y: null,
-            matrix,
-            rowLabels,
-            colLabels,
-            bins: "auto",
-            whis: 1.5,
-            nBoot: 0,
-            seed: 0,
-            color: statColor.trim() === "" ? null : statColor,
-            withArtifact: true,
-            format: statFormat,
-          });
-          setStatResult(result);
-          if (result.artifact !== null) {
-            rememberGenerated(result.artifact);
+          let matrix: number[][];
+          try {
+            matrix = parseNumberMatrix(matrixText, "the matrix lane");
+          } catch (error) {
+            return void failStatLane("matrix", error);
+          }
+          let rowLabels: string[] | null;
+          try {
+            rowLabels =
+              rowLabelsText.trim() === ""
+                ? null
+                : parseLabelList(rowLabelsText, "the row labels lane");
+          } catch (error) {
+            return void failStatLane("rowLabels", error);
+          }
+          let colLabels: string[] | null;
+          try {
+            colLabels =
+              colLabelsText.trim() === ""
+                ? null
+                : parseLabelList(colLabelsText, "the column labels lane");
+          } catch (error) {
+            return void failStatLane("colLabels", error);
+          }
+          try {
+            assertStatMatrixBounds("stat", statKind, matrix, rowLabels, colLabels);
+          } catch (error) {
+            return void failStatLane(
+              classifyStatLane(error instanceof Error ? error.message : "") ===
+                "rowLabels"
+                ? "rowLabels"
+                : classifyStatLane(error instanceof Error ? error.message : "") ===
+                    "colLabels"
+                  ? "colLabels"
+                  : "matrix",
+              error,
+            );
+          }
+          // §3.2 — the engine's own scientific precondition mirrored
+          // client-side (where possible): pairgrid's Pearson r is
+          // undefined over a constant column — refuse before the
+          // request leaves, with the engine's own words naming the
+          // constant column indexes; the backend stays the authority
+          // for everything past this mirror.
+          if (statKind === "pairgrid") {
+            const firstRow = matrix[0];
+            const constantColumns: number[] = [];
+            if (firstRow !== undefined) {
+              for (let column = 0; column < firstRow.length; column += 1) {
+                const first = firstRow[column];
+                if (
+                  first !== undefined &&
+                  matrix.every((row) => row[column] === first)
+                ) {
+                  constantColumns.push(column);
+                }
+              }
+            }
+            if (constantColumns.length > 0) {
+              return void failStatLane(
+                "matrix",
+                new Error(
+                  `stat: pairgrid constant column(s) at index ${constantColumns.join(", ")} — Pearson r is undefined; drop or jitter the constant columns`,
+                ),
+              );
+            }
+          }
+          try {
+            const result = await vizApi.stat({
+              kind: statKind,
+              values: null,
+              x: null,
+              y: null,
+              matrix,
+              rowLabels,
+              colLabels,
+              bins: "auto",
+              whis: 1.5,
+              nBoot: 0,
+              seed: 0,
+              color: statColor.trim() === "" ? null : statColor,
+              withArtifact: true,
+              format: statFormat,
+            });
+            setStatResult(result);
+            if (result.artifact !== null) {
+              rememberGenerated(result.artifact);
+            }
+          } catch (error) {
+            const view = describeStatError(error);
+            if (view.lane === "general") {
+              setRunError(view.message);
+            } else {
+              setStatFieldErrors({ [view.lane]: view.message });
+            }
+            setStatDiagnostics(view);
           }
         } else {
-        const values = parseNumberList(valuesText, "the values lane");
-        const x = xText.trim() === "" ? null : parseNumberList(xText, "the x lane");
-        const y = yText.trim() === "" ? null : parseNumberList(yText, "the y lane");
-        assertStatBounds("stat", statKind, values, x, y);
-        const result = await vizApi.stat({
-          kind: statKind,
-          values: statKind === "regression" ? null : values,
-          x,
-          y,
-          matrix: null,
-          rowLabels: null,
-          colLabels: null,
-          bins: statBins === "auto" ? "auto" : Number(statBins),
-          whis: statWhis,
-          nBoot: statBoot,
-          seed: statSeed,
-          color: statColor.trim() === "" ? null : statColor,
-          withArtifact: true,
-          format: statFormat,
-        });
-        setStatResult(result);
-        if (result.artifact !== null) {
-          rememberGenerated(result.artifact);
-        }
+          let values: number[];
+          try {
+            values = parseNumberList(valuesText, "the values lane");
+          } catch (error) {
+            return void failStatLane("values", error);
+          }
+          let x: number[] | null;
+          try {
+            x = xText.trim() === "" ? null : parseNumberList(xText, "the x lane");
+          } catch (error) {
+            return void failStatLane("x", error);
+          }
+          let y: number[] | null;
+          try {
+            y = yText.trim() === "" ? null : parseNumberList(yText, "the y lane");
+          } catch (error) {
+            return void failStatLane("y", error);
+          }
+          try {
+            assertStatBounds("stat", statKind, values, x, y);
+          } catch (error) {
+            // the pair refusal blames the lane that is actually
+            // missing; a length mismatch blames the x lane (the
+            // first-named array, adjacent to y in the form)
+            const missing =
+              statKind === "regression" && x === null
+                ? "x"
+                : statKind === "regression" && y === null
+                  ? "y"
+                  : "x";
+            return void failStatLane(missing, error);
+          }
+          try {
+            const result = await vizApi.stat({
+              kind: statKind,
+              values: statKind === "regression" ? null : values,
+              x,
+              y,
+              matrix: null,
+              rowLabels: null,
+              colLabels: null,
+              bins: statBins === "auto" ? "auto" : Number(statBins),
+              whis: statWhis,
+              nBoot: statBoot,
+              seed: statSeed,
+              color: statColor.trim() === "" ? null : statColor,
+              withArtifact: true,
+              format: statFormat,
+            });
+            setStatResult(result);
+            if (result.artifact !== null) {
+              rememberGenerated(result.artifact);
+            }
+          } catch (error) {
+            const view = describeStatError(error);
+            if (view.lane === "general") {
+              setRunError(view.message);
+            } else {
+              setStatFieldErrors({ [view.lane]: view.message });
+            }
+            setStatDiagnostics(view);
+          }
         }
       } else if (family === "interactive") {
         const layout: Record<string, unknown> = {
@@ -1822,6 +1983,7 @@ export function VisualizationPage({
   }, [
     catalog,
     colLabelsText,
+    failStatLane,
     family,
     matrixText,
     pairText,
@@ -2191,25 +2353,52 @@ export function VisualizationPage({
                 rows={5}
                 spellCheck={false}
                 placeholder={"one value per line (or comma/space separated)"}
+                aria-invalid={statFieldErrors.values !== undefined}
+                aria-describedby={
+                  statFieldErrors.values !== undefined
+                    ? "stat-lane-values"
+                    : undefined
+                }
                 className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
+              {statFieldErrors.values !== undefined ? (
+                <LaneErrorNote lane="values" message={statFieldErrors.values} />
+              ) : null}
               <div className="mt-2 grid gap-3 md:grid-cols-2">
-                <textarea
-                  value={xText}
-                  onChange={(event) => setXText(event.target.value)}
-                  rows={4}
-                  spellCheck={false}
-                  placeholder={"regression x — one per line (optional)"}
-                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
-                />
-                <textarea
-                  value={yText}
-                  onChange={(event) => setYText(event.target.value)}
-                  rows={4}
-                  spellCheck={false}
-                  placeholder={"regression y — one per line (optional)"}
-                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
-                />
+                <div>
+                  <textarea
+                    value={xText}
+                    onChange={(event) => setXText(event.target.value)}
+                    rows={4}
+                    spellCheck={false}
+                    placeholder={"regression x — one per line (optional)"}
+                    aria-invalid={statFieldErrors.x !== undefined}
+                    aria-describedby={
+                      statFieldErrors.x !== undefined ? "stat-lane-x" : undefined
+                    }
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                  />
+                  {statFieldErrors.x !== undefined ? (
+                    <LaneErrorNote lane="x" message={statFieldErrors.x} />
+                  ) : null}
+                </div>
+                <div>
+                  <textarea
+                    value={yText}
+                    onChange={(event) => setYText(event.target.value)}
+                    rows={4}
+                    spellCheck={false}
+                    placeholder={"regression y — one per line (optional)"}
+                    aria-invalid={statFieldErrors.y !== undefined}
+                    aria-describedby={
+                      statFieldErrors.y !== undefined ? "stat-lane-y" : undefined
+                    }
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                  />
+                  {statFieldErrors.y !== undefined ? (
+                    <LaneErrorNote lane="y" message={statFieldErrors.y} />
+                  ) : null}
+                </div>
               </div>
               <textarea
                 value={pairText}
@@ -2225,25 +2414,62 @@ export function VisualizationPage({
                 rows={5}
                 spellCheck={false}
                 placeholder={"matrix — one row per line, values space/comma separated (the VIZ-2 clustermap / pairgrid lane)"}
+                aria-invalid={statFieldErrors.matrix !== undefined}
+                aria-describedby={
+                  statFieldErrors.matrix !== undefined
+                    ? "stat-lane-matrix"
+                    : undefined
+                }
                 className="mt-2 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
+              {statFieldErrors.matrix !== undefined ? (
+                <LaneErrorNote lane="matrix" message={statFieldErrors.matrix} />
+              ) : null}
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <textarea
-                  value={rowLabelsText}
-                  onChange={(event) => setRowLabelsText(event.target.value)}
-                  rows={2}
-                  spellCheck={false}
-                  placeholder={"row labels — comma separated (optional, clustermap)"}
-                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
-                />
-                <textarea
-                  value={colLabelsText}
-                  onChange={(event) => setColLabelsText(event.target.value)}
-                  rows={2}
-                  spellCheck={false}
-                  placeholder={"column labels — comma separated (optional; the pairgrid column set)"}
-                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
-                />
+                <div>
+                  <textarea
+                    value={rowLabelsText}
+                    onChange={(event) => setRowLabelsText(event.target.value)}
+                    rows={2}
+                    spellCheck={false}
+                    placeholder={"row labels — comma separated (optional, clustermap)"}
+                    aria-invalid={statFieldErrors.rowLabels !== undefined}
+                    aria-describedby={
+                      statFieldErrors.rowLabels !== undefined
+                        ? "stat-lane-rowLabels"
+                        : undefined
+                    }
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                  />
+                  {statFieldErrors.rowLabels !== undefined ? (
+                    <LaneErrorNote
+                      lane="rowLabels"
+                      message={statFieldErrors.rowLabels}
+                    />
+                  ) : null}
+                </div>
+                <div>
+                  <textarea
+                    value={colLabelsText}
+                    onChange={(event) => setColLabelsText(event.target.value)}
+                    rows={2}
+                    spellCheck={false}
+                    placeholder={"column labels — comma separated (optional; the pairgrid column set)"}
+                    aria-invalid={statFieldErrors.colLabels !== undefined}
+                    aria-describedby={
+                      statFieldErrors.colLabels !== undefined
+                        ? "stat-lane-colLabels"
+                        : undefined
+                    }
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                  />
+                  {statFieldErrors.colLabels !== undefined ? (
+                    <LaneErrorNote
+                      lane="colLabels"
+                      message={statFieldErrors.colLabels}
+                    />
+                  ) : null}
+                </div>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -2928,6 +3154,49 @@ export function VisualizationPage({
               </span>
             </div>
             {runError ? <div className="mt-3"><ErrorBanner message={runError} /></div> : null}
+            {/* part33 Phase 3.2 — the field-specific echo: the lane's own
+                actionable message (the exact selector's anchor lives on the
+                Variables stage's paste-lane card), with the raw structured
+                detail preserved in the expandable diagnostics below */}
+            {statLaneError !== null ? (
+              <p
+                role="alert"
+                className="mt-3 text-xs text-[var(--color-destructive)]"
+              >
+                {statLaneError.message}
+              </p>
+            ) : null}
+            {statDiagnostics !== null ? (
+              <details className="mt-2 rounded-md border border-[var(--color-border)] p-2 text-xs">
+                <summary className="cursor-pointer font-medium text-[var(--color-foreground)]">
+                  {variableStrings.validationDiagnosticsSummary}
+                </summary>
+                <dl className="mt-2 grid gap-1 text-[var(--color-muted-foreground)]">
+                  <div className="flex gap-2">
+                    <dt>{variableStrings.validationDiagnosticsLane}</dt>
+                    <dd className="font-mono">{statDiagnostics.lane}</dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt>{variableStrings.validationDiagnosticsStatus}</dt>
+                    <dd className="font-mono">
+                      {statDiagnostics.status === null
+                        ? "pre-flight (no request sent)"
+                        : `HTTP ${statDiagnostics.status}`}
+                    </dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt>{variableStrings.validationDiagnosticsRaw}</dt>
+                    <dd className="max-w-full font-mono break-all">
+                      {statDiagnostics.rawDetail === null
+                        ? statDiagnostics.message
+                        : typeof statDiagnostics.rawDetail === "string"
+                          ? statDiagnostics.rawDetail
+                          : JSON.stringify(statDiagnostics.rawDetail)}
+                    </dd>
+                  </div>
+                </dl>
+              </details>
+            ) : null}
             {reportJobId !== null ? (
               <div className="mt-3">
                 <JobRunCard

@@ -3330,6 +3330,10 @@ export const fa: Dictionary = {
     bridgeMatrixEmptyOption: "۲ تا ۸ ستونِ عددی را چندانتخابی برگزینید و ماتریسِ هم‌تراز را بکشید — ردیف‌هایِ دارایِ سلولِ خالی یک‌جا از کلِ ماتریس کنار گذاشته می‌شوند و سقفِ نمودار اعلام می‌شود",
     bridgeMatrixPullButton: "کشیدنِ ماتریسِ هم‌تراز",
     bridgeMatrixPullingLabel: "در حالِ کشیدنِ ماتریسِ هم‌تراز…",
+    validationDiagnosticsSummary: "راهنمایِ اعتبارسنجی — جزئیاتِ خامِ ردِ درخواست",
+    validationDiagnosticsLane: "lane مقصّر",
+    validationDiagnosticsStatus: "وضعیتِ HTTP",
+    validationDiagnosticsRaw: "جزئیاتِ خام",
   },
 
   /**

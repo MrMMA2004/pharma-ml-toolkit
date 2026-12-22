@@ -296,7 +296,16 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
     await user.click(screen.getByRole("button", { name: "clustermap" }));
     await gotoStage("Generate");
     await user.click(screen.getByRole("button", { name: "Generate" }));
-    expect(await screen.findByText(/the matrix lane: no rows pasted/)).toBeInTheDocument();
+    // part33 Phase 3.2 — the refusal now renders twice: the field
+    // echo (role="alert") on the Generate stage + the diagnostics'
+    // raw-detail lane; both carry the page's own labeled words verbatim
+    const copies = await screen.findAllByText(
+      /the matrix lane: no rows pasted/,
+    );
+    expect(copies.length).toBe(2);
+    expect(
+      copies.some((element) => element.getAttribute("role") === "alert"),
+    ).toBe(true);
     expect(vizMocks.stat).not.toHaveBeenCalled();
   });
 
