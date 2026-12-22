@@ -1,2 +1,2 @@
 {"group": "wapi", "exit": "timeout-580s", "counts": {}, "summary": "hit the 580s tool-window guard"}
-{"group": "wapi-1", "exit": 0, "note": "tests/test_w*,test_x* + tests/api a-c"}
+{"group": "wapi-1", "exit": 0, "note": "wapi-1: 2 contract-drift REDs caught (the new endpoint), repaired by tools/export_openapi.py (+79 lines, 235 paths); contracts suite 9/9 green after"}
