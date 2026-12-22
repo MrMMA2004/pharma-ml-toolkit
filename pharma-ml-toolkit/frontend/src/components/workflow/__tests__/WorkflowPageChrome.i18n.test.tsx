@@ -90,22 +90,25 @@ describe("the page chrome (phase 6 flight 7)", () => {
     expect(fa.pageChrome.pkpd.title).toBe("PK/PD");
   });
 
-  it("carries the localized title through the chrome templates (tooltip + aria fills)", () => {
+  it("renders a plain localized H1 — the old in-page section-menu trigger is gone (part33 Phase 5)", () => {
     renderShell();
-    const trigger = screen.getByRole("button", {
+    const heading = screen.getByRole("heading", {
+      level: 1,
       name: en.pageChrome.pkpd.title,
-    }) as HTMLButtonElement;
-    // the section-menu tooltip template carries the DICTIONARY's title
-    expect(trigger.title).toBe(
-      en.workflowChrome.showSectionsTitle.replace("{0}", en.pageChrome.pkpd.title),
-    );
+    });
+    // the H1 is a plain heading: no disclosure button, no aria-haspopup
+    expect(heading.querySelector("button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en.pageChrome.pkpd.title }),
+    ).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
     act(() => {
       getSettingsStore().update({ language: "fa" });
     });
-    // after the live switch the same template carries the Persian title
-    expect(trigger.title).toBe(
-      fa.workflowChrome.showSectionsTitle.replace("{0}", fa.pageChrome.pkpd.title),
-    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: fa.pageChrome.pkpd.title }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: fa.pageChrome.pkpd.title })).toBeNull();
   });
 
   it("falls back to the page's own props for a synthetic workflow id", () => {

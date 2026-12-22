@@ -65,6 +65,7 @@ const mlMocks = vi.hoisted(() => ({
   dtaRegistry: vi.fn(),
   analyze: vi.fn(),
   williams: vi.fn(),
+  assembleXTest: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual =
@@ -81,6 +82,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       dtaRegistry: mlMocks.dtaRegistry,
       analyze: mlMocks.analyze,
       williams: mlMocks.williams,
+      assembleXTest: mlMocks.assembleXTest,
     },
   };
 });
@@ -308,6 +310,27 @@ beforeEach(() => {
       values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     }),
   );
+  mlMocks.assembleXTest.mockResolvedValue({
+    model_id: "mdl-adw1",
+    dataset_id: "ds-adw",
+    feature_names: ["x", "y"],
+    n_features: 2,
+    dataset_rows: 12,
+    assembled_rows: 12,
+    skipped_rows: 0,
+    skipped_row_index: [],
+    skipped_row_index_truncated: false,
+    row_index: Array.from({ length: 12 }, (_, i) => String(i)),
+    dtype: "float64",
+    target: "y",
+    target_excluded: true,
+    missing_policy: "rows with any non-numeric or non-finite feature value are excluded and named in skipped_row_index",
+    row_order: "original registered dataset order",
+    sampling_method: "none",
+    truncated: false,
+    preview: [[1, 2]],
+    matrix_sha256: "b".repeat(64),
+  });
   mlMocks.trained.mockResolvedValue({ models: [TRAINED] });
   mlMocks.trainedView.mockResolvedValue(TRAINED);
   mlMocks.catalog.mockResolvedValue({ models: [] });
@@ -430,7 +453,7 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
       screen.getByRole("button", { name: "Assemble x_test" }),
     );
     expect(
-      await screen.findByText(/12 of 12 rows assembled/),
+      await screen.findByText(/12 of 12 dataset rows assembled server-side/),
     ).toBeInTheDocument();
 
     // the analyze lane rides the job and relays the completed result
@@ -444,6 +467,8 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
       expect.objectContaining({
         modelId: "mdl-adw1",
         datasetId: "ds-adw",
+        xTest: null,
+        useDatasetXTest: true,
         mode: "job",
       }),
     );
@@ -547,7 +572,7 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
       screen.getByRole("button", { name: "Assemble x_test" }),
     );
     expect(
-      await screen.findByText(/12 of 12 rows assembled/),
+      await screen.findByText(/12 of 12 dataset rows assembled server-side/),
     ).toBeInTheDocument();
 
     await userEvent.click(
@@ -560,6 +585,8 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
       expect.objectContaining({
         modelId: "mdl-adw1",
         datasetId: "ds-adw",
+        xTest: null,
+        useDatasetXTest: true,
         mode: "job",
       }),
     );

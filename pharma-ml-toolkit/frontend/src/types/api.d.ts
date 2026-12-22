@@ -653,6 +653,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applicability-domain/x-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assemble X Test
+         * @description Assemble the model-ordered x_test metadata + preview server-side.
+         *
+         *     The full matrix never crosses the JSON boundary here: the preview
+         *     is bounded (``preview_rows``) and the digest/row-count/order
+         *     provenance identifies the assembled frame; the analyze/Williams
+         *     routes consume the same assembly via ``use_dataset_x_test=true``.
+         */
+        post: operations["assemble_x_test_api_v1_applicability_domain_x_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts": {
         parameters: {
             query?: never;
@@ -1432,6 +1457,34 @@ export interface paths {
         get: operations["dataset_column_api_v1_datasets__dataset_id__column__column__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dataset Columns
+         * @description Ordered multi-column retrieval for the statplots dataset lane.
+         *
+         *     One bounded request replaces the per-column fan-out: columns come
+         *     back in the requested order with aligned null masks, original
+         *     row-index labels and per-column schema/type/units metadata. The
+         *     row selection is deterministic and explicit (``sampling_method`` +
+         *     ``n_rows``/``returned``/``truncated``); the single-column bridge
+         *     (``GET /{dataset_id}/column/{column}``) stays unchanged for the
+         *     one-dimensional consumers.
+         */
+        post: operations["dataset_columns_api_v1_datasets__dataset_id__columns_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4793,8 +4846,13 @@ export interface components {
              * @default true
              */
             uncertainty: boolean;
+            /**
+             * Use Dataset X Test
+             * @default false
+             */
+            use_dataset_x_test: boolean;
             /** X Test */
-            x_test: number[][];
+            x_test?: number[][] | null;
         };
         /**
          * ASTMethod
@@ -4962,6 +5020,23 @@ export interface components {
              */
             format: "csv" | "tsv" | "xlsx";
             provenance?: components["schemas"]["ArtifactProvenance"] | null;
+        };
+        /**
+         * AssembleXTestRequest
+         * @description Server-side x_test assembly over a registered dataset + trained model.
+         */
+        AssembleXTestRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Features */
+            features?: string[] | null;
+            /** Model Id */
+            model_id: string;
+            /**
+             * Preview Rows
+             * @default 5
+             */
+            preview_rows: number;
         };
         /** AutoencoderEncodeRequest */
         AutoencoderEncodeRequest: {
@@ -5904,6 +5979,25 @@ export interface components {
              * @default false
              */
             tune: boolean;
+        };
+        /**
+         * DatasetColumnsRequest
+         * @description Ordered, bounded multi-column retrieval from one dataset.
+         */
+        DatasetColumnsRequest: {
+            /** Columns */
+            columns: string[];
+            /**
+             * Limit
+             * @default 5000
+             */
+            limit: number;
+            /**
+             * Sampling
+             * @default evenly
+             * @enum {string}
+             */
+            sampling: "head" | "evenly";
         };
         /**
          * DdiRequest
@@ -9806,6 +9900,11 @@ export interface components {
              * @default 3
              */
             residual_limit: number;
+            /**
+             * Use Dataset X Test
+             * @default false
+             */
+            use_dataset_x_test: boolean;
             /** X Test */
             x_test?: number[][] | null;
         };
@@ -10877,6 +10976,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WilliamsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assemble_x_test_api_v1_applicability_domain_x_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssembleXTestRequest"];
             };
         };
         responses: {
@@ -12300,6 +12434,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_columns_api_v1_datasets__dataset_id__columns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetColumnsRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

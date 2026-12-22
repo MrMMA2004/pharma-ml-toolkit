@@ -75,22 +75,33 @@
             "title": "Uncertainty",
             "type": "boolean"
           },
+          "use_dataset_x_test": {
+            "default": false,
+            "title": "Use Dataset X Test",
+            "type": "boolean"
+          },
           "x_test": {
-            "items": {
-              "items": {
-                "type": "number"
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array"
               },
-              "type": "array"
-            },
-            "maxItems": 1000,
-            "minItems": 1,
-            "title": "X Test",
-            "type": "array"
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Test"
           }
         },
         "required": [
-          "model_id",
-          "x_test"
+          "model_id"
         ],
         "title": "ADAnalyzeRequest",
         "type": "object"
@@ -441,6 +452,54 @@
           "dataset_id"
         ],
         "title": "ArtifactTableRequest",
+        "type": "object"
+      },
+      "AssembleXTestRequest": {
+        "description": "Server-side x_test assembly over a registered dataset + trained model.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 5000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "preview_rows": {
+            "default": 5,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Preview Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_id"
+        ],
+        "title": "AssembleXTestRequest",
         "type": "object"
       },
       "AutoencoderEncodeRequest": {
@@ -2751,6 +2810,41 @@
           "network"
         ],
         "title": "DLTrainRequest",
+        "type": "object"
+      },
+      "DatasetColumnsRequest": {
+        "description": "Ordered, bounded multi-column retrieval from one dataset.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "limit": {
+            "default": 5000,
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "sampling": {
+            "default": "evenly",
+            "enum": [
+              "head",
+              "evenly"
+            ],
+            "title": "Sampling",
+            "type": "string"
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "title": "DatasetColumnsRequest",
         "type": "object"
       },
       "DdiRequest": {
@@ -10866,6 +10960,11 @@
             "title": "Residual Limit",
             "type": "number"
           },
+          "use_dataset_x_test": {
+            "default": false,
+            "title": "Use Dataset X Test",
+            "type": "boolean"
+          },
           "x_test": {
             "anyOf": [
               {
@@ -12339,6 +12438,50 @@
           }
         },
         "summary": "Leverage Williams Route",
+        "tags": [
+          "applicability-domain"
+        ]
+      }
+    },
+    "/api/v1/applicability-domain/x-test": {
+      "post": {
+        "description": "Assemble the model-ordered x_test metadata + preview server-side.\n\nThe full matrix never crosses the JSON boundary here: the preview\nis bounded (``preview_rows``) and the digest/row-count/order\nprovenance identifies the assembled frame; the analyze/Williams\nroutes consume the same assembly via ``use_dataset_x_test=true``.",
+        "operationId": "assemble_x_test_api_v1_applicability_domain_x_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssembleXTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Assemble X Test Api V1 Applicability Domain X Test Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assemble X Test",
         "tags": [
           "applicability-domain"
         ]
@@ -14327,6 +14470,61 @@
           }
         },
         "summary": "Dataset Column",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/columns": {
+      "post": {
+        "description": "Ordered multi-column retrieval for the statplots dataset lane.\n\nOne bounded request replaces the per-column fan-out: columns come\nback in the requested order with aligned null masks, original\nrow-index labels and per-column schema/type/units metadata. The\nrow selection is deterministic and explicit (``sampling_method`` +\n``n_rows``/``returned``/``truncated``); the single-column bridge\n(``GET /{dataset_id}/column/{column}``) stays unchanged for the\none-dimensional consumers.",
+        "operationId": "dataset_columns_api_v1_datasets__dataset_id__columns_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetColumnsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Columns Api V1 Datasets  Dataset Id  Columns Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Columns",
         "tags": [
           "datasets"
         ]

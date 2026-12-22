@@ -62,6 +62,7 @@ const mlMocks = vi.hoisted(() => ({
   catalog: vi.fn(),
   trainedView: vi.fn(),
   analyze: vi.fn(),
+  assembleXTest: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual =
@@ -74,6 +75,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       catalog: mlMocks.catalog,
       trainedView: mlMocks.trainedView,
       analyze: mlMocks.analyze,
+      assembleXTest: mlMocks.assembleXTest,
     },
   };
 });
@@ -175,6 +177,27 @@ beforeEach(() => {
     mode: "job",
     job: { job_id: "job-ad-space", state: "RUNNING", label: "ad.analyze" },
   });
+  mlMocks.assembleXTest.mockReset().mockResolvedValue({
+    model_id: "tm-wide",
+    dataset_id: "ds-wide",
+    feature_names: FEATURE_NAMES,
+    n_features: WIDE,
+    dataset_rows: 30,
+    assembled_rows: 4,
+    skipped_rows: 0,
+    skipped_row_index: [],
+    skipped_row_index_truncated: false,
+    row_index: ["0", "1", "2", "3"],
+    dtype: "float64",
+    target: "y",
+    target_excluded: true,
+    missing_policy: "rows with any non-numeric or non-finite feature value are excluded and named in skipped_row_index",
+    row_order: "original registered dataset order",
+    sampling_method: "none",
+    truncated: false,
+    preview: [FEATURE_NAMES.map(() => 0.1)],
+    matrix_sha256: "a".repeat(64),
+  });
   samplesMocks.list.mockReset().mockResolvedValue({ samples: [] });
   window.localStorage.clear();
 });
@@ -199,16 +222,25 @@ async function openAdWithWideModel(): Promise<void> {
   );
 }
 
-/** Assemble the wide x_test (the bounded column bridge fires all
- * WIDE fetches — the assembly line confirms the row count). */
+/** Assemble the wide x_test through ONE server-side assembly request
+ * (part33 Phase 4.1 — no per-feature browser fan-out). */
 async function assembleWideXTest(): Promise<void> {
   await userEvent.click(screen.getByRole("button", { name: /Assemble x_test/ }));
   await waitFor(() => {
-    expect(datasetsMocks.column).toHaveBeenCalledTimes(WIDE);
+    expect(mlMocks.assembleXTest).toHaveBeenCalledTimes(1);
   });
+  expect(mlMocks.assembleXTest).toHaveBeenCalledWith(
+    expect.objectContaining({
+      modelId: "tm-wide",
+      datasetId: "ds-wide",
+      features: FEATURE_NAMES,
+    }),
+  );
+  // no per-column browser request storm
+  expect(datasetsMocks.column).not.toHaveBeenCalled();
   await waitFor(() => {
     expect(
-      screen.getByText(/4 rows assembled from the first ≤500 rows/),
+      screen.getByText(/4 of 30 dataset rows assembled server-side/),
     ).toBeInTheDocument();
   });
 }
@@ -221,9 +253,10 @@ describe("part30 Phase 4 — the wide-model AD request lane", () => {
       screen.getByText(/model ridge · 60 features · dataset ds-wide/),
     ).toBeInTheDocument();
     await assembleWideXTest();
-    // the fetches landing AT ALL is the proof the old guard (which
-    // refused before any fetch) is gone
-    expect(datasetsMocks.column).toHaveBeenCalledTimes(WIDE);
+    // the single server-side request landing proves the old guard and
+    // the 1,000-request browser fan-out are both gone
+    expect(mlMocks.assembleXTest).toHaveBeenCalledTimes(1);
+    expect(datasetsMocks.column).not.toHaveBeenCalled();
   });
 
   it("the default auto request rides adSpace null (the fit-time resolver)", async () => {
@@ -235,8 +268,8 @@ describe("part30 Phase 4 — the wide-model AD request lane", () => {
     });
     const options = mlMocks.analyze.mock.calls[0]![0] as Record<string, unknown>;
     expect(options["adSpace"]).toBeNull();
-    expect(options["xTest"]).toHaveLength(4);
-    expect((options["xTest"] as number[][])[0]).toHaveLength(WIDE);
+    expect(options["xTest"]).toBeNull();
+    expect(options["useDatasetXTest"]).toBe(true);
   });
 
   it("the pca kind rides the explicit component count", async () => {

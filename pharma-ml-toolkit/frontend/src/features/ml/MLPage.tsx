@@ -77,6 +77,7 @@ import {
   EXPLAIN_MAX_ROWS,
   mlApi,
   modelEvaluationApi,
+  type AssembleXTestResult,
   MODEL_EVALUATION_CONDITIONAL_LITERALS,
   parseADAnalyzeResult,
   parseSemiSupervisedResult,
@@ -1934,6 +1935,10 @@ export function MLPage({
     truncated: boolean;
   } | null>(null);
   const [adAssemblyError, setAdAssemblyError] = useState<string | null>(null);
+  // part33 Phase 4.1 — the server-side assembly provenance; non-null
+  // means analyze/Williams send use_dataset_x_test=true with no x_test
+  // body (the full registered dataset stays on the backend).
+  const [adDatasetXTest, setAdDatasetXTest] = useState<AssembleXTestResult | null>(null);
   const [adBusy, setAdBusy] = useState(false);
   const [adK, setAdK] = useState(5);
   const [adPercentile, setAdPercentile] = useState(95);
@@ -2612,6 +2617,7 @@ export function MLPage({
     setSelectedTrainedId(null);
     setAdXTest(null);
     setAdAssembly(null);
+    setAdDatasetXTest(null);
     setAdResult(null);
     setAdJobId(null);
     setAdArtifactStatus(null);
@@ -2642,6 +2648,7 @@ export function MLPage({
     setPredictResult(null);
     setAdXTest(null);
     setAdAssembly(null);
+    setAdDatasetXTest(null);
     setAdResult(null);
     setAdJobId(null);
     setAdArtifactStatus(null);
@@ -2803,51 +2810,29 @@ export function MLPage({
       if (features.length === 0) {
         throw new Error("the trained model's view carries no feature list");
       }
-      // part30 Phase 4 — the wide-model refusal is GONE: the model-backed
-      // lanes accept the model's own width (the distance geometry runs
-      // in the fitted AD space; the bootstrap predictions keep the full
-      // matrix). The 50-feature cap stays a METHOD-level constraint on
-      // the raw-matrix paste lane only.
-      const columns = await Promise.all(
-        features.map((name) => datasetsApi.column(datasetId, name, 500)),
-      );
-      const returned = Math.min(...columns.map((column) => column.returned));
-      const datasetRows = columns[0]?.n_rows ?? 0;
-      const truncated = columns.some((column) => column.truncated);
-      const rows: number[][] = [];
-      let skipped = 0;
-      for (let i = 0; i < returned; i++) {
-        const row: number[] = [];
-        let numeric = true;
-        for (const column of columns) {
-          const value = column.values[i];
-          if (typeof value === "number" && Number.isFinite(value)) {
-            row.push(value);
-          } else {
-            numeric = false;
-            break;
-          }
-        }
-        if (numeric) {
-          rows.push(row);
-        } else {
-          skipped += 1;
-        }
-      }
-      if (rows.length === 0) {
-        throw new Error(
-          "no fully-numeric rows assembled from the feature columns",
-        );
-      }
-      setAdXTest(rows);
+      // part33 Phase 4.1 — ONE server-side assembly request replaces the
+      // per-feature browser fan-out: the backend owns the registered
+      // dataframe, validates the model's exact feature order before
+      // allocating, processes ALL rows (no 500-row cap) and returns a
+      // bounded preview + sha256 provenance. The 50-feature cap stays a
+      // METHOD-level constraint on the raw-matrix paste lane only.
+      const result = await mlApi.assembleXTest({
+        modelId: selectedTrained.model_id,
+        datasetId,
+        features,
+        previewRows: 5,
+      });
+      setAdXTest(null);
+      setAdDatasetXTest(result);
       setAdAssembly({
-        rows: rows.length,
-        datasetRows,
-        skipped,
-        truncated,
+        rows: result.assembled_rows,
+        datasetRows: result.dataset_rows,
+        skipped: result.skipped_rows,
+        truncated: result.truncated,
       });
     } catch (error) {
       setAdXTest(null);
+      setAdDatasetXTest(null);
       setAdAssembly(null);
       setAdAssemblyError(describeError(error));
     }
@@ -2855,7 +2840,7 @@ export function MLPage({
 
   // stage 10: the AD analyze (job mode — the route's default lane)
   const handleAnalyze = useCallback(async () => {
-    if (selectedTrained === null || adXTest === null) {
+    if (selectedTrained === null || (adXTest === null && adDatasetXTest === null)) {
       return;
     }
     setAdBusy(true);
@@ -2867,7 +2852,8 @@ export function MLPage({
       const response = await mlApi.analyze({
         modelId: selectedTrained.model_id,
         datasetId: selectedTrained.dataset_id,
-        xTest: adXTest,
+        xTest: adDatasetXTest !== null ? null : adXTest,
+        useDatasetXTest: adDatasetXTest !== null,
         k: adK,
         percentile: adPercentile,
         nModels: adNModels,
@@ -2891,6 +2877,7 @@ export function MLPage({
   }, [
     selectedTrained,
     adXTest,
+    adDatasetXTest,
     adK,
     adPercentile,
     adNModels,
@@ -2927,7 +2914,8 @@ export function MLPage({
       const response = await mlApi.williams({
         modelId: selectedTrained.model_id,
         datasetId: selectedTrained.dataset_id,
-        xTest: adXTest,
+        xTest: adDatasetXTest !== null ? null : adXTest,
+        useDatasetXTest: adDatasetXTest !== null,
         residualLimit: williamsResidualLimit,
         figure: williamsFigure,
         adSpace: adSpaceRequest(
@@ -2948,6 +2936,7 @@ export function MLPage({
   }, [
     selectedTrained,
     adXTest,
+    adDatasetXTest,
     williamsResidualLimit,
     williamsFigure,
     adSpaceKind,
@@ -7135,7 +7124,9 @@ export function MLPage({
                   </label>
                   <Button
                     size="sm"
-                    disabled={adXTest === null || adBusy}
+                    disabled={
+                      (adXTest === null && adDatasetXTest === null) || adBusy
+                    }
                     onClick={() => void handleAnalyze()}
                   >
                     <Radar aria-hidden className="h-4 w-4" />
@@ -7209,7 +7200,7 @@ export function MLPage({
                       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                         {fmtN(adStrings.williamsNoteTemplate, [
                           String(williamsResidualLimit),
-                          adXTest !== null
+                          adXTest !== null || adDatasetXTest !== null
                             ? adStrings.williamsOverXTest
                             : adStrings.williamsOverTrainOnly,
                         ])}

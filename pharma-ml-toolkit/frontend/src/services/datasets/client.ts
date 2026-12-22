@@ -67,6 +67,29 @@ export interface DatasetListResponse {
   readonly datasets: readonly DatasetView[];
 }
 
+/** One schema row of the batch column bridge. */
+export interface DatasetColumnSchema {
+  readonly name: string;
+  readonly dtype: string;
+  readonly numeric: boolean;
+  readonly unit: string | null;
+  readonly non_null: number;
+}
+
+/** The `POST /datasets/{id}/columns` answer — aligned, bounded, explicit. */
+export interface DatasetColumnsResult {
+  readonly dataset_id: string;
+  readonly dataset_name: string;
+  readonly columns: readonly DatasetColumnSchema[];
+  readonly n_rows: number;
+  readonly returned: number;
+  readonly truncated: boolean;
+  readonly sampling_method: "none" | "head" | "evenly";
+  readonly row_index: readonly (string | number)[];
+  readonly values: Readonly<Record<string, readonly (string | number | null)[]>>;
+  readonly null_masks: Readonly<Record<string, readonly boolean[]>>;
+}
+
 /** The sync-mode upload answer. */
 export interface DatasetSyncUploadResponse {
   readonly mode: "sync";
@@ -432,6 +455,33 @@ export const datasetsApi = {
     return parseColumnValues(raw, `column ${column}`);
   },
 
+  /**
+   * `POST /api/v1/datasets/{id}/columns` — the part33 Phase 3.1 batch
+   * selected-column/matrix bridge: one bounded request for an ordered
+   * column list, preserving original row order/index, aligned null
+   * masks and schema/type/unit metadata. The single-column `column()`
+   * bridge above stays unchanged for one-dimensional consumers.
+   */
+  async columns(
+    datasetId: string,
+    columns: readonly string[],
+    options: {
+      readonly limit?: number;
+      readonly sampling?: "head" | "evenly";
+    } = {},
+  ): Promise<DatasetColumnsResult> {
+    const limit = Math.min(Math.max(1, Math.floor(options.limit ?? 5000)), 5000);
+    const raw = await api.post<Record<string, unknown>>(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/columns`,
+      {
+        columns: [...columns],
+        limit,
+        sampling: options.sampling ?? "evenly",
+      },
+    );
+    return parseDatasetColumns(raw, `columns ${datasetId}`);
+  },
+
   /** `DELETE /api/v1/datasets/{id}` — evict from the session store. */
   async remove(datasetId: string): Promise<void> {
     await api.delete(`/api/v1/datasets/${encodeURIComponent(datasetId)}`);
@@ -687,6 +737,69 @@ function parseFramePreview(raw: unknown, what: string): FramePreview {
           Array.isArray(row) ? (row as readonly unknown[]) : [],
         )
       : [],
+  };
+}
+
+/** Narrow the batch-column bridge answer (part33 Phase 3.1). */
+function parseDatasetColumns(
+  raw: unknown,
+  what: string,
+): DatasetColumnsResult {
+  const r = expectObject(raw, what);
+  const schemaRaw = Array.isArray(r["columns"]) ? r["columns"] : [];
+  const columns: DatasetColumnSchema[] = [];
+  for (const row of schemaRaw) {
+    const s = expectObject(row, `${what}: column schema`);
+    if (typeof s["name"] !== "string") {
+      throw new Error(`${what}: a column schema row lost its name`);
+    }
+    columns.push({
+      name: s["name"],
+      dtype: typeof s["dtype"] === "string" ? s["dtype"] : "",
+      numeric: s["numeric"] === true,
+      unit: typeof s["unit"] === "string" ? s["unit"] : null,
+      non_null: typeof s["non_null"] === "number" ? s["non_null"] : 0,
+    });
+  }
+  const rawValues = expectObject(r["values"], `${what}: values`);
+  const values: Record<string, readonly (string | number | null)[]> = {};
+  for (const [name, list] of Object.entries(rawValues)) {
+    values[name] = Array.isArray(list)
+      ? (list as unknown[]).map((v) =>
+          typeof v === "string" || typeof v === "number" ? v : null,
+        )
+      : [];
+  }
+  const maskRaw =
+    typeof r["null_masks"] === "object" && r["null_masks"] !== null
+      ? (r["null_masks"] as Record<string, unknown>)
+      : {};
+  const nullMasks: Record<string, readonly boolean[]> = {};
+  for (const [name, list] of Object.entries(maskRaw)) {
+    nullMasks[name] = Array.isArray(list)
+      ? (list as unknown[]).map((v) => v === true)
+      : [];
+  }
+  const method = r["sampling_method"];
+  return {
+    dataset_id: typeof r["dataset_id"] === "string" ? r["dataset_id"] : "",
+    dataset_name:
+      typeof r["dataset_name"] === "string" ? r["dataset_name"] : "",
+    columns,
+    n_rows: typeof r["n_rows"] === "number" ? r["n_rows"] : 0,
+    returned: typeof r["returned"] === "number" ? r["returned"] : 0,
+    truncated: r["truncated"] === true,
+    sampling_method:
+      method === "head" || method === "evenly" || method === "none"
+        ? method
+        : "none",
+    row_index: Array.isArray(r["row_index"])
+      ? (r["row_index"] as unknown[]).map((v) =>
+          typeof v === "string" || typeof v === "number" ? v : String(v),
+        )
+      : [],
+    values,
+    null_masks: nullMasks,
   };
 }
 

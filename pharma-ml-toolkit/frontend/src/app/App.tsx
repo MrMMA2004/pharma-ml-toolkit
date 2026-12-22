@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { WorkspaceNav } from "@/components/layout/WorkspaceNav";
+import { WorkflowSectionProvider } from "@/components/workflow/WorkflowSectionContext";
 import { WorkflowSectionSearch } from "@/components/workflow/WorkflowSectionSearch";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
@@ -114,6 +115,7 @@ export function App() {
 
   return (
     <StartupGate>
+      <WorkflowSectionProvider>
       <div className="flex min-h-screen flex-col bg-[var(--color-background)]">
         <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)]">
           {/* flex-wrap (r459): at 390px the brand + the controls row
@@ -206,6 +208,7 @@ export function App() {
         <BackToTop />
         <JobCompletionToasts />
       </div>
+      </WorkflowSectionProvider>
     </StartupGate>
   );
 }

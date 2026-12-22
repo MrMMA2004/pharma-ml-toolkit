@@ -921,10 +921,45 @@ export interface PredictOptions {
   readonly predictProba: boolean;
 }
 
+/** part33 Phase 4.1 — server-side x_test assembly request. */
+export interface AssembleXTestOptions {
+  readonly modelId: string;
+  readonly datasetId: string;
+  readonly features: readonly string[];
+  readonly previewRows?: number;
+}
+
+/** The `POST /applicability-domain/x-test` answer (bounded preview +
+ * provenance; the full matrix stays on the server). */
+export interface AssembleXTestResult {
+  readonly model_id: string;
+  readonly dataset_id: string;
+  readonly feature_names: readonly string[];
+  readonly n_features: number;
+  readonly dataset_rows: number;
+  readonly assembled_rows: number;
+  readonly skipped_rows: number;
+  readonly skipped_row_index: readonly string[];
+  readonly skipped_row_index_truncated: boolean;
+  readonly row_index: readonly string[];
+  readonly dtype: string;
+  readonly target: string | null;
+  readonly target_excluded: boolean;
+  readonly missing_policy: string;
+  readonly row_order: string;
+  readonly sampling_method: string;
+  readonly truncated: boolean;
+  readonly preview: readonly (readonly number[])[];
+  readonly matrix_sha256: string;
+}
+
 export interface ADAnalyzeOptions {
   readonly modelId: string;
   readonly datasetId: string;
-  readonly xTest: readonly (readonly number[])[];
+  readonly xTest: readonly (readonly number[])[] | null;
+  /** part33 Phase 4.1 — true assembles the full registered dataset
+   * server-side (xTest must then be null). */
+  readonly useDatasetXTest?: boolean;
   readonly k: number;
   readonly percentile: number;
   readonly nModels: number;
@@ -941,6 +976,9 @@ export interface WilliamsOptions {
   readonly modelId: string;
   readonly datasetId: string;
   readonly xTest: readonly (readonly number[])[] | null;
+  /** part33 Phase 4.1 — true assembles the full registered dataset
+   * server-side; xTest must then be null. */
+  readonly useDatasetXTest?: boolean;
   readonly residualLimit: number;
   readonly figure: boolean;
   /** part30 Phase 4 — the requested AD representation for the hat
@@ -2628,6 +2666,28 @@ export const mlApi = {
   },
 
   /**
+   * `POST /api/v1/applicability-domain/x-test` — part33 Phase 4.1:
+   * server-side assembly of the model-ordered x_test matrix from the
+   * registered dataset (exact feature order, stable row identity,
+   * target exclusion, bounded preview + sha256 provenance). No
+   * per-column browser fan-out and no giant matrix over JSON.
+   */
+  async assembleXTest(
+    options: AssembleXTestOptions,
+  ): Promise<AssembleXTestResult> {
+    const raw = (await api.post(
+      "/api/v1/applicability-domain/x-test",
+      {
+        model_id: options.modelId,
+        dataset_id: options.datasetId,
+        features: [...options.features],
+        preview_rows: options.previewRows ?? 5,
+      },
+    )) as Record<string, unknown>;
+    return parseAssembleXTestResult(raw, "assemble-x-test");
+  },
+
+  /**
    * `POST /api/v1/applicability-domain/analyze` — the REAL bootstrap
    * analysis over a session-trained model. Job mode (the default):
    * the COMPLETED result payload is `{analysis, artifact}` (parse
@@ -2637,7 +2697,11 @@ export const mlApi = {
     const request: ADAnalyzeRequest = {
       model_id: options.modelId,
       dataset_id: options.datasetId,
-      x_test: options.xTest.map((row) => [...row]),
+      x_test:
+        options.xTest === null
+          ? null
+          : options.xTest.map((row) => [...row]),
+      use_dataset_x_test: options.useDatasetXTest === true,
       k: options.k,
       percentile: options.percentile,
       n_models: options.nModels,
@@ -2682,6 +2746,7 @@ export const mlApi = {
       model_id: options.modelId,
       dataset_id: options.datasetId,
       x_test: options.xTest === null ? null : options.xTest.map((row) => [...row]),
+      use_dataset_x_test: options.useDatasetXTest === true,
       residual_limit: options.residualLimit,
       figure: options.figure,
       ad_space: options.adSpace
@@ -3957,6 +4022,79 @@ function parseCalibration(raw: unknown, what: string): CalibrationDiagram | null
       positive_class: String(o["positive_class"]),
     };
   }, what);
+}
+
+/**
+ * part33 Phase 4.1 — narrow the `/x-test` assembly answer: the row
+ * counts, feature schema, skipped-row identity and digest are
+ * required; a malformed payload throws rather than rendering as if
+ * the full matrix were assembled.
+ */
+export function parseAssembleXTestResult(
+  raw: unknown,
+  what: string,
+): AssembleXTestResult {
+  const r = expectObject(raw, what);
+  const namesRaw = r["feature_names"];
+  if (!Array.isArray(namesRaw)) {
+    throw new Error(`${what}: feature_names is not a list`);
+  }
+  const datasetRows = asNumber(r["dataset_rows"]);
+  const assembledRows = asNumber(r["assembled_rows"]);
+  const skippedRows = asNumber(r["skipped_rows"]);
+  if (datasetRows === null || assembledRows === null || skippedRows === null) {
+    throw new Error(
+      `${what}: dataset_rows/assembled_rows/skipped_rows are not numbers`,
+    );
+  }
+  const previewRaw = r["preview"];
+  const preview: number[][] = [];
+  if (Array.isArray(previewRaw)) {
+    for (const row of previewRaw as unknown[]) {
+      if (!Array.isArray(row)) {
+        throw new Error(`${what}: a preview row is not an array`);
+      }
+      preview.push(
+        (row as unknown[]).map((v) => {
+          const n = asNumber(v);
+          if (n === null) {
+            throw new Error(`${what}: a preview cell is not numeric`);
+          }
+          return n;
+        }),
+      );
+    }
+  }
+  const digest = asString(r["matrix_sha256"]) ?? "";
+  if (digest === "") {
+    throw new Error(`${what}: matrix_sha256 is missing`);
+  }
+  const skippedIndexRaw = r["skipped_row_index"];
+  return {
+    model_id: asString(r["model_id"]) ?? "",
+    dataset_id: asString(r["dataset_id"]) ?? "",
+    feature_names: namesRaw.map((name) => String(name)),
+    n_features: asNumber(r["n_features"]) ?? namesRaw.length,
+    dataset_rows: datasetRows,
+    assembled_rows: assembledRows,
+    skipped_rows: skippedRows,
+    skipped_row_index: Array.isArray(skippedIndexRaw)
+      ? skippedIndexRaw.map((v) => String(v))
+      : [],
+    skipped_row_index_truncated: r["skipped_row_index_truncated"] === true,
+    row_index: Array.isArray(r["row_index"])
+      ? (r["row_index"] as unknown[]).map((v) => String(v))
+      : [],
+    dtype: asString(r["dtype"]) ?? "float64",
+    target: asString(r["target"]),
+    target_excluded: r["target_excluded"] !== false,
+    missing_policy: asString(r["missing_policy"]) ?? "",
+    row_order: asString(r["row_order"]) ?? "",
+    sampling_method: asString(r["sampling_method"]) ?? "none",
+    truncated: r["truncated"] === true,
+    preview,
+    matrix_sha256: digest,
+  };
 }
 
 /**

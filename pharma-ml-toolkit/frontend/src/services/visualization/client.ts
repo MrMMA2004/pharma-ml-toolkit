@@ -79,6 +79,12 @@ export interface VizCatalogFamily {
   readonly kinds: readonly string[];
   readonly formats: readonly string[];
   readonly backend: string;
+  /** part33 Phase 3.3 — source workflow, prerequisite upstream result,
+   * API/plot function owner, and computational cost. */
+  readonly owner: string;
+  readonly prerequisite: string;
+  readonly endpoint: string;
+  readonly cost: string;
 }
 
 /** The `GET /api/v1/visualization/catalog` answer. */
@@ -802,6 +808,10 @@ export function parseVizCatalog(
       kinds: Array.isArray(kinds) ? kinds.map((k) => String(k)) : [],
       formats: Array.isArray(formats) ? formats.map((v) => String(v)) : [],
       backend: asString(f["backend"]),
+      owner: asString(f["owner"]) ?? "",
+      prerequisite: asString(f["prerequisite"]) ?? "",
+      endpoint: asString(f["endpoint"]) ?? "",
+      cost: asString(f["cost"]) ?? "",
     };
   });
   const palette = r["palette"];

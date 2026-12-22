@@ -86,3 +86,28 @@ full backend ten-chunk gate verdict (rides this round's gate run,
 recorded in the worklog), the collection-census final number
 (detached live run, recorded measurement-last), the CI dispatch and
 Windows Release verdicts (ride their own runs).
+
+## Part 33 remediation (Phases 3–5 source; Phase 6 blocked)
+
+6. **Phases 3–5 source work is implemented and focused-tested; the
+   installed Windows acceptance stays BLOCKED.**  The branch
+   `freebuff/part33-phase3-5` adds the dataset batch-columns contract,
+   server-side x_test assembly (including the reported 1,433 × 1,000
+   shape, verified in the API test), dataset-backed analyze/Williams,
+   the six-kind Imported dataset StatPlots lane with field-specific
+   validation/diagnostics, richer catalog rows + the SHAP/heatmap
+   owner family, and the tab-anchored section menu with wrapped
+   workspace navigation.  Verified here: focused Python suites, 89
+   focused Vitest tests across 14 affected suites, typecheck, the
+   stage-coverage guard (110 producers / 147 operations; 106 PASS /
+   4 NOT_APPLICABLE), and the skill validator — see
+   `PART33_REMEDIATION_REPORT.md` for the exact commands and results.
+   Not verified / blocked here: the clean Windows EXE/MSI rebuild,
+   installed-GUI acceptance (CPU/WMI, frozen MDAnalysis, docking +
+   Vina, installed six-kind charts/downloads, native responsiveness),
+   browser viewport screenshots at the five widths, the full backend
+   ten-chunk gate and full frontend battery, and a fresh exhaustive
+   Phase 3.4/3.5 operation-by-operation visualization/download and
+   exported-byte audit.  No native Windows hardware/toolchain exists
+   in this sandbox; the CI Windows Release/Install Smoke lanes must
+   produce that evidence on the pushed branch.

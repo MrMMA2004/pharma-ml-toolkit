@@ -32,14 +32,14 @@
  * error/loading/empty states").
  */
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import {
   CircleAlert,
   CircleDashed,
   CircleDotDashed,
-  ChevronDown,
 } from "lucide-react";
 import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
+import { useWorkflowSectionContext } from "@/components/workflow/WorkflowSectionContext";
 import {
   StageVisualizationDownload,
   type StageResultPayload,
@@ -181,6 +181,49 @@ export function WorkflowShell({
   const activeIndex =
     activeStageDef === null ? -1 : stages.indexOf(activeStageDef);
 
+  // part33 Phase 5 — register this workflow's canonical stage registry
+  // (the SAME labels/IDs/order this shell renders, resolved through the
+  // live locale) with the workspace navigation: the section menu is now
+  // anchored to the active workspace tab, and the old in-page H1
+  // dropdown is removed. No second app-level stage map exists.
+  const sectionContext = useWorkflowSectionContext();
+  const resolvedStages = useMemo(
+    () =>
+      stages.map((stage) => {
+        const local = resolveStage(stage);
+        return {
+          id: stage.id,
+          label: local.label,
+          description: local.description,
+        };
+      }),
+    // resolveStage is a pure lookup over locale/workflowId/stages below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, workflowId, stages],
+  );
+  const registerSection = sectionContext.register;
+  const unregisterSection = sectionContext.unregister;
+  useEffect(() => {
+    registerSection({
+      workflowId,
+      title: pageStrings.title,
+      stages: resolvedStages,
+      activeStage,
+      onStageChange,
+    });
+  }, [
+    registerSection,
+    workflowId,
+    pageStrings.title,
+    resolvedStages,
+    activeStage,
+    onStageChange,
+  ]);
+  useEffect(
+    () => () => unregisterSection(workflowId),
+    [unregisterSection, workflowId],
+  );
+
   // r459 — the registry-sourced introduction (the Phase-5 shell chrome
   // member): looked up defensively so a synthetic workflowId in an
   // isolated unit context simply renders no introduction, and the ten
@@ -197,139 +240,15 @@ export function WorkflowShell({
     (WORKFLOW_DEFINITIONS.find((def) => (def.id as string) === workflowId)
       ?.introduction ?? null);
 
-  // part27 Phase 5 — the workflow-title section menu (r443). Hover
-  // opens it, but hover is NEVER the only interaction: keyboard focus
-  // opens it, click opens it too (the touch path — idempotent, since
-  // a tap usually fires focus before click), and Escape, a selection,
-  // focus leaving the whole disclosure, and mouse-leave all close it.
-  // The menu is the stage registry verbatim — Overview first, then
-  // every stage in display order — so direct navigation can never
-  // fork from the registry (the single-source rule the definitions
-  // parity tests pin).
-  const [sectionMenuOpen, setSectionMenuOpen] = useState(false);
-  const titleTriggerRef = useRef<HTMLButtonElement | null>(null);
-  // the programmatic refocus (Escape / selection) re-fires the trigger's
-  // onFocus synchronously — this flag keeps that refocus from reopening
-  // the menu the close just dismissed.
-  const suppressFocusOpenRef = useRef(false);
-  const closeSectionMenu = useCallback((refocusTrigger = false) => {
-    setSectionMenuOpen(false);
-    if (refocusTrigger) {
-      suppressFocusOpenRef.current = true;
-      titleTriggerRef.current?.focus();
-      suppressFocusOpenRef.current = false;
-    }
-  }, []);
-  const chooseFromMenu = useCallback(
-    (stageId: string) => {
-      onStageChange(stageId);
-      closeSectionMenu(true);
-    },
-    [onStageChange, closeSectionMenu],
-  );
-
   return (
     <div
       data-workflow={workflowId}
       className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8"
     >
       <header>
-        <div
-          className="relative inline-block"
-          onMouseOut={(event) => {
-            // the pointer-out close uses the relatedTarget containment
-            // check (not onMouseLeave): mouseout with a null relatedTarget
-            // (programmatic pointer moves, some touch sequences) keeps
-            // the menu open — only a real exit to an outside target
-            // closes it.
-            if (
-              event.relatedTarget !== null &&
-              !event.currentTarget.contains(event.relatedTarget as Node | null)
-            ) {
-              closeSectionMenu();
-            }
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-              closeSectionMenu();
-            }
-          }}
-        >
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--color-foreground)]">
-            <button
-              ref={titleTriggerRef}
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={sectionMenuOpen}
-              aria-controls={sectionMenuOpen ? `${workflowId}-section-menu` : undefined}
-              title={fmt(chrome.showSectionsTitle, pageStrings.title)}
-              className="inline-flex items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-              onMouseEnter={() => setSectionMenuOpen(true)}
-              onFocus={() => {
-                if (suppressFocusOpenRef.current) return;
-                setSectionMenuOpen(true);
-              }}
-              onClick={() => setSectionMenuOpen(true)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  closeSectionMenu(true);
-                } else if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  setSectionMenuOpen(true);
-                }
-              }}
-            >
-              {pageStrings.title}
-              <ChevronDown
-                aria-hidden
-                className={`h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform ${
-                  sectionMenuOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-          </h1>
-          {sectionMenuOpen ? (
-            <div
-              id={`${workflowId}-section-menu`}
-              role="menu"
-              aria-label={fmt(chrome.sectionsAria, pageStrings.title)}
-              className="absolute start-0 z-30 mt-2 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => chooseFromMenu("overview")}
-                className={`block w-full rounded-md px-3 py-1.5 text-start text-sm transition-colors hover:bg-[var(--color-muted)] ${
-                  activeStage === "overview"
-                    ? "font-semibold text-[var(--color-foreground)]"
-                    : "text-[var(--color-muted-foreground)]"
-                }`}
-              >
-                {chrome.overview}
-              </button>
-              {stages.map((stage) => {
-                const stageStrings = resolveStage(stage);
-                return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => chooseFromMenu(stage.id)}
-                  title={stageStrings.description}
-                  className={`block w-full rounded-md px-3 py-1.5 text-start text-sm transition-colors hover:bg-[var(--color-muted)] ${
-                    stage.id === activeStage
-                      ? "font-semibold text-[var(--color-foreground)]"
-                      : "text-[var(--color-muted-foreground)]"
-                  }`}
-                >
-                  {stageStrings.label}
-                </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-[var(--color-foreground)]">
+          {pageStrings.title}
+        </h1>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{pageStrings.purpose}</p>
       </header>
 
