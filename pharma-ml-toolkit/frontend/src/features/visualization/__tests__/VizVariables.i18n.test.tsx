@@ -710,7 +710,7 @@ describe("the r559 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.vizVariables).sort()).toEqual(
       Object.keys(en.vizVariables).sort(),
     );
-    expect(Object.keys(en.vizVariables)).toHaveLength(53);
+    expect(Object.keys(en.vizVariables)).toHaveLength(63);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities
@@ -736,6 +736,18 @@ describe("the r559 dictionaries (the data guards)", () => {
     );
     expect(en.vizVariables.bridgePullButton).toBe("Pull column");
     expect(en.vizVariables.bridgePullingLabel).toBe("Pulling column…");
+    // part33 Phase 3.1 (VIZ-01): the aligned pair + matrix lanes' own
+    // labels (one honest busy text per lane — never three identical ones)
+    expect(en.vizVariables.bridgePairPullButton).toBe("Pull aligned x/y");
+    expect(en.vizVariables.bridgePairPullingLabel).toBe(
+      "Pulling aligned x/y…",
+    );
+    expect(en.vizVariables.bridgeMatrixPullButton).toBe(
+      "Pull aligned matrix",
+    );
+    expect(en.vizVariables.bridgeMatrixPullingLabel).toBe(
+      "Pulling aligned matrix…",
+    );
     expect(en.vizVariables.bridgeEmptyState).toBe(
       "No datasets registered yet — import one in the Datasets workspace to plot its columns.",
     );

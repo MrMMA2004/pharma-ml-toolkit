@@ -1000,7 +1000,13 @@ export function VisualizationPage({
   const [bridgeMatrixCols, setBridgeMatrixCols] = useState<readonly string[]>(
     [],
   );
-  const [bridgeBusy, setBridgeBusy] = useState(false);
+  const [bridgeBusyLane, setBridgeBusyLane] = useState<
+    null | "column" | "pair" | "matrix"
+  >(null);
+  // the shared disable: every pull button goes dark while ANY lane's
+  // pull runs, but each button swaps to ITS OWN lane's busy label only
+  // (one honest busy text per lane — never three identical labels)
+  const bridgeBusy = bridgeBusyLane !== null;
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [bridgeNote, setBridgeNote] = useState<string | null>(null);
 
@@ -1255,7 +1261,7 @@ export function VisualizationPage({
     if (bridgeDataset === null || bridgeColumn === "") {
       return;
     }
-    setBridgeBusy(true);
+    setBridgeBusyLane("column");
     setBridgeError(null);
     setBridgeNote(null);
     try {
@@ -1282,7 +1288,7 @@ export function VisualizationPage({
     } catch (error) {
       setBridgeError(describeError(error));
     } finally {
-      setBridgeBusy(false);
+      setBridgeBusyLane(null);
     }
   }, [bridgeDataset, bridgeColumn]);
 
@@ -1302,7 +1308,7 @@ export function VisualizationPage({
       setBridgeError("the aligned pair needs two different columns");
       return;
     }
-    setBridgeBusy(true);
+    setBridgeBusyLane("pair");
     setBridgeError(null);
     setBridgeNote(null);
     try {
@@ -1352,7 +1358,7 @@ export function VisualizationPage({
     } catch (error) {
       setBridgeError(describeError(error));
     } finally {
-      setBridgeBusy(false);
+      setBridgeBusyLane(null);
     }
   }, [bridgeDataset, bridgeX, bridgeY]);
 
@@ -1367,7 +1373,7 @@ export function VisualizationPage({
     if (bridgeDataset === null || bridgeMatrixCols.length < 2) {
       return;
     }
-    setBridgeBusy(true);
+    setBridgeBusyLane("matrix");
     setBridgeError(null);
     setBridgeNote(null);
     try {
@@ -1419,7 +1425,7 @@ export function VisualizationPage({
     } catch (error) {
       setBridgeError(describeError(error));
     } finally {
-      setBridgeBusy(false);
+      setBridgeBusyLane(null);
     }
   }, [bridgeDataset, bridgeMatrixCols]);
 
@@ -2841,7 +2847,7 @@ export function VisualizationPage({
                   }
                   onClick={() => void handleBridgeColumn()}
                 >
-                  {bridgeBusy
+                  {bridgeBusyLane === "column"
                     ? variableStrings.bridgePullingLabel
                     : variableStrings.bridgePullButton}
                 </Button>
@@ -2855,8 +2861,8 @@ export function VisualizationPage({
                   }
                   onClick={() => void handleBridgePair()}
                 >
-                  {bridgeBusy
-                    ? variableStrings.bridgePullingLabel
+                  {bridgeBusyLane === "pair"
+                    ? variableStrings.bridgePairPullingLabel
                     : variableStrings.bridgePairPullButton}
                 </Button>
                 <Button
@@ -2867,8 +2873,8 @@ export function VisualizationPage({
                   }
                   onClick={() => void handleBridgeMatrix()}
                 >
-                  {bridgeBusy
-                    ? variableStrings.bridgePullingLabel
+                  {bridgeBusyLane === "matrix"
+                    ? variableStrings.bridgeMatrixPullingLabel
                     : variableStrings.bridgeMatrixPullButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">

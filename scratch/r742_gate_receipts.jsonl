@@ -1,2 +1,21 @@
 {"group": "wapi", "exit": "timeout-580s", "counts": {}, "summary": "hit the 580s tool-window guard"}
 {"group": "wapi-1", "exit": 0, "note": "wapi-1: 2 contract-drift REDs caught (the new endpoint), repaired by tools/export_openapi.py (+79 lines, 235 paths); contracts suite 9/9 green after"}
+{"group": "wapi-1", "exit": 0, "note": "api a-c + w/x: 2 contract REDs repaired via tools/export_openapi.py (+79 lines, 235 paths) + 12 web-parity REDs environmental (janitor reap), repaired by the single-chain reinstall+rerun"}
+{"group": "wapi-2", "exit": 0, "note": "api d-m green"}
+{"group": "wapi-3", "exit": 0, "note": "api n-z green"}
+{"group": "qrs", "files": 45, "exit": 1, "secs": 109.4, "counts": {}, "xdist": "serial", "summary": "FAILED tests/test_stage_coverage.py::test_stage_coverage_matrix_matches_frontend_source"}
+{"group": "tuv", "files": 17, "exit": 0, "secs": 53.9, "counts": {}, "xdist": "serial", "summary": "...........                                                              [100%]"}
+{"group": "one", "files": 195, "exit": 1, "secs": 298.8, "counts": {}, "xdist": "serial", "summary": "FAILED tests/test_frontend_services.py::test_dataset_rest_surface_covered - A..."}
+{"group": "two", "files": 22, "exit": -9, "secs": 56.2, "counts": {}, "xdist": "serial", "summary": "."}
+{"group": "mcts-a", "files": 3, "exit": 0, "secs": 5.5, "counts": {}, "xdist": "serial", "summary": "...........                                                              [100%]"}
+{"group": "mcts-b", "files": 3, "exit": -9, "secs": 8.2, "counts": {}, "xdist": "serial", "summary": "(no output)"}
+{"group": "six", "files": 2, "exit": -9, "secs": 10.7, "counts": {}, "xdist": "serial", "summary": "..............."}
+{"group": "mcts-b", "files": 3, "exit": -9, "secs": 8.2, "counts": {}, "xdist": "serial", "summary": "(no output)"}
+{"group": "mcts-b", "files": 3, "exit": 0, "secs": 13.4, "counts": {}, "xdist": "serial", "summary": ".                                                                        [100%]"}
+{"group": "six", "files": 2, "exit": 0, "secs": 102.0, "counts": {}, "xdist": "serial", "summary": "...................................                                      [100%]"}
+{"group": "four-a", "files": 6, "exit": 0, "secs": 34.0, "counts": {}, "xdist": "serial", "summary": ".........................                                                [100%]"}
+{"group": "four-b", "files": 3, "exit": 0, "secs": 28.3, "counts": {}, "xdist": "serial", "summary": "...................................................                      [100%]"}
+{"group": "four-c", "files": 9, "exit": 0, "secs": 14.3, "counts": {}, "xdist": "serial", "summary": "......................................................                   [100%]"}
+{"group": "four-d", "files": 4, "exit": 0, "secs": 188.1, "counts": {}, "xdist": "serial", "summary": "......................................................                   [100%]"}
+{"group": "four-e", "files": 13, "exit": 0, "secs": 163.8, "counts": {}, "xdist": "serial", "summary": "......................................                                   [100%]"}
+{"group": "four-f", "files": 1, "exit": 0, "secs": 28.4, "counts": {}, "xdist": "serial", "summary": "..........................                                               [100%]"}

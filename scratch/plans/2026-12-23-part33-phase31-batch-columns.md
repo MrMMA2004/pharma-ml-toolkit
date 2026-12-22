@@ -49,10 +49,10 @@ api client (frontend). English-only strings; i18n keys added to BOTH locales.
 - Refusals: 404 unknown dataset; 422 duplicate columns; 422 count > 12;
   422 limit out of bounds; 404 unknown columns (all named).
 
-- [ ] Step 1: write the failing suite; run; watch 404-vs-200 RED
-- [ ] Step 2: implement `ColumnsBatchRequest` + handler + `_dtype_kind`
+- [x] Step 1: write the failing suite; run; watch 404-vs-200 RED
+- [x] Step 2: implement `ColumnsBatchRequest` + handler + `_dtype_kind`
       helper; run; GREEN
-- [ ] Step 3: regression guard — the single-column bridge suite stays green
+- [x] Step 3: regression guard — the single-column bridge suite stays green
 
 ## Task 2 — the six kinds from the Imported dataset path (RED → GREEN)
 
@@ -61,10 +61,10 @@ api client (frontend). English-only strings; i18n keys added to BOTH locales.
 
 **Interfaces (consumed):** Task 1's endpoint + the existing stat route.
 
-- [ ] Step 1: write the composed six-kind suite (register → batch → stat);
+- [x] Step 1: write the composed six-kind suite (register → batch → stat);
       watch RED on the missing endpoint, then GREEN after Task 1
-- [ ] Step 2: the truncated-pull pairing clause (limit 4 keeps row identity)
-- [ ] Step 3: the null-row exclusion clause (aligned masks → finite pairs)
+- [x] Step 2: the truncated-pull pairing clause (limit 4 keeps row identity)
+- [x] Step 3: the null-row exclusion clause (aligned masks → finite pairs)
 
 ## Task 3 — frontend client lane (RED → GREEN)
 
@@ -76,8 +76,8 @@ api client (frontend). English-only strings; i18n keys added to BOTH locales.
 limit?)` → `ColumnsBatch` (narrowed: unknown kind → "other"; limit clamped
 1..2000 client-side; malformed payloads throw `parseColumnsBatch` errors).
 
-- [ ] Step 1: RED — the missing-method failure watched
-- [ ] Step 2: GREEN — types + parser + method; suite green
+- [x] Step 1: RED — the missing-method failure watched
+- [x] Step 2: GREEN — types + parser + method; suite green
 
 ## Task 4 — the VisualizationPage bridge lanes (pair + matrix)
 
@@ -85,9 +85,9 @@ limit?)` → `ColumnsBatch` (narrowed: unknown kind → "other"; limit clamped
 - Modify: `pharma-ml-toolkit/frontend/src/features/visualization/VisualizationPage.tsx`
 - Modify: `pharma-ml-toolkit/frontend/src/services/i18n/en.ts` + `fa.ts`
 
-- [ ] Step 1: aligned pair pull (batch [x, y] once → rows with any null
+- [x] Step 1: aligned pair pull (batch [x, y] once → rows with any null
       excluded, count disclosed → xText/yText)
-- [ ] Step 2: aligned matrix pull (batch 2..8 numeric columns once → matrix
+- [x] Step 2: aligned matrix pull (batch 2..8 numeric columns once → matrix
       text + real column names as col_labels; exclusions disclosed)
-- [ ] Step 3: i18n keys in BOTH locales; tsc 0; vitest suites green; the
+- [x] Step 3: i18n keys in BOTH locales; tsc 0; vitest suites green; the
       python drift guard (test_frontend_viz_stat_kinds.py) green
