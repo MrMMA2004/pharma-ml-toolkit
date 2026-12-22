@@ -3320,6 +3320,14 @@ export const fa: Dictionary = {
     bridgePullButton: "کشیدنِ ستون",
     bridgePullingLabel: "در حالِ کشیدنِ ستون…",
     bridgeCapNote: "ستون از پلِ مقید می‌گذرد (سقفِ 500 ردیف)؛ مقادیرِ کشیده‌شده textarea مقادیرِ مرحلهٔ 1 را پر می‌کنند.",
+    bridgePairXAriaLabel: "ستونِ x رگرسیون",
+    bridgePairXEmptyOption: "ستونِ x را برگزینید…",
+    bridgePairYAriaLabel: "ستونِ y رگرسیون",
+    bridgePairYEmptyOption: "ستونِ y را برگزینید…",
+    bridgePairPullButton: "کشیدنِ x/y هم‌تراز",
+    bridgeMatrixAriaLabel: "ستون‌های ماتریس (چندانتخابی)",
+    bridgeMatrixEmptyOption: "۲ تا ۸ ستونِ عددی را چندانتخابی برگزینید و ماتریسِ هم‌تراز را بکشید — ردیف‌هایِ دارایِ سلولِ خالی یک‌جا از کلِ ماتریس کنار گذاشته می‌شوند و سقفِ نمودار اعلام می‌شود",
+    bridgeMatrixPullButton: "کشیدنِ ماتریسِ هم‌تراز",
   },
 
   /**

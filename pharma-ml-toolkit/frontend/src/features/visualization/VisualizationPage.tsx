@@ -36,6 +36,7 @@ import {
   assertReportBounds,
   assertStatBounds,
   assertStatMatrixBounds,
+  STAT_MATRIX_MAX_ROWS,
   vizApi,
   parseJobProgressPayload,
   parseReportBody,
@@ -992,6 +993,13 @@ export function VisualizationPage({
   const [bridgeRegistryError, setBridgeRegistryError] = useState<string | null>(null);
   const [bridgeDataset, setBridgeDataset] = useState<DatasetView | null>(null);
   const [bridgeColumn, setBridgeColumn] = useState("");
+  // part33 Phase 3.1 (VIZ-01): the aligned pair + matrix lanes' own
+  // selections — ONE batch pull per lane, never two single-column pulls.
+  const [bridgeX, setBridgeX] = useState("");
+  const [bridgeY, setBridgeY] = useState("");
+  const [bridgeMatrixCols, setBridgeMatrixCols] = useState<readonly string[]>(
+    [],
+  );
   const [bridgeBusy, setBridgeBusy] = useState(false);
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [bridgeNote, setBridgeNote] = useState<string | null>(null);
@@ -1277,6 +1285,143 @@ export function VisualizationPage({
       setBridgeBusy(false);
     }
   }, [bridgeDataset, bridgeColumn]);
+
+  // stage 3 (VIZ-01, part33 Phase 3.1): the ALIGNED pair pull — ONE
+  // batch request for x + y (the columns/batch contract), rows where
+  // either column misses a value excluded from BOTH at once with the
+  // exclusion count disclosed; non-numeric columns refused by name
+  // before anything rides.  The pull fills the x/y textareas so the
+  // stat request rides parseNumberList exactly as the paste lane does
+  // (one code path, two entry points) — the pair is never assembled
+  // from two separately truncated single-column pulls.
+  const handleBridgePair = useCallback(async () => {
+    if (bridgeDataset === null || bridgeX === "" || bridgeY === "") {
+      return;
+    }
+    if (bridgeX === bridgeY) {
+      setBridgeError("the aligned pair needs two different columns");
+      return;
+    }
+    setBridgeBusy(true);
+    setBridgeError(null);
+    setBridgeNote(null);
+    try {
+      const batch = await datasetsApi.columnsBatch(
+        bridgeDataset.dataset_id,
+        [bridgeX, bridgeY],
+      );
+      for (const column of [bridgeX, bridgeY]) {
+        const kind = batch.kinds[column];
+        if (kind !== "numeric" && kind !== "integer") {
+          throw new Error(
+            `the aligned pair needs numeric columns — ${column} is ${kind}`,
+          );
+        }
+      }
+      const masks = batch.null_masks;
+      const keep = batch.row_index.filter(
+        (row) =>
+          masks[bridgeX]?.[row] === false && masks[bridgeY]?.[row] === false,
+      );
+      if (keep.length < 4) {
+        throw new Error(
+          `the aligned pair carries ${keep.length} complete row(s), at least 4 required by the regression lane`,
+        );
+      }
+      const x: number[] = [];
+      const y: number[] = [];
+      for (const row of keep) {
+        const cellX = batch.values[bridgeX]?.[row];
+        const cellY = batch.values[bridgeY]?.[row];
+        if (typeof cellX !== "number" || typeof cellY !== "number") {
+          throw new Error(
+            `the aligned pair carries a non-numeric cell at dataset row ${row} — refusing instead of fabricating`,
+          );
+        }
+        x.push(cellX);
+        y.push(cellY);
+      }
+      setXText(x.map((cell) => String(cell)).join("\n"));
+      setYText(y.map((cell) => String(cell)).join("\n"));
+      setLoadError(null);
+      setLoadedShape(null);
+      const excluded = batch.returned - keep.length;
+      setBridgeNote(
+        `the aligned x/y pull rides ONE batch request (${batch.returned} of ${batch.n_rows} rows${batch.truncated ? ", truncated" : ""}) — ${excluded} row(s) with a missing value in either column excluded from both`,
+      );
+    } catch (error) {
+      setBridgeError(describeError(error));
+    } finally {
+      setBridgeBusy(false);
+    }
+  }, [bridgeDataset, bridgeX, bridgeY]);
+
+  // stage 3 (VIZ-01, part33 Phase 3.1): the ALIGNED matrix pull — ONE
+  // batch request for the selected numeric columns (2..8); rows with a
+  // missing cell in ANY selected column are excluded from the whole
+  // matrix at once with the exclusion count disclosed; the result is
+  // clamped at the stat lanes' own 200-row chart cap (never past the
+  // pre-flight) and the real column names ride the labels lane.  The
+  // matrix is never assembled from separately truncated pulls.
+  const handleBridgeMatrix = useCallback(async () => {
+    if (bridgeDataset === null || bridgeMatrixCols.length < 2) {
+      return;
+    }
+    setBridgeBusy(true);
+    setBridgeError(null);
+    setBridgeNote(null);
+    try {
+      const selected = [...bridgeMatrixCols].slice(0, 8);
+      const batch = await datasetsApi.columnsBatch(
+        bridgeDataset.dataset_id,
+        selected,
+      );
+      for (const column of selected) {
+        const kind = batch.kinds[column];
+        if (kind !== "numeric" && kind !== "integer") {
+          throw new Error(
+            `the aligned matrix needs numeric columns — ${column} is ${kind}`,
+          );
+        }
+      }
+      const masks = batch.null_masks;
+      const keep = batch.row_index.filter((row) =>
+        selected.every((column) => masks[column]?.[row] === false),
+      );
+      if (keep.length < 2) {
+        throw new Error(
+          `the aligned matrix carries ${keep.length} complete row(s), at least 2 required by the matrix lanes`,
+        );
+      }
+      const boundedKeep = keep.slice(0, STAT_MATRIX_MAX_ROWS);
+      const matrix: number[][] = [];
+      for (const row of boundedKeep) {
+        const cells: number[] = [];
+        for (const column of selected) {
+          const cell = batch.values[column]?.[row];
+          if (typeof cell !== "number") {
+            throw new Error(
+              `the aligned matrix carries a non-numeric cell at dataset row ${row}, column ${column} — refusing instead of fabricating`,
+            );
+          }
+          cells.push(cell);
+        }
+        matrix.push(cells);
+      }
+      setMatrixText(matrix.map((row) => row.join(", ")).join("\n"));
+      setColLabelsText(selected.join(", "));
+      setLoadError(null);
+      setLoadedShape(null);
+      const excluded = batch.returned - boundedKeep.length;
+      setBridgeNote(
+        `the aligned matrix pull rides ONE batch request (${selected.length} columns × ${boundedKeep.length} of ${batch.n_rows} rows${batch.truncated ? ", truncated" : ""}${keep.length > STAT_MATRIX_MAX_ROWS ? `, clamped at the stat lanes' ${STAT_MATRIX_MAX_ROWS}-row chart cap` : ""}) — ${excluded} row(s) with a missing cell excluded from the whole matrix; the column names ride the labels lane`,
+      );
+    } catch (error) {
+      setBridgeError(describeError(error));
+    } finally {
+      setBridgeBusy(false);
+    }
+  }, [bridgeDataset, bridgeMatrixCols]);
 
   // stage 1: the paste lanes' own validation
   const handleLoad = useCallback(() => {
@@ -2625,6 +2770,58 @@ export function VisualizationPage({
                   <span />
                 )}
               </div>
+              {bridgeDataset !== null ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <select
+                    aria-label={variableStrings.bridgePairXAriaLabel}
+                    value={bridgeX}
+                    onChange={(event) => setBridgeX(event.target.value)}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)]"
+                  >
+                    <option value="">{variableStrings.bridgePairXEmptyOption}</option>
+                    {bridgeDataset.columns.map((column) => (
+                      <option key={column} value={column}>
+                        {column}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={variableStrings.bridgePairYAriaLabel}
+                    value={bridgeY}
+                    onChange={(event) => setBridgeY(event.target.value)}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)]"
+                  >
+                    <option value="">{variableStrings.bridgePairYEmptyOption}</option>
+                    {bridgeDataset.columns.map((column) => (
+                      <option key={column} value={column}>
+                        {column}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    multiple
+                    size={5}
+                    aria-label={variableStrings.bridgeMatrixAriaLabel}
+                    value={[...bridgeMatrixCols]}
+                    onChange={(event) => {
+                      const picked = Array.from(
+                        event.target.selectedOptions,
+                      ).map((option) => option.value);
+                      setBridgeMatrixCols(picked.slice(0, 8));
+                    }}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] sm:col-span-2"
+                  >
+                    {bridgeDataset.columns.map((column) => (
+                      <option key={column} value={column}>
+                        {column}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-[var(--color-muted-foreground)] sm:col-span-2">
+                    {variableStrings.bridgeMatrixEmptyOption}
+                  </p>
+                </div>
+              ) : null}
               {bridgeDatasets.length === 0 && bridgeRegistryError === null ? (
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                   {variableStrings.bridgeEmptyState}
@@ -2647,6 +2844,32 @@ export function VisualizationPage({
                   {bridgeBusy
                     ? variableStrings.bridgePullingLabel
                     : variableStrings.bridgePullButton}
+                </Button>
+                <Button
+                  disabled={
+                    bridgeBusy ||
+                    bridgeDataset === null ||
+                    bridgeX === "" ||
+                    bridgeY === "" ||
+                    bridgeX === bridgeY
+                  }
+                  onClick={() => void handleBridgePair()}
+                >
+                  {bridgeBusy
+                    ? variableStrings.bridgePullingLabel
+                    : variableStrings.bridgePairPullButton}
+                </Button>
+                <Button
+                  disabled={
+                    bridgeBusy ||
+                    bridgeDataset === null ||
+                    bridgeMatrixCols.length < 2
+                  }
+                  onClick={() => void handleBridgeMatrix()}
+                >
+                  {bridgeBusy
+                    ? variableStrings.bridgePullingLabel
+                    : variableStrings.bridgeMatrixPullButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   {variableStrings.bridgeCapNote}

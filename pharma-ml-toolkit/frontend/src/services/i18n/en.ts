@@ -3938,6 +3938,14 @@ export const en = {
     bridgePullButton: "Pull column",
     bridgePullingLabel: "Pulling column…",
     bridgeCapNote: "the column rides the bounded bridge (the 500-row cap); the pulled values fill the values textarea below stage 1",
+    bridgePairXAriaLabel: "the regression x column",
+    bridgePairXEmptyOption: "select the x column…",
+    bridgePairYAriaLabel: "the regression y column",
+    bridgePairYEmptyOption: "select the y column…",
+    bridgePairPullButton: "Pull aligned x/y",
+    bridgeMatrixAriaLabel: "the matrix columns (multi-select)",
+    bridgeMatrixEmptyOption: "multi-select 2–8 numeric columns, then pull the aligned matrix — rows with a missing cell are excluded from the whole matrix at once and the chart cap is disclosed",
+    bridgeMatrixPullButton: "Pull aligned matrix",
   },
 
   /**
