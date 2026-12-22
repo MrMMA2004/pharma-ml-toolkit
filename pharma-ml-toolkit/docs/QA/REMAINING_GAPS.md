@@ -12,7 +12,7 @@ next concrete step.
    generation code — verified live on this round's tree
    (`pharmaml_walkthrough.ipynb` cell 3 loads `walkthrough_compounds.csv`
    through `load_dataset`), and the whole set re-executed at the
-   shipped 1.2.303 (269 s, error-outputs 0, home-path survivors 0)
+   shipped 1.2.304 (250 s across the two batches, error-outputs 0, home-path survivors 0)
    with the no-output twins re-stripped and the 119-test freshness
    gate green.  Nothing remains on this lane.
 

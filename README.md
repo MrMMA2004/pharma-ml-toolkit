@@ -11,7 +11,7 @@
 [![CI on main](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/ci.yml)
 [![Nightly](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/nightly.yml)
 [![Latest release](https://img.shields.io/github/v/release/MrMMA2004/pharma-ml-toolkit?label=latest%20release&color=087f6a)](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/latest)
-[![Source version](https://img.shields.io/badge/source%20version-1.2.303-087f6a)](pharma-ml-toolkit/VERSION)
+[![Source version](https://img.shields.io/badge/source%20version-1.2.304-087f6a)](pharma-ml-toolkit/VERSION)
 [![Python 3.10–3.12](https://img.shields.io/badge/tested%20Python-3.10%E2%80%933.12-3776ab?logo=python&logoColor=white)](pharma-ml-toolkit/pyproject.toml)
 [![MIT License](https://img.shields.io/badge/license-MIT-526b66)](LICENSE)
 
@@ -122,7 +122,7 @@ For supported checkpoint objectives and refusal behavior, see the [genetic check
 
 ## Version and release evidence
 
-**Source version in this checkout:** `v1.2.303` ([`VERSION`](pharma-ml-toolkit/VERSION)). Read the [v1.2.303 release record](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.303) (the versioned source archive and its checksums; the Windows installers EXE/MSI ride this release through the tag-dispatched Windows Release lane) and [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for every release's record, checksums, the software bill of materials, and the versioned source archive (`pharma-ml-toolkit-v<version>.zip`). The release workflow builds that archive from the tracked files with `tools/build_source_archive.py`, so its name and contents follow the checkout. This project is distributed from its source repository and GitHub releases; it is not currently published on PyPI.
+**Source version in this checkout:** `v1.2.304` ([`VERSION`](pharma-ml-toolkit/VERSION)). Read the [v1.2.304 release record](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.304) (the versioned source archive and its checksums; the Windows installers EXE/MSI ride this release through the tag-dispatched Windows Release lane) and [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for every release's record, checksums, the software bill of materials, and the versioned source archive (`pharma-ml-toolkit-v<version>.zip`). The release workflow builds that archive from the tracked files with `tools/build_source_archive.py`, so its name and contents follow the checkout. This project is distributed from its source repository and GitHub releases; it is not currently published on PyPI.
 
 The Windows build and hosted-runner installer-smoke workflows provide useful CI evidence, but they are **not** a substitute for a separate clean-machine offline install and upgrade check; that owner-side check is still not recorded. Installer signing also remains certificate-gated. Two producers write a file named `pharma-ml-toolkit-v<version>.zip`: the release workflow, from the tracked files, and the archive committed under [`download/`](download/README.md), from a working-tree snapshot. Compare the SHA-256 in the release record before you treat one as the other. Read the [changelog](pharma-ml-toolkit/CHANGELOG.md) and the [Windows release workflow](.github/workflows/windows-release.yml) for recorded changes and build scope.
 
