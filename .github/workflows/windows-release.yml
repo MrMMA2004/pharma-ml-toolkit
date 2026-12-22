@@ -272,6 +272,24 @@ jobs:
             exit 1
           }
 
+      # ---- 13b. frozen backend feature-matrix probe (part33 Phase 1.5) ----
+      # Every declared required feature must IMPORT inside the frozen
+      # runtime and every declared data/native asset must be present in
+      # the onedir _internal tree — the source-green/frozen-422 MD-01
+      # class (MDAnalysis absent from the frozen sidecar) can never ride
+      # the release again. The probe launches the real
+      # pharmaml-backend.exe with --feature-probe so the imports execute
+      # in the frozen runtime itself, not the build host's venv.
+      - name: "13b. Frozen backend feature-matrix probe (every declared feature imports + assets present)"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/frozen_feature_probe.py --dist build/windows-backend/pharmaml-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the frozen feature-matrix probe failed — a declared feature does not import or a declared asset is absent in the onedir"
+            exit 1
+          }
+
       # ---- 14. configure the Tauri Windows sidecar -------------
       - name: "14. Stage the sidecar into the Tauri resources"
         shell: pwsh

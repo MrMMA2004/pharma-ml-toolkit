@@ -1,0 +1,323 @@
+{
+  "schema": "pharmaml-frozen-backend-features/1",
+  "note": [
+    "part33 Phase 1.5 — the machine-readable frozen-backend feature matrix.",
+    "Every row declares a user-facing feature family the Windows installer",
+    "must actually deliver through the frozen FastAPI sidecar: the route",
+    "that serves it, the source module that implements it, the pinned",
+    "packages it rides, the deterministic import probe (executed inside",
+    "the FROZEN runtime by backend_entry.py --feature-probe), and the",
+    "data/native assets whose absence kills the feature in the onedir",
+    "tree (the exact MD-01 class: source green, frozen 422).",
+    "The release gate (windows-release.yml step 13b) fails the build when",
+    "any 'required' row's probe imports unsuccessfully or any declared",
+    "asset is absent in the frozen tree. 'optional' rows are probed the",
+    "same way when their platform matches but never fail the gate (the",
+    "honest degraded-capability lane). The source-level mirror",
+    "(frozen_feature_probe.py --source) runs in the ten-chunk gate's",
+    "tests/test_frozen_feature_matrix.py on every CI push."
+  ],
+  "features": [
+    {
+      "feature": "viz-statplots",
+      "route": "/api/v1/visualization/stat",
+      "sourceModule": "pharmaml.viz.statplots",
+      "pinnedPackages": ["matplotlib", "seaborn", "pandas"],
+      "importProbe": "import seaborn; import matplotlib; import pharmaml.viz.statplots",
+      "assets": [
+        {"package": "matplotlib", "path": "mpl-data"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: the six StatPlots kinds through the Imported dataset source"
+    },
+    {
+      "feature": "viz-chem-plots",
+      "route": "/api/v1/visualization/chem",
+      "sourceModule": "pharmaml.viz.chem_plots",
+      "pinnedPackages": ["rdkit"],
+      "importProbe": "from rdkit import Chem; import pharmaml.viz.chem_plots",
+      "assets": [
+        {"package": "rdkit", "path": "Contrib/SA_Score/fpscores.pkl.gz"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: SA Score reference lane (aspirin/caffeine)"
+    },
+    {
+      "feature": "viz-ml-plots",
+      "route": "/api/v1/ml/* result panels",
+      "sourceModule": "pharmaml.viz.ml_plots",
+      "pinnedPackages": ["matplotlib", "scikit-learn"],
+      "importProbe": "import pharmaml.viz.ml_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: ml result-lane serializers"
+    },
+    {
+      "feature": "viz-ml-shap-plots",
+      "route": "/api/v1/ml/explain",
+      "sourceModule": "pharmaml.viz.ml_shap_plots",
+      "pinnedPackages": ["shap", "numba", "llvmlite"],
+      "importProbe": "import shap; import numba; import llvmlite; import pharmaml.viz.ml_shap_plots",
+      "assets": [
+        {"package": "llvmlite", "path": "binding"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: trained-model SHAP explanation"
+    },
+    {
+      "feature": "viz-ml-eval-plots",
+      "route": "/api/v1/ml/* evaluation panels",
+      "sourceModule": "pharmaml.viz.ml_eval_plots",
+      "pinnedPackages": ["matplotlib", "scikit-learn"],
+      "importProbe": "import pharmaml.viz.ml_eval_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: evaluation figure serializers"
+    },
+    {
+      "feature": "viz-ml-domain-plots",
+      "route": "/api/v1/ml/domain panels",
+      "sourceModule": "pharmaml.viz.ml_domain_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.ml_domain_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: applicability-domain figures"
+    },
+    {
+      "feature": "viz-docking-plots",
+      "route": "/api/v1/docking/* result panels",
+      "sourceModule": "pharmaml.viz.docking_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.docking_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: docking pose/profile views"
+    },
+    {
+      "feature": "viz-md-plots",
+      "route": "/api/v1/visualization/md-series",
+      "sourceModule": "pharmaml.viz.md_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.md_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: MD analysis result views"
+    },
+    {
+      "feature": "viz-generative-plots",
+      "route": "/api/v1/generative/* result panels",
+      "sourceModule": "pharmaml.viz.generative_plots",
+      "pinnedPackages": ["matplotlib", "selfies"],
+      "importProbe": "import selfies; import pharmaml.viz.generative_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: generative result serializers"
+    },
+    {
+      "feature": "viz-amr-plots",
+      "route": "/api/v1/amr/* result panels",
+      "sourceModule": "pharmaml.viz.amr_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.amr_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: AMR resistance figures"
+    },
+    {
+      "feature": "viz-pharma-plots",
+      "route": "/api/v1/visualization/concentration-profile + /dose-accumulation",
+      "sourceModule": "pharmaml.viz.pharma_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.pharma_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: PK/PD figure serializers"
+    },
+    {
+      "feature": "viz-ml-optim-plots",
+      "route": "/api/v1/ml/* optimization panels",
+      "sourceModule": "pharmaml.viz.ml_optim_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.ml_optim_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: optimization trace figures"
+    },
+    {
+      "feature": "viz-multiobjective-plots",
+      "route": "/api/v1/ml/* multiobjective panels",
+      "sourceModule": "pharmaml.viz.multiobjective_plots",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.multiobjective_plots",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: Pareto figures"
+    },
+    {
+      "feature": "viz-diagnostics",
+      "route": "/api/v1/visualization diagnostics family",
+      "sourceModule": "pharmaml.viz.diagnostics",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.diagnostics",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: diagnostics serializers"
+    },
+    {
+      "feature": "viz-interactive",
+      "route": "/api/v1/visualization/interactive",
+      "sourceModule": "pharmaml.viz.interactive",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.interactive",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: interactive payload serializers"
+    },
+    {
+      "feature": "viz-export-backends",
+      "route": "/api/v1/visualization/* figure export",
+      "sourceModule": "pharmaml.viz.export",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import matplotlib.backends.backend_agg; import matplotlib.backends.backend_svg; import matplotlib.backends.backend_pdf; import pharmaml.viz.export",
+      "assets": [
+        {"package": "matplotlib", "path": "mpl-data"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: export byte/MIME tests (PNG/SVG/PDF)"
+    },
+    {
+      "feature": "viz-report",
+      "route": "/api/v1/visualization/report",
+      "sourceModule": "pharmaml.viz.report",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.report",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: HTML report generation"
+    },
+    {
+      "feature": "viz-figures-core",
+      "route": "all figure families",
+      "sourceModule": "pharmaml.viz.figures",
+      "pinnedPackages": ["matplotlib"],
+      "importProbe": "import pharmaml.viz.figures",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: figure helper serializers"
+    },
+    {
+      "feature": "md-trajectory-readers",
+      "route": "/api/v1/md/* analysis",
+      "sourceModule": "pharmaml.md.readers",
+      "pinnedPackages": ["MDAnalysis==2.11.0", "GridDataFormats", "mda-xdrlib", "mmtf-python", "mrcfile"],
+      "importProbe": "import MDAnalysis; from pharmaml.md.readers import mdanalysis_available; assert mdanalysis_available(), 'MDAnalysis must be importable for real trajectory loading'",
+      "assets": [
+        {"package": "MDAnalysis", "path": "lib"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: the tiny real topology/trajectory pair through the authenticated API (MD-01's close-out)"
+    },
+    {
+      "feature": "docking-receptor-preparation",
+      "route": "/api/v1/docking receptor preparation",
+      "sourceModule": "pharmaml.docking.receptor",
+      "pinnedPackages": ["meeko"],
+      "importProbe": "import meeko; import pharmaml.docking.receptor",
+      "assets": [
+        {"package": "meeko", "path": "data/residue_chem_templates.json"},
+        {"package": "meeko", "path": "data/params/vina_params.json"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: real PDB receptor preparation through Meeko (DOCK-01's close-out)"
+    },
+    {
+      "feature": "docking-bundled-engines",
+      "route": "/api/v1/docking/engines + dock execution",
+      "sourceModule": "pharmaml.docking.workflow",
+      "pinnedPackages": ["the bundled AutoDock trio (engines/)"],
+      "importProbe": "from pharmaml.docking.workflow import locate_engine_binary; _p = locate_engine_binary('vina.exe'); assert _p is not None, 'the bundled vina.exe engine must be locatable'",
+      "assets": [],
+      "platforms": ["win32"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: bundled vina.exe --version through the installed GUI"
+    },
+    {
+      "feature": "cheminformatics-core",
+      "route": "/api/v1/chemistry/* descriptors/fingerprints/similarity",
+      "sourceModule": "pharmaml.chem.descriptors",
+      "pinnedPackages": ["rdkit", "mordred"],
+      "importProbe": "from rdkit import Chem; import pharmaml.chem.descriptors",
+      "assets": [
+        {"package": "rdkit", "path": "Contrib/SA_Score/fpscores.pkl.gz"}
+      ],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: SA Score reference lane"
+    },
+    {
+      "feature": "deep-learning-torch",
+      "route": "/api/v1/ml/* + /api/v1/deep-learning/* estimators",
+      "sourceModule": "pharmaml.ml.neural",
+      "pinnedPackages": ["torch==2.14.1+cpu"],
+      "importProbe": "import torch; import pharmaml.ml.neural",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: torch tensor-op probe (the diagnostics lane)"
+    },
+    {
+      "feature": "boosting-estimators",
+      "route": "/api/v1/ml/* boosting families",
+      "sourceModule": "pharmaml.ml.catalog_data",
+      "pinnedPackages": ["xgboost", "lightgbm", "catboost"],
+      "importProbe": "import xgboost; import lightgbm; import catboost",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: boosting estimator unit family"
+    },
+    {
+      "feature": "selfies-codec",
+      "route": "/api/v1/generative + /api/v1/chemistry/selfies",
+      "sourceModule": "pharmaml.chem.selfies_codec",
+      "pinnedPackages": ["selfies"],
+      "importProbe": "import selfies; import pharmaml.chem.selfies_codec",
+      "assets": [],
+      "platforms": ["all"],
+      "status": "required",
+      "installSmokeRef": "CI: SELFIES robustness tests"
+    },
+    {
+      "feature": "cpu-temperature-wmi-bridge",
+      "route": "/api/v1/system/resources",
+      "sourceModule": "pharmaml.runtime.cpu_temperature",
+      "pinnedPackages": ["wmi==1.5.1", "pywin32==311"],
+      "importProbe": "import wmi; import pythoncom; import pharmaml.runtime.cpu_temperature",
+      "assets": [],
+      "platforms": ["win32"],
+      "status": "required",
+      "installSmokeRef": "windows-install-smoke: CPU telemetry provider + WMI import path (HW-01's close-out)"
+    }
+  ]
+}

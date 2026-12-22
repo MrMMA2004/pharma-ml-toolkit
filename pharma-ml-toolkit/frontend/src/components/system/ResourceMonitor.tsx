@@ -565,6 +565,24 @@ export function ResourceMonitorPanel() {
                     {rows.cpuTemperatureUnavailable}
                   </div>
                 ) : null}
+                {/* part33 Phase 1.3 — the provider's own reason and the
+                    typed error_code render for Support diagnostics: the
+                    differentiated classes tell a missing bridge from an
+                    empty ACPI table from a hung query apart (backend
+                    text — the honest source, never restyled or hidden) */}
+                {system?.cpu_temperature &&
+                !system.cpu_temperature.available &&
+                system.cpu_temperature.reason ? (
+                  <div
+                    className="py-0.5 text-[10px] leading-snug text-[var(--color-muted-foreground)]"
+                    data-testid="cpu-temperature-reason"
+                  >
+                    {system.cpu_temperature.reason}
+                    {system.cpu_temperature.error_code
+                      ? ` (${system.cpu_temperature.error_code})`
+                      : ""}
+                  </div>
+                ) : null}
                 <Row
                   label={rows.memoryUsedTotal}
                   value={

@@ -189,10 +189,26 @@ def test_batch_passes_absolute_paths_with_config_cwd(tmp_path, monkeypatch):
 
 def test_oserror_is_reported_as_failed_engine_run(tmp_path, monkeypatch):
     monkeypatch.setattr(workflow, "_require_executable", lambda _: "/fake/vina")
+    # part33 Phase 2.2 — genuine PDBQT inputs (run_vina's pre-launch
+    # preflight refuses paths that are not real files; this lane pins
+    # the engine-launch failure class, so the inputs must pass the
+    # preflight to reach it)
+    pdbqt = (
+        "ROOT\n"
+        "ATOM      1  N   LIG Z   1       1.000   2.000   3.000"
+        "  1.00  0.00    -0.300 N\n"
+        "ENDROOT\n"
+        "TORSDOF 2\n"
+    )
+    rec = tmp_path / "r.pdbqt"
+    rec.write_text(pdbqt, encoding="utf-8")
+    lig = tmp_path / "l.pdbqt"
+    lig.write_text(pdbqt, encoding="utf-8")
+
     def fail(*args, **kwargs):
         raise PermissionError("engine launch denied")
     monkeypatch.setattr(workflow.subprocess, "run", fail)
-    result = workflow.run_vina("r", "l", tmp_path / "out", (0, 0, 0), (1, 1, 1))
+    result = workflow.run_vina(rec, lig, tmp_path / "out", (0, 0, 0), (1, 1, 1))
     assert not result.ok and "engine launch denied" in result.error
 
 

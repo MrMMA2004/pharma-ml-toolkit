@@ -261,6 +261,11 @@ describe("the floating Performance Monitoring panel (§8)", () => {
           celsius: null,
           label: null,
           reason: "no CPU sensor exposed by this provider",
+          provider: "psutil",
+          sensor_label: null,
+          error_code: "sensor-table-empty",
+          last_updated: null,
+          stale: false,
         },
       },
     };
@@ -278,6 +283,13 @@ describe("the floating Performance Monitoring panel (§8)", () => {
         "CPU temperature not available from this provider — no value is estimated",
       ),
     ).toBeInTheDocument();
+    // part33 Phase 1.3 — the provider's own reason AND the typed
+    // error_code render for Support diagnostics (the differentiated
+    // classes tell a missing bridge from an empty ACPI table apart)
+    expect(
+      screen.getByText(/no CPU sensor exposed by this provider/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/sensor-table-empty/)).toBeInTheDocument();
     expect(screen.queryByText(/\d+\.\d °C/)).not.toBeInTheDocument();
   });
 

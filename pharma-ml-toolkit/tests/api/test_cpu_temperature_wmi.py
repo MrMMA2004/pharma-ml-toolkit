@@ -1,4 +1,5 @@
-"""part30 Phase 6 — the Windows WMI thermal-zone probe's own contract.
+"""part30 Phase 6 + part33 Phase 1.3 — the Windows WMI thermal-zone
+probe's own contract.
 
 The reported defect: "CPU temperature not available from this
 provider — no value is estimated" — on the frozen Windows installer
@@ -20,6 +21,13 @@ The master prompt's item-4 contract this file pins red-first:
 * **the missing-class / crash lanes stay typed honest shapes**;
 * **the installer dependency set carries the bridge** (the frozen
   sidecar can actually import it — the packaging pins).
+
+part33 Phase 1.3 (the differentiated failure classes): the probe's
+outcome object names the exact failure class —
+``provider-import-failed`` / ``sensor-table-empty`` /
+``no-usable-reading`` / ``provider-timeout`` / ``provider-crash`` —
+so the UI and Support diagnostics can tell a missing bridge from an
+empty ACPI table from a hung query (never one kitchen-sink code).
 """
 
 from __future__ import annotations
@@ -71,14 +79,15 @@ class TestTheWmiThermalZoneProbe:
 
     def test_tenths_kelvin_convert_to_celsius(self):
         com = _RecordingCom()
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=_factory([_Zone(3145)]),
             com_module=com,
         )
-        assert reading is not None
-        celsius, zone_name = reading
+        assert outcome.reading is not None
+        celsius, zone_name = outcome.reading
         assert celsius == pytest.approx(41.35)
         assert zone_name == "MSAcpi_ThermalZoneTemperature"
+        assert outcome.failure_code is None
 
     def test_com_is_initialized_on_the_query_thread(self):
         com = _RecordingCom()
@@ -91,49 +100,54 @@ class TestTheWmiThermalZoneProbe:
 
     def test_the_acpi_sentinel_is_rejected(self):
         # 2732 tenths-K = 0.05 °C — the documented firmware "no reading"
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=_factory([_Zone(2732)]),
             com_module=_RecordingCom(),
         )
-        assert reading is None
+        assert outcome.reading is None
+        assert outcome.failure_code == "no-usable-reading"
 
     def test_implausible_values_are_rejected(self):
         # 100 tenths-K = 10 K = -263.15 °C — far below the plausible band
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=_factory([_Zone(100)]),
             com_module=_RecordingCom(),
         )
-        assert reading is None
+        assert outcome.reading is None
+        assert outcome.failure_code == "no-usable-reading"
 
     def test_a_hung_query_answers_after_the_strict_timeout(self):
         # the bridge sleeps far past the timeout: the probe returns
         # within the bound (the system route never hangs)
         started = time.monotonic()
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=_factory([_Zone(3100)], delay=5.0),
             com_module=_RecordingCom(),
             timeout=0.2,
         )
         elapsed = time.monotonic() - started
-        assert reading is None
+        assert outcome.reading is None
+        assert outcome.failure_code == "provider-timeout"
         assert elapsed < 2.0, f"the probe overran its bound: {elapsed:.2f}s"
 
     def test_an_empty_zone_table_is_unavailable(self):
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=_factory([]),
             com_module=_RecordingCom(),
         )
-        assert reading is None
+        assert outcome.reading is None
+        assert outcome.failure_code == "sensor-table-empty"
 
     def test_a_missing_wmi_class_is_typed_never_fatal(self):
         def broken(namespace=None):
             raise RuntimeError("no such class on this firmware")
 
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=broken,
             com_module=_RecordingCom(),
         )
-        assert reading is None
+        assert outcome.reading is None
+        assert outcome.failure_code == "provider-crash"
 
     def test_a_crashing_zone_attribute_is_never_fatal(self):
         class _BadZone:
@@ -141,11 +155,12 @@ class TestTheWmiThermalZoneProbe:
             def CurrentTemperature(self):
                 raise OSError("malformed firmware row")
 
-        reading = ct._wmi_thermal_zone_probe(
+        outcome = ct._wmi_thermal_zone_probe(
             bridge_factory=_factory([_BadZone()]),
             com_module=_RecordingCom(),
         )
-        assert reading is None
+        assert outcome.reading is None
+        assert outcome.failure_code == "provider-crash"
 
 
 class TestTheUnavailableReason:
@@ -160,12 +175,89 @@ class TestTheUnavailableReason:
             bridge_factory=_factory([]),
         )
         assert reading.available is False
-        assert reading.error_code == "wmi-zone-unavailable"
+        # part33 Phase 1.3 — the typed class (an empty ACPI table, not
+        # the old kitchen-sink code)
+        assert reading.error_code == "sensor-table-empty"
         # the diagnostic reason names the lane AND the next action
         # (what the user can check: the bridge, the firmware zone)
         assert "wmi" in reading.reason.lower()
         assert "check" in reading.reason.lower()
         assert "firmware" in reading.reason.lower()
+
+
+class TestTheDifferentiatedWmiFailureClasses:
+    """part33 Phase 1.3 — every WMI-lane failure class answers its own
+    typed error_code (the UI/Support lane must be able to tell a
+    missing bridge from an empty table from a hung query apart)."""
+
+    def _no_bridge_import(self, monkeypatch):
+        import builtins
+
+        real_import = builtins.__import__
+
+        def no_bridge(name, *args, **kwargs):
+            if name in ("wmi", "pythoncom"):
+                raise ImportError(f"No module named {name!r}")
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", no_bridge)
+
+    def test_the_missing_bridge_is_provider_import_failed(
+        self, monkeypatch
+    ):
+        self._no_bridge_import(monkeypatch)
+        outcome = ct._wmi_thermal_zone_probe()
+        assert outcome.reading is None
+        assert outcome.failure_code == "provider-import-failed"
+
+    def test_the_route_level_unavailable_carries_the_typed_code(
+        self, monkeypatch
+    ):
+        # the route-level reading (the wire shape) carries the typed
+        # error_code the frontend/Support lane consumes
+        monkeypatch.setattr("sys.platform", "win32")
+        self._no_bridge_import(monkeypatch)
+        reading = ct._probe_wmi_thermal_zone(None)
+        assert reading.available is False
+        assert reading.error_code == "provider-import-failed"
+        assert "bridge" in reading.reason.lower()
+
+    def test_the_timeout_class_reaches_the_route_reading(
+        self, monkeypatch
+    ):
+        monkeypatch.setattr("sys.platform", "win32")
+        reading = ct._probe_wmi_thermal_zone(
+            None,
+            bridge_factory=_factory([_Zone(3100)], delay=5.0),
+            timeout=0.2,
+        )
+        assert reading.available is False
+        assert reading.error_code == "provider-timeout"
+
+    def test_the_crash_class_reaches_the_route_reading(
+        self, monkeypatch
+    ):
+        def broken(namespace=None):
+            raise RuntimeError("COM failure")
+
+        monkeypatch.setattr("sys.platform", "win32")
+        reading = ct._probe_wmi_thermal_zone(
+            None,
+            bridge_factory=broken,
+        )
+        assert reading.available is False
+        assert reading.error_code == "provider-crash"
+
+    def test_the_sentinel_class_reaches_the_route_reading(
+        self, monkeypatch
+    ):
+        monkeypatch.setattr("sys.platform", "win32")
+        reading = ct._probe_wmi_thermal_zone(
+            None,
+            bridge_factory=_factory([_Zone(2732)]),
+        )
+        assert reading.available is False
+        assert reading.error_code == "no-usable-reading"
 
 
 class TestTheInstallerDependencySet:

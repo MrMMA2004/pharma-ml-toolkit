@@ -105,6 +105,73 @@ from pharmaml.exceptions import DockingError, DockingExecutionError
 from pharmaml.logger import get_logger
 from pharmaml.utils.io import safe_filename, safe_path_component
 
+#: the atom-record prefixes a PDBQT structure must carry at least one of
+#: (the PDBQT structural core — a file with none of these is not a
+#: dockable structure, whatever its suffix claims).
+_PDBQT_ATOM_RECORDS = ("ATOM", "HETATM")
+
+
+def _preflight_pdbqt_input(path: str | Path, role: str) -> str | None:
+    """part33 Phase 2.2 — the pre-launch PDBQT verification.
+
+    Immediately before any Vina invocation, the ``role``
+    (receptor/ligand) input is verified: the path exists, the file is
+    non-empty, the content carries no PDB-only records (the DOCK-01
+    class: raw PDB under a ``.pdbqt`` name — refused here exactly as
+    ``prepare_protein`` refuses it, never a header-strip) and at
+    least one ATOM/HETATM record is present (the PDBQT structural
+    core).  ``None`` when the input passes; otherwise the typed
+    error names the STAGE (receptor preparation / ligand staging)
+    and its remediation — never a generic engine-invocation failure,
+    and the engine is never invoked on a refused input (no
+    fabricated pose can ever ride this lane).
+    """
+    from pharmaml.docking.receptor import _pdb_only_records
+
+    p = Path(path)
+    if not p.is_file():
+        return (
+            f"{role} preflight: the {role} file does not exist "
+            f"({p.name!r}) — re-prepare or re-stage the {role} before "
+            "docking"
+        )
+    if p.stat().st_size == 0:
+        return (
+            f"{role} preflight: the {role} file is empty ({p.name!r}) — "
+            f"the preparation stage produced no {role}; re-run it before "
+            "docking"
+        )
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return (
+            f"{role} preflight: the {role} file could not be read "
+            f"({type(exc).__name__}) — re-stage the {role} before docking"
+        )
+    hits = _pdb_only_records(text)
+    if hits:
+        stage = (
+            "receptor-preparation stage" if role == "receptor" else f"{role} staging"
+        )
+        return (
+            f"{stage}: the {role} content is a PDB "
+            f"file, not a PDBQT structure — detected PDB-only records "
+            f"({', '.join(hits)}) in {p.name!r}. Vina would reject these "
+            "records with 'Unknown or inappropriate tag'. Re-prepare the "
+            "structure through the format=\"pdb\" preparation lane "
+            "first (the Meeko pipeline), then dock the resulting PDBQT "
+            "artifact"
+        )
+    if not any(
+        line.startswith(_PDBQT_ATOM_RECORDS) for line in text.splitlines()
+    ):
+        return (
+            f"{role} preflight: {p.name!r} carries no ATOM/HETATM records "
+            "— it is not a PDBQT structure; re-prepare the "
+            f"{role} through the preparation lane before docking"
+        )
+    return None
+
 _LOG = get_logger(__name__)
 
 __all__ = [
@@ -827,8 +894,18 @@ def run_vina(
     """
     import time
 
-    prefix = engine_argv(vina_bin, engine_dir)
     out_path = Path(out)
+    # part33 Phase 2.2 — the pre-launch PDBQT verification (both
+    # inputs, the receptor first): a refused input NEVER reaches the
+    # engine — no engine resolution, no engine invocation, no
+    # fabricated pose; the typed error names the stage and the
+    # remediation
+    for _role, _input in (("receptor", receptor), ("ligand", ligand)):
+        _problem = _preflight_pdbqt_input(_input, _role)
+        if _problem is not None:
+            return DockingRunResult(out_path.parent, False, None, 0.0, _problem)
+
+    prefix = engine_argv(vina_bin, engine_dir)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     cmd = [

@@ -262,12 +262,46 @@ def probe_psutil(psutil_module) -> CpuTemperatureReading:
     )
 
 
+@dataclass(frozen=True)
+class _WmiProbeResult:
+    """part33 Phase 1.3 — the probe's typed outcome.
+
+    ``reading`` is the ``(celsius, zone_label)`` pair when the probe
+    succeeded; ``failure_code``/``failure_reason`` carry the exact
+    failure class otherwise — ``provider-import-failed`` (the
+    wmi/pythoncom bridge absent), ``sensor-table-empty`` (the ACPI
+    table exposed no zone), ``no-usable-reading`` (zones present but
+    every reading a sentinel/implausible), ``provider-timeout`` (the
+    bounded wait expired), ``provider-crash`` (COM/bridge/query
+    failure). The class separation exists so the UI and Support
+    diagnostics can tell a missing bridge from an empty ACPI table
+    from a hung query apart — never one kitchen-sink code."""
+
+    reading: tuple[float, str] | None = None
+    failure_code: str | None = None
+    failure_reason: str | None = None
+
+
+class _NoopCom:
+    """The no-op COM seam for the injected-factory test lane (a real
+    ``CoInitialize`` is only meaningful on the querying thread against
+    the real COM apartment — the seam exists so an injected bridge
+    factory can drive its own query off-platform)."""
+
+    def CoInitialize(self) -> None:
+        return None
+
+    def CoUninitialize(self) -> None:
+        return None
+
+
 def _wmi_thermal_zone_probe(
     bridge_factory=None,
     com_module=None,
     timeout: float = _WMI_QUERY_TIMEOUT_SECONDS,
-) -> tuple[float, str] | None:
-    """The Windows WMI thermal-zone probe (part30 Phase 6-trued).
+) -> _WmiProbeResult:
+    """The Windows WMI thermal-zone probe (part30 Phase 6-trued; the
+    part33 Phase 1.3 typed-outcome upgrade).
 
     The seams are injectable so the contract tests drive the whole
     lane off-platform: ``bridge_factory(namespace=...)`` builds the WMI
@@ -276,15 +310,17 @@ def _wmi_thermal_zone_probe(
     (``CoInitialize``/``CoUninitialize`` bracket the query — COM's
     apartment rule: a worker thread's WMI call needs the init on THAT
     thread); the query itself is bounded by ``timeout`` — a hung WMI
-    call answers ``None`` after the bounded wait, never a hung system
-    route (the worker is a daemon, so an unkillable COM call can
-    never block shutdown either).
+    call answers the typed ``provider-timeout`` after the bounded
+    wait, never a hung system route (the worker is a daemon, so an
+    unkillable COM call can never block shutdown either).
 
     ``MSAcpi_ThermalZoneTemperature`` answers in tenths of Kelvin;
     the documented ACPI "no reading" sentinel (2732 tenths-K ≈
     0.05 °C) is refused explicitly, never served as a reading. The
-    bridge is an optional dependency: when absent the caller answers
-    honest unavailable.
+    bridge is an optional dependency: when absent the outcome answers
+    ``provider-import-failed`` (the frozen-sidecar packaging defect's
+    own class — the sidecar's dependency set is exactly what the user
+    checks first).
     """
     if bridge_factory is None or com_module is None:
         # the default lane: import the optional bridge + the COM seam
@@ -292,37 +328,83 @@ def _wmi_thermal_zone_probe(
             import pythoncom  # type: ignore[import-not-found]
             import wmi  # type: ignore[import-not-found]
         except ImportError:
-            return None
-        com_module = com_module or pythoncom
-        if bridge_factory is None:
-            bridge_factory = wmi.WMI
+            if bridge_factory is not None:
+                # the caller injected a bridge factory (the test
+                # seam) but no COM seam: a no-op COM module keeps the
+                # lane drivable off-platform — a missing REAL bridge
+                # stays provider-import-failed, but an injected
+                # factory must reach its own query (the timeout /
+                # crash / table classes need to be exercisable)
+                com_module = _NoopCom()
+            else:
+                return _WmiProbeResult(
+                    failure_code="provider-import-failed",
+                    failure_reason=(
+                        "the wmi/pythoncom bridge is not importable in "
+                        "this runtime (the frozen sidecar's dependency "
+                        "set must carry wmi + pywin32)"
+                    ),
+                )
+        else:
+            com_module = com_module or pythoncom
+            if bridge_factory is None:
+                bridge_factory = wmi.WMI
 
-    def _query() -> tuple[float, str] | None:
+    def _query() -> _WmiProbeResult:
         try:
             com_module.CoInitialize()
             try:
                 bridge = bridge_factory(namespace="root\\WMI")
                 zones = bridge.MSAcpi_ThermalZoneTemperature()
                 if not zones:
-                    return None
+                    return _WmiProbeResult(
+                        failure_code="sensor-table-empty",
+                        failure_reason=(
+                            "the firmware's ACPI thermal-zone table "
+                            "exposed no zone (MSAcpi_ThermalZone"
+                            "Temperature; laptop boards expose the "
+                            "zone more often than desktops)"
+                        ),
+                    )
                 zone = zones[0]
                 kelvin_tenths = float(zone.CurrentTemperature)
                 if kelvin_tenths == _WMI_SENTINEL_TENTHS_KELVIN:
                     # the documented firmware "no reading" sentinel —
                     # 0.05 °C is a sentinel, not a die temperature
-                    return None
+                    return _WmiProbeResult(
+                        failure_code="no-usable-reading",
+                        failure_reason=(
+                            "the zone answered the documented ACPI "
+                            "'no reading' sentinel (2732 tenths-K), "
+                            "not a real temperature"
+                        ),
+                    )
                 celsius = kelvin_tenths / 10.0 - 273.15
                 if not _plausible(celsius):
-                    return None
-                return celsius, "MSAcpi_ThermalZoneTemperature"
+                    return _WmiProbeResult(
+                        failure_code="no-usable-reading",
+                        failure_reason=(
+                            "the zone's reading is physically "
+                            "implausible and was refused"
+                        ),
+                    )
+                return _WmiProbeResult(reading=(celsius, "MSAcpi_ThermalZoneTemperature"))
             finally:
                 com_module.CoUninitialize()
         except Exception:  # noqa: BLE001 — optional lane, never fatal:
             # a missing WMI class, a permissions refusal, a malformed
-            # firmware row — every crash class answers the honest None
-            return None
+            # firmware row — every crash class answers its own typed
+            # failure, never a fatal route
+            return _WmiProbeResult(
+                failure_code="provider-crash",
+                failure_reason=(
+                    "the WMI query itself failed (a missing WMI "
+                    "class, a permissions refusal, or a malformed "
+                    "firmware row)"
+                ),
+            )
 
-    holder: list[tuple[float, str] | None] = [None]
+    holder: list[_WmiProbeResult | None] = [None]
 
     def _worker() -> None:
         holder[0] = _query()
@@ -336,12 +418,27 @@ def _wmi_thermal_zone_probe(
         # the strict timeout: the bounded wait is over — the hung WMI
         # call never hangs the route (the daemon finishes or dies with
         # the process, never blocking shutdown)
-        return None
+        return _WmiProbeResult(
+            failure_code="provider-timeout",
+            failure_reason=(
+                f"the WMI query did not answer within the "
+                f"{timeout:.1f}s bound"
+            ),
+        )
+    if holder[0] is None:
+        # unreachable defensively (the worker always writes the
+        # holder) — but a None must never masquerade as a success
+        return _WmiProbeResult(
+            failure_code="provider-crash",
+            failure_reason="the worker produced no outcome",
+        )
     return holder[0]
 
 
 def _probe_wmi_thermal_zone(
-    psutil_module=None, bridge_factory=None
+    psutil_module=None,
+    bridge_factory=None,
+    timeout: float = _WMI_QUERY_TIMEOUT_SECONDS,
 ) -> CpuTemperatureReading:
     if sys.platform != "win32":
         return _unavailable(
@@ -349,18 +446,45 @@ def _probe_wmi_thermal_zone(
             "the WMI thermal-zone lane only applies to Windows hosts",
             error_code="lane-not-applicable",
         )
-    probed = _wmi_thermal_zone_probe(bridge_factory=bridge_factory)
-    if probed is None:
+    outcome = _wmi_thermal_zone_probe(
+        bridge_factory=bridge_factory,
+        timeout=timeout,
+    )
+    if outcome.reading is None:
+        code = outcome.failure_code or "provider-crash"
+        # the per-class reason, each naming the lane AND the next
+        # action the user can take (Support diagnostics keep the typed
+        # error_code alongside)
+        next_action = {
+            "provider-import-failed": (
+                "check the wmi/pythoncom bridge in the frozen "
+                "sidecar's dependency set"
+            ),
+            "sensor-table-empty": (
+                "check the firmware's ACPI thermal-zone table "
+                "(MSAcpi_ThermalZoneTemperature — laptop boards "
+                "expose the zone more often than desktops)"
+            ),
+            "no-usable-reading": (
+                "the firmware has no real reading to give on this "
+                "device — a neutral capability state, not a fault"
+            ),
+            "provider-timeout": (
+                "the bounded WMI wait expired — check WMI service "
+                "health"
+            ),
+            "provider-crash": (
+                "check the WMI service health and the firmware's "
+                "zone row"
+            ),
+        }.get(code, "check the WMI thermal-zone lane")
+        detail = outcome.failure_reason or "the WMI thermal-zone lane failed"
         return _unavailable(
             PROVIDER_WMI_THERMAL_ZONE,
-            "the Windows WMI thermal-zone table exposed no usable CPU "
-            "reading — check the wmi/pythoncom bridge in the frozen "
-            "sidecar's dependency set and the firmware's ACPI "
-            "thermal-zone table (MSAcpi_ThermalZoneTemperature; laptop "
-            "boards expose the zone more often than desktops)",
-            error_code="wmi-zone-unavailable",
+            f"the Windows WMI thermal-zone lane: {detail} — {next_action}",
+            error_code=code,
         )
-    celsius, zone_name = probed
+    celsius, zone_name = outcome.reading
     return CpuTemperatureReading(
         provider=PROVIDER_WMI_THERMAL_ZONE,
         available=True,
