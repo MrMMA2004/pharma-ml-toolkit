@@ -70,3 +70,23 @@ of non-vendored sources is in `manifests/upstream-sources.json`.
 
 See [MAINTENANCE.md](MAINTENANCE.md#update-pinned-upstream-sources) for exact
 commands. Never update pinned sources silently.
+
+## Upstream Fetch Review — 2026-12-21
+
+Controlled fetch verification (`scripts/update-skills.sh superpowers --fetch`
+and `scripts/update-skills.sh ecc --fetch`) passed for both pinned checkouts:
+
+- **Superpowers**: pinned `22f0b463e7a5e579904dd6211a520321035526f7` verified.
+  Upstream HEAD is `522986dabe61efd8bee711a6ffe30df679cf6195` (v7.1.0,
+  2026-12-12). Diff review of `22f0b46..522986d`: 42 changed files under
+  `skills/` (helper scripts, worktree/task-brief scripts and related skill
+  docs); license remains MIT. Decision: keep the v7.0.2 pin this round; the
+  update needs a reviewed apply round (diff/security check of the changed
+  scripts) before pinning. No vendored file was modified.
+- **ECC**: pinned `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` verified.
+  Upstream HEAD is `2cf567c031dc11b42375b90924b6bbeed6bed43e`; no pin change
+  this round.
+
+Evidence and the remediation context are in
+`pharma-ml-toolkit/docs/QA/PROJECT_REMEDIATION_REPORT.md` and
+`docs/skills/TESTING_GUIDE.md`.

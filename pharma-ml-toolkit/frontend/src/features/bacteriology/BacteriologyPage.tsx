@@ -42,6 +42,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { amrApi } from "@/services/amr/client";
 import type { ArtifactView } from "@/services/artifacts/client";
 // part27 Phase 16 (r684) — the AMR figures' download rides the REAL
@@ -387,6 +388,7 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
 
   return (
     <div className="grid gap-4 [&>*]:min-w-0">
+      <DemoDataSection workflow="bacteriology-amr" />
       <Card className="min-w-0">
         <CardHeader>
           <FlaskConical aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />

@@ -1,0 +1,17 @@
+isolate_id,organism,tax_id,specimen,source_site,collected_at,subject_label,antimicrobial,method,reported_value,unit,interpretation,data_status
+ISO-000001,Escherichia coli,562,urine,catheter,2026-03-02,SUBJ-A01,ciprofloxacin,broth_microdilution,0.06,mg/L,S,SYNTHETIC_DEMO
+ISO-000001,Escherichia coli,562,urine,catheter,2026-03-02,SUBJ-A01,ceftriaxone,broth_microdilution,0.25,mg/L,S,SYNTHETIC_DEMO
+ISO-000002,Escherichia coli,562,urine,catheter,2026-03-09,SUBJ-A02,ceftriaxone,broth_microdilution,> 64,mg/L,R,SYNTHETIC_DEMO
+ISO-000002,Escherichia coli,562,urine,catheter,2026-03-09,SUBJ-A02,meropenem,broth_microdilution,0.5,mg/L,S,SYNTHETIC_DEMO
+ISO-000003,Escherichia coli,562,blood culture,peripheral,2026-03-14,SUBJ-A03,meropenem,broth_microdilution,16,mg/L,R,SYNTHETIC_DEMO
+ISO-000004,Klebsiella pneumoniae,573,blood culture,peripheral,2026-03-05,SUBJ-B01,meropenem,broth_microdilution,> 16,mg/L,R,SYNTHETIC_DEMO
+ISO-000004,Klebsiella pneumoniae,573,blood culture,peripheral,2026-03-05,SUBJ-B01,ciprofloxacin,broth_microdilution,≤ 0.25,mg/L,S,SYNTHETIC_DEMO
+ISO-000005,Klebsiella pneumoniae,573,respiratory,sputum,2026-03-11,SUBJ-B02,ciprofloxacin,disk_diffusion,18,mm,NO_BREAKPOINT,SYNTHETIC_DEMO
+ISO-000005,Klebsiella pneumoniae,573,respiratory,sputum,2026-03-11,SUBJ-B02,ceftriaxone,disk_diffusion,24,mm,NO_BREAKPOINT,SYNTHETIC_DEMO
+ISO-000008,Staphylococcus aureus,1280,wound,surgical site,2026-03-03,SUBJ-E01,cefoxitin,disk_diffusion,21,mm,R,SYNTHETIC_DEMO
+ISO-000008,Staphylococcus aureus,1280,wound,surgical site,2026-03-03,SUBJ-E01,vancomycin,broth_microdilution,1,mg/L,S,SYNTHETIC_DEMO
+ISO-000008,Staphylococcus aureus,1280,wound,surgical site,2026-03-03,SUBJ-E01,oxacillin,broth_microdilution,8,mg/L,NO_BREAKPOINT,SYNTHETIC_DEMO
+ISO-000010,Enterococcus faecium,1372,rectal swab,screening,2026-03-12,SUBJ-F01,vancomycin,broth_microdilution,> 32,mg/L,R,SYNTHETIC_DEMO
+ISO-000010,Enterococcus faecium,1372,rectal swab,screening,2026-03-12,SUBJ-F01,linezolid,broth_microdilution,2,mg/L,S,SYNTHETIC_DEMO
+ISO-000012,Campylobacter jejuni,197,stool,rectal swab,2026-03-20,SUBJ-H01,ciprofloxacin,broth_microdilution,32,mg/L,NO_BREAKPOINT,SYNTHETIC_DEMO
+ISO-000012,Campylobacter jejuni,197,stool,rectal swab,2026-03-20,SUBJ-H01,erythromycin,disk_diffusion,6,mm,R,SYNTHETIC_DEMO

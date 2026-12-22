@@ -11,7 +11,7 @@ This runs:
    directory name match, descriptions, local references, Python syntax,
    registry coverage, tier overlap, task class coverage.
 2. `validate-routing.py` — 14 task cases, positive/negative trigger examples
-   for all 54 registry skills, conflicts, ordering, explicit/negative
+   for all 57 registry skills, conflicts, ordering, explicit/negative
    invocation, docs-only suppression, and 8 simulated tasks.
 3. `validate-licenses.py` — lock coverage/hashes, upstream pins, license and
    attribution files, registry pin lengths.

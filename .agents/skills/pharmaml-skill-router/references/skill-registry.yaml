@@ -587,6 +587,16 @@
           "file_patterns": []
         },
         {
+          "skill": "stage-visualization",
+          "role": "optional",
+          "requires_any": [
+            "stage visualization",
+            "visualization coverage",
+            "download coverage"
+          ],
+          "file_patterns": []
+        },
+        {
           "skill": "python-engineering",
           "role": "recommended",
           "requires_any": [
@@ -729,6 +739,27 @@
             "vitest",
             "react test",
             "testing library"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "stage-visualization",
+          "role": "optional",
+          "requires_any": [
+            "stage coverage",
+            "visualization coverage",
+            "download coverage"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "demo-data-validation",
+          "role": "optional",
+          "requires_any": [
+            "demo data",
+            "example data",
+            "provenance",
+            "manifest"
           ],
           "file_patterns": []
         }
@@ -921,6 +952,20 @@
           ]
         },
         {
+          "skill": "demo-data-validation",
+          "role": "optional",
+          "requires_any": [
+            "demo data",
+            "example data",
+            "sample",
+            "dataset",
+            "manifest",
+            "catalog",
+            "generator"
+          ],
+          "file_patterns": []
+        },
+        {
           "skill": "verification-before-completion",
           "role": "recommended",
           "requires_any": [
@@ -1020,6 +1065,33 @@
             "memo",
             "large table",
             "bundle"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "stage-visualization",
+          "role": "optional",
+          "requires_any": [
+            "visualization",
+            "download",
+            "stage",
+            "artifact",
+            "export",
+            "chart"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "export-pipeline",
+          "role": "optional",
+          "requires_any": [
+            "download",
+            "export",
+            "artifact",
+            "csv",
+            "xlsx",
+            "report",
+            "save"
           ],
           "file_patterns": []
         },
@@ -1125,6 +1197,21 @@
             "contract",
             "frontend",
             "client"
+          ],
+          "file_patterns": []
+        },
+        {
+          "skill": "export-pipeline",
+          "role": "optional",
+          "requires_any": [
+            "export",
+            "artifact",
+            "download",
+            "visualization",
+            "table",
+            "report",
+            "figure",
+            "format"
           ],
           "file_patterns": []
         },
@@ -2003,6 +2090,58 @@
       "enabled": true
     },
     {
+      "name": "demo-data-validation",
+      "category": "specialized",
+      "description": "Use when auditing, regenerating, or testing PharmaML demo and example datasets, generators, sample catalogs, manifests, audit fixtures, or provenance. Checks schema, counts, missing/duplicate values, SMILES validity, descriptor/activity scientific coherence, reproducibility, and synthetic labeling. Do not use for user-uploaded clinical data analysis.",
+      "purpose": "PharmaML-specific capability: demo-data-validation.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/demo-data-validation",
+      "trigger_keywords": [
+        "demo data",
+        "demo datasets",
+        "example data",
+        "sample catalog",
+        "samples manifest",
+        "audit fixture",
+        "audit fixtures",
+        "synthetic demo",
+        "descriptor reproducibility",
+        "invalid smiles",
+        "generator reproducibility",
+        "shipped demo"
+      ],
+      "positive_examples": [
+        "Validate cheminformatics demo data and samples manifest provenance for descriptor reproducibility"
+      ],
+      "negative_examples": [
+        "Add a button label to the settings modal"
+      ],
+      "task_classes": [
+        "cheminformatics",
+        "full-project-audit",
+        "testing"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "cheminformatics-validation",
+        "scientific-ml-validation",
+        "regression-and-qa"
+      ],
+      "conflicting_skills": [],
+      "priority": 19,
+      "risk_level": "high",
+      "verification": [
+        "tools/build_example_data.py --check",
+        "database audit and provenance tests"
+      ],
+      "enabled": true
+    },
+    {
       "name": "deployment-patterns",
       "category": "desktop",
       "description": "Deployment workflows, CI/CD pipeline patterns, Docker containerization, health checks, rollback strategies, and production readiness checklists for web applications. Use when setting up CI/CD, containerizing an app, or checking production readiness before a release.",
@@ -2264,6 +2403,62 @@
       "risk_level": "low",
       "verification": [
         "Follow the skill verification section and record evidence."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "export-pipeline",
+      "category": "specialized",
+      "description": "Use when changing PharmaML artifact export, registration, download, save, digest verification, report generation, or supported-format behavior across FastAPI routes and frontend controls. Covers CSV/TSV/XLSX/Markdown/JSON/HTML tables, PNG/SVG/TIFF/JPEG figures, interactive HTML figures, and HTML reports. Do not use for unrelated UI styling.",
+      "purpose": "PharmaML-specific capability: export-pipeline.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/export-pipeline",
+      "trigger_keywords": [
+        "export",
+        "export pipeline",
+        "artifact",
+        "download",
+        "download artifacts",
+        "save dialog",
+        "sha-256",
+        "digest",
+        "digest verification",
+        "csv",
+        "tsv",
+        "xlsx",
+        "report",
+        "unsupported format",
+        "one-click export"
+      ],
+      "positive_examples": [
+        "Fix backend route format and artifact download export handling"
+      ],
+      "negative_examples": [
+        "Read a CSV file without exporting or saving anything"
+      ],
+      "task_classes": [
+        "backend-development",
+        "frontend-development",
+        "new-feature",
+        "bug-fix"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "stage-visualization",
+        "python-engineering",
+        "security-audit"
+      ],
+      "conflicting_skills": [],
+      "priority": 25,
+      "risk_level": "medium",
+      "verification": [
+        "focused visualization and artifact route tests",
+        "format allowlist review"
       ],
       "enabled": true
     },
@@ -3301,6 +3496,56 @@
       "risk_level": "low",
       "verification": [
         "Run the focused repository test for the change."
+      ],
+      "enabled": true
+    },
+    {
+      "name": "stage-visualization",
+      "category": "specialized",
+      "description": "Use when implementing, auditing, or testing PharmaML stage-level visualizations and downloads. Enforces the contract: producer section, then all applicable visualizations, then a separate stage-specific Download section; keeps artifacts owned by the producing workflow; and rejects unsupported formats. Do not use for generic cross-workflow comparison work alone.",
+      "purpose": "PharmaML-specific capability: stage-visualization.",
+      "source": "pharma-ml-custom",
+      "license": "MIT",
+      "version": "1.0.0",
+      "path": ".agents/skills/specialized/stage-visualization",
+      "trigger_keywords": [
+        "stage visualization",
+        "stage-level visualization",
+        "visualization download",
+        "download section",
+        "dom order",
+        "dom ordering",
+        "stage coverage",
+        "artifact ownership",
+        "download placement",
+        "download artifacts"
+      ],
+      "positive_examples": [
+        "Implement a workspace UI component with stage visualization and download placement"
+      ],
+      "negative_examples": [
+        "Change a CSS color in the navigation header only"
+      ],
+      "task_classes": [
+        "frontend-development",
+        "new-feature",
+        "full-project-audit"
+      ],
+      "prerequisites": [
+        "Read AGENTS.md and the relevant repository instructions"
+      ],
+      "optional_dependencies": [],
+      "related_skills": [
+        "export-pipeline",
+        "integration-audit",
+        "regression-and-qa"
+      ],
+      "conflicting_skills": [],
+      "priority": 23,
+      "risk_level": "medium",
+      "verification": [
+        "tools/build_stage_coverage.py --check",
+        "focused frontend DOM-order and download tests"
       ],
       "enabled": true
     },
