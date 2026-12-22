@@ -304,6 +304,15 @@ class TestLoadLanesSurviveTheResolverChange:
                 # a non-tabular payload kind (library/series/text)
                 # or auto-detects (descriptor-library's activity).
                 assert load.status_code == 422, entry["sample_id"]
+            elif entry["sample_id"] == "amr-demo-cohort":
+                # the part32 §3.6 AMR sample: a target-less
+                # surveillance table (isolate metadata + interpreted
+                # AST rows) — the features+target import rightly
+                # refuses it exactly like cellline-expression; the
+                # one-click cohort load is the bacteriology
+                # workspace's own /amr/isolates/demo-cohort lane,
+                # the catalog serves preview/inspection.
+                assert load.status_code == 422, entry["sample_id"]
             else:
                 assert load.status_code == 200, (
                     f"{entry['sample_id']} failed to load: {load.text[:200]}"

@@ -507,18 +507,45 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "target": None,
         "task": None,
     },
+    {
+        "id": "amr-demo-cohort",
+        "title": "AMR demo isolate cohort (SYNTHETIC)",
+        "filename": "amr_demo_cohort.csv",
+        "kind": "tabular",
+        "file_type": "csv",
+        "description": (
+            "The 16-row SYNTHETIC demo AST panel — 8 isolates x "
+            "8 antimicrobials with organism, specimen, MIC/disk "
+            "values and the breakpoint engine's S/R/NO_BREAKPOINT "
+            "verdicts (every row carries data_status = "
+            "SYNTHETIC_DEMO). A target-less surveillance table: "
+            "preview/inspection through this catalog, one-click "
+            "cohort load through the bacteriology workspace's own "
+            "POST /amr/isolates/demo-cohort lane; the features+"
+            "target import rightly refuses it (the cellline-"
+            "expression precedent)."
+        ),
+        "scientific_context": (
+            "Susceptibility surveillance input: isolate metadata "
+            "joined to interpreted AST observations for antibiogram "
+            "and resistance-trend analysis."
+        ),
+        "workflows": ("bacteriology-amr",),
+        "target": None,
+        "task": None,
+    },
 )
 
 _INDEX: dict[str, dict[str, Any]] = {e["id"]: e for e in _CATALOG}
 
-#: The workflow tags the GUI filter accepts (the nine §10.1 workspace
-#: ids + the two capability lanes that name their consumers).
+#: The workflow tags the GUI filter accepts (the ten workspace ids
+#: + the two capability lanes that name their consumers).
 _WORKFLOW_TAGS: frozenset[str] = frozenset(
     {
         "introduction", "datasets", "machine-learning", "deep-learning",
         "generative-ai", "molecular-docking", "pkpd",
-        "molecular-dynamics", "visualization", "chemistry",
-        "drugresponse",
+        "molecular-dynamics", "bacteriology-amr", "visualization",
+        "chemistry", "drugresponse",
     }
 )
 

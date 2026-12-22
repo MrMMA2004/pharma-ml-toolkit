@@ -19,17 +19,23 @@ next concrete step.
 ## Stage-level visualization matrix (part31 Phases 6/7)
 
 2. **`docs/QA/STAGE_COVERAGE_STATUS.json` is now a standing,
-   guard-tested artifact** (the r734 register item 3 closed).  The
-   machine-readable producer matrix carries 115 producer rows across
-   9 workflows (106 PASS / 9 NOT_APPLICABLE), and
-   `tests/test_stage_coverage_matrix.py` re-derives the stage
-   registries from the same sources and fails on untracked stages,
-   stale rows, workflow drift, MISSING statuses, and
-   off-vocabulary statuses.  The companion deliverables ship beside
-   it (`STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md`,
+   guard-tested artifact** (the r734 register item 3 closed, then
+   trued to the part32 §1 operation-level model).  The authoritative
+   builder is `tools/build_stage_coverage.py`: 110 producers / 147
+   operations across 10 workflows (106 PASS / 4 NOT_APPLICABLE),
+   PASS gated on the serializer + DOM-order Vitest lane actually
+   pinning the producer→Visualization→Download order and the part32
+   §2.1 run-scoped fallback contract.  `tests/test_stage_coverage.py`
+   re-derives the stage registries from the same sources and fails on
+   untracked stages, stale rows, and off-vocabulary statuses (the
+   retired keyword-based predecessor `scripts/` +
+   `tests/test_stage_coverage_matrix.py` was removed with its
+   false-positive 115-row/106-PASS model — see
+   `STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md`).  The companion
+   deliverables ship beside it
+   (`STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md`,
    `ARTIFACT_FORMAT_SUPPORT_MATRIX.md`,
-   `STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md`, the builder
-   `scripts/build_stage_coverage_matrix.py`).
+   `STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md`).
 
 ## Skills ecosystem (part31 Phases 1/2)
 

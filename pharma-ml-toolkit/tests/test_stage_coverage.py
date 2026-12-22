@@ -18,6 +18,21 @@ STATUS_JSON = TOOLKIT_ROOT / "docs" / "QA" / "STAGE_COVERAGE_STATUS.json"
 MATRIX_MD = TOOLKIT_ROOT / "docs" / "QA" / "STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md"
 
 
+def _load_builder():
+    """Import the authoritative builder module (its WORKFLOW_IDS /
+    STAGE_ARRAY / STAGE_OBJECT parsing is the same source the builder
+    itself uses, so the guard re-derives exactly what it derives)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "build_stage_coverage_under_test", TOOL
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
 def test_stage_coverage_matrix_matches_frontend_source() -> None:
     result = subprocess.run(
         [sys.executable, str(TOOL), "--check"],
@@ -138,3 +153,64 @@ def test_multi_operation_stages_are_enumerated_beyond_the_stage_label() -> None:
         actual = {op["operation"] for op in by_id[producer_id]["operations"]}
         assert operation_names <= actual, (producer_id, actual)
         assert len(by_id[producer_id]["operations"]) > 1
+
+
+def _live_stage_ids() -> dict[str, set[str]]:
+    """The stage registries re-derived from the live page sources.
+
+    Migrated from the retired part31 matrix guard (its bidirectional
+    no-untracked/no-stale invariant, now pinned against the
+    authoritative operation-level builder's schema).
+    """
+    builder = _load_builder()
+    features = TOOLKIT_ROOT / "frontend" / "src" / "features"
+    live: dict[str, set[str]] = {}
+    for page in sorted(features.glob("*/*Page.tsx")):
+        folder = page.parent.name
+        if folder not in builder.WORKFLOW_IDS:
+            continue
+        text = page.read_text(encoding="utf-8", errors="replace")
+        match = builder.STAGE_ARRAY.search(text)
+        if match is None:
+            continue
+        stages = builder.STAGE_OBJECT.findall(match.group(1))
+        live[builder.WORKFLOW_IDS[folder]] = {s[0] for s in stages}
+    return live
+
+
+def test_every_live_stage_has_a_producer_row_and_every_row_tracks_a_live_stage() -> None:
+    """part31 §7.3's bidirectional guard, carried onto the part32
+    operation-level model: no shipped stage may lack a producer row,
+    and no producer row may reference a stage the live source no
+    longer carries (a ghost row that reads as coverage).
+    """
+    live = _live_stage_ids()
+    assert live, "no live stage registries re-derived"
+    data = json.loads(STATUS_JSON.read_text(encoding="utf-8"))
+
+    rows_by_workflow: dict[str, set[str]] = {}
+    for producer in data["producers"]:
+        rows_by_workflow.setdefault(
+            producer["workflow_id"], set()
+        ).add(producer["stage_id"])
+
+    untracked: list[str] = []
+    stale: list[str] = []
+    for workflow, stage_ids in live.items():
+        tracked = rows_by_workflow.get(workflow, set())
+        for stage_id in stage_ids:
+            if stage_id not in tracked:
+                untracked.append(f"{workflow}/{stage_id}")
+        for stage_id in tracked:
+            if stage_id not in stage_ids:
+                stale.append(f"{workflow}/{stage_id}")
+
+    assert untracked == [], (
+        "stages shipped without a producer row (re-run "
+        "tools/build_stage_coverage.py): "
+        f"{untracked}"
+    )
+    assert stale == [], (
+        "stale producer rows reference stages the live source no "
+        f"longer carries: {stale}"
+    )

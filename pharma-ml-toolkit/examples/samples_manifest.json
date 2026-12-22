@@ -2,6 +2,17 @@
   "schema": "pharmaml-samples-manifest/1",
   "entries": [
     {
+      "sample_id": "amr-demo-cohort",
+      "relative_path": "amr_demo_cohort.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 2284,
+      "sha256": "144f5486cf64450337d34f54f50dd3b3c010c4f44be59ae5190dba923fcaff93",
+      "workflows": [
+        "bacteriology-amr"
+      ]
+    },
+    {
       "sample_id": "aspirin-docking-log",
       "relative_path": "docking_campaign/01_aspirin/r.dlg",
       "file_type": "dlg",

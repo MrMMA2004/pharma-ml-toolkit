@@ -265,7 +265,23 @@ describe("StageVisualizationDownload serializer contract", () => {
     expect(saveArtifactMock).toHaveBeenCalledTimes(3);
   });
 
-  it("renders artifacts without a content type honestly and loads workflow fallback artifacts", async () => {
+  it("does not list workflow artifacts by default when the stage produced no result", async () => {
+    render(
+      <StageVisualizationDownload title="Empty Stage" workflow="datasets" />,
+    );
+
+    // part32 §2.1: no workflow-wide fallback — the stage must not
+    // silently claim unrelated workflow artifacts as its own result.
+    expect(await screen.findByText(
+      "No result data yet. Run this stage to see its visualization.",
+    )).toBeInTheDocument();
+    expect(artifactsApiMock.list).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText("No downloadable result yet. Run this stage first."),
+    ).toBeInTheDocument();
+  });
+
+  it("renders artifacts without a content type honestly and loads only run-scoped fallback artifacts", async () => {
     artifactsApiMock.list.mockResolvedValueOnce([
       artifact({ artifact_id: "art-fallback", content_type: undefined as unknown as string }),
     ]);
@@ -275,23 +291,40 @@ describe("StageVisualizationDownload serializer contract", () => {
         title="Empty Stage"
         workflow="datasets"
         fallbackToWorkflowArtifacts
+        fallbackRunId="run-42"
       />,
     );
 
     await waitFor(() => {
       expect(artifactsApiMock.list).toHaveBeenCalledWith({
         workflow: "datasets",
+        run_id: "run-42",
         limit: 50,
       });
     });
     expect(
-      await screen.findByText("Registered file 1 · unknown type"),
+      await screen.findByText("Registered file 1 · type unspecified"),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Download registered artifact 1" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("No downloadable result yet. Run this stage first."))
       .not.toBeInTheDocument();
+  });
+
+  it("ignores the fallback opt-in when no run identity is declared", async () => {
+    render(
+      <StageVisualizationDownload
+        title="Empty Stage"
+        workflow="datasets"
+        fallbackToWorkflowArtifacts
+      />,
+    );
+
+    expect(await screen.findByText(
+      "No result data yet. Run this stage to see its visualization.",
+    )).toBeInTheDocument();
+    expect(artifactsApiMock.list).not.toHaveBeenCalled();
   });
 
   it("surfaces a fallback artifact lookup failure instead of showing an empty result", async () => {
@@ -301,6 +334,7 @@ describe("StageVisualizationDownload serializer contract", () => {
         title="Empty Stage"
         workflow="datasets"
         fallbackToWorkflowArtifacts
+        fallbackRunId="run-42"
       />,
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -328,10 +362,14 @@ describe("StageVisualizationDownload serializer contract", () => {
     );
 
     const producer = screen.getByTestId("producer-section");
+    const shared = document.querySelector("[data-stage-visualization-download]");
     const visualization = document.querySelector("[data-stage-visualization]");
     const download = document.querySelector("[data-stage-download]");
     expect(visualization).not.toBeNull();
     expect(download).not.toBeNull();
+    expect(shared?.getAttribute("data-producer-id")).toBe(
+      "stage-serializer-test:inspect",
+    );
     expect(
       producer.compareDocumentPosition(visualization as Node) &
         Node.DOCUMENT_POSITION_FOLLOWING,

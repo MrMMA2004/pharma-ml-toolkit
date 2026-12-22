@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """Build the producer-operation-level stage visualization/download inventory.
 
 Reads the frontend workspace pages' stage registries, verifies whether each
@@ -32,7 +31,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -396,11 +394,12 @@ ADDITIONAL_OPERATIONS: dict[str, list[tuple[str, str, str, list[str]]]] = {
 }
 
 STAGE_ARRAY = re.compile(
-    r"const\s+[A-Z_]+STAGES\s*:[^=]*=\s*\[(.*?)\n\];", re.S
+    r"const\s+[A-Z_]+STAGES\s*:[^=]*=\s*\[(.*?)\n\];",
+    re.DOTALL,
 )
 STAGE_OBJECT = re.compile(
     r'\{\s*id:\s*"([^"]+)",\s*label:\s*"([^"]+)",\s*description:\s*(.*?)\n\s*\},',
-    re.S,
+    re.DOTALL,
 )
 ROUTE_LITERAL = re.compile(r"""["'`](/api/v1/[^"'`]+)["'`]""")
 
@@ -500,6 +499,13 @@ def _serializer_evidence() -> tuple[bool, bool]:
         "data-stage-visualization",
         "data-stage-download",
         "compareDocumentPosition",
+        # part32 §2.1 — the fallback contract is pinned in the lane:
+        # no workflow-wide listing by default, and the explicit opt-in
+        # is filtered by the producer's run identity.
+        "does not list workflow artifacts by default",
+        "fallbackRunId",
+        "run_id",
+        "data-producer-id",
     ]
     ready = all(token in text for token in required_tokens)
     dom_order_verified = ready and "compareDocumentPosition" in text
@@ -550,11 +556,14 @@ def _stage_rows() -> tuple[list[dict], list[dict]]:
                         f"{len(operations)} producer operation(s) inventoried. "
                         "Shared serializer + DOM-order Vitest lane covers all "
                         "six table formats, the HTML report, registered "
-                        "artifact download/cancel/retry/error, workflow "
-                        "fallback, and producer → Visualization → Download "
-                        "order; the backend table format exporter has an "
-                        "existing source test at tests/test_viz.py (not "
-                        "re-executed in this environment)."
+                        "artifact download/cancel/retry/error, the part32 "
+                        "§2.1 run-scoped fallback contract (workflow-wide "
+                        "fallback off by default; the explicit opt-in "
+                        "requires the producer's run identity), and producer "
+                        "→ Visualization → Download order; the backend "
+                        "table format exporter has an existing source test "
+                        "at tests/test_viz.py (not re-executed in this "
+                        "environment)."
                     )
                 else:
                     status = "PARTIAL"
@@ -582,13 +591,13 @@ def _stage_rows() -> tuple[list[dict], list[dict]]:
                     "operations": operations,
                     "operation_count": len(operations),
                     "visualizations": [
-                        "StageVisualizationDownload: table / interactive Plotly "
-                        "charts / backend statplots / stage figures"
+                        ("StageVisualizationDownload: table / interactive Plotly "
+                         "charts / backend statplots / stage figures")
                     ],
                     "downloads": [
-                        "StageVisualizationDownload: table exports (CSV, TSV, "
-                        "XLSX, Markdown, JSON, HTML), HTML report, registered "
-                        "stage artifacts"
+                        ("StageVisualizationDownload: table exports (CSV, TSV, "
+                         "XLSX, Markdown, JSON, HTML), HTML report, "
+                         "registered stage artifacts")
                     ],
                     "artifact_owner": workflow,
                     "dom_order": (
@@ -696,10 +705,10 @@ def render_markdown(data: dict) -> str:
         "  Downloads in DOM order).",
         f"- Serializer / lifecycle tests: `{SERIALIZER_TEST}`",
         f"- Backend format exporter tests: `{BACKEND_FORMAT_TEST}`",
-        f"- Workflows: {data['summary']['workflows']}; producers: "
-        f"{data['summary']['producers']}; operations: "
-        f"{data['summary']['operations']}; status counts: "
-        f"{data['summary']['status_counts']}.",
+        (f"- Workflows: {data['summary']['workflows']}; producers: "
+         f"{data['summary']['producers']}; operations: "
+         f"{data['summary']['operations']}; status counts: "
+         f"{data['summary']['status_counts']}."),
         "",
         "Status rule: **PASS** means the shared block is wired, every producer",
         "operation under the stage is enumerated with workflow, stage,",

@@ -1,12 +1,14 @@
 """Rebuild the examples/data/ inventory after a sandbox reset.
 
-Provenance discipline: every CSV's generation logic is EXTRACTED FROM the
-corresponding notebook's inline data cell (same seeds, same code path), so
-each file is byte-identical to what that cell wrote into its scratch WORK
-directory.  The notebooks still carry the inline cells (round-23 state);
-a later round converts them to read these files instead.
+Provenance discipline (part32 §3.1 — the single truthful source-of-truth
+model): this builder is the CANONICAL deterministic authority for every
+shipped file; the notebooks are CONSUMERS that load the checked-in CSVs
+(the r734 conversion, closed and verified: e.g. complete_ml_workflow
+cell 3 reads qsar_classification.csv through ``pd.read_csv``), and their
+outputs are reproducibly refreshable from those files.  No notebook and
+builder compete as parallel authorities.
 
-Source cells (notebook -> cell -> output file):
+Notebook ↔ shipped-file map (the consuming cell in each notebook):
 
   examples/complete_ml_workflow.ipynb
       cell 3  -> qsar_classification.csv      420 x 11 (r734: 420 UNIQUE RDKit-valid
@@ -1271,6 +1273,75 @@ def build_contacts_demo_ligand() -> None:
     _write_if_changed(DATA_DIR / "contacts_demo_ligand.pdbqt", data)
 
 
+# -- the AMR demo cohort mirror (part32 §3.2) --------------------------
+# examples/data/amr_demo_cohort.csv is derived from the SINGLE
+# authoritative source — the app's own fixed demo tables
+# (pharmaml.amr.isolates.DEMO_AST_PANEL + the demo cohort registry)
+# interpreted through the REAL breakpoint engine (the same
+# default_registry() + scope derivation the /amr/ast/interpret route
+# uses). No second hand-maintained dataset: the shipped CSV is the
+# engine's verdict joined with the isolate metadata, and every row
+# carries the SYNTHETIC_DEMO status label.
+AMR_COHORT_COLUMNS = [
+    "isolate_id", "organism", "tax_id", "specimen", "source_site",
+    "collected_at", "subject_label", "antimicrobial", "method",
+    "reported_value", "unit", "interpretation", "data_status",
+]
+
+
+@_owned
+def build_amr_demo_cohort() -> None:
+    from pharmaml.amr.ast import parse_reported_value
+    from pharmaml.amr.breakpoints import default_registry, interpret
+    from pharmaml.amr.isolates import DEMO_AST_PANEL, IsolateRegistry
+    from pharmaml.amr.models import (
+        ASTMethod,
+        ASTObservation,
+        ASTValueUnit,
+    )
+    from pharmaml.amr.taxonomy import get_organism
+
+    registry = IsolateRegistry()
+    registry.load_demo_cohort()
+    breakpoints = default_registry()
+    records: list[dict[str, object]] = []
+    for isolate_id, antimicrobial, method, reported, unit in DEMO_AST_PANEL:
+        iso = registry.get(isolate_id)
+        organism = get_organism(iso.tax_id)
+        value, operator = parse_reported_value(reported)
+        observation = ASTObservation(
+            isolate_id=isolate_id,
+            antimicrobial=antimicrobial,
+            method=ASTMethod(method),
+            value=value,
+            unit=ASTValueUnit(unit),
+            operator=operator,
+        )
+        scope = ";".join(
+            s for s in (organism.scientific_name, organism.organism_group) if s
+        )
+        verdict = interpret(observation, scope, breakpoints)
+        records.append(
+            {
+                "isolate_id": iso.isolate_id,
+                "organism": organism.scientific_name,
+                "tax_id": iso.tax_id,
+                "specimen": iso.specimen.kind,
+                "source_site": iso.specimen.source_site,
+                "collected_at": iso.specimen.collected_at.isoformat(),
+                "subject_label": iso.subject_label,
+                "antimicrobial": antimicrobial,
+                "method": method,
+                "reported_value": reported,
+                "unit": unit,
+                "interpretation": verdict.category.value,
+                "data_status": "SYNTHETIC_DEMO",
+            }
+        )
+    frame = pd.DataFrame.from_records(records, columns=AMR_COHORT_COLUMNS)
+    _write_frame(DATA_DIR / "amr_demo_cohort.csv", frame, index=False)
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else list(argv)
     unknown = [a for a in argv if a != "--check"]
@@ -1281,6 +1352,7 @@ def main(argv: list[str] | None = None) -> None:
     CHECK_ONLY["active"] = check_only
     ensure_pdbs()
     build_contacts_demo_ligand()
+    build_amr_demo_cohort()
     build_qsar_classification()
     build_screening_library()
     build_library_with_descriptors()

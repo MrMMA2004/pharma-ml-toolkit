@@ -490,7 +490,7 @@ export function WorkflowShell({
               artifacts={stageResult?.artifacts}
               workflow={workflowId}
               stageLabel={activeStageStrings?.label ?? activeStageDef.label}
-              fallbackToWorkflowArtifacts
+              producerId={`${workflowId}:${activeStage}`}
             />
           )}
         </section>

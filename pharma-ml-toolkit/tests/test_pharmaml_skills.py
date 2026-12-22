@@ -1,16 +1,22 @@
-"""PharmaML project skill packs — part29 Phase J acceptance (r724).
+"""PharmaML project skill packs — part29 Phase J acceptance (r724),
+trued part32 §4.1.
 
-Pins the eight project-authored skill packs under skills/pharmaml-*/:
+Pins the TEN project-authored skill packs under skills/pharmaml-*/:
   (1) the validator (skills/pharmaml_skill_validator.py) runs green —
       YAML frontmatter, required sections, local references, URL links,
       and the PHARMAML_SKILLS_INDEX.md index;
   (2) every pack is discoverable through the tested command router
       (scripts/skill_router.py) from a lane-appropriate task phrase;
   (3) no pack replaced an existing ECC/superpowers recommendation.
+
+The inventory is DERIVED from the authoritative index
+(skills/PHARMAML_SKILLS_INDEX.md) — one source of truth, not a
+second hand-maintained list that can drift (part32 §4.1).
 """
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,17 +24,18 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 ROUTER = REPO / "scripts" / "skill_router.py"
 VALIDATOR = REPO / "skills" / "pharmaml_skill_validator.py"
+INDEX = REPO / "skills" / "PHARMAML_SKILLS_INDEX.md"
 
-PACKS = [
-    "pharmaml-ml-debugging",
-    "pharmaml-export-pipeline",
-    "pharmaml-tauri-windows-debugging",
-    "pharmaml-hardware-telemetry",
-    "pharmaml-i18n-fa-rtl",
-    "pharmaml-design-themes",
-    "pharmaml-performance-profiling",
-    "pharmaml-scratch-hygiene",
-]
+
+def _packs_from_index() -> list[str]:
+    """Parse the pharmaml-* rows out of the authoritative index."""
+    text = INDEX.read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (pharmaml-[a-z0-9-]+) \|", text, re.MULTILINE)
+    assert rows, "no pharmaml packs parsed from the index"
+    return rows
+
+
+PACKS = _packs_from_index()
 
 # task phrase -> (expected lane, pack that must be recommended)
 ROUTING_CASES = [
@@ -48,6 +55,10 @@ ROUTING_CASES = [
      "react-frontend", "pharmaml-design-themes"),
     ("scratch hygiene dedup duplicate twins before the round closes",
      "docs-repository", "pharmaml-scratch-hygiene"),
+    ("the stage visualization dom order and the producer download section coverage",
+     "react-frontend", "pharmaml-stage-visualization"),
+    ("the demo data sample catalog smiles validation and the data audit",
+     "ml-scientific", "pharmaml-demo-data-validation"),
 ]
 
 
@@ -74,11 +85,18 @@ def test_validator_green_over_all_packs() -> None:
 
 
 def test_index_lists_every_pack() -> None:
-    index = (REPO / "skills" / "PHARMAML_SKILLS_INDEX.md").read_text(
-        encoding="utf-8")
+    index = INDEX.read_text(encoding="utf-8")
     for pack in PACKS:
         assert pack in index, f"index missing {pack}"
         assert f"skills/{pack}/SKILL.md" in index, f"index path missing {pack}"
+    # the disk inventory and the index agree — no pack exists on disk
+    # that the index omits (the part32 §4.1 stale-list guard)
+    on_disk = sorted(
+        p.name for p in (REPO / "skills").glob("pharmaml-*") if p.is_dir()
+    )
+    assert on_disk == sorted(PACKS), (
+        f"index/disk drift: index={sorted(PACKS)} disk={on_disk}"
+    )
 
 
 def test_router_recommends_every_pack() -> None:

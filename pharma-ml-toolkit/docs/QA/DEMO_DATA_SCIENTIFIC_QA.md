@@ -78,7 +78,13 @@ All changes regenerate from `tools/build_example_data.py`
 
 ## Honest remaining work
 
-See `docs/QA/REMAINING_GAPS.md` — the four producer notebooks'
-inline generation cells still carry the pre-r734 code (their
-committed outputs predate the repair); the notebook re-execution +
-convert-to-read-shipped-files round is the documented follow-up.
+See `docs/QA/REMAINING_GAPS.md` — the four producer-notebook
+conversion gaps are CLOSED (r734, verified live on the r737 tree:
+every producer notebook's data cell loads the shipped repaired CSV,
+the whole set re-executed at the shipped 1.2.303 with error-outputs 0,
+the no-output twins re-synced, and the 119-test freshness gate green).
+The canonical source-of-truth model (part32 §3.1): the deterministic
+builder (`tools/build_example_data.py`) generates the shipped data;
+the notebooks consume the checked-in files; notebook outputs are
+reproducibly refreshable from those files. No stale claims remain on
+this lane; any residual gap is tracked in `REMAINING_GAPS.md`.

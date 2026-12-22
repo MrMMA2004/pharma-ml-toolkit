@@ -1,6 +1,6 @@
 # PharmaML Skills Index — part29 Phase J (r724)
 
-The eight focused, project-authored skill packs under `skills/pharmaml-*/`
+The ten focused, project-authored skill packs under `skills/pharmaml-*/`
 (written from this repository's own verified evidence; no third-party
 skill content copied). Each pack's `SKILL.md` carries YAML frontmatter
 (`name`, concise `description`) plus: triggers, non-triggers, source

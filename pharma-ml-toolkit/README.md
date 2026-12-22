@@ -326,14 +326,18 @@ pharma-ml-toolkit/
 │   └── data/                # the shipped demo inventory — 46 files (docs/DATA_AUDIT.md), every executed notebook
 │                            #   loads its inputs from here (never fabricates sample data);
 │                            #   regenerate deterministically via tools/build_example_data.py
-│       ├── qsar_classification.csv        # ML §1      420 × 11 unique RDKit molecules + synthetic activity (118/155/147)
+│       ├── qsar_classification.csv        # ML §1      420 × 11 unique RDKit molecules, real descriptors, BINARY
+│       │                                  #   synthetic activity (210 active / 210 inactive — r734)
 │       ├── screening_library.csv          # ML §2       79-row SMILES library (77 valid + 2 planted invalid)
 │       ├── library_with_descriptors.csv   # ML §3       77 × 10 (8 key descriptors + activity)
 │       ├── qsar_multiclass.csv            # ML §8      360 × 21 (inactive 125 / weak 102 / moderate 79 / strong 54)
 │       ├── qsar_regression.csv            # ML §9      260 × 21, pIC50 clipped to the assay window [3, 11]
-│       ├── cellline_screen.csv            # cellline §1 clean 192 rows: 24 cell lines × 8 compounds across 10 tissues (LN_IC50 + AUC)
+│       ├── cellline_screen.csv            # cellline §1 clean 184 rows: 23 cell lines × 8 compounds across 11 tissues (LN_IC50 + AUC;
+│       │                                  #   the canonical workflow-ready screen — the separate 24-cell-line/
+│       │                                  #   10-tissue research panel is the dedicated generator's output,
+│       │                                  #   see examples/make_synthetic_cellline_data.py)
 │       │                                  #   audit fixture (duplicate + missing value): tests/data/audit_cellline_screen_issues.csv
-│       ├── cellline_expression.csv        # cellline §6 24 × 300 expression matrix (EGFR/KRT8 markers planted)
+│       ├── cellline_expression.csv        # cellline §6 23 × 301 expression matrix (joins the screen's 23 cell lines; EGFR/KRT8 markers planted)
 │       ├── pk_profile.csv                 # PK §1       49 samples, t = 0..24 h (AUC lin 17.9607 / log 17.2536)
 │       ├── ligand_library.csv             # docking §1  clean 8 valid ligands; malformed rows in tests/data/audit_ligand_library_invalid.csv
 │       ├── amr_demo_cohort.csv            # bacteriology 16-row synthetic AST cohort (data_status = SYNTHETIC_DEMO)
@@ -344,7 +348,9 @@ pharma-ml-toolkit/
 │       │       ├── 10_nicotine/           #   INCOMPLETE case — interrupted before clustering
 │       │       └── ligands.csv            #   14-row (name, SMILES) manifest mapping folders to structures
 │       ├── seed_molecules.csv             # generative §1b  12 named drugs for seeding (443 B, pinned)
-│       ├── walkthrough_compounds.csv      # walkthrough  180 × 8 unique RDKit molecules + synthetic activity (39/88/53)
+│       ├── walkthrough_compounds.csv      # walkthrough  180 × 8 unique RDKit molecules (12 named seeds + 168
+│       │                                  #   decorated derivatives), real descriptors, BINARY synthetic
+│       │                                  #   activity (90 active / 90 inactive — r734)
 │       ├── walkthrough_classification.csv # walkthrough  300 × 9 binary target
 │       └── walkthrough_multiclass.csv     # walkthrough  300 × 9, 3 classes
 │                            # Provenance: every file is byte-identical to the builder in
@@ -444,7 +450,7 @@ the twins' cell sources to the executed originals.
 ### The complete cell line process in one notebook
 
 `examples/complete_cellline_workflow.ipynb` — the cell line zero-to-one-hundred
-walkthrough, executed with all outputs committed (24 cell lines across 10 tissues,
+walkthrough, executed with all outputs committed (23 cell lines across 11 tissues,
 8 compounds, 300 genes — planted structure that the analysis genuinely recovers;
 the clean screen (LN_IC50 + AUC) and the expression matrix ship as
 `examples/data/cellline_screen.csv` and `examples/data/cellline_expression.csv`;

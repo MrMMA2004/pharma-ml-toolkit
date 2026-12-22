@@ -1,6 +1,16 @@
-# Stage-Level Visualization Test Report
+# Stage-Level Visualization / Download Test Report
 
-_Generated 2026-12-21T16:09:16Z by `scripts/build_stage_coverage_matrix.py` over the live tree._
+_Authoritative generator: `tools/build_stage_coverage.py` (the part32 §1
+operation-level builder). The retired keyword-based predecessor
+`scripts/build_stage_coverage_matrix.py` (part31 Phase 6, 115
+navigation-stage rows / 106 PASS with only 9 DOM-verified — the
+false-positive coverage model part32 §1.1 condemned) was removed with
+its test; its bidirectional no-untracked/no-stale stage guard migrated
+into `tests/test_stage_coverage.py` against the new schema. Current
+matrix: see `STAGE_COVERAGE_STATUS.json` + `STAGE_LEVEL_VISUALIZATION_
+DOWNLOAD_MATRIX.md` (110 producers / 147 operations, PASS only with the
+serializer + DOM-order lane pinning the part32 §2.1 run-scoped
+fallback contract)._
 
 ## Method
 

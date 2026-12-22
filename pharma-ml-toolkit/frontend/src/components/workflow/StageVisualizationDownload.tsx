@@ -63,16 +63,24 @@ export interface StageResultPayload {
 }
 
 export interface StageVisualizationDownloadProps extends StageResultPayload {
-  /** The workflow tag used for the artifact fallback lookup. */
+  /** The workflow tag used for the run-scoped artifact lookup. */
   readonly workflow?: string;
   /** The active stage's display label. */
   readonly stageLabel?: string;
+  /** Stable producer identifier rendered into the DOM (data-producer-id). */
+  readonly producerId?: string;
   /**
-   * When true (default) and no rows/figures/artifacts were supplied,
-   * load the workflow's registered artifacts so every stage still
-   * carries the visualize + download pair.
+   * part32 §2.1 — the workflow-wide artifact fallback is OFF by
+   * default: a stage-specific Download section must only receive the
+   * current producer's rows/figures/artifacts.  The lookup may only
+   * run when a caller explicitly opts in AND supplies the producer's
+   * run identity, so the registry query is filtered by
+   * ``workflow`` + ``run_id`` (the backend's Phase-8 ownership
+   * filters) instead of listing unrelated workflow artifacts.
    */
   readonly fallbackToWorkflowArtifacts?: boolean;
+  /** The run identity required for the explicit fallback lookup. */
+  readonly fallbackRunId?: string;
 }
 
 const EXPORT_FORMATS = [
@@ -256,7 +264,9 @@ export function StageVisualizationDownload({
   artifacts,
   workflow,
   stageLabel,
-  fallbackToWorkflowArtifacts = true,
+  producerId,
+  fallbackToWorkflowArtifacts = false,
+  fallbackRunId,
 }: StageVisualizationDownloadProps) {
   const effectiveTitle = title ?? stageLabel ?? "Stage result";
   const suppliedRows = rows ?? [];
@@ -268,8 +278,10 @@ export function StageVisualizationDownload({
   const [fallbackError, setFallbackError] = useState<string | null>(null);
 
   const useFallback =
-    fallbackToWorkflowArtifacts &&
+    fallbackToWorkflowArtifacts === true &&
     workflow !== undefined &&
+    typeof fallbackRunId === "string" &&
+    fallbackRunId !== "" &&
     suppliedRows.length === 0 &&
     suppliedFigures.length === 0 &&
     suppliedArtifacts.length === 0;
@@ -286,7 +298,11 @@ export function StageVisualizationDownload({
     setFallbackError(null);
     void (async () => {
       try {
-        const list = await artifactsApi.list({ workflow, limit: 50 });
+        const list = await artifactsApi.list({
+          workflow,
+          run_id: fallbackRunId,
+          limit: 50,
+        });
         if (active) {
           setFetchedArtifacts(list);
         }
@@ -670,6 +686,7 @@ export function StageVisualizationDownload({
       className="mt-6 space-y-4"
       aria-label={`${effectiveTitle} visualization and download`}
       data-stage-visualization-download
+      data-producer-id={producerId}
     >
       <Card data-stage-visualization>
         <CardHeader>
