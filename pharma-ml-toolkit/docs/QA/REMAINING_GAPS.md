@@ -104,12 +104,15 @@ Windows Release verdicts (ride their own runs).
    path and AD/StatDataset busy/cancel/retry lanes), and the full
    backend ten-chunk gate (11,002 passed / 18 skipped / 1 failed) — see
    `PART33_REMEDIATION_REPORT.md` for exact chunk counts. The single
-   backend failure is the pre-existing
-   `test_repository_hygiene.py::test_owner_research_mirror_stays_removed`
-   check: the branch's starting commit tracks 118 files under
-   `scratch/ml-codes-extract/`, while `origin/main` tracks none; this
-   round did not add or remove them. Phase 6.1 source audit is recorded
-   in `PART33_BACKEND_VISUALIZATION_AUDIT.md`.
+   backend failure was
+   `test_repository_hygiene.py::test_owner_research_mirror_stays_removed`:
+   workspace-snapshot commit `847b0b92` (branch-only, absent from
+   `origin/main`) tracked the 118-file duplicate mirror under
+   `scratch/ml-codes-extract/`. It was fixed by untracking those paths
+   from the branch index (`git rm -r --cached`) without deleting the
+   files on disk; the canonical `extracted/` and `upload/extracted_*`
+   copies stay tracked, and the hygiene suite now passes 6/6. Phase 6.1
+   source audit is recorded in `PART33_BACKEND_VISUALIZATION_AUDIT.md`.
    Not verified / blocked here: the clean Windows EXE/MSI rebuild,
    installed-GUI acceptance (CPU/WMI, frozen MDAnalysis, docking +
    Vina, installed six-kind charts/downloads, native responsiveness),

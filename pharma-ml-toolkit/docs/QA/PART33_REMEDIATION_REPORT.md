@@ -110,7 +110,7 @@
 | OpenAPI/type generation | `python tools/export_openapi.py`; `npm run generate:types` | both exit 0 (236 paths, 178 schemas) |
 | Frontend full Vitest | `npm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000` | exit 0 — 308 files / 2,127 tests passed |
 | Frontend typecheck | `npm --prefix frontend run typecheck` | exit 0 |
-| Backend full ten-chunk gate | `pytest tests/test_[a-z]*.py` split a-g/h-l/m-p/q-s/t-v/w-z + `tests/api/test_[a-z]*.py` split a-f/g-m/n-z + `pytest src/pharmaml --doctest-modules` (`-n 3 --dist loadfile -o addopts=""`) | 11,002 passed, 18 skipped, **1 failed** (see below) |
+| Backend full ten-chunk gate | `pytest tests/test_[a-z]*.py` split a-g/h-l/m-p/q-s/t-v/w-z + `tests/api/test_[a-z]*.py` split a-f/g-m/n-z + `pytest src/pharmaml --doctest-modules` (`-n 3 --dist loadfile -o addopts=""`) | 11,002 passed, 18 skipped, 1 failed (fixed after the gate; see below) |
 
 Backend chunk results: `tests_a_g` 4,854 passed / 4 skipped; `tests_h_l`
 533 passed; `tests_m_p` 1,263 passed / 1 skipped; `tests_q_s` 945 passed /
@@ -118,9 +118,13 @@ Backend chunk results: `tests_a_g` 4,854 passed / 4 skipped; `tests_h_l`
 passed / 1 skipped; `api_a_f` 784 passed; `api_g_m` 274 passed; `api_n_z` 615
 passed / 1 skipped; `doctests` 968 passed / 3 skipped. The single failure is
 `tests/test_repository_hygiene.py::test_owner_research_mirror_stays_removed`:
-the starting commit `c7222c01` tracks 118 files under
-`scratch/ml-codes-extract/` (the wider workspace mirror), while `origin/main`
-tracks none; this branch did not add or remove those files. All failures
+the branch history includes workspace-snapshot commit `847b0b92` (subject
+`49d0f003-...`, only on this branch, not on `origin/main`), which tracks the
+118-file dev-time mirror under `scratch/ml-codes-extract/`. That mirror is
+byte-identical to the canonical tracked owner data (`extracted/` 118 files,
+`upload/extracted_*` 27 files). Follow-up fix: `git rm -r --cached
+scratch/ml-codes-extract` untracked the mirror from the branch index without
+deleting the files on disk, and the hygiene test now passes 6/6. All failures
 caused by Part 33 code or the local test environment (missing optional
 packages/GUI libraries, root web-console `node_modules`, stale contract and
 fixture pins, pytest-qt plugin auto-load, cross-test figure leaks) were fixed
@@ -157,12 +161,13 @@ the frozen-feature probe tests resolved in source mode.
    profiling under the 1,433 × 1,000 workload was not measured on a native
    WebView; the backend assembly test proves the full matrix is processed
    server-side without browser fan-out.
-3. **DONE in this sandbox, with one baseline failure.** The full frontend
-   Vitest suite passed (308 files / 2,127 tests) and the full backend
-   ten-chunk gate ran 11,002 passed / 18 skipped / 1 failed. The one failure
-   is the pre-existing tracked `scratch/ml-codes-extract/` mirror check at the
-   branch's starting commit, not a Part 33 regression; `origin/main` does not
-   track that mirror.
+3. **DONE in this sandbox.** The full frontend Vitest suite passed (308
+   files / 2,127 tests) and the full backend ten-chunk gate ran 11,002 passed
+   / 18 skipped / 1 failed. The one failure was the branch-base workspace
+   snapshot `847b0b92` tracking the duplicate `scratch/ml-codes-extract/`
+   mirror; it was fixed by untracking those 118 paths from the index while
+   keeping the files and canonical copies intact (`test_repository_hygiene.py`
+   now 6 passed).
 4. **PARTIAL — Phase 3.4/3.5 breadth.** The catalog now declares per-route
    formats/owner/prerequisite/cost and the existing stage-local
    Visualization/Download matrix stayed green (106 PASS / 4 NOT_APPLICABLE),

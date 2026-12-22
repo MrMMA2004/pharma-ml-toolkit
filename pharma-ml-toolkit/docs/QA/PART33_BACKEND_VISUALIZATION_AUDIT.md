@@ -145,10 +145,13 @@ runs inside the built sidecar and is wired to `windows-release.yml` step 13b.
   `tests_q_s` 945 pass / 1 skip / 1 fail; `tests_t_v` 580 pass / 7 skip;
   `tests_w_z` 186 pass / 1 skip; `api_a_f` 784 pass; `api_g_m` 274 pass;
   `api_n_z` 615 pass / 1 skip; doctests 968 pass / 3 skip.
-- The single failure is the pre-existing
+- The single failure was the
   `test_owner_research_mirror_stays_removed` repository-hygiene pin: the
-  branch's starting commit tracks 118 files under
-  `scratch/ml-codes-extract/`, while `origin/main` tracks none. No Part 33
+  branch-only workspace snapshot commit `847b0b92` tracked 118 files under
+  `scratch/ml-codes-extract/`, while `origin/main` tracks none. Those paths
+  are now untracked from the index (`git rm -r --cached`) with the files
+  preserved on disk and their canonical copies under `extracted/` and
+  `upload/extracted_*` intact; the hygiene suite passes 6/6. No Part 33
   route, plot module, exporter or frozen-matrix guard failed.
 
 ## Honest unverified entries
