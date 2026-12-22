@@ -1939,6 +1939,8 @@ export function MLPage({
   // means analyze/Williams send use_dataset_x_test=true with no x_test
   // body (the full registered dataset stays on the backend).
   const [adDatasetXTest, setAdDatasetXTest] = useState<AssembleXTestResult | null>(null);
+  const [adAssembleBusy, setAdAssembleBusy] = useState(false);
+  const adAssembleAbort = useRef<AbortController | null>(null);
   const [adBusy, setAdBusy] = useState(false);
   const [adK, setAdK] = useState(5);
   const [adPercentile, setAdPercentile] = useState(95);
@@ -2615,8 +2617,12 @@ export function MLPage({
     setPredictResult(null);
     setSelectedTrained(null);
     setSelectedTrainedId(null);
+    adAssembleAbort.current?.abort();
+    adAssembleAbort.current = null;
+    setAdAssembleBusy(false);
     setAdXTest(null);
     setAdAssembly(null);
+    setAdAssemblyError(null);
     setAdDatasetXTest(null);
     setAdResult(null);
     setAdJobId(null);
@@ -2646,8 +2652,12 @@ export function MLPage({
   const selectTrainedModel = useCallback(async (modelId: string) => {
     setSelectedTrainedId(modelId);
     setPredictResult(null);
+    adAssembleAbort.current?.abort();
+    adAssembleAbort.current = null;
+    setAdAssembleBusy(false);
     setAdXTest(null);
     setAdAssembly(null);
+    setAdAssemblyError(null);
     setAdDatasetXTest(null);
     setAdResult(null);
     setAdJobId(null);
@@ -2797,13 +2807,16 @@ export function MLPage({
 
   // stage 10: assemble x_test through the bounded column bridge
   const handleAssembleXTest = useCallback(async () => {
-    if (selectedTrained === null) {
+    if (selectedTrained === null || adAssembleBusy) {
       return;
     }
     setAdAssemblyError(null);
     setAdResult(null);
     setAdJobId(null);
     setAdArtifactStatus(null);
+    setAdAssembleBusy(true);
+    const controller = new AbortController();
+    adAssembleAbort.current = controller;
     try {
       const datasetId = selectedTrained.dataset_id;
       const features = selectedTrained.features;
@@ -2821,7 +2834,11 @@ export function MLPage({
         datasetId,
         features,
         previewRows: 5,
+        signal: controller.signal,
       });
+      if (controller.signal.aborted || adAssembleAbort.current !== controller) {
+        return;
+      }
       setAdXTest(null);
       setAdDatasetXTest(result);
       setAdAssembly({
@@ -2831,12 +2848,27 @@ export function MLPage({
         truncated: result.truncated,
       });
     } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
       setAdXTest(null);
       setAdDatasetXTest(null);
       setAdAssembly(null);
       setAdAssemblyError(describeError(error));
+    } finally {
+      if (adAssembleAbort.current === controller) {
+        adAssembleAbort.current = null;
+        setAdAssembleBusy(false);
+      }
     }
-  }, [selectedTrained]);
+  }, [selectedTrained, adAssembleBusy]);
+
+  const handleCancelAssembleXTest = useCallback(() => {
+    adAssembleAbort.current?.abort();
+    adAssembleAbort.current = null;
+    setAdAssembleBusy(false);
+    setAdAssemblyError(null);
+  }, []);
 
   // stage 10: the AD analyze (job mode — the route's default lane)
   const handleAnalyze = useCallback(async () => {
@@ -6993,10 +7025,22 @@ export function MLPage({
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={adAssembleBusy}
                     onClick={() => void handleAssembleXTest()}
                   >
-                    {adStrings.assembleButton}
+                    {adAssembleBusy
+                      ? adStrings.assemblingButton
+                      : adStrings.assembleButton}
                   </Button>
+                  {adAssembleBusy ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleCancelAssembleXTest}
+                    >
+                      {adStrings.cancelAssemblyButton}
+                    </Button>
+                  ) : null}
                   <span className="text-xs text-[var(--color-muted-foreground)]">
                     {fmtN(adStrings.modelLineTemplate, [
                       selectedTrained.name,

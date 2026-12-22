@@ -927,6 +927,8 @@ export interface AssembleXTestOptions {
   readonly datasetId: string;
   readonly features: readonly string[];
   readonly previewRows?: number;
+  /** Optional abort signal so the UI can cancel an in-flight assembly. */
+  readonly signal?: AbortSignal;
 }
 
 /** The `POST /applicability-domain/x-test` answer (bounded preview +
@@ -2675,15 +2677,20 @@ export const mlApi = {
   async assembleXTest(
     options: AssembleXTestOptions,
   ): Promise<AssembleXTestResult> {
-    const raw = (await api.post(
-      "/api/v1/applicability-domain/x-test",
-      {
-        model_id: options.modelId,
-        dataset_id: options.datasetId,
-        features: [...options.features],
-        preview_rows: options.previewRows ?? 5,
-      },
-    )) as Record<string, unknown>;
+    const body = {
+      model_id: options.modelId,
+      dataset_id: options.datasetId,
+      features: [...options.features],
+      preview_rows: options.previewRows ?? 5,
+    };
+    const raw = (options.signal
+      ? await api.post("/api/v1/applicability-domain/x-test", body, {
+          signal: options.signal,
+        })
+      : await api.post("/api/v1/applicability-domain/x-test", body)) as Record<
+      string,
+      unknown
+    >;
     return parseAssembleXTestResult(raw, "assemble-x-test");
   },
 

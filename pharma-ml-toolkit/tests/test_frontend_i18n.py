@@ -4349,7 +4349,7 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 79
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 81
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -4359,6 +4359,8 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
         "feature list."
     )
     assert en_branch["assembleButton"] == "Assemble x_test"
+    assert en_branch["assemblingButton"] == "Assembling x_test…"
+    assert en_branch["cancelAssemblyButton"] == "Cancel assembly"
     assert en_branch["modelLineTemplate"] == (
         "model {0} · {1} features · dataset {2}"
     )
@@ -19660,7 +19662,7 @@ def test_the_ml_ad_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 79
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 81
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["knnTrainMatrixAria"] == "the x_train matrix"

@@ -68,7 +68,13 @@
   and workspace-change close. The workspace strip is `flex-wrap`; the old
   horizontal-scroll container and `shrink-0` buttons are removed.
 - i18n: English + Persian keys for the new catalog columns and updated AD
-  assembly line; `types/api.d.ts` and `contracts/openapi.json` regenerated.
+  assembly line (79 -> 81 keys in `mlApplicabilityDomain`);
+  `types/api.d.ts` and `contracts/openapi.json` regenerated.
+- AD x_test assembly now exposes a busy state, a cancel action and retry after
+  failure: `AssembleXTestOptions.signal` threads an `AbortSignal` through the
+  API client, `MLPage` aborts on dataset/model change or cancel, ignores stale
+  responses, and renders a disabled "assembling…" button plus a cancel button
+  (localized in English and Persian).
 
 ### Tests and QA artifacts
 
@@ -76,7 +82,17 @@
   dataset-backed analyze/Williams, reported 1,433 × 1,000 full-row assembly).
 - New Vitest suites `StatDatasetLane.test.tsx` and
   `WorkspaceNav.sectionMenu.test.tsx`; updated affected ML/visualization/shell/
-  keyboard/audit tests and Python pins.
+  keyboard/audit tests and Python pins. Added the 1,433 × 1,000 one-request UI
+  path test, AD assembly busy/cancel/retry test, and StatDataset busy/error/
+  retry test.
+- New `docs/QA/PART33_BACKEND_VISUALIZATION_AUDIT.md` (Phase 6.1 source audit
+  of visualization routes, plot modules, exporter/MIME map, PyInstaller inputs
+  and the 26-row frozen matrix).
+- Full-suite repairs: contract pins moved to 236 paths / 178 schemas (new Part
+  33 routes/DTOs), catalog family pin 7 -> 8 (model-explainability), stale
+  Vina test fixtures trued to valid PDBQT records for the Phase 2.2 preflight,
+  and an autouse test-conftest figure cleanup prevents matplotlib figure leaks
+  from making later CLI tests order-dependent.
 - Regenerated `docs/QA/STAGE_COVERAGE_STATUS.json` and
   `docs/QA/STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md` via
   `tools/build_stage_coverage.py` (new routes in the machine inventory;
@@ -92,6 +108,23 @@
 | Stage coverage guard | `python tools/build_stage_coverage.py --check` | exit 0 (110 producers, 147 operations, 106 PASS / 4 NOT_APPLICABLE) |
 | Skill validator | `python3 skills/pharmaml_skill_validator.py` | exit 0 (10 packs valid) |
 | OpenAPI/type generation | `python tools/export_openapi.py`; `npm run generate:types` | both exit 0 (236 paths, 178 schemas) |
+| Frontend full Vitest | `npm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000` | exit 0 — 308 files / 2,127 tests passed |
+| Frontend typecheck | `npm --prefix frontend run typecheck` | exit 0 |
+| Backend full ten-chunk gate | `pytest tests/test_[a-z]*.py` split a-g/h-l/m-p/q-s/t-v/w-z + `tests/api/test_[a-z]*.py` split a-f/g-m/n-z + `pytest src/pharmaml --doctest-modules` (`-n 3 --dist loadfile -o addopts=""`) | 11,002 passed, 18 skipped, **1 failed** (see below) |
+
+Backend chunk results: `tests_a_g` 4,854 passed / 4 skipped; `tests_h_l`
+533 passed; `tests_m_p` 1,263 passed / 1 skipped; `tests_q_s` 945 passed /
+1 skipped / 1 failed; `tests_t_v` 580 passed / 7 skipped; `tests_w_z` 186
+passed / 1 skipped; `api_a_f` 784 passed; `api_g_m` 274 passed; `api_n_z` 615
+passed / 1 skipped; `doctests` 968 passed / 3 skipped. The single failure is
+`tests/test_repository_hygiene.py::test_owner_research_mirror_stays_removed`:
+the starting commit `c7222c01` tracks 118 files under
+`scratch/ml-codes-extract/` (the wider workspace mirror), while `origin/main`
+tracks none; this branch did not add or remove those files. All failures
+caused by Part 33 code or the local test environment (missing optional
+packages/GUI libraries, root web-console `node_modules`, stale contract and
+fixture pins, pytest-qt plugin auto-load, cross-test figure leaks) were fixed
+and re-run green.
 
 The Python venv for these runs installed the core + optional probe packages
 (`fastapi`, `pydantic`, `numpy`, `pandas`, `scipy`, `scikit-learn`,
@@ -124,9 +157,12 @@ the frozen-feature probe tests resolved in source mode.
    profiling under the 1,433 × 1,000 workload was not measured on a native
    WebView; the backend assembly test proves the full matrix is processed
    server-side without browser fan-out.
-3. **NOT TESTED — broader full-suite gates.** Only the focused Python and
-   Vitest suites above were run in this sandbox; the full backend ten-chunk
-   gate and full frontend battery remain CI steps.
+3. **DONE in this sandbox, with one baseline failure.** The full frontend
+   Vitest suite passed (308 files / 2,127 tests) and the full backend
+   ten-chunk gate ran 11,002 passed / 18 skipped / 1 failed. The one failure
+   is the pre-existing tracked `scratch/ml-codes-extract/` mirror check at the
+   branch's starting commit, not a Part 33 regression; `origin/main` does not
+   track that mirror.
 4. **PARTIAL — Phase 3.4/3.5 breadth.** The catalog now declares per-route
    formats/owner/prerequisite/cost and the existing stage-local
    Visualization/Download matrix stayed green (106 PASS / 4 NOT_APPLICABLE),

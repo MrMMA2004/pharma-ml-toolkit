@@ -1787,6 +1787,8 @@ export const en = {
   mlApplicabilityDomain: {
     emptyState: "Select a trained model in Evaluate or Compare — the AD analysis runs over that model's own training dataset and its feature list.",
     assembleButton: "Assemble x_test",
+    assemblingButton: "Assembling x_test…",
+    cancelAssemblyButton: "Cancel assembly",
     modelLineTemplate: "model {0} · {1} features · dataset {2}",
     assemblyLineTemplate: "{0} of {1} dataset rows assembled server-side from the registered dataset (exact model feature order preserved; no 500-row cap)",
     assemblyTruncatedNote: " (the bridge clipped the dataset's full height)",

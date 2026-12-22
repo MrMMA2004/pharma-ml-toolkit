@@ -1436,9 +1436,15 @@ class TestEngineFolderRuns:
         engines.mkdir()
         (engines / "vina.exe").write_bytes(b"")  # not a PE -> direct argv
         receptor = tmp_path / "r.pdbqt"
-        receptor.write_text("ROOT\n", encoding="utf-8")
+        receptor.write_text(
+            "ATOM      1  C   REC A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            encoding="utf-8",
+        )
         ligand = tmp_path / "l.pdbqt"
-        ligand.write_text("ATOM\n", encoding="utf-8")
+        ligand.write_text(
+            "ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            encoding="utf-8",
+        )
         commands = []
         def fake_success(cmd, **_kwargs):
             commands.append(list(cmd))
@@ -1461,10 +1467,20 @@ class TestEngineFolderRuns:
     ) -> None:
         monkeypatch.setattr(workflow_mod.shutil, "which", lambda _name: None)
         monkeypatch.setattr(workflow_mod, "_bundled_engine_dirs", lambda: ())
+        receptor = tmp_path / "r.pdbqt"
+        receptor.write_text(
+            "ATOM      1  C   REC A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            encoding="utf-8",
+        )
+        ligand = tmp_path / "l.pdbqt"
+        ligand.write_text(
+            "ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            encoding="utf-8",
+        )
         with pytest.raises(DockingError, match="engine folder"):
             workflow_mod.run_vina(
-                tmp_path / "r.pdbqt",
-                tmp_path / "l.pdbqt",
+                receptor,
+                ligand,
                 tmp_path / "out.pdbqt",
                 center=(0.0, 0.0, 0.0),
                 size=(20.0, 20.0, 20.0),

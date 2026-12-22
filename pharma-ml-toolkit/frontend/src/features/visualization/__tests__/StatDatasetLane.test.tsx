@@ -438,6 +438,47 @@ describe("part33 Phase 3.1 — Imported dataset StatPlots source", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a busy state while loading, surfaces an error, and retries cleanly", async () => {
+    let rejectFirst: ((reason?: unknown) => void) | null = null;
+    datasetsMocks.columns.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectFirst = reject;
+        }),
+    );
+    await renderAtStage("Variables");
+    await chooseKind("histogram");
+    await chooseDataset();
+    await userEvent.selectOptions(
+      screen.getByLabelText("StatPlots values column"),
+      "a",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Load aligned columns" }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Loading aligned columns…" }),
+      ).toBeDisabled();
+    });
+    rejectFirst!(new Error("API 503 unavailable"));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Load aligned columns" }),
+      ).toBeEnabled();
+    });
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    // retry lands the aligned column and the sampling provenance
+    await userEvent.click(
+      screen.getByRole("button", { name: "Load aligned columns" }),
+    );
+    expect(
+      await screen.findByText(/4 finite values/),
+    ).toBeInTheDocument();
+    expect(datasetsMocks.columns).toHaveBeenCalledTimes(2);
+  });
+
   it("exposes the SHAP/heatmap family with owner, prerequisite, endpoint and cost", async () => {
     await renderAtStage("Choose Visualization");
     expect(

@@ -1529,6 +1529,8 @@ export const fa: Dictionary = {
   mlApplicabilityDomain: {
     emptyState: "در Evaluate یا Compare یک مدلِ آموزش‌دیده برگزینید — تحلیلِ AD رویِ مجموعه‌دادهٔ آموزشِ خودِ آن مدل و فهرستِ ویژگی‌هایش می‌گردد.",
     assembleButton: "هم‌چینیِ x_test",
+    assemblingButton: "در حالِ هم‌چینیِ x_test…",
+    cancelAssemblyButton: "لغوِ هم‌چینی",
     modelLineTemplate: "مدلِ {0} · {1} ویژگی · مجموعه‌دادهٔ {2}",
     assemblyLineTemplate: "{0} از {1} ردیفِ مجموعه‌داده در سمتِ سرور از مجموعه‌دادهٔ ثبت‌شده هم‌چیده شد (ترتیبِ دقیقِ ویژگی‌هایِ مدل حفظ شد؛ بدونِ سقفِ ۵۰۰ ردیفی)",
     assemblyTruncatedNote: " (پل، ارتفاعِ کاملِ مجموعه‌داده را قیچی کرد)",
