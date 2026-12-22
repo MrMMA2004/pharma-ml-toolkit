@@ -1,0 +1,42 @@
+{"group": "two", "files": 20, "exit": -9, "secs": 38.0, "counts": {}, "xdist": "serial", "summary": "............................................................."}
+{"group": "mcts-a", "files": 3, "exit": 4, "secs": 6.3, "counts": {}, "xdist": "serial", "summary": "default_rnn: at column 42: expected end of input; got identifier | stderr: ERROR: Wrong expression passed to '-k': /home/z/my-project/pharma-ml-toolkit/not default_rnn: at column 42: expected end of input; got identifier"}
+{"group": "mcts-b", "files": 3, "exit": 5, "secs": 5.3, "counts": {}, "xdist": "serial", "summary": "(no output)"}
+{"group": "two", "files": 21, "exit": -9, "secs": 40.4, "counts": {}, "xdist": "serial", "summary": "....................................................................."}
+{"group": "two", "files": 21, "exit": -9, "secs": 103.2, "counts": {}, "xdist": "2", "summary": "F"}
+{"group": "two", "files": 21, "exit": -9, "secs": 10.4, "counts": {}, "xdist": "2", "summary": "bringing up nodes..."}
+{"group": "two", "files": 21, "exit": 0, "secs": 79.5, "counts": {}, "xdist": "2", "summary": "..............................................................           [100%]"}
+{"group": "mcts-a", "files": 3, "exit": 0, "secs": 12.1, "counts": {}, "xdist": "2", "summary": "...........                                                              [100%]"}
+{"group": "mcts-b", "files": 3, "exit": 5, "secs": 12.2, "counts": {}, "xdist": "2", "summary": "bringing up nodes..."}
+{"group": "mcts-b", "files": 3, "exit": 5, "secs": 12.5, "counts": {}, "xdist": "2", "summary": "bringing up nodes..."}
+{"group": "mcts-b", "files": 3, "exit": 5, "secs": 13.3, "counts": {}, "xdist": "2", "summary": "bringing up nodes..."}
+{"group": "mcts-b", "files": 3, "exit": 5, "secs": 5.2, "counts": {}, "xdist": "serial", "summary": "(no output)"}
+{"group": "mcts-b", "files": 3, "exit": 5, "secs": 12.5, "counts": {}, "xdist": "2", "summary": "bringing up nodes..."}
+{"group": "mcts-b", "files": 3, "exit": 0, "secs": 17.1, "counts": {}, "xdist": "2", "summary": ".                                                                        [100%]"}
+{"group": "one", "files": 194, "exit": 0, "secs": 314.7, "counts": {}, "xdist": "2", "summary": "...................................................                      [100%]"}
+{"group": "qrs", "files": 45, "exit": 0, "secs": 99.0, "counts": {}, "xdist": "2", "summary": "...........                                                              [100%]"}
+{"group": "tuv", "files": 17, "exit": 0, "secs": 88.8, "counts": {}, "xdist": "2", "summary": "....                                                                     [100%]"}
+{"group": "six", "files": 2, "exit": 0, "secs": 102.4, "counts": {}, "xdist": "serial", "summary": "...................................                                      [100%]"}
+{"group": "one", "files": 194, "exit": 0, "secs": 296.3, "counts": {}, "xdist": "serial", "summary": "...................................................                      [100%]"}
+{"group":"two-minus-mcts","exit":0,"summary":"m-family (no mcts) + notebook_variants/pd/pk/pkpd_engines/pose_rmsd/pruning"}
+{"group": "mcts-a", "files": 3, "exit": 0, "secs": 16.5, "counts": {}, "xdist": "serial", "summary": "...........                                                              [100%]"}
+{"group": "mcts-b", "files": 3, "exit": -9, "secs": 9.1, "counts": {}, "xdist": "serial", "summary": "(no output)"}
+{"group": "mcts-b", "files": 3, "exit": -9, "secs": 9.6, "counts": {}, "xdist": "serial", "summary": "(no output)"}
+{"group": "mcts-b", "files": 3, "exit": 0, "secs": 13.5, "counts": {}, "xdist": "serial", "summary": ".                                                                        [100%]"}
+{"group": "qrs", "files": 45, "exit": 0, "secs": 114.4, "counts": {}, "xdist": "serial", "summary": "...........                                                              [100%]"}
+{"group": "tuv", "files": 17, "exit": 0, "secs": 53.9, "counts": {}, "xdist": "serial", "summary": "....                                                                     [100%]"}
+{"group": "wapi", "exit": "timeout-580s", "counts": {}, "summary": "hit the 580s tool-window guard"}
+{"group": "four-a", "files": 6, "exit": 0, "secs": 35.0, "counts": {}, "xdist": "serial", "summary": ".........................                                                [100%]"}
+{"group": "four-b", "files": 3, "exit": 0, "secs": 28.3, "counts": {}, "xdist": "serial", "summary": "...................................................                      [100%]"}
+{"group": "four-c", "files": 9, "exit": 0, "secs": 15.7, "counts": {}, "xdist": "serial", "summary": "......................................................                   [100%]"}
+{"group": "four-d", "files": 4, "exit": 0, "secs": 167.1, "counts": {}, "xdist": "serial", "summary": "......................................................                   [100%]"}
+{"group": "four-e", "files": 13, "exit": 0, "secs": 162.9, "counts": {}, "xdist": "serial", "summary": "......................................                                   [100%]"}
+{"group": "four-f", "files": 1, "exit": 0, "secs": 30.7, "counts": {}, "xdist": "serial", "summary": "..........................                                               [100%]"}
+{"group":"wx","exit":0,"summary":"w+x web-parity files"}
+{"group":"wx","exit":0,"summary":"w+x web-parity green after reinstall+rerun (janitor class trued)"}
+{"group":"api-a-i","exit":0}
+{"group":"api-j-m","exit":0}
+{"group":"api-j-m-part1","exit":0}
+{"group":"api-j-m-part2","exit":0}
+{"group":"api-j-m-part3","exit":0}
+{"group":"api-n-r","exit":0}
+{"group":"api-s-z","exit":0}

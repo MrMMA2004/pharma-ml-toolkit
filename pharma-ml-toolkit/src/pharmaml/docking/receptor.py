@@ -293,6 +293,56 @@ def _parse_element(line: str) -> str:
     return element[:1]
 
 
+#: PDB-only structural header records -- none of these ever appears in a
+#: genuine PDBQT receptor (part33 DOCK-01: the user-reported failure rode
+#: raw PDB content in a ``receptor.pdbqt`` name all the way into Vina,
+#: whose parser rejects the ``HEADER`` tag with "Unknown or
+#: inappropriate tag").  ``REMARK`` is deliberately NOT here -- it is
+#: legal in BOTH formats (meeko's own output carries REMARK lines).
+_PDB_ONLY_RECORDS: tuple[str, ...] = (
+    "HEADER",
+    "TITLE ",
+    "CRYST1",
+    "SEQRES",
+    "COMPND",
+    "SOURCE ",
+)
+
+
+def _pdb_only_records(text: str) -> list[str]:
+    """PDB-only records carried by ``text`` (empty for genuine PDBQT)."""
+    hits: set[str] = set()
+    for line in text.splitlines():
+        for record in _PDB_ONLY_RECORDS:
+            if line.startswith(record):
+                hits.add(record.strip())
+    return sorted(hits)
+
+
+def _refuse_pdb_content_in_pdbqt_lane(src: Path, text: str) -> None:
+    """part33 Phase 2.1 -- refuse PDB content under a ``.pdbqt`` label.
+
+    The branch selection keys on the file suffix; when the pdbqt
+    passthrough lane receives content carrying PDB-only records, the
+    honest answer is a typed refusal BEFORE any artifact is created --
+    never a header-stripping "fix" and never forwarding raw PDB records
+    to Vina.  The message names the detected content, the selected lane
+    and the corrective action (the same text rides ``format="pdb"``
+    through the real Meeko preparation).
+    """
+    hits = _pdb_only_records(text)
+    if not hits:
+        return
+    raise DataValidationError(
+        f"the receptor content is a PDB file, not a PDBQT receptor: "
+        f"detected PDB-only records ({', '.join(hits)}) in {src.name!r} "
+        "on the pdbqt passthrough lane. Vina would reject these records "
+        "with 'Unknown or inappropriate tag'. Re-send the SAME text "
+        'with format="pdb" so the Meeko preparation lane converts it '
+        "to a genuine receptor PDBQT."
+    )
+
+
 def _audit_pdbqt_lines(lines: list[str]) -> tuple[int, dict[str, int], list[float], int, list[str]]:
     """Count atoms, atom types, charges and residues in PDBQT ATOM lines."""
     types: dict[str, int] = {}
@@ -536,6 +586,12 @@ def prepare_protein(
     ensure_directory(out.parent)
 
     mode = "pdbqt" if src.suffix.lower() == ".pdbqt" else "meeko"
+    if mode == "pdbqt":
+        # part33 DOCK-01: the suffix-only branch selection must never let
+        # raw PDB content ride the passthrough into Vina -- refuse before
+        # any artifact is created (the message names the detected
+        # content, the lane and the corrective action).
+        _refuse_pdb_content_in_pdbqt_lane(src, text)
     report = ProteinReport(source=src, output_pdbqt=out, mode=mode)
     report.input_atoms = sum(1 for line in text.splitlines() if line.startswith("ATOM"))
     report.input_hetatms = sum(1 for line in text.splitlines() if line.startswith("HETATM"))

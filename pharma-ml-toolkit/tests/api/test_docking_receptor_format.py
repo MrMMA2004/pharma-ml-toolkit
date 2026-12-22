@@ -28,6 +28,7 @@ The ``format`` toggle opens the lane:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -208,3 +209,101 @@ class TestReceptorFormatLane:
             },
         )
         assert r.status_code == 422
+
+
+class TestReceptorContentFormatMismatch:
+    """part33 DOCK-01 -- the extension/content cross-check.
+
+    The user-reported failure: a receptor named ``receptor.pdbqt`` whose
+    bytes begin ``HEADER HYDROLASE ...`` -- raw PDB content supplied to
+    Vina as PDBQT.  The engine keyed its branch on the FILE SUFFIX alone,
+    so the passthrough lane re-filtered the PDB ATOM records and handed
+    the raw bytes to Vina, whose parser rejects the PDB ``HEADER`` tag
+    with "Unknown or inappropriate tag".
+
+    The preflight rule (part33 Phase 2.1): when the pdbqt passthrough
+    lane receives content carrying PDB-only records (``HEADER``/``TITLE``/
+    ``CRYST1``/``SEQRES``/``COMPND`` -- none of which a genuine PDBQT
+    receptor ever carries), REFUSE before any artifact is created, naming
+    the detected content, the selected lane and the corrective action
+    (the same text rides ``format="pdb"`` through the real Meeko
+    preparation).  Never strip the HEADER lines; never forward raw PDB
+    to Vina.
+    """
+
+    CRAMBIN_TEXT = CRAMBIN_PDB.read_text(encoding="utf-8", errors="ignore")
+
+    def test_pdb_content_in_pdbqt_lane_is_refused_before_vina(self, client):
+        r = client.post(
+            "/api/v1/docking/receptor/prepare",
+            headers=auth_headers(),
+            json={
+                "pdbqt_text": self.CRAMBIN_TEXT,
+                "format": "pdbqt",
+                "filename": "receptor.pdbqt",
+            },
+        )
+        assert r.status_code == 422, r.text
+        detail = r.json()["detail"]
+        text = detail if isinstance(detail, str) else json.dumps(detail)
+        low = text.lower()
+        # the detected content is named (a PDB, with its records)
+        assert "pdb" in low and "header" in low
+        # the selected lane is named (the pdbqt passthrough)
+        assert "pdbqt" in low
+        # the corrective action is named (the format pdb lane)
+        assert '"pdb"' in low or "format=pdb" in low or 'format="pdb"' in low
+
+    def test_the_same_content_rides_the_pdb_lane_green(self, client):
+        """The refusal's corrective action is real: the SAME PDB text
+        through ``format="pdb"`` answers the genuine Meeko branch."""
+        pytest.importorskip("meeko", reason="the pdb lane needs meeko")
+        r = client.post(
+            "/api/v1/docking/receptor/prepare",
+            headers=auth_headers(),
+            json={
+                "pdbqt_text": self.CRAMBIN_TEXT,
+                "format": "pdb",
+                "filename": "receptor.pdbqt",
+            },
+        )
+        assert r.status_code == 200, r.text
+        report = r.json()["report"]
+        assert report["mode"] == "meeko"
+        assert report["output_atoms"] == 394  # the crambin pin
+
+    def test_genuine_pdbqt_with_remarks_still_passthroughs(self, client):
+        """No false refusal: the genuine PDBQT fixture (REMARK is legal
+        in BOTH formats) keeps the byte-identical passthrough lane."""
+        r = client.post(
+            "/api/v1/docking/receptor/prepare",
+            headers=auth_headers(),
+            json={"pdbqt_text": SAMPLE_RECEPTOR_PDBQT, "format": "pdbqt"},
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["report"]["mode"] == "pdbqt"
+
+    def test_the_refusal_never_creates_an_artifact(self, client):
+        """A refused mismatch must not register a half-prepared receptor
+        the dock lane could later consume."""
+        before = _artifact_count(client)
+        r = client.post(
+            "/api/v1/docking/receptor/prepare",
+            headers=auth_headers(),
+            json={
+                "pdbqt_text": self.CRAMBIN_TEXT,
+                "format": "pdbqt",
+                "filename": "receptor.pdbqt",
+            },
+        )
+        assert r.status_code == 422
+        assert _artifact_count(client) == before
+
+
+def _artifact_count(client: TestClient) -> int:
+    r = client.get("/api/v1/artifacts", headers=auth_headers())
+    assert r.status_code == 200, r.text
+    listing = r.json()
+    return len(listing) if isinstance(listing, list) else len(
+        listing.get("artifacts", [])
+    )

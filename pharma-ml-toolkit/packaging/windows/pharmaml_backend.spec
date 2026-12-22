@@ -87,6 +87,17 @@ hiddenimports = [
     "catboost",
     # SELFIES codec (generative routes).
     "selfies",
+    # part33 MD-01: the REAL trajectory lane (md/readers.py imports
+    # MDAnalysis LAZILY -- exactly the class the static scan misses;
+    # the same belt-and-braces rule as psutil/wmi above).  The package
+    # ships no PyInstaller hook, so the submodule sweep + the data /
+    # dynamic-lib rows below are all explicit (GridDataFormats +
+    # mda_xdrlib are its import-time companions; the XDR trajectory
+    # readers ship as package .so/.dll binaries).
+    "MDAnalysis",
+    *collect_submodules("MDAnalysis"),
+    "GridDataFormats",
+    "mda_xdrlib",
     # uvicorn's standard worker/loop implementations load lazily.
     "uvicorn.logging",
     "uvicorn.loops.auto",
@@ -127,6 +138,11 @@ datas = [
     (str(TOOLKIT / "VERSION"), "."),
     # meeko's forcefield/verification data (docking preparation).
     *collect_data_files("meeko"),
+    # part33 MD-01: MDAnalysis package data (topology tables and the
+    # bundled tests-data the readers' own loaders reference) + the
+    # native XDR reader binaries -- MDAnalysis ships no PyInstaller
+    # hook, so both rows are explicit here.
+    *collect_data_files("MDAnalysis"),
     # part25 Phase 4: the official SA Score database (guarded above).
     *_sa_score_datas,
 ]
@@ -134,6 +150,10 @@ datas = [
 binaries = [
     # llvmlite ships its compiled core as a package DLL.
     *collect_dynamic_libs("llvmlite"),
+    # part33 MD-01: MDAnalysis' native trajectory readers (the XDR
+    # C extensions inside MDAnalysis/lib -- .xtc/.trr decoding dies
+    # without them in the frozen tree).
+    *collect_dynamic_libs("MDAnalysis"),
 ]
 
 excludes = [

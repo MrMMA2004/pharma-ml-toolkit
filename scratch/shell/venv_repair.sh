@@ -75,9 +75,10 @@ $P install --no-deps PySide6==6.8.3 2>&1 | tail -1
 # and its metadata intact — the --no-deps line above then reinstalls only the
 # meta wheel and the Qt/ dir stays gone (libQt6Widgets.so.6 ImportError).
 # Probe the payload dir and restore the Essentials split wheel when eaten.
-if [ ! -f /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libQt6Widgets.so.6 ]; then
-  echo "[venv-repair] Qt payload MISSING — restoring PySide6_Essentials==6.8.3"
-  $P install --no-deps PySide6_Essentials==6.8.3 2>&1 | tail -1
+if [ ! -f /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libQt6Widgets.so.6 ] \
+   || [ ! -f /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/plugins/platforms/libqoffscreen.so ]; then
+  echo "[venv-repair] Qt payload MISSING (lib or plugins dir) — restoring PySide6_Essentials==6.8.3"
+  $P install --no-deps --force-reinstall PySide6_Essentials==6.8.3 2>&1 | tail -1
 fi
 cp /home/z/my-project/pharma-ml-toolkit/legacy/ui/native/libEGL.so.1 \
    /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libEGL.so.1

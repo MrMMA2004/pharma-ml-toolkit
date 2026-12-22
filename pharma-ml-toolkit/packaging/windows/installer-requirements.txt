@@ -126,3 +126,16 @@ pypdf==6.21.4
 # ---- Packaging tools (build-venv only; never shipped in the installer) --
 pyinstaller>=6.10,<7       # version recorded into RELEASE_MANIFEST.json at build time
 pyinstaller-hooks-contrib>=2026.11
+
+# ---- part33 MD-01: the REAL trajectory lane (md/readers.py lazily imports
+# the optional MDAnalysis wheel for .xtc/.dcd/.trr/multi-model .pdb loading;
+# the frozen sidecar answered the typed DependencyError on every trajectory
+# load because this set carried no MDAnalysis). The runtime extras below are
+# the resolver-verified transitive set under the numpy==1.26.4 pin
+# (GridDataFormats, mda-xdrlib, mmtf-python, mrcfile); MDAnalysisTests is
+# deliberately NEVER packaged (the upstream test battery).
+MDAnalysis==2.11.0
+GridDataFormats==1.2.0
+mda-xdrlib==0.2.0
+mmtf-python==1.1.3
+mrcfile==1.5.4
