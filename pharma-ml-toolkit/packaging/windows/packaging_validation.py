@@ -266,6 +266,15 @@ def validate_static() -> int:
         # gate, which the cancelled r731/r732 lanes had hidden.
         "WMI": "wmi",
         "pywin32": "win32com",
+        # r746 (the first post-MDAnalysis release validation): the three
+        # MDAnalysis runtime extras carry import names that differ from
+        # their distribution names -- the same class the r297/r733
+        # entries closed (GridDataFormats ships the mixed-case
+        # gridDataFormats module, mda-xdrlib ships the stdlib-replacement
+        # xdrlib module, mmtf-python ships the mmtf module).
+        "GridDataFormats": "gridDataFormats",
+        "mda-xdrlib": "xdrlib",
+        "mmtf-python": "mmtf",
     }
     bad = []
     for dist in pins:
