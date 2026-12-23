@@ -86,14 +86,13 @@ hiddenimports = [
     # compute DLLs as package data (xgboost's lib/xgboost.dll,
     # lightgbm's and catboost's equivalents) -- the module import
     # succeeds without them but the estimator fit dies at library load
-    # (XGBoostLibraryNotFound), so the DLLs are collected explicitly
-    # beside the module entries.
+    # (XGBoostLibraryNotFound), so the DLLs ride the binaries list
+    # below (collect_dynamic_libs answers (src, dest) tuples -- the
+    # hiddenimports lane takes module names only, the tuple form dies
+    # in Analysis' re.search).
     "xgboost",
     "lightgbm",
     "catboost",
-    *collect_dynamic_libs("xgboost"),
-    *collect_dynamic_libs("lightgbm"),
-    *collect_dynamic_libs("catboost"),
     # r746 (the first real frozen-probe run's catch, same class): three
     # viz engines are imported LAZILY inside their owning routes' plot
     # handlers -- the static analysis never sees them, so the frozen
@@ -168,6 +167,15 @@ datas = [
 binaries = [
     # llvmlite ships its compiled core as a package DLL.
     *collect_dynamic_libs("llvmlite"),
+    # r746 (the first real frozen-probe run's catch): the boosting
+    # estimators' native compute DLLs (xgboost's lib/xgboost.dll,
+    # lightgbm's and catboost's equivalents) -- the wheel installs
+    # them as package data, the module import succeeds without them,
+    # but the estimator fit died at XGBoostLibraryNotFound in the
+    # frozen runtime.
+    *collect_dynamic_libs("xgboost"),
+    *collect_dynamic_libs("lightgbm"),
+    *collect_dynamic_libs("catboost"),
     # part33 MD-01: MDAnalysis' native trajectory readers (the XDR
     # C extensions inside MDAnalysis/lib -- .xtc/.trr decoding dies
     # without them in the frozen tree).
