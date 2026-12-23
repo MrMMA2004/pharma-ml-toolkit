@@ -218,13 +218,13 @@ dev = [
     "hypothesis>=6.100",
     # Pinned to the exact patch (100x-22-c): the zero-finding lint
     # baseline was verified under ruff 0.17.1, the version CI installs
-    # (ci.yml line 285 pins ruff==0.17.1 explicitly; requirements.txt
+    # (ci.yml line 285 pins ruff==0.17.8 explicitly; requirements.txt
     # documents the same; part30 phase 9 trued the pin to it after the
     # 0.17.7 drift made pyproject disagree with the CI lane).
     # A range let a developer resolve a newer 0.17 patch whose new
     # default rules flag code CI accepts (SIM102 was the first case), so
     # local lint disagreed with CI. An exact pin keeps the two equal.
-    "ruff==0.17.1",
+    "ruff==0.17.8",
 ]
 
 [project.scripts]
