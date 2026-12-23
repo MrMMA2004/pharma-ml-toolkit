@@ -25,6 +25,7 @@ True
 
 from __future__ import annotations
 
+import gc
 from pathlib import Path
 from typing import Any
 
@@ -175,7 +176,7 @@ def load_trajectory(
         residue_names = None
         residue_ids = None
 
-    return Trajectory(
+    trajectory = Trajectory(
         coords=frames,
         topology=Topology(
             atom_names=atom_names,
@@ -184,3 +185,24 @@ def load_trajectory(
         ),
         time=times,
     )
+    # r746 (the Windows release catch): MDAnalysis's readers keep the
+    # trajectory file handle open inside the Universe -- on Windows the
+    # route's ``TemporaryDirectory(prefix="md-load-")`` cleanup then hits
+    # WinError 32 because the handle outlives the scope's exit (the frames
+    # and times are already copied, so the reader is done). Close the
+    # trajectory reader deterministically when it exposes ``close()``,
+    # then drop the Universe and collect -- the XDR/mmap handles release
+    # before the caller's temporary directory is deleted.
+    reader = getattr(universe, "trajectory", None)
+    close = getattr(reader, "close", None)
+    if callable(close):
+        try:
+            close()
+        except (AttributeError, OSError, ValueError):
+            # a reader whose close refused (or has no closable handle):
+            # the del+gc below still drops the handle deterministically
+            # enough for the route's temporary-directory cleanup lane
+            pass
+    del universe
+    gc.collect()
+    return trajectory
