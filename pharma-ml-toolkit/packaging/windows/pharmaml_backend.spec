@@ -160,6 +160,12 @@ datas = [
     # native XDR reader binaries -- MDAnalysis ships no PyInstaller
     # hook, so both rows are explicit here.
     *collect_data_files("MDAnalysis"),
+    # r746 (the frozen probe's second boosting catch): the xgboost
+    # package reads its own VERSION file at import -- the module
+    # import survived the DLL fix but the probe then died on the
+    # missing package-data file, so the wheel's package data rides
+    # the datas lane explicitly.
+    *collect_data_files("xgboost"),
     # part25 Phase 4: the official SA Score database (guarded above).
     *_sa_score_datas,
 ]
