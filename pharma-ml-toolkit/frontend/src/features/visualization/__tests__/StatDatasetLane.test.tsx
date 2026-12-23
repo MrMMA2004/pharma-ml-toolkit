@@ -130,7 +130,7 @@ const CATALOG = {
     {
       family: "model-explainability",
       kinds: ["shap-summary", "feature-importance", "correlation-heatmap"],
-      formats: [],
+      formats: ["PNG"],
       backend: "pharmaml.viz.ml_shap_plots",
       owner: "Machine Learning workspace",
       prerequisite: "A trained compatible model for SHAP",
