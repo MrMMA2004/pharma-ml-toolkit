@@ -108,12 +108,16 @@ hiddenimports = [
     # MDAnalysis LAZILY -- exactly the class the static scan misses;
     # the same belt-and-braces rule as psutil/wmi above).  The package
     # ships no PyInstaller hook, so the submodule sweep + the data /
-    # dynamic-lib rows below are all explicit (GridDataFormats +
-    # mda_xdrlib are its import-time companions; the XDR trajectory
-    # readers ship as package .so/.dll binaries).
+    # dynamic-lib rows below are all explicit.  The import-time
+    # companion modules ride by their REAL wheel surfaces, verified
+    # against the pinned wheels (round 9 of the v1.2.305 lane): the
+    # GridDataFormats distribution ships the package `gridData` (the
+    # round 4-8-era distribution-name hidden import answered "not
+    # found" on the runner's own PyInstaller log), and mda-xdrlib
+    # ships `mda_xdrlib` (the XDR trajectory readers' module).
     "MDAnalysis",
     *collect_submodules("MDAnalysis"),
-    "GridDataFormats",
+    "gridData",
     "mda_xdrlib",
     # uvicorn's standard worker/loop implementations load lazily.
     "uvicorn.logging",
