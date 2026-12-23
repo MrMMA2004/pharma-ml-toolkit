@@ -30,7 +30,7 @@ scikit-learn==1.7.2; python_version < '3.12'
 scipy==1.15.3
 joblib==1.6.0
 openpyxl==3.1.5
-tqdm==4.70.1
+tqdm==4.70.2
 
 # ---- Optional feature sets (uncomment what you need) -----------------
 
