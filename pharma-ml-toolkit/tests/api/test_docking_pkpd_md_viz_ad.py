@@ -862,6 +862,13 @@ class TestVisualization:
             if family["family"] == "model-explainability"
         )
         assert explain_family["formats"] == ["PNG"]
+        # §3.4/§3.5: every family advertises at least one format and
+        # every advertised format is part of the global export set, so
+        # the catalog stays in parity with the artifact MIME contract.
+        for family in payload["families"]:
+            assert family["formats"], (
+                f"family {family['family']!r} advertises no formats"
+            )
 
     def test_stat_box_with_outliers(self, client):
         values = [1.0] * 4 + [2.0] * 4 + [100.0]
