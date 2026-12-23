@@ -131,8 +131,11 @@ def test_one_code_path_two_entry_points() -> None:
     # the values kinds' else-branch after the VIZ-2 matrix guard
     stat_zone = src[src.index('if (family === "stat") {'):]
     stat_zone = stat_zone[: stat_zone.index('} else if (family ===')]
+    # r743/r746: the Phase-3.2 lane-anchored try/catch restructure made the
+    # values declaration a `let` with the per-lane catch -- the lane still
+    # rides parseNumberList over valuesText (one code path, two entry points)
     m = re.search(
-        r"const values = parseNumberList\(valuesText",
+        r"values = parseNumberList\(valuesText",
         stat_zone,
     )
     assert m, "the stat generate lane no longer rides parseNumberList"
