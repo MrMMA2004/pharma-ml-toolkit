@@ -123,6 +123,14 @@ upload/GitHub_token.txt
 # disk-only like the token uploads (owner files are never auto-committed)
 upload/skill.txt
 
+# user-research hygiene (r749): the owner's ml-codes-extract library (the
+# extracted upload-inbox research zips) stays DISK-ONLY in scratch/ —
+# preserved through every reset, never auto-committed.
+scratch/ml-codes-extract/
+# local-helper hygiene (r749): the second askpass helper home (the
+# scratch/shell/askpass.sh twin that rides the credential lane) is disk-only.
+scratch/scripts/askpass_helper.sh
+
 # owner-document hygiene (r355, the پروژه فناوری.zip bundle restoration):
 # the owner's commissioning documents stay DISK-ONLY in the upload/ document
 # home (the R34 Design System pair, the R293 part11 Blocker Register, and the
