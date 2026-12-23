@@ -1,20 +1,24 @@
 /**
- * Keyboard interaction guard — part24 G-8 residue (r722).
+ * Keyboard interaction guard — part24 G-8 residue (r722), updated by
+ * part33 Phase 5: the section menu now opens from the ACTIVE workspace
+ * tab in the top navigation (the old in-page H1 disclosure is gone).
  *
- * The static audit guard proves every workspace wires the shared
- * WorkflowShell.  This suite drives the shell with real keyboard input
- * (Tab / Escape / Enter) and a live active-stage state, so the shared
- * keyboard contract is exercised, not only scanned.
+ * The suite drives the shared keyboard contract with real keyboard
+ * input (Tab / ArrowDown / Escape / Enter) over the provider + nav +
+ * WorkflowShell composition.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
+import { WorkspaceNav } from "@/components/layout/WorkspaceNav";
+import { WorkflowSectionProvider } from "@/components/workflow/WorkflowSectionContext";
 import {
   WorkflowShell,
   type WorkflowStageDef,
 } from "@/components/workflow/WorkflowShell";
+import type { WorkspaceId } from "@/app/workspaces";
 
 const STAGES: readonly WorkflowStageDef[] = [
   { id: "first", label: "Import Data", description: "the input stage" },
@@ -23,55 +27,67 @@ const STAGES: readonly WorkflowStageDef[] = [
 
 function KeyboardAuditHarness() {
   const [activeStage, setActiveStage] = useState("overview");
+  const [workspace, setWorkspace] = useState<WorkspaceId>("introduction");
   return (
-    <WorkflowShell
-      workflowId="keyboard-audit-shell"
-      title="Keyboard Audit"
-      purpose="the keyboard-only shell interaction audit"
-      stages={STAGES}
-      activeStage={activeStage}
-      onStageChange={setActiveStage}
-    >
-      <p>active stage content marker</p>
-    </WorkflowShell>
+    <WorkflowSectionProvider>
+      <WorkspaceNav active={workspace} onSelect={setWorkspace} />
+      <WorkflowShell
+        workflowId="introduction"
+        title="Introduction"
+        purpose="the keyboard-only shell interaction audit"
+        stages={STAGES}
+        activeStage={activeStage}
+        onStageChange={setActiveStage}
+      >
+        <p>active stage content marker</p>
+      </WorkflowShell>
+    </WorkflowSectionProvider>
   );
 }
 
-describe("full-app keyboard interaction audit (part24 G-8)", () => {
-  it("opens the section menu with Tab, closes it with Escape, and activates a stage with Enter", async () => {
+describe("full-app keyboard interaction audit (part24 G-8, part33 Phase 5)", () => {
+  it("opens the tab-anchored section menu with ArrowDown, closes it with Escape, and activates a stage with Enter", async () => {
     const user = userEvent.setup();
     render(<KeyboardAuditHarness />);
-    const trigger = screen.getByRole("button", { name: "Keyboard Audit" });
+    const trigger = screen.getByRole("button", { name: "Introduction" });
+
+    // Tab into the page — the active workspace tab is the first stop.
     await user.tab();
     expect(trigger).toHaveFocus();
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await user.keyboard("{ArrowDown}");
     expect(
-      screen.getByRole("menu", { name: "Keyboard Audit sections" }),
+      screen.getByRole("menu", { name: "Introduction sections" }),
     ).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    // ArrowDown moves focus into the menu's first item.
+    expect(
+      screen.getByRole("menuitem", { name: "Overview" }),
+    ).toHaveFocus();
 
     await user.keyboard("{Escape}");
     expect(
-      screen.queryByRole("menu", { name: "Keyboard Audit sections" }),
+      screen.queryByRole("menu", { name: "Introduction sections" }),
     ).toBeNull();
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-    let stageButton: HTMLElement | null = null;
-    for (let step = 0; step < 15; step += 1) {
-      await user.tab();
-      if (
-        document.activeElement instanceof HTMLElement &&
-        /1 · Import Data/.test(document.activeElement.textContent ?? "")
-      ) {
-        stageButton = document.activeElement;
-        break;
-      }
-    }
-    expect(stageButton).not.toBeNull();
+    // Reopen with the keyboard and activate a stage with Enter.
+    await user.keyboard("{ArrowDown}");
+    const menu = screen.getByRole("menu", { name: "Introduction sections" });
+    const stageItem = within(menu).getByRole("menuitem", {
+      name: "Import Data",
+    });
+    stageItem.focus();
     await user.keyboard("{Enter}");
     expect(
       screen.getByRole("button", { name: "1 · Import Data" }),
     ).toHaveAttribute("aria-current", "step");
     expect(screen.getByText("active stage content marker")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menu", { name: "Introduction sections" }),
+    ).toBeNull();
+    expect(trigger).toHaveFocus();
   });
 });

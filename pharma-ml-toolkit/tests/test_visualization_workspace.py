@@ -354,8 +354,23 @@ def test_response_view_keys_mirror_the_backend() -> None:
         "the catalog view drifted from the route's own answer"
     )
     family_view = _interface_keys(client, "VizCatalogFamily")
-    assert {"family", "kinds", "formats", "backend"} == family_view, (
+    # part33 Phase 3.3 — every catalog row carries its owner,
+    # prerequisite, api/plot endpoint and cost alongside the base keys
+    assert {
+        "family", "kinds", "formats", "backend",
+        "owner", "prerequisite", "endpoint", "cost",
+    } == family_view, (
         "the catalog family view drifted from the route's own row keys"
+    )
+    for field in ("owner", "prerequisite", "endpoint", "cost"):
+        assert f'"{field}":' in route, (
+            f"the catalog rows lost the {field} contract field"
+        )
+    assert '"model-explainability"' in route, (
+        "the SHAP/heatmap owner family is missing from the catalog"
+    )
+    assert "POST /api/v1/ml/explain" in route, (
+        "the SHAP family must point at the existing ML explain lane"
     )
 
 

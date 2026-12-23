@@ -235,15 +235,25 @@ def test_the_workflow_shell_renders_the_dictionary_chrome() -> None:
         "t.workflowChrome.statusTodo",
         "t.workflowChrome.statusInProgress",
         "t.workflowChrome.statusDone",
-        "chrome.sectionsAria",
         "chrome.stagesAria",
-        "chrome.showSectionsTitle",
         "chrome.goToStageAria",
         "chrome.stageRegionAria",
         "chrome.overviewRegionAria",
         "chrome.statusNote",
     ):
         assert key in shell, f"the shell lost the {key} lookup"
+    # part33 Phase 5 — the section menu moved from the H1 to the active
+    # workspace tab; its chrome lookups now live in WorkspaceNav
+    nav = _read(COMPONENTS / "layout" / "WorkspaceNav.tsx")
+    assert "t.workflowChrome" in nav, "the nav section menu left the dictionary"
+    for key in (
+        "chrome.overview",
+        "chrome.sectionsAria",
+        "chrome.showSectionsTitle",
+    ):
+        assert key in nav, f"the nav section menu lost the {key} lookup"
+    assert "start-0" not in shell, "the removed H1 dropdown returned"
+    assert "aria-haspopup={hasMenu ? \"menu\" : undefined}" in nav
     # the module-level STATUS_LABELS table is gone — the vocabulary
     # moved into the dictionary (the fa branch proves the translation)
     assert "STATUS_LABELS" not in shell
@@ -328,11 +338,17 @@ def test_the_flight2_surfaces_keep_logical_css_properties() -> None:
     instead of clipping (the flight-1 rule extended to the two new
     surfaces)."""
     shell = _read(COMPONENTS / "workflow" / "WorkflowShell.tsx")
+    nav = _read(COMPONENTS / "layout" / "WorkspaceNav.tsx")
     search = _read(COMPONENTS / "workflow" / "WorkflowSectionSearch.tsx")
-    assert "start-0" in shell, "the section menu lost the logical start anchor"
-    assert "left-0" not in shell, "the section menu froze a physical edge"
-    assert "text-start" in shell
+    # part33 Phase 5 — the H1 dropdown is gone; the tab-anchored menu in
+    # WorkspaceNav positions itself in viewport coordinates (collision-
+    # corrected from the active tab's rect) and keeps logical text-start
+    assert "start-0" not in shell, "the removed H1 dropdown returned"
+    assert "left-0" not in shell, "the old menu froze a physical edge"
     assert "text-left" not in shell
+    assert "position: \"fixed\"" in nav, "the tab-anchored menu left fixed positioning"
+    assert "text-start" in nav
+    assert "text-left" not in nav
     assert "end-0" in search, "the search panel lost the logical end anchor"
     assert "right-0" not in search, "the search panel froze a physical edge"
     assert "text-start" in search
@@ -4333,7 +4349,7 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 79
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 81
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -4343,12 +4359,14 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
         "feature list."
     )
     assert en_branch["assembleButton"] == "Assemble x_test"
+    assert en_branch["assemblingButton"] == "Assembling x_test…"
+    assert en_branch["cancelAssemblyButton"] == "Cancel assembly"
     assert en_branch["modelLineTemplate"] == (
         "model {0} · {1} features · dataset {2}"
     )
     assert en_branch["assemblyLineTemplate"] == (
-        "{0} of {1} rows assembled from the first ≤500 rows per feature "
-        "column through the bounded column bridge"
+        "{0} of {1} dataset rows assembled server-side from the registered "
+        "dataset (exact model feature order preserved; no 500-row cap)"
     )
     assert en_branch["analyzeNoteTemplate"] == (
         "The analyze lane runs as a managed job: the kNN distance "
@@ -19644,7 +19662,7 @@ def test_the_ml_ad_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 79
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 81
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["knnTrainMatrixAria"] == "the x_train matrix"
@@ -26356,7 +26374,7 @@ def test_the_viz_plot_families_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "vizChoose")
     fa_branch = _ts_branch(I18N / "fa.ts", "vizChoose")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 15
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 19
 
     # the frozen English anchors (the pre-flight literals verbatim)
     assert en_branch["title"] == "The plot families"
@@ -26371,6 +26389,11 @@ def test_the_viz_plot_families_branch_is_bilingual() -> None:
     assert en_branch["headerFamily"] == "family"
     assert en_branch["headerKindsFormats"] == "kinds / formats"
     assert en_branch["headerBackend"] == "backend"
+    # part33 Phase 3.3 — source workflow / prerequisite / endpoint / cost
+    assert en_branch["headerOwner"] == "owner"
+    assert en_branch["headerPrerequisite"] == "prerequisite"
+    assert en_branch["headerEndpoint"] == "api / plot function"
+    assert en_branch["headerCost"] == "cost"
     assert en_branch["catalogNoteTemplate"] == (
         "palette: {0} · export formats: {1} · report themes: {2}"
     )
@@ -26478,7 +26501,11 @@ def test_the_viz_plot_families_ride_is_pinned() -> None:
         "fa.vizChoose.familyNoteReport",
         "Object.keys(en.vizChoose)",
         "Object.keys(fa.vizChoose)",
-        "Object.keys(en.vizChoose)).toHaveLength(15)",
+        "Object.keys(en.vizChoose)).toHaveLength(19)",
+        "en.vizChoose.headerOwner",
+        "en.vizChoose.headerPrerequisite",
+        "en.vizChoose.headerEndpoint",
+        "en.vizChoose.headerCost",
         "getByRole(\"columnheader\"",
         "fa.stageVocabulary.visualization[\"choose-visualization\"].label",
         "getSettingsStore().update({ language: \"fa\" })",

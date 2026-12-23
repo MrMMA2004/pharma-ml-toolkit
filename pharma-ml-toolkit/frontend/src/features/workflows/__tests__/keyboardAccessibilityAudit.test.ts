@@ -77,9 +77,20 @@ describe("the full-app keyboard-accessibility audit (part24 G-8)", () => {
       "utf-8",
     );
     expect(shell).toMatch(/aria-current=\{[^}]*"step"/);
-    expect(shell).toContain('event.key === "Escape"');
     const ringCount = (shell.match(/focus-visible:ring-\[var\(--color-ring\)\]/g) ?? []).length;
     expect(ringCount).toBeGreaterThanOrEqual(3);
+    // part33 Phase 5 — Escape / menu disclosure moved to the active
+    // workspace tab in WorkspaceNav
+    const nav = readFileSync(
+      join(SRC, "components/layout/WorkspaceNav.tsx"),
+      "utf-8",
+    );
+    expect(nav).toContain('event.key === "Escape"');
+    expect(nav).toContain("aria-haspopup");
+    expect(nav).toContain("aria-expanded");
+    expect(nav).toContain("role=\"menu\"");
+    expect(nav).toContain("flex-wrap");
+    expect(nav).not.toContain("overflow-x-auto");
   });
 
   it("the shared Button primitive carries the focus-visible ring", () => {

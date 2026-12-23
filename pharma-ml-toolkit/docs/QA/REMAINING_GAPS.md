@@ -86,3 +86,38 @@ full backend ten-chunk gate verdict (rides this round's gate run,
 recorded in the worklog), the collection-census final number
 (detached live run, recorded measurement-last), the CI dispatch and
 Windows Release verdicts (ride their own runs).
+
+## Part 33 remediation (Phases 3–5 source; Phase 6 blocked)
+
+6. **Phases 3–5 source work is implemented and focused-tested; the
+   installed Windows acceptance stays BLOCKED.**  The branch
+   `freebuff/part33-phase3-5` adds the dataset batch-columns contract,
+   server-side x_test assembly (including the reported 1,433 × 1,000
+   shape, verified in the API test), dataset-backed analyze/Williams,
+   the six-kind Imported dataset StatPlots lane with field-specific
+   validation/diagnostics, richer catalog rows + the SHAP/heatmap
+   owner family, and the tab-anchored section menu with wrapped
+   workspace navigation.     Verified here: focused Python suites, typecheck, the stage-coverage
+   guard (110 producers / 147 operations; 106 PASS / 4 NOT_APPLICABLE),
+   the skill validator, the full frontend Vitest suite (308 files /
+   2,127 tests passed, including the 1,433 × 1,000 single-request UI
+   path and AD/StatDataset busy/cancel/retry lanes), and the full
+   backend ten-chunk gate (11,002 passed / 18 skipped / 1 failed) — see
+   `PART33_REMEDIATION_REPORT.md` for exact chunk counts. The single
+   backend failure was
+   `test_repository_hygiene.py::test_owner_research_mirror_stays_removed`:
+   workspace-snapshot commit `847b0b92` (branch-only, absent from
+   `origin/main`) tracked the 118-file duplicate mirror under
+   `scratch/ml-codes-extract/`. It was fixed by untracking those paths
+   from the branch index (`git rm -r --cached`) without deleting the
+   files on disk; the canonical `extracted/` and `upload/extracted_*`
+   copies stay tracked, and the hygiene suite now passes 6/6. Phase 6.1
+   source audit is recorded in `PART33_BACKEND_VISUALIZATION_AUDIT.md`.
+   Not verified / blocked here: the clean Windows EXE/MSI rebuild,
+   installed-GUI acceptance (CPU/WMI, frozen MDAnalysis, docking +
+   Vina, installed six-kind charts/downloads, native responsiveness),
+   browser viewport screenshots at the five widths, and a fresh
+   exhaustive Phase 3.4/3.5 operation-by-operation visualization/
+   download and exported-byte audit.  No native Windows hardware/
+   toolchain exists in this sandbox; the CI Windows Release/Install
+   Smoke lanes must produce that evidence on the pushed branch.

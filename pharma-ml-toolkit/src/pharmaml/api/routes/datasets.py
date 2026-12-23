@@ -1067,6 +1067,129 @@ def dataset_columns_batch(
     }
 
 
+#: The merged freebuff lane's request bound (ordered columns per request).
+#: The six StatPlots kinds need at most nine columns; 40 leaves room for
+#: wider explorations without allowing an unbounded fan-out.
+COLUMNS_LANE_MAX_COLUMNS = 40
+#: Mirror of the stat lane's own point window (StatRequest / statplots.py).
+BATCH_MAX_ROWS = 5000
+
+
+class DatasetColumnsRequest(BaseModel):
+    """Ordered, bounded multi-column retrieval from one dataset."""
+
+    columns: list[str] = Field(min_length=1, max_length=COLUMNS_LANE_MAX_COLUMNS)
+    limit: int = Field(default=BATCH_MAX_ROWS, ge=1, le=BATCH_MAX_ROWS)
+    sampling: Literal["head", "evenly"] = "evenly"
+
+
+def _batch_positions(
+    n_rows: int, limit: int, sampling: str
+) -> tuple[list[int], str]:
+    """Deterministic row positions + the named sampling method."""
+    if n_rows <= limit:
+        return list(range(n_rows)), "none"
+    if sampling == "head":
+        return list(range(limit)), "head"
+    if limit == 1:
+        return [0], "evenly"
+    step = (n_rows - 1) / (limit - 1)
+    positions: list[int] = []
+    last = -1
+    for i in range(limit):
+        pos = int(round(i * step))
+        if pos <= last:
+            pos = last + 1
+        if pos >= n_rows:
+            pos = n_rows - 1
+        positions.append(pos)
+        last = pos
+    return positions, "evenly"
+
+
+@router.post("/{dataset_id}/columns")
+def dataset_columns(
+    dataset_id: str, req: DatasetColumnsRequest, request: Request
+) -> dict:
+    """Ordered multi-column retrieval for the statplots dataset lane.
+
+    One bounded request replaces the per-column fan-out: columns come
+    back in the requested order with aligned null masks, original
+    row-index labels and per-column schema/type/units metadata. The
+    row selection is deterministic and explicit (``sampling_method`` +
+    ``n_rows``/``returned``/``truncated``); the single-column bridge
+    (``GET /{dataset_id}/column/{column}``) stays unchanged for the
+    one-dimensional consumers.
+    """
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    frame = record.frame
+    known = [str(c) for c in frame.columns]
+    duplicates = sorted(
+        {c for c in req.columns if req.columns.count(c) > 1}
+    )
+    if duplicates:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "columns lists duplicate name(s): "
+                + ", ".join(repr(c) for c in duplicates)
+                + " -- each column may appear once"
+            ),
+        )
+    missing = [c for c in req.columns if c not in known]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "unknown column(s): "
+                + ", ".join(repr(c) for c in missing)
+                + f"; the dataset has {len(known)} column(s): "
+                + ", ".join(known)
+            ),
+        )
+    n_rows = len(frame)
+    if n_rows == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="the dataset has no rows to retrieve",
+        )
+    positions, method = _batch_positions(n_rows, req.limit, req.sampling)
+    row_index = [json_safe(frame.index[pos]) for pos in positions]
+    columns_meta: list[dict] = []
+    values: dict[str, list] = {}
+    null_masks: dict[str, list[bool]] = {}
+    for name in req.columns:
+        series = frame[name]
+        column_values = [json_safe(series.iloc[pos]) for pos in positions]
+        mask = [value is None for value in column_values]
+        columns_meta.append(
+            {
+                "name": name,
+                "dtype": str(series.dtype),
+                "numeric": bool(pd.api.types.is_numeric_dtype(series)),
+                "unit": None,
+                "non_null": int(sum(1 for v in column_values if v is not None)),
+            }
+        )
+        values[name] = column_values
+        null_masks[name] = mask
+    return {
+        "dataset_id": dataset_id,
+        "dataset_name": record.name,
+        "columns": columns_meta,
+        "n_rows": n_rows,
+        "returned": len(positions),
+        "truncated": n_rows > len(positions),
+        "sampling_method": method,
+        "row_index": row_index,
+        "values": values,
+        "null_masks": null_masks,
+    }
+
+
 @router.delete("/{dataset_id}")
 def delete_dataset(dataset_id: str, request: Request) -> dict:
     store: DatasetStore = request.app.state.dataset_store

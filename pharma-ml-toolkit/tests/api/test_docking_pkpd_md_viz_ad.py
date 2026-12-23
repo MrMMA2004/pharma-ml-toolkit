@@ -838,9 +838,10 @@ class TestVisualization:
         assert r.status_code == 200
         payload = r.json()
         # the VIZ-3 round added the chem-figures family, the VIZ-5
-        # round the interactive family (7 families); the stat family
+        # round the interactive family (7 families); part33 added the
+        # model-explainability family (8 families); the stat family
         # serves all six statplots kinds (VIZ-2)
-        assert len(payload["families"]) == 7
+        assert len(payload["families"]) == 8
         stat_family = next(
             family
             for family in payload["families"]

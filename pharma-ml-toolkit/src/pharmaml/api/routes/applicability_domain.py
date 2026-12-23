@@ -31,13 +31,14 @@ REAL backend (part10's row four).
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from pharmaml.api.routes._helpers import _matrix, _matrix_wide
 from pharmaml.exceptions import DataValidationError, DependencyError, ModelError
@@ -58,6 +59,10 @@ router = APIRouter(prefix="/applicability-domain", tags=["applicability-domain"]
 _MAX_TRAIN_ROWS = 2000
 _MAX_TEST_ROWS = 1000
 _MAX_FEATURES = 50
+#: Server-side dataset-backed x_test assembly bounds (rows/cells), so a
+#: registered frame cannot exhaust memory before the matrix is allocated.
+_MAX_ASSEMBLY_ROWS = 50_000
+_MAX_ASSEMBLY_CELLS = 25_000_000
 
 
 class KnnRequest(BaseModel):
@@ -98,6 +103,17 @@ def _ad_space_spec(model: AdSpaceSpecModel | None):
     )
 
 
+class AssembleXTestRequest(BaseModel):
+    """Server-side x_test assembly over a registered dataset + trained model."""
+
+    model_id: str
+    dataset_id: str | None = None
+    features: list[str] | None = Field(
+        default=None, min_length=1, max_length=5000
+    )
+    preview_rows: int = Field(default=5, ge=0, le=50)
+
+
 class ADAnalyzeRequest(BaseModel):
     # renamed for a unique OpenAPI component name: a same-named
     # request model lives in routes/md.py, and FastAPI's collision
@@ -106,7 +122,12 @@ class ADAnalyzeRequest(BaseModel):
     # the exported contract byte-stable across processes
     model_id: str
     dataset_id: str | None = None
-    x_test: list[list[float]] = Field(min_length=1, max_length=_MAX_TEST_ROWS)
+    x_test: list[list[float]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_TEST_ROWS
+    )
+    #: True assembles the FULL registered dataset's feature matrix
+    #: server-side (no 500-row cap, no browser fan-out, no giant JSON).
+    use_dataset_x_test: bool = False
     k: int = Field(default=5, ge=1, le=50)
     percentile: float = Field(default=95.0, ge=50.0, lt=100.0)
     n_models: int = Field(default=30, ge=1, le=200)
@@ -115,6 +136,20 @@ class ADAnalyzeRequest(BaseModel):
     figure: bool = False
     ad_space: AdSpaceSpecModel | None = None
     mode: Literal["job", "sync"] = "job"
+
+    @model_validator(mode="after")
+    def _x_test_source(self) -> "ADAnalyzeRequest":
+        if self.use_dataset_x_test and self.x_test is not None:
+            raise ValueError(
+                "give exactly one x_test source: inline x_test or "
+                "use_dataset_x_test=true, not both"
+            )
+        if not self.use_dataset_x_test and self.x_test is None:
+            raise ValueError(
+                "x_test is required unless use_dataset_x_test=true "
+                "assembles it from the registered dataset"
+            )
+        return self
 
 
 class DomainBoxRequest(BaseModel):
@@ -130,10 +165,197 @@ class WilliamsRequest(BaseModel):
     x_test: list[list[float]] | None = Field(
         default=None, min_length=1, max_length=_MAX_TEST_ROWS
     )
+    #: True assembles the FULL registered dataset's feature matrix
+    #: server-side; x_test must then be omitted.
+    use_dataset_x_test: bool = False
     residual_limit: float = Field(default=3.0, gt=0.0, le=10.0)
     figure: bool = False
     ad_space: AdSpaceSpecModel | None = None
     mode: Literal["job", "sync"] = "job"
+
+    @model_validator(mode="after")
+    def _x_test_source(self) -> "WilliamsRequest":
+        if self.use_dataset_x_test and self.x_test is not None:
+            raise ValueError(
+                "give exactly one x_test source: inline x_test or "
+                "use_dataset_x_test=true, not both"
+            )
+        return self
+
+
+def _assemble_x_test(
+    model_record,
+    dataset,
+    dataset_id: str,
+    features: list[str] | None = None,
+) -> tuple[np.ndarray, dict]:
+    """Assemble the model-ordered x_test matrix from a registered dataset.
+
+    Exact feature order, original row order/identity, target exclusion and
+    a typed missing-value policy: rows with any non-numeric/non-finite
+    feature are skipped and named, never silently zero-filled or reordered.
+    """
+    import pandas as pd
+
+    model_features = [str(f) for f in model_record.features]
+    requested = (
+        [str(f) for f in features] if features is not None else model_features
+    )
+    target = getattr(model_record, "target", None)
+    if target is not None and str(target) in requested:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"the target column {target!r} is not an x_test feature "
+                "-- the model's feature list must exclude the target"
+            ),
+        )
+    if requested != model_features:
+        if len(requested) != len(model_features):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the model was trained on {len(model_features)} features; "
+                    f"the requested feature list has {len(requested)} "
+                    "-- pass the model's exact feature list"
+                ),
+            )
+        for position, (want, got) in enumerate(
+            zip(model_features, requested)
+        ):
+            if want != got:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "feature list does not match the model's training "
+                        f"schema at position {position}: model expects "
+                        f"{want!r}, got {got!r} -- exact feature order is "
+                        "required, never reordered or substituted"
+                    ),
+                )
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the requested feature list does not match the model's "
+                "training feature schema"
+            ),
+        )
+    frame = dataset.frame
+    frame_columns = [str(c) for c in frame.columns]
+    missing_cols = [f for f in model_features if f not in frame_columns]
+    if missing_cols:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the registered dataset is missing model feature "
+                "column(s): "
+                + ", ".join(repr(c) for c in missing_cols)
+                + f" -- dataset_id={dataset_id!r} has "
+                + ", ".join(frame_columns)
+            ),
+        )
+    n_rows = len(frame)
+    if n_rows == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="the registered dataset has no rows for x_test assembly",
+        )
+    if n_rows > _MAX_ASSEMBLY_ROWS:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"the registered dataset has {n_rows} rows; the x_test "
+                f"assembly caps at {_MAX_ASSEMBLY_ROWS}"
+            ),
+        )
+    cells = n_rows * len(model_features)
+    if cells > _MAX_ASSEMBLY_CELLS:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"assembling {n_rows} rows x {len(model_features)} "
+                f"features = {cells} cells exceeds the "
+                f"{_MAX_ASSEMBLY_CELLS}-cell assembly bound"
+            ),
+        )
+    sub = frame[model_features].apply(pd.to_numeric, errors="coerce")
+    matrix_all = sub.to_numpy(dtype=float, na_value=np.nan)
+    keep = np.isfinite(matrix_all).all(axis=1)
+    kept_index = [str(idx) for idx, flag in zip(frame.index, keep) if flag]
+    skipped_index = [
+        str(idx) for idx, flag in zip(frame.index, keep) if not flag
+    ]
+    matrix = matrix_all[keep]
+    if matrix.shape[0] == 0:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "no fully-numeric rows could be assembled from the "
+                f"{len(model_features)} model feature columns"
+            ),
+        )
+    meta = {
+        "model_id": model_record.model_id,
+        "dataset_id": dataset_id,
+        "feature_names": model_features,
+        "n_features": len(model_features),
+        "dataset_rows": n_rows,
+        "assembled_rows": int(matrix.shape[0]),
+        "skipped_rows": len(skipped_index),
+        "skipped_row_index": skipped_index[:100],
+        "skipped_row_index_truncated": len(skipped_index) > 100,
+        "row_index": kept_index,
+        "dtype": "float64",
+        "target": target,
+        "target_excluded": target is None or str(target) not in model_features,
+        "missing_policy": (
+            "rows with any non-numeric or non-finite feature value are "
+            "excluded and named in skipped_row_index"
+        ),
+        "row_order": "original registered dataset order",
+        "sampling_method": "none",
+        "total_rows": n_rows,
+        "rendered_rows": int(matrix.shape[0]),
+        "truncated": False,
+    }
+    return matrix, meta
+
+
+@router.post("/x-test")
+def assemble_x_test(req: AssembleXTestRequest, request: Request) -> dict:
+    """Assemble the model-ordered x_test metadata + preview server-side.
+
+    The full matrix never crosses the JSON boundary here: the preview
+    is bounded (``preview_rows``) and the digest/row-count/order
+    provenance identifies the assembled frame; the analyze/Williams
+    routes consume the same assembly via ``use_dataset_x_test=true``.
+    """
+    model_store = request.app.state.model_store
+    model_record = model_store.get(req.model_id)
+    if model_record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+    dataset_store = request.app.state.dataset_store
+    dataset_id = req.dataset_id or model_record.dataset_id
+    dataset = dataset_store.get(dataset_id) if dataset_id else None
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "the model's training dataset is not registered in this "
+                "session; re-upload it (POST /api/v1/datasets) and pass "
+                "dataset_id"
+            ),
+        )
+    matrix, meta = _assemble_x_test(
+        model_record, dataset, dataset_id, req.features
+    )
+    meta["preview"] = (
+        matrix[: req.preview_rows].tolist() if req.preview_rows else []
+    )
+    meta["matrix_sha256"] = hashlib.sha256(
+        np.ascontiguousarray(matrix, dtype=np.float64).tobytes()
+    ).hexdigest()
+    return meta
 
 
 @router.get("/catalog")
@@ -247,6 +469,7 @@ def _analyze_body(
     cancel_event=None,
     ad_space=None,
     dataset_id: str | None = None,
+    x_test_meta: dict | None = None,
 ) -> dict:
     """Job/sync body: the REAL applicability_domain analysis."""
     # part29 Phase H — the deferred engine imports (first call pays the
@@ -319,13 +542,16 @@ def _analyze_body(
             )
             artifact = record.view()
         close_figure(fig)
-    return {
+    body = {
         "analysis": {
             **json_safe(payload),
             "frame": json_safe(frame.to_dict(orient="records")),
         },
         "artifact": artifact,
     }
+    if x_test_meta is not None:
+        body["x_test_assembly"] = json_safe(x_test_meta)
+    return body
 
 
 @router.post("/analyze")
@@ -350,7 +576,28 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
     y_train = dataset.y
     # part30 Phase 4 — the model-backed parse: the width contract is
     # the MODEL's own (checked right below), not the paste lane's 50
-    x_test = _matrix_wide(req.x_test, "x_test")
+    x_test = None
+    x_test_meta: dict | None = None
+    if req.use_dataset_x_test:
+        x_test, x_test_meta = _assemble_x_test(
+            model_record, dataset, dataset_id
+        )
+        if [str(c) for c in X_train.columns] != x_test_meta["feature_names"]:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the registered dataset's feature columns do not match "
+                    "the model's training feature schema/order -- re-upload "
+                    "the training dataset or pass the matching dataset_id"
+                ),
+            )
+    elif req.x_test is not None:
+        x_test = _matrix_wide(req.x_test, "x_test")
+    if x_test is None:
+        raise HTTPException(
+            status_code=422,
+            detail="x_test is required unless use_dataset_x_test=true",
+        )
     if X_train.shape[1] != x_test.shape[1]:
         raise HTTPException(
             status_code=422,
@@ -372,6 +619,7 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
                 artifact_store=request.app.state.artifact_store,
                 ad_space=ad_space_spec,
                 dataset_id=dataset_id,
+                x_test_meta=x_test_meta,
             ),
         }
     manager = request.app.state.job_manager
@@ -382,7 +630,8 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
         configuration={
             "model_id": req.model_id,
             "dataset_id": dataset_id,
-            "n_test": len(req.x_test),
+            "n_test": int(x_test.shape[0]),
+            "use_dataset_x_test": req.use_dataset_x_test,
             "k": req.k,
             "percentile": req.percentile,
             "n_models": req.n_models,
@@ -406,6 +655,7 @@ def applicability_domain_analyze(req: ADAnalyzeRequest, request: Request) -> dic
         manager=manager,
         ad_space=ad_space_spec,
         dataset_id=dataset_id,
+        x_test_meta=x_test_meta,
     )
     return {"mode": "job", "job": record.public()}
 
@@ -423,6 +673,7 @@ def _williams_body(
     cancel_event=None,
     ad_space=None,
     dataset_id: str | None = None,
+    x_test_meta: dict | None = None,
 ) -> dict:
     """Job/sync body: the REAL leverage_williams analysis (B-4)."""
     # part29 Phase H — the deferred engine imports (first call pays the
@@ -496,7 +747,7 @@ def _williams_body(
             )
             artifact = record.view()
         close_figure(fig)
-    return {
+    body = {
         "analysis": {
             **json_safe(payload),
             "frame": json_safe(frame.to_dict(orient="records")),
@@ -505,6 +756,9 @@ def _williams_body(
         },
         "artifact": artifact,
     }
+    if x_test_meta is not None:
+        body["x_test_assembly"] = json_safe(x_test_meta)
+    return body
 
 
 @router.post("/leverage-williams")
@@ -540,9 +794,23 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
     y_train = dataset.y
     # part30 Phase 4 — the model-backed parse (the width contract is
     # the MODEL's own, checked below, not the paste lane's 50)
-    x_test = (
-        _matrix_wide(req.x_test, "x_test") if req.x_test is not None else None
-    )
+    x_test = None
+    x_test_meta: dict | None = None
+    if req.use_dataset_x_test:
+        x_test, x_test_meta = _assemble_x_test(
+            model_record, dataset, dataset_id
+        )
+        if [str(c) for c in X_train.columns] != x_test_meta["feature_names"]:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the registered dataset's feature columns do not match "
+                    "the model's training feature schema/order -- re-upload "
+                    "the training dataset or pass the matching dataset_id"
+                ),
+            )
+    elif req.x_test is not None:
+        x_test = _matrix_wide(req.x_test, "x_test")
     if x_test is not None and X_train.shape[1] != x_test.shape[1]:
         raise HTTPException(
             status_code=422,
@@ -562,6 +830,7 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
                 artifact_store=request.app.state.artifact_store,
                 ad_space=ad_space_spec,
                 dataset_id=dataset_id,
+                x_test_meta=x_test_meta,
             ),
         }
     manager = request.app.state.job_manager
@@ -572,7 +841,8 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
         configuration={
             "model_id": req.model_id,
             "dataset_id": dataset_id,
-            "n_test": len(req.x_test) if req.x_test is not None else 0,
+            "n_test": int(x_test.shape[0]) if x_test is not None else 0,
+            "use_dataset_x_test": req.use_dataset_x_test,
             "residual_limit": req.residual_limit,
             "figure": req.figure,
             "ad_space": (
@@ -589,6 +859,7 @@ def leverage_williams_route(req: WilliamsRequest, request: Request) -> dict:
         manager=manager,
         ad_space=ad_space_spec,
         dataset_id=dataset_id,
+        x_test_meta=x_test_meta,
     )
     return {"mode": "job", "job": record.public()}
 

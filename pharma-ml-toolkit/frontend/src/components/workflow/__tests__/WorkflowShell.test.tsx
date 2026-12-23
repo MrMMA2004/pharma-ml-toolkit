@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -76,14 +76,6 @@ function renderShell(
       <p>stage content marker</p>
     </WorkflowShell>,
   );
-}
-
-/** The render + userEvent pair the interaction tests share. */
-function renderShellWithUser(
-  overrides?: Partial<Parameters<typeof WorkflowShell>[0]>,
-) {
-  const view = renderShell(overrides);
-  return { ...view, user: userEvent.setup() };
 }
 
 describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
@@ -287,100 +279,23 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
   });
 });
 
-describe("the workflow-title section menu (part27 Phase 5, r443)", () => {
-  it("the title is a menu disclosure, closed by default", () => {
+describe("part33 Phase 5 — the in-page H1 section menu is gone", () => {
+  it("renders the workflow title as a plain heading (no disclosure button)", () => {
     renderShell();
-    const trigger = screen.getByRole("button", { name: "PK/PD" });
-    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
+    const heading = screen.getByRole("heading", { level: 1, name: "PK/PD" });
+    expect(heading.querySelector("button")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("button", { name: "PK/PD" })).toBeNull();
   });
 
-  it("hover opens the menu with Overview + every registry stage in display order", async () => {
-    const { user } = renderShellWithUser();
-    const trigger = screen.getByRole("button", { name: "PK/PD" });
-    await user.hover(trigger);
-    const menu = screen.getByRole("menu", { name: "PK/PD sections" });
-    const items = within(menu).getAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Overview",
-      "Import Data",
-      "Inspect",
-      "Fit/Simulate",
-    ]);
-  });
-
-  it("click opens the menu (the touch path) and re-clicks keep it open — hover is never the only interaction", async () => {
-    const { user } = renderShellWithUser();
-    const trigger = screen.getByRole("button", { name: "PK/PD" });
-    await user.click(trigger);
-    expect(screen.getByRole("menu", { name: "PK/PD sections" })).toBeInTheDocument();
-    // idempotent provide: a second tap keeps the menu (a tap usually
-    // fires focus before click — the open must survive both)
-    await user.click(trigger);
-    expect(screen.getByRole("menu", { name: "PK/PD sections" })).toBeInTheDocument();
-    // Escape is the keyboard close (and refocuses the title)
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
-    expect(trigger).toHaveFocus();
-  });
-
-  it("keyboard focus opens the menu and Escape closes it, returning focus to the title", async () => {
-    const { user } = renderShellWithUser();
-    const trigger = screen.getByRole("button", { name: "PK/PD" });
-    // Tab into the page — the title trigger is the shell's first tabbable
-    await user.tab();
-    expect(trigger).toHaveFocus();
-    expect(screen.getByRole("menu", { name: "PK/PD sections" })).toBeInTheDocument();
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(trigger).toHaveFocus();
-  });
-
-  it("choosing a menu item navigates with the stable stage id, closes, and refocuses the title", async () => {
-    const onStageChange = vi.fn();
-    const { user } = renderShellWithUser({ onStageChange });
-    await user.click(screen.getByRole("button", { name: "PK/PD" }));
-    const menu = screen.getByRole("menu", { name: "PK/PD sections" });
-    await user.click(within(menu).getByRole("menuitem", { name: "Fit/Simulate" }));
-    expect(onStageChange).toHaveBeenCalledWith("third");
-    expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
-    expect(screen.getByRole("button", { name: "PK/PD" })).toHaveFocus();
-  });
-
-  it("the menu routes to Overview directly too", async () => {
-    const onStageChange = vi.fn();
-    const { user } = renderShellWithUser({ onStageChange });
-    await user.click(screen.getByRole("button", { name: "PK/PD" }));
-    const menu = screen.getByRole("menu", { name: "PK/PD sections" });
-    await user.click(within(menu).getByRole("menuitem", { name: "Overview" }));
-    expect(onStageChange).toHaveBeenCalledWith("overview");
-  });
-
-  it("focus leaving the whole disclosure closes the menu", async () => {
-    const { user } = renderShellWithUser();
-    const trigger = screen.getByRole("button", { name: "PK/PD" });
-    await user.tab();
-    expect(screen.getByRole("menu", { name: "PK/PD sections" })).toBeInTheDocument();
-    // focusout bubbles where blur does not — React's onBlur rides it
-    fireEvent.focusOut(trigger, { relatedTarget: document.body });
-    expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
-  });
-
-  it("a real pointer exit to an outside target closes the menu", async () => {
-    const { user } = renderShellWithUser();
-    const trigger = screen.getByRole("button", { name: "PK/PD" });
-    await user.hover(trigger);
-    expect(screen.getByRole("menu", { name: "PK/PD sections" })).toBeInTheDocument();
-    // a real browser's mouseout carries the outside target — the
-    // relatedTarget-guarded close fires; null-related out events
-    // (programmatic pointer moves) deliberately keep the menu
-    fireEvent.mouseOut(trigger, {
-      relatedTarget: screen.getByRole("button", { name: "Overview" }),
-    });
-    expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
+  it("keeps the stage rail and overview cards as the direct in-page navigation", () => {
+    renderShell();
+    expect(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /go to stage 1/i }),
+    ).toBeInTheDocument();
   });
 });
 

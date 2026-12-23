@@ -292,6 +292,8 @@ def test_dataset_rest_surface_covered() -> None:
         # part33 Phase 3.1 (VIZ-01): the aligned batch column/matrix
         # lane — ONE bounded pull with row identity (see routes/datasets.py)
         "/api/v1/datasets/{dataset_id}/columns/batch": {"POST"},
+        # part33 Phase 3.1 (merged lane) — the freebuff /columns bridge
+        "/api/v1/datasets/{dataset_id}/columns": {"POST"},
         # DS-5 (r388): the pIC50 endpoint-preparation lane — the
         # potency-target verb over the REAL prepare_pic50_dataset engine
         "/api/v1/datasets/{dataset_id}/endpoint": {"POST"},

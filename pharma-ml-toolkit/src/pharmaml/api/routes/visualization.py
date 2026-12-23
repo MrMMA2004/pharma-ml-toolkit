@@ -266,6 +266,12 @@ class ReportRequest(BaseModel):
 
 @router.get("/catalog")
 def visualization_catalog(request: Request) -> dict:
+    # part33 Phase 3.3 — every catalog row names its source workflow,
+    # the prerequisite upstream result, the API/plot function that owns
+    # it, the actual per-route compatible formats, the computational
+    # cost and the owning UI. Domain-specific families carry their
+    # domain owner so the standalone Visualization workspace never
+    # copies a domain view or fabricates a plot for a missing source.
     return {
         "families": [
             {
@@ -274,12 +280,37 @@ def visualization_catalog(request: Request) -> dict:
                     "box", "histogram", "ecdf", "regression",
                     "clustermap", "pairgrid",
                 ],
+                "formats": ["PNG", "SVG"],
                 "backend": "pharmaml.viz.statplots",
+                "endpoint": "POST /api/v1/visualization/stat",
+                "owner": "Visualization workspace",
+                "prerequisite": (
+                    "Registered numeric dataset (batch /columns bridge) "
+                    "or pasted values: box/histogram/ecdf need one vector "
+                    "of >=4 values; regression needs paired equal-length "
+                    "x/y vectors of >=4 points; pairgrid/clustermap need "
+                    "a numeric matrix of >=2 rows x 2 columns"
+                ),
+                "cost": (
+                    "Low: <=5000 points; matrix kinds are "
+                    "O(columns^2 * rows) for correlation + clustering"
+                ),
             },
             {
                 "family": "pharma-figures",
                 "kinds": ["concentration-profile", "dose-accumulation"],
+                "formats": ["PNG", "SVG"],
                 "backend": "pharmaml.viz.pharma_plots",
+                "endpoint": (
+                    "POST /api/v1/visualization/concentration-profile | "
+                    "POST /api/v1/visualization/dose-accumulation"
+                ),
+                "owner": "PK/PD workspace (domain results)",
+                "prerequisite": (
+                    "PK/PD simulation or fit result with times + "
+                    "concentrations (or a dose schedule with t_half/ke)"
+                ),
+                "cost": "Low: <=5000 points",
             },
             {
                 "family": "chem-figures",
@@ -289,12 +320,32 @@ def visualization_catalog(request: Request) -> dict:
                     "table-comparison",
                     "selfies-robustness",
                 ],
+                "formats": ["PNG", "SVG"],
                 "backend": "pharmaml.viz.chem_plots",
+                "endpoint": "POST /api/v1/visualization/chem-figure",
+                "owner": "Datasets workspace (chemistry stage)",
+                "prerequisite": (
+                    "Valid molecular structures for similarity heatmaps; "
+                    "a descriptor matrix for descriptor distributions; "
+                    "two comparable result tables for table comparison"
+                ),
+                "cost": (
+                    "Medium: similarity heatmaps are O(n^2) over valid "
+                    "molecules (fingerprint + Tanimoto)"
+                ),
             },
             {
                 "family": "md-series",
                 "kinds": ["one or more .xvg series"],
+                "formats": ["PNG", "SVG"],
                 "backend": "pharmaml.viz.md_plots",
+                "endpoint": "POST /api/v1/visualization/md-series",
+                "owner": "Molecular Dynamics workspace",
+                "prerequisite": (
+                    "Parsed .xvg time series from an MD trajectory "
+                    "analysis result (1..4 series)"
+                ),
+                "cost": "Low: <=5000 points per series",
             },
             {
                 "family": "interactive",
@@ -302,17 +353,75 @@ def visualization_catalog(request: Request) -> dict:
                     "traces (scatter|bar|heatmap)",
                     "express (scatter|line|bar|histogram)",
                 ],
+                "formats": ["HTML"],
                 "backend": "pharmaml.viz.interactive",
+                "endpoint": "POST /api/v1/visualization/interactive",
+                "owner": "Visualization workspace",
+                "prerequisite": (
+                    "Traces JSON + layout, or a registered dataset with "
+                    "numeric x/y columns for the express one-liner"
+                ),
+                "cost": "Low: bounded trace/point caps, self-contained HTML",
             },
             {
                 "family": "table",
                 "formats": list(_TABLE_FORMATS),
                 "backend": "pharmaml.viz.report.export_table",
+                "endpoint": "POST /api/v1/visualization/table",
+                "owner": "Visualization workspace (and stage-local exports)",
+                "prerequisite": (
+                    "Rows from pasted series, registered dataset columns or "
+                    "a stage result (full-result export is separate from "
+                    "bounded chart previews)"
+                ),
+                "cost": "Low: <=5000 rows",
             },
             {
                 "family": "report",
                 "kinds": ["html (metrics + tables + figures)"],
+                "formats": ["HTML"],
                 "backend": "pharmaml.viz.report.HTMLReport",
+                "endpoint": "POST /api/v1/visualization/report",
+                "owner": "Visualization workspace",
+                "prerequisite": (
+                    "Metrics, tables and figure artifacts from the current "
+                    "session results (managed job)"
+                ),
+                "cost": "Medium: assembles the selected tables/figures",
+            },
+            {
+                "family": "model-explainability",
+                "kinds": [
+                    "shap-summary",
+                    "shap-waterfall",
+                    "feature-importance",
+                    "shap-heatmap",
+                    "correlation-heatmap",
+                    "similarity-heatmap",
+                    "plif-contact-map",
+                ],
+                "formats": [],
+                "backend": "pharmaml.viz.ml_shap_plots",
+                "endpoint": "POST /api/v1/ml/explain",
+                "owner": (
+                    "Machine Learning workspace (SHAP/importance); "
+                    "Datasets (correlation), Molecular Docking "
+                    "(PLIF/contact), Molecular Dynamics (trajectory maps)"
+                ),
+                "prerequisite": (
+                    "A trained compatible model in the session for SHAP "
+                    "(incompatible estimators return a typed 422; never "
+                    "computed for an untrained imported dataset); "
+                    "source-specific heatmaps require their own "
+                    "prerequisites: numeric feature data for correlation, "
+                    "valid molecular structures for similarity, prepared "
+                    "docking structures for PLIF/contact, and model "
+                    "results for feature-importance/SHAP"
+                ),
+                "cost": (
+                    "Medium: SHAP over a bounded model-dataset sample; "
+                    "heatmaps O(features^2) or O(molecules^2)"
+                ),
             },
         ],
         "palette": list(PALETTE),

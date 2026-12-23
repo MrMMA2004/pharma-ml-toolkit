@@ -315,7 +315,7 @@ describe("the r591 vizChoose dictionaries (the data guards)", () => {
     expect(Object.keys(fa.vizChoose).sort()).toEqual(
       Object.keys(en.vizChoose).sort(),
     );
-    expect(Object.keys(en.vizChoose)).toHaveLength(15);
+    expect(Object.keys(en.vizChoose)).toHaveLength(19);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities
@@ -327,6 +327,10 @@ describe("the r591 vizChoose dictionaries (the data guards)", () => {
     expect(en.vizChoose.headerFamily).toBe("family");
     expect(en.vizChoose.headerKindsFormats).toBe("kinds / formats");
     expect(en.vizChoose.headerBackend).toBe("backend");
+    expect(en.vizChoose.headerOwner).toBe("owner");
+    expect(en.vizChoose.headerPrerequisite).toBe("prerequisite");
+    expect(en.vizChoose.headerEndpoint).toBe("api / plot function");
+    expect(en.vizChoose.headerCost).toBe("cost");
     expect(en.vizChoose.catalogNoteTemplate).toBe(
       "palette: {0} · export formats: {1} · report themes: {2}",
     );

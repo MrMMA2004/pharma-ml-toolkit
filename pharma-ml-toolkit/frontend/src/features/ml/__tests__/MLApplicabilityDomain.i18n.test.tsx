@@ -700,7 +700,7 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
       "emptyState": "Select a trained model in Evaluate or Compare — the AD analysis runs over that model's own training dataset and its feature list.",
       "assembleButton": "Assemble x_test",
       "modelLineTemplate": "model {0} · {1} features · dataset {2}",
-      "assemblyLineTemplate": "{0} of {1} rows assembled from the first ≤500 rows per feature column through the bounded column bridge",
+      "assemblyLineTemplate": "{0} of {1} dataset rows assembled server-side from the registered dataset (exact model feature order preserved; no 500-row cap)",
       "uncertaintyToggleLabel": "bootstrap uncertainty",
       "figureToggleLabel": "figure artifact",
       "analyzeButton": "Run the AD analysis",

@@ -20,7 +20,11 @@ import {
 import { useJob } from "@/hooks/useJobTracking";
 import { useActiveManagedRun } from "@/hooks/useActiveRun";
 import { jobsApi } from "@/services/jobs/client";
-import { datasetsApi, type DatasetView } from "@/services/datasets/client";
+import {
+  datasetsApi,
+  type DatasetColumnsResult,
+  type DatasetView,
+} from "@/services/datasets/client";
 import { ApiError } from "@/services/api/client";
 import {
   artifactsApi,
@@ -1033,6 +1037,28 @@ export function VisualizationPage({
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [bridgeNote, setBridgeNote] = useState<string | null>(null);
 
+  // part33 Phase 3.1 — the Imported dataset StatPlots lane: ONE
+  // bounded batch-columns request aligns the selected columns, keeps
+  // the original row identity and reports total/returned/sampling/
+  // exclusions explicitly. The aligned result fills the same paste
+  // state the existing Generate parser consumes (one post path).
+  const [statDatasetId, setStatDatasetId] = useState("");
+  const [statValuesColumn, setStatValuesColumn] = useState("");
+  const [statXColumn, setStatXColumn] = useState("");
+  const [statYColumn, setStatYColumn] = useState("");
+  const [statColumnPick, setStatColumnPick] = useState<
+    Readonly<Record<string, boolean>>
+  >({});
+  const [statSourceBusy, setStatSourceBusy] = useState(false);
+  const [statSourceError, setStatSourceError] = useState<string | null>(null);
+  const [statSourceRawError, setStatSourceRawError] = useState<string | null>(null);
+  const [statSourceNote, setStatSourceNote] = useState<string | null>(null);
+  const [statDatasetFieldErrors, setStatDatasetFieldErrors] = useState<
+    Readonly<Record<string, string>>
+  >({});
+  const statDataset =
+    bridgeDatasets.find((entry) => entry.dataset_id === statDatasetId) ?? null;
+
   // stage 2: the backend's own catalog + the family selection
   const [catalog, setCatalog] = useState<VizCatalogResponse | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -1468,6 +1494,204 @@ export function VisualizationPage({
       setBridgeBusyLane(null);
     }
   }, [bridgeDataset, bridgeMatrixCols]);
+
+  // part33 Phase 3.1 — the Imported dataset StatPlots lane. One batch
+  // columns request per click (never per-column fan-out), deterministic
+  // sampling, stable row alignment, explicit exclusions and field-level
+  // validation before the stat request is sent; the backend remains
+  // the scientific authority.
+  const handleLoadStatDataset = useCallback(async () => {
+    if (statDataset === null) {
+      return;
+    }
+    setStatSourceError(null);
+    setStatSourceRawError(null);
+    setStatSourceNote(null);
+    const errors: Record<string, string> = {};
+    let requested: string[] = [];
+    if (isMatrixStatKind(statKind)) {
+      requested = statDataset.columns.filter(
+        (column) => statColumnPick[column] === true,
+      );
+      if (requested.length < 2 || requested.length > 9) {
+        errors.matrix = `${statKind} needs 2–9 numeric columns; ${requested.length} selected`;
+      }
+    } else if (statKind === "regression") {
+      if (statXColumn === "") {
+        errors.x = "select the x column from the registered dataset";
+      }
+      if (statYColumn === "") {
+        errors.y = "select the y column from the registered dataset";
+      } else if (statXColumn !== "" && statXColumn === statYColumn) {
+        errors.y =
+          "x and y must be two different columns (paired row alignment is preserved)";
+      }
+      requested = [statXColumn, statYColumn].filter((column) => column !== "");
+    } else {
+      if (statValuesColumn === "") {
+        errors.values = `select one numeric column for ${statKind}`;
+      }
+      requested = statValuesColumn === "" ? [] : [statValuesColumn];
+    }
+    if (Object.keys(errors).length > 0) {
+      setStatDatasetFieldErrors(errors);
+      setStatSourceRawError(
+        `dataset=${statDataset.dataset_id}; kind=${statKind}; requested=${requested.join(",") || "<none>"}`,
+      );
+      return;
+    }
+    setStatDatasetFieldErrors({});
+    setStatSourceBusy(true);
+    try {
+      const batch: DatasetColumnsResult = await datasetsApi.columns(
+        statDataset.dataset_id,
+        requested,
+        { limit: 5000, sampling: "evenly" },
+      );
+      const returned = batch.returned;
+      const samplingLabel = batch.truncated
+        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; the stat lane's own 5000-point input bound)`
+        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling)`;
+      const cellNumber = (column: string, row: number): number | null => {
+        const value = batch.values[column]?.[row];
+        if (typeof value === "number" && Number.isFinite(value)) {
+          return value;
+        }
+        if (typeof value === "string" && value.trim() !== "") {
+          const parsed = Number(value);
+          if (Number.isFinite(parsed)) {
+            return parsed;
+          }
+        }
+        return null;
+      };
+      const schemaByName = new Map(
+        batch.columns.map((column) => [column.name, column]),
+      );
+      const newErrors: Record<string, string> = {};
+      if (isMatrixStatKind(statKind)) {
+        const rows: number[][] = [];
+        let excluded = 0;
+        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
+          const row: number[] = [];
+          let complete = true;
+          for (const column of requested) {
+            const value = cellNumber(column, rowIndex);
+            if (value === null) {
+              complete = false;
+              break;
+            }
+            row.push(value);
+          }
+          if (complete) {
+            rows.push(row);
+          } else {
+            excluded += 1;
+          }
+        }
+        const constant = requested.filter(
+          (_, columnIndex) =>
+            rows.length > 0 &&
+            rows.every((row) => row[columnIndex] === rows[0]?.[columnIndex]),
+        );
+        if (rows.length < 2) {
+          newErrors.matrix = `${statKind} needs at least 2 complete numeric rows; ${requested.join(", ")} produced ${rows.length} complete rows (${excluded} excluded for missing/non-numeric cells)`;
+        } else if (requested.length < 2) {
+          newErrors.matrix = `${statKind} needs at least 2 columns; got ${requested.length}`;
+        } else if (constant.length > 0) {
+          newErrors.matrix = `${statKind} needs varying columns for valid distances/correlation; constant column(s): ${constant.join(", ")}`;
+        }
+        if (Object.keys(newErrors).length > 0) {
+          setStatDatasetFieldErrors(newErrors);
+          setStatSourceRawError(
+            `dataset=${statDataset.dataset_id}; kind=${statKind}; requested=${requested.join(",")}; returned=${returned}/${batch.n_rows}; completeRows=${rows.length}; excludedRows=${excluded}; constant=${constant.join(",") || "none"}; schema=${JSON.stringify(batch.columns)}`,
+          );
+          return;
+        }
+        setMatrixText(rows.map((row) => row.join(" ")).join("\n"));
+        setColLabelsText(requested.join("\n"));
+        setRowLabelsText("");
+        setStatSourceNote(
+          `${statKind} from dataset "${statDataset.name}" · columns: ${requested.join(", ")} · aligned matrix ${rows.length} rows × ${requested.length} columns · ${excluded} row(s) excluded for missing/non-numeric cells · source rows: ${samplingLabel} · source workflow: Imported dataset`,
+        );
+      } else if (statKind === "regression") {
+        const xs: number[] = [];
+        const ys: number[] = [];
+        let excluded = 0;
+        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
+          const xv = cellNumber(statXColumn, rowIndex);
+          const yv = cellNumber(statYColumn, rowIndex);
+          if (xv === null || yv === null) {
+            excluded += 1;
+            continue;
+          }
+          xs.push(xv);
+          ys.push(yv);
+        }
+        const xConstant = xs.length > 0 && xs.every((value) => value === xs[0]);
+        const yConstant = ys.length > 0 && ys.every((value) => value === ys[0]);
+        if (xs.length < 4) {
+          newErrors.x = `regression needs at least 4 complete paired numeric rows; ${statXColumn} × ${statYColumn} produced ${xs.length} pairs (${excluded} row(s) excluded for missing/non-numeric cells)`;
+        } else if (xConstant) {
+          newErrors.x = `regression x column "${statXColumn}" is constant — no slope can be fit`;
+        } else if (yConstant) {
+          newErrors.y = `regression y column "${statYColumn}" is constant — no slope can be fit`;
+        }
+        if (Object.keys(newErrors).length > 0) {
+          setStatDatasetFieldErrors(newErrors);
+          setStatSourceRawError(
+            `dataset=${statDataset.dataset_id}; kind=regression; x=${statXColumn}; y=${statYColumn}; returned=${returned}/${batch.n_rows}; completePairs=${xs.length}; excludedRows=${excluded}; xConstant=${xConstant}; yConstant=${yConstant}`,
+          );
+          return;
+        }
+        setXText(xs.map((value) => String(value)).join("\n"));
+        setYText(ys.map((value) => String(value)).join("\n"));
+        setStatSourceNote(
+          `regression from dataset "${statDataset.name}" · x=${statXColumn}, y=${statYColumn} · ${xs.length} aligned pairs · ${excluded} row(s) excluded for incomplete/non-numeric pairs · source rows: ${samplingLabel} · source workflow: Imported dataset`,
+        );
+      } else {
+        const values: number[] = [];
+        let excluded = 0;
+        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
+          const value = cellNumber(statValuesColumn, rowIndex);
+          if (value === null) {
+            excluded += 1;
+            continue;
+          }
+          values.push(value);
+        }
+        const schema = schemaByName.get(statValuesColumn);
+        if (values.length < 4) {
+          newErrors.values = `${statKind} needs at least 4 finite numeric values in "${statValuesColumn}"; the aligned column carries ${values.length} valid values (${excluded} null/non-numeric excluded${schema !== undefined && !schema.numeric ? `; dtype ${schema.dtype}` : ""})`;
+        }
+        if (Object.keys(newErrors).length > 0) {
+          setStatDatasetFieldErrors(newErrors);
+          setStatSourceRawError(
+            `dataset=${statDataset.dataset_id}; kind=${statKind}; column=${statValuesColumn}; returned=${returned}/${batch.n_rows}; validValues=${values.length}; excludedRows=${excluded}; schema=${JSON.stringify(schema ?? null)}`,
+          );
+          return;
+        }
+        setValuesText(values.map((value) => String(value)).join("\n"));
+        setStatSourceNote(
+          `${statKind} from dataset "${statDataset.name}" · column: ${statValuesColumn}${schema?.unit ? ` (${schema.unit})` : ""} · ${values.length} finite values · ${excluded} null/non-numeric row(s) excluded · source rows: ${samplingLabel} · source workflow: Imported dataset`,
+        );
+      }
+      setStatSourceError(null);
+    } catch (error) {
+      setStatDatasetFieldErrors({});
+      setStatSourceError(describeError(error));
+      setStatSourceRawError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setStatSourceBusy(false);
+    }
+  }, [
+    statDataset,
+    statKind,
+    statColumnPick,
+    statValuesColumn,
+    statXColumn,
+    statYColumn,
+  ]);
 
   // stage 1: the paste lanes' own validation
   const handleLoad = useCallback(() => {
@@ -2521,6 +2745,10 @@ export function VisualizationPage({
                     <tr>
                       <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerFamily}</th>
                       <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerKindsFormats}</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerOwner}</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerEndpoint}</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerPrerequisite}</th>
+                      <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerCost}</th>
                       <th className="px-2 py-1 text-left font-medium">{chooseStrings.headerBackend}</th>
                     </tr>
                   </thead>
@@ -2529,7 +2757,22 @@ export function VisualizationPage({
                       <tr key={row.family} className="odd:bg-[var(--color-muted)]/40">
                         <td className="px-2 py-0.5">{row.family}</td>
                         <td className="px-2 py-0.5">
-                          {(row.kinds.length > 0 ? row.kinds : row.formats).join(", ")}
+                          <span>
+                            {(row.kinds.length > 0 ? row.kinds : row.formats).join(", ")}
+                          </span>
+                          {row.kinds.length > 0 && row.formats.length > 0 ? (
+                            <span className="block text-[10px] text-[var(--color-muted-foreground)]">
+                              formats: {row.formats.join(", ")}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="px-2 py-0.5">{row.owner}</td>
+                        <td className="px-2 py-0.5">{row.endpoint}</td>
+                        <td className="px-2 py-0.5 text-[var(--color-muted-foreground)]">
+                          {row.prerequisite}
+                        </td>
+                        <td className="px-2 py-0.5 text-[var(--color-muted-foreground)]">
+                          {row.cost}
                         </td>
                         <td className="px-2 py-0.5 text-[var(--color-muted-foreground)]">
                           {row.backend}
@@ -2957,6 +3200,194 @@ export function VisualizationPage({
             )}
           </CardContent>
         </Card>
+        {family === "stat" ? (
+          <Card className="mt-4" data-testid="stat-dataset-lane">
+            <CardHeader>
+              <CardTitle className="text-base">
+                Imported dataset — StatPlots source
+              </CardTitle>
+              <CardDescription>
+                Select a registered dataset and its columns: one bounded
+                batch-columns request aligns rows, preserves original row
+                order and states total rows, returned rows, sampling and
+                exclusions explicitly. The aligned values feed the same
+                Generate lane below.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <select
+                aria-label="Imported dataset for StatPlots"
+                value={statDatasetId}
+                onChange={(event) => {
+                  setStatDatasetId(event.target.value);
+                  setStatValuesColumn("");
+                  setStatXColumn("");
+                  setStatYColumn("");
+                  setStatColumnPick({});
+                  setStatFieldErrors({});
+                  setStatSourceError(null);
+                  setStatSourceRawError(null);
+                  setStatSourceNote(null);
+                }}
+                className="w-full max-w-md rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+              >
+                <option value="">Choose a registered dataset…</option>
+                {bridgeDatasets.map((entry) => (
+                  <option key={entry.dataset_id} value={entry.dataset_id}>
+                    {`${entry.name} (${entry.shape[0]} rows × ${entry.columns.length} columns)`}
+                  </option>
+                ))}
+              </select>
+              {bridgeDatasets.length === 0 && bridgeRegistryError === null ? (
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  No registered dataset is available for the StatPlots lane yet — import one in the Datasets workspace.
+                </p>
+              ) : null}
+              {statDataset !== null ? (
+                <div className="mt-3 space-y-2">
+                  {isMatrixStatKind(statKind) ? (
+                    <fieldset>
+                      <legend className="text-xs text-[var(--color-muted-foreground)]">
+                        matrix columns (2–9 numeric columns for {statKind})
+                      </legend>
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                        {statDataset.columns.map((column) => {
+                          const checked = statColumnPick[column] === true;
+                          const selectedCount = Object.values(statColumnPick).filter(Boolean).length;
+                          return (
+                            <label key={column} className="flex items-center gap-1 text-xs">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={!checked && selectedCount >= 9}
+                                onChange={(event) => {
+                                  setStatColumnPick((previous) => ({
+                                    ...previous,
+                                    [column]: event.target.checked,
+                                  }));
+                                  setStatDatasetFieldErrors({});
+                                }}
+                                className="h-4 w-4"
+                              />
+                              {column}
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {statDatasetFieldErrors.matrix ? (
+                        <p role="alert" className="mt-1 text-xs text-red-600">
+                          {statDatasetFieldErrors.matrix}
+                        </p>
+                      ) : null}
+                    </fieldset>
+                  ) : statKind === "regression" ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="text-xs text-[var(--color-muted-foreground)]">
+                        x column
+                        <select
+                          aria-label="StatPlots x column"
+                          value={statXColumn}
+                          onChange={(event) => {
+                            setStatXColumn(event.target.value);
+                            setStatDatasetFieldErrors({});
+                          }}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                        >
+                          <option value="">Choose x…</option>
+                          {statDataset.columns.map((column) => (
+                            <option key={column} value={column}>{column}</option>
+                          ))}
+                        </select>
+                        {statDatasetFieldErrors.x ? (
+                          <p role="alert" className="mt-1 text-xs text-red-600">
+                            {statDatasetFieldErrors.x}
+                          </p>
+                        ) : null}
+                      </label>
+                      <label className="text-xs text-[var(--color-muted-foreground)]">
+                        y column
+                        <select
+                          aria-label="StatPlots y column"
+                          value={statYColumn}
+                          onChange={(event) => {
+                            setStatYColumn(event.target.value);
+                            setStatDatasetFieldErrors({});
+                          }}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                        >
+                          <option value="">Choose y…</option>
+                          {statDataset.columns.map((column) => (
+                            <option key={column} value={column}>{column}</option>
+                          ))}
+                        </select>
+                        {statDatasetFieldErrors.y ? (
+                          <p role="alert" className="mt-1 text-xs text-red-600">
+                            {statDatasetFieldErrors.y}
+                          </p>
+                        ) : null}
+                      </label>
+                    </div>
+                  ) : (
+                    <label className="block text-xs text-[var(--color-muted-foreground)]">
+                      values column (numeric)
+                      <select
+                        aria-label="StatPlots values column"
+                        value={statValuesColumn}
+                        onChange={(event) => {
+                          setStatValuesColumn(event.target.value);
+                          setStatDatasetFieldErrors({});
+                        }}
+                        className="mt-1 w-full max-w-md rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                      >
+                        <option value="">Choose a column…</option>
+                        {statDataset.columns.map((column) => (
+                          <option key={column} value={column}>{column}</option>
+                        ))}
+                      </select>
+                      {statDatasetFieldErrors.values ? (
+                        <p role="alert" className="mt-1 text-xs text-red-600">
+                          {statDatasetFieldErrors.values}
+                        </p>
+                      ) : null}
+                    </label>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      disabled={statSourceBusy}
+                      onClick={() => void handleLoadStatDataset()}
+                    >
+                      {statSourceBusy
+                        ? "Loading aligned columns…"
+                        : "Load aligned columns"}
+                    </Button>
+                    <span className="text-xs text-[var(--color-muted-foreground)]">
+                      one {statKind} request · deterministic head/evenly sampling · aligned null masks
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+              {statSourceNote !== null ? (
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  {statSourceNote}
+                </p>
+              ) : null}
+              {statSourceError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={statSourceError} />
+                </div>
+              ) : null}
+              {statSourceRawError !== null ? (
+                <details className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  <summary>Diagnostics</summary>
+                  <pre className="mt-1 overflow-auto whitespace-pre-wrap rounded-md border border-[var(--color-border)] p-2 font-mono text-[11px]">
+                    {statSourceRawError}
+                  </pre>
+                </details>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
         {family === "stat" ? (
           <Card className="mt-4">
             <CardHeader>

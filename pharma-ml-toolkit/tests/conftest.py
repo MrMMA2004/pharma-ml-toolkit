@@ -12,6 +12,18 @@ import pytest
 from sklearn.datasets import make_classification
 
 
+@pytest.fixture(autouse=True)
+def _close_matplotlib_figures() -> Any:
+    """Close open pyplot figures after each test so figure leaks cannot
+    make later tests order-dependent (matplotlib is imported lazily)."""
+    yield
+    import sys
+
+    pyplot = sys.modules.get("matplotlib.pyplot")
+    if pyplot is not None:
+        pyplot.close("all")
+
+
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--standalone-release", action="store_true", default=False,
