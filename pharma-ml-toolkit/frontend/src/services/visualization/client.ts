@@ -53,7 +53,7 @@
  * 422s — they are scientific verdicts, not transport errors.
  */
 
-import { api } from "@/services/api/client";
+import { api, ApiError } from "@/services/api/client";
 import { parseArtifactView, type ArtifactView } from "@/services/artifacts/client";
 import { type JobView, parseJobView } from "@/services/jobs/types";
 import type { components } from "@/types/api.d";
@@ -1381,4 +1381,143 @@ export function assertReportBounds(
       );
     }
   }
+}
+
+// -- part33 Phase 3.2: the field-specific validation message lane ----------------
+//
+// The six StatPlots kinds' refusals (the page's own paste-lane parsers,
+// the pre-flight asserts, and the route's/engine's own 422s) each
+// indict ONE input lane. The classifier maps the message onto that
+// lane so the page can anchor it at the exact selector instead of one
+// generic banner — presentation routing only: the backend's own
+// validation stays the authority, and the raw detail is always
+// preserved for the expandable diagnostics.
+
+/** The paste-lane input a stat refusal indicts (or `general` — the banner). */
+export type StatLane =
+  | "values"
+  | "x"
+  | "y"
+  | "matrix"
+  | "rowLabels"
+  | "colLabels"
+  | "general";
+
+/**
+ * Map one stat-lane message onto the input it indicts. The vocabulary
+ * is the stable surface the route (`routes/visualization.py`'s own 422
+ * literals) and the engines (`viz/statplots.py`'s own
+ * DataValidationError raises) actually emit, plus the page's own
+ * paste-lane labels. A pair message (`x … y`) anchors at the first
+ * lane; a kind-scalar refusal (`bins`, `whis`) and anything unknown
+ * stays `general` — never a guessed field.
+ */
+export function classifyStatLane(message: string): StatLane {
+  const text = message.toLowerCase();
+  if (
+    text.includes("the row labels lane") ||
+    text.includes("row_labels")
+  ) {
+    return "rowLabels";
+  }
+  if (
+    text.includes("the column labels lane") ||
+    text.includes("col_labels")
+  ) {
+    return "colLabels";
+  }
+  if (
+    text.includes("the matrix lane") ||
+    text.includes("matrix") ||
+    text.includes("2x2") ||
+    text.includes("constant column") ||
+    text.includes("pairgrid") ||
+    text.includes("clustermap") ||
+    text.includes("data is empty") ||
+    text.includes("data contains nan") ||
+    text.includes("data must be")
+  ) {
+    return "matrix";
+  }
+  if (
+    text.includes("the x lane") ||
+    text.includes("x has") ||
+    text.includes("x carries") ||
+    text.includes("x (") ||
+    text.includes("both x")
+  ) {
+    return "x";
+  }
+  if (
+    text.includes("the y lane") ||
+    text.includes("y has") ||
+    text.includes("y carries") ||
+    text.includes("y (")
+  ) {
+    return "y";
+  }
+  if (
+    text.includes("the values lane") ||
+    text.includes("values") ||
+    text.includes("needs at least") ||
+    text.includes("value(s)")
+  ) {
+    return "values";
+  }
+  return "general";
+}
+
+/** One stat-lane refusal, field-anchored, with the raw detail preserved. */
+export interface StatErrorView {
+  /** The lane the message indicts (`general` rides the banner). */
+  lane: StatLane;
+  /** The actionable message (the route's/engine's own words verbatim). */
+  message: string;
+  /** The HTTP status (`null` — a pre-flight refusal, no request left). */
+  status: number | null;
+  /** The raw structured detail (the 422 body verbatim; `null` pre-flight). */
+  rawDetail: unknown;
+}
+
+/** Narrow one ApiError detail to its message form (the page's own rule). */
+function describeApiDetail(error: ApiError): string {
+  const detail = error.detail;
+  if (
+    typeof detail === "object" &&
+    detail !== null &&
+    "detail" in detail &&
+    typeof (detail as Record<string, unknown>)["detail"] === "string"
+  ) {
+    return (detail as Record<string, string>)["detail"] as string;
+  }
+  if (typeof detail === "string") {
+    return detail;
+  }
+  return `HTTP ${error.status}`;
+}
+
+/**
+ * Describe one stat-lane failure for the field-anchored message: the
+ * classifier picks the lane, the message rides verbatim, and the raw
+ * structured detail + HTTP status are preserved for the expandable
+ * diagnostics. Non-Api errors (the pre-flight's own labeled refusals)
+ * carry no status and no raw body.
+ */
+export function describeStatError(error: unknown): StatErrorView {
+  if (error instanceof ApiError) {
+    const message = describeApiDetail(error);
+    return {
+      lane: classifyStatLane(message),
+      message,
+      status: error.status,
+      rawDetail: error.detail,
+    };
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    lane: classifyStatLane(message),
+    message,
+    status: null,
+    rawDetail: null,
+  };
 }

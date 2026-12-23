@@ -962,7 +962,7 @@ def dataset_column(
 #: The batch column bridge's request bound (ordered columns per request).
 #: The six StatPlots kinds need at most nine columns; 40 leaves room for
 #: wider explorations without allowing an unbounded fan-out.
-MAX_BATCH_COLUMNS = 40
+DATASET_COLUMNS_MAX_COLUMNS = 40
 #: Mirror of the stat lane's own point window (StatRequest / statplots.py).
 BATCH_MAX_ROWS = 5000
 
@@ -970,7 +970,7 @@ BATCH_MAX_ROWS = 5000
 class DatasetColumnsRequest(BaseModel):
     """Ordered, bounded multi-column retrieval from one dataset."""
 
-    columns: list[str] = Field(min_length=1, max_length=MAX_BATCH_COLUMNS)
+    columns: list[str] = Field(min_length=1, max_length=DATASET_COLUMNS_MAX_COLUMNS)
     limit: int = Field(default=BATCH_MAX_ROWS, ge=1, le=BATCH_MAX_ROWS)
     sampling: Literal["head", "evenly"] = "evenly"
 
@@ -1079,6 +1079,114 @@ def dataset_columns(
         "row_index": row_index,
         "values": values,
         "null_masks": null_masks,
+    }
+
+
+#: part33 Phase 3.1 (VIZ-01) — the aligned batch lane's own bounds: a
+#: chart-preview pull, bounded and disclosed (§17.3), never a dump.
+MAX_BATCH_COLUMNS = 12
+MAX_BATCH_ROWS = 2000
+DEFAULT_BATCH_ROWS = 1000
+
+#: the honest schema kinds ``kinds`` may carry — the stat lanes use
+#: them to select numeric columns only, never a fabricated cast.
+BATCH_COLUMN_KINDS = ("numeric", "integer", "boolean", "string", "datetime", "other")
+
+
+def _dtype_kind(dtype) -> str:
+    """The honest schema kind for one column's dtype (no inference)."""
+    if pd.api.types.is_bool_dtype(dtype):
+        return "boolean"
+    if pd.api.types.is_integer_dtype(dtype):
+        return "integer"
+    if pd.api.types.is_numeric_dtype(dtype):
+        return "numeric"
+    if pd.api.types.is_datetime64_any_dtype(dtype):
+        return "datetime"
+    if pd.api.types.is_string_dtype(dtype):
+        return "string"
+    return "other"
+
+
+class ColumnsBatchRequest(BaseModel):
+    """The aligned batch pull's body (part33 Phase 3.1, VIZ-01).
+
+    ``columns`` — 1..12 registered column names, duplicates refused.
+    ``limit`` — the deterministic chart-preview bound (1..2000,
+    default 1000); the answer's ``truncated``/``n_rows``/``returned``
+    name every exclusion so a bounded view never masquerades as the
+    whole dataset.
+    """
+
+    columns: list[str] = Field(min_length=1, max_length=MAX_BATCH_COLUMNS)
+    limit: int = DEFAULT_BATCH_ROWS
+
+
+@router.post("/{dataset_id}/columns/batch")
+def dataset_columns_batch(
+    dataset_id: str, req: ColumnsBatchRequest, request: Request
+) -> dict:
+    """Several registered columns in ONE aligned, bounded pull — the
+    part33 Phase 3.1 (VIZ-01) contract the VisualizationPage's
+    regression-pair and matrix pulls ride: the original row order rides
+    ``row_index``, every column carries its own null mask over the SAME
+    rows, and the schema metadata (``dtypes`` + ``kinds``) lets the stat
+    lanes pick numeric columns honestly.  Columns assembled from this
+    one answer keep row identity — never from separately truncated
+    single-column pulls.  The §11.1 single-column bridge keeps its
+    contract for the one-dimensional kinds.
+    """
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if len(set(req.columns)) != len(req.columns):
+        raise HTTPException(
+            status_code=422,
+            detail="columns must not contain duplicates.",
+        )
+    if not 1 <= req.limit <= MAX_BATCH_ROWS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"limit must be in [1, {MAX_BATCH_ROWS}].",
+        )
+    frame_columns = [str(c) for c in record.frame.columns]
+    unknown = [c for c in req.columns if c not in frame_columns]
+    if unknown:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Unknown column(s): "
+                + ", ".join(repr(c) for c in unknown)
+                + "."
+            ),
+        )
+    row_index = list(range(len(record.frame)))[: req.limit]
+    values: dict = {}
+    null_masks: dict = {}
+    null_counts: dict = {}
+    dtypes: dict = {}
+    kinds: dict = {}
+    for column in req.columns:
+        series = record.frame[column]
+        column_values = [json_safe(v) for v in series.iloc[: req.limit].tolist()]
+        values[column] = column_values
+        null_masks[column] = [v is None for v in column_values]
+        null_counts[column] = sum(1 for v in column_values if v is None)
+        dtypes[column] = str(series.dtype)
+        kinds[column] = _dtype_kind(series.dtype)
+    return {
+        "dataset_id": dataset_id,
+        "columns": list(req.columns),
+        "dtypes": dtypes,
+        "kinds": kinds,
+        "n_rows": len(record.frame),
+        "returned": len(row_index),
+        "truncated": len(record.frame) > req.limit,
+        "row_index": row_index,
+        "values": values,
+        "null_masks": null_masks,
+        "null_counts": null_counts,
     }
 
 

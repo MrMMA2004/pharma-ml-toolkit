@@ -1437,12 +1437,18 @@ class TestEngineFolderRuns:
         (engines / "vina.exe").write_bytes(b"")  # not a PE -> direct argv
         receptor = tmp_path / "r.pdbqt"
         receptor.write_text(
-            "ATOM      1  C   REC A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            "REMARK  4 active residues in the reference structure\n"
+            "ATOM      1  N   ALA A   1       1.000   2.000   3.000"
+            "  1.00  0.00    -0.300 N\n",
             encoding="utf-8",
         )
         ligand = tmp_path / "l.pdbqt"
         ligand.write_text(
-            "ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            "ROOT\n"
+            "ATOM      1  N   LIG Z   1       1.000   2.000   3.000"
+            "  1.00  0.00    -0.300 N\n"
+            "ENDROOT\n"
+            "TORSDOF 2\n",
             encoding="utf-8",
         )
         commands = []
@@ -1467,14 +1473,23 @@ class TestEngineFolderRuns:
     ) -> None:
         monkeypatch.setattr(workflow_mod.shutil, "which", lambda _name: None)
         monkeypatch.setattr(workflow_mod, "_bundled_engine_dirs", lambda: ())
+        # part33 Phase 2.2 — genuine PDBQT inputs (run_vina's pre-launch
+        # preflight refuses paths that are not real files; this lane pins
+        # the missing-folder-engine DockingError, so the inputs must pass
+        # the preflight to reach the engine resolution)
         receptor = tmp_path / "r.pdbqt"
         receptor.write_text(
-            "ATOM      1  C   REC A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            "ATOM      1  N   ALA A   1       1.000   2.000   3.000"
+            "  1.00  0.00    -0.300 N\n",
             encoding="utf-8",
         )
         ligand = tmp_path / "l.pdbqt"
         ligand.write_text(
-            "ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n",
+            "ROOT\n"
+            "ATOM      1  N   LIG Z   1       1.000   2.000   3.000"
+            "  1.00  0.00    -0.300 N\n"
+            "ENDROOT\n"
+            "TORSDOF 2\n",
             encoding="utf-8",
         )
         with pytest.raises(DockingError, match="engine folder"):

@@ -1,0 +1,12 @@
+[build]
+  # The generated Prisma client lives under src/generated/prisma and is
+  # gitignored, so a clean Netlify checkout must generate it before the
+  # Next.js build (the same step the CI web-console lane runs).
+  command = "npx prisma generate && npm run build"
+  publish = ".next"
+
+[build.environment]
+  # prisma.config.ts and src/lib/db.ts both require DATABASE_URL. The
+  # SQLite file is only used for local/studio storage; generate does not
+  # need a live database.
+  DATABASE_URL = "file:./db/custom.db"

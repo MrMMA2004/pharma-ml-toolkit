@@ -13717,7 +13717,7 @@ def test_the_viz_variables_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "vizVariables")
     fa_branch = _ts_branch(I18N / "fa.ts", "vizVariables")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 53
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 67  # part33 Phase 3.1/3.2: +14 aligned batch/matrix + field-message keys
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the pre-flight literals verbatim)

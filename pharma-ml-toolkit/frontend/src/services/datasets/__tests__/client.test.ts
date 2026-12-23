@@ -148,3 +148,113 @@ describe("parseSplitResponse — the DS-1 strategy fields", () => {
     expect(r.group_census?.shared_groups).toEqual(["b1"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// part33 Phase 3.1 (VIZ-01) — the aligned batch column/matrix lane.
+//
+// The page tests mock `datasetsApi.columnsBatch` at the module boundary,
+// so the parser and the request shape are pinned here: ONE bounded POST
+// carrying the ordered columns, the aligned answer narrowed honestly
+// (row_index preserved, unknown kinds degrade to "other", non-numeric
+// cells degrade to null per the mask), the limit clamped into
+// [1, 2000] client-side, and a broken aligned answer (no row_index /
+// no values) throwing instead of fabricating row identity.
+// ---------------------------------------------------------------------------
+
+/** the backend's batch answer for a truncated 2-column aligned pull */
+const BATCH = {
+  dataset_id: "ds-9",
+  columns: ["MW", "logP"],
+  dtypes: { MW: "float64", logP: "float64" },
+  kinds: { MW: "numeric", logP: "numeric" },
+  n_rows: 6,
+  returned: 4,
+  truncated: true,
+  row_index: [0, 1, 2, 3],
+  values: {
+    MW: [312.4, 289.7, 341.2, 266.3],
+    logP: [2.1, 1.55, 3.02, 0.87],
+  },
+  null_masks: {
+    MW: [false, false, false, false],
+    logP: [false, false, false, false],
+  },
+  null_counts: { MW: 0, logP: 0 },
+};
+
+const BATCH_PATH = "/api/v1/datasets/ds-9/columns/batch";
+
+describe("columnsBatch — the aligned batch contract (part33 Phase 3.1)", () => {
+  it("posts one bounded aligned pull and narrows the answer", async () => {
+    post.mockResolvedValueOnce(BATCH);
+    const r = await datasetsApi.columnsBatch("ds-9", ["MW", "logP"], 1000);
+    expect(post).toHaveBeenCalledWith(BATCH_PATH, {
+      columns: ["MW", "logP"],
+      limit: 1000,
+    });
+    expect(r.dataset_id).toBe("ds-9");
+    expect(r.columns).toEqual(["MW", "logP"]);
+    expect(r.n_rows).toBe(6);
+    expect(r.returned).toBe(4);
+    expect(r.truncated).toBe(true);
+    expect(r.row_index).toEqual([0, 1, 2, 3]);
+    expect(r.values.MW?.[0]).toBe(312.4);
+    expect(r.dtypes.MW).toBe("float64");
+    expect(r.kinds.logP).toBe("numeric");
+    expect(r.null_masks.logP?.[2]).toBe(false);
+    expect(r.null_counts.logP).toBe(0);
+  });
+
+  it("clamps the limit into [1, 2000] before the request", async () => {
+    post.mockResolvedValueOnce(BATCH);
+    await datasetsApi.columnsBatch("ds-9", ["MW"], 5000);
+    expect(post).toHaveBeenLastCalledWith(BATCH_PATH, {
+      columns: ["MW"],
+      limit: 2000,
+    });
+    post.mockResolvedValueOnce(BATCH);
+    await datasetsApi.columnsBatch("ds-9", ["MW"], 0);
+    expect(post).toHaveBeenLastCalledWith(BATCH_PATH, {
+      columns: ["MW"],
+      limit: 1,
+    });
+    post.mockResolvedValueOnce(BATCH);
+    await datasetsApi.columnsBatch("ds-9", ["MW"]);
+    expect(post).toHaveBeenLastCalledWith(BATCH_PATH, {
+      columns: ["MW"],
+      limit: 1000,
+    });
+  });
+
+  it("an unknown kind literal degrades to other — never a fabricated one", async () => {
+    post.mockResolvedValueOnce({ ...BATCH, kinds: { MW: "quantum" } });
+    const r = await datasetsApi.columnsBatch("ds-9", ["MW"]);
+    expect(r.kinds.MW).toBe("other");
+  });
+
+  it("non-numeric cells degrade to null, string cells ride through", async () => {
+    post.mockResolvedValueOnce({
+      ...BATCH,
+      columns: ["MW", "name"],
+      values: { MW: ["oops", 2, null, 4], name: ["a", "b", "c", "d"] },
+    });
+    const r = await datasetsApi.columnsBatch("ds-9", ["MW", "name"]);
+    expect(r.values.MW?.[0]).toBe("oops");
+    expect(r.values.MW?.[2]).toBeNull();
+    expect(r.values.name?.[3]).toBe("d");
+  });
+
+  it("a malformed aligned answer (no row_index) throws honestly", async () => {
+    post.mockResolvedValueOnce({ dataset_id: "ds-9", values: { MW: [1] } });
+    await expect(datasetsApi.columnsBatch("ds-9", ["MW"])).rejects.toThrow(
+      /columns batch/,
+    );
+  });
+
+  it("a malformed aligned answer (no values) throws honestly", async () => {
+    post.mockResolvedValueOnce({ dataset_id: "ds-9", row_index: [0] });
+    await expect(datasetsApi.columnsBatch("ds-9", ["MW"])).rejects.toThrow(
+      /columns batch/,
+    );
+  });
+});

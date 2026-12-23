@@ -1807,6 +1807,30 @@
         "title": "CnnTrainRequest",
         "type": "object"
       },
+      "ColumnsBatchRequest": {
+        "description": "The aligned batch pull's body (part33 Phase 3.1, VIZ-01).\n\n``columns`` \u2014 1..12 registered column names, duplicates refused.\n``limit`` \u2014 the deterministic chart-preview bound (1..2000,\ndefault 1000); the answer's ``truncated``/``n_rows``/``returned``\nname every exclusion so a bounded view never masquerades as the\nwhole dataset.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "limit": {
+            "default": 1000,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "title": "ColumnsBatchRequest",
+        "type": "object"
+      },
       "ConcentrationProfileRequest": {
         "properties": {
           "auc": {
@@ -14525,6 +14549,61 @@
           }
         },
         "summary": "Dataset Columns",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/columns/batch": {
+      "post": {
+        "description": "Several registered columns in ONE aligned, bounded pull \u2014 the\npart33 Phase 3.1 (VIZ-01) contract the VisualizationPage's\nregression-pair and matrix pulls ride: the original row order rides\n``row_index``, every column carries its own null mask over the SAME\nrows, and the schema metadata (``dtypes`` + ``kinds``) lets the stat\nlanes pick numeric columns honestly.  Columns assembled from this\none answer keep row identity \u2014 never from separately truncated\nsingle-column pulls.  The \u00a711.1 single-column bridge keeps its\ncontract for the one-dimensional kinds.",
+        "operationId": "dataset_columns_batch_api_v1_datasets__dataset_id__columns_batch_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnsBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Columns Batch Api V1 Datasets  Dataset Id  Columns Batch Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Columns Batch",
         "tags": [
           "datasets"
         ]

@@ -167,6 +167,41 @@ export interface ColumnValues {
   readonly values: readonly (string | number | null)[];
 }
 
+/** the honest schema kinds the batch answer may carry (part33 §3.1). */
+export type ColumnKind =
+  | "numeric"
+  | "integer"
+  | "boolean"
+  | "string"
+  | "datetime"
+  | "other";
+
+/**
+ * `POST /api/v1/datasets/{id}/columns/batch` — the part33 Phase 3.1
+ * (VIZ-01) aligned batch pull: several registered columns in ONE
+ * bounded request, every column riding the SAME `row_index` order with
+ * its own null mask, plus the schema metadata (`dtypes` + `kinds`) the
+ * stat lanes need to pick numeric columns honestly.  Columns assembled
+ * from this one answer keep row identity — the regression-pair and
+ * matrix lanes never build from separately truncated single-column
+ * pulls.
+ */
+export interface ColumnsBatch {
+  readonly dataset_id: string;
+  readonly columns: readonly string[];
+  readonly dtypes: Readonly<Record<string, string>>;
+  readonly kinds: Readonly<Record<string, ColumnKind>>;
+  readonly n_rows: number;
+  readonly returned: number;
+  readonly truncated: boolean;
+  readonly row_index: readonly number[];
+  readonly values: Readonly<
+    Record<string, readonly (string | number | null)[]>
+  >;
+  readonly null_masks: Readonly<Record<string, readonly boolean[]>>;
+  readonly null_counts: Readonly<Record<string, number>>;
+}
+
 export interface DatasetUploadOptions {
   /** The target column (null = the loader's auto-detection). */
   readonly target?: string | null;
@@ -480,6 +515,29 @@ export const datasetsApi = {
       },
     );
     return parseDatasetColumns(raw, `columns ${datasetId}`);
+  },
+
+  /**
+   * `POST /api/v1/datasets/{id}/columns/batch` — the part33 Phase 3.1
+   * (VIZ-01) aligned batch pull.  ONE bounded request for several
+   * registered columns with row identity: the answer's `row_index`
+   * carries the original order and every column's values/null mask is
+   * aligned to it.  The deterministic cap policy (default 1000, hard
+   * cap 2000 — the backend's own `MAX_BATCH_ROWS`) is mirrored
+   * client-side, and `truncated`/`n_rows`/`returned` disclose every
+   * exclusion so a bounded pull never masquerades as the whole dataset.
+   */
+  async columnsBatch(
+    datasetId: string,
+    columns: readonly string[],
+    limit: number = 1000,
+  ): Promise<ColumnsBatch> {
+    const bounded = Math.min(Math.max(1, Math.floor(limit)), 2000);
+    const raw = await api.post<Record<string, unknown>>(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/columns/batch`,
+      { columns: [...columns], limit: bounded },
+    );
+    return parseColumnsBatch(raw, `columns batch ${datasetId}`);
   },
 
   /** `DELETE /api/v1/datasets/{id}` — evict from the session store. */
@@ -818,6 +876,95 @@ function parseColumnValues(raw: unknown, what: string): ColumnValues {
           typeof v === "string" || typeof v === "number" ? v : null,
         )
       : [],
+  };
+}
+
+/** the kind literals the batch answer's `kinds` may carry. */
+const COLUMN_KINDS: readonly ColumnKind[] = [
+  "numeric",
+  "integer",
+  "boolean",
+  "string",
+  "datetime",
+];
+
+/** Narrow one aligned per-column value list (§8.1). */
+function parseBatchColumnValues(raw: unknown): readonly (string | number | null)[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((v) =>
+    typeof v === "string" || typeof v === "number" ? v : null,
+  );
+}
+
+/** Narrow an untrusted payload to the aligned batch view (part33 §3.1). */
+function parseColumnsBatch(raw: unknown, what: string): ColumnsBatch {
+  const r = expectObject(raw, what);
+  const rowIndex = r["row_index"];
+  if (!Array.isArray(rowIndex)) {
+    throw new Error(
+      `${what}: the aligned answer has no row_index — row identity is the contract, never fabricated`,
+    );
+  }
+  const valuesRaw = r["values"];
+  if (typeof valuesRaw !== "object" || valuesRaw === null) {
+    throw new Error(
+      `${what}: the aligned answer has no values — row identity is the contract, never fabricated`,
+    );
+  }
+  const values: Record<string, readonly (string | number | null)[]> = {};
+  const nullMasks: Record<string, readonly boolean[]> = {};
+  const nullCounts: Record<string, number> = {};
+  const dtypes: Record<string, string> = {};
+  const kinds: Record<string, ColumnKind> = {};
+  for (const [name, list] of Object.entries(
+    valuesRaw as Record<string, unknown>,
+  )) {
+    const cells = parseBatchColumnValues(list);
+    values[name] = cells;
+    nullMasks[name] = cells.map((v) => v === null);
+    nullCounts[name] = cells.reduce<number>(
+      (count, v) => (v === null ? count + 1 : count),
+      0,
+    );
+  }
+  const dtypesRaw = r["dtypes"];
+  if (typeof dtypesRaw === "object" && dtypesRaw !== null) {
+    for (const [name, dtype] of Object.entries(
+      dtypesRaw as Record<string, unknown>,
+    )) {
+      if (typeof dtype === "string") {
+        dtypes[name] = dtype;
+      }
+    }
+  }
+  const kindsRaw = r["kinds"];
+  if (typeof kindsRaw === "object" && kindsRaw !== null) {
+    for (const [name, kind] of Object.entries(
+      kindsRaw as Record<string, unknown>,
+    )) {
+      kinds[name] = COLUMN_KINDS.find((k) => k === kind) ?? "other";
+    }
+  }
+  return {
+    dataset_id: typeof r["dataset_id"] === "string" ? r["dataset_id"] : "",
+    columns: Array.isArray(r["columns"])
+      ? (r["columns"] as unknown[]).filter(
+          (c): c is string => typeof c === "string",
+        )
+      : [],
+    dtypes,
+    kinds,
+    n_rows: typeof r["n_rows"] === "number" ? r["n_rows"] : 0,
+    returned: typeof r["returned"] === "number" ? r["returned"] : 0,
+    truncated: r["truncated"] === true,
+    row_index: rowIndex.filter(
+      (i): i is number => typeof i === "number" && Number.isFinite(i),
+    ),
+    values,
+    null_masks: nullMasks,
+    null_counts: nullCounts,
   };
 }
 
