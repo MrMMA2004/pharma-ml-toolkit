@@ -198,7 +198,6 @@ export function WorkflowShell({
         };
       }),
     // resolveStage is a pure lookup over locale/workflowId/stages below
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [locale, workflowId, stages],
   );
   const registerSection = sectionContext.register;
