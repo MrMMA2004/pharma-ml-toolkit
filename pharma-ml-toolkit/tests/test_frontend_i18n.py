@@ -13706,7 +13706,7 @@ def test_the_viz_variables_lane_consumes_the_dictionary() -> None:
 
 def test_the_viz_variables_branch_is_bilingual() -> None:
     """Both dictionaries carry the ``vizVariables`` branch with the
-    identical flat key inventory (53 keys); the English values are the
+    identical flat key inventory (67 keys); the English values are the
     stage's pre-flight literals verbatim (the JSX entities normalized
     to the rendered characters — the frozen anchors); the Persian is
     a real translation with the machine tokens (StatRequest, bins,
@@ -13717,7 +13717,9 @@ def test_the_viz_variables_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "vizVariables")
     fa_branch = _ts_branch(I18N / "fa.ts", "vizVariables")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 53
+    # r746: 53 -> 67 — the freebuff-absorbed dataset lane's bridge keys
+    # + the r742 pair/matrix lanes' keys now ride the branch (en == fa holds)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 67
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the pre-flight literals verbatim)

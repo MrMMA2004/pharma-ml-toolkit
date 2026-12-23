@@ -730,6 +730,7 @@
           "ligand": {
             "anyOf": [
               {
+                "contentMediaType": "application/octet-stream",
                 "format": "binary",
                 "type": "string"
               },
@@ -742,6 +743,7 @@
           "receptor": {
             "anyOf": [
               {
+                "contentMediaType": "application/octet-stream",
                 "format": "binary",
                 "type": "string"
               },
@@ -760,6 +762,7 @@
           "topology": {
             "anyOf": [
               {
+                "contentMediaType": "application/octet-stream",
                 "format": "binary",
                 "type": "string"
               },
@@ -772,6 +775,7 @@
           "trajectory": {
             "anyOf": [
               {
+                "contentMediaType": "application/octet-stream",
                 "format": "binary",
                 "type": "string"
               },
@@ -788,6 +792,7 @@
       "Body_upload_dataset_api_v1_datasets_post": {
         "properties": {
           "file": {
+            "contentMediaType": "application/octet-stream",
             "description": "CSV/TSV/TXT/XLSX table",
             "format": "binary",
             "title": "File",
@@ -830,6 +835,7 @@
       "Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post": {
         "properties": {
           "file": {
+            "contentMediaType": "application/octet-stream",
             "format": "binary",
             "title": "File",
             "type": "string"
@@ -10845,6 +10851,13 @@
       },
       "ValidationError": {
         "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
           "loc": {
             "items": {
               "anyOf": [
