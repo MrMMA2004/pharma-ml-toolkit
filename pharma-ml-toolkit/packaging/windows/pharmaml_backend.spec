@@ -81,10 +81,28 @@ hiddenimports = [
     "shap",
     "numba",
     "llvmlite",
-    # the boosting estimators' sklearn-facing shims.
+    # the boosting estimators' sklearn-facing shims.  r746 (the first
+    # real frozen-probe run's catch): the wheels carry their native
+    # compute DLLs as package data (xgboost's lib/xgboost.dll,
+    # lightgbm's and catboost's equivalents) -- the module import
+    # succeeds without them but the estimator fit dies at library load
+    # (XGBoostLibraryNotFound), so the DLLs are collected explicitly
+    # beside the module entries.
     "xgboost",
     "lightgbm",
     "catboost",
+    *collect_dynamic_libs("xgboost"),
+    *collect_dynamic_libs("lightgbm"),
+    *collect_dynamic_libs("catboost"),
+    # r746 (the first real frozen-probe run's catch, same class): three
+    # viz engines are imported LAZILY inside their owning routes' plot
+    # handlers -- the static analysis never sees them, so the frozen
+    # runtime answered ModuleNotFoundError for each.  The probe's own
+    # declared import lanes now ride the hiddenimports list (the
+    # belt-and-braces rule the psutil/wmi/MDAnalysis entries set).
+    "pharmaml.viz.generative_plots",
+    "pharmaml.viz.multiobjective_plots",
+    "pharmaml.viz.diagnostics",
     # SELFIES codec (generative routes).
     "selfies",
     # part33 MD-01: the REAL trajectory lane (md/readers.py imports
