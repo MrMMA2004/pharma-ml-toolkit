@@ -128,6 +128,16 @@ class StructureAndFrontmatterTests(unittest.TestCase):
         paths += [ROOT / "CLAUDE.md", ROOT / "GEMINI.md", ROOT / "THIRD_PARTY_NOTICES.md"]
         for rel in ("pharmaml-skill-router", "specialized", "python", "scientific", "desktop", "devops"):
             paths += list((ROOT / ".agents/skills" / rel).rglob("*")) if (ROOT / ".agents/skills" / rel).exists() else []
+        # r746 (the 7d33f1c0 CI catch): the skills lane runs the router's
+        # validate-routing.py BEFORE this suite, so the runner itself compiles
+        # __pycache__/*.pyc into the checkout mid-job -- and the pyc bytecode
+        # carries the fa-locale digit constants as compiled strings. Compiled
+        # bytecode is not an authored surface: exclude it from the
+        # Persian/Arabic authored-surface walk (the source .py files stay in).
+        paths = [
+            p for p in paths
+            if p.suffix != ".pyc" and "__pycache__" not in p.parts
+        ]
         for path in paths:
             if path.is_file():
                 text = path.read_text(encoding="utf-8", errors="ignore")
