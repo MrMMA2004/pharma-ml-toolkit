@@ -10,3 +10,4 @@
   # SQLite file is only used for local/studio storage; generate does not
   # need a live database.
   DATABASE_URL = "file:./db/custom.db"
+  NODE_VERSION = "22"
