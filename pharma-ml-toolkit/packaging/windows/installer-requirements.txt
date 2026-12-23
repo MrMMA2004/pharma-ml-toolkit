@@ -41,14 +41,14 @@ joblib==1.6.0
 # QA venv's verified version.)
 psutil==7.2.2
 openpyxl==3.1.5
-tqdm==4.70.1
+tqdm==4.70.2
 
 # ---- Cheminformatics (descriptors, fingerprints) ------------------------
 rdkit==2026.9.3             # same build as requirements.txt and the CI science lanes
 mordred==1.2.0
 
 # ---- Docking preparation (SMILES -> PDBQT, receptor grids) --------------
-meeko==0.8.0
+meeko==0.9.0
 gemmi==0.7.5
 
 # ---- Gradient-boosting families ----------------------------------------
@@ -99,9 +99,9 @@ qdarkstyle==3.2.3
 # (r294: the file predates the part11 API era — the runner-exposed gap;
 # pins match the repository's QA-verified venv, the same contract as
 # every block above. pydantic/starlette/anyio ride fastapi's own tree.)
-fastapi==0.168.1
-uvicorn==0.57.0
-python-multipart==0.0.34
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
 websockets==16.1.1
 
 # ---- The Windows WMI thermal-zone bridge (part30 Phase 6) --------
