@@ -278,7 +278,16 @@ def _assemble_x_test(
                 f"{_MAX_ASSEMBLY_CELLS}-cell assembly bound"
             ),
         )
-    sub = frame[model_features].apply(pd.to_numeric, errors="coerce")
+    # Coerce only non-numeric columns so a 1,433 x 1,000 numeric frame
+    # does not pay the per-column apply() cost (ML-01). Numeric columns
+    # pass through unchanged; object/string columns are coerced with the
+    # same NaN-on-failure policy as before.
+    sub = frame[model_features]
+    if not all(pd.api.types.is_numeric_dtype(sub[c]) for c in model_features):
+        sub = sub.copy()
+        for c in model_features:
+            if not pd.api.types.is_numeric_dtype(sub[c]):
+                sub[c] = pd.to_numeric(sub[c], errors="coerce")
     matrix_all = sub.to_numpy(dtype=float, na_value=np.nan)
     keep = np.isfinite(matrix_all).all(axis=1)
     kept_index = [str(idx) for idx, flag in zip(frame.index, keep) if flag]

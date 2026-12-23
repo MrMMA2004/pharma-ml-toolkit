@@ -400,7 +400,7 @@ def visualization_catalog(request: Request) -> dict:
                     "similarity-heatmap",
                     "plif-contact-map",
                 ],
-                "formats": [],
+                "formats": ["PNG"],
                 "backend": "pharmaml.viz.ml_shap_plots",
                 "endpoint": "POST /api/v1/ml/explain",
                 "owner": (
