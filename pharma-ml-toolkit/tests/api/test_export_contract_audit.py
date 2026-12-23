@@ -103,3 +103,122 @@ class TestExportContractAudit:
         assert response.headers.get("x-artifact-sha256") == artifact["sha256"]
         assert response.headers.get("content-length") == str(artifact["size_bytes"])
         assert response.content == b""
+
+
+def _load_demo(client: TestClient, sample_id: str = "walkthrough-classification") -> dict:
+    r = client.post(
+        f"/api/v1/samples/{sample_id}/load", headers=_auth()
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["dataset"]
+
+
+def _train_sync(client: TestClient, dataset_id: str) -> dict:
+    payload = {
+        "dataset_id": dataset_id,
+        "model": "logistic_regression",
+        "task": "classification",
+        "tune": False,
+        "cv": 2,
+        "n_jobs": 1,
+        "mode": "sync",
+    }
+    r = client.post("/api/v1/ml/train", headers=_auth(), json=payload)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+class TestExportContractAuditTable:
+    _TABLE_MIME = {
+        "csv": "text/csv",
+        "tsv": "text/tab-separated-values",
+        "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+
+    def _register_table(self, client: TestClient, dataset_id: str, fmt: str) -> dict:
+        r = client.post(
+            "/api/v1/artifacts/table",
+            headers=_auth(),
+            json={"dataset_id": dataset_id, "format": fmt},
+        )
+        assert r.status_code == 200, r.text
+        return r.json()["artifact"]
+
+    def test_table_formats_mime_and_sha(self) -> None:
+        client = _client()
+        dataset = _load_demo(client)
+        for fmt, expected_mime in self._TABLE_MIME.items():
+            artifact = self._register_table(client, dataset["dataset_id"], fmt)
+            response = client.get(
+                f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+                headers=_auth(),
+            )
+            assert response.status_code == 200, response.text
+            body = response.content
+            assert len(body) > 0, f"{fmt}: empty body"
+            content_type = response.headers.get("content-type", "")
+            assert content_type.startswith(expected_mime), (
+                f"{fmt}: Content-Type {content_type!r} != {expected_mime!r}"
+            )
+            assert response.headers.get("content-length") == str(len(body)), (
+                f"{fmt}: Content-Length mismatch"
+            )
+            header_sha = response.headers.get("x-artifact-sha256")
+            etag = (response.headers.get("etag") or "").strip('"')
+            local = hashlib.sha256(body).hexdigest()
+            assert header_sha == artifact["sha256"], (
+                f"{fmt}: header sha {header_sha} != registry {artifact['sha256']}"
+            )
+            assert etag == artifact["sha256"], (
+                f"{fmt}: etag {etag} != registry {artifact['sha256']}"
+            )
+            assert local == artifact["sha256"], (
+                f"{fmt}: body hash {local} != registry {artifact['sha256']}"
+            )
+            expected_ext = {"csv": ".csv", "tsv": ".tsv", "xlsx": ".xlsx"}[fmt]
+            assert artifact["filename"].lower().endswith(expected_ext), (
+                f"{fmt}: filename {artifact['filename']!r} has wrong extension"
+            )
+
+
+class TestExportContractAuditModel:
+    def test_model_artifact_mime_and_sha(self) -> None:
+        client = _client()
+        dataset = _load_demo(client)
+        trained = _train_sync(client, dataset["dataset_id"])
+        model_id = trained["model"]["model_id"]
+        r = client.post(
+            "/api/v1/artifacts/model",
+            headers=_auth(),
+            json={"model_id": model_id},
+        )
+        assert r.status_code == 200, r.text
+        artifact = r.json()["artifact"]
+        assert artifact["kind"] == "model"
+        assert artifact["filename"].endswith(".joblib")
+        response = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert response.status_code == 200, response.text
+        body = response.content
+        assert len(body) > 0, "model: empty body"
+        content_type = response.headers.get("content-type", "")
+        assert content_type.startswith("application/octet-stream"), (
+            f"model: Content-Type {content_type!r}"
+        )
+        assert response.headers.get("content-length") == str(len(body)), (
+            "model: Content-Length mismatch"
+        )
+        header_sha = response.headers.get("x-artifact-sha256")
+        etag = (response.headers.get("etag") or "").strip('"')
+        local = hashlib.sha256(body).hexdigest()
+        assert header_sha == artifact["sha256"], (
+            f"model: header sha {header_sha} != registry {artifact['sha256']}"
+        )
+        assert etag == artifact["sha256"], (
+            f"model: etag {etag} != registry {artifact['sha256']}"
+        )
+        assert local == artifact["sha256"], (
+            f"model: body hash {local} != registry {artifact['sha256']}"
+        )
