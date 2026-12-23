@@ -1,4 +1,5 @@
 [build]
+  base = "."
   # The generated Prisma client lives under src/generated/prisma and is
   # gitignored, so a clean Netlify checkout must generate it before the
   # Next.js build (the same step the CI web-console lane runs).
