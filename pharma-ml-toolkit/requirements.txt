@@ -49,7 +49,7 @@ tqdm==4.70.2
 
 # Docking preparation (SMILES -> PDBQT, receptor grids):
 # rdkit==2026.9.3
-# meeko==0.8.0
+# meeko==0.9.0
 # gemmi==0.7.5
 
 # Gradient-boosting model families (xgboost / lightgbm / catboost
@@ -86,9 +86,9 @@ tqdm==4.70.2
 # extra installs; pydantic/starlette/anyio ride fastapi's own tree).
 # Pins match packaging/windows/installer-requirements.txt and the
 # QA-verified venv:
-# fastapi==0.168.1
-# uvicorn==0.57.0
-# python-multipart==0.0.34
+# fastapi==0.168.3
+# uvicorn==0.58.0
+# python-multipart==0.0.37
 # websockets==16.1.1
 
 # Deep learning (torch 'dnn' / 'dnn_residual' estimators + generative
@@ -132,9 +132,9 @@ tqdm==4.70.2
 # backend; `pip install -e '.[api]'` or uncomment to run the server
 # outside the dev container. Versions verified live in the venv at the
 # r457 absorb terminal):
-# fastapi==0.168.1
-# uvicorn==0.57.0
-# python-multipart==0.0.34
+# fastapi==0.168.3
+# uvicorn==0.58.0
+# python-multipart==0.0.37
 # websockets==16.1.1
 
 # ---- Development / QA ------------------------------------------------

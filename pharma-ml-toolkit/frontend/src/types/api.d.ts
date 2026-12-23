@@ -1491,6 +1491,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/columns/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dataset Columns Batch
+         * @description Several registered columns in ONE aligned, bounded pull — the
+         *     part33 Phase 3.1 (VIZ-01) contract the VisualizationPage's
+         *     regression-pair and matrix pulls ride: the original row order rides
+         *     ``row_index``, every column carries its own null mask over the SAME
+         *     rows, and the schema metadata (``dtypes`` + ``kinds``) lets the stat
+         *     lanes pick numeric columns honestly.  Columns assembled from this
+         *     one answer keep row identity — never from separately truncated
+         *     single-column pulls.  The §11.1 single-column bridge keeps its
+         *     contract for the one-dimensional kinds.
+         */
+        post: operations["dataset_columns_batch_api_v1_datasets__dataset_id__columns_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/dependencies": {
         parameters: {
             query?: never;
@@ -5635,6 +5663,25 @@ export interface components {
              * @default 0.0001
              */
             weight_decay: number;
+        };
+        /**
+         * ColumnsBatchRequest
+         * @description The aligned batch pull's body (part33 Phase 3.1, VIZ-01).
+         *
+         *     ``columns`` — 1..12 registered column names, duplicates refused.
+         *     ``limit`` — the deterministic chart-preview bound (1..2000,
+         *     default 1000); the answer's ``truncated``/``n_rows``/``returned``
+         *     name every exclusion so a bounded view never masquerades as the
+         *     whole dataset.
+         */
+        ColumnsBatchRequest: {
+            /** Columns */
+            columns: string[];
+            /**
+             * Limit
+             * @default 1000
+             */
+            limit: number;
         };
         /** ConcentrationProfileRequest */
         ConcentrationProfileRequest: {
@@ -9847,10 +9894,6 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -12469,6 +12512,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DatasetColumnsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_columns_batch_api_v1_datasets__dataset_id__columns_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnsBatchRequest"];
             };
         };
         responses: {

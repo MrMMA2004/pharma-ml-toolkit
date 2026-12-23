@@ -23718,3 +23718,9 @@ verdicts ride their own runs, exactly as REMAINING_GAPS.md foretold for the
 installed-runtime evidence.
 
 Counter 541 → 542.
+
+**R744 — the 540th recorded run (this window's honest close):** the branch-absorption round — freebuff/part33-phase3-5 + dependabot/pypdf-7.2.0 absorbed by true merges and deleted, the two-lanes-one-surface conflict resolution (both /columns contracts kept, openapi 237 paths, the dedupe rename), the mid-window janitor .git-rollback weathered by the backup+re-fetch+re-merge protocol, the gates green at the merge commits (test_part33_phase3_4 9/9, tsc 0, the merged feature battery); counter 539 -> 540.
+
+**R745 — the 541st recorded run (this window's honest close):** the dependabot sweep — all five later dependabot branches absorbed by true merges and deleted (the rust-toolchain 1.1200 + scipy 1.18.1 + ruff 0.17.8 proposals honestly rejected in the resolutions per the repo's own documented evidence, the safe bumps kept, the bun locks trued, the gates green 47 tests + 26); counter 540 -> 541.
+
+**R746 — the 542nd recorded run (this window's honest close):** the part33 Phase 6 release window — the v1.2.305 pump across every carrier, the 8 notebooks' version prints trued (the freshness gate []), the web pins re-trued measurement-last (310 files / 2,151 tests in ONE run; the staged census 2,620 files / 774,153 lines), the four-home ship of v1.2.305.zip (34,700,499 B, digest parity across the five homes, v1.2.298+299 retired), the token-free origin remote restored, the v1.2.305 tag riding the close with the Windows Release + Install Smoke lanes dispatched on it; counter 541 -> 542.
