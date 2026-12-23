@@ -269,11 +269,19 @@ def validate_static() -> int:
         # r746 (the first post-MDAnalysis release validation): the three
         # MDAnalysis runtime extras carry import names that differ from
         # their distribution names -- the same class the r297/r733
-        # entries closed (GridDataFormats ships the mixed-case
-        # gridDataFormats module, mda-xdrlib ships the stdlib-replacement
-        # xdrlib module, mmtf-python ships the mmtf module).
-        "GridDataFormats": "gridDataFormats",
-        "mda-xdrlib": "xdrlib",
+        # entries closed.  Round 9 of the v1.2.305 lane caught the
+        # round-8 map's own half-truth with the runner's real answer:
+        # GridDataFormats 1.2.0 ships the package `gridData` (NOT a
+        # `gridDataFormats` module -- the mixed-case guess failed on the
+        # runner while mmtf/xdrlib passed), and mda-xdrlib 0.2.0 ships
+        # `mda_xdrlib` (the earlier `xdrlib` probe had been satisfied
+        # SPURIOUSLY by Python 3.12's still-present stdlib xdrlib, not
+        # by the distribution's own module -- the honest probe names the
+        # real wheel surface).  Verified locally against the pinned
+        # wheels: importlib.import_module('gridData') and
+        # importlib.import_module('mda_xdrlib') both answer OK.
+        "GridDataFormats": "gridData",
+        "mda-xdrlib": "mda_xdrlib",
         "mmtf-python": "mmtf",
     }
     bad = []
