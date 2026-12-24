@@ -1162,6 +1162,71 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     ).toBeInTheDocument();
   });
 
+  it("runs a batch from per-batch records and parameter overrides JSON", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowBatchRun.mockResolvedValue({
+      mode: "sync",
+      count: 2,
+      batches: [
+        { label: "cohort-a", seed: 42, run: runRecord() },
+        { label: "cohort-b", seed: 7, run: runRecord() },
+      ],
+    });
+    await renderAtStage("Workflow Builder");
+    const itemsField = await screen.findByLabelText(
+      "workflow batch items JSON",
+    );
+    fireEvent.change(itemsField, {
+      target: {
+        value: JSON.stringify([
+          {
+            label: "cohort-a",
+            records: [
+              { smiles: "CCO", pIC50: 5.5 },
+              { smiles: "CCCCO", pIC50: 6.2 },
+            ],
+          },
+          {
+            label: "cohort-b",
+            seed: 7,
+            n_synthetic: 20,
+            param_overrides: { train: { model: "random_forest" } },
+          },
+        ]),
+      },
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Run the batch" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowBatchRun).toHaveBeenCalledTimes(1);
+    });
+    expect(mlMocks.workflowBatchRun).toHaveBeenCalledWith({
+      spec: JSON.parse(JSON.stringify(guidedQsarSpec())),
+      mode: "sync",
+      batches: [
+        {
+          label: "cohort-a",
+          seed: 42,
+          n_synthetic: 30,
+          records: [
+            { smiles: "CCO", pIC50: 5.5 },
+            { smiles: "CCCCO", pIC50: 6.2 },
+          ],
+        },
+        {
+          label: "cohort-b",
+          seed: 7,
+          n_synthetic: 20,
+          param_overrides: { train: { model: "random_forest" } },
+        },
+      ],
+    });
+    expect(
+      await screen.findByText(/batch result — 2 batch\(es\)/),
+    ).toBeInTheDocument();
+  });
+
   it("surfaces the backend's own hard 422 verbatim through the banner", async () => {
     const user = userEvent.setup();
     mlMocks.workflowRun.mockRejectedValue(

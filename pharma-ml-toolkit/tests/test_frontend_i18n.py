@@ -6242,7 +6242,7 @@ def test_the_ml_multiobjective_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlMultiobjective")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlMultiobjective")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 35
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 37
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -7404,7 +7404,7 @@ def test_the_ml_workflow_builder_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 47
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 49
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["registryLineTemplate"] == (
@@ -17158,7 +17158,7 @@ def test_the_docking_results_export_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "dockingResultsExport")
     fa_branch = _ts_branch(I18N / "fa.ts", "dockingResultsExport")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 78
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 82
 
     # the six 3D keys carry digits in their names — the shared
     # flat-line extractor stops at ASCII letters, so they ride direct
@@ -19911,7 +19911,7 @@ def test_the_ml_multiobjective_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlMultiobjective")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlMultiobjective")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 35
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 37
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["modelAria"] == "multiobjective model"
@@ -20024,7 +20024,7 @@ def test_the_ml_workflow_builder_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 47
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 49
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["templateAria"] == "workflow template"
@@ -20832,8 +20832,8 @@ def test_the_ml_residual_aria_branch_is_bilingual() -> None:
     fa_doe = _ts_branch(I18N / "fa.ts", "mlExperimentalDesign")
 
     assert sorted(en_select) == sorted(fa_select) and len(en_select) == 5
-    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 47
-    assert sorted(en_moo) == sorted(fa_moo) and len(en_moo) == 35
+    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 49
+    assert sorted(en_moo) == sorted(fa_moo) and len(en_moo) == 37
     assert sorted(en_doe) == sorted(fa_doe) and len(en_doe) == 118
 
     # the frozen English anchors (the pre-flight literals verbatim)
@@ -24745,7 +24745,7 @@ def test_the_docking_tail_branches_are_bilingual() -> None:
     fa_export = _ts_branch(I18N / "fa.ts", "dockingResultsExport")
 
     assert sorted(en_site) == sorted(fa_site) and len(en_site) == 50
-    assert sorted(en_export) == sorted(fa_export) and len(en_export) == 78
+    assert sorted(en_export) == sorted(fa_export) and len(en_export) == 82
 
     # the frozen English anchors (the pre-flight literals verbatim)
     assert en_site["gridProvenanceAria"] == "grid provenance"

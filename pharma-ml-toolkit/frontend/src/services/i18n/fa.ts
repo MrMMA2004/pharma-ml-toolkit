@@ -1769,6 +1769,8 @@ export const fa: Dictionary = {
     resultLineTemplate: "{0} آزمون رویِ {1}×{2} (SYNTHETIC) · جبهه {3} · {4} · نمونه‌گیر {5} ({6} وزن) · hypervolume {7}{8} · منحنی {9} نقطه",
     refSuffixTemplate: " زیرِ مرجعِ [{0}]",
     frontTitleTemplate: "جبههٔ نادسته ({0} عضو — هر مقدارِ هدفی یک آمارهٔ برچسب‌دار رویِ قابِ مصنوعی)",
+    paretoChartTitleTemplate: "نمودارِ جبههٔ پارتو — {0} در برابرِ {1} روی {2} آزمونِ نادسته",
+    paretoChartAxisNote: "هر نقطه یک آزمونِ کامل‌شده است؛ هر محور مقدارِ کمینه‌شدهٔ همان هدف است (قراردادِ خودِ موتور)",
     cornersTitle: "گوشه‌های بده‌بستان (عضوِ جبهه که هر هدف را کمینه می‌کند)",
     bestForLineTemplate: "برترینِ {0}: آزمون #{1} ( {2} ) — {3}",
     shortlistTitleTemplate: "فهرستِ کوتاه — {0} تا با ازدحامِ تمام‌جبهه نگه‌دار ( {1} ردیف )",
@@ -1807,6 +1809,8 @@ export const fa: Dictionary = {
     runningLabel: "در حالِ اجرا…",
     batchSeedsLabel: "بذرهایِ دسته (با ویرگول جدا شوند)",
     batchSeedsAria: "بذرهایِ دستهٔ جریان‌کار",
+    batchItemsLabel: "JSONِ دسته‌ها (اختیاری — آرایه‌ای از {label?, seed?, n_synthetic?, records?, param_overrides?}؛ جای بذرها را می‌گیرد)",
+    batchItemsAria: "JSONِ آیتم‌های دستهٔ جریان‌کار",
     batchRunButton: "اجرای دسته",
     batchRunningLabel: "در حالِ اجرای دسته…",
     batchResultTemplate: "نتیجهٔ دسته — {0} دسته",
@@ -2807,6 +2811,10 @@ export const fa: Dictionary = {
     loadSampleButton: "بارگیریِ نمونه",
     poseScoresCaption: "امتیازهای ژست — گرایش به‌ازایِ هر حالت (kcal/mol)",
     energyButton: "رسمِ توزیعِ انرژی",
+    topLigandsButton: "رسمِ لیگاندهای برتر",
+    consensusRankingButton: "رسمِ رتبه‌بندیِ اجماع",
+    receptorAtomTypesButton: "رسمِ گونه‌های اتمیِ گیرنده",
+    extraFigureRouteNote: "POST /api/v1/docking/figures/top-ligands + /consensus-ranking + /receptor-atom-types — موتورهای واقعیِ viz/docking_plots.py؛ قالب از گزینشِ سطحِ صفحه برای هر نمودارِ اتصال است",
     renderingLabel: "در حالِ رندر…",
     figureFormatLabel: "قالبِ نمودار",
     figuresFormatAria: "قالبِ نمودارهای اتصال",
@@ -4513,4 +4521,49 @@ export const fa: Dictionary = {
       "I در EUCAST یعنی «حساس، با مواجههٔ افزوده» — هرگز به Intermediate در CLSI نگاشت نمی‌شود. ردیف‌هایِ مفقود NO_BREAKPOINTِ صادقانه‌اند؛ هیچ‌چیز بینِ استانداردها سقوطِ بازگشتی ندارد.",
     standardsAction: "باز کردنِ تفسیرِ AST",
   },
+  figureFamilyLane: {
+    renderButton: "Render figure artifact",
+    renderAllButton: "Render all families",
+    rendering: "rendering…",
+    downloadButton: "Download",
+    digestVerified: "digest verified",
+    digestMismatch: "digest mismatch",
+    digestUnknown: "could not verify digest",
+    lanes: {
+      dlHpo: {
+        title: "HPO diagnostic figures",
+        description:
+          "POST /api/v1/ml/figure over this search's trial rows — optimization history, slice, parallel coordinates, parameter importances, EDF, timeline, and intermediate values (the last needs per-fold trial scores).",
+      },
+      mlExtendedEvaluation: {
+        title: "Extended evaluation figures",
+        description:
+          "POST /api/v1/ml/figure — decision curve and subgroup bars use the selected model + dataset; GP families need explicit arrays.",
+      },
+      unsupervisedDiagnostics: {
+        title: "Unsupervised diagnostic figures",
+      },
+      shapExtended: {
+        title: "Extended SHAP & importance panels",
+        description:
+          "POST /api/v1/ml/figure over this model's registered training dataset — waterfall/force use the same bounded max_rows sample; dependence uses the top-ranked feature.",
+      },
+      generativeRl: {
+        title: "RL introspection figure",
+        description:
+          "POST /api/v1/generative/figure plot_rl_introspection over this run's own history rows.",
+      },
+      generativeMcts: {
+        title: "MCTS introspection figure",
+        description:
+          "POST /api/v1/generative/figure plot_mcts_introspection over this run's own history rows.",
+      },
+      generativeExtra: {
+        title: "Extra generative panels",
+        description:
+          "POST /api/v1/generative/figure over this evolution run — adaptive operator trajectory, multi-objective Pareto front, and the SA-score distribution of the returned top molecules.",
+      },
+    },
+  },
+
 };

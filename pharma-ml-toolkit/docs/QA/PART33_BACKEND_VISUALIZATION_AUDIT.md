@@ -41,6 +41,30 @@ Download ownership and producer inventory (110 producers / 147 operations;
 into `docs/QA/STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md` and
 `docs/QA/STAGE_COVERAGE_STATUS.json`.
 
+## GUI wiring closure (part33 follow-up)
+
+All chart endpoints and figure-family routes below are called from the
+React frontend used by the installable Windows (Tauri) GUI; the source
+guard is `tests/test_chart_gui_wiring.py`:
+
+| Backend chart surface | GUI callsite |
+| --- | --- |
+| `POST /visualization/concentration-profile` | `PKPDPage.tsx` — Exposure/Response Visualization stage (active curve + NCA AUC when present; artifact + digest download) |
+| `POST /visualization/dose-accumulation` | `PKPDPage.tsx` — Exposure/Response Visualization stage (explicit dose/tau/half-life/Vd/F/doses inputs; artifact + digest download) |
+| `docking/figures/top-ligands` | `DockingPage.tsx` — Inspect Poses stage (parsed finite-affinity poses; artifact + download) |
+| `docking/figures/consensus-ranking` | `DockingPage.tsx` — Analyze Interactions stage (consensus rows; artifact + download) |
+| `docking/figures/receptor-atom-types` | `DockingPage.tsx` — Prepare Receptor stage (`report.atom_types`; artifact + download) |
+| Multi-objective Pareto view | `MLPage.tsx` — Multi-objective Optimization stage renders the front as a Plotly scatter (`plot_study_pareto` remains the backend/CLI plotting helper) |
+| All 7 docking + all 8 AMR families | `DockingPage.tsx` / `BacteriologyPage.tsx` (family literals pinned by the guard) |
+
+The previously standalone `viz` plotting helpers now also ship as HTTP
+routes consumed by the GUI: `POST /api/v1/ml/figure` (HPO diagnostics,
+extended evaluation panels, extended SHAP/permutation/correlation
+panels), `POST /api/v1/unsupervised/figure` (unsupervised diagnostics),
+`POST /api/v1/md/correlation` (MD metric correlation), and
+`POST /api/v1/generative/figure` (operator trajectory, Pareto front, RL
+and MCTS introspection, SA-score distribution).
+
 ## Plot-function inventory (source modules)
 
 | Module | Public plotting / stats functions | Consuming routes / owners | Packages / native assets |

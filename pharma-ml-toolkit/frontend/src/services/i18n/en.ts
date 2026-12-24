@@ -2027,6 +2027,8 @@ export const en = {
     resultLineTemplate: "{0} trials over {1}×{2} (SYNTHETIC) · front {3} · {4} · sampler {5} ({6} weights) · hypervolume {7}{8} · curve {9} points",
     refSuffixTemplate: " under ref [{0}]",
     frontTitleTemplate: "The non-dominated front ({0} members — every objective value a labelled statistic over the synthetic frame)",
+    paretoChartTitleTemplate: "Pareto front scatter — {0} against {1} over {2} non-dominated trials",
+    paretoChartAxisNote: "every point is a completed trial; each axis is the minimized objective value (the engine's own convention)",
     cornersTitle: "Trade-off corners (the front member minimizing each objective)",
     bestForLineTemplate: "best {0}: trial #{1} ( {2} ) — {3}",
     shortlistTitleTemplate: "Shortlist — keep {0} by full-front crowding ( {1} rows)",
@@ -2065,6 +2067,8 @@ export const en = {
     runningLabel: "Running…",
     batchSeedsLabel: "batch seeds (comma-separated)",
     batchSeedsAria: "workflow batch seeds",
+    batchItemsLabel: "per-batch JSON (optional — array of {label?, seed?, n_synthetic?, records?, param_overrides?}; replaces the seeds)",
+    batchItemsAria: "workflow batch items JSON",
     batchRunButton: "Run the batch",
     batchRunningLabel: "Running the batch…",
     batchResultTemplate: "batch result — {0} batch(es)",
@@ -3318,6 +3322,10 @@ export const en = {
     loadSampleButton: "Load sample",
     poseScoresCaption: "pose scores — affinity per mode (kcal/mol)",
     energyButton: "Plot energy distribution",
+    topLigandsButton: "Plot top ligands",
+    consensusRankingButton: "Plot consensus ranking",
+    receptorAtomTypesButton: "Plot receptor atom types",
+    extraFigureRouteNote: "POST /api/v1/docking/figures/top-ligands + /consensus-ranking + /receptor-atom-types — the REAL viz/docking_plots.py engines; the format is the page-level choice for every docking figure",
     renderingLabel: "rendering…",
     figureFormatLabel: "figure format",
     figuresFormatAria: "docking figures format",
@@ -5432,6 +5440,51 @@ export const en = {
       "EUCAST I means Susceptible, increased exposure — never mapped to CLSI Intermediate. Missing rows are honest NO_BREAKPOINT; nothing falls back across standards.",
     standardsAction: "Open AST interpretation",
   },
+  figureFamilyLane: {
+    renderButton: "Render figure artifact",
+    renderAllButton: "Render all families",
+    rendering: "rendering…",
+    downloadButton: "Download",
+    digestVerified: "digest verified",
+    digestMismatch: "digest mismatch",
+    digestUnknown: "could not verify digest",
+    lanes: {
+      dlHpo: {
+        title: "HPO diagnostic figures",
+        description:
+          "POST /api/v1/ml/figure over this search's trial rows — optimization history, slice, parallel coordinates, parameter importances, EDF, timeline, and intermediate values (the last needs per-fold trial scores).",
+      },
+      mlExtendedEvaluation: {
+        title: "Extended evaluation figures",
+        description:
+          "POST /api/v1/ml/figure — decision curve and subgroup bars use the selected model + dataset; GP families need explicit arrays.",
+      },
+      unsupervisedDiagnostics: {
+        title: "Unsupervised diagnostic figures",
+      },
+      shapExtended: {
+        title: "Extended SHAP & importance panels",
+        description:
+          "POST /api/v1/ml/figure over this model's registered training dataset — waterfall/force use the same bounded max_rows sample; dependence uses the top-ranked feature.",
+      },
+      generativeRl: {
+        title: "RL introspection figure",
+        description:
+          "POST /api/v1/generative/figure plot_rl_introspection over this run's own history rows.",
+      },
+      generativeMcts: {
+        title: "MCTS introspection figure",
+        description:
+          "POST /api/v1/generative/figure plot_mcts_introspection over this run's own history rows.",
+      },
+      generativeExtra: {
+        title: "Extra generative panels",
+        description:
+          "POST /api/v1/generative/figure over this evolution run — adaptive operator trajectory, multi-objective Pareto front, and the SA-score distribution of the returned top molecules.",
+      },
+    },
+  },
+
 } as const;
 
 /**

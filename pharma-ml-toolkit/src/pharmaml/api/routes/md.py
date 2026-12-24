@@ -1557,3 +1557,58 @@ async def load_trajectory_route(
         "units": {"coordinates": "angstrom", "time": "ps"},
         **bundle,
     }
+
+
+class MdCorrelationRequest(BaseModel):
+    """POST /api/v1/md/correlation — pairwise metric-correlation heatmap."""
+
+    series: dict[str, str] = Field(min_length=2, max_length=4)
+    title: str | None = None
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+
+
+@router.post("/correlation")
+def md_correlation(req: MdCorrelationRequest, request: Request) -> dict:
+    """Render ``plot_md_correlation`` over parsed ``.xvg`` series."""
+    from pharmaml.viz.md_plots import plot_md_correlation
+
+    from ._figure_utils import register_figure
+
+    series_map = {}
+    for name, text in req.series.items():
+        try:
+            series_map[name] = parse_xvg(text)
+        except Exception as exc:  # MDAnalysisError -> honest 422
+            raise HTTPException(
+                status_code=422, detail=f"series {name!r}: {exc}"
+            ) from exc
+    try:
+        payload = plot_md_correlation(
+            series_map, title=req.title, close=False
+        )
+        artifact = register_figure(
+            request.app.state.artifact_store,
+            payload["figure"],
+            "md-correlation",
+            format=req.format,
+            dpi=req.dpi,
+            meta={
+                "series": list(series_map),
+                "n_series": payload["n_series"],
+                "n_points_aligned": payload["n_points_aligned"],
+            },
+            provenance={"workflow": "md"},
+        )
+    except HTTPException:
+        raise
+    except (DataValidationError, DependencyError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "labels": payload["labels"],
+        "r": json_safe(payload["r"]),
+        "n_series": payload["n_series"],
+        "n_points_aligned": payload["n_points_aligned"],
+        "nan_cells": payload["nan_cells"],
+        "artifact": artifact,
+    }

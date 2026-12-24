@@ -302,6 +302,48 @@ function badResConfirmation(error: unknown): {
   };
 }
 
+function DockingExtraFigure({
+  artifact,
+  family,
+  digest,
+  busy,
+  downloadLabel,
+  onDownload,
+}: {
+  artifact: ArtifactView | null;
+  family: string | null;
+  digest: string | null;
+  busy: boolean;
+  downloadLabel: string;
+  onDownload: () => void;
+}) {
+  if (artifact === null) {
+    return null;
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        {family ?? "figure"} · {artifact.filename} · {artifact.size_bytes} B ·
+        sha256 {artifact.sha256.slice(0, 16)}… · artifact {artifact.artifact_id}
+      </p>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={onDownload}
+        disabled={busy}
+      >
+        <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
+        {downloadLabel}
+      </Button>
+      {digest !== null ? (
+        <span className="text-[11px] text-[var(--color-muted-foreground)]">
+          {digest}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     const detail = error.detail;
@@ -1336,6 +1378,13 @@ export function DockingPage({  stageRequest = null,
   const [contactsFigureDigest, setContactsFigureDigest] = useState<
     string | null
   >(null);
+  // part33 — the remaining docking figure families (top-ligands,
+  // consensus-ranking, receptor-atom-types), one shared artifact lane
+  const [extraFigure, setExtraFigure] = useState<ArtifactView | null>(null);
+  const [extraFigureFamily, setExtraFigureFamily] = useState<string | null>(null);
+  const [extraFigureError, setExtraFigureError] = useState<string | null>(null);
+  const [extraFigureBusy, setExtraFigureBusy] = useState(false);
+  const [extraFigureDigest, setExtraFigureDigest] = useState<string | null>(null);
 
   // stage 8b — the pose RMSD lane
   const [rmsdSmiles, setRmsdSmiles] = useState<string>("CCO");
@@ -2294,6 +2343,112 @@ export function DockingPage({  stageRequest = null,
     [ligandAtoms, receptorAtoms, contactsCutoff, dockingFigureFormat],
   );
 
+  // stage 7 — the top-ligands family over the same parsed poses (the
+  // scan-vocabulary adapter: one row per finite-affinity pose)
+  const handleTopLigandsFigure = useCallback(async () => {
+    setExtraFigureFamily("top-ligands");
+    if (vinaResult === null) {
+      return;
+    }
+    const rows: Record<string, unknown>[] = [];
+    for (const pose of vinaResult.poses) {
+      if (typeof pose.affinity === "number" && Number.isFinite(pose.affinity)) {
+        rows.push({
+          folder: `mode ${pose.mode}`,
+          best_lowest_energy: pose.affinity,
+        });
+      }
+    }
+    if (rows.length === 0) {
+      setExtraFigure(null);
+      setExtraFigureDigest(null);
+      setExtraFigureError(
+        "the top-ligands figure needs at least one pose with a finite affinity",
+      );
+      return;
+    }
+    setExtraFigureBusy(true);
+    setExtraFigureError(null);
+    setExtraFigure(null);
+    setExtraFigureDigest(null);
+    try {
+      setExtraFigure(
+        await dockingApi.dockingFigure("top-ligands", {
+          rows,
+          format: dockingFigureFormat,
+        }),
+      );
+    } catch (error) {
+      setExtraFigureError(describeError(error));
+    } finally {
+      setExtraFigureBusy(false);
+    }
+  }, [vinaResult, dockingFigureFormat]);
+
+  // stage 8c — the consensus-ranking family over the consensus rows
+  const handleConsensusRankingFigure = useCallback(async () => {
+    setExtraFigureFamily("consensus-ranking");
+    if (consensusResult === null || consensusResult.rows.length === 0) {
+      setExtraFigure(null);
+      setExtraFigureDigest(null);
+      setExtraFigureError(
+        "score consensus first — the ranking figure draws only from the consensus rows",
+      );
+      return;
+    }
+    setExtraFigureBusy(true);
+    setExtraFigureError(null);
+    setExtraFigure(null);
+    setExtraFigureDigest(null);
+    try {
+      setExtraFigure(
+        await dockingApi.dockingFigure("consensus-ranking", {
+          rows: consensusResult.rows,
+          identityColumn: consensusResult.columns[0] ?? null,
+          consensusColumn: "consensus",
+          format: dockingFigureFormat,
+        }),
+      );
+    } catch (error) {
+      setExtraFigureError(describeError(error));
+    } finally {
+      setExtraFigureBusy(false);
+    }
+  }, [consensusResult, dockingFigureFormat]);
+
+  // stage 3 — the receptor-atom-types family over the receptor report's
+  // own {type: count} mapping (never re-typed or invented)
+  const handleReceptorAtomTypesFigure = useCallback(async () => {
+    setExtraFigureFamily("receptor-atom-types");
+    if (
+      receptorResult === null ||
+      Object.keys(receptorResult.report.atom_types).length === 0
+    ) {
+      setExtraFigure(null);
+      setExtraFigureDigest(null);
+      setExtraFigureError(
+        "prepare the receptor first — the atom-type figure draws from its report.atom_types",
+      );
+      return;
+    }
+    setExtraFigureBusy(true);
+    setExtraFigureError(null);
+    setExtraFigure(null);
+    setExtraFigureDigest(null);
+    try {
+      setExtraFigure(
+        await dockingApi.dockingFigure("receptor-atom-types", {
+          atomTypes: receptorResult.report.atom_types,
+          format: dockingFigureFormat,
+        }),
+      );
+    } catch (error) {
+      setExtraFigureError(describeError(error));
+    } finally {
+      setExtraFigureBusy(false);
+    }
+  }, [receptorResult, dockingFigureFormat]);
+
   // stage 8b: the pose RMSD lane
   const handlePoseRmsd = useCallback(async () => {
     setRmsdBusy(true);
@@ -2452,6 +2607,18 @@ export function DockingPage({  stageRequest = null,
     }
     setContactsFigureDigest(await verifiedDownload(contactsFigure));
   }, [contactsFigure, verifiedDownload]);
+
+  const handleExtraFigureDownload = useCallback(async () => {
+    if (extraFigure === null) {
+      return;
+    }
+    setExtraFigureError(null);
+    try {
+      setExtraFigureDigest(await verifiedDownload(extraFigure));
+    } catch (error) {
+      setExtraFigureError(describeError(error));
+    }
+  }, [extraFigure, verifiedDownload]);
 
   const handleLigandDownload = useCallback(async () => {
     if (ligandResult === null) {
@@ -3296,6 +3463,38 @@ export function DockingPage({  stageRequest = null,
                     </span>
                   ) : null}
                 </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--color-border)] pt-3">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleReceptorAtomTypesFigure()}
+                    disabled={extraFigureBusy}
+                  >
+                    {extraFigureBusy &&
+                    extraFigureFamily === "receptor-atom-types"
+                      ? resultsExportStrings.renderingLabel
+                      : resultsExportStrings.receptorAtomTypesButton}
+                  </Button>
+                  <span className="text-xs text-[var(--color-muted-foreground)]">
+                    {resultsExportStrings.extraFigureRouteNote}
+                  </span>
+                </div>
+                {extraFigureError !== null &&
+                extraFigureFamily === "receptor-atom-types" ? (
+                  <div className="mt-2">
+                    <ErrorBanner message={extraFigureError} />
+                  </div>
+                ) : null}
+                {extraFigureFamily === "receptor-atom-types" ? (
+                  <DockingExtraFigure
+                    artifact={extraFigure}
+                    family={extraFigureFamily}
+                    digest={extraFigureDigest}
+                    busy={extraFigureBusy}
+                    downloadLabel={resultsExportStrings.downloadButton}
+                    onDownload={() => void handleExtraFigureDownload()}
+                  />
+                ) : null}
               </CardContent>
             </Card>
           ) : (
@@ -4753,6 +4952,16 @@ export function DockingPage({  stageRequest = null,
                     ? resultsExportStrings.renderingLabel
                     : resultsExportStrings.energyButton}
                 </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleTopLigandsFigure()}
+                  disabled={extraFigureBusy || vinaResult === null}
+                >
+                  {extraFigureBusy && extraFigureFamily === "top-ligands"
+                    ? resultsExportStrings.renderingLabel
+                    : resultsExportStrings.topLigandsButton}
+                </Button>
                 <label className="flex flex-col gap-1 text-xs">
                   {resultsExportStrings.figureFormatLabel}
                   <select
@@ -4886,6 +5095,22 @@ export function DockingPage({  stageRequest = null,
                     </span>
                   ) : null}
                 </div>
+              ) : null}
+              {extraFigureError !== null &&
+              extraFigureFamily === "top-ligands" ? (
+                <div className="mt-2">
+                  <ErrorBanner message={extraFigureError} />
+                </div>
+              ) : null}
+              {extraFigureFamily === "top-ligands" ? (
+                <DockingExtraFigure
+                  artifact={extraFigure}
+                  family={extraFigureFamily}
+                  digest={extraFigureDigest}
+                  busy={extraFigureBusy}
+                  downloadLabel={resultsExportStrings.downloadButton}
+                  onDownload={() => void handleExtraFigureDownload()}
+                />
               ) : null}
             </CardContent>
           </Card>
@@ -5555,6 +5780,37 @@ export function DockingPage({  stageRequest = null,
                     </table>
                   </div>
                 </div>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--color-border)] pt-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleConsensusRankingFigure()}
+                  disabled={extraFigureBusy || consensusResult === null}
+                >
+                  {extraFigureBusy && extraFigureFamily === "consensus-ranking"
+                    ? resultsExportStrings.renderingLabel
+                    : resultsExportStrings.consensusRankingButton}
+                </Button>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  {resultsExportStrings.extraFigureRouteNote}
+                </span>
+              </div>
+              {extraFigureError !== null &&
+              extraFigureFamily === "consensus-ranking" ? (
+                <div className="mt-2">
+                  <ErrorBanner message={extraFigureError} />
+                </div>
+              ) : null}
+              {extraFigureFamily === "consensus-ranking" ? (
+                <DockingExtraFigure
+                  artifact={extraFigure}
+                  family={extraFigureFamily}
+                  digest={extraFigureDigest}
+                  busy={extraFigureBusy}
+                  downloadLabel={resultsExportStrings.downloadButton}
+                  onDownload={() => void handleExtraFigureDownload()}
+                />
               ) : null}
             </CardContent>
           </Card>

@@ -136,6 +136,7 @@ import {
   type WilliamsFrameRow,
   type WilliamsResultPayload,
   type WilliamsTestRow,
+  type WorkflowBatchItemRequest,
   type WorkflowBatchRunResponse,
   type WorkflowRunRecordView,
   type WorkflowRunsResponse,
@@ -152,8 +153,8 @@ import {
 } from "@/services/ml/client";
 import type { components } from "@/types/api.d";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
-import {
-  PlotlyFigure,
+import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
+import { PlotlyFigure,
   type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
@@ -1926,6 +1927,11 @@ export function MLPage({
   const [predictBusy, setPredictBusy] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
+  const [gpYTrue, setGpYTrue] = useState("");
+  const [gpYPred, setGpYPred] = useState("");
+  const [gpYSigma, setGpYSigma] = useState("");
+  const [gpYLower, setGpYLower] = useState("");
+  const [gpYUpper, setGpYUpper] = useState("");
 
   // stage 10: applicability domain
   const [adXTest, setAdXTest] = useState<readonly (readonly number[])[] | null>(null);
@@ -2160,6 +2166,7 @@ export function MLPage({
   const [wfRun, setWfRun] = useState<WorkflowRunRecordView | null>(null);
   const [wfRuns, setWfRuns] = useState<WorkflowRunsResponse | null>(null);
   const [wfBatchSeedsText, setWfBatchSeedsText] = useState("42,43");
+  const [wfBatchItemsText, setWfBatchItemsText] = useState("");
   const [wfBatch, setWfBatch] = useState<WorkflowBatchRunResponse | null>(
     null,
   );
@@ -4417,35 +4424,165 @@ export function MLPage({
       setWfError(error instanceof Error ? error.message : String(error));
       return;
     }
-    const seeds = wfBatchSeedsText
-      .split(",")
-      .map((part) => part.trim())
-      .filter((part) => part !== "")
-      .map((part) => Number(part));
-    if (
-      seeds.length < 1 ||
-      seeds.length > 20 ||
-      seeds.some(
-        (seed) =>
-          !Number.isInteger(seed) || seed < 0 || seed > WORKFLOW_MAX_SEED,
-      )
-    ) {
+    const failBatch = (message: string) => {
       setWfBatch(null);
-      setWfError(
-        `the batch seeds must be 1..20 integers in 0..${WORKFLOW_MAX_SEED}`,
-      );
-      return;
-    }
+      setWfError(message);
+    };
     if (
       !Number.isInteger(wfNSynthetic) ||
       wfNSynthetic < WORKFLOW_MIN_SYNTHETIC ||
       wfNSynthetic > WORKFLOW_MAX_SYNTHETIC
     ) {
-      setWfBatch(null);
-      setWfError(
+      failBatch(
         `n_synthetic must be an integer in [${WORKFLOW_MIN_SYNTHETIC}, ${WORKFLOW_MAX_SYNTHETIC}] (the route's own dial)`,
       );
       return;
+    }
+    let batchItems: WorkflowBatchItemRequest[];
+    const itemsText = wfBatchItemsText.trim();
+    if (itemsText !== "") {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(itemsText);
+      } catch (error) {
+        failBatch(
+          `invalid batch items JSON — ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return;
+      }
+      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 20) {
+        failBatch("the batch items must be a JSON array of 1..20 objects");
+        return;
+      }
+      const normalized: WorkflowBatchItemRequest[] = [];
+      for (let index = 0; index < parsed.length; index += 1) {
+        const rawItem: unknown = parsed[index];
+        if (
+          typeof rawItem !== "object" ||
+          rawItem === null ||
+          Array.isArray(rawItem)
+        ) {
+          failBatch(`batch items[${index}] must be a JSON object`);
+          return;
+        }
+        const item = rawItem as Record<string, unknown>;
+        const label =
+          typeof item.label === "string" && item.label.trim() !== ""
+            ? item.label
+            : `batch-${index + 1}`;
+        const seed = item.seed === undefined ? wfSeed : item.seed;
+        if (
+          typeof seed !== "number" ||
+          !Number.isInteger(seed) ||
+          seed < 0 ||
+          seed > WORKFLOW_MAX_SEED
+        ) {
+          failBatch(
+            `batch items[${index}].seed must be an integer in 0..${WORKFLOW_MAX_SEED}`,
+          );
+          return;
+        }
+        const nSynthetic =
+          item.n_synthetic === undefined ? wfNSynthetic : item.n_synthetic;
+        if (
+          typeof nSynthetic !== "number" ||
+          !Number.isInteger(nSynthetic) ||
+          nSynthetic < WORKFLOW_MIN_SYNTHETIC ||
+          nSynthetic > WORKFLOW_MAX_SYNTHETIC
+        ) {
+          failBatch(
+            `batch items[${index}].n_synthetic must be an integer in [${WORKFLOW_MIN_SYNTHETIC}, ${WORKFLOW_MAX_SYNTHETIC}]`,
+          );
+          return;
+        }
+        let records: readonly Record<string, unknown>[] | undefined;
+        if (item.records !== undefined) {
+          if (
+            !Array.isArray(item.records) ||
+            item.records.length === 0 ||
+            item.records.some(
+              (row) =>
+                typeof row !== "object" ||
+                row === null ||
+                Array.isArray(row),
+            )
+          ) {
+            failBatch(
+              `batch items[${index}].records must be a non-empty array of objects`,
+            );
+            return;
+          }
+          records = item.records as readonly Record<string, unknown>[];
+        }
+        let paramOverrides:
+          | Readonly<Record<string, Readonly<Record<string, unknown>>>>
+          | undefined;
+        if (item.param_overrides !== undefined) {
+          if (
+            typeof item.param_overrides !== "object" ||
+            item.param_overrides === null ||
+            Array.isArray(item.param_overrides)
+          ) {
+            failBatch(
+              `batch items[${index}].param_overrides must map node ids to parameter objects`,
+            );
+            return;
+          }
+          const values = Object.values(
+            item.param_overrides as Record<string, unknown>,
+          );
+          if (
+            values.some(
+              (value) =>
+                typeof value !== "object" ||
+                value === null ||
+                Array.isArray(value),
+            )
+          ) {
+            failBatch(
+              `batch items[${index}].param_overrides must map node ids to parameter objects`,
+            );
+            return;
+          }
+          paramOverrides = item.param_overrides as Readonly<
+            Record<string, Readonly<Record<string, unknown>>>
+          >;
+        }
+        normalized.push({
+          label,
+          seed,
+          n_synthetic: nSynthetic,
+          ...(records === undefined ? {} : { records }),
+          ...(paramOverrides === undefined
+            ? {}
+            : { param_overrides: paramOverrides }),
+        });
+      }
+      batchItems = normalized;
+    } else {
+      const seeds = wfBatchSeedsText
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part !== "")
+        .map((part) => Number(part));
+      if (
+        seeds.length < 1 ||
+        seeds.length > 20 ||
+        seeds.some(
+          (seed) =>
+            !Number.isInteger(seed) || seed < 0 || seed > WORKFLOW_MAX_SEED,
+        )
+      ) {
+        failBatch(
+          `the batch seeds must be 1..20 integers in 0..${WORKFLOW_MAX_SEED}`,
+        );
+        return;
+      }
+      batchItems = seeds.map((seed, index) => ({
+        label: `batch-${index + 1}`,
+        seed,
+        n_synthetic: wfNSynthetic,
+      }));
     }
     const nodes = Array.isArray(spec["nodes"]) ? spec["nodes"].length : 0;
     const nodeCap =
@@ -4464,11 +4601,7 @@ export function MLPage({
       const response = await mlApi.workflowBatchRun({
         spec,
         mode: wfMode,
-        batches: seeds.map((seed, index) => ({
-          label: `batch-${index + 1}`,
-          seed,
-          n_synthetic: wfNSynthetic,
-        })),
+        batches: batchItems,
       });
       setWfBatch(response);
     } catch (error) {
@@ -4476,7 +4609,14 @@ export function MLPage({
     } finally {
       setWfBatchBusy(false);
     }
-  }, [parseWfSpec, wfMode, wfNSynthetic, wfBatchSeedsText]);
+  }, [
+    parseWfSpec,
+    wfMode,
+    wfSeed,
+    wfNSynthetic,
+    wfBatchSeedsText,
+    wfBatchItemsText,
+  ]);
 
   /** The job-mode COMPLETED relay — the authoritative REST result
    * parsed through the REAL run-record parser, never the WS payload
@@ -6939,6 +7079,74 @@ export function MLPage({
                   modelId={selectedTrainedId ?? predictResult.model_id}
                   datasetId={selectedId}
                 />
+                <FigureFamilyLane
+                  title={t.figureFamilyLane.lanes.mlExtendedEvaluation.title}
+                  description={t.figureFamilyLane.lanes.mlExtendedEvaluation.description}
+                  families={[
+                    { id: "decision-curve", label: "Decision curve" },
+                    { id: "subgroup-performance", label: "Subgroup performance" },
+                    { id: "gp-uncertainty", label: "GP uncertainty" },
+                    { id: "prediction-intervals", label: "Prediction intervals" },
+                  ]}
+                  extraControls={(family) => {
+                    if (family !== "gp-uncertainty" && family !== "prediction-intervals") return null;
+                    return (
+                      <div className="mt-3 space-y-2 text-xs">
+                        <label className="block">
+                          <span className="text-[var(--color-muted-foreground)]">y_true (comma or space separated)</span>
+                          <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYTrue} onChange={(event) => setGpYTrue(event.target.value)} />
+                        </label>
+                        <label className="block">
+                          <span className="text-[var(--color-muted-foreground)]">y_pred</span>
+                          <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYPred} onChange={(event) => setGpYPred(event.target.value)} />
+                        </label>
+                        {family === "gp-uncertainty" ? (
+                          <label className="block">
+                            <span className="text-[var(--color-muted-foreground)]">y_sigma</span>
+                            <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYSigma} onChange={(event) => setGpYSigma(event.target.value)} />
+                          </label>
+                        ) : (
+                          <>
+                            <label className="block">
+                              <span className="text-[var(--color-muted-foreground)]">y_lower</span>
+                              <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYLower} onChange={(event) => setGpYLower(event.target.value)} />
+                            </label>
+                            <label className="block">
+                              <span className="text-[var(--color-muted-foreground)]">y_upper</span>
+                              <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYUpper} onChange={(event) => setGpYUpper(event.target.value)} />
+                            </label>
+                          </>
+                        )}
+                      </div>
+                    );
+                  }}
+                  onRender={async (family) => {
+                    const parse = (value: string) =>
+                      value
+                        .split(/[\s,;]+/)
+                        .map((item) => item.trim())
+                        .filter((item) => item.length > 0)
+                        .map((item) => Number(item))
+                        .filter((item) => Number.isFinite(item));
+                    const payload: Record<string, unknown> = {
+                      family,
+                      model_id: selectedTrainedId ?? predictResult.model_id,
+                      ...(selectedId === null ? {} : { dataset_id: selectedId }),
+                    };
+                    if (family === "gp-uncertainty") {
+                      payload.y_true = parse(gpYTrue);
+                      payload.y_pred = parse(gpYPred);
+                      payload.y_sigma = parse(gpYSigma);
+                    } else if (family === "prediction-intervals") {
+                      payload.y_true = parse(gpYTrue);
+                      payload.y_pred = parse(gpYPred);
+                      payload.y_lower = parse(gpYLower);
+                      payload.y_upper = parse(gpYUpper);
+                    }
+                    const response = await mlApi.figure(payload as any);
+                    return response.artifact;
+                  }}
+                />
                 {predictResult.probabilities ? (
                   <div className="mt-3">
                     <p className="text-xs font-medium text-[var(--color-foreground)]">
@@ -8648,6 +8856,62 @@ export function MLPage({
                     />
                   </div>
                 ) : null}
+                {moResult.front.length > 0 &&
+                moResult.study.objective_names.length >= 2 ? (
+                  <div className="mt-3">
+                    <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
+                      {fmtN(mooStrings.paretoChartTitleTemplate, [
+                        moResult.study.objective_names[0] ?? "",
+                        moResult.study.objective_names[1] ?? "",
+                        String(moResult.front.length),
+                      ])}
+                    </p>
+                    <PlotlyFigure
+                      height={260}
+                      ariaLabel={fmtN(mooStrings.paretoChartTitleTemplate, [
+                        moResult.study.objective_names[0] ?? "",
+                        moResult.study.objective_names[1] ?? "",
+                        String(moResult.front.length),
+                      ])}
+                      data={[
+                        {
+                          type: "scatter",
+                          mode: "markers",
+                          name: "front",
+                          x: moResult.front.map(
+                            (row) => row.values[0] ?? null,
+                          ),
+                          y: moResult.front.map(
+                            (row) => row.values[1] ?? null,
+                          ),
+                          customdata: moResult.front.map((row) => [
+                            row.number,
+                            row.crowding ?? null,
+                          ]),
+                          hovertemplate:
+                            "trial %{customdata[0]}<br>%{x:.4f} / %{y:.4f}<br>crowding %{customdata[1]}<extra></extra>",
+                          marker: { size: 8 },
+                        },
+                      ]}
+                      layout={{
+                        xaxis: {
+                          title: {
+                            text: moResult.study.objective_names[0] ?? "",
+                          },
+                        },
+                        yaxis: {
+                          title: {
+                            text: moResult.study.objective_names[1] ?? "",
+                          },
+                        },
+                        margin: { l: 56, r: 12, t: 12, b: 44 },
+                      }}
+                    />
+                    <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                      {mooStrings.paretoChartAxisNote}
+                    </p>
+                  </div>
+                ) : null}
                 <div className="mt-3">
                   <p className="text-xs font-medium text-[var(--color-foreground)]">
                     {mooStrings.cornersTitle}
@@ -8847,6 +9111,18 @@ export function MLPage({
                   }
                   aria-label={builderStrings.batchSeedsAria}
                   className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                {builderStrings.batchItemsLabel}
+                <textarea
+                  value={wfBatchItemsText}
+                  onChange={(event) =>
+                    setWfBatchItemsText(event.target.value)
+                  }
+                  aria-label={builderStrings.batchItemsAria}
+                  rows={2}
+                  className="mt-1 block w-96 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
               <Button

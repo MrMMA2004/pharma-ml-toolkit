@@ -33,6 +33,7 @@ import {
 } from "@/services/artifacts/client";
 import { saveArtifact, saveDownloadedBlob, type SavedArtifact } from "@/services/artifacts/download";
 import { mlApi, type PredictResponse } from "@/services/ml/client";
+import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
 import {
   systemApi,
   type ComputeDevicesReport,
@@ -3827,6 +3828,31 @@ export function DLPage({
                       </tbody>
                     </table>
                   </div>
+                  <FigureFamilyLane
+                    title={t.figureFamilyLane.lanes.dlHpo.title}
+                    description={t.figureFamilyLane.lanes.dlHpo.description}
+                    families={[
+                      { id: "hpo-history", label: "Optimization history" },
+                      { id: "hpo-slice", label: "Slice plot" },
+                      { id: "hpo-parallel-coordinate", label: "Parallel coordinates" },
+                      { id: "hpo-param-importances", label: "Parameter importances" },
+                      { id: "hpo-edf", label: "Objective EDF" },
+                      { id: "hpo-timeline", label: "Trial timeline" },
+                      { id: "hpo-intermediate-values", label: "Intermediate values" },
+                    ]}
+                    onRender={async (family) => {
+                      const response = await mlApi.figure({
+                        family,
+                        trials: tuneResult.trials.map((trial) => ({
+                          number: trial.number,
+                          params: trial.params,
+                          score: -trial.value,
+                          duration: trial.duration ?? null,
+                        })),
+                      });
+                      return response.artifact;
+                    }}
+                  />
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                     {trainStrings.objectiveNote}
                   </p>

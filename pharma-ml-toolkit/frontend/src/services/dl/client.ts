@@ -268,6 +268,8 @@ export interface DLTuneTrial {
   readonly params: Readonly<Record<string, unknown>>;
   /** The negated smaller-is-better objective (the optuna rule). */
   readonly value: number;
+  /** Wall-clock seconds the trial took (null when unrecorded). */
+  readonly duration?: number | null;
 }
 
 /**
@@ -1365,10 +1367,12 @@ export function parseDLTuneReport(
     if (typeof params !== "object" || params === null) {
       throw new Error(`${what}: a trial row lost its params`);
     }
+    const duration = asNumber(row["duration"]);
     trials.push({
       number,
       params: params as Record<string, unknown>,
       value,
+      duration: duration ?? null,
     });
   }
   const bestParams = r["best_params"];

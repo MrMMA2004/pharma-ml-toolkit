@@ -116,6 +116,15 @@ def test_the_page_carries_the_plot_buttons_and_the_download_lane() -> None:
     assert "resultsExportStrings.plifHeatmapButton" in page, (
         "the Analyze Interactions stage lost its PLIF-heatmap plot button"
     )
+    assert "resultsExportStrings.topLigandsButton" in page, (
+        "the Inspect Poses stage lost its top-ligands plot button"
+    )
+    assert "resultsExportStrings.consensusRankingButton" in page, (
+        "the Analyze Interactions stage lost its consensus-ranking plot button"
+    )
+    assert "resultsExportStrings.receptorAtomTypesButton" in page, (
+        "the Prepare Receptor stage lost its receptor-atom-types plot button"
+    )
     assert "aria-label={resultsExportStrings.figuresFormatAria}" in page, (
         "the page-level docking-figures format select was removed"
     )
@@ -127,6 +136,9 @@ def test_the_page_carries_the_plot_buttons_and_the_download_lane() -> None:
     assert 'plifHeatmapButton: "Plot PLIF heatmap",' in _en
     assert 'figuresFormatAria: "docking figures format",' in _en
     assert 'await dockingApi.dockingFigure("energy-distribution"' in page
+    assert 'await dockingApi.dockingFigure("top-ligands"' in page
+    assert 'await dockingApi.dockingFigure("consensus-ranking"' in page
+    assert 'await dockingApi.dockingFigure("receptor-atom-types"' in page
     assert 'await dockingApi.dockingFigure(family' in page
     # the scan-vocabulary adapter (one row per pose, the finite affinities)
     assert "best_lowest_energy: pose.affinity," in page

@@ -71,6 +71,7 @@ import {
   type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
+import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import type { TrainingMetricsPoint } from "@/services/dl/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
@@ -3321,6 +3322,25 @@ export function GenerativePage({
                         })()
                       : null}
                   </div>
+                  <FigureFamilyLane
+                    title={t.figureFamilyLane.lanes.generativeRl.title}
+                    description={t.figureFamilyLane.lanes.generativeRl.description}
+                    families={[
+                      { id: "rl-introspection", label: "RL introspection (4 panels)" },
+                    ]}
+                    onRender={async (family) => {
+                      const response = await generativeApi.figure({
+                        family: family as "rl-introspection",
+                        optimization: {
+                          history: [...rlResult.optimization.history],
+                          metadata: rlResult.optimization.metadata,
+                          top: [...rlResult.optimization.top],
+                        },
+                        smiles: rlResult.optimization.top.map((row) => row.smiles),
+                      });
+                      return response.artifact;
+                    }}
+                  />
                 </CardContent>
               </Card>
             ) : null}
@@ -3612,6 +3632,25 @@ export function GenerativePage({
                         })()
                       : null}
                   </div>
+                  <FigureFamilyLane
+                    title={t.figureFamilyLane.lanes.generativeMcts.title}
+                    description={t.figureFamilyLane.lanes.generativeMcts.description}
+                    families={[
+                      { id: "mcts-introspection", label: "MCTS introspection (3 panels)" },
+                    ]}
+                    onRender={async (family) => {
+                      const response = await generativeApi.figure({
+                        family: family as "mcts-introspection",
+                        optimization: {
+                          history: [...mctsResult.optimization.history],
+                          metadata: mctsResult.optimization.metadata,
+                          top: [...mctsResult.optimization.top],
+                        },
+                        smiles: mctsResult.optimization.top.map((row) => row.smiles),
+                      });
+                      return response.artifact;
+                    }}
+                  />
                 </CardContent>
               </Card>
             ) : null}
@@ -3700,6 +3739,41 @@ export function GenerativePage({
                       </tbody>
                     </table>
                   </div>
+                  <FigureFamilyLane
+                    title={t.figureFamilyLane.lanes.generativeExtra.title}
+                    description={t.figureFamilyLane.lanes.generativeExtra.description}
+                    families={[
+                      { id: "operator-trajectory", label: "Adaptive operator trajectory" },
+                      { id: "pareto-front", label: "Pareto front (first two objectives)" },
+                      { id: "sa-distribution", label: "SA score distribution (top molecules)" },
+                    ]}
+                    onRender={async (family) => {
+                      const top = optimization.top;
+                      const firstBreakdown = top[0]?.breakdown ?? {};
+                      const keys = Object.keys(firstBreakdown);
+                      const x = keys[0];
+                      const y = keys[1];
+                      const response = await generativeApi.figure({
+                        family: family as "operator-trajectory" | "pareto-front" | "sa-distribution",
+                        optimization: {
+                          history: [...optimization.history],
+                          metadata: optimization.metadata,
+                          top: top.map((row) => ({
+                            smiles: row.smiles,
+                            score: row.score,
+                            breakdown: row.breakdown,
+                          })),
+                        },
+                        ...(family === "pareto-front" && x !== undefined && y !== undefined
+                          ? { x, y }
+                          : {}),
+                        ...(family === "sa-distribution"
+                          ? { smiles: top.map((row) => row.smiles) }
+                          : {}),
+                      });
+                      return response.artifact;
+                    }}
+                  />
                 </CardContent>
               </Card>
             ) : null}

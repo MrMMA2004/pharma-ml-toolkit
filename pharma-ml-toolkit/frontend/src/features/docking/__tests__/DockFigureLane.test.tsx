@@ -33,6 +33,8 @@ const dockingMocks = vi.hoisted(() => ({
   engines: vi.fn(),
   dockstringTargets: vi.fn(),
   parseVina: vi.fn(),
+  consensus: vi.fn(),
+  receptorPrepare: vi.fn(),
   dockingFigure: vi.fn(),
 }));
 
@@ -46,6 +48,8 @@ vi.mock("@/services/docking/client", async (importOriginal) => {
       engines: dockingMocks.engines,
       dockstringTargets: dockingMocks.dockstringTargets,
       parseVina: dockingMocks.parseVina,
+      consensus: dockingMocks.consensus,
+      receptorPrepare: dockingMocks.receptorPrepare,
       dockingFigure: dockingMocks.dockingFigure,
     },
   };
@@ -240,5 +244,174 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
         screen.getByText("docking-contact-map.png · 28642 B"),
       ).toBeInTheDocument();
     });
+  });
+
+  it("plots the top-ligands family over the parsed poses", { timeout: 20000 }, async () => {
+    await renderAtStage("Inspect Poses");
+    await screen.findByRole("button", { name: /Plot top ligands/ });
+    expect(
+      screen.getByRole("button", { name: /Plot top ligands/ }),
+    ).toBeDisabled();
+    dockingMocks.parseVina.mockResolvedValue(POSES);
+    dockingMocks.dockingFigure.mockResolvedValue({
+      ...FIGURE_ARTIFACT,
+      filename: "docking-top-ligands.png",
+      meta: { family: "top-ligands", format: "PNG", dpi: 150 },
+    });
+    await userEvent.type(
+      screen.getByPlaceholderText("mode | affinity | dist from best mode"),
+      VINA_LOG,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Parse Vina log/ }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Plot top ligands/ }),
+      ).toBeEnabled(),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Plot top ligands/ }),
+    );
+    await waitFor(() =>
+      expect(dockingMocks.dockingFigure).toHaveBeenCalledTimes(1),
+    );
+    const [family, options] = dockingMocks.dockingFigure.mock.calls[0] as [
+      string,
+      { rows: Record<string, unknown>[]; format: string },
+    ];
+    expect(family).toBe("top-ligands");
+    expect(options.rows).toEqual([
+      { folder: "mode 1", best_lowest_energy: -10.3 },
+      { folder: "mode 2", best_lowest_energy: -9.6 },
+      { folder: "mode 3", best_lowest_energy: -9.4 },
+    ]);
+    expect(options.format).toBe("PNG");
+    await waitFor(() =>
+      expect(screen.getByText(/docking-top-ligands\.png/)).toBeInTheDocument(),
+    );
+  });
+
+  it("plots the consensus-ranking family over the consensus rows", { timeout: 20000 }, async () => {
+    await renderAtStage("Inspect Poses");
+    dockingMocks.parseVina.mockResolvedValue(POSES);
+    await userEvent.type(
+      screen.getByPlaceholderText("mode | affinity | dist from best mode"),
+      VINA_LOG,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Parse Vina log/ }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/3 poses parsed/)).toBeInTheDocument(),
+    );
+    await gotoStage("Analyze Interactions");
+    expect(
+      screen.getByRole("button", { name: /Plot consensus ranking/ }),
+    ).toBeDisabled();
+    const consensusRows = [
+      { mode: 1, affinity: -10.3, affinity_norm: 1, consensus: 0.95 },
+      { mode: 2, affinity: -9.6, affinity_norm: 0.65, consensus: 0.62 },
+      { mode: 3, affinity: -9.4, affinity_norm: 0.6, consensus: 0.58 },
+    ];
+    dockingMocks.consensus.mockResolvedValue({
+      columns: ["mode", "affinity", "affinity_norm", "consensus"],
+      n_rows: 3,
+      rows: consensusRows,
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Score consensus/ }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Plot consensus ranking/ }),
+      ).toBeEnabled(),
+    );
+    dockingMocks.dockingFigure.mockResolvedValue({
+      ...FIGURE_ARTIFACT,
+      filename: "docking-consensus-ranking.png",
+      meta: { family: "consensus-ranking", format: "PNG", dpi: 150 },
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Plot consensus ranking/ }),
+    );
+    await waitFor(() =>
+      expect(dockingMocks.dockingFigure).toHaveBeenCalledTimes(1),
+    );
+    const [family, options] = dockingMocks.dockingFigure.mock.calls[0] as [
+      string,
+      {
+        rows: Record<string, unknown>[];
+        identityColumn: string;
+        consensusColumn: string;
+        format: string;
+      },
+    ];
+    expect(family).toBe("consensus-ranking");
+    expect(options.rows).toEqual(consensusRows);
+    expect(options.identityColumn).toBe("mode");
+    expect(options.consensusColumn).toBe("consensus");
+    expect(options.format).toBe("PNG");
+    await waitFor(() =>
+      expect(
+        screen.getByText(/docking-consensus-ranking\.png/),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("plots the receptor-atom-types family over the receptor report", { timeout: 20000 }, async () => {
+    await renderAtStage("Prepare Receptor");
+    dockingMocks.receptorPrepare.mockResolvedValue({
+      report: {
+        mode: "pdbqt",
+        input_atoms: 4,
+        output_atoms: 4,
+        source: "paste",
+        waters_removed: 0,
+        hydrogens_removed: 0,
+        chains: ["A"],
+        residues: 2,
+        bad_residues_removed: 0,
+        bad_residue_ids: [],
+        bad_residue_atoms: {},
+        bad_residues_near_site: [],
+        atom_types: { C: 10, N: 2, O: 1 },
+      },
+      artifact: { ...FIGURE_ARTIFACT, filename: "receptor.pdbqt" },
+    });
+    await userEvent.type(
+      screen.getByLabelText("the pasted receptor text"),
+      "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Prepare receptor" }),
+    );
+    await waitFor(() =>
+      expect(dockingMocks.receptorPrepare).toHaveBeenCalledTimes(1),
+    );
+    dockingMocks.dockingFigure.mockResolvedValue({
+      ...FIGURE_ARTIFACT,
+      filename: "docking-receptor-atom-types.png",
+      meta: { family: "receptor-atom-types", format: "PNG", dpi: 150 },
+    });
+    const button = await screen.findByRole("button", {
+      name: /Plot receptor atom types/,
+    });
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(dockingMocks.dockingFigure).toHaveBeenCalledTimes(1),
+    );
+    const [family, options] = dockingMocks.dockingFigure.mock.calls[0] as [
+      string,
+      { atomTypes: Record<string, number>; format: string },
+    ];
+    expect(family).toBe("receptor-atom-types");
+    expect(options.atomTypes).toEqual({ C: 10, N: 2, O: 1 });
+    expect(options.format).toBe("PNG");
+    await waitFor(() =>
+      expect(
+        screen.getByText(/docking-receptor-atom-types\.png/),
+      ).toBeInTheDocument(),
+    );
   });
 });

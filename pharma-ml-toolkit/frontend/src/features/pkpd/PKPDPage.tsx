@@ -58,6 +58,10 @@ import {
   type SteadyStateResponse,
   type SuperpositionResponse,
 } from "@/services/pkpd/client";
+import {
+  assertDoseAccumulationPair,
+  vizApi,
+} from "@/services/visualization/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 /**
@@ -1088,6 +1092,21 @@ export function PKPDPage({
   const [responseArtifact, setResponseArtifact] = useState<ArtifactView | null>(null);
   const [exposureDigest, setExposureDigest] = useState<string | null>(null);
   const [responseDigest, setResponseDigest] = useState<string | null>(null);
+  // stage 7: the backend visualization figure lanes (viz/pharma_plots.py)
+  const [profileArtifact, setProfileArtifact] = useState<ArtifactView | null>(null);
+  const [profileDigest, setProfileDigest] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [accumArtifact, setAccumArtifact] = useState<ArtifactView | null>(null);
+  const [accumDigest, setAccumDigest] = useState<string | null>(null);
+  const [accumError, setAccumError] = useState<string | null>(null);
+  const [accumBusy, setAccumBusy] = useState(false);
+  const [accumDose, setAccumDose] = useState("100");
+  const [accumTau, setAccumTau] = useState("12");
+  const [accumHalfLife, setAccumHalfLife] = useState("6");
+  const [accumVd, setAccumVd] = useState("30");
+  const [accumF, setAccumF] = useState("1");
+  const [accumNDoses, setAccumNDoses] = useState("6");
 
   // stage 8: the export lane
   const [exportSource, setExportSource] = useState<ExportSource>("curve");
@@ -2008,6 +2027,92 @@ export function PKPDPage({
     }
   }, [pdResult, verifiedDownload]);
 
+  // stage 7: POST /api/v1/visualization/concentration-profile — the
+  // backend's own concentration-time figure over the active curve (the
+  // AUC rides the NCA verdict when one ran; never invented here)
+  const handleConcentrationProfileFigure = useCallback(async () => {
+    setProfileError(null);
+    setProfileArtifact(null);
+    setProfileDigest(null);
+    try {
+      if (activeCurve === null || activeCurve.length < 2) {
+        throw new Error("run a simulation first — the profile figure draws only from real points");
+      }
+      setProfileBusy(true);
+      const response = await vizApi.concentrationProfile({
+        times: activeCurve.map((p) => p.x),
+        conc: activeCurve.map((p) => p.y),
+        auc:
+          ncaResult !== null && Number.isFinite(ncaResult.summary.AUC)
+            ? ncaResult.summary.AUC
+            : null,
+        title: "PK/PD — concentration-time profile",
+        format: "PNG",
+        dpi: 150,
+      });
+      setProfileArtifact(response.artifact);
+      setProfileDigest(await verifiedDownload(response.artifact));
+    } catch (error) {
+      setProfileError(describeError(error));
+    } finally {
+      setProfileBusy(false);
+    }
+  }, [activeCurve, ncaResult, verifiedDownload]);
+
+  // stage 7: POST /api/v1/visualization/dose-accumulation — the
+  // backend's own repeated-dosing approach-to-steady-state figure
+  const handleDoseAccumulationFigure = useCallback(async () => {
+    setAccumError(null);
+    setAccumArtifact(null);
+    setAccumDigest(null);
+    try {
+      const dose = Number(accumDose);
+      const tau = Number(accumTau);
+      const tHalf = Number(accumHalfLife);
+      const vd = Number(accumVd);
+      const f = Number(accumF);
+      const nDoses = Number(accumNDoses);
+      if (
+        ![dose, tau, tHalf, vd, f, nDoses].every((value) =>
+          Number.isFinite(value),
+        )
+      ) {
+        throw new Error("every dose-accumulation input must be a finite number");
+      }
+      assertDoseAccumulationPair("dose-accumulation", tHalf, null);
+      if (!Number.isInteger(nDoses)) {
+        throw new Error("the dose count must be an integer");
+      }
+      setAccumBusy(true);
+      const response = await vizApi.doseAccumulation({
+        dose,
+        tau,
+        tHalf,
+        ke: null,
+        vd,
+        f,
+        nDoses,
+        title: "PK/PD — repeated dosing approach to steady state",
+        format: "PNG",
+        dpi: 150,
+      });
+      setAccumArtifact(response.artifact);
+      setAccumDigest(await verifiedDownload(response.artifact));
+    } catch (error) {
+      setAccumError(describeError(error));
+    } finally {
+      setAccumBusy(false);
+    }
+  }, [
+    accumDose,
+    accumTau,
+    accumHalfLife,
+    accumVd,
+    accumF,
+    accumNDoses,
+    verifiedDownload,
+  ]);
+
   // stage 8: the rows the export carries (per source, honestly)
   const exportRows = useMemo((): Record<string, unknown>[] => {
     if (exportSource === "curve") {
@@ -2114,7 +2219,10 @@ export function PKPDPage({
             ? "done"
             : "todo",
       visualize:
-        exposureArtifact !== null || responseArtifact !== null
+        exposureArtifact !== null ||
+        responseArtifact !== null ||
+        profileArtifact !== null ||
+        accumArtifact !== null
           ? "done"
           : "todo",
       export: exportArtifact !== null ? "done" : "todo",
@@ -2145,6 +2253,8 @@ export function PKPDPage({
       diagResult,
       exposureArtifact,
       responseArtifact,
+      profileArtifact,
+      accumArtifact,
       exportArtifact,
     ],
   );
@@ -2235,7 +2345,12 @@ export function PKPDPage({
         : null;
     }
     if (stage === "visualize") {
-      const artifacts = [exposureArtifact, responseArtifact].filter(
+      const artifacts = [
+        exposureArtifact,
+        responseArtifact,
+        profileArtifact,
+        accumArtifact,
+      ].filter(
         (artifact): artifact is ArtifactView => artifact !== null,
       );
       return artifacts.length > 0 || exportRows.length > 0
@@ -2247,9 +2362,13 @@ export function PKPDPage({
         : null;
     }
     if (stage === "export") {
-      const artifacts = [exportArtifact, exposureArtifact, responseArtifact].filter(
-        (artifact): artifact is ArtifactView => artifact !== null,
-      );
+      const artifacts = [
+        exportArtifact,
+        exposureArtifact,
+        responseArtifact,
+        profileArtifact,
+        accumArtifact,
+      ].filter((artifact): artifact is ArtifactView => artifact !== null);
       return exportRows.length > 0 || artifacts.length > 0
         ? {
             title: "PK/PD export",
@@ -4223,6 +4342,155 @@ export function PKPDPage({
                 />
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              Backend visualization figures
+            </CardTitle>
+            <CardDescription>
+              POST /api/v1/visualization/concentration-profile and
+              /dose-accumulation — the backend&apos;s own PK figure engines
+              (viz/pharma_plots.py): the concentration-time profile with
+              the NCA AUC when one ran, and the repeated-dosing
+              approach to steady state; each registers a downloadable,
+              digest-verified artifact.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {profileError !== null ? (
+              <ErrorBanner message={profileError} />
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                onClick={() => void handleConcentrationProfileFigure()}
+                disabled={profileBusy || activeCurve === null}
+              >
+                {profileBusy
+                  ? "rendering…"
+                  : "Register concentration profile"}
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                {activeCurve === null
+                  ? "run a simulation first — the profile figure needs real points"
+                  : `${activeCurve.length} real curve points · POST /api/v1/visualization/concentration-profile`}
+              </span>
+            </div>
+            {profileArtifact !== null ? (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                concentration profile · {profileArtifact.filename} ·{" "}
+                {profileArtifact.size_bytes} B · sha256{" "}
+                {profileArtifact.sha256.slice(0, 16)}… ·{" "}
+                {profileDigest ?? "downloading…"}
+              </p>
+            ) : null}
+            <div className="mt-4 border-t border-[var(--color-border)] pt-3">
+              <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                Dose accumulation figure
+              </p>
+              {accumError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={accumError} />
+                </div>
+              ) : null}
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-1 text-xs">
+                  dose (mg)
+                  <input
+                    type="number"
+                    step="1"
+                    value={accumDose}
+                    aria-label="dose accumulation dose (mg)"
+                    onChange={(event) => setAccumDose(event.target.value)}
+                    className="w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  tau (h)
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={accumTau}
+                    aria-label="dose accumulation tau (h)"
+                    onChange={(event) => setAccumTau(event.target.value)}
+                    className="w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  half-life (h)
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={accumHalfLife}
+                    aria-label="dose accumulation half-life (h)"
+                    onChange={(event) =>
+                      setAccumHalfLife(event.target.value)
+                    }
+                    className="w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  Vd (L)
+                  <input
+                    type="number"
+                    step="1"
+                    value={accumVd}
+                    aria-label="dose accumulation volume of distribution (L)"
+                    onChange={(event) => setAccumVd(event.target.value)}
+                    className="w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  F
+                  <input
+                    type="number"
+                    step="0.05"
+                    min={0}
+                    max={1}
+                    value={accumF}
+                    aria-label="dose accumulation bioavailability F"
+                    onChange={(event) => setAccumF(event.target.value)}
+                    className="w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  doses
+                  <input
+                    type="number"
+                    step="1"
+                    min={1}
+                    max={24}
+                    value={accumNDoses}
+                    aria-label="dose accumulation number of doses"
+                    onChange={(event) => setAccumNDoses(event.target.value)}
+                    className="w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <Button
+                  variant="outline"
+                  onClick={() => void handleDoseAccumulationFigure()}
+                  disabled={accumBusy}
+                >
+                  {accumBusy
+                    ? "rendering…"
+                    : "Register dose accumulation"}
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                POST /api/v1/visualization/dose-accumulation — the
+                backend&apos;s own curve; the half-life and Vd are the
+                inputs shown here (never inferred).
+              </p>
+              {accumArtifact !== null ? (
+                <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                  dose accumulation · {accumArtifact.filename} ·{" "}
+                  {accumArtifact.size_bytes} B · sha256{" "}
+                  {accumArtifact.sha256.slice(0, 16)}… ·{" "}
+                  {accumDigest ?? "downloading…"}
+                </p>
+              ) : null}
+            </div>
           </CardContent>
         </Card>
       </>
