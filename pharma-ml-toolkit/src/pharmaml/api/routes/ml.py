@@ -1647,9 +1647,12 @@ def _hpo_trial_results(rows: list[dict[str, Any]] | None):
         raw_std = row.get("score_std", 0.0)
         fold_scores = row.get("fold_scores")
         raw_duration = row.get("duration")
+        raw_id = row.get("number", row.get("trial_id"))
         trials.append(
             TrialResult(
-                trial_id=int(row.get("number", row.get("trial_id", index + 1))),
+                trial_id=(
+                    int(raw_id) if raw_id is not None else index + 1
+                ),
                 hyperparameters=dict(params),
                 score=float(raw_score),
                 score_std=float(raw_std) if isinstance(raw_std, (int, float)) else 0.0,

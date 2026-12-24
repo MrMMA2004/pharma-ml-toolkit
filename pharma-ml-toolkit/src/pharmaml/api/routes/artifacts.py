@@ -616,12 +616,10 @@ async def import_artifact_bundle(
                 if isinstance(row_type, str) and row_type
                 else "application/octet-stream"
             )
-            meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
-            provenance = (
-                row.get("provenance")
-                if isinstance(row.get("provenance"), dict)
-                else {}
-            )
+            raw_meta = row.get("meta")
+            meta = raw_meta if isinstance(raw_meta, dict) else {}
+            raw_prov = row.get("provenance")
+            provenance = raw_prov if isinstance(raw_prov, dict) else {}
             validated.append(
                 (kind, safe_name, content_type, entry, meta, provenance)
             )
