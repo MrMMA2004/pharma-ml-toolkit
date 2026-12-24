@@ -205,6 +205,11 @@ Result: **5 errors, exit 1** — all auto-fixable:
 This matches the failing CI step “Lint Python package” on all three Python
 matrix jobs at `89653f89`.
 
+Phase 1.1 result (same round): `ruff check --fix` was run ONLY on those two
+files; `ruff check src/pharmaml` then printed `All checks passed!` (exit 0),
+and the focused boundary/hygiene/connection suite stayed green
+(148 passed, exit 0).
+
 ### 5.7 Performance benchmark tool observation
 
 `python tools/performance_benchmark.py --help` has no argument parser
@@ -218,7 +223,7 @@ it was not run in this round. Full performance measurement belongs to Phase 4
 
 | ID | Severity | Area / module | Exact evidence (repro) | Root cause (confirmed/suspected) | Impact | Owning phase | Proposed fix | Verification | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R-01 | P0 | `api/routes/ml.py`, `api/routes/visualization.py` | `ruff check src/pharmaml` (0.17.1) → 5 errors; CI run 51660898233 step 5 fails on Python 3.10/3.11/3.12 | Confirmed: unsorted import blocks + quoted annotation strings introduced by recent route edits | Python matrix CI is red on latest main | 1.1 | Run `ruff check --fix` on the two files only; no broad auto-fix | `ruff check src/pharmaml` exit 0; focused route import/boundary tests | OPEN — next commit |
+| R-01 | P0 | `api/routes/ml.py`, `api/routes/visualization.py` | `ruff check src/pharmaml` (0.17.1) → 5 errors; CI run 51660898233 step 5 fails on Python 3.10/3.11/3.12 | Confirmed: unsorted import blocks + quoted annotation strings introduced by recent route edits | Python matrix CI is red on latest main | 1.1 | Run `ruff check --fix` on the two files only; no broad auto-fix | `ruff check src/pharmaml` exit 0; focused route import/boundary tests | FIXED this round — ruff clean, 148 focused tests pass |
 | R-02 | P0 | CI / Windows Release | GitHub API at capture: CI run 51660898233 `in_progress` (API surface job pending); Windows Release run 51660906188 `in_progress`; job logs 403 | Pending run, not a proven defect | Cannot claim green release gate on `89653f89` | 1.1 / 1.3 | Re-collect run verdicts after the lint fix push; require same-SHA Windows evidence | Final job conclusions from API; Install Smoke outcome | OPEN / pending |
 | R-03 | P1 | `tools/connection_audit.py` | `--check` reports `backend_only=1` (251 connected, 0 unclassified, 0 gaps, 0 orphans, parity true) | One declared backend-only lane remains by design | Contract is clean; 1 lane has no SPA consumer | 2 / 5 | Identify the single backend-only lane from the audit report; document or wire it | Audit report row + check stays green | OPEN (low urgency) |
 | R-04 | P2 | `.agents/skills/specialized/architecture-audit/scripts/import_graph.py` | Script reports `1280 edges / 9 cycles`; `tools/architecture_metrics.py` reports `1068 edges / 0 cycles` on the same tree | Confirmed: script walks all AST imports (incl. function-local lazy seams) vs module-scope-only metric | Confusing audit output; false cycle alarms | 2 | Align script with the ADR definition (separate lazy edges) or state the difference in output/docs | Script output matches metric cycle count or clearly labels lazy cycles | OPEN |
