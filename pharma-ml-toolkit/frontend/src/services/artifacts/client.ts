@@ -66,6 +66,28 @@ export interface ArtifactListFilters {
   readonly limit?: number;
 }
 
+/** The one-click export-bundle request (POST /artifacts/export-bundle). */
+export interface ExportBundleRequest {
+  readonly workflow?: string;
+  readonly run_id?: string;
+  readonly job_id?: string;
+  readonly dataset_id?: string;
+  readonly model_id?: string;
+  readonly filename?: string;
+}
+
+/** The registered zip bundle artifact + the count it carries. */
+export interface ExportBundleResult {
+  readonly artifact: ArtifactView;
+  readonly artifact_count: number;
+}
+
+/** The import-bundle answer (POST /artifacts/import-bundle). */
+export interface ImportBundleResult {
+  readonly imported: readonly ArtifactView[];
+  readonly count: number;
+}
+
 /** One row of the cross-workflow rollup (`/artifacts/workflow-summary`). */
 export interface WorkflowSummaryRow {
   readonly workflow: string | null;
@@ -269,6 +291,60 @@ export const artifactsApi = {
     }
     const artifact_id = _string(raw, "artifact_id", "the evict answer");
     return { evicted, artifact_id };
+  },
+
+  /**
+   * `POST /api/v1/artifacts/export-bundle` — zip every matching artifact
+   * plus its manifest and register the zip as a normal artifact. The
+   * caller then saves it through the standard digest-verified download
+   * lane.
+   */
+  async exportBundle(
+    request: ExportBundleRequest = {},
+  ): Promise<ExportBundleResult> {
+    const body: Record<string, unknown> = {};
+    if (request.workflow !== undefined) body.workflow = request.workflow;
+    if (request.run_id !== undefined) body.run_id = request.run_id;
+    if (request.job_id !== undefined) body.job_id = request.job_id;
+    if (request.dataset_id !== undefined) body.dataset_id = request.dataset_id;
+    if (request.model_id !== undefined) body.model_id = request.model_id;
+    if (request.filename !== undefined) body.filename = request.filename;
+    const raw = await api.post<unknown>(
+      "/api/v1/artifacts/export-bundle",
+      body,
+    );
+    return {
+      artifact: parseArtifactView(
+        _field(raw, "artifact", "the export bundle"),
+        "the export bundle",
+      ),
+      artifact_count: _number(
+        raw,
+        "artifact_count",
+        "the export bundle",
+      ),
+    };
+  },
+
+  /**
+   * `POST /api/v1/artifacts/import-bundle` — upload a zip exported by
+   * `exportBundle`; the backend validates the manifest, paths, digests
+   * and size caps, then restores the artifacts into this session.
+   */
+  async importBundle(file: File): Promise<ImportBundleResult> {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    const raw = await api.postForm<unknown>(
+      "/api/v1/artifacts/import-bundle",
+      form,
+    );
+    const rows = _field(raw, "imported", "the bundle import") as unknown[];
+    return {
+      imported: rows.map((row, index) =>
+        parseArtifactView(row, `the imported artifact ${index}`),
+      ),
+      count: _number(raw, "count", "the bundle import"),
+    };
   },
 
   /**

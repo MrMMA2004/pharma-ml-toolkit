@@ -90,6 +90,7 @@ const mlMocks = vi.hoisted(() => ({
   workflowTemplates: vi.fn(),
   workflowValidate: vi.fn(),
   workflowRun: vi.fn(),
+  workflowBatchRun: vi.fn(),
   workflowRuns: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
@@ -119,6 +120,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       workflowTemplates: mlMocks.workflowTemplates,
       workflowValidate: mlMocks.workflowValidate,
       workflowRun: mlMocks.workflowRun,
+      workflowBatchRun: mlMocks.workflowBatchRun,
       workflowRuns: mlMocks.workflowRuns,
     },
   };
@@ -989,6 +991,7 @@ beforeEach(() => {
   mlMocks.workflowTemplates.mockResolvedValue(WF_TEMPLATES);
   mlMocks.workflowValidate.mockReset();
   mlMocks.workflowRun.mockReset();
+  mlMocks.workflowBatchRun.mockReset();
   mlMocks.workflowRuns.mockReset();
 });
 
@@ -1123,6 +1126,39 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     ).toBeInTheDocument();
     expect(
       screen.getByText(/the mutual-info member of the default union pair is unseeded/),
+    ).toBeInTheDocument();
+  });
+
+  it("runs a batch over the comma-separated seeds and renders each row", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowBatchRun.mockResolvedValue({
+      mode: "sync",
+      count: 2,
+      batches: [
+        { label: "batch-1", seed: 42, run: runRecord() },
+        { label: "batch-2", seed: 43, run: runRecord() },
+      ],
+    });
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Run the batch" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowBatchRun).toHaveBeenCalledTimes(1);
+    });
+    expect(mlMocks.workflowBatchRun).toHaveBeenCalledWith({
+      spec: JSON.parse(JSON.stringify(guidedQsarSpec())),
+      mode: "sync",
+      batches: [
+        { label: "batch-1", seed: 42, n_synthetic: 30 },
+        { label: "batch-2", seed: 43, n_synthetic: 30 },
+      ],
+    });
+    expect(
+      await screen.findByText(/batch result — 2 batch\(es\)/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/batch-2 · seed 43 · COMPLETED/),
     ).toBeInTheDocument();
   });
 

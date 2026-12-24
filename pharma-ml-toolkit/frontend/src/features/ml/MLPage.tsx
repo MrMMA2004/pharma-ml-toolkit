@@ -136,6 +136,7 @@ import {
   type WilliamsFrameRow,
   type WilliamsResultPayload,
   type WilliamsTestRow,
+  type WorkflowBatchRunResponse,
   type WorkflowRunRecordView,
   type WorkflowRunsResponse,
   type WorkflowStepsResponse,
@@ -2158,6 +2159,11 @@ export function MLPage({
     useState<WorkflowValidateResponse | null>(null);
   const [wfRun, setWfRun] = useState<WorkflowRunRecordView | null>(null);
   const [wfRuns, setWfRuns] = useState<WorkflowRunsResponse | null>(null);
+  const [wfBatchSeedsText, setWfBatchSeedsText] = useState("42,43");
+  const [wfBatch, setWfBatch] = useState<WorkflowBatchRunResponse | null>(
+    null,
+  );
+  const [wfBatchBusy, setWfBatchBusy] = useState(false);
   const [wfJobId, setWfJobId] = useState<string | null>(null);
   const [wfError, setWfError] = useState<string | null>(null);
   const [wfBusy, setWfBusy] = useState(false);
@@ -3106,23 +3112,23 @@ export function MLPage({
           "the metadata block's box carries no feature columns present in the dataset",
         );
       }
-      const columns = await Promise.all(
-        features.map((name) => datasetsApi.column(boxBridgeDatasetId, name, 500)),
+      // part33 PERF-01: ONE bounded batch request replaces the
+      // per-feature Promise.all fan-out — fewer round trips and one
+      // aligned row order.
+      const batch = await datasetsApi.columnsBatch(
+        boxBridgeDatasetId,
+        features,
+        500,
       );
-      const returned = Math.min(...columns.map((column) => column.returned));
-      const truncated = columns.some((column) => column.truncated);
+      const returned = batch.returned;
+      const truncated = batch.truncated;
       const rows: Record<string, number>[] = [];
       let skipped = 0;
       for (let i = 0; i < returned; i++) {
         const row: Record<string, number> = {};
         let numeric = true;
-        for (let f = 0; f < features.length; f++) {
-          const feature = features[f];
-          if (feature === undefined) {
-            numeric = false;
-            break;
-          }
-          const value = columns[f]?.values[i];
+        for (const feature of features) {
+          const value = batch.values[feature]?.[i];
           if (
             typeof value === "number" &&
             Number.isFinite(value)
@@ -3148,7 +3154,7 @@ export function MLPage({
       setBoxResult(null);
       if (truncated) {
         setBoxNote(
-          `the column bridge is bounded at 500 rows — the rows textarea carries the first ${returned} of the dataset's ${columns[0]?.n_rows ?? 0} rows`,
+          `the column bridge is bounded at 500 rows — the rows textarea carries the first ${returned} of the dataset's ${batch.n_rows} rows`,
         );
       } else if (skipped > 0) {
         setBoxNote(
@@ -4401,6 +4407,76 @@ export function MLPage({
       setWfBusy(false);
     }
   }, [parseWfSpec, wfMode, wfSeed, wfNSynthetic]);
+
+  const handleWorkflowBatchRun = useCallback(async () => {
+    let spec: Record<string, unknown>;
+    try {
+      spec = parseWfSpec();
+    } catch (error) {
+      setWfBatch(null);
+      setWfError(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    const seeds = wfBatchSeedsText
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part !== "")
+      .map((part) => Number(part));
+    if (
+      seeds.length < 1 ||
+      seeds.length > 20 ||
+      seeds.some(
+        (seed) =>
+          !Number.isInteger(seed) || seed < 0 || seed > WORKFLOW_MAX_SEED,
+      )
+    ) {
+      setWfBatch(null);
+      setWfError(
+        `the batch seeds must be 1..20 integers in 0..${WORKFLOW_MAX_SEED}`,
+      );
+      return;
+    }
+    if (
+      !Number.isInteger(wfNSynthetic) ||
+      wfNSynthetic < WORKFLOW_MIN_SYNTHETIC ||
+      wfNSynthetic > WORKFLOW_MAX_SYNTHETIC
+    ) {
+      setWfBatch(null);
+      setWfError(
+        `n_synthetic must be an integer in [${WORKFLOW_MIN_SYNTHETIC}, ${WORKFLOW_MAX_SYNTHETIC}] (the route's own dial)`,
+      );
+      return;
+    }
+    const nodes = Array.isArray(spec["nodes"]) ? spec["nodes"].length : 0;
+    const nodeCap =
+      wfMode === "sync" ? WORKFLOW_SYNC_MAX_NODES : WORKFLOW_JOB_MAX_NODES;
+    if (nodes > nodeCap) {
+      setWfBatch(null);
+      setWfError(
+        `a ${wfMode}-mode run is bounded to ${nodeCap} nodes (the spec carries ${nodes} — the route's own bound)`,
+      );
+      return;
+    }
+    setWfBatchBusy(true);
+    setWfError(null);
+    setWfBatch(null);
+    try {
+      const response = await mlApi.workflowBatchRun({
+        spec,
+        mode: wfMode,
+        batches: seeds.map((seed, index) => ({
+          label: `batch-${index + 1}`,
+          seed,
+          n_synthetic: wfNSynthetic,
+        })),
+      });
+      setWfBatch(response);
+    } catch (error) {
+      setWfError(describeError(error));
+    } finally {
+      setWfBatchBusy(false);
+    }
+  }, [parseWfSpec, wfMode, wfNSynthetic, wfBatchSeedsText]);
 
   /** The job-mode COMPLETED relay — the authoritative REST result
    * parsed through the REAL run-record parser, never the WS payload
@@ -8761,9 +8837,64 @@ export function MLPage({
                 {wfBusy ? builderStrings.runningLabel : builderStrings.runButton}
               </Button>
             </div>
+            <div className="mt-3 flex flex-wrap items-end justify-end gap-2">
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                {builderStrings.batchSeedsLabel}
+                <input
+                  value={wfBatchSeedsText}
+                  onChange={(event) =>
+                    setWfBatchSeedsText(event.target.value)
+                  }
+                  aria-label={builderStrings.batchSeedsAria}
+                  className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
+                />
+              </label>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleWorkflowBatchRun()}
+                disabled={wfBusy || wfBatchBusy}
+              >
+                {wfBatchBusy
+                  ? builderStrings.batchRunningLabel
+                  : builderStrings.batchRunButton}
+              </Button>
+            </div>
             {wfError !== null ? (
               <div className="mt-3">
                 <ErrorBanner message={wfError} />
+              </div>
+            ) : null}
+            {wfBatch !== null ? (
+              <div className="mt-3">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  {fmtN(builderStrings.batchResultTemplate, [
+                    String(wfBatch.count),
+                  ])}
+                </p>
+                <ul className="mt-1 space-y-1 font-mono text-xs">
+                  {wfBatch.mode === "sync"
+                    ? wfBatch.batches.map((batch) => (
+                        <li key={batch.label}>
+                          {fmtN(builderStrings.batchSyncRowTemplate, [
+                            batch.label,
+                            String(batch.seed),
+                            batch.run.state,
+                            String(batch.run.node_counts["COMPLETED"] ?? 0),
+                          ])}
+                        </li>
+                      ))
+                    : wfBatch.jobs.map((job) => (
+                        <li key={job.label}>
+                          {fmtN(builderStrings.batchJobRowTemplate, [
+                            job.label,
+                            String(job.seed),
+                            job.job_id,
+                            job.job_state,
+                          ])}
+                        </li>
+                      ))}
+                </ul>
               </div>
             ) : null}
             {wfValidate !== null ? (

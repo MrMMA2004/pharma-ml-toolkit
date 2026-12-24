@@ -226,6 +226,33 @@ dev = [
     # local lint disagreed with CI. An exact pin keeps the two equal.
     "ruff==0.17.1",
 ]
+# The reproducible test/audit lane: install `-e ".[api,test]"` to run the
+# API, visualization, and export-contract suites without manual wheel
+# installs.  Every package here is already declared by a feature extra
+# above and pinned in requirements.txt's optional blocks.
+test = [
+    "pytest>=7.4",
+    "hypothesis>=6.100",
+    "httpx>=0.27",
+    "matplotlib>=3.7",
+    "seaborn>=0.13",
+    "Pillow>=10.0",
+    "rdkit>=2023.9,<2026.9.4",
+    "meeko>=0.5",
+    "gemmi>=0.6",
+    "MDAnalysis>=2.0,<3",
+    "shap>=0.45,<0.60",
+    "selfies>=2.1,<3",
+    "xgboost>=2.0",
+    "lightgbm>=4.6.0",
+    "catboost>=1.2",
+]
+# The heavy deep-learning wheel stays out of `.[test]` so the ordinary
+# test lane does not pull ~200 MB of torch.  Install this extra only for
+# the torch-backed lanes (`.[api,test,test-deep]`).
+test-deep = [
+    "torch>=2.0",
+]
 
 [project.scripts]
 pharmaml = "pharmaml.cli:main"

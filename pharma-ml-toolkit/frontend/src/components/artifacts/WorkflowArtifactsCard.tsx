@@ -28,8 +28,8 @@
  * the manual Refresh only, never fabricated events.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Download, Eye, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Download, Eye, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -205,6 +205,13 @@ export function WorkflowArtifactsCard({
   const [error, setError] = useState<string | null>(null);
   const [statuses, setStatuses] = useState<Record<string, RowStatus>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [bundleBusy, setBundleBusy] = useState(false);
+  const [bundleStatus, setBundleStatus] = useState<RowStatus | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importMessage, setImportMessage] = useState<
+    { readonly kind: "ok" | "error"; readonly text: string } | null
+  >(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const reload = useCallback(async () => {
     setBusy(true);
@@ -322,6 +329,77 @@ export function WorkflowArtifactsCard({
     }
   }, []);
 
+  const handleExportBundle = useCallback(async () => {
+    setBundleBusy(true);
+    setBundleStatus({ kind: "busy" });
+    try {
+      const bundle = await artifactsApi.exportBundle({
+        workflow,
+        ...(runId !== undefined ? { run_id: runId } : {}),
+        ...(jobId !== undefined ? { job_id: jobId } : {}),
+        ...(datasetId !== undefined ? { dataset_id: datasetId } : {}),
+        ...(modelId !== undefined ? { model_id: modelId } : {}),
+        filename: `${workflow}-results`,
+      });
+      const result = await saveArtifact({
+        artifact_id: bundle.artifact.artifact_id,
+        filename: bundle.artifact.filename,
+        sha256: bundle.artifact.sha256,
+      });
+      if (result.cancelled) {
+        setBundleStatus({ kind: "cancelled" });
+        return;
+      }
+      setBundleStatus({
+        kind: "saved",
+        channel: result.channel,
+        filename: result.filename,
+        path: result.path,
+        sizeBytes: result.size_bytes,
+        digestPrefix: result.sha256.slice(0, 12),
+        digestVerified: result.digest_verified,
+        readBackVerified: result.read_back_verified,
+      });
+      void reload();
+    } catch (cause) {
+      if (cause instanceof ArtifactDigestMismatchError) {
+        setBundleStatus({ kind: "refused" });
+        return;
+      }
+      setBundleStatus({
+        kind: "error",
+        message: cause instanceof Error ? cause.message : String(cause),
+      });
+    } finally {
+      setBundleBusy(false);
+    }
+  }, [workflow, runId, jobId, datasetId, modelId, reload]);
+
+  const handleImportBundle = useCallback(
+    async (file: File) => {
+      setImportBusy(true);
+      setImportMessage(null);
+      try {
+        const result = await artifactsApi.importBundle(file);
+        setImportMessage({
+          kind: "ok",
+          text: fmtN(strings.importedTemplate, [String(result.count)]),
+        });
+        void reload();
+      } catch (cause) {
+        setImportMessage({
+          kind: "error",
+          text: fmtN(strings.importFailedTemplate, [
+            cause instanceof Error ? cause.message : String(cause),
+          ]),
+        });
+      } finally {
+        setImportBusy(false);
+      }
+    },
+    [reload, strings],
+  );
+
   const summary = useMemo(() => {
     const bytes = artifacts.reduce((sum, a) => sum + a.size_bytes, 0);
     return fmtN(
@@ -347,17 +425,83 @@ export function WorkflowArtifactsCard({
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {busy ? strings.loadingStatus : error !== null ? strings.unavailableStatus : summary}
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void reload()}
-            disabled={busy}
-            aria-label={strings.refreshAria}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            {strings.refreshButton}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".zip,application/zip"
+              className="sr-only"
+              aria-label={strings.importBundleAria}
+              onChange={(event) => {
+                const chosen = event.target.files?.[0];
+                event.target.value = "";
+                if (chosen !== undefined) {
+                  void handleImportBundle(chosen);
+                }
+              }}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => importInputRef.current?.click()}
+              disabled={busy || importBusy}
+              aria-label={strings.importBundleButton}
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              {importBusy ? strings.importingLabel : strings.importBundleButton}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleExportBundle()}
+              disabled={busy || bundleBusy}
+              aria-label={strings.exportAllAria}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {bundleBusy ? strings.exportingAllLabel : strings.exportAllButton}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void reload()}
+              disabled={busy}
+              aria-label={strings.refreshAria}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {strings.refreshButton}
+            </Button>
+          </div>
         </div>
+        {importMessage !== null ? (
+          <p
+            className={
+              importMessage.kind === "error"
+                ? "mt-2 text-xs font-medium text-destructive"
+                : "mt-2 text-xs text-muted-foreground"
+            }
+            aria-live="polite"
+          >
+            {importMessage.text}
+          </p>
+        ) : null}
+        {bundleStatus !== null ? (
+          <p
+            className={
+              bundleStatus.kind === "refused" || bundleStatus.kind === "error"
+                ? "mt-2 text-xs font-medium text-destructive"
+                : "mt-2 text-xs text-muted-foreground"
+            }
+            aria-live="polite"
+          >
+            {bundleStatus.kind === "refused" ? (
+              <AlertTriangle
+                className="mr-1 inline h-3 w-3"
+                aria-hidden="true"
+              />
+            ) : null}
+            {rowStatusText(bundleStatus, strings)}
+          </p>
+        ) : null}
         {error !== null ? (
           <p
             className="mt-2 rounded border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive"

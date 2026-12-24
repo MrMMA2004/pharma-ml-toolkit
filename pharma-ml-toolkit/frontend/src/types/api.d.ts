@@ -703,6 +703,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/export-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Artifact Bundle
+         * @description Zip the matching artifacts plus a reproducibility manifest.
+         *
+         *     One self-contained download carries every selected artifact's exact
+         *     bytes and a ``manifest.json`` with each digest, content type,
+         *     provenance and metadata, so a result set can be reviewed or
+         *     reproduced elsewhere. Previously exported bundles are excluded to
+         *     avoid recursive nesting. The bundle itself registers as a standard
+         *     ``export-bundle`` artifact and inherits the normal download, digest
+         *     and audit contract.
+         */
+        post: operations["export_artifact_bundle_api_v1_artifacts_export_bundle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/figure": {
         parameters: {
             query?: never;
@@ -714,6 +742,32 @@ export interface paths {
         put?: never;
         /** Create Figure */
         post: operations["create_figure_api_v1_artifacts_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/import-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Artifact Bundle
+         * @description Import a previously exported ``export-bundle`` zip.
+         *
+         *     The manifest is validated first: every entry's archive path must
+         *     stay under ``artifacts/``, its bytes must hash to the manifest's
+         *     ``sha256``, and the bundle must respect the store's count and byte
+         *     caps. Imported artifacts enter the normal registry with sanitized
+         *     filenames and their recorded metadata + provenance.
+         */
+        post: operations["import_artifact_bundle_api_v1_artifacts_import_bundle_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4761,6 +4815,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/run-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Batch
+         * @description Execute one workflow template/spec over several batches.
+         *
+         *     Each item is validated before any run starts, so one bad batch
+         *     refuses the whole request with its index and backend message.
+         *     Sync mode returns every run record; job mode submits one job per
+         *     batch and returns the job ids.
+         */
+        post: operations["run_batch_api_v1_workflow_run_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/runs": {
         parameters: {
             query?: never;
@@ -5051,6 +5130,26 @@ export interface components {
             window_start?: string | null;
         };
         /**
+         * ArtifactBundleRequest
+         * @description The one-click "export all results" request: optional ownership
+         *     filters narrow the bundle; no filter exports every artifact.
+         */
+        ArtifactBundleRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Filename */
+            filename?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Model Id */
+            model_id?: string | null;
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Workflow */
+            workflow?: string | null;
+        };
+        /**
          * ArtifactProvenance
          * @description The Phase-8 ownership block (mirrored by the store's
          *     ``_normalize_provenance``): the producing workflow + the
@@ -5201,6 +5300,14 @@ export interface components {
             center: number[];
             /** Radius */
             radius: number;
+        };
+        /** Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post */
+        Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_import_structures_api_v1_docking_import_post */
         Body_import_structures_api_v1_docking_import_post: {
@@ -9989,6 +10096,60 @@ export interface components {
             x_test?: number[][] | null;
         };
         /**
+         * WorkflowBatchItem
+         * @description One dataset/run variant inside a batch.
+         */
+        WorkflowBatchItem: {
+            /** Label */
+            label?: string | null;
+            /**
+             * N Synthetic
+             * @default 30
+             */
+            n_synthetic: number;
+            /** Param Overrides */
+            param_overrides?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Records */
+            records?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /**
+         * WorkflowBatchRequest
+         * @description Run one template/spec over several record batches or seeds.
+         */
+        WorkflowBatchRequest: {
+            /** Batches */
+            batches: components["schemas"]["WorkflowBatchItem"][];
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "sync" | "job";
+            /** Param Overrides */
+            param_overrides?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Spec */
+            spec?: {
+                [key: string]: unknown;
+            } | null;
+            /** Template */
+            template?: string | null;
+        };
+        /**
          * WorkflowRunRequest
          * @description One run: a template (with optional per-node parameter
          *     overrides) or a caller-built spec; inline records or the route's
@@ -11155,6 +11316,41 @@ export interface operations {
             };
         };
     };
+    export_artifact_bundle_api_v1_artifacts_export_bundle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactBundleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_figure_api_v1_artifacts_figure_post: {
         parameters: {
             query?: never;
@@ -11165,6 +11361,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_artifact_bundle_api_v1_artifacts_import_bundle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post"];
             };
         };
         responses: {
@@ -17766,6 +17997,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WorkflowRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_batch_api_v1_workflow_run_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowBatchRequest"];
             };
         };
         responses: {

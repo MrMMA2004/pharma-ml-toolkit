@@ -38,7 +38,94 @@ STEPS_URL = "/api/v1/workflow/steps"
 TEMPLATES_URL = "/api/v1/workflow/templates"
 VALIDATE_URL = "/api/v1/workflow/validate"
 RUN_URL = "/api/v1/workflow/run"
+RUN_BATCH_URL = "/api/v1/workflow/run-batch"
 RUNS_URL = "/api/v1/workflow/runs"
+
+
+class TestBatchRuns:
+    def test_sync_batch_runs_each_item_with_its_own_seed_and_label(self, client):
+        r = client.post(
+            RUN_BATCH_URL,
+            headers=auth_headers(),
+            json={
+                "template": "minimal-regression",
+                "mode": "sync",
+                "batches": [
+                    {"label": "cohort-a", "seed": 1},
+                    {"label": "cohort-b", "seed": 2},
+                ],
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["mode"] == "sync"
+        assert body["count"] == 2
+        assert [b["label"] for b in body["batches"]] == [
+            "cohort-a",
+            "cohort-b",
+        ]
+        for batch in body["batches"]:
+            assert batch["run"]["state"] == "COMPLETED"
+            assert batch["run"]["node_counts"]["COMPLETED"] == 6
+
+    def test_job_batch_submits_one_job_per_item_and_completes(self, client):
+        submit = client.post(
+            RUN_BATCH_URL,
+            headers=auth_headers(),
+            json={
+                "template": "minimal-regression",
+                "mode": "job",
+                "batches": [
+                    {"label": "job-a", "n_synthetic": 20, "seed": 5},
+                    {"label": "job-b", "n_synthetic": 20, "seed": 6},
+                ],
+            },
+        )
+        assert submit.status_code == 200, submit.text
+        body = submit.json()
+        assert body["mode"] == "job"
+        assert body["count"] == 2
+        assert [j["label"] for j in body["jobs"]] == ["job-a", "job-b"]
+        assert len({j["job_id"] for j in body["jobs"]}) == 2
+        for job_row in body["jobs"]:
+            job_id = job_row["job_id"]
+            deadline = time.monotonic() + 90.0
+            state = None
+            while time.monotonic() < deadline:
+                job = client.get(
+                    f"/api/v1/jobs/{job_id}", headers=auth_headers()
+                ).json()
+                state = job["state"]
+                if state in ("COMPLETED", "FAILED", "CANCELLED"):
+                    break
+                time.sleep(0.3)
+            assert state == "COMPLETED"
+            result = client.get(
+                f"/api/v1/jobs/{job_id}/result", headers=auth_headers()
+            ).json()["result"]
+            assert result["state"] == "COMPLETED"
+            assert result["node_counts"]["COMPLETED"] == 6
+            assert result["reproducibility"]["seed"] == job_row["seed"]
+            job_view = client.get(
+                f"/api/v1/jobs/{job_id}", headers=auth_headers()
+            ).json()
+            assert job_view["configuration"]["mode"] == "job"
+            assert job_view["configuration"]["batch_label"] == job_row["label"]
+
+    def test_one_bad_batch_refuses_the_whole_request(self, client):
+        r = client.post(
+            RUN_BATCH_URL,
+            headers=auth_headers(),
+            json={
+                "template": "minimal-regression",
+                "batches": [
+                    {"label": "ok"},
+                    {"label": "bad", "records": [{"smiles": "CCO"}]},
+                ],
+            },
+        )
+        assert r.status_code == 422, r.text
+        assert "bad" in r.text
 
 
 class TestStepsRegistry:

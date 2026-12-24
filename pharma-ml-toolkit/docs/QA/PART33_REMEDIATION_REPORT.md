@@ -168,13 +168,17 @@ the frozen-feature probe tests resolved in source mode.
    mirror; it was fixed by untracking those 118 paths from the index while
    keeping the files and canonical copies intact (`test_repository_hygiene.py`
    now 6 passed).
-4. **PARTIAL — Phase 3.4/3.5 breadth.** The catalog now declares per-route
-   formats/owner/prerequisite/cost and the existing stage-local
-   Visualization/Download matrix stayed green (106 PASS / 4 NOT_APPLICABLE),
-   but a new line-by-line operation-by-operation personalization audit and a
-   fresh exported-byte/MIME/SHA audit across every producer were not redone
-   in this round beyond the existing guards and the stat/AD/catalog/dataset
-   tests cited above.
+4. **DONE (source) — Phase 3.4/3.5 breadth.** The catalog declares per-route
+   formats/owner/prerequisite/cost and every family advertises at least one
+   format. The export contract audit now checks figure, table
+   (CSV/TSV/XLSX/MD/JSON/HTML) and model (joblib) downloads for MIME type,
+   Content-Length, ETag, X-Artifact-SHA256, body sha256, round-trip parsing,
+   conditional GET (304), tamper refusal, download audit rows, and unsafe
+   filename sanitisation. A shared `CONTENT_TYPES` registry serves the
+   artifact, visualization, MD, AMR and docking routes. CI runs the
+   catalog/export gate and the frozen feature probe in source mode, and the
+   `test` extra is declared with torch split into `test-deep`. The installed
+   Windows acceptance still rides Phase 6.
 5. **NOT TESTED — native CPU/WMI telemetry and frozen-sidecar probes.** Source
    tests for the previously landed CPU-temperature/receptor/docking work stay
    in the suite, but the installed frozen sidecar on Windows was not available

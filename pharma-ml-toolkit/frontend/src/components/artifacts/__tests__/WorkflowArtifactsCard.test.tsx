@@ -34,6 +34,8 @@ const apiMock = vi.hoisted(() => ({
   list: vi.fn(),
   view: vi.fn(),
   download: vi.fn(),
+  exportBundle: vi.fn(),
+  importBundle: vi.fn(),
   workflowSummary: vi.fn(),
   delete: vi.fn(),
 }));
@@ -82,6 +84,8 @@ vi.mock("@/services/websocket/client", () => ({
 
 beforeEach(() => {
   apiMock.list.mockReset();
+  apiMock.exportBundle.mockReset();
+  apiMock.importBundle.mockReset();
   saveMock.mockReset();
   streamMock.available = true;
   streamMock.subscribe.mockReset();
@@ -162,6 +166,102 @@ describe("the workflow result card", () => {
     await waitFor(() =>
       expect(screen.getByText(/DIGEST MISMATCH/)).toBeInTheDocument(),
     );
+  });
+
+  it("the Export all button POSTs the bundle endpoint and saves the zip", async () => {
+    apiMock.list.mockResolvedValue([artifact]);
+    const bundleArtifact = {
+      artifact_id: "art-bundle1",
+      kind: "export-bundle",
+      filename: "ml-results.zip",
+      content_type: "application/zip",
+      size_bytes: 2048,
+      sha256: "e".repeat(64),
+      created_at: "2026-12-05T10:05:00Z",
+      meta: { format: "zip", artifact_count: 1 },
+      provenance: { workflow: "ml" },
+      download_url: "/api/v1/artifacts/art-bundle1/download",
+    };
+    apiMock.exportBundle.mockResolvedValue({
+      artifact: bundleArtifact,
+      artifact_count: 1,
+    });
+    saveMock.mockResolvedValue({
+      saved: true,
+      channel: "browser-anchor",
+      filename: "ml-results.zip",
+      path: null,
+      size_bytes: 2048,
+      sha256: bundleArtifact.sha256,
+      actual_sha256: bundleArtifact.sha256,
+      digest_verified: true,
+      read_back_verified: null,
+      cancelled: false,
+    });
+    render(<WorkflowArtifactsCard workflow="ml" runId="run-77" />);
+    await screen.findByText("ridge-report.pdf");
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Export all workflow artifacts as a zip bundle",
+      }),
+    );
+    await waitFor(() =>
+      expect(apiMock.exportBundle).toHaveBeenCalledWith({
+        workflow: "ml",
+        run_id: "run-77",
+        filename: "ml-results",
+      }),
+    );
+    await waitFor(() =>
+      expect(saveMock).toHaveBeenCalledWith({
+        artifact_id: "art-bundle1",
+        filename: "ml-results.zip",
+        sha256: bundleArtifact.sha256,
+      }),
+    );
+    expect(
+      await screen.findByText(/downloaded ml-results\.zip/),
+    ).toBeInTheDocument();
+  });
+
+  it("the Import bundle control uploads the zip and reloads the registry", async () => {
+    apiMock.list.mockResolvedValue([artifact]);
+    apiMock.importBundle.mockResolvedValue({ imported: [artifact], count: 1 });
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    await screen.findByText("ridge-report.pdf");
+    const file = new File(["zip-bytes"], "ml-results.zip", {
+      type: "application/zip",
+    });
+    await userEvent.upload(
+      screen.getByLabelText("Import a results zip bundle"),
+      file,
+    );
+    await waitFor(() =>
+      expect(apiMock.importBundle).toHaveBeenCalledWith(file),
+    );
+    expect(
+      await screen.findByText(/imported 1 artifact\(s\) from the bundle/),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(apiMock.list).toHaveBeenCalledTimes(2));
+  });
+
+  it("a failed import surfaces the error message", async () => {
+    apiMock.list.mockResolvedValue([artifact]);
+    apiMock.importBundle.mockRejectedValue(
+      new Error("artifact x failed its sha256 check"),
+    );
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    await screen.findByText("ridge-report.pdf");
+    const file = new File(["zip-bytes"], "ml-results.zip", {
+      type: "application/zip",
+    });
+    await userEvent.upload(
+      screen.getByLabelText("Import a results zip bundle"),
+      file,
+    );
+    expect(
+      await screen.findByText(/the bundle import failed: artifact x failed its sha256 check/),
+    ).toBeInTheDocument();
   });
 
   it("the honest empty state when the workflow produced nothing", async () => {
