@@ -332,6 +332,17 @@ jobs:
           # schema this repository ships — tauri-cli 2.12.6 is the
           # stable-era CLI matching the tauri 2.12 line, MSRV 1.90)
           cargo install tauri-cli --version 2.12.6 --locked
+          # (r754: cargo-platform 0.3.5, published 2026-12-24, declares
+          # rust-version 1.97 -- beyond this workflow's 1.92.0 MSRV pin
+          # (tauri 2.13's, the r394/r705 evidence); the runner caught it
+          # live at v1.2.306 run 51652113136 step 20. The lockfile pin
+          # keeps the transitive dep at 0.3.3, the last release whose
+          # rust floor 1.91 fits -- tauri build then reads the lock
+          # instead of resolving fresh.)
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::cargo generate-lockfile failed"; exit 1 }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the cargo-platform 0.3.3 pin failed"; exit 1 }
           cargo tauri build --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) {
             Write-Host "::error::the Tauri Windows build failed (host compile, NSIS, or MSI)"
