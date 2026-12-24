@@ -81,7 +81,7 @@ def main() -> int:
         return 2
     rc = 0
     for leg in legs:
-        if leg in ("api", "api1", "api1a", "api1b", "api1b2", "api2"):
+        if leg in ("api", "api1", "api1a", "api1b", "api1b2", "api1b3", "api2"):
             if leg == "api1":
                 files = api_files()
                 files = files[: (len(files) * 2) // 3]
@@ -90,7 +90,9 @@ def main() -> int:
             elif leg == "api1b":
                 files = api_files()[29:49]
             elif leg == "api1b2":
-                files = api_files()[49:68]
+                files = api_files()[49:59]
+            elif leg == "api1b3":
+                files = api_files()[59:68]
             elif leg == "api2":
                 files = api_files()
                 files = files[(len(files) * 2) // 3:]
