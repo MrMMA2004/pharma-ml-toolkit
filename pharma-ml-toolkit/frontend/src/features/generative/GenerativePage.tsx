@@ -3323,8 +3323,8 @@ export function GenerativePage({
                       : null}
                   </div>
                   <FigureFamilyLane
-                    title="RL introspection figure"
-                    description="POST /api/v1/generative/figure plot_rl_introspection over this run's own history rows."
+                    title={t.figureFamilyLane.lanes.generativeRl.title}
+                    description={t.figureFamilyLane.lanes.generativeRl.description}
                     families={[
                       { id: "rl-introspection", label: "RL introspection (4 panels)" },
                     ]}
@@ -3633,8 +3633,8 @@ export function GenerativePage({
                       : null}
                   </div>
                   <FigureFamilyLane
-                    title="MCTS introspection figure"
-                    description="POST /api/v1/generative/figure plot_mcts_introspection over this run's own history rows."
+                    title={t.figureFamilyLane.lanes.generativeMcts.title}
+                    description={t.figureFamilyLane.lanes.generativeMcts.description}
                     families={[
                       { id: "mcts-introspection", label: "MCTS introspection (3 panels)" },
                     ]}
@@ -3740,8 +3740,8 @@ export function GenerativePage({
                     </table>
                   </div>
                   <FigureFamilyLane
-                    title="Extra generative panels"
-                    description="POST /api/v1/generative/figure over this evolution run — adaptive operator trajectory, multi-objective Pareto front, and the SA-score distribution of the returned top molecules."
+                    title={t.figureFamilyLane.lanes.generativeExtra.title}
+                    description={t.figureFamilyLane.lanes.generativeExtra.description}
                     families={[
                       { id: "operator-trajectory", label: "Adaptive operator trajectory" },
                       { id: "pareto-front", label: "Pareto front (first two objectives)" },

@@ -5448,6 +5448,41 @@ export const en = {
     digestVerified: "digest verified",
     digestMismatch: "digest mismatch",
     digestUnknown: "could not verify digest",
+    lanes: {
+      dlHpo: {
+        title: "HPO diagnostic figures",
+        description:
+          "POST /api/v1/ml/figure over this search's trial rows — optimization history, slice, parallel coordinates, parameter importances, EDF, timeline, and intermediate values (the last needs per-fold trial scores).",
+      },
+      mlExtendedEvaluation: {
+        title: "Extended evaluation figures",
+        description:
+          "POST /api/v1/ml/figure — decision curve and subgroup bars use the selected model + dataset; GP families need explicit arrays.",
+      },
+      unsupervisedDiagnostics: {
+        title: "Unsupervised diagnostic figures",
+      },
+      shapExtended: {
+        title: "Extended SHAP & importance panels",
+        description:
+          "POST /api/v1/ml/figure over this model's registered training dataset — waterfall/force use the same bounded max_rows sample; dependence uses the top-ranked feature.",
+      },
+      generativeRl: {
+        title: "RL introspection figure",
+        description:
+          "POST /api/v1/generative/figure plot_rl_introspection over this run's own history rows.",
+      },
+      generativeMcts: {
+        title: "MCTS introspection figure",
+        description:
+          "POST /api/v1/generative/figure plot_mcts_introspection over this run's own history rows.",
+      },
+      generativeExtra: {
+        title: "Extra generative panels",
+        description:
+          "POST /api/v1/generative/figure over this evolution run — adaptive operator trajectory, multi-objective Pareto front, and the SA-score distribution of the returned top molecules.",
+      },
+    },
   },
 
 } as const;

@@ -7080,8 +7080,8 @@ export function MLPage({
                   datasetId={selectedId}
                 />
                 <FigureFamilyLane
-                  title="Extended evaluation figures"
-                  description="POST /api/v1/ml/figure — decision curve and subgroup bars use the selected model + dataset; GP families need explicit arrays."
+                  title={t.figureFamilyLane.lanes.mlExtendedEvaluation.title}
+                  description={t.figureFamilyLane.lanes.mlExtendedEvaluation.description}
                   families={[
                     { id: "decision-curve", label: "Decision curve" },
                     { id: "subgroup-performance", label: "Subgroup performance" },

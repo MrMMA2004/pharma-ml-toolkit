@@ -338,8 +338,8 @@ export function ResultExplainabilityLane({
       </p>
       {shapSupported ? (
         <FigureFamilyLane
-          title="Extended SHAP & importance panels"
-          description="POST /api/v1/ml/figure over this model's registered training dataset — waterfall/force use the same bounded max_rows sample; dependence uses the top-ranked feature."
+          title={t.figureFamilyLane.lanes.shapExtended.title}
+          description={t.figureFamilyLane.lanes.shapExtended.description}
           families={[
             { id: "feature-importance", label: "Feature importance" },
             { id: "permutation-importance", label: "Permutation importance" },

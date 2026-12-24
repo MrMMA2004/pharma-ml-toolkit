@@ -862,7 +862,7 @@ export function UnsupervisedLearningLane({
         </CardHeader>
         <CardContent>
           <FigureFamilyLane
-            title="Unsupervised diagnostic figures"
+            title={t.figureFamilyLane.lanes.unsupervisedDiagnostics.title}
             families={[
               { id: "pca-variance", label: "PCA explained variance" },
               { id: "kmeans-diagnostics", label: "k-means diagnostics" },

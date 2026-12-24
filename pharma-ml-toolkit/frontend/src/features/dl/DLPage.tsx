@@ -3829,8 +3829,8 @@ export function DLPage({
                     </table>
                   </div>
                   <FigureFamilyLane
-                    title="HPO diagnostic figures"
-                    description="POST /api/v1/ml/figure over this search's trial rows — optimization history, slice, parallel coordinates, parameter importances, EDF, timeline, and intermediate values (the last needs per-fold trial scores)."
+                    title={t.figureFamilyLane.lanes.dlHpo.title}
+                    description={t.figureFamilyLane.lanes.dlHpo.description}
                     families={[
                       { id: "hpo-history", label: "Optimization history" },
                       { id: "hpo-slice", label: "Slice plot" },
