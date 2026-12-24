@@ -168,6 +168,26 @@ class WorkflowRunRequest(BaseModel):
     mode: Literal["sync", "job"] = "sync"
 
 
+class WorkflowBatchItem(BaseModel):
+    """One dataset/run variant inside a batch."""
+
+    label: str | None = None
+    records: list[dict[str, Any]] | None = None
+    n_synthetic: int = Field(default=30, ge=12, le=30)
+    seed: int = Field(default=42, ge=0, le=_MAX_SEED)
+    param_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class WorkflowBatchRequest(BaseModel):
+    """Run one template/spec over several record batches or seeds."""
+
+    template: str | None = None
+    spec: dict[str, Any] | None = None
+    param_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    batches: list[WorkflowBatchItem] = Field(min_length=1, max_length=20)
+    mode: Literal["sync", "job"] = "sync"
+
+
 @router.get("/steps")
 def steps() -> dict:
     """The step registry's typed vocabulary, verbatim."""
@@ -338,6 +358,136 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
             "poll /api/v1/jobs/{job_id} for progress and /jobs/"
             "{job_id}/result for the run record; cancellation rides the "
             "job manager's own cooperative flag between nodes"
+        ),
+    }
+
+
+@router.post("/run-batch")
+def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
+    """Execute one workflow template/spec over several batches.
+
+    Each item is validated before any run starts, so one bad batch
+    refuses the whole request with its index and backend message.
+    Sync mode returns every run record; job mode submits one job per
+    batch and returns the job ids.
+    """
+    max_nodes = (
+        _MAX_NODES_SYNC if body.mode == "sync" else _MAX_NODES_JOB
+    )
+    max_records = (
+        _MAX_RECORDS_SYNC if body.mode == "sync" else _MAX_RECORDS_JOB
+    )
+    prepared: list[tuple[str, WorkflowSpec, list[dict[str, Any]], int]] = []
+    for index, item in enumerate(body.batches):
+        label = item.label or f"batch-{index + 1}"
+        try:
+            resolved = _resolve_spec(body.template, body.spec)
+            resolved = _apply_overrides(resolved, body.param_overrides)
+            resolved = _apply_overrides(resolved, item.param_overrides)
+            errors = resolved.validate()
+            if errors:
+                raise WorkflowValidationError(errors)
+        except WorkflowValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "the workflow failed validation",
+                    "batch": label,
+                    "errors": exc.errors,
+                },
+            ) from exc
+        except DataValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail=f"{label}: {exc}"
+            ) from exc
+        if len(resolved.nodes) > max_nodes:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"{label}: a {body.mode}-mode run is bounded to "
+                    f"{max_nodes} nodes"
+                ),
+            )
+        if item.records is not None:
+            records = list(item.records)[:max_records]
+            try:
+                _validate_records(records)
+            except DataValidationError as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"{label}: {exc}"
+                ) from exc
+        else:
+            records = _synthetic_records(item.seed, item.n_synthetic)
+        prepared.append((label, resolved, records, item.seed))
+
+    if body.mode == "sync":
+        batches = []
+        for label, resolved, records, seed in prepared:
+            record = _ENGINE.execute(
+                resolved,
+                initial_inputs={"records": records},
+                seed=seed,
+            )
+            batches.append({"label": label, "seed": seed, "run": record.public()})
+        return {"mode": "sync", "count": len(batches), "batches": batches}
+
+    manager = request.app.state.job_manager
+    jobs = []
+    for label, resolved, records, seed in prepared:
+
+        def _job_body(
+            cancel_event: threading.Event | None = None,
+            job_id: str | None = None,
+            _resolved: WorkflowSpec = resolved,
+            _records: list[dict[str, Any]] = records,
+            _seed: int = seed,
+        ) -> dict[str, Any]:
+            def _progress(done: int, total: int, node_id: str, state: str) -> None:
+                if job_id:
+                    manager.report_progress(
+                        job_id,
+                        int(100 * done // max(total, 1)),
+                        stage=f"node {done}/{total}: {node_id} {state}",
+                    )
+
+            record = _ENGINE.execute(
+                _resolved,
+                initial_inputs={"records": _records},
+                seed=_seed,
+                cancel_event=cancel_event,
+                progress=_progress,
+            )
+            return record.public()
+
+        job = manager.submit(
+            operation="workflow.run",
+            workspace="workflow",
+            fn=_job_body,
+            configuration={
+                "workflow": resolved.name,
+                "batch_label": label,
+                "mode": "job",
+                "nodes": len(resolved.nodes),
+                "seed": seed,
+                "spec_digest": resolved.canonical_digest(),
+            },
+            expensive=True,
+        )
+        jobs.append(
+            {
+                "label": label,
+                "seed": seed,
+                "job_id": job.job_id,
+                "job_state": job.state.value,
+            }
+        )
+    return {
+        "mode": "job",
+        "count": len(jobs),
+        "jobs": jobs,
+        "note": (
+            "poll /api/v1/jobs/{job_id} for each batch; cancellation "
+            "rides each job's own cooperative flag"
         ),
     }
 

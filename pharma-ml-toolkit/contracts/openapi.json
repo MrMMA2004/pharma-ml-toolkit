@@ -803,6 +803,21 @@
         "title": "BindingSiteSpec",
         "type": "object"
       },
+      "Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post",
+        "type": "object"
+      },
       "Body_import_structures_api_v1_docking_import_post": {
         "properties": {
           "allow_bad_res": {
@@ -11098,6 +11113,120 @@
         "title": "WilliamsRequest",
         "type": "object"
       },
+      "WorkflowBatchItem": {
+        "description": "One dataset/run variant inside a batch.",
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "n_synthetic": {
+            "default": 30,
+            "maximum": 30.0,
+            "minimum": 12.0,
+            "title": "N Synthetic",
+            "type": "integer"
+          },
+          "param_overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Param Overrides",
+            "type": "object"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "WorkflowBatchItem",
+        "type": "object"
+      },
+      "WorkflowBatchRequest": {
+        "description": "Run one template/spec over several record batches or seeds.",
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowBatchItem"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Batches",
+            "type": "array"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "sync",
+              "job"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "param_overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Param Overrides",
+            "type": "object"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          }
+        },
+        "required": [
+          "batches"
+        ],
+        "title": "WorkflowBatchRequest",
+        "type": "object"
+      },
       "WorkflowRunRequest": {
         "description": "One run: a template (with optional per-node parameter\noverrides) or a caller-built spec; inline records or the route's\nown seeded synthetic stand-in; sync (bounded) or job mode (the\nexisting JobManager: progress, cooperative cancellation, the\nSQLite history).",
         "properties": {
@@ -12818,6 +12947,50 @@
           }
         },
         "summary": "Create Figure",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/v1/artifacts/import-bundle": {
+      "post": {
+        "description": "Import a previously exported ``export-bundle`` zip.\n\nThe manifest is validated first: every entry's archive path must\nstay under ``artifacts/``, its bytes must hash to the manifest's\n``sha256``, and the bundle must respect the store's count and byte\ncaps. Imported artifacts enter the normal registry with sanitized\nfilenames and their recorded metadata + provenance.",
+        "operationId": "import_artifact_bundle_api_v1_artifacts_import_bundle_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Artifact Bundle Api V1 Artifacts Import Bundle Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Artifact Bundle",
         "tags": [
           "artifacts"
         ]
@@ -21222,6 +21395,50 @@
           }
         },
         "summary": "Run",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/v1/workflow/run-batch": {
+      "post": {
+        "description": "Execute one workflow template/spec over several batches.\n\nEach item is validated before any run starts, so one bad batch\nrefuses the whole request with its index and backend message.\nSync mode returns every run record; job mode submits one job per\nbatch and returns the job ids.",
+        "operationId": "run_batch_api_v1_workflow_run_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run Batch Api V1 Workflow Run Batch Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Batch",
         "tags": [
           "workflow"
         ]

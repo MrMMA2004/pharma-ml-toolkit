@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Literal
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from pharmaml.exceptions import DataValidationError
@@ -48,7 +48,13 @@ from pharmaml.utils.io import safe_filename, write_table
 # time import, cached in sys.modules from then on).
 from ..audit import AuditStore
 from ..content_types import CONTENT_TYPES as _CONTENT_TYPES
-from ..stores import ArtifactStore, json_safe
+from ..stores import (
+    MAX_ARTIFACT_TOTAL_BYTES,
+    MAX_ARTIFACTS,
+    MAX_UPLOAD_BYTES,
+    ArtifactStore,
+    json_safe,
+)
 
 router = APIRouter(prefix="/artifacts", tags=["artifacts"])
 
@@ -450,6 +456,167 @@ def export_artifact_bundle(
         "artifact": registered.view(),
         "artifact_count": len(manifest_artifacts),
     }
+
+
+@router.post("/import-bundle")
+async def import_artifact_bundle(
+    request: Request, file: UploadFile = File(...)
+) -> dict:
+    """Import a previously exported ``export-bundle`` zip.
+
+    The manifest is validated first: every entry's archive path must
+    stay under ``artifacts/``, its bytes must hash to the manifest's
+    ``sha256``, and the bundle must respect the store's count and byte
+    caps. Imported artifacts enter the normal registry with sanitized
+    filenames and their recorded metadata + provenance.
+    """
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=422, detail="the bundle file is empty")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"the bundle exceeds the {MAX_UPLOAD_BYTES}-byte "
+                "upload cap"
+            ),
+        )
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise HTTPException(
+            status_code=422, detail="the bundle is not a valid zip archive"
+        ) from exc
+    validated: list[tuple[str, str, str, bytes, dict, dict]] = []
+    total_bytes = 0
+    with archive:
+        try:
+            manifest_raw = archive.read("manifest.json")
+            manifest = json.loads(manifest_raw.decode("utf-8"))
+        except (KeyError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="the bundle has no readable manifest.json",
+            ) from exc
+        if not isinstance(manifest, dict) or manifest.get("schema") != (
+            "pharmaml-artifact-bundle/1"
+        ):
+            raise HTTPException(
+                status_code=422, detail="unknown bundle manifest schema"
+            )
+        rows = manifest.get("artifacts")
+        if not isinstance(rows, list):
+            raise HTTPException(
+                status_code=422,
+                detail="the manifest carries no artifacts list",
+            )
+        if len(rows) > MAX_ARTIFACTS:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the bundle carries more than {MAX_ARTIFACTS} "
+                    "artifacts"
+                ),
+            )
+        for index, row in enumerate(rows):
+            if not isinstance(row, dict):
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"manifest artifact {index} is not an object",
+                )
+            archive_path = row.get("archive_path")
+            if (
+                not isinstance(archive_path, str)
+                or not archive_path.startswith("artifacts/")
+                or "\\" in archive_path
+                or ".." in Path(archive_path).parts
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"manifest artifact {index} has an unsafe "
+                        "archive_path"
+                    ),
+                )
+            try:
+                entry = archive.read(archive_path)
+            except (KeyError, IsADirectoryError) as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"manifest artifact {index} is missing from the zip"
+                    ),
+                ) from exc
+            digest = hashlib.sha256(entry).hexdigest()
+            if digest != row.get("sha256"):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"artifact {archive_path} failed its sha256 check"
+                    ),
+                )
+            size_bytes = row.get("size_bytes")
+            if isinstance(size_bytes, int) and len(entry) != size_bytes:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"artifact {archive_path} size {len(entry)} "
+                        f"!= manifest {size_bytes}"
+                    ),
+                )
+            filename = row.get("filename")
+            kind = row.get("kind")
+            if (
+                not isinstance(filename, str)
+                or not filename
+                or not isinstance(kind, str)
+                or not kind
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"manifest artifact {index} is missing filename/kind"
+                    ),
+                )
+            safe_name = safe_filename(Path(filename).name) or "artifact"
+            suffix = Path(safe_name).suffix.lower()
+            row_type = row.get("content_type")
+            content_type = _CONTENT_TYPES.get(suffix) or (
+                row_type
+                if isinstance(row_type, str) and row_type
+                else "application/octet-stream"
+            )
+            total_bytes += len(entry)
+            if total_bytes > MAX_ARTIFACT_TOTAL_BYTES:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "the bundle exceeds the artifact store's total "
+                        "byte cap"
+                    ),
+                )
+            meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
+            provenance = (
+                row.get("provenance")
+                if isinstance(row.get("provenance"), dict)
+                else {}
+            )
+            validated.append(
+                (kind, safe_name, content_type, entry, meta, provenance)
+            )
+    store: ArtifactStore = request.app.state.artifact_store
+    imported = []
+    for kind, filename, content_type, entry, meta, provenance in validated:
+        record = store.register(
+            kind=kind,
+            filename=filename,
+            content_type=content_type,
+            data=entry,
+            meta=meta,
+            provenance=provenance,
+        )
+        imported.append(record.view())
+    return {"imported": imported, "count": len(imported)}
 
 
 @router.get("")

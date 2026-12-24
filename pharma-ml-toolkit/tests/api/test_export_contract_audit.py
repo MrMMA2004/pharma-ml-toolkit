@@ -460,6 +460,122 @@ class TestExportContractAuditModel:
         assert isinstance(bundle, dict) and bundle
 
 
+def _bundle_zip(client: TestClient) -> bytes:
+    r = client.post(
+        "/api/v1/artifacts/export-bundle", headers=_auth(), json={}
+    )
+    assert r.status_code == 200, r.text
+    artifact = r.json()["artifact"]
+    download = client.get(
+        f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+        headers=_auth(),
+    )
+    assert download.status_code == 200, download.text
+    return download.content
+
+
+def _make_bundle_zip(manifest: dict, files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "manifest.json", json.dumps(manifest, indent=2, sort_keys=True)
+        )
+        for path, payload in files.items():
+            archive.writestr(path, payload)
+    return buffer.getvalue()
+
+
+class TestBundleImport:
+    def test_import_restores_artifacts_with_digests_and_provenance(self) -> None:
+        source = _client()
+        figure = _register_figure(source, "PNG")
+        dataset = _load_demo(source)
+        table = TestExportContractAuditTable()._register_table(
+            source, dataset["dataset_id"], "csv"
+        )
+        payload = _bundle_zip(source)
+
+        target = _client()
+        r = target.post(
+            "/api/v1/artifacts/import-bundle",
+            headers=_auth(),
+            files={
+                "file": ("results.zip", io.BytesIO(payload), "application/zip")
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["count"] == 2
+        kinds = {row["kind"] for row in body["imported"]}
+        assert kinds == {"figure", "table"}
+        shas = {row["sha256"] for row in body["imported"]}
+        assert shas == {figure["sha256"], table["sha256"]}
+        for row in body["imported"]:
+            download = target.get(
+                f"/api/v1/artifacts/{row['artifact_id']}/download",
+                headers=_auth(),
+            )
+            assert download.status_code == 200, download.text
+            assert hashlib.sha256(download.content).hexdigest() == row["sha256"]
+            assert row["provenance"].get("dataset_id") == dataset["dataset_id"] or (
+                row["kind"] == "figure"
+            )
+
+    def test_import_rejects_a_tampered_digest(self) -> None:
+        client = _client()
+        manifest = {
+            "schema": "pharmaml-artifact-bundle/1",
+            "artifacts": [
+                {
+                    "archive_path": "artifacts/art-1/a.txt",
+                    "filename": "a.txt",
+                    "kind": "figure",
+                    "content_type": "text/plain",
+                    "size_bytes": 3,
+                    "sha256": "0" * 64,
+                    "meta": {},
+                    "provenance": {},
+                }
+            ],
+        }
+        payload = _make_bundle_zip(manifest, {"artifacts/art-1/a.txt": b"abc"})
+        r = client.post(
+            "/api/v1/artifacts/import-bundle",
+            headers=_auth(),
+            files={
+                "file": ("tampered.zip", io.BytesIO(payload), "application/zip")
+            },
+        )
+        assert r.status_code == 422, r.text
+        assert "sha256" in r.text
+
+    def test_import_rejects_path_traversal(self) -> None:
+        client = _client()
+        manifest = {
+            "schema": "pharmaml-artifact-bundle/1",
+            "artifacts": [
+                {
+                    "archive_path": "../evil.txt",
+                    "filename": "evil.txt",
+                    "kind": "figure",
+                    "content_type": "text/plain",
+                    "size_bytes": 3,
+                    "sha256": hashlib.sha256(b"abc").hexdigest(),
+                    "meta": {},
+                    "provenance": {},
+                }
+            ],
+        }
+        payload = _make_bundle_zip(manifest, {"../evil.txt": b"abc"})
+        r = client.post(
+            "/api/v1/artifacts/import-bundle",
+            headers=_auth(),
+            files={"file": ("evil.zip", io.BytesIO(payload), "application/zip")},
+        )
+        assert r.status_code == 422, r.text
+        assert "unsafe" in r.text
+
+
 class TestExportBundle:
     def test_one_click_bundle_carries_artifacts_and_manifest(self) -> None:
         client = _client()
