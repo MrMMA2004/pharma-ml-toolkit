@@ -1225,6 +1225,7 @@ def recover_registry(
                 row["name"],
                 row["size_bytes"],
                 row["source_filename"],
+                sha256=row["sha256"],
             )
             record.created_at = row["created_at"]
             record.deleted_at = row["deleted_at"]

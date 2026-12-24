@@ -317,4 +317,31 @@ complete without fresh output.
 - OpenAPI contract kept byte-identical (no route/schema edit;
   `test_connection_audit.py` parity gate passes).
 
+## 11. Phase 3 addendum (r760, started — not complete)
+
+- Full Phase 3 start record:
+  `docs/QA/PART34_PHASE3_SCIENTIFIC_AUDIT.md`.
+- P3-01 fixed: the home-path literal in `tests/test_ci_diagnostics.py`
+  (which failed the shipped-tree leakage guard) is now assembled at
+  runtime; `tests/test_leakage.py` + `tests/test_ci_diagnostics.py`
+  pass (7 passed).
+- P3-02 fixed: dataset source `sha256` is now carried by
+  `DatasetRecord.view`, preserved on persistence recovery, and added to
+  the RunStore `_dataset_lineage` block; pinned by
+  `tests/api/test_phase3_provenance_api.py` (2 tests).
+- W-07 fixed at source without warning filters: guarded Pearson math in
+  `md/study.py::metric_correlations` and
+  `application/deep_learning.py::_validation_correlation`; pinned by
+  `tests/test_phase3_scientific_audit.py` (2 tests); MPNN target test
+  passes with `-W error::RuntimeWarning`.
+- Open for the rest of Phase 3: P3-03 benchmark manifest environment/
+  protocol metadata; P3-04 FAIR metadata block in the reproducibility
+  manifest/model card; P3-05 W-03 convergence metadata in run
+  provenance. R-08 (`performance_benchmark.py --help`) remains OPEN.
+- Environment limits observed this round: `matplotlib` absent from the
+  temp venv (plot test blocked); async job-mode tests refused because
+  the sandbox reports `0 B of 0 B` RAM budget.
+- Fresh combined verification (new pins + leakage/split/provenance/
+  manifest/docs/budget/gates, 19 files): **254 passed in 35.89s**.
+
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

@@ -199,6 +199,7 @@ def _dataset_lineage(dataset_view: dict[str, Any]) -> dict[str, Any]:
         "name": dataset_view.get("name"),
         "source_filename": dataset_view.get("source_filename"),
         "size_bytes": dataset_view.get("size_bytes"),
+        "sha256": dataset_view.get("sha256"),
         "shape": dataset_view.get("shape"),
         "target": dataset_view.get("target"),
         "task": dataset_view.get("task"),
