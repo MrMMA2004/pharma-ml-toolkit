@@ -7076,12 +7076,10 @@ export function MLPage({
                 />
                 <FigureFamilyLane
                   title="Extended evaluation figures"
-                  description="POST /api/v1/ml/figure — decision curve and subgroup bars are computed from the selected model + dataset; GP uncertainty and prediction intervals accept explicit arrays on the route."
+                  description="POST /api/v1/ml/figure — decision curve and subgroup bars are computed from the selected model + dataset. (GP uncertainty and prediction intervals remain route-level families that take explicit arrays.)"
                   families={[
                     { id: "decision-curve", label: "Decision curve" },
                     { id: "subgroup-performance", label: "Subgroup performance" },
-                    { id: "gp-uncertainty", label: "GP uncertainty" },
-                    { id: "prediction-intervals", label: "Prediction intervals" },
                   ]}
                   onRender={async (family) => {
                     const response = await mlApi.figure({
