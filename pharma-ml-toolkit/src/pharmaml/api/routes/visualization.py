@@ -94,10 +94,10 @@ from pharmaml.viz.statplots import (
     plot_regression,
 )
 
+from ..content_types import CONTENT_TYPES as _CONTENT_TYPES
 from ..events import EventType
 from ..jobs import CancelledJob
 from ..stores import json_safe
-from ..content_types import CONTENT_TYPES as _CONTENT_TYPES
 from .artifacts import ArtifactProvenance
 
 router = APIRouter(prefix="/visualization", tags=["visualization"])

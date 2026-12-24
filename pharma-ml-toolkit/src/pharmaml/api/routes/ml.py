@@ -1669,7 +1669,7 @@ def _hpo_trial_results(rows: list[dict[str, Any]] | None):
     return trials
 
 
-def _figure_model_dataset(request: Request, req: "MLFigureRequest"):
+def _figure_model_dataset(request: Request, req: MLFigureRequest):
     from pharmaml.exceptions import DataValidationError
 
     if not req.model_id:
@@ -1696,7 +1696,7 @@ def _figure_shap_summary(model_record: Any, X: pd.DataFrame) -> Any:
     return shap_summary(model_record.model, X)
 
 
-def _build_ml_figure(req: "MLFigureRequest", request: Request, store: Any) -> Any:
+def _build_ml_figure(req: MLFigureRequest, request: Request, store: Any) -> Any:
     from pharmaml.exceptions import DataValidationError
     from pharmaml.viz.ml_eval_plots import (
         plot_decision_curve,
@@ -1708,8 +1708,8 @@ def _build_ml_figure(req: "MLFigureRequest", request: Request, store: Any) -> An
         plot_edf,
         plot_intermediate_values,
         plot_optimization_history,
-        plot_param_importances,
         plot_parallel_coordinate,
+        plot_param_importances,
         plot_slice,
         plot_timeline,
     )
@@ -1915,6 +1915,7 @@ def _build_ml_figure(req: "MLFigureRequest", request: Request, store: Any) -> An
 def ml_figure(req: MLFigureRequest, request: Request) -> dict:
     """Render one extended ML chart (HPO / eval / SHAP) as an artifact."""
     from pharmaml.exceptions import DataValidationError, DependencyError, ModelError
+
     from ._figure_utils import register_figure
 
     store = request.app.state.artifact_store
