@@ -139,7 +139,12 @@ suppression:
   column names; `self_training` and the label-propagation/spreading fits
   now fit on the named frame, so `/api/v1/ml/predict` receives a matching
   schema.
-- Focused tests: `tests/test_feature_name_warnings.py` (7 tests).
+- Focused engine tests: `tests/test_feature_name_warnings.py` (7 tests).
+- Focused API-level pins (r759): `tests/api/test_feature_name_warnings_api.py`
+  (7 tests) exercise the applicability-domain analyze + Williams routes,
+  conformal regression + split/label classification routes, and the
+  semi-supervised train + `/ml/predict` path; all 7 fail on the pre-fix
+  `3ecba001` source with feature-name warnings and pass on the fixed source.
 - Fresh API checks: `tests/api/test_ad_highdim.py` (13 passed), the two
   conformal-classification route tests (2 passed), and
   `test_train_with_mask_fraction_and_predict_path` (1 passed) show zero
@@ -150,6 +155,7 @@ suppression:
 | Command | Result |
 | --- | --- |
 | `PYTHONPATH=src python -m pytest tests/test_feature_name_warnings.py tests/test_phase2_architecture_findings.py -q` | 10 passed |
+| `PYTHONPATH=src python -m pytest tests/api/test_feature_name_warnings_api.py -q` | 7 passed; same 7 fail on `3ecba001` source with feature-name warnings |
 | `PYTHONPATH=src python -m pytest tests/test_architecture_boundaries_r441.py tests/test_architecture_hygiene.py tests/test_connection_audit.py -q` | 508 passed |
 | `PYTHONPATH=src python -m pytest tests/test_semi_supervised.py tests/test_semi_supervised_distinctness.py tests/test_conformal.py tests/test_conformal_classification.py tests/test_label_conditional_conformal.py tests/test_applicability.py tests/test_applicability_schema.py tests/test_warning_budget.py tests/test_reproducible_gates.py -q` | all passed (see CI gate output) |
 | `tests/api/test_ad_highdim.py` + two conformal-classification tests + semi-supervised predict test with `-W always::UserWarning` | passed; no feature-name warnings |

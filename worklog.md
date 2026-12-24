@@ -23907,3 +23907,17 @@ Directive: "Continue MASTER_PROMPT part34 on freebuff/part34-phase0: fix the W-0
 - `ruff check src/pharmaml` and `tools/ci_local.py lint` → All checks passed (exit 0). `git diff --check` clean.
 
 **Honest boundary.** No full unit/API suites, Studio build/Vitest, browser E2E, wheel smoke, or Windows installers/CI here. W-04 covers the traced named-fit/array-predict paths and semi-supervised fits, not a repo-wide estimator audit. `architecture_metrics.py` still reports absolute-import edge totals across scopes while its cycle gate and the audit script's hard graph resolve the ADR module-scope rule (both 0 cycles); the historical R441 committed file is unchanged (no new modules, measured_files=401).
+
+## r759 — MASTER_PROMPT part34 W-04 API-level warning pins
+
+Directive: "Add focused API-level tests that assert no scikit-learn feature-name warnings on the applicability-domain, conformal, and semi-supervised routes, then verify, commit, and push."
+
+**Skills.** Router selected brainstorming, scientific-ml-validation, python-engineering, test-driven-development, writing-plans, verification-before-completion; each SKILL.md was read completely before the work. The request was a precise test-only addition, so it went straight to implementation.
+
+**Change.** Added `pharma-ml-toolkit/tests/api/test_feature_name_warnings_api.py` (7 tests) using the real FastAPI app through TestClient and `warnings.catch_warnings(record=True)` filtered to messages containing `feature names`:
+- applicability-domain: `/analyze` (uncertainty bootstrap, n_models=2) and `/leverage-williams`;
+- conformal: `/conformal-regression`, `/conformal-classification` split, `/conformal-classification` label-conditional;
+- semi-supervised: `/semi-supervised/train` + `/ml/predict` for `self_training` and `label_propagation`.
+No production code changed. `PART34_WARNING_INVENTORY.md` and `PART34_PHASE2_ARCHITECTURE.md` now record the API-level pins.
+
+**Red-green proof.** On a temporary checkout of the five pre-fix source files from `3ecba001` (preprocessing, applicability, conformal, conformal_classification, semi_supervised; restored to HEAD afterwards), all 7 new tests failed with leaked feature-name warnings (`7 failed in 5.24s`, e.g. `X has feature names, but LabelPropagation was fitted without feature names`). On the fixed source: `7 passed in 5.73s`; working tree restored clean (only the new test file untracked before docs updates).
