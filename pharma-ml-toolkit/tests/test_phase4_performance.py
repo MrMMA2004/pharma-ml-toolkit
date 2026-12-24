@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -204,3 +206,22 @@ def test_scheduler_has_positive_budget_without_psutil_on_this_host(monkeypatch):
 
     assert cs._available_memory() > 0
     assert cs.ComputeScheduler().ram_budget_bytes > 0
+
+
+def test_parallelism_policy_uses_stdlib_memory_fallback_without_psutil(monkeypatch):
+    from pharmaml.ml import parallelism as par
+    from pharmaml.utils import resources
+
+    monkeypatch.setitem(sys.modules, "psutil", None)
+    monkeypatch.setattr(resources, "available_memory_bytes", lambda: 20 * 1024 * 1024)
+    X = pd.DataFrame(np.zeros((2_000, 40)))
+
+    effective, advisory = par.resolve_training_parallelism(8, X, cv=5)
+
+    assert advisory["available_bytes"] == 20 * 1024 * 1024
+    assert effective < 8
+    assert advisory["executed"] == effective
+    assert "memory-aware clamp" in (advisory["reason"] or "")
+
+    monkeypatch.setattr(resources, "available_memory_bytes", lambda: None)
+    assert par._virtual_memory_available() is None
