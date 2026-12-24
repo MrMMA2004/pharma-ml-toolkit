@@ -374,7 +374,9 @@ describe("the r584 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.dockingResultsExport).sort()).toEqual(
       Object.keys(en.dockingResultsExport).sort(),
     );
-    expect(Object.keys(en.dockingResultsExport)).toHaveLength(84);
+    // trued r754: the chart-gui absorption's docking figure lanes added
+    // four keys to the results-export dictionary (84 at the r753 close)
+    expect(Object.keys(en.dockingResultsExport)).toHaveLength(88);
 
     // the frozen English anchors (the pre-flight literals verbatim)
     expect(en.dockingBindingSiteGrid.gridProvenanceAria).toBe(

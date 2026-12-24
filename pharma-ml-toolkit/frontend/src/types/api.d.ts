@@ -2560,6 +2560,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/generative/figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generative Figure
+         * @description Render one extra generative chart (GA/RL/MCTS/SA) as an artifact.
+         */
+        post: operations["generative_figure_api_v1_generative_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/generative/gan/sample": {
         parameters: {
             query?: never;
@@ -2918,6 +2938,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/md/correlation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Md Correlation
+         * @description Render ``plot_md_correlation`` over parsed ``.xvg`` series.
+         */
+        post: operations["md_correlation_api_v1_md_correlation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/md/cv": {
         parameters: {
             query?: never;
@@ -3184,6 +3224,26 @@ export interface paths {
          * @description part25 Phase 3 — the leakage-safe Top-K selection lane.
          */
         post: operations["feature_selection_api_v1_ml_feature_selection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ml Figure
+         * @description Render one extended ML chart (HPO / eval / SHAP) as an artifact.
+         */
+        post: operations["ml_figure_api_v1_ml_figure_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4584,6 +4644,26 @@ export interface paths {
         put?: never;
         /** Cluster */
         post: operations["cluster_api_v1_unsupervised_cluster_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unsupervised/figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsupervised Figure
+         * @description Render one unsupervised diagnostic chart over a registered dataset.
+         */
+        post: operations["unsupervised_figure_api_v1_unsupervised_figure_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7266,6 +7346,42 @@ export interface components {
             /** Reference */
             reference?: string[] | null;
         };
+        /**
+         * GenerativeFigureRequest
+         * @description POST /api/v1/generative/figure — extra generative-run chart artifact.
+         */
+        GenerativeFigureRequest: {
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "operator-trajectory" | "pareto-front" | "rl-introspection" | "mcts-introspection" | "sa-distribution";
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /** Levels */
+            levels?: string[] | null;
+            /** Optimization */
+            optimization?: {
+                [key: string]: unknown;
+            } | null;
+            /** Smiles */
+            smiles?: string[] | null;
+            /** Title */
+            title?: string | null;
+            /** X */
+            x?: string | null;
+            /** Y */
+            y?: string | null;
+        };
         /** GenomicsIn */
         GenomicsIn: {
             /** Format */
@@ -7760,6 +7876,96 @@ export interface components {
             rdf_r_max: number;
         };
         /**
+         * MLFigureRequest
+         * @description POST /api/v1/ml/figure — the extended chart artifact request.
+         *
+         *     One dispatch for the route-less plot generators: HPO diagnostics
+         *     (from the client's own trial rows), the extended evaluation panels,
+         *     and the extended SHAP/permutation/correlation panels (computed from
+         *     a session model + its registered dataset).  Every family runs the
+         *     real ``pharmaml.viz`` generator and registers the exported bytes.
+         */
+        MLFigureRequest: {
+            /**
+             * Alpha
+             * @default 0.1
+             */
+            alpha: number;
+            /** Color By */
+            color_by?: string | null;
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "hpo-history" | "hpo-slice" | "hpo-parallel-coordinate" | "hpo-param-importances" | "hpo-edf" | "hpo-timeline" | "hpo-intermediate-values" | "decision-curve" | "subgroup-performance" | "gp-uncertainty" | "prediction-intervals" | "feature-importance" | "permutation-importance" | "shap-waterfall" | "shap-dependence" | "shap-heatmap" | "shap-force" | "shap-group-difference" | "permutation-heatmap" | "signed-correlations" | "correlation-heatmap";
+            /** Feature */
+            feature?: string | null;
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /** Group Column */
+            group_column?: string | null;
+            /**
+             * Max Rows
+             * @default 200
+             */
+            max_rows: number;
+            /** Metric */
+            metric?: string | null;
+            /**
+             * Min Group Size
+             * @default 10
+             */
+            min_group_size: number;
+            /** Model Id */
+            model_id?: string | null;
+            /**
+             * N Repeats
+             * @default 5
+             */
+            n_repeats: number;
+            /**
+             * Sample
+             * @default 0
+             */
+            sample: number;
+            /** Scores */
+            scores?: number[] | null;
+            /** Title */
+            title?: string | null;
+            /** Top N */
+            top_n?: number | null;
+            /** Trials */
+            trials?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Y Lower */
+            y_lower?: number[] | null;
+            /** Y Pred */
+            y_pred?: number[] | null;
+            /** Y Sigma */
+            y_sigma?: number[] | null;
+            /** Y True */
+            y_true?: number[] | null;
+            /** Y Upper */
+            y_upper?: number[] | null;
+            /**
+             * Z
+             * @default 1.96
+             */
+            z: number;
+        };
+        /**
          * MLReportRequest
          * @description POST /api/v1/ml/report — the part23 §2.4 PDF report body.
          *
@@ -7865,6 +8071,29 @@ export interface components {
              * @enum {string}
              */
             tree_policy: "uct" | "puct";
+        };
+        /**
+         * MdCorrelationRequest
+         * @description POST /api/v1/md/correlation — pairwise metric-correlation heatmap.
+         */
+        MdCorrelationRequest: {
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /** Series */
+            series: {
+                [key: string]: string;
+            };
+            /** Title */
+            title?: string | null;
         };
         /** MdSeriesRequest */
         MdSeriesRequest: {
@@ -10000,6 +10229,79 @@ export interface components {
              * @default 0.2
              */
             test_size: number;
+        };
+        /**
+         * UnsupervisedFigureRequest
+         * @description POST /api/v1/unsupervised/figure — diagnostic chart artifact.
+         */
+        UnsupervisedFigureRequest: {
+            /** Bandwidth */
+            bandwidth?: number | null;
+            /** Column */
+            column?: string | null;
+            /**
+             * Covariance Type
+             * @default full
+             * @enum {string}
+             */
+            covariance_type: "full" | "tied" | "diag" | "spherical";
+            /**
+             * Criterion
+             * @default bic
+             * @enum {string}
+             */
+            criterion: "bic" | "aic";
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "pca-variance" | "kmeans-diagnostics" | "gmm-selection" | "kde-density" | "manifold-embedding" | "hexbin-density";
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /**
+             * Gridsize
+             * @default 30
+             */
+            gridsize: number;
+            /** K */
+            k?: number | null;
+            /** Labels Column */
+            labels_column?: string | null;
+            /**
+             * Method
+             * @default mds
+             * @enum {string}
+             */
+            method: "isomap" | "lle" | "mds" | "spectral" | "tsne";
+            /** N Components */
+            n_components?: number | null;
+            /**
+             * N Neighbors
+             * @default 10
+             */
+            n_neighbors: number;
+            /**
+             * Perplexity
+             * @default 30
+             */
+            perplexity: number;
+            /** Title */
+            title?: string | null;
+            /** X Column */
+            x_column?: string | null;
+            /** Y Column */
+            y_column?: string | null;
         };
         /**
          * UnsupervisedPcaRequest
@@ -14448,6 +14750,41 @@ export interface operations {
             };
         };
     };
+    generative_figure_api_v1_generative_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerativeFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     gan_sample_api_v1_generative_gan_sample_post: {
         parameters: {
             query?: never;
@@ -15038,6 +15375,41 @@ export interface operations {
             };
         };
     };
+    md_correlation_api_v1_md_correlation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MdCorrelationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cv_api_v1_md_cv_post: {
         parameters: {
             query?: never;
@@ -15433,6 +15805,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FeatureSelectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ml_figure_api_v1_ml_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MLFigureRequest"];
             };
         };
         responses: {
@@ -17603,6 +18010,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClusterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsupervised_figure_api_v1_unsupervised_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsupervisedFigureRequest"];
             };
         };
         responses: {

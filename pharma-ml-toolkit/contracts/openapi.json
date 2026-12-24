@@ -5154,6 +5154,119 @@
         "title": "GenerationMetricsRequest",
         "type": "object"
       },
+      "GenerativeFigureRequest": {
+        "description": "POST /api/v1/generative/figure \u2014 extra generative-run chart artifact.",
+        "properties": {
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "family": {
+            "enum": [
+              "operator-trajectory",
+              "pareto-front",
+              "rl-introspection",
+              "mcts-introspection",
+              "sa-distribution"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Levels"
+          },
+          "optimization": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optimization"
+          },
+          "smiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 5000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "family"
+        ],
+        "title": "GenerativeFigureRequest",
+        "type": "object"
+      },
       "GenomicsIn": {
         "properties": {
           "format": {
@@ -6459,6 +6572,292 @@
         "title": "MDAnalyzeRequest",
         "type": "object"
       },
+      "MLFigureRequest": {
+        "description": "POST /api/v1/ml/figure \u2014 the extended chart artifact request.\n\nOne dispatch for the route-less plot generators: HPO diagnostics\n(from the client's own trial rows), the extended evaluation panels,\nand the extended SHAP/permutation/correlation panels (computed from\na session model + its registered dataset).  Every family runs the\nreal ``pharmaml.viz`` generator and registers the exported bytes.",
+        "properties": {
+          "alpha": {
+            "default": 0.1,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "color_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color By"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "family": {
+            "enum": [
+              "hpo-history",
+              "hpo-slice",
+              "hpo-parallel-coordinate",
+              "hpo-param-importances",
+              "hpo-edf",
+              "hpo-timeline",
+              "hpo-intermediate-values",
+              "decision-curve",
+              "subgroup-performance",
+              "gp-uncertainty",
+              "prediction-intervals",
+              "feature-importance",
+              "permutation-importance",
+              "shap-waterfall",
+              "shap-dependence",
+              "shap-heatmap",
+              "shap-force",
+              "shap-group-difference",
+              "permutation-heatmap",
+              "signed-correlations",
+              "correlation-heatmap"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "max_rows": {
+            "default": 200,
+            "maximum": 500.0,
+            "minimum": 2.0,
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "min_group_size": {
+            "default": 10,
+            "minimum": 1.0,
+            "title": "Min Group Size",
+            "type": "integer"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "n_repeats": {
+            "default": 5,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "N Repeats",
+            "type": "integer"
+          },
+          "sample": {
+            "default": 0,
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Sample",
+            "type": "integer"
+          },
+          "scores": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scores"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "top_n": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top N"
+          },
+          "trials": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trials"
+          },
+          "y_lower": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Lower"
+          },
+          "y_pred": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Pred"
+          },
+          "y_sigma": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Sigma"
+          },
+          "y_true": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y True"
+          },
+          "y_upper": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Upper"
+          },
+          "z": {
+            "default": 1.96,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "family"
+        ],
+        "title": "MLFigureRequest",
+        "type": "object"
+      },
       "MLReportRequest": {
         "description": "POST /api/v1/ml/report \u2014 the part23 \u00a72.4 PDF report body.\n\nServes every trained model in the session store (classic ML and\ntorch DL alike \u2014 both predict through this router's single\nsession path). ``dataset_id`` (optional) enables the real\nevaluation pass; without it the report ships honestly without\nthe evaluation pages.",
         "properties": {
@@ -6618,6 +7017,54 @@
           "objective"
         ],
         "title": "MctsOptimizeRequest",
+        "type": "object"
+      },
+      "MdCorrelationRequest": {
+        "description": "POST /api/v1/md/correlation \u2014 pairwise metric-correlation heatmap.",
+        "properties": {
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "series": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 4,
+            "minProperties": 2,
+            "title": "Series",
+            "type": "object"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "series"
+        ],
+        "title": "MdCorrelationRequest",
         "type": "object"
       },
       "MdSeriesRequest": {
@@ -10904,6 +11351,194 @@
           "strategy"
         ],
         "title": "TrainSplitSpec",
+        "type": "object"
+      },
+      "UnsupervisedFigureRequest": {
+        "description": "POST /api/v1/unsupervised/figure \u2014 diagnostic chart artifact.",
+        "properties": {
+          "bandwidth": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandwidth"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "covariance_type": {
+            "default": "full",
+            "enum": [
+              "full",
+              "tied",
+              "diag",
+              "spherical"
+            ],
+            "title": "Covariance Type",
+            "type": "string"
+          },
+          "criterion": {
+            "default": "bic",
+            "enum": [
+              "bic",
+              "aic"
+            ],
+            "title": "Criterion",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "family": {
+            "enum": [
+              "pca-variance",
+              "kmeans-diagnostics",
+              "gmm-selection",
+              "kde-density",
+              "manifold-embedding",
+              "hexbin-density"
+            ],
+            "title": "Family",
+            "type": "string"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "gridsize": {
+            "default": 30,
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Gridsize",
+            "type": "integer"
+          },
+          "k": {
+            "anyOf": [
+              {
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "K"
+          },
+          "labels_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels Column"
+          },
+          "method": {
+            "default": "mds",
+            "enum": [
+              "isomap",
+              "lle",
+              "mds",
+              "spectral",
+              "tsne"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "n_components": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Components"
+          },
+          "n_neighbors": {
+            "default": 10,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "N Neighbors",
+            "type": "integer"
+          },
+          "perplexity": {
+            "default": 30.0,
+            "exclusiveMinimum": 1.0,
+            "title": "Perplexity",
+            "type": "number"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "x_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Column"
+          },
+          "y_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Column"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "family"
+        ],
+        "title": "UnsupervisedFigureRequest",
         "type": "object"
       },
       "UnsupervisedPcaRequest": {
@@ -16940,6 +17575,50 @@
         ]
       }
     },
+    "/api/v1/generative/figure": {
+      "post": {
+        "description": "Render one extra generative chart (GA/RL/MCTS/SA) as an artifact.",
+        "operationId": "generative_figure_api_v1_generative_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerativeFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generative Figure Api V1 Generative Figure Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generative Figure",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
     "/api/v1/generative/gan/sample": {
       "post": {
         "operationId": "gan_sample_api_v1_generative_gan_sample_post",
@@ -17673,6 +18352,50 @@
         ]
       }
     },
+    "/api/v1/md/correlation": {
+      "post": {
+        "description": "Render ``plot_md_correlation`` over parsed ``.xvg`` series.",
+        "operationId": "md_correlation_api_v1_md_correlation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MdCorrelationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Md Correlation Api V1 Md Correlation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Md Correlation",
+        "tags": [
+          "md"
+        ]
+      }
+    },
     "/api/v1/md/cv": {
       "post": {
         "description": "The collective-variables lane (MD-3, PLUMED-style).\n\nThe roadmap's row 34: ``pharmaml.md.cv`` \u2014 the geometric /\ncoordination CVs (``DISTANCE`` / ``ANGLE`` / ``DIHEDRAL`` /\n``COORDINATION`` / ``RMSD`` / ``GYRATION``) over the same\ninline/synthetic trajectory sources, declared EITHER as a pasted\n``plumed.dat``-style definitions string (the engine's own\nparser, 1-based PLUMED atom numbering, its malformed-definition\nerrors surfaced verbatim) OR as structured specs (0-based\nindices).  The answer is the engine's own ``CVTable`` (time\naxis, per-CV series), the per-CV summary stats, and the\n``COLVAR`` text PLUMED's ``PRINT`` would have written.",
@@ -18189,6 +18912,50 @@
           }
         },
         "summary": "Feature Selection",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/figure": {
+      "post": {
+        "description": "Render one extended ML chart (HPO / eval / SHAP) as an artifact.",
+        "operationId": "ml_figure_api_v1_ml_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Figure Api V1 Ml Figure Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Figure",
         "tags": [
           "ml"
         ]
@@ -20939,6 +21706,50 @@
           }
         },
         "summary": "Cluster",
+        "tags": [
+          "unsupervised"
+        ]
+      }
+    },
+    "/api/v1/unsupervised/figure": {
+      "post": {
+        "description": "Render one unsupervised diagnostic chart over a registered dataset.",
+        "operationId": "unsupervised_figure_api_v1_unsupervised_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsupervisedFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Unsupervised Figure Api V1 Unsupervised Figure Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsupervised Figure",
         "tags": [
           "unsupervised"
         ]

@@ -221,7 +221,10 @@ def test_vitest_pair_pins_the_acceptance_clauses() -> None:
         "surfaces the backend's own 422 verbatim",
         "no request fired",
         "never an implied verdict",
-        "rows textarea fills verbatim",
+        # trued r754: the part33 PERF-01 batch-columns close reworded the
+        # title ("one batch request, rows fill verbatim") — the clause
+        # pin follows the measurement
+        "rows fill verbatim",
     ):
         assert clause in page_src, (
             f"the page vitest lost its acceptance clause: {clause}"

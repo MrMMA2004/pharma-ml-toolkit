@@ -183,6 +183,9 @@ def test_md_rest_surface_covered() -> None:
         # MD-5 (r393) — the real trajectory file upload lane (the
         # OPTIONAL MDAnalysis wheel, honestly degraded when absent)
         "/api/v1/md/load": {"POST"},
+        # trued r754: the chart-gui absorption's md-correlation figure
+        # lane (the /md/correlation POST rides the same md router)
+        "/api/v1/md/correlation": {"POST"},
     }, f"the md route surface drifted: {sorted(md_routes)}"
     for path, methods in md_routes.items():
         assert path in carried, f"{path} is not carried by the md client"
