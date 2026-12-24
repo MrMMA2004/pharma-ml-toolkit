@@ -27,6 +27,7 @@ from sklearn.utils.validation import check_is_fitted
 
 from pharmaml.exceptions import DataValidationError, ModelError
 from pharmaml.ml._estimator_compat import estimator_kind
+from pharmaml.ml.preprocessing import _align_model_input
 
 __all__ = ["ConformalIntervals", "SplitConformalRegressor", "calibrate_split_conformal"]
 
@@ -57,7 +58,7 @@ def _row_count(X: Any, name: str) -> int:
 
 def _predict(model: Any, X: Any) -> Any:
     try:
-        return model.predict(X)
+        return model.predict(_align_model_input(model, X))
     except NotFittedError as exc:
         raise DataValidationError("model must be fitted before prediction") from exc
 
@@ -336,7 +337,9 @@ class ConformalRegressor:
             )
         # Pass the caller's object (DataFrame or array) straight through so
         # a fitted sklearn Pipeline keeps the feature names it trained on.
-        predictions = _as_1d(self.model.predict(X_cal), "model.predict(X_cal)")
+        predictions = _as_1d(
+            _predict(self.model, X_cal), "model.predict(X_cal)"
+        )
         self.scores_ = np.abs(y - predictions)
         self.q_ = conformal_quantile(self.scores_, self.alpha)
         return self
@@ -349,7 +352,7 @@ class ConformalRegressor:
         """
         if self.q_ is None:
             raise ModelError("call calibrate() before predict_interval()")
-        center = _as_1d(self.model.predict(X), "model.predict(X)")
+        center = _as_1d(_predict(self.model, X), "model.predict(X)")
         return center - self.q_, center + self.q_
 
     def coverage(self, X: Any, y: Any) -> float:
@@ -417,7 +420,10 @@ class ConformalClassifier:
         self.scores_: np.ndarray | None = None
 
     def _true_class_probability(self, X: Any, y: np.ndarray) -> np.ndarray:
-        proba = np.asarray(self.model.predict_proba(X), dtype=float)
+        proba = np.asarray(
+            self.model.predict_proba(_align_model_input(self.model, X)),
+            dtype=float,
+        )
         classes = _python_labels(self.model.classes_)
         index = {label: position for position, label in enumerate(classes)}
         try:
@@ -449,7 +455,10 @@ class ConformalClassifier:
         """
         if self.q_ is None:
             raise ModelError("call calibrate() before predict_set()")
-        proba = np.asarray(self.model.predict_proba(X), dtype=float)
+        proba = np.asarray(
+            self.model.predict_proba(_align_model_input(self.model, X)),
+            dtype=float,
+        )
         classes = _python_labels(self.model.classes_)
         sets: list[list[Any]] = []
         for row in proba:

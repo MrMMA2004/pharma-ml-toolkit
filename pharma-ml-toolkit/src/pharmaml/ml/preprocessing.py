@@ -112,6 +112,31 @@ __all__ = [
 ]
 
 
+def _align_model_input(estimator: Any, X: Any) -> Any:
+    """Give a fitted estimator the feature names it was trained with.
+
+    A pipeline fitted on a named DataFrame stores its columns in
+    ``feature_names_in_``. Later predictions on a bare 2-D array trigger
+    scikit-learn feature-name warnings and rely on positional order only.
+    Wrap such an array in a DataFrame with the fitted names (row order is
+    unchanged). DataFrames pass through unchanged; arrays stay arrays when
+    the estimator has no recorded names or the width does not match.
+    """
+    if isinstance(X, pd.DataFrame):
+        return X
+    names = getattr(estimator, "feature_names_in_", None)
+    if names is None:
+        return X
+    try:
+        array = np.asarray(X)
+        width = len(names)
+    except (TypeError, ValueError):
+        return X
+    if array.ndim != 2 or array.shape[1] != width:
+        return X
+    return pd.DataFrame(array, columns=[str(name) for name in names])
+
+
 def has_categorical_columns(X: pd.DataFrame | np.ndarray) -> bool:
     """Return True when ``X`` is a DataFrame with non-numeric columns.
 

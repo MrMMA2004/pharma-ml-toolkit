@@ -652,6 +652,19 @@ def _numeric_features(X: pd.DataFrame | np.ndarray) -> np.ndarray:
     return matrix
 
 
+def _named_features(X: pd.DataFrame | np.ndarray, matrix: np.ndarray) -> Any:
+    """Keep DataFrame column names when the validated input is a frame.
+
+    Fitting the wrapped estimator on a named frame records
+    ``feature_names_in_`` so the shared ``/ml/predict`` path can pass a
+    named DataFrame without scikit-learn feature-name warnings. Arrays
+    stay arrays (no names exist to preserve).
+    """
+    if isinstance(X, pd.DataFrame):
+        return pd.DataFrame(matrix, columns=X.columns, index=X.index)
+    return matrix
+
+
 def train_semi_supervised(
     X: pd.DataFrame | np.ndarray,
     y: pd.Series | np.ndarray | list,
@@ -746,6 +759,7 @@ def train_semi_supervised(
         method, threshold, k_best, max_iter, n_neighbors, gamma, unlabeled_marker
     )
     matrix = _numeric_features(X)
+    named_matrix = _named_features(X, matrix)
     labels, info = validate_unlabeled(y, unlabeled_marker=unlabeled_marker)
     if labels.shape[0] != matrix.shape[0]:
         raise DataValidationError(
@@ -767,10 +781,10 @@ def train_semi_supervised(
             max_iter=int(max_iter),
             **effective,
         )
-        model.fit(matrix, labels)
+        model.fit(named_matrix, labels)
         fit_seconds = time.perf_counter() - started
 
-        predicted = np.asarray(model.predict(matrix))
+        predicted = np.asarray(model.predict(named_matrix))
         final_labels = labels.copy()
         pseudo_mask = labels == _UNLABELED_SENTINEL
         # ONLY the unlabeled positions take the pseudo-label — a
@@ -779,7 +793,9 @@ def train_semi_supervised(
         # validated labels' dtype so metrics downstream see one
         # consistent type.
         final_labels[pseudo_mask] = predicted[pseudo_mask].astype(labels.dtype)
-        confidence = np.asarray(model.predict_proba(matrix), dtype=float).max(axis=1)
+        confidence = np.asarray(
+            model.predict_proba(named_matrix), dtype=float
+        ).max(axis=1)
         classes_ = np.asarray(model.classes_)
         # sklearn's self-training surface moved twice: the fitted clone was
         # ``base_estimator_`` through 1.6; 1.7 renamed the parameter to
@@ -813,7 +829,7 @@ def train_semi_supervised(
         if method == "label_spreading":
             graph_kwargs["alpha"] = 0.2
         model = graph_cls(**graph_kwargs)
-        model.fit(matrix, labels)
+        model.fit(named_matrix, labels)
         fit_seconds = time.perf_counter() - started
 
         final_labels = np.asarray(model.transduction_).copy()

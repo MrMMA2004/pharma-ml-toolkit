@@ -225,9 +225,9 @@ it was not run in this round. Full performance measurement belongs to Phase 4
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-01 | P0 | `api/routes/ml.py`, `api/routes/visualization.py` | `ruff check src/pharmaml` (0.17.1) → 5 errors; CI run 51660898233 step 5 fails on Python 3.10/3.11/3.12 | Confirmed: unsorted import blocks + quoted annotation strings introduced by recent route edits | Python matrix CI is red on latest main | 1.1 | Run `ruff check --fix` on the two files only; no broad auto-fix | `ruff check src/pharmaml` exit 0; focused route import/boundary tests | FIXED this round — ruff clean, 148 focused tests pass |
 | R-02 | P0 | CI / Windows Release | GitHub API at capture: CI run 51660898233 `in_progress` (API surface job pending); Windows Release run 51660906188 `in_progress`; job logs 403 | Pending run, not a proven defect | Cannot claim green release gate on `89653f89` | 1.1 / 1.3 | Re-collect run verdicts after the lint fix push; require same-SHA Windows evidence | Final job conclusions from API; Install Smoke outcome | OPEN / pending |
-| R-03 | P1 | `tools/connection_audit.py` | `--check` reports `backend_only=1` (251 connected, 0 unclassified, 0 gaps, 0 orphans, parity true) | One declared backend-only lane remains by design | Contract is clean; 1 lane has no SPA consumer | 2 / 5 | Identify the single backend-only lane from the audit report; document or wire it | Audit report row + check stays green | OPEN (low urgency) |
-| R-04 | P2 | `.agents/skills/specialized/architecture-audit/scripts/import_graph.py` | Script reports `1280 edges / 9 cycles`; `tools/architecture_metrics.py` reports `1068 edges / 0 cycles` on the same tree | Confirmed: script walks all AST imports (incl. function-local lazy seams) vs module-scope-only metric | Confusing audit output; false cycle alarms | 2 | Align script with the ADR definition (separate lazy edges) or state the difference in output/docs | Script output matches metric cycle count or clearly labels lazy cycles | OPEN |
-| R-05 | P3 | `api/routes/chemistry.py`, `api/routes/samples.py` | `duplicate_route_helper_names` = `{'__getattr__': ['chemistry.py', 'samples.py']}` | Suspected: module-level compatibility/export shims | Low; potential duplicate-responsibility probe noise | 2 | Inspect both `__getattr__` bodies; hoist to `_helpers.py` only if identical and safe | Boundary tests + duplicate probe report | OPEN (candidate) |
+| R-03 | P1 | `tools/connection_audit.py` | `--check` reports `backend_only=1` (251 connected, 0 unclassified, 0 gaps, 0 orphans, parity true) | One declared backend-only lane remains by design | Contract is clean; 1 lane has no SPA consumer | 2 / 5 | Identify the single backend-only lane from the audit report; document or wire it | Audit report row + check stays green | RESOLVED (Phase 2, r758) — lane identified as `POST /api/v1/system/shutdown` (Tauri sidecar supervisor lifecycle); documented in `tools/connection_audit.py` `BACKEND_ONLY_REASONS`, pinned by `tests/test_connection_audit.py` + `tests/api/test_system_shutdown.py`; `--check` green |
+| R-04 | P2 | `.agents/skills/specialized/architecture-audit/scripts/import_graph.py` | Script reports `1280 edges / 9 cycles`; `tools/architecture_metrics.py` reports `1068 edges / 0 cycles` on the same tree | Confirmed: script walked all AST imports (incl. function-local lazy seams) and resolved relative imports differently from the metric | Confusing audit output; false cycle alarms | 2 | Align script with the ADR definition (separate lazy edges) or state the difference in output/docs | Script output matches metric cycle count or clearly labels lazy cycles | FIXED (Phase 2, r758) — script now reports `hard` (module-scope, relative-resolved) edges/cycles separately from `lazy` and informational `all_scope` cycles; hard cycle count matches `architecture_metrics.py` (0); pinned by `tests/test_phase2_architecture_findings.py` |
+| R-05 | P3 | `api/routes/chemistry.py`, `api/routes/samples.py` | `duplicate_route_helper_names` = `{'__getattr__': ['chemistry.py', 'samples.py']}` | Confirmed: both are Python PEP 562 module protocol hooks with different responsibilities (`chemistry.py` lazy compatibility aliases; `samples.py` dynamic `SAMPLES_DIR` resolver), not copied helpers; hoisting is unsafe | Low; potential duplicate-responsibility probe noise | 2 | Inspect both `__getattr__` bodies; hoist to `_helpers.py` only if identical and safe | Boundary tests + duplicate probe report | FIXED (Phase 2, r758) — probe excludes dunder protocol hooks (`__getattr__`, ...); `duplicate_route_helper_names` = `{}`; pinned by `tests/test_phase2_architecture_findings.py` |
 | R-06 | P2 | Verification environment | System Python lacks pytest/fastapi/pandas/rdkit; no venv; no rustc/cargo, no Windows/Tauri | Confirmed environment limit | Full backend gate, frontend battery, Rust/Tauri, Windows installer lanes NOT verified here | 1.3 / 6 | Run on pinned environment / Windows runner; record exact commands and counts | CI and Windows Release jobs on candidate SHA | BLOCKED_ENV (documented) |
 | R-07 | P2 | Warnings (`api/__init__.py`, TestClient) | Boundary/connection pytest output shows `DeprecationWarning: on_event is deprecated` at `api/__init__.py:256,263` and a Starlette `httpx` deprecation warning | Suspected: legacy FastAPI `@app.on_event` handlers; newer starlette TestClient | Warning noise; future FastAPI breakage | 1.2 | Inventory all warnings; migrate lifespan only after lifecycle checks; track warning budget | Warning inventory + focused lifecycle tests | INVENTORY DELIVERED (Phase 1.2) — see `PART34_WARNING_INVENTORY.md`; lifespan migration OPEN |
 | R-08 | P2 | `tools/performance_benchmark.py` | `--help` runs the full battery and fails in system Python (`No module named 'pandas'`); only `--fences` is parsed | Confirmed: no argparse/help handling; rewrites baseline report | Surprising tool behavior; no current performance numbers | 4 | Add proper CLI help/guard or document the no-help behavior; run in pinned env | `--help` exits 0 without benchmarks; fresh report on documented env | OPEN |
@@ -297,5 +297,24 @@ complete without fresh output.
   mirrors the `ci.yml` API job pins; `tools/ci_diagnostics.py` + `ci.yml`
   failure-artifact steps added; `tests/test_ci_diagnostics.py` covers the
   sanitizer. R-09 (CI vs installer pin drift) is recorded above.
+
+## 10. Phase 2 addendum (r758)
+
+- Full Phase 2 record: `docs/QA/PART34_PHASE2_ARCHITECTURE.md`.
+- W-04 feature-name warning fixed at source
+  (`ml/preprocessing.py::_align_model_input`; named frames in
+  `ml/semi_supervised.py`); regression tests
+  `tests/test_feature_name_warnings.py` (7 tests).
+- R-03 resolved (identified `POST /api/v1/system/shutdown`, Tauri host
+  lifecycle, already documented/pinned); R-04 fixed (`import_graph.py`
+  separates hard/lazy scopes; hard cycle count 0 matches
+  `architecture_metrics.py`); R-05 fixed (dunder protocol hooks excluded
+  from duplicate probe; probe now `{}`).
+- Fresh metrics after changes: 401 files/modules, 1071 internal edges,
+  0 cycles, 0 forbidden-direction edges, duplicate probe `{}`;
+  `connection_audit.py --check` green (245 paths, 252 ops,
+  `backend_only=1` documented, parity true).
+- OpenAPI contract kept byte-identical (no route/schema edit;
+  `test_connection_audit.py` parity gate passes).
 
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

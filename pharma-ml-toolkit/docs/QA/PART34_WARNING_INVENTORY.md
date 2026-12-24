@@ -40,7 +40,7 @@ CI pins live in `.github/workflows/ci.yml` (see `docs/REPRODUCIBLE_GATES.md`).
 | W-01 | `DeprecationWarning: on_event is deprecated, use lifespan dependencies instead.` | `src/pharmaml/api/__init__.py:256` (`@app.on_event("startup")`) and `:263` (`@app.on_event("shutdown")`); wrapper `fastapi/applications.py` | Backend API | Medium (deprecated lifecycle API; future FastAPI removal) | Migrate to the `lifespan` context manager ONLY after the lifecycle checks in §5 pass; keep exact restart-revival and shutdown/prune behavior | Next minor after lifecycle tests (planned ≥ v1.2.307) | OPEN — tracked; budget pins exactly 2 handlers |
 | W-02 | `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.` | `fastapi/testclient.py:1` via FastAPI TestClient (fresh venv fastapi 0.168.4 / starlette 1.11.2; also seen in r754 logs through `ddtrace`) | Test/dev environment | Low | Review at the next FastAPI/Starlette/httpx upgrade; do not change pins blindly; CI pins fastapi 0.168.1 + httpx 0.28.1 | Next dependency bump | OPEN (version-dependent) |
 | W-03 | `sklearn.exceptions.ConvergenceWarning: Stochastic Optimizer: Maximum iterations (...) reached and the optimization hasn't converged yet.` | `sklearn/neural_network/_multilayer_perceptron.py:783` in ML tests (r754 API gate logs; several max_iter values) | ML | Informational (scientific) | Keep visible. Where convergence affects interpretation, existing code already promotes it to an error: `ml/nested_classification.py:108`, `ml/probability_calibration.py:52`. Record convergence metadata in run provenance (Phase 3) | Phase 3 | CLASSIFIED — not suppressed |
-| W-04 | `UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names` and `UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names` | `tests/api/test_ad_highdim.py` (4) and `tests/api/test_model_evaluation.py` (6); `tests/api/test_dl_semi_generative.py::TestSemiSupervisedRoutes::test_train_with_mask_fraction_and_predict_path` (r754 logs). Suspected: pipeline fit on a named DataFrame, later transform/predict with a bare numpy array (`ml/preprocessing.py`, `ml/multiresponse.py`, `ml/semi_supervised.py`) | ML / API routes | Medium (feature-name alignment can hide column-order drift) | Investigate the exact call path and make DataFrame/array consistency explicit (fit and predict use the same named columns or both use arrays); add a focused regression test; never suppress globally | Next patch (planned v1.2.307) | OPEN — located to tests; exact source call path still to confirm |
+| W-04 | `UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names` and `UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names` | `tests/api/test_ad_highdim.py` (4), `tests/api/test_model_evaluation.py` (6), `tests/api/test_dl_semi_generative.py::TestSemiSupervisedRoutes::test_train_with_mask_fraction_and_predict_path`; confirmed source paths: `ml/applicability.py` (`_probe_prediction_kind`, `bootstrap_uncertainty`, `leverage_williams`), `ml/conformal.py`, `ml/conformal_classification.py`, `ml/semi_supervised.py` | ML / API routes | Medium (feature-name alignment can hide column-order drift) | FIXED at source (r758): `ml/preprocessing.py::_align_model_input` labels bare array inputs with the fitted estimator's `feature_names_in_`; `ml/semi_supervised.py::_named_features` keeps DataFrame column names for `self_training` and the graph methods; no warning filter added | v1.2.307 | FIXED r758 — regression tests `tests/test_feature_name_warnings.py` (7); previous API tests pass with zero feature-name warnings |
 | W-05 | `UserWarning: Explicit initial positions passed: performing only one init of the MDS instead of 4` and `UserWarning: The number of connected components of the neighbors graph is 3 > 1. Completing the graph to fit Isomap might be slow...` | `sklearn/manifold/_mds.py:374`, `_isomap.py:378` (r754 logs; small synthetic test inputs) | ML / manifold | Low | Keep visible; expected for tiny synthetic fixtures. Do not add a broad filter | Ongoing | CLASSIFIED |
 | W-06 | `scipy.sparse.SparseEfficiencyWarning: Changing the sparsity structure of a csr_matrix is expensive.` | `scipy/sparse/_index.py:168` (r754 logs) | ML / graph / preprocessing | Low (performance advisory) | Profile the construction path in Phase 4; use LIL/COO construction where the measured hot path benefits | Phase 4 | CLASSIFIED |
 | W-07 | `RuntimeWarning: invalid value encountered in divide` | `numpy/lib/function_base.py:2897,2898` (r754 logs) | Scientific modules (owner to confirm by call path) | Medium (numerical edge) | Trace the inputs; classify as numerical warning; preserve in scientific run metadata where it affects interpretation; fix divide-by-zero guard only where the math intends it | Phase 3 | OPEN — not suppressed |
@@ -68,15 +68,30 @@ Evidence from the r754 API gate logs:
   — `X has feature names, but SelfTrainingClassifier was fitted without
   feature names` (`sklearn/utils/validation.py:2823`).
 
-Reading: the imputer/preprocessing pipeline is fitted on a named DataFrame and
-a later transform/predict call passes a bare numpy array (or the reverse for
-the self-training estimator). That is an input-consistency issue, not noise.
-Action: confirm the call path in `ml/preprocessing.py` / `ml/multiresponse.py`
-/ `ml/semi_supervised.py` and the route prediction assembly; make the fit and
-predict inputs consistent (DataFrame with the training columns on both sides,
-or arrays on both sides where names are not meaningful); add a regression
-test that asserts no feature-name warning and unchanged predictions. Do not
-add a global warning filter.
+Root cause confirmed (r758): the preprocessing pipeline is fitted on a named
+DataFrame, then production code predicts with a bare numpy array. The API
+constructs query rows as arrays in the applicability-domain routes
+(`_matrix_wide` / `_assemble_x_test`), in the conformal routes
+(`_matrix(req.x_cal)`), and the semi-supervised estimator was fitted after
+`_numeric_features` converted the dataset DataFrame to an array. That is an
+input-consistency issue, not noise.
+
+Resolution (r758): `ml/preprocessing.py::_align_model_input` wraps a bare
+2-D array in a DataFrame named by the fitted estimator's
+`feature_names_in_` (positional rows unchanged; DataFrames pass through;
+unfitted/width-mismatch inputs stay untouched). The applicability,
+conformal, conformal-classification, and semi-supervised engines use it.
+`ml/semi_supervised.py::_named_features` keeps the original DataFrame column
+names for `self_training` and the label-propagation/spreading fits, so the
+shared `/api/v1/ml/predict` DataFrame path matches the fit schema. No warning
+filter was added.
+
+Verification: `tests/test_feature_name_warnings.py` (7 tests: applicability,
+Williams, split-conformal regression, both conformal classifiers, the
+`ConformalClassifier` wrapper, and both semi-supervised methods). Fresh API
+runs of `tests/api/test_ad_highdim.py`, the two conformal-classification
+route tests, and `test_train_with_mask_fraction_and_predict_path` pass with
+no `feature names` warning in the warnings summary.
 
 ## 4. Warning budget policy
 
@@ -137,6 +152,8 @@ PYTHONPATH=src python -m pytest \
   tests/test_connection_audit.py -q
 # the warning budget guards
 PYTHONPATH=src python -m pytest tests/test_warning_budget.py -q
+# W-04 source regression pins (r758)
+PYTHONPATH=src python -m pytest tests/test_feature_name_warnings.py -q
 ```
 
 — prepared 2026-12-24 on `freebuff/part34-phase0`.

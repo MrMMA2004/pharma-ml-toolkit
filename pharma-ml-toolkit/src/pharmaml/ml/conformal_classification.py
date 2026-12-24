@@ -20,6 +20,7 @@ import pandas as pd
 
 from pharmaml.exceptions import DataValidationError
 from pharmaml.ml.conformal import _validate_alpha
+from pharmaml.ml.preprocessing import _align_model_input
 
 __all__ = [
     "ConformalPredictionSets",
@@ -75,7 +76,9 @@ def _row_count(X: Any) -> int:
 def _probabilities(model: Any, X: Any, classes: tuple[Any, ...]) -> np.ndarray:
     n = _row_count(X)
     try:
-        probabilities = np.asarray(model.predict_proba(X), dtype=float)
+        probabilities = np.asarray(
+            model.predict_proba(_align_model_input(model, X)), dtype=float
+        )
     except (TypeError, ValueError) as exc:
         raise DataValidationError("predict_proba must return a numeric probability matrix") from exc
     if probabilities.ndim != 2 or probabilities.shape != (n, len(classes)):
