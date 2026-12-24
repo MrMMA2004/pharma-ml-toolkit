@@ -351,7 +351,15 @@ function PaletteDialog({ close }: { close: () => void }) {
         sublabel: "api/toolkit/download · full source + tests + examples",
         icon: Download,
         run: () => {
-          window.location.assign("/api/toolkit/download");
+          // Trigger the archive download with a temporary anchor: the route
+          // answers with Content-Disposition: attachment, so the page stays
+          // on the console (no full-page navigation to the ZIP response).
+          const link = document.createElement("a");
+          link.href = "/api/toolkit/download";
+          link.download = "";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
         },
       },
       {
