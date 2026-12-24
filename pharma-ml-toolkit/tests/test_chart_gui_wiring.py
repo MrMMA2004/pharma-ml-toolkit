@@ -155,3 +155,105 @@ def test_multiobjective_pareto_chart_is_rendered_in_the_gui() -> None:
     assert "moResult.front.map(" in page
     # the backend engine remains the source study's own plot function
     assert "def plot_study_pareto(" in _read(VIZ / "multiobjective_plots.py")
+
+
+def test_new_figure_routes_exist_in_backend() -> None:
+    ml = _read(ROUTES / "ml.py")
+    unsup = _read(ROUTES / "unsupervised.py")
+    md = _read(ROUTES / "md.py")
+    gen = _read(ROUTES / "generative.py")
+    assert '@router.post("/figure")' in ml
+    assert '@router.post("/figure")' in unsup
+    assert '@router.post("/correlation")' in md
+    assert '@router.post("/figure")' in gen
+    for func in (
+        "plot_optimization_history",
+        "plot_slice",
+        "plot_parallel_coordinate",
+        "plot_param_importances",
+        "plot_edf",
+        "plot_timeline",
+        "plot_intermediate_values",
+        "plot_decision_curve",
+        "plot_subgroup_performance",
+        "plot_feature_importance",
+        "plot_permutation_importance",
+        "plot_shap_waterfall",
+        "plot_shap_dependence",
+        "plot_shap_heatmap",
+        "plot_shap_force",
+        "plot_shap_group_difference",
+        "plot_permutation_heatmap",
+        "plot_signed_correlations",
+        "plot_correlation_heatmap",
+    ):
+        assert func in ml, f"ml route lost {func}"
+    for func in (
+        "plot_pca_variance",
+        "plot_kmeans_diagnostics",
+        "plot_gmm_selection",
+        "plot_kde_density",
+        "plot_manifold_embedding",
+        "plot_hexbin_density",
+    ):
+        assert func in unsup, f"unsupervised route lost {func}"
+    assert "plot_md_correlation" in md
+    for func in (
+        "plot_operator_trajectory",
+        "plot_pareto_front",
+        "plot_rl_introspection",
+        "plot_mcts_introspection",
+        "plot_sa_distribution",
+    ):
+        assert func in gen, f"generative route lost {func}"
+
+
+def test_new_figure_routes_have_gui_callsites() -> None:
+    sources = []
+    for base in (FRONTEND / "features", FRONTEND / "components"):
+        for path in base.rglob("*.tsx"):
+            if "__tests__" in path.parts:
+                continue
+            sources.append(_read(path))
+    frontend = "\n".join(sources)
+    for callsite in (
+        "mlApi.figure(",
+        "unsupervisedApi.figure(",
+        "mdApi.mdCorrelation(",
+        "generativeApi.figure(",
+    ):
+        assert callsite in frontend, f"{callsite} has no feature/component callsite"
+    dl_page = _read(FRONTEND / "features" / "dl" / "DLPage.tsx")
+    ml_page = _read(FRONTEND / "features" / "ml" / "MLPage.tsx")
+    explain = _read(FRONTEND / "features" / "ml" / "ResultExplainabilityLane.tsx")
+    unsup = _read(FRONTEND / "features" / "ml" / "UnsupervisedLearningLane.tsx")
+    md_page = _read(FRONTEND / "features" / "md" / "MDPage.tsx")
+    gen_page = _read(FRONTEND / "features" / "generative" / "GenerativePage.tsx")
+    for family in (
+        '"hpo-history"',
+        '"hpo-slice"',
+        '"hpo-parallel-coordinate"',
+        '"hpo-param-importances"',
+        '"hpo-edf"',
+        '"hpo-timeline"',
+        '"hpo-intermediate-values"',
+    ):
+        assert family in dl_page, f"HPO family {family} has no DL callsite"
+    for family in ('"decision-curve"', '"subgroup-performance"'):
+        assert family in ml_page, f"eval family {family} has no ML callsite"
+    for family in (
+        '"feature-importance"',
+        '"shap-waterfall"',
+        '"correlation-heatmap"',
+    ):
+        assert family in explain, f"SHAP family {family} has no explainability callsite"
+    assert '"pca-variance"' in unsup
+    assert '"hexbin-density"' in unsup
+    assert "mdApi.mdCorrelation(" in md_page
+    for family in (
+        '"operator-trajectory"',
+        '"rl-introspection"',
+        '"mcts-introspection"',
+        '"sa-distribution"',
+    ):
+        assert family in gen_page, f"generative family {family} has no callsite"

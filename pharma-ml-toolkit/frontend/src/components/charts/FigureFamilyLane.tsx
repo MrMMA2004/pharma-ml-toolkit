@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { artifactsApi, type ArtifactView } from "@/services/artifacts/client";
@@ -33,6 +33,13 @@ export function FigureFamilyLane({
   const [artifact, setArtifact] = useState<ArtifactView | null>(null);
   const [digest, setDigest] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl !== null) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const handleRender = useCallback(async () => {
     if (!family) return;
@@ -41,15 +48,52 @@ export function FigureFamilyLane({
     setArtifact(null);
     setDigest(null);
     setDownloadError(null);
+    if (previewUrl !== null) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
     try {
       const rendered = await onRender(family);
       setArtifact(rendered);
+      const download = await artifactsApi.download(rendered.artifact_id);
+      const url = URL.createObjectURL(download.blob);
+      setPreviewUrl(url);
     } catch (renderError) {
       setError(renderError instanceof Error ? renderError.message : String(renderError));
     } finally {
       setBusy(false);
     }
-  }, [family, onRender]);
+  }, [family, onRender, previewUrl]);
+
+  const handleRenderAll = useCallback(async () => {
+    if (families.length === 0) return;
+    setBusy(true);
+    setError(null);
+    setArtifact(null);
+    setDigest(null);
+    setDownloadError(null);
+    if (previewUrl !== null) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+    const rendered: ArtifactView[] = [];
+    try {
+      for (const option of families) {
+        const art = await onRender(option.id);
+        rendered.push(art);
+      }
+      const last = rendered[rendered.length - 1];
+      if (last !== undefined) {
+        setArtifact(last);
+        const download = await artifactsApi.download(last.artifact_id);
+        setPreviewUrl(URL.createObjectURL(download.blob));
+      }
+    } catch (renderError) {
+      setError(renderError instanceof Error ? renderError.message : String(renderError));
+    } finally {
+      setBusy(false);
+    }
+  }, [families, onRender, previewUrl]);
 
   const handleDownload = useCallback(async () => {
     if (artifact === null) return;
@@ -107,11 +151,28 @@ export function FigureFamilyLane({
         <Button size="sm" onClick={() => void handleRender()} disabled={busy || !family}>
           {busy ? "rendering…" : "Render figure artifact"}
         </Button>
+        {families.length > 1 ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void handleRenderAll()}
+            disabled={busy}
+          >
+            {busy ? "rendering…" : "Render all families"}
+          </Button>
+        ) : null}
       </div>
       {error !== null ? (
         <p className="mt-2 text-xs text-[var(--color-destructive)]" role="alert">
           {error}
         </p>
+      ) : null}
+      {previewUrl !== null ? (
+        <img
+          src={previewUrl}
+          alt={artifact?.filename ?? "rendered figure"}
+          className="mt-3 max-h-64 rounded-md border border-[var(--color-border)]"
+        />
       ) : null}
       {artifact !== null ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-border)] p-3">
