@@ -150,3 +150,34 @@ Windows Release verdicts (ride their own runs).
    on the owner's own Windows machine (CPU telemetry on real firmware,
    the NVIDIA-capable host, the desktop-stability lane) — a runner
    cannot substitute for the owner's hardware.
+
+## Desktop host close path and installer metadata — the r753 advance
+
+8. **The desktop close/restart path now asks the sidecar to stop gracefully.**
+   The Tauri supervisor previously only waited for a sidecar that was never
+   told to stop: every app close and every user-initiated backend restart
+   burned the full 10-second `GRACEFUL_WINDOW` and then hard-killed a healthy
+   backend (no shutdown envelope to WebSocket clients, no JobManager drain).
+   r753 adds a token-guarded loopback endpoint
+   (`POST /api/v1/system/shutdown`, armed only by the real runner
+   `pharmaml.api.server.serve`) and the host's `terminate` now sends that
+   request before the bounded wait; the forced-kill fallback is unchanged.
+   The connection audit records the lane as the one deliberate
+   BACKEND-ONLY operation (the Tauri host is its caller, not the SPA).
+   Two more installable-GUI improvements ride the same change: a native
+   error dialog when the backend fails to start (the Windows GUI build has
+   no console, so the failure used to exit silently), and bundle metadata
+   in `src-tauri/tauri.conf.json` (publisher, copyright, category, short and
+   long description, homepage) validated against the live
+   `schema.tauri.app/config/2` schema. README and the web console's Download
+   tab now link the versioned EXE and MSI directly.
+   Verified here (Linux): the live runner exits 0 on the authenticated
+   shutdown request (`tests/api/test_system_shutdown.py`, 4 passed); the
+   contract regenerated at 238 paths / 179 schemas with `api.d.ts` and the
+   path-count pins updated; `test_windows_pipeline.py` pins the new host
+   behavior and metadata; the new Rust helper compiles and runs standalone
+   with rustc 1.92.
+   Not run here: the full Tauri/Rust crate build (the `tauri-build` crate
+   and WebView2 system libraries are not available in this sandbox — the
+   Windows Release lane is the compile gate), a clean-machine install of a
+   build carrying these changes, and the on-device owner walk.

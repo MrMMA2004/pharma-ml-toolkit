@@ -33,6 +33,14 @@ For non-security bugs, use the normal [bug-report form](https://github.com/MrMMA
 
 PharmaML processes local datasets, molecular structures, notebooks and generated files. Reports involving unsafe deserialization, path traversal, command injection, archive extraction, dependency confusion, credential disclosure or execution of untrusted notebook/model content are especially relevant.
 
+## Untrusted sample data
+
+The `upload/` and `extracted/` folders hold owner-provided archives and
+unpacked third-party files. They are not part of the installable package.
+Treat them as untrusted input: do not open `extracted/**/*.pkl` with
+`pickle`, and review any script before you run it. `upload/MASTER_PROMPT*`
+files can contain credentials and are ignored by Git; keep them disk-only.
+
 PharmaML is research and education software, not a clinical decision-support system. A clinically unsafe output should be reported as a correctness issue; do not include patient-identifiable information in any report.
 
 ## Skills supply chain

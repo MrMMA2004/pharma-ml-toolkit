@@ -63,7 +63,10 @@ tool-results/
 # Token-bearing prompt files (contain GitHub PATs) — never commit
 upload/Command.txt
 upload/Command.docx
-upload/MASTER_PROMPT.docx
+# Every MASTER_PROMPT file (pdf, txt, docx, md): the 2026-12-24 audit found
+# 34 tracked prompt files that the older part-specific rules did not cover.
+# They are now untracked from the index and stay disk-only.
+upload/MASTER_PROMPT*
 # 2026-11-12 security hardening: the two vectors that actually leaked
 # (part1 PDF §12.1 carries the PAT font-encoded; so does its text extraction)
 upload/MASTER_PROMPT part*.pdf

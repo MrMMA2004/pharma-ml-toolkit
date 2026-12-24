@@ -20534,6 +20534,30 @@
         ]
       }
     },
+    "/api/v1/system/shutdown": {
+      "post": {
+        "description": "Ask the loopback backend to stop gracefully (the host's close lane).\n\nThe Tauri sidecar supervisor calls this endpoint with the session\ntoken when the desktop app closes or restarts the backend, so the\nbackend runs the SAME envelope-first graceful shutdown the signal\nlanes run (the shutdown envelope reaches open WebSocket clients\nfirst, the JobManager drains, the process exits 0) instead of\nburning the supervisor's forced-kill window on a healthy sidecar.\n\nOnly the loopback runner (``pharmaml.api.server.serve``) arms the\nstop callback; an embedded app created by ``create_app`` answers\nHTTP 503 with that reason (never a silent no-op).  Authentication,\nloopback Host and Origin are enforced by the same route guard as\nevery other REST call \u2014 no anonymous client can stop the backend.",
+        "operationId": "system_shutdown_api_v1_system_shutdown_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response System Shutdown Api V1 System Shutdown Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "System Shutdown",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/unsupervised/anomaly": {
       "post": {
         "operationId": "anomaly_api_v1_unsupervised_anomaly_post",
