@@ -26,7 +26,11 @@ Download contract (verified byte-for-byte in the tests):
 from __future__ import annotations
 
 import hashlib
+import io
+import json
 import tempfile
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -128,6 +132,19 @@ class ArtifactTableRequest(BaseModel):
 class ModelArtifactRequest(BaseModel):
     model_id: str
     metrics: dict | None = None
+    filename: str | None = None
+    provenance: ArtifactProvenance | None = None
+
+
+class ArtifactBundleRequest(BaseModel):
+    """The one-click "export all results" request: optional ownership
+    filters narrow the bundle; no filter exports every artifact."""
+
+    workflow: str | None = None
+    run_id: str | None = None
+    job_id: str | None = None
+    dataset_id: str | None = None
+    model_id: str | None = None
     filename: str | None = None
     provenance: ArtifactProvenance | None = None
 
@@ -349,6 +366,90 @@ def create_model_artifact(
     if model_record is None:
         raise HTTPException(status_code=404, detail="Unknown model_id.")
     return {"artifact": _register_model(req, store, model_record)}
+
+
+@router.post("/export-bundle")
+def export_artifact_bundle(
+    req: ArtifactBundleRequest, request: Request
+) -> dict:
+    """Zip the matching artifacts plus a reproducibility manifest.
+
+    One self-contained download carries every selected artifact's exact
+    bytes and a ``manifest.json`` with each digest, content type,
+    provenance and metadata, so a result set can be reviewed or
+    reproduced elsewhere. Previously exported bundles are excluded to
+    avoid recursive nesting. The bundle itself registers as a standard
+    ``export-bundle`` artifact and inherits the normal download, digest
+    and audit contract.
+    """
+    store: ArtifactStore = request.app.state.artifact_store
+    views = store.list(
+        workflow=req.workflow,
+        run_id=req.run_id,
+        job_id=req.job_id,
+        dataset_id=req.dataset_id,
+        model_id=req.model_id,
+        limit=None,
+    )
+    records = []
+    for view in views:
+        if view.get("kind") == "export-bundle":
+            continue
+        record = store.get(view["artifact_id"])
+        if record is not None:
+            records.append(record)
+    manifest_artifacts = []
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for record in records:
+            archive_path = f"artifacts/{record.artifact_id}/{record.filename}"
+            archive.writestr(archive_path, record.data)
+            manifest_artifacts.append(
+                {
+                    "artifact_id": record.artifact_id,
+                    "archive_path": archive_path,
+                    "kind": record.kind,
+                    "filename": record.filename,
+                    "content_type": record.content_type,
+                    "size_bytes": record.size,
+                    "sha256": record.sha256,
+                    "provenance": dict(record.provenance),
+                    "meta": record.meta,
+                }
+            )
+        manifest = {
+            "schema": "pharmaml-artifact-bundle/1",
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "filters": {
+                "workflow": req.workflow,
+                "run_id": req.run_id,
+                "job_id": req.job_id,
+                "dataset_id": req.dataset_id,
+                "model_id": req.model_id,
+            },
+            "artifact_count": len(manifest_artifacts),
+            "artifacts": manifest_artifacts,
+        }
+        archive.writestr(
+            "manifest.json", json.dumps(manifest, indent=2, sort_keys=True)
+        )
+    base = req.filename or "pharmaml-results"
+    registered = store.register(
+        kind="export-bundle",
+        filename=f"{_safe_stem(base, 'pharmaml-results')}.zip",
+        content_type=_CONTENT_TYPES[".zip"],
+        data=buffer.getvalue(),
+        meta={
+            "format": "zip",
+            "artifact_count": len(manifest_artifacts),
+            "manifest_schema": "pharmaml-artifact-bundle/1",
+        },
+        provenance=req.provenance.block() if req.provenance is not None else None,
+    )
+    return {
+        "artifact": registered.view(),
+        "artifact_count": len(manifest_artifacts),
+    }
 
 
 @router.get("")

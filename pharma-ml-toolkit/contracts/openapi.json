@@ -343,6 +343,89 @@
         "title": "AntibiogramRequest",
         "type": "object"
       },
+      "ArtifactBundleRequest": {
+        "description": "The one-click \"export all results\" request: optional ownership\nfilters narrow the bundle; no filter exports every artifact.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          }
+        },
+        "title": "ArtifactBundleRequest",
+        "type": "object"
+      },
       "ArtifactProvenance": {
         "description": "The Phase-8 ownership block (mirrored by the store's\n``_normalize_provenance``): the producing workflow + the\nreferences.  All optional \u2014 an absent block = unowned.",
         "properties": {
@@ -12648,6 +12731,50 @@
           }
         },
         "summary": "List Artifacts",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/v1/artifacts/export-bundle": {
+      "post": {
+        "description": "Zip the matching artifacts plus a reproducibility manifest.\n\nOne self-contained download carries every selected artifact's exact\nbytes and a ``manifest.json`` with each digest, content type,\nprovenance and metadata, so a result set can be reviewed or\nreproduced elsewhere. Previously exported bundles are excluded to\navoid recursive nesting. The bundle itself registers as a standard\n``export-bundle`` artifact and inherits the normal download, digest\nand audit contract.",
+        "operationId": "export_artifact_bundle_api_v1_artifacts_export_bundle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArtifactBundleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Artifact Bundle Api V1 Artifacts Export Bundle Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Artifact Bundle",
         "tags": [
           "artifacts"
         ]

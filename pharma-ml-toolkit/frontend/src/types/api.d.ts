@@ -703,6 +703,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/export-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Artifact Bundle
+         * @description Zip the matching artifacts plus a reproducibility manifest.
+         *
+         *     One self-contained download carries every selected artifact's exact
+         *     bytes and a ``manifest.json`` with each digest, content type,
+         *     provenance and metadata, so a result set can be reviewed or
+         *     reproduced elsewhere. Previously exported bundles are excluded to
+         *     avoid recursive nesting. The bundle itself registers as a standard
+         *     ``export-bundle`` artifact and inherits the normal download, digest
+         *     and audit contract.
+         */
+        post: operations["export_artifact_bundle_api_v1_artifacts_export_bundle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/figure": {
         parameters: {
             query?: never;
@@ -5016,6 +5044,26 @@ export interface components {
             window_end?: string | null;
             /** Window Start */
             window_start?: string | null;
+        };
+        /**
+         * ArtifactBundleRequest
+         * @description The one-click "export all results" request: optional ownership
+         *     filters narrow the bundle; no filter exports every artifact.
+         */
+        ArtifactBundleRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Filename */
+            filename?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Model Id */
+            model_id?: string | null;
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Workflow */
+            workflow?: string | null;
         };
         /**
          * ArtifactProvenance
@@ -11099,6 +11147,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_artifact_bundle_api_v1_artifacts_export_bundle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactBundleRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

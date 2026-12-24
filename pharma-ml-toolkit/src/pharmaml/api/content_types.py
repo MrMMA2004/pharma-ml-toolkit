@@ -26,6 +26,7 @@ CONTENT_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
     ".pdf": "application/pdf",
     ".joblib": "application/octet-stream",
+    ".zip": "application/zip",
     # structure / trajectory originals (docking + MD routes)
     ".pdb": "chemical/x-pdb",
     ".pdbqt": "chemical/x-pdb",

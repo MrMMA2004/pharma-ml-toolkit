@@ -11,6 +11,8 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
+import zipfile
 
 import joblib
 import openpyxl
@@ -456,3 +458,50 @@ class TestExportContractAuditModel:
         # round-trip: the bytes load as the standard joblib bundle
         bundle = joblib.load(io.BytesIO(body))
         assert isinstance(bundle, dict) and bundle
+
+
+class TestExportBundle:
+    def test_one_click_bundle_carries_artifacts_and_manifest(self) -> None:
+        client = _client()
+        figure = _register_figure(client, "PNG")
+        dataset = _load_demo(client)
+        table = TestExportContractAuditTable()._register_table(
+            client, dataset["dataset_id"], "csv"
+        )
+        r = client.post(
+            "/api/v1/artifacts/export-bundle",
+            headers=_auth(),
+            json={"filename": "my results"},
+        )
+        assert r.status_code == 200, r.text
+        payload = r.json()
+        assert payload["artifact_count"] >= 2
+        artifact = payload["artifact"]
+        assert artifact["kind"] == "export-bundle"
+        assert artifact["filename"] == "my_results.zip"
+        assert artifact["content_type"] == "application/zip"
+        download = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert download.status_code == 200, download.text
+        assert download.headers["content-type"].startswith("application/zip")
+        assert hashlib.sha256(download.content).hexdigest() == artifact["sha256"]
+        with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
+            names = set(archive.namelist())
+            assert "manifest.json" in names
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["schema"] == "pharmaml-artifact-bundle/1"
+            by_id = {row["artifact_id"]: row for row in manifest["artifacts"]}
+            for record in (figure, table):
+                assert record["artifact_id"] in by_id
+                row = by_id[record["artifact_id"]]
+                assert row["sha256"] == record["sha256"]
+                assert row["archive_path"] in names
+                assert hashlib.sha256(
+                    archive.read(row["archive_path"])
+                ).hexdigest() == record["sha256"]
+            assert all(
+                row["kind"] != "export-bundle"
+                for row in manifest["artifacts"]
+            )
