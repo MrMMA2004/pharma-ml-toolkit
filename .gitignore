@@ -111,6 +111,13 @@ scratch/e2e311_token.txt
 scratch/.pat_credential
 scratch/.git_askpass*.sh
 
+# r751: the git-credential-store lane this recovery introduced (the
+# 600-mode file git fills from scratch/.pat_credential via
+# credential.helper store --file=...) — the r716-class gap caught
+# live: it showed untracked-but-NOT-ignored in git status, one
+# `git add -A` away from sweeping the token into the index
+scratch/.git-credentials
+
 # part30 Phase 13 (r733): the recovered PAT's current home scratch/.gh_cred
 # (the r716-class coverage gap caught live: the file was untracked-but-
 # NOT-ignored — a `git add -A` would have swept the 93-byte token into
