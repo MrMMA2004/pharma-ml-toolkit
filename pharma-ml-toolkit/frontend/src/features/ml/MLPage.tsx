@@ -7090,13 +7090,6 @@ export function MLPage({
                   ]}
                   extraControls={(family) => {
                     if (family !== "gp-uncertainty" && family !== "prediction-intervals") return null;
-                    const parse = (value: string) =>
-                      value
-                        .split(/[\s,;]+/)
-                        .map((item) => item.trim())
-                        .filter((item) => item.length > 0)
-                        .map((item) => Number(item))
-                        .filter((item) => Number.isFinite(item));
                     return (
                       <div className="mt-3 space-y-2 text-xs">
                         <label className="block">
@@ -7124,7 +7117,6 @@ export function MLPage({
                             </label>
                           </>
                         )}
-                        <input type="hidden" value={parse(gpYTrue).length} readOnly />
                       </div>
                     );
                   }}
