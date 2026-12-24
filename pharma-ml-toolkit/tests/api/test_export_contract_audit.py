@@ -549,6 +549,43 @@ class TestBundleImport:
         assert r.status_code == 422, r.text
         assert "sha256" in r.text
 
+    def test_import_rejects_a_decompression_bomb_by_declared_size(self) -> None:
+        client = _client()
+        declared = 257 * 1024 * 1024
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            info = zipfile.ZipInfo("artifacts/art-bomb/big.bin")
+            info.compress_type = zipfile.ZIP_DEFLATED
+            with archive.open(info, "w") as handle:
+                chunk = b"\0" * (1024 * 1024)
+                for _ in range(257):
+                    handle.write(chunk)
+            manifest = {
+                "schema": "pharmaml-artifact-bundle/1",
+                "artifacts": [
+                    {
+                        "archive_path": "artifacts/art-bomb/big.bin",
+                        "filename": "big.bin",
+                        "kind": "figure",
+                        "content_type": "application/octet-stream",
+                        "size_bytes": declared,
+                        "sha256": "0" * 64,
+                        "meta": {},
+                        "provenance": {},
+                    }
+                ],
+            }
+            archive.writestr("manifest.json", json.dumps(manifest))
+        r = client.post(
+            "/api/v1/artifacts/import-bundle",
+            headers=_auth(),
+            files={
+                "file": ("bomb.zip", io.BytesIO(buffer.getvalue()), "application/zip")
+            },
+        )
+        assert r.status_code == 422, r.text
+        assert "byte cap" in r.text
+
     def test_import_rejects_path_traversal(self) -> None:
         client = _client()
         manifest = {

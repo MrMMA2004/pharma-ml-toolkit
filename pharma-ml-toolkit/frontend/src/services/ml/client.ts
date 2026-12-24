@@ -2393,6 +2393,48 @@ export interface WorkflowRunsLedgerRow {
   readonly node_counts: Readonly<Record<string, number>>;
 }
 
+/** One batch item in `POST /api/v1/workflow/run-batch`. */
+export interface WorkflowBatchItemRequest {
+  readonly label?: string;
+  readonly records?: readonly Record<string, unknown>[];
+  readonly n_synthetic?: number;
+  readonly seed?: number;
+  readonly param_overrides?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+}
+
+/** `POST /api/v1/workflow/run-batch` request. */
+export interface WorkflowBatchRequest {
+  readonly template?: string;
+  readonly spec?: Record<string, unknown>;
+  readonly param_overrides?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly batches: readonly WorkflowBatchItemRequest[];
+  readonly mode?: "sync" | "job";
+}
+
+/** `POST /api/v1/workflow/run-batch` answer — sync run records or
+ * one JobManager job per batch. */
+export type WorkflowBatchRunResponse =
+  | {
+      readonly mode: "sync";
+      readonly count: number;
+      readonly batches: readonly {
+        readonly label: string;
+        readonly seed: number;
+        readonly run: WorkflowRunRecordView;
+      }[];
+    }
+  | {
+      readonly mode: "job";
+      readonly count: number;
+      readonly jobs: readonly {
+        readonly label: string;
+        readonly seed: number;
+        readonly job_id: string;
+        readonly job_state: string;
+      }[];
+      readonly note: string;
+    };
+
 /** `GET /api/v1/workflow/runs` — the execution history + the honest
  * lifetime note. */
 export interface WorkflowRunsResponse {
@@ -3512,6 +3554,20 @@ export const mlApi = {
       params,
     );
     return parseWorkflowRunResponse(raw, "workflow run");
+  },
+
+  /**
+   * `POST /api/v1/workflow/run-batch` — execute one template/spec
+   * over several batches (sync run records or one job per batch).
+   */
+  async workflowBatchRun(
+    request: WorkflowBatchRequest,
+  ): Promise<WorkflowBatchRunResponse> {
+    const raw = await api.post<unknown>(
+      "/api/v1/workflow/run-batch",
+      request,
+    );
+    return parseWorkflowBatchRunResponse(raw, "workflow batch run");
   },
 
   /**
@@ -7917,6 +7973,73 @@ export function parseWorkflowRunResponse(
       job_id: jobId,
       job_state: asString(r["job_state"]) ?? "",
       note: asString(r["note"]) ?? "",
+    };
+  }
+  throw new Error(`${what}: unknown mode ${JSON.stringify(mode)}`);
+}
+
+/** Narrow the `POST /run-batch` answer. */
+export function parseWorkflowBatchRunResponse(
+  raw: unknown,
+  what: string,
+): WorkflowBatchRunResponse {
+  const r = expectObject(raw, what);
+  const mode = r["mode"];
+  const count = asNumber(r["count"]) ?? 0;
+  if (mode === "sync") {
+    const batchesRaw = r["batches"];
+    if (!Array.isArray(batchesRaw)) {
+      throw new Error(`${what}: batches is not an array`);
+    }
+    return {
+      mode: "sync",
+      count,
+      batches: (batchesRaw as unknown[]).map((row, i) => {
+        const rr = expectObject(row, `${what} batches[${i}]`);
+        const label = rr["label"];
+        const seed = asNumber(rr["seed"]);
+        if (typeof label !== "string" || seed === null) {
+          throw new Error(
+            `${what} batches[${i}]: label/seed are missing`,
+          );
+        }
+        if (typeof rr["run"] !== "object" || rr["run"] === null) {
+          throw new Error(`${what} batches[${i}]: run is missing`);
+        }
+        return {
+          label,
+          seed,
+          run: parseWorkflowRunRecord(
+            rr["run"],
+            `${what} batches[${i}].run`,
+          ),
+        };
+      }),
+    };
+  }
+  if (mode === "job") {
+    const jobsRaw = r["jobs"];
+    if (!Array.isArray(jobsRaw)) {
+      throw new Error(`${what}: jobs is not an array`);
+    }
+    return {
+      mode: "job",
+      count,
+      note: asString(r["note"]) ?? "",
+      jobs: (jobsRaw as unknown[]).map((row, i) => {
+        const rr = expectObject(row, `${what} jobs[${i}]`);
+        const label = rr["label"];
+        const jobId = rr["job_id"];
+        if (typeof label !== "string" || typeof jobId !== "string") {
+          throw new Error(`${what} jobs[${i}]: label/job_id are missing`);
+        }
+        return {
+          label,
+          seed: asNumber(rr["seed"]) ?? 0,
+          job_id: jobId,
+          job_state: asString(rr["job_state"]) ?? "",
+        };
+      }),
     };
   }
   throw new Error(`${what}: unknown mode ${JSON.stringify(mode)}`);

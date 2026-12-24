@@ -68,6 +68,50 @@ class TestBatchRuns:
             assert batch["run"]["state"] == "COMPLETED"
             assert batch["run"]["node_counts"]["COMPLETED"] == 6
 
+    def test_job_batch_submits_one_job_per_item_and_completes(self, client):
+        submit = client.post(
+            RUN_BATCH_URL,
+            headers=auth_headers(),
+            json={
+                "template": "minimal-regression",
+                "mode": "job",
+                "batches": [
+                    {"label": "job-a", "n_synthetic": 20, "seed": 5},
+                    {"label": "job-b", "n_synthetic": 20, "seed": 6},
+                ],
+            },
+        )
+        assert submit.status_code == 200, submit.text
+        body = submit.json()
+        assert body["mode"] == "job"
+        assert body["count"] == 2
+        assert [j["label"] for j in body["jobs"]] == ["job-a", "job-b"]
+        assert len({j["job_id"] for j in body["jobs"]}) == 2
+        for job_row in body["jobs"]:
+            job_id = job_row["job_id"]
+            deadline = time.monotonic() + 90.0
+            state = None
+            while time.monotonic() < deadline:
+                job = client.get(
+                    f"/api/v1/jobs/{job_id}", headers=auth_headers()
+                ).json()
+                state = job["state"]
+                if state in ("COMPLETED", "FAILED", "CANCELLED"):
+                    break
+                time.sleep(0.3)
+            assert state == "COMPLETED"
+            result = client.get(
+                f"/api/v1/jobs/{job_id}/result", headers=auth_headers()
+            ).json()["result"]
+            assert result["state"] == "COMPLETED"
+            assert result["node_counts"]["COMPLETED"] == 6
+            assert result["reproducibility"]["seed"] == job_row["seed"]
+            job_view = client.get(
+                f"/api/v1/jobs/{job_id}", headers=auth_headers()
+            ).json()
+            assert job_view["configuration"]["mode"] == "job"
+            assert job_view["configuration"]["batch_label"] == job_row["label"]
+
     def test_one_bad_batch_refuses_the_whole_request(self, client):
         r = client.post(
             RUN_BATCH_URL,

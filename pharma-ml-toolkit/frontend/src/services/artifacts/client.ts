@@ -82,6 +82,12 @@ export interface ExportBundleResult {
   readonly artifact_count: number;
 }
 
+/** The import-bundle answer (POST /artifacts/import-bundle). */
+export interface ImportBundleResult {
+  readonly imported: readonly ArtifactView[];
+  readonly count: number;
+}
+
 /** One row of the cross-workflow rollup (`/artifacts/workflow-summary`). */
 export interface WorkflowSummaryRow {
   readonly workflow: string | null;
@@ -317,6 +323,27 @@ export const artifactsApi = {
         "artifact_count",
         "the export bundle",
       ),
+    };
+  },
+
+  /**
+   * `POST /api/v1/artifacts/import-bundle` — upload a zip exported by
+   * `exportBundle`; the backend validates the manifest, paths, digests
+   * and size caps, then restores the artifacts into this session.
+   */
+  async importBundle(file: File): Promise<ImportBundleResult> {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    const raw = await api.postForm<unknown>(
+      "/api/v1/artifacts/import-bundle",
+      form,
+    );
+    const rows = _field(raw, "imported", "the bundle import") as unknown[];
+    return {
+      imported: rows.map((row, index) =>
+        parseArtifactView(row, `the imported artifact ${index}`),
+      ),
+      count: _number(raw, "count", "the bundle import"),
     };
   },
 

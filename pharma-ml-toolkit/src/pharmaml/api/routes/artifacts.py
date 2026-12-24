@@ -538,6 +538,37 @@ async def import_artifact_bundle(
                         "archive_path"
                     ),
                 )
+            # Decompression-bomb guard: check the entry's DECLARED
+            # uncompressed size BEFORE reading any bytes. A small zip can
+            # claim gigabytes; the manifest size and the store's total
+            # cap must both accept the declared size.
+            try:
+                info = archive.getinfo(archive_path)
+            except KeyError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"manifest artifact {index} is missing from the zip"
+                    ),
+                ) from exc
+            size_bytes = row.get("size_bytes")
+            if isinstance(size_bytes, int) and info.file_size != size_bytes:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"artifact {archive_path} declared size "
+                        f"{info.file_size} != manifest {size_bytes}"
+                    ),
+                )
+            total_bytes += info.file_size
+            if total_bytes > MAX_ARTIFACT_TOTAL_BYTES:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "the bundle's declared entries exceed the artifact "
+                        "store's total byte cap"
+                    ),
+                )
             try:
                 entry = archive.read(archive_path)
             except (KeyError, IsADirectoryError) as exc:
@@ -547,21 +578,20 @@ async def import_artifact_bundle(
                         f"manifest artifact {index} is missing from the zip"
                     ),
                 ) from exc
+            if len(entry) != info.file_size:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"artifact {archive_path} read {len(entry)} bytes, "
+                        f"declared {info.file_size}"
+                    ),
+                )
             digest = hashlib.sha256(entry).hexdigest()
             if digest != row.get("sha256"):
                 raise HTTPException(
                     status_code=422,
                     detail=(
                         f"artifact {archive_path} failed its sha256 check"
-                    ),
-                )
-            size_bytes = row.get("size_bytes")
-            if isinstance(size_bytes, int) and len(entry) != size_bytes:
-                raise HTTPException(
-                    status_code=422,
-                    detail=(
-                        f"artifact {archive_path} size {len(entry)} "
-                        f"!= manifest {size_bytes}"
                     ),
                 )
             filename = row.get("filename")
@@ -586,15 +616,6 @@ async def import_artifact_bundle(
                 if isinstance(row_type, str) and row_type
                 else "application/octet-stream"
             )
-            total_bytes += len(entry)
-            if total_bytes > MAX_ARTIFACT_TOTAL_BYTES:
-                raise HTTPException(
-                    status_code=422,
-                    detail=(
-                        "the bundle exceeds the artifact store's total "
-                        "byte cap"
-                    ),
-                )
             meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
             provenance = (
                 row.get("provenance")

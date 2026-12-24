@@ -35,6 +35,7 @@ const apiMock = vi.hoisted(() => ({
   view: vi.fn(),
   download: vi.fn(),
   exportBundle: vi.fn(),
+  importBundle: vi.fn(),
   workflowSummary: vi.fn(),
   delete: vi.fn(),
 }));
@@ -84,6 +85,7 @@ vi.mock("@/services/websocket/client", () => ({
 beforeEach(() => {
   apiMock.list.mockReset();
   apiMock.exportBundle.mockReset();
+  apiMock.importBundle.mockReset();
   saveMock.mockReset();
   streamMock.available = true;
   streamMock.subscribe.mockReset();
@@ -219,6 +221,46 @@ describe("the workflow result card", () => {
     );
     expect(
       await screen.findByText(/downloaded ml-results\.zip/),
+    ).toBeInTheDocument();
+  });
+
+  it("the Import bundle control uploads the zip and reloads the registry", async () => {
+    apiMock.list.mockResolvedValue([artifact]);
+    apiMock.importBundle.mockResolvedValue({ imported: [artifact], count: 1 });
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    await screen.findByText("ridge-report.pdf");
+    const file = new File(["zip-bytes"], "ml-results.zip", {
+      type: "application/zip",
+    });
+    await userEvent.upload(
+      screen.getByLabelText("Import a results zip bundle"),
+      file,
+    );
+    await waitFor(() =>
+      expect(apiMock.importBundle).toHaveBeenCalledWith(file),
+    );
+    expect(
+      await screen.findByText(/imported 1 artifact\(s\) from the bundle/),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(apiMock.list).toHaveBeenCalledTimes(2));
+  });
+
+  it("a failed import surfaces the error message", async () => {
+    apiMock.list.mockResolvedValue([artifact]);
+    apiMock.importBundle.mockRejectedValue(
+      new Error("artifact x failed its sha256 check"),
+    );
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    await screen.findByText("ridge-report.pdf");
+    const file = new File(["zip-bytes"], "ml-results.zip", {
+      type: "application/zip",
+    });
+    await userEvent.upload(
+      screen.getByLabelText("Import a results zip bundle"),
+      file,
+    );
+    expect(
+      await screen.findByText(/the bundle import failed: artifact x failed its sha256 check/),
     ).toBeInTheDocument();
   });
 
