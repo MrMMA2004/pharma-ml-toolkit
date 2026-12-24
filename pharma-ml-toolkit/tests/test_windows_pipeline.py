@@ -152,8 +152,13 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
         "16-19. Build the Tauri app",
         "20. Validate the installer artifacts",
         "21. Generate the release manifest",
-        "22. Generate SHA256SUMS.txt",
+        # r751 reorder: the SBOM (22b) precedes the sums walk (22) — the
+        # merge-aware step 22 must find the fresh sbom already owned in
+        # RELEASE_DIR, else it merges the OLD release's stale sbom digest
+        # (the v1.2.305 r750-rebuild Install-Smoke SHA-mismatch class,
+        # run 51591870392, fixed at source + the release sums repaired)
         "22b. Generate the backend SBOM (CycloneDX 1.6)",
+        "22. Generate SHA256SUMS.txt",
         "23. Upload the release artifacts",
     ]
     positions = [src.find(step) for step in ordered]

@@ -70,7 +70,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # The four Qt pins + the GUI test deps live in their own job.
-          grep -vE '^(PySide6|pyqtgraph|qt-material|qdarkstyle)==' \
+          # pywin32 filters out too: it is the installer set's Windows-only
+          # pin (the frozen sidecar's WMI bridge, r731) and carries no Linux
+          # wheel at all -- the resolver died with "No matching distribution
+          # found for pywin32==311" on every shard from Dec 19 on.
+          grep -vE '^(PySide6|pyqtgraph|qt-material|qdarkstyle|pywin32)==' \
             packaging/windows/installer-requirements.txt > "$CORE_REQUIREMENTS"
           python -m pip install -r "$CORE_REQUIREMENTS"
           # shap's metadata asks numpy>=2; the installer note installs it
@@ -246,7 +250,12 @@ jobs:
           python -m pip install filelock sympy networkx jinja2 fsspec
           python -m pip install --no-deps \
             --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu
-          python -m pip install -r packaging/windows/installer-requirements.txt
+          # pywin32 is Windows-only (no Linux wheel); this Linux lane
+          # installs the installer set WITHOUT it -- same class as the
+          # core-shards filter above.
+          grep -vE '^pywin32==' packaging/windows/installer-requirements.txt \
+            > /tmp/installer-reqs.txt
+          python -m pip install -r /tmp/installer-reqs.txt
           python -m pip install --no-deps shap==0.54.1
           python -m pip install --no-deps -e .
           python -m pip install pyinstaller==6.22.3

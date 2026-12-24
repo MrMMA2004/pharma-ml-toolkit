@@ -1,0 +1,4 @@
+.........................s.............................................. [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+[gate] makeup4 leg=w-z files=7 rc=0 duration=234s note=web_parity reaper-race retried with per-attempt nm_restore (the r748 re-provision class)
