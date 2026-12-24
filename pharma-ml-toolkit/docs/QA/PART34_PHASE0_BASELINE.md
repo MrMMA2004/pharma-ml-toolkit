@@ -230,7 +230,7 @@ it was not run in this round. Full performance measurement belongs to Phase 4
 | R-05 | P3 | `api/routes/chemistry.py`, `api/routes/samples.py` | `duplicate_route_helper_names` = `{'__getattr__': ['chemistry.py', 'samples.py']}` | Confirmed: both are Python PEP 562 module protocol hooks with different responsibilities (`chemistry.py` lazy compatibility aliases; `samples.py` dynamic `SAMPLES_DIR` resolver), not copied helpers; hoisting is unsafe | Low; potential duplicate-responsibility probe noise | 2 | Inspect both `__getattr__` bodies; hoist to `_helpers.py` only if identical and safe | Boundary tests + duplicate probe report | FIXED (Phase 2, r758) — probe excludes dunder protocol hooks (`__getattr__`, ...); `duplicate_route_helper_names` = `{}`; pinned by `tests/test_phase2_architecture_findings.py` |
 | R-06 | P2 | Verification environment | System Python lacks pytest/fastapi/pandas/rdkit; no venv; no rustc/cargo, no Windows/Tauri | Confirmed environment limit | Full backend gate, frontend battery, Rust/Tauri, Windows installer lanes NOT verified here | 1.3 / 6 | Run on pinned environment / Windows runner; record exact commands and counts | CI and Windows Release jobs on candidate SHA | BLOCKED_ENV (documented) |
 | R-07 | P2 | Warnings (`api/__init__.py`, TestClient) | Boundary/connection pytest output shows `DeprecationWarning: on_event is deprecated` at `api/__init__.py:256,263` and a Starlette `httpx` deprecation warning | Suspected: legacy FastAPI `@app.on_event` handlers; newer starlette TestClient | Warning noise; future FastAPI breakage | 1.2 | Inventory all warnings; migrate lifespan only after lifecycle checks; track warning budget | Warning inventory + focused lifecycle tests | INVENTORY DELIVERED (Phase 1.2) — see `PART34_WARNING_INVENTORY.md`; lifespan migration OPEN |
-| R-08 | P2 | `tools/performance_benchmark.py` | `--help` runs the full battery and fails in system Python (`No module named 'pandas'`); only `--fences` is parsed | Confirmed: no argparse/help handling; rewrites baseline report | Surprising tool behavior; no current performance numbers | 4 | Add proper CLI help/guard or document the no-help behavior; run in pinned env | `--help` exits 0 without benchmarks; fresh report on documented env | OPEN |
+| R-08 | P2 | `tools/performance_benchmark.py` | `--help` runs the full battery and fails in system Python (`No module named 'pandas'`); only `--fences` is parsed | Confirmed: no argparse/help handling; rewrites baseline report | Surprising tool behavior; no current performance numbers | 4 | Add proper CLI help/guard or document the no-help behavior; run in pinned env | `--help` exits 0 without benchmarks; fresh report on documented env | FIXED (Phase 4, r762) — argparse `--help`/`--lanes`/`--report`/`--fences`; `--help` exits 0 without benchmarks; fresh 5/7-lane report `docs/QA/PART34_PHASE4_BENCHMARK_R762.md`; 2 chart lanes blocked on matplotlib in sandbox |
 | R-09 | P2 | CI vs installer pins | `ci.yml` API job pins `fastapi==0.168.1`, `uvicorn==0.57.0`, `python-multipart==0.0.34`; `installer-requirements.txt` pins `0.168.3`, `0.58.0`, `0.0.37`; only `rdkit` has a cross-carrier test | Confirmed pin drift | CI tests a slightly different server stack than ships | 1.3 / 6 | Align both stacks in a dedicated dependency change with the API suite re-run; record pin sources in `docs/REPRODUCIBLE_GATES.md` | `tests/test_dependency_pins_in_sync.py` + API suite | OPEN |
 
 ## 7. Prioritized execution plan (part34 phases, in order)
@@ -378,5 +378,39 @@ pinned; all tracked Phase 3 audit findings (P3-01..P3-05) are closed.
   async jobs are refused because the sandbox reports zero RAM budget.
   Full suite, frontend build/Vitest, browser E2E, and Windows/Tauri/CI
   were not run.
+
+## 13. Phase 4 start addendum (r762)
+
+Dated correction to §11/§12 environment notes and R-08.
+
+- **Compute admission fix (P4-01):** the async `AdmissionRefused`
+  (`0 B of 0 B` RAM budget) was caused by
+  `runtime/compute_scheduler.py::_available_memory()` returning `0`
+  when optional `psutil` was missing. It now falls back to a stdlib
+  probe (`_filesystem_available_memory`: tighter of cgroup v2
+  `memory.max` and `/proc/meminfo` `MemAvailable`, then POSIX
+  `sysconf`), keeping `runtime` a stdlib leaf. `tests/api/test_runs.py`
+  now passes **39 passed in 22.02s** including both `TestJobMode` tests
+  in the psutil-absent temp venv.
+- **R-08 fixed:** `tools/performance_benchmark.py` has argparse
+  `--help`, `--lanes`, `--report`, and `--fences`; `--help` exits 0
+  without benchmarks. Fresh bounded run measured 5 of 7 lanes in 41.15s
+  (child peak RSS 0.435 GiB, sandbox 4 CPUs / 8.0 GiB RAM, no GPU), all
+  inside fences; committed report
+  `docs/QA/PART34_PHASE4_BENCHMARK_R762.md`. `scatter_150k` and
+  `heatmap_64` were not run because `matplotlib` is absent — no plot
+  numbers are claimed.
+- **W-06 profiled (P4-03):** bounded Isomap profile shows
+  `SparseEfficiencyWarning` comes from sklearn
+  `_fix_connected_components` writing to its own csr graph;
+  `ml/manifold.py` constructs no sparse matrix. W-06 stays CLASSIFIED
+  (third-party) and visible; no filter added.
+- **Phase 4 audit:** `docs/QA/PART34_PHASE4_PERFORMANCE.md`.
+- **Fresh combined r762 run** (17 files incl. Phase 4 pins, all of
+  `tests/api/test_runs.py`, Phase 3 pins, docs/leakage/warning, manifold,
+  architecture/hygiene/connection): **677 passed in 76.15s**.
+- **Environment limits after r762:** async job-mode tests now run here;
+  `matplotlib` absence still blocks chart tests; full suite, frontend
+  build/Vitest, browser E2E, Windows/Tauri/CI and GPU remain unrun.
 
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

@@ -74,13 +74,52 @@ class AdmissionRefused(RuntimeError):
     queues)."""
 
 
+def _filesystem_available_memory() -> int:
+    """Best stdlib memory probe when psutil is absent.
+
+    Uses the tighter of the cgroup v2 limit and ``/proc/meminfo``
+    ``MemAvailable`` (the same evidence rule as
+    :mod:`pharmaml.utils.resources`), then POSIX ``sysconf`` as a
+    last resort. Returns 0 only when no probe is readable — the
+    honest fail-closed answer.
+    """
+    limits: list[int] = []
+    try:
+        with open("/sys/fs/cgroup/memory.max", encoding="ascii") as fh:
+            raw = fh.read().strip()
+        if raw.isdigit() and int(raw) > 0:
+            limits.append(int(raw))
+    except (OSError, ValueError):
+        pass
+    try:
+        with open("/proc/meminfo", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"):
+                    fields = line.split()
+                    if len(fields) >= 2:
+                        limits.append(int(fields[1]) * 1024)
+                    break
+    except (OSError, ValueError, IndexError):
+        pass
+    if limits:
+        return min(limits)
+    try:
+        pages = os.sysconf("SC_AVPHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+    except (AttributeError, OSError, ValueError):
+        return 0
+    if pages > 0 and page_size > 0:
+        return int(pages * page_size)
+    return 0
+
+
 def _available_memory() -> int:
     try:
         import psutil  # type: ignore[import-not-found]
 
         return int(psutil.virtual_memory().available)
     except Exception:  # noqa: BLE001 — psutil is optional
-        return 0
+        return _filesystem_available_memory()
 
 
 def _core_count() -> int:

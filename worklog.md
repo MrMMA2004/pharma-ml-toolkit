@@ -23966,3 +23966,30 @@ Directive: "Continue Phase 3 on freebuff/part34-phase0: address the open audit f
 - Architecture metrics regenerated; committed measurement test passed. The full architecture batch earlier had 507 passed and one stale-metrics failure, fixed by regenerating the committed JSON.
 
 **Limits.** Two `TestJobMode` async job tests were deselected as the known sandbox blocker (compute scheduler reports `0 B of 0 B` RAM budget). No `matplotlib` in `/tmp/p34venv`, so plotting tests that import it remain blocked here. Full suite, frontend build/Vitest, browser E2E, Windows/Tauri/CI not run. No warnings were suppressed; P3-03/04/05 are closed and all tracked Phase 3 audit findings P3-01..P3-05 are closed.
+
+## r762 — MASTER_PROMPT part34 Phase 4 start: compute admission, R-08 benchmark CLI, W-06 profile
+
+Directive: "Continue MASTER_PROMPT part34 on freebuff/part34-phase0: start Phase 4, verify, commit, and push."
+
+**Skills.** Router selected scientific-ml-validation, living-docs-governance, python-engineering, test-driven-development, regression-and-qa, verification-before-completion, performance-profiling; each SKILL.md was read completely before edits.
+
+**Changes.**
+- P4-01 (compute admission): `runtime/compute_scheduler.py::_available_memory()` returned `0` when optional `psutil` was absent, so `ComputeScheduler()` set a 0 B RAM budget and refused every async job (`AdmissionRefused` / `0 B of 0 B`). Added stdlib-only `_filesystem_available_memory()` (tighter of cgroup v2 `memory.max` and `/proc/meminfo MemAvailable`, then POSIX `sysconf SC_AVPHYS_PAGES * SC_PAGE_SIZE`; 0 only when no probe is readable). No new internal imports: runtime stays the stdlib leaf pinned by architecture tests.
+- P4-02 / R-08 (performance benchmark CLI): `tools/performance_benchmark.py` now has argparse `--help`, `--lanes LANE [LANE ...]` (bounded subset), `--report PATH` (custom output, parent dirs created), and `--fences` (exit 1 only when a measured lane is over fence). Help/bad args exit before git/context/battery. Report shows measured count and `## Lanes not run` for skipped lanes. Added `_memory_without_psutil()` so context reports real host RAM from `sysconf`/`/proc/meminfo` instead of `n/a`/`-0.0 GiB cap`.
+- P4-03 / W-06 (profiled, no product change): captured trace shows `SparseEfficiencyWarning` comes from third-party sklearn `utils.graph._fix_connected_components` writing to its own csr graph for disconnected Isomap; `ml/manifold.py` constructs no sparse matrix. Left warning visible; no filter added. W-06 stays CLASSIFIED (third-party), profiled Phase 4.
+- New `tests/test_phase4_performance.py` (9 tests): help before battery, CLI help exit 0 without report rewrite, bad option/lane exit 2, lane subset + skipped section, fences behavior, default all-lane behavior, RAM context without psutil, scheduler mocked/live stdlib fallback.
+- Docs: new `docs/QA/PART34_PHASE4_PERFORMANCE.md`; fresh bounded report `docs/QA/PART34_PHASE4_BENCHMARK_R762.md`; baseline R-08 FIXED + §13 r762 addendum; warning inventory W-06 profiled note + Phase 4 verification commands.
+
+**Red/green evidence.** `tests/test_phase4_performance.py` red run (`-k "not cli_help"`): 8 failed, 1 deselected in 0.53s (old code ran battery for `--help`, ignored `--lanes`/`--report`, wrote report outside repo crash, context RAM `n/a`, scheduler budget `0`). After fixes: `tests/test_phase4_performance.py tests/test_compute_scheduler.py tests/api/test_compute_scheduler.py` = 23 passed in 3.39s. `tests/api/test_runs.py` = 39 passed in 22.02s (both previously blocked TestJobMode tests now pass without psutil).
+
+**Fresh measured baseline (sandbox: Linux 4.19.0-gvisor x86_64, 4 logical CPUs, 8.0 GiB RAM, 7.9 GiB available, no GPU, Python 3.12.3, pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, scipy 1.18.1; psutil and matplotlib absent).**
+- `python tools/performance_benchmark.py --lanes csv_150k wide_profile_5kx512 fit_cv_rf parallel_fit_njobs2 predict_150k --report docs/QA/PART34_PHASE4_BENCHMARK_R762.md` -> exit 0; wrapper wall 41.15s; child peak RSS 0.435 GiB; lanes: csv_150k 0.02s, wide_profile_5kx512 0.53s, fit_cv_rf 22.47s (n_jobs=1), parallel_fit_njobs2 11.89s, predict_150k 0.65s; all inside fences. `scatter_150k` and `heatmap_64` NOT measured (matplotlib absent); report lists them under "Lanes not run"; no plot numbers claimed.
+- `python3 tools/performance_benchmark.py --help` exit 0; usage + lane list; tracked r424 report bytes unchanged.
+- W-06 bounded profile (180x3 disconnected blobs, isomap, n_neighbors=8): 24.9ms, 6 SparseEfficiencyWarnings, 7 warnings total; cProfile 15ms manifold_embedding, 13ms sklearn Isomap._fit_transform, 4ms sklearn `_fix_connected_components`; connected 300x6 isomap 23ms with 0 warnings.
+
+**Verification (fresh this round, temp venv `/tmp/p34venv` with `PYTHONPATH=src`).**
+- Final combined 17-file run (Phase 4 pins + all `tests/api/test_runs.py` + Phase 3 pins + docs/leakage/warning + manifold + architecture/hygiene/connection): **677 passed in 76.15s**.
+- `ruff check` on changed Python files: All checks passed.
+- `git diff --check`: clean.
+
+**Limits.** This is Phase 4 start, not end: one run on 4-CPU sandbox, single-run caveat, not release hardware and no speedup claim. `matplotlib` absent blocks chart lanes/plot tests. No GPU (`nvidia-smi` absent), no Windows/Tauri/frontend Vitest/build/browser E2E/full suite, no fabricated GPU/Windows numbers. `ml/parallelism.py` per-job policy still reports none without psutil with its explicit best-effort unclamped advisory; central ComputeScheduler admission is now effective RAM gate. No warnings suppressed.
