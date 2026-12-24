@@ -229,8 +229,9 @@ it was not run in this round. Full performance measurement belongs to Phase 4
 | R-04 | P2 | `.agents/skills/specialized/architecture-audit/scripts/import_graph.py` | Script reports `1280 edges / 9 cycles`; `tools/architecture_metrics.py` reports `1068 edges / 0 cycles` on the same tree | Confirmed: script walks all AST imports (incl. function-local lazy seams) vs module-scope-only metric | Confusing audit output; false cycle alarms | 2 | Align script with the ADR definition (separate lazy edges) or state the difference in output/docs | Script output matches metric cycle count or clearly labels lazy cycles | OPEN |
 | R-05 | P3 | `api/routes/chemistry.py`, `api/routes/samples.py` | `duplicate_route_helper_names` = `{'__getattr__': ['chemistry.py', 'samples.py']}` | Suspected: module-level compatibility/export shims | Low; potential duplicate-responsibility probe noise | 2 | Inspect both `__getattr__` bodies; hoist to `_helpers.py` only if identical and safe | Boundary tests + duplicate probe report | OPEN (candidate) |
 | R-06 | P2 | Verification environment | System Python lacks pytest/fastapi/pandas/rdkit; no venv; no rustc/cargo, no Windows/Tauri | Confirmed environment limit | Full backend gate, frontend battery, Rust/Tauri, Windows installer lanes NOT verified here | 1.3 / 6 | Run on pinned environment / Windows runner; record exact commands and counts | CI and Windows Release jobs on candidate SHA | BLOCKED_ENV (documented) |
-| R-07 | P2 | Warnings (`api/__init__.py`, TestClient) | Boundary/connection pytest output shows `DeprecationWarning: on_event is deprecated` at `api/__init__.py:256,263` and a Starlette `httpx` deprecation warning | Suspected: legacy FastAPI `@app.on_event` handlers; newer starlette TestClient | Warning noise; future FastAPI breakage | 1.2 | Inventory all warnings; migrate lifespan only after lifecycle checks; track warning budget | Warning inventory + focused lifecycle tests | OPEN (inventory pending) |
+| R-07 | P2 | Warnings (`api/__init__.py`, TestClient) | Boundary/connection pytest output shows `DeprecationWarning: on_event is deprecated` at `api/__init__.py:256,263` and a Starlette `httpx` deprecation warning | Suspected: legacy FastAPI `@app.on_event` handlers; newer starlette TestClient | Warning noise; future FastAPI breakage | 1.2 | Inventory all warnings; migrate lifespan only after lifecycle checks; track warning budget | Warning inventory + focused lifecycle tests | INVENTORY DELIVERED (Phase 1.2) — see `PART34_WARNING_INVENTORY.md`; lifespan migration OPEN |
 | R-08 | P2 | `tools/performance_benchmark.py` | `--help` runs the full battery and fails in system Python (`No module named 'pandas'`); only `--fences` is parsed | Confirmed: no argparse/help handling; rewrites baseline report | Surprising tool behavior; no current performance numbers | 4 | Add proper CLI help/guard or document the no-help behavior; run in pinned env | `--help` exits 0 without benchmarks; fresh report on documented env | OPEN |
+| R-09 | P2 | CI vs installer pins | `ci.yml` API job pins `fastapi==0.168.1`, `uvicorn==0.57.0`, `python-multipart==0.0.34`; `installer-requirements.txt` pins `0.168.3`, `0.58.0`, `0.0.37`; only `rdkit` has a cross-carrier test | Confirmed pin drift | CI tests a slightly different server stack than ships | 1.3 / 6 | Align both stacks in a dedicated dependency change with the API suite re-run; record pin sources in `docs/REPRODUCIBLE_GATES.md` | `tests/test_dependency_pins_in_sync.py` + API suite | OPEN |
 
 ## 7. Prioritized execution plan (part34 phases, in order)
 
@@ -285,5 +286,16 @@ complete without fresh output.
 - **Known risks**: R-01..R-08 above.
 - **Rollback/recovery**: docs/lint edits are isolated; `git revert <commit>`
   restores the baseline.
+
+## 9. Phase 1.2 / 1.3 addendum (r757)
+
+- Warning inventory delivered: `docs/QA/PART34_WARNING_INVENTORY.md` (rows
+  W-01..W-12, budget policy, lifespan migration gate), guarded by
+  `tests/test_warning_budget.py`. R-07 is updated above.
+- Reproducible gate command set delivered: `docs/REPRODUCIBLE_GATES.md`,
+  guarded by `tests/test_reproducible_gates.py`; `tools/setup_ci_env.sh` now
+  mirrors the `ci.yml` API job pins; `tools/ci_diagnostics.py` + `ci.yml`
+  failure-artifact steps added; `tests/test_ci_diagnostics.py` covers the
+  sanitizer. R-09 (CI vs installer pin drift) is recorded above.
 
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

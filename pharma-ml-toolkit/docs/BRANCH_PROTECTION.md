@@ -1,19 +1,11 @@
 # Branch protection (required checks)
 
-Required status checks for `main`.  The names are the ones GitHub reports:
-
-```
-CI / Python 3.10
-CI / Python 3.11
-CI / Python 3.12
-CI / API surface (tests/api)
-CI / Studio frontend
-CI / Docstring examples
-CI / Studio browser smoke
-CI / Wheel installs cleanly
-CI / Docker image builds and runs
-CI / Web console
-```
+The canonical required-check list lives in the repository-root
+[`docs/CI_REQUIRED_CHECKS.md`](../../docs/CI_REQUIRED_CHECKS.md).  An earlier
+copy in this file listed a different set; branch-protection settings need an
+authenticated API read (unauthenticated read is `401`), so the owner should
+confirm the list in GitHub settings.  The matching local command set is in
+[`docs/REPRODUCIBLE_GATES.md`](../../docs/REPRODUCIBLE_GATES.md).
 
 Lint and type-check are steps inside the `Python *` jobs, so the job check
 covers them.  A failure in any step of a job turns that job's check red.

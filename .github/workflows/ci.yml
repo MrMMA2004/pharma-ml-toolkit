@@ -123,6 +123,20 @@ jobs:
           tests/test_windows_pipeline.py
           -o addopts="-q --tb=short -rs"
 
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          python tools/ci_diagnostics.py --out-dir "$RUNNER_TEMP/ci-diagnostics"
+
+      - name: Keep failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-frontend
+          path: ${{ runner.temp }}/ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
+
   studio-e2e:
     name: Studio browser smoke
     runs-on: ubuntu-latest
@@ -329,6 +343,7 @@ jobs:
           tests/test_amr_epi.py
           tests/test_amr_ml.py
           -o addopts="-q --tb=short -rs"
+          --junitxml="$RUNNER_TEMP/junit-python-${{ matrix.python-version }}.xml"
 
       - name: Smoke-test chart exports
         run: |
@@ -337,6 +352,22 @@ jobs:
           test -s artifacts/chart-readability/concentration-profile.svg
           test -s artifacts/chart-readability/concentration-profile.pdf
           test -s artifacts/chart-readability/concentration-profile.html
+
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          python tools/ci_diagnostics.py \
+            --out-dir "$RUNNER_TEMP/ci-diagnostics" \
+            --include "$RUNNER_TEMP/junit-python-${{ matrix.python-version }}.xml"
+
+      - name: Keep failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-python-${{ matrix.python-version }}
+          path: ${{ runner.temp }}/ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
 
   windows-engine-smoke:
     name: Windows bundled engine smoke
@@ -631,6 +662,23 @@ jobs:
         run: >-
           python -m pytest tests/api -o addopts="-q --tb=short"
           --cov=pharmaml.api --cov-report=term-missing --cov-fail-under=85
+          --junitxml="$RUNNER_TEMP/junit-api.xml"
+
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          python tools/ci_diagnostics.py \
+            --out-dir "$RUNNER_TEMP/ci-diagnostics" \
+            --include "$RUNNER_TEMP/junit-api.xml"
+
+      - name: Keep failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-api
+          path: ${{ runner.temp }}/ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
 
   python-313-experimental:
     name: Python 3.13 (experimental, non-gating)
