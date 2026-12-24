@@ -28,6 +28,12 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "PharmaML contributors",
+    "copyright": "Copyright (c) 2026 PharmaML contributors",
+    "category": "Education",
+    "shortDescription": "Offline desktop studio for cheminformatics, QSAR and machine learning, docking, PK/PD and visualization.",
+    "longDescription": "PharmaML Studio is the offline Windows desktop app for the PharmaML Toolkit. It runs ten workspaces (an Introduction start page and nine workflow workspaces) over a bundled local Python backend: datasets and QC, machine learning, deep learning, applicability domain, molecular docking, PK/PD, molecular dynamics, generative models and visualization. No cloud account or API key is required. For research and education only; not a medical device.",
+    "homepage": "https://github.com/MrMMA2004/pharma-ml-toolkit",
     "targets": [
       "nsis",
       "msi"

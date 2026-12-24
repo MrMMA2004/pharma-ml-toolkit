@@ -24,7 +24,34 @@ mod security;
 
 use std::sync::{Arc, Mutex};
 
-use tauri::{RunEvent, Manager};
+use tauri::{AppHandle, RunEvent, Manager};
+
+/// Locate, spawn, handshake and loopback-check the sidecar.  Kept as a
+/// named helper so the startup failure dialog below catches every
+/// failure mode (missing resource, spawn error, timeout, malformed
+/// handshake, non-loopback endpoint) in one place.
+fn start_backend(handle: &AppHandle) -> Result<backend_manager::BackendHandle, String> {
+    let backend = backend_manager::spawn_backend(handle)?;
+    // §15: the loopback assertion — the endpoint handed to the WebView
+    // is 127.0.0.1-only or the host refuses to start.
+    security::assert_loopback(&backend.endpoint())?;
+    Ok(backend)
+}
+
+/// r753: the release build is `windows_subsystem = "windows"` — it has
+/// no console, so a bare `Err` from setup exits silently and the user
+/// only sees the window vanish.  Show the startup diagnostic in a
+/// native error dialog before exiting, exactly as the frontend's
+/// StartupGate does for post-startup failures.
+fn report_startup_failure(error: &str) {
+    eprintln!("[PharmaML Studio] startup failed: {error}");
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("PharmaML Studio did not start")
+        .set_description(error)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+}
 
 pub fn run() {
     tauri::Builder::default()
@@ -35,14 +62,13 @@ pub fn run() {
             // startup error messages; the app exits rather than
             // showing a dead window with a silently-missing backend).
             let handle = app.handle().clone();
-            let backend = backend_manager::spawn_backend(&handle)?;
-
-            // §15: the loopback assertion — the endpoint handed to
-            // the WebView is 127.0.0.1-only or the host refuses to
-            // start.  security::TOKEN_HANDOFF_CONTRACT documents the
-            // token's single handoff path (handshake -> state -> the
-            // backend_endpoint invoke -> configureBackend).
-            security::assert_loopback(&backend.endpoint())?;
+            let backend = match start_backend(&handle) {
+                Ok(backend) => backend,
+                Err(error) => {
+                    report_startup_failure(&error);
+                    return Err(error.into());
+                }
+            };
 
             app.manage(Arc::new(Mutex::new(Some(backend)))
                 as backend_manager::SharedBackend);

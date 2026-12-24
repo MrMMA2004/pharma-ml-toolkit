@@ -500,6 +500,19 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
     # and the gate stays armed: a lane that ever ships backend-side
     # without a SPA caller again renders UNCLASSIFIED and fails the
     # check until an honest reason is recorded here.
+    #
+    # r753: the desktop host's graceful-stop lane.  The Tauri sidecar
+    # supervisor (src-tauri/src/backend_manager.rs `terminate`) calls
+    # POST /api/v1/system/shutdown with the session token when the app
+    # closes or restarts its backend — it is a host-lifecycle control,
+    # deliberately NOT a SPA workflow action, so it has no TypeScript
+    # caller.  It stays behind the normal route guard (token + loopback
+    # Host/Origin), and tests/api/test_system_shutdown.py pins it.
+    "POST /api/v1/system/shutdown": (
+        "desktop-host lifecycle: the Tauri sidecar supervisor requests the "
+        "graceful backend stop on app close/restart (src-tauri/src/"
+        "backend_manager.rs); not a SPA workflow action"
+    ),
 }
 def run_audit() -> dict[str, Any]:
     schema, ops, ws_paths = live_backend()

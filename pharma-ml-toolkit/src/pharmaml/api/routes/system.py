@@ -41,7 +41,7 @@ import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
 import pharmaml
 from pharmaml.runtime.cpu_temperature import (
@@ -1492,6 +1492,44 @@ def _module_present(name: str) -> bool:
         return importlib.util.find_spec(name) is not None
     except (ImportError, ValueError):
         return False
+
+
+@router.post("/shutdown", status_code=202)
+def system_shutdown(request: Request) -> dict:
+    """Ask the loopback backend to stop gracefully (the host's close lane).
+
+    The Tauri sidecar supervisor calls this endpoint with the session
+    token when the desktop app closes or restarts the backend, so the
+    backend runs the SAME envelope-first graceful shutdown the signal
+    lanes run (the shutdown envelope reaches open WebSocket clients
+    first, the JobManager drains, the process exits 0) instead of
+    burning the supervisor's forced-kill window on a healthy sidecar.
+
+    Only the loopback runner (``pharmaml.api.server.serve``) arms the
+    stop callback; an embedded app created by ``create_app`` answers
+    HTTP 503 with that reason (never a silent no-op).  Authentication,
+    loopback Host and Origin are enforced by the same route guard as
+    every other REST call — no anonymous client can stop the backend.
+    """
+    callback = getattr(request.app.state, "request_shutdown", None)
+    if callback is None:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "this backend instance has no shutdown lane — the "
+                "shutdown request is served only by the loopback runner "
+                "(pharmaml.api.server.serve), never by an embedded app"
+            ),
+        )
+    callback()
+    return {
+        "status": "shutting_down",
+        "note": (
+            "the graceful shutdown begins now: the shutdown envelope "
+            "reaches open WebSocket clients first, then the JobManager "
+            "drains and the process exits 0"
+        ),
+    }
 
 
 @router.get("/preflight")

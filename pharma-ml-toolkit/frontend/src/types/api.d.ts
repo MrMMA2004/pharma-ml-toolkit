@@ -4469,6 +4469,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/shutdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * System Shutdown
+         * @description Ask the loopback backend to stop gracefully (the host's close lane).
+         *
+         *     The Tauri sidecar supervisor calls this endpoint with the session
+         *     token when the desktop app closes or restarts the backend, so the
+         *     backend runs the SAME envelope-first graceful shutdown the signal
+         *     lanes run (the shutdown envelope reaches open WebSocket clients
+         *     first, the JobManager drains, the process exits 0) instead of
+         *     burning the supervisor's forced-kill window on a healthy sidecar.
+         *
+         *     Only the loopback runner (``pharmaml.api.server.serve``) arms the
+         *     stop callback; an embedded app created by ``create_app`` answers
+         *     HTTP 503 with that reason (never a silent no-op).  Authentication,
+         *     loopback Host and Origin are enforced by the same route guard as
+         *     every other REST call — no anonymous client can stop the backend.
+         */
+        post: operations["system_shutdown_api_v1_system_shutdown_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/unsupervised/anomaly": {
         parameters: {
             query?: never;
@@ -17261,6 +17294,28 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    system_shutdown_api_v1_system_shutdown_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -88,8 +88,16 @@ const INSTALL_STEPS: InstallStep[] = [
     commands: [],
     links: [
       {
-        label: "Check GitHub Releases for desktop installers",
-        href: "https://github.com/MrMMA2004/pharma-ml-toolkit/releases",
+        label: `Download PharmaML_Studio_Setup_v${SHIPPED_VERSION}.exe (Windows installer)`,
+        href: `https://github.com/MrMMA2004/pharma-ml-toolkit/releases/download/v${SHIPPED_VERSION}/PharmaML_Studio_Setup_v${SHIPPED_VERSION}.exe`,
+      },
+      {
+        label: `Download PharmaML_Studio_v${SHIPPED_VERSION}.msi (Windows MSI)`,
+        href: `https://github.com/MrMMA2004/pharma-ml-toolkit/releases/download/v${SHIPPED_VERSION}/PharmaML_Studio_v${SHIPPED_VERSION}.msi`,
+      },
+      {
+        label: "Release record, checksums and SBOM",
+        href: `https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v${SHIPPED_VERSION}`,
       },
       {
         label: "Read the Studio frontend development guide",

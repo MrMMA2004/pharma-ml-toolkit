@@ -143,6 +143,17 @@ async def serve(
         loop="asyncio",
     )
     server = StudioServer(config)
+    # r753: the host's graceful-stop lane.  The Tauri sidecar supervisor
+    # (backend_manager.rs) POSTs /api/v1/system/shutdown with the session
+    # token when the desktop app closes or restarts its backend; flipping
+    # uvicorn's should_exit runs the SAME envelope-first shutdown the
+    # signal lanes below run, so the installed app closes in under a
+    # second instead of always burning the supervisor's forced-kill
+    # window (and the sidecar is never hard-killed while healthy).
+    def _request_shutdown() -> None:
+        server.should_exit = True
+
+    app.state.request_shutdown = _request_shutdown
     # r297: the graceful-signal lanes, wired for real. The shipped entry
     # previously had NO handler at all -- the docstrings promised
     # SIGTERM-graceful shutdown while the process actually died on the

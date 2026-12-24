@@ -195,6 +195,16 @@ def test_tauri_conf_ships_offline_webview2_and_the_loopback_csp() -> None:
     assert conf["build"].get("devUrl"), "the dev server is dev-only config"
     bundle = conf["bundle"]
     assert bundle["targets"] == ["nsis", "msi"]
+    # r753: installer metadata shown by Windows (Add/Remove Programs,
+    # MSI properties, NSIS finish page) — schema-valid BundleConfig keys.
+    assert bundle["publisher"] == "PharmaML contributors"
+    assert bundle["copyright"] == "Copyright (c) 2026 PharmaML contributors"
+    assert bundle["category"] == "Education"
+    assert bundle["shortDescription"] and len(bundle["shortDescription"]) <= 120
+    assert len(bundle["longDescription"]) > len(bundle["shortDescription"])
+    assert bundle["homepage"] == (
+        "https://github.com/MrMMA2004/pharma-ml-toolkit"
+    )
     # §7: the offline WebView2 deployment — no online bootstrapper
     assert bundle["windows"]["webviewInstallMode"] == {
         "type": "offlineInstaller"
@@ -228,6 +238,16 @@ def test_the_rust_host_implements_the_tested_handshake_contract() -> None:
     assert "TIMED OUT" in manager and "FAILED during startup" in manager
     # §14.3: graceful window then forced kill
     assert "GRACEFUL_WINDOW" in manager
+    # r753: the host ASKS the sidecar to stop gracefully through its
+    # token-guarded loopback shutdown endpoint before the bounded wait
+    # (previously the sidecar was never told to stop and every close
+    # burned the full window before a hard kill)
+    assert "/api/v1/system/shutdown" in manager
+    assert "fn request_graceful_shutdown(" in manager
+    terminate = manager.split("pub fn terminate(", 1)[1]
+    assert "request_graceful_shutdown(&handle.endpoint)" in terminate, (
+        "terminate must request the graceful stop before the wait/kill ladder"
+    )
     # the loopback-only assertion (§15) lives in security.rs
     security = _read(SRC_TAURI / "src" / "security.rs")
     assert "assert_loopback" in security and "127.0.0.1" in security
@@ -243,6 +263,10 @@ def test_the_rust_host_implements_the_tested_handshake_contract() -> None:
     assert "backend_restart" in lib, (
         "the invoke handler must register the D-12 restart bridge"
     )
+    # r753: the Windows GUI has no console — a startup failure must reach
+    # the user as a native error dialog, never a silent exit
+    assert "rfd::MessageDialog::new()" in lib
+    assert "report_startup_failure" in lib and "start_backend" in lib
     main = _read(SRC_TAURI / "src" / "main.rs")
     assert "pharmaml_studio_lib::run()" in main
     # the lib name matches Cargo.toml (main.rs must link)
