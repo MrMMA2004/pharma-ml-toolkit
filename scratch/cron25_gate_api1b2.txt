@@ -78,4 +78,4 @@ tests/api/test_md_load.py::test_broken_pdb_content_is_the_readers_own_error
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api1b2 files=10 rc=0 duration=121s log=/home/z/my-project/scratch/cron25_gate_api1b2.txt
+[gate] leg=api1b2 files=10 rc=0 duration=122s log=/home/z/my-project/scratch/cron25_gate_api1b2.txt

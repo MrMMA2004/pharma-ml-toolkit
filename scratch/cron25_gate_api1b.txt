@@ -121,4 +121,4 @@ tests/api/test_export_contract_audit.py::TestExportBundle::test_one_click_bundle
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api1b files=20 rc=0 duration=104s log=/home/z/my-project/scratch/cron25_gate_api1b.txt
+[gate] leg=api1b files=20 rc=0 duration=102s log=/home/z/my-project/scratch/cron25_gate_api1b.txt

@@ -123,4 +123,4 @@ tests/test_viz_md_plots.py::TestPlotMDCorrelation::test_constant_series_nan_disc
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=t-v files=17 rc=0 duration=54s log=/home/z/my-project/scratch/cron25_gate_t-v.txt
+[gate] leg=t-v files=17 rc=0 duration=53s log=/home/z/my-project/scratch/cron25_gate_t-v.txt

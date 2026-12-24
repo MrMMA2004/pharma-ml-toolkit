@@ -17,7 +17,7 @@
 =============================== warnings summary ===============================
 tests/test_data_provenance.py::TestDocsDataReferences::test_docs_references_in_builder_inventory
 tests/test_data_provenance.py::TestBuilderRoundTrip::test_check_mode_reports_no_drift
-  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=21886) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=3388) is multi-threaded, use of fork() may lead to deadlocks in the child.
     self.pid = os.fork()
 
 tests/test_descriptors.py: 111 warnings
@@ -57,4 +57,4 @@ tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_cal
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=d-e files=35 rc=0 duration=96s log=/home/z/my-project/scratch/cron25_gate_d-e.txt
+[gate] leg=d-e files=35 rc=0 duration=101s log=/home/z/my-project/scratch/cron25_gate_d-e.txt

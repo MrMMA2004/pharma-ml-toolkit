@@ -166,4 +166,4 @@ tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profile
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api2 files=34 rc=0 duration=161s log=/home/z/my-project/scratch/cron25_gate_api2.txt
+[gate] leg=api2 files=34 rc=0 duration=163s log=/home/z/my-project/scratch/cron25_gate_api2.txt

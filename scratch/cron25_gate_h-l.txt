@@ -7,4 +7,4 @@
 ........................................................................ [ 94%]
 .............................                                            [100%]
 
-[gate] leg=h-l files=15 rc=0 duration=19s log=/home/z/my-project/scratch/cron25_gate_h-l.txt
+[gate] leg=h-l files=15 rc=0 duration=18s log=/home/z/my-project/scratch/cron25_gate_h-l.txt

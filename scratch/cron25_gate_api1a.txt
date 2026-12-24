@@ -168,4 +168,4 @@ tests/api/test_datasets_ml_artifacts.py::TestMLExplain::test_explain_non_tree_mo
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api1a files=29 rc=0 duration=103s log=/home/z/my-project/scratch/cron25_gate_api1a.txt
+[gate] leg=api1a files=29 rc=0 duration=102s log=/home/z/my-project/scratch/cron25_gate_api1a.txt

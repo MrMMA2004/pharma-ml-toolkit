@@ -176,4 +176,4 @@ tests/test_ml_pipeline.py::TestGaussianProcessClassifierFamily::test_kernel_grid
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=m-o files=20 rc=0 duration=69s log=/home/z/my-project/scratch/cron25_gate_m-o.txt
+[gate] leg=m-o files=20 rc=0 duration=67s log=/home/z/my-project/scratch/cron25_gate_m-o.txt

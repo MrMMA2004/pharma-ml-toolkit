@@ -12,4 +12,4 @@ tests/test_probability_calibration.py: 17 warnings
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=p files=23 rc=0 duration=90s log=/home/z/my-project/scratch/cron25_gate_p.txt
+[gate] leg=p files=23 rc=0 duration=89s log=/home/z/my-project/scratch/cron25_gate_p.txt

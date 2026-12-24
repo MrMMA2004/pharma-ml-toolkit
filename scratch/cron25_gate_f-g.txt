@@ -38,4 +38,4 @@ tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=f-g files=80 rc=0 duration=103s log=/home/z/my-project/scratch/cron25_gate_f-g.txt
+[gate] leg=f-g files=80 rc=0 duration=101s log=/home/z/my-project/scratch/cron25_gate_f-g.txt
