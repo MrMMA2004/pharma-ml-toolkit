@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import json
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -201,13 +200,38 @@ def main() -> int:
             )
             return 1
 
-        # 3. graceful shutdown: on Windows CTRL_BREAK_EVENT reaches the
-        #    child as a console signal; on POSIX SIGTERM rides the tested
-        #    graceful path (the shutdown envelope first).
-        if os.name == "nt":
-            proc.send_signal(signal.CTRL_BREAK_EVENT)  # type: ignore[attr-defined]
-        else:
-            proc.terminate()
+        # 3. graceful shutdown: the r753 lane the installed host actually
+        #    exercises -- POST /api/v1/system/shutdown with the session
+        #    token flips uvicorn's should_exit (the envelope-first
+        #    shutdown, the WebSocket clients notified before the
+        #    sockets close) and the sidecar exits 0 on its own, with
+        #    no signal and no forced kill.  The pre-r753 substitute
+        #    (CTRL_BREAK_EVENT on Windows / terminate on POSIX) exits 1
+        #    on the frozen PyInstaller child -- the runner caught it
+        #    live at v1.2.306 (run 51645915621, step 16) -- while the
+        #    authenticated HTTP request is the exact lane the Tauri
+        #    supervisor's terminate() drives at every app close.
+        shutdown_req = urllib.request.Request(
+            f"{base}/api/v1/system/shutdown",
+            data=b"",
+            method="POST",
+            headers={"X-Session-Token": token},
+        )
+        with urllib.request.urlopen(shutdown_req, timeout=10) as resp:
+            if resp.status != 202:
+                print(
+                    f"FAIL: the shutdown lane answered {resp.status}",
+                    file=sys.stderr,
+                )
+                return 1
+            ack = json.loads(resp.read().decode("utf-8"))
+        if ack.get("status") != "shutting_down":
+            print(
+                f"FAIL: unexpected shutdown ack: {json.dumps(ack)[:200]}",
+                file=sys.stderr,
+            )
+            return 1
+        print("OK shutdown request accepted (envelope-first lane)")
         try:
             code = proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
