@@ -89,6 +89,7 @@ cp .env.example .env   # DATABASE_URL=file:./db/custom.db
 npm ci
 npx prisma generate
 npm run lint
+npm test
 npm run build
 ```
 

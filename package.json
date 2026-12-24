@@ -7,6 +7,7 @@
     "build": "next build && cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/",
     "start": "NODE_ENV=production node .next/standalone/server.js 2>&1 | tee server.log",
     "lint": "eslint .",
+    "test": "node --import tsx --test tests/*.test.ts",
     "dev:portable": "next dev -p 3000",
     "build:portable": "next build && node scripts/copy-standalone.mjs",
     "start:portable": "node scripts/start-standalone.mjs",

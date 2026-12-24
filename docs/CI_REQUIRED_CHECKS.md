@@ -9,7 +9,7 @@ these checks before a pull request can merge:
 | `Python 3.11` | The core suite on the middle Python |
 | `Python 3.12` | The core suite on the CI Python |
 | `API surface (tests/api)` | The HTTP API contract |
-| `Web console` | The root Next.js app: lint, SSR check, build |
+| `Web console` | The root Next.js app: lint, typecheck, SSR check, unit tests, build |
 | `Studio frontend` | The React Studio: types, build, component tests |
 | `Wheel installs cleanly` | The packaged wheel installs and runs |
 
