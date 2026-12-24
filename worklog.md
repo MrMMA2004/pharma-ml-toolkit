@@ -23944,3 +23944,25 @@ Directive: "Continue MASTER_PROMPT part34 on freebuff/part34-phase0: start Phase
 - `ruff check` on all changed Python files: All checks passed.
 
 **Limits.** Phase 3 is started, not finished (P3-03, P3-04, P3-05 open). Full unit/API suite, frontend Vitest/build, browser E2E, Windows/Tauri/CI not run here.
+
+## r761 — MASTER_PROMPT part34 Phase 3 follow-up: P3-03, P3-04, P3-05
+
+Directive: "Continue Phase 3 on freebuff/part34-phase0: address the open audit findings P3-03 (benchmark manifest metadata), P3-04 (FAIR metadata in the manifest and model card), and P3-05 (W-03 convergence metadata in run provenance). Verify, commit, and push."
+
+**Skills.** Router selected scientific-ml-validation, python-engineering, test-driven-development, regression-and-qa, verification-before-completion; each SKILL.md was read completely before edits.
+
+**Changes.**
+- P3-03 (benchmark manifest): `tools/benchmark_core.py` adds `MANIFEST_SCHEMA = "pharmaml-benchmark/1"`, `PROTOCOL`, `build_manifest()` (platform, package versions, optional `PHARMAML_GIT_REVISION`, protocol constants/operations), `companion_manifest_path()`, and writes the companion manifest beside a new baseline with baseline results. `tools/benchmark_trend.py` records `manifest` in every history row. Committed legacy `tools/benchmark_baseline.manifest.json` pins the protocol and marks unknown legacy platform/packages as `null` ("not recorded") — no host is fabricated.
+- P3-04 (FAIR metadata): new `src/pharmaml/fair_metadata.py` (`pharmaml-fair/1`: MIT license, repository URL, CITATION.cff citation block, keywords, explicit `persistent_identifier: None` with note). Added `fair_metadata` to `studio/reports.py::write_manifest` and `ml/model_card.py::build_model_card`; model card Markdown/HTML render a FAIR metadata section.
+- P3-05 (W-03 convergence): `ml/training.py` adds `TrainingResult.convergence` via `_convergence_metadata` (`estimator`, `n_iter`, `max_iter`, `tol`, `n_iter_no_change`, `converged`). `runtime/runs.py` stores it as `algorithm.convergence` in completed run records (failed/cancelled records carry `None`); `api/routes/ml.py` passes it from the result; CLI `training_provenance.py` adds `training.convergence`. No warning filter/capture added — ConvergenceWarning stays visible.
+- Docs updated: `docs/QA/PART34_PHASE3_SCIENTIFIC_AUDIT.md` (P3-03/04/05 resolved, §9 follow-up), `docs/QA/PART34_PHASE0_BASELINE.md` §12 dated correction, `docs/QA/PART34_WARNING_INVENTORY.md` W-03 FIXED r761. Regenerated `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json` for the new module: 402 files, 1073 edges, 0 cycles, 0 forbidden-direction edges, duplicate probe `{}`.
+
+**Red/green evidence.** New `pharma-ml-toolkit/tests/test_phase3_followups.py` (7 tests) failed before implementation (`7 failed in 3.43s`: missing manifest builder/files, `fair_metadata`, `algorithm.convergence`), then passed (`7 passed in 2.84s`). The P3-05 test captures a real `ConvergenceWarning` from `MLPClassifier(max_iter=1)`, asserts it stays visible, and checks `algorithm.convergence` reports `n_iter == max_iter == 1`, `converged: false`.
+
+**Verification (fresh this round, temp venv `/tmp/p34venv` with `PYTHONPATH=src`).**
+- Focused follow-up + manifest/model-card/training/run/frontend/lifecycle/warning/leakage files (`-k "not TestJobMode"`): **124 passed, 2 deselected in 30.59s**.
+- Final combined 17-file run (follow-ups + phase3 pins + provenance + manifests/model card/training/leakage/warning/docs/budget/gates + lifecycle/frontend runs + architecture/hygiene/connection; `-k "not TestJobMode"`): **680 passed, 2 deselected in 61.68s**.
+- `ruff check` on all changed Python files: All checks passed.
+- Architecture metrics regenerated; committed measurement test passed. The full architecture batch earlier had 507 passed and one stale-metrics failure, fixed by regenerating the committed JSON.
+
+**Limits.** Two `TestJobMode` async job tests were deselected as the known sandbox blocker (compute scheduler reports `0 B of 0 B` RAM budget). No `matplotlib` in `/tmp/p34venv`, so plotting tests that import it remain blocked here. Full suite, frontend build/Vitest, browser E2E, Windows/Tauri/CI not run. No warnings were suppressed; P3-03/04/05 are closed and all tracked Phase 3 audit findings P3-01..P3-05 are closed.

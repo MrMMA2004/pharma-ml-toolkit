@@ -109,6 +109,7 @@ def make_training_record(
                      "registry_grid": _json_value(MODEL_REGISTRY[result.name].param_grid) if tuned else None,
                      "selected_parameters": _json_value(result.best_params),
                      "fitted_pipeline": _json_value(model),
+                     "convergence": result.convergence,
                      "cv_scores": _json_value(result.cv_scores.tolist()) if tuned else None},
         "held_out_metrics": _json_value(report.as_dict()),
         "model_artifact": fingerprint_file(model_path),

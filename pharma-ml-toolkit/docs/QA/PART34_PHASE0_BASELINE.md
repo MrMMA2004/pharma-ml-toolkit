@@ -344,4 +344,39 @@ complete without fresh output.
 - Fresh combined verification (new pins + leakage/split/provenance/
   manifest/docs/budget/gates, 19 files): **254 passed in 35.89s**.
 
+## 12. Phase 3 follow-up addendum (r761)
+
+Dated correction to §11: P3-03, P3-04, and P3-05 are now fixed and
+pinned; all tracked Phase 3 audit findings (P3-01..P3-05) are closed.
+
+- **P3-03 fixed:** `tools/benchmark_core.py` adds
+  `MANIFEST_SCHEMA`/`PROTOCOL`/`build_manifest()`; new baselines write
+  `benchmark_baseline.manifest.json`, `benchmark_trend.py` records a
+  `manifest` per history row, and the committed legacy manifest
+  `tools/benchmark_baseline.manifest.json` marks unknown legacy
+  environment fields as `null` ("not recorded").
+- **P3-04 fixed:** `src/pharmaml/fair_metadata.py` (`pharmaml-fair/1`)
+  supplies license/citation/keywords/identifier metadata; added as
+  `fair_metadata` to `studio/reports.py::write_manifest` and
+  `ml/model_card.py` (structured card + Markdown/HTML rendering).
+- **P3-05 fixed / W-03 closed:** `TrainingResult.convergence` captures
+  fitted-estimator convergence facts and lands in the RunStore record as
+  `algorithm.convergence` (and in CLI provenance as
+  `training.convergence`). Convergence warnings remain visible; no
+  warning filter was added.
+- New pins: `tests/test_phase3_followups.py` (7 tests; red before fixes,
+  green after). `tests/test_phase3_followups.py` plus related focused
+  tests: **124 passed, 2 deselected** (the two known sandbox-blocked
+  async job-mode tests).
+- Architecture metrics regenerated for the new module:
+  `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json` = 402 files,
+  1073 edges, 0 cycles, 0 forbidden-direction edges, duplicate probe `{}`.
+- Final combined r761 run (17 files incl. follow-ups + architecture/
+  hygiene/connection; `-k "not TestJobMode"`): **680 passed,
+  2 deselected in 61.68s**.
+- Environment limits from §11 still apply here: no `matplotlib`, and
+  async jobs are refused because the sandbox reports zero RAM budget.
+  Full suite, frontend build/Vitest, browser E2E, and Windows/Tauri/CI
+  were not run.
+
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

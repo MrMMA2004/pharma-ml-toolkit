@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from pharmaml.config import PipelineConfig
 
+from pharmaml.fair_metadata import fair_metadata
 from pharmaml.viz.report import HTMLReport
 
 __all__ = [
@@ -366,6 +367,7 @@ def write_manifest(
             timespec="seconds"
         ),
         "pharmaml_version": _pharmaml_version,
+        "fair_metadata": fair_metadata(),
         "platform": _platform_facts(),
         "pinned_stack": {
             name: _package_version(name) for name in PINNED_STACK

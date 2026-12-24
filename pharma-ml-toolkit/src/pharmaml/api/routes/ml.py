@@ -747,6 +747,7 @@ def _ml_train_body(
             model_params=model_params,
             split=split_block,
             training_result=result,
+            convergence=getattr(result, "convergence", None),
             model_view=record.view(),
             environment=environment_snapshot(),
             toolkit_version=_toolkit_version,

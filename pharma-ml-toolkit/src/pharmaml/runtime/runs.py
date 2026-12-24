@@ -232,6 +232,7 @@ def build_ml_train_run(
     completed_at: str,
     class_distribution: list[dict[str, Any]] | None = None,
     search_space: dict[str, Any] | None = None,
+    convergence: dict[str, Any] | None = None,
 ) -> ExperimentRunRecord:
     """The completed-run record, from the objects the route already built.
 
@@ -261,6 +262,7 @@ def build_ml_train_run(
             "name": model_name,
             "task": task,
             "toolkit_version": toolkit_version,
+            "convergence": convergence,
         },
         hyperparameters={
             "requested": dict(model_params or {}),
@@ -376,6 +378,7 @@ def build_ml_train_failed_run(
             "name": model_name,
             "task": task,
             "toolkit_version": toolkit_version,
+            "convergence": None,
         },
         hyperparameters={
             "requested": dict(model_params or {}),
