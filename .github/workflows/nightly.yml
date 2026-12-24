@@ -70,11 +70,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # The four Qt pins + the GUI test deps live in their own job.
-          # pywin32 filters out too: it is the installer set's Windows-only
-          # pin (the frozen sidecar's WMI bridge, r731) and carries no Linux
-          # wheel at all -- the resolver died with "No matching distribution
-          # found for pywin32==311" on every shard from Dec 19 on.
-          grep -vE '^(PySide6|pyqtgraph|qt-material|qdarkstyle|pywin32)==' \
+          # pywin32 + WMI filter out too: the r731 WMI-bridge pair is the
+          # installer set's Windows-only pin group (the frozen sidecar's CPU
+          # telemetry). pywin32 carries no Linux wheel at all, and WMI 1.5.1
+          # declares pywin32 as its own install dependency -- the resolver
+          # died with "No matching distribution found for pywin32==311"
+          # (then "for pywin32 (from wmi)") on every shard from Dec 19 on.
+          grep -vE '^(PySide6|pyqtgraph|qt-material|qdarkstyle|pywin32|WMI)==' \
             packaging/windows/installer-requirements.txt > "$CORE_REQUIREMENTS"
           python -m pip install -r "$CORE_REQUIREMENTS"
           # shap's metadata asks numpy>=2; the installer note installs it
@@ -250,10 +252,11 @@ jobs:
           python -m pip install filelock sympy networkx jinja2 fsspec
           python -m pip install --no-deps \
             --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu
-          # pywin32 is Windows-only (no Linux wheel); this Linux lane
-          # installs the installer set WITHOUT it -- same class as the
-          # core-shards filter above.
-          grep -vE '^pywin32==' packaging/windows/installer-requirements.txt \
+          # pywin32 + WMI are the Windows-only telemetry pair (pywin32 has
+          # no Linux wheel; WMI 1.5.1 requires pywin32 as its dependency);
+          # this Linux lane installs the installer set WITHOUT them -- the
+          # same filter class as the core-shards step above.
+          grep -vE '^(pywin32|WMI)==' packaging/windows/installer-requirements.txt \
             > /tmp/installer-reqs.txt
           python -m pip install -r /tmp/installer-reqs.txt
           python -m pip install --no-deps shap==0.54.1
