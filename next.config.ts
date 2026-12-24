@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
 
 /* r728 (part30 §2.3-class repair): the ancestor-conditioned pins TRUED.
@@ -27,8 +28,86 @@ import type { NextConfig } from "next";
 
 const sandboxLayout = existsSync("/home/z/node_modules/next/package.json");
 
+/* Standalone trace excludes (r751 hygiene repair).
+
+   The dynamic filesystem access in the toolkit routes makes Turbopack's file
+   tracer include the WHOLE checkout in the standalone server trace. Measured
+   before this block: `.next/standalone` was 1.2 GB and carried scratch/
+   (335 MB), upload/ (193 MB), download_archive/, skills/, screenshots/,
+   worklog.md, repo-clones/, plus the toolkit's own archive homes and
+   scratch/. None of those are read by any web-console route at request time.
+
+   Kept in the trace (the routes do read these): pharma-ml-toolkit/ source,
+   docs and examples; scripts/ (the Python bridges); download/ (the release
+   zip home — only its PNG evidence is dropped); db/ (the local SQLite file);
+   prisma/; public/. The build script copies public/ separately as before. */
+/** Older release archives under download/ that the current-version route
+ * never serves. The current version is read from the toolkit VERSION carrier,
+ * so a release bump needs no edit here; an unreadable VERSION adds no
+ * excludes (the safe default: keep every archive in the trace). */
+function oldReleaseZipExcludes(): string[] {
+  try {
+    // process.cwd() is the Next.js project root for every package script
+    // (`next build` runs from the directory that holds this config).
+    const root = process.cwd();
+    const version = readFileSync(
+      path.join(root, "pharma-ml-toolkit", "VERSION"),
+      "utf8"
+    ).trim();
+    const current = `pharma-ml-toolkit-v${version}.zip`;
+    return readdirSync(path.join(root, "download"))
+      .filter((name) => name.endsWith(".zip") && name !== current)
+      .map((name) => `./download/${name}`);
+  } catch {
+    return [];
+  }
+}
+
+/* Relative patterns only: the build's tracing filter ignores absolute ones.
+   Names are NOT excluded here when pharma-ml-toolkit/ also has a directory
+   with that name — a `./docs/**` style exclude also drops
+   pharma-ml-toolkit/docs (measured: the reference route then answers 500
+   "docs/INDEX.md is missing"). So root docs/, tests/ and examples/ stay in
+   the trace (they are small); the toolkit copies of those names stay too. */
+const TRACE_EXCLUDES: string[] = [
+  // Repository history, owner uploads, and developer-time collections.
+  "./scratch/**",
+  "./upload/**",
+  "./extracted/**",
+  "./download_archive/**",
+  "./repo-clones/**",
+  "./screenshots/**",
+  "./skills/**",
+  "./.agents/**",
+  "./.github/**",
+  "./.zscripts/**",
+  "./adapters/**",
+  "./agent-ctx/**",
+  "./manifests/**",
+  "./mini-services/**",
+  "./worklog.md",
+  "./*.pdf",
+  "./database-audit-r103.png",
+  // Release evidence screenshots under download/ (the route serves only zips).
+  "./download/**/*.png",
+  ...oldReleaseZipExcludes(),
+  // Toolkit archive homes and scratch (duplicate release zips; the repo-root
+  // download/ home is the first lookup and stays in the trace).
+  "./pharma-ml-toolkit/download/**",
+  "./pharma-ml-toolkit/dist-archive/**",
+  "./pharma-ml-toolkit/scratch/**",
+  "./pharma-ml-toolkit/frontend/node_modules/**",
+  "./pharma-ml-toolkit/frontend/dist/**",
+  "./pharma-ml-toolkit/.venv/**",
+  "./pharma-ml-toolkit/node_modules/**",
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingExcludes: {
+    "/*": TRACE_EXCLUDES,
+    "next-server": TRACE_EXCLUDES,
+  },
   /* config options here */
   allowedDevOrigins: ["*.space-z.ai"],
   ...(sandboxLayout ? { distDir: "nextdist" } : {}),

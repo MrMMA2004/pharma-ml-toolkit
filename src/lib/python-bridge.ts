@@ -20,13 +20,20 @@ import path from "path";
 function resolvePython(): string {
   const fromEnv = process.env.PHARMAML_PYTHON;
   if (fromEnv && existsSync(fromEnv)) return fromEnv;
-  const inVenv =
-    process.platform === "win32"
-      ? [".venv/Scripts/python.exe", "pharma-ml-toolkit/.venv/Scripts/python.exe"]
-      : [".venv/bin/python", "pharma-ml-toolkit/.venv/bin/python"];
-  for (const rel of inVenv) {
-    const candidate = path.join(process.cwd(), rel);
-    if (existsSync(candidate)) return candidate;
+  // Literal subfolder joins (not a dynamic relative string, not an array
+  // loop) keep the build's file tracer inside .venv instead of tracing the
+  // whole repository.
+  const cwd = process.cwd();
+  if (process.platform === "win32") {
+    const local = path.join(cwd, ".venv", "Scripts", "python.exe");
+    if (existsSync(local)) return local;
+    const toolkit = path.join(cwd, "pharma-ml-toolkit", ".venv", "Scripts", "python.exe");
+    if (existsSync(toolkit)) return toolkit;
+  } else {
+    const local = path.join(cwd, ".venv", "bin", "python");
+    if (existsSync(local)) return local;
+    const toolkit = path.join(cwd, "pharma-ml-toolkit", ".venv", "bin", "python");
+    if (existsSync(toolkit)) return toolkit;
   }
   const legacy = "/home/z/.venv/bin/python";
   if (existsSync(legacy)) return legacy;
@@ -45,6 +52,8 @@ export interface BridgeOptions {
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_STDOUT_BYTES = 20 * 1024 * 1024;
 const MAX_STDERR_CHARS = 8_000;
+/** Bridge scripts are plain file names inside scripts/ — no path separators. */
+const SCRIPT_NAME_RE = /^[A-Za-z0-9_.-]+$/;
 
 /** Run a Python bridge script and return its parsed JSON response. */
 export function runPythonBridge<T = unknown>({
@@ -53,6 +62,10 @@ export function runPythonBridge<T = unknown>({
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: BridgeOptions): Promise<T> {
   return new Promise<T>((resolve, reject) => {
+    if (!SCRIPT_NAME_RE.test(script) || script.includes("..")) {
+      reject(new Error(`BRIDGE_MISSING:${script}`));
+      return;
+    }
     const scriptPath = path.join(process.cwd(), "scripts", script);
     if (!existsSync(scriptPath)) {
       reject(new Error(`BRIDGE_MISSING:${script}`));

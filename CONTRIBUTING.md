@@ -85,11 +85,16 @@ A browser session with live workflows needs a local backend plus the dev-only Vi
 From the repository root:
 
 ```bash
+cp .env.example .env   # DATABASE_URL=file:./db/custom.db
 npm ci
 npx prisma generate
 npm run lint
 npm run build
 ```
+
+`npx prisma generate` reads `DATABASE_URL` from `.env` and fails with
+`PrismaConfigEnvError` when the variable is missing. Copying `.env.example`
+to `.env` supplies the local SQLite path the CI `Web console` job also sets.
 
 Use `npm run dev` for local development. `package-lock.json` is the single
 lockfile for this app; the CI `Web console` job installs with `npm ci`. Browser-facing code must use relative application URLs rather than assuming a local backend address.
