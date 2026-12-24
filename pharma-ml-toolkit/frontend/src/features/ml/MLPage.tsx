@@ -1927,6 +1927,11 @@ export function MLPage({
   const [predictBusy, setPredictBusy] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
+  const [gpYTrue, setGpYTrue] = useState("");
+  const [gpYPred, setGpYPred] = useState("");
+  const [gpYSigma, setGpYSigma] = useState("");
+  const [gpYLower, setGpYLower] = useState("");
+  const [gpYUpper, setGpYUpper] = useState("");
 
   // stage 10: applicability domain
   const [adXTest, setAdXTest] = useState<readonly (readonly number[])[] | null>(null);
@@ -7076,17 +7081,77 @@ export function MLPage({
                 />
                 <FigureFamilyLane
                   title="Extended evaluation figures"
-                  description="POST /api/v1/ml/figure — decision curve and subgroup bars are computed from the selected model + dataset. (GP uncertainty and prediction intervals remain route-level families that take explicit arrays.)"
+                  description="POST /api/v1/ml/figure — decision curve and subgroup bars use the selected model + dataset; GP families need explicit arrays."
                   families={[
                     { id: "decision-curve", label: "Decision curve" },
                     { id: "subgroup-performance", label: "Subgroup performance" },
+                    { id: "gp-uncertainty", label: "GP uncertainty" },
+                    { id: "prediction-intervals", label: "Prediction intervals" },
                   ]}
+                  extraControls={(family) => {
+                    if (family !== "gp-uncertainty" && family !== "prediction-intervals") return null;
+                    const parse = (value: string) =>
+                      value
+                        .split(/[\s,;]+/)
+                        .map((item) => item.trim())
+                        .filter((item) => item.length > 0)
+                        .map((item) => Number(item))
+                        .filter((item) => Number.isFinite(item));
+                    return (
+                      <div className="mt-3 space-y-2 text-xs">
+                        <label className="block">
+                          <span className="text-[var(--color-muted-foreground)]">y_true (comma or space separated)</span>
+                          <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYTrue} onChange={(event) => setGpYTrue(event.target.value)} />
+                        </label>
+                        <label className="block">
+                          <span className="text-[var(--color-muted-foreground)]">y_pred</span>
+                          <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYPred} onChange={(event) => setGpYPred(event.target.value)} />
+                        </label>
+                        {family === "gp-uncertainty" ? (
+                          <label className="block">
+                            <span className="text-[var(--color-muted-foreground)]">y_sigma</span>
+                            <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYSigma} onChange={(event) => setGpYSigma(event.target.value)} />
+                          </label>
+                        ) : (
+                          <>
+                            <label className="block">
+                              <span className="text-[var(--color-muted-foreground)]">y_lower</span>
+                              <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYLower} onChange={(event) => setGpYLower(event.target.value)} />
+                            </label>
+                            <label className="block">
+                              <span className="text-[var(--color-muted-foreground)]">y_upper</span>
+                              <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYUpper} onChange={(event) => setGpYUpper(event.target.value)} />
+                            </label>
+                          </>
+                        )}
+                        <input type="hidden" value={parse(gpYTrue).length} readOnly />
+                      </div>
+                    );
+                  }}
                   onRender={async (family) => {
-                    const response = await mlApi.figure({
+                    const parse = (value: string) =>
+                      value
+                        .split(/[\s,;]+/)
+                        .map((item) => item.trim())
+                        .filter((item) => item.length > 0)
+                        .map((item) => Number(item))
+                        .filter((item) => Number.isFinite(item));
+                    const payload: Record<string, unknown> = {
                       family,
                       model_id: selectedTrainedId ?? predictResult.model_id,
                       ...(selectedId === null ? {} : { dataset_id: selectedId }),
-                    });
+                    };
+                    if (family === "gp-uncertainty") {
+                      payload.y_true = parse(gpYTrue);
+                      payload.y_pred = parse(gpYPred);
+                      payload.y_sigma = parse(gpYSigma);
+                    } else if (family === "prediction-intervals") {
+                      payload.y_true = parse(gpYTrue);
+                      payload.y_pred = parse(gpYPred);
+                      payload.y_lower = parse(gpYLower);
+                      payload.y_upper = parse(gpYUpper);
+                    }
+                    const response = await mlApi.figure(payload as any);
                     return response.artifact;
                   }}
                 />

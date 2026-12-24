@@ -1,3 +1,4 @@
+import React from "react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -20,12 +21,14 @@ export function FigureFamilyLane({
   title,
   description,
   families,
-  onRender,
-}: {
+      onRender,
+    extraControls,
+  }: {
   readonly title: string;
   readonly description?: string;
   readonly families: readonly FigureFamilyOption[];
   readonly onRender: (family: string) => Promise<ArtifactView>;
+  readonly extraControls?: (family: string) => React.ReactNode;
 }) {
   const [family, setFamily] = useState(families[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
@@ -167,6 +170,7 @@ export function FigureFamilyLane({
           {error}
         </p>
       ) : null}
+      {extraControls !== undefined ? extraControls(family) : null}
       {previewUrl !== null ? (
         <img
           src={previewUrl}

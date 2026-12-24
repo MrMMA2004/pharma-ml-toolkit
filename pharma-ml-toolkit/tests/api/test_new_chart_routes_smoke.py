@@ -114,3 +114,21 @@ def test_generative_rl_introspection_figure(client):
     )
     assert response.status_code == 200, response.text
     assert response.json()["artifact"]["kind"] == "figure"
+
+
+def test_ml_gp_figure_families(client):
+    y_true = [1.0, 2.0, 3.0, 4.0]
+    y_pred = [1.1, 1.9, 3.2, 3.8]
+    for family, extra in (
+        ("gp-uncertainty", {"y_sigma": [0.1, 0.2, 0.15, 0.25]}),
+        ("prediction-intervals", {"y_lower": [0.9, 1.7, 2.9, 3.5], "y_upper": [1.3, 2.1, 3.5, 4.1]}),
+    ):
+        body = {
+            "family": family,
+            "y_true": y_true,
+            "y_pred": y_pred,
+            **extra,
+        }
+        response = client.post("/api/v1/ml/figure", headers=_headers(), json=body)
+        assert response.status_code == 200, response.text
+        assert response.json()["artifact"]["kind"] == "figure"
