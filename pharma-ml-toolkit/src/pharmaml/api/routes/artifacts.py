@@ -25,6 +25,7 @@ Download contract (verified byte-for-byte in the tests):
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from pathlib import Path
 from typing import Literal
@@ -42,27 +43,10 @@ from pharmaml.utils.io import safe_filename, write_table
 # never need it — the first figure/model registration pays the one-
 # time import, cached in sys.modules from then on).
 from ..audit import AuditStore
+from ..content_types import CONTENT_TYPES as _CONTENT_TYPES
 from ..stores import ArtifactStore, json_safe
 
 router = APIRouter(prefix="/artifacts", tags=["artifacts"])
-
-_CONTENT_TYPES = {
-    ".png": "image/png",
-    ".svg": "image/svg+xml",
-    ".tiff": "image/tiff",
-    ".tif": "image/tiff",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".csv": "text/csv; charset=utf-8",
-    ".tsv": "text/tab-separated-values; charset=utf-8",
-    ".xlsx": (
-        "application/vnd.openxmlformats-officedocument"
-        ".spreadsheetml.sheet"
-    ),
-    ".joblib": "application/octet-stream",
-    # part23 §2.4 — the ML/DL PDF report lane
-    ".pdf": "application/pdf",
-}
 
 _FIGURE_EXTENSIONS = {
     "PNG": ".png",
@@ -443,6 +427,33 @@ def download_artifact(artifact_id: str, request: Request) -> Response:
     record = request.app.state.artifact_store.get(artifact_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown artifact_id.")
+    # §3.5 integrity gate: never serve bytes that no longer hash to the
+    # digest the registry promises (a corrupted or tampered store row is
+    # refused loudly instead of leaving the machine under a false hash).
+    if hashlib.sha256(record.data).hexdigest() != record.sha256:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Artifact integrity check failed: the stored bytes no "
+                "longer match the registered sha256."
+            ),
+        )
+    # §3.4 conditional GET: the strong ETag is the immutable digest, so a
+    # matching If-None-Match answers 304 with no body bytes transferred.
+    etag = f'"{record.sha256}"'
+    if_none_match = request.headers.get("if-none-match")
+    if if_none_match is not None and if_none_match.strip() in (
+        etag,
+        record.sha256,
+    ):
+        return Response(
+            status_code=304,
+            headers={
+                "ETag": etag,
+                "X-Artifact-SHA256": record.sha256,
+                "X-Artifact-Kind": record.kind,
+            },
+        )
     # part25 Phase 8 — every download is audited at the moment the
     # bytes leave the store (the digest served + the filename + the
     # provenance owner), so the trail answers "which artifact

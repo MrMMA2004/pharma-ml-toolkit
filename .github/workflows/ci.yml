@@ -606,6 +606,17 @@ jobs:
         run: |
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
 
+      # Part33 §3.4/§3.5 gate: the catalog-format parity and the real
+      # export contract audit (MIME + SHA-256 + round-trip) run as their
+      # own named step so a format or MIME drift fails loudly before the
+      # broader suite reports it as one line among thousands.
+      - name: Export and catalog contract gate
+        run: >-
+          python -m pytest
+          tests/api/test_export_contract_audit.py
+          tests/api/test_docking_pkpd_md_viz_ad.py
+          -o addopts="-q --tb=short"
+
       - name: Run the API suite
         # The floor sits below the measured 91% (r-measure: 9879 statements,
         # 879 missed); it catches a whole uncovered lane, not normal churn.

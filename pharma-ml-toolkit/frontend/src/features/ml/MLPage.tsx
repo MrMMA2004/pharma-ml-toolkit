@@ -3106,23 +3106,23 @@ export function MLPage({
           "the metadata block's box carries no feature columns present in the dataset",
         );
       }
-      const columns = await Promise.all(
-        features.map((name) => datasetsApi.column(boxBridgeDatasetId, name, 500)),
+      // part33 PERF-01: ONE bounded batch request replaces the
+      // per-feature Promise.all fan-out — fewer round trips and one
+      // aligned row order.
+      const batch = await datasetsApi.columnsBatch(
+        boxBridgeDatasetId,
+        features,
+        500,
       );
-      const returned = Math.min(...columns.map((column) => column.returned));
-      const truncated = columns.some((column) => column.truncated);
+      const returned = batch.returned;
+      const truncated = batch.truncated;
       const rows: Record<string, number>[] = [];
       let skipped = 0;
       for (let i = 0; i < returned; i++) {
         const row: Record<string, number> = {};
         let numeric = true;
-        for (let f = 0; f < features.length; f++) {
-          const feature = features[f];
-          if (feature === undefined) {
-            numeric = false;
-            break;
-          }
-          const value = columns[f]?.values[i];
+        for (const feature of features) {
+          const value = batch.values[feature]?.[i];
           if (
             typeof value === "number" &&
             Number.isFinite(value)
@@ -3148,7 +3148,7 @@ export function MLPage({
       setBoxResult(null);
       if (truncated) {
         setBoxNote(
-          `the column bridge is bounded at 500 rows — the rows textarea carries the first ${returned} of the dataset's ${columns[0]?.n_rows ?? 0} rows`,
+          `the column bridge is bounded at 500 rows — the rows textarea carries the first ${returned} of the dataset's ${batch.n_rows} rows`,
         );
       } else if (skipped > 0) {
         setBoxNote(

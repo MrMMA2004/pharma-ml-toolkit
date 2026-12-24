@@ -3,10 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/services/api/client";
-import type {
-  ColumnValues,
-  DatasetView,
-} from "@/services/datasets/client";
+import type { DatasetView } from "@/services/datasets/client";
 import { renderAtStage } from "./mlStageNav";
 
 /**
@@ -57,12 +54,14 @@ const datasetsMocks = vi.hoisted(() => ({
   list: vi.fn(),
   view: vi.fn(),
   column: vi.fn(),
+  columnsBatch: vi.fn(),
 }));
 vi.mock("@/services/datasets/client", () => ({
   datasetsApi: {
     list: datasetsMocks.list,
     view: datasetsMocks.view,
     column: datasetsMocks.column,
+    columnsBatch: datasetsMocks.columnsBatch,
   },
 }));
 
@@ -145,19 +144,6 @@ const CATALOG = {
   ],
 };
 
-function columnPayload(
-  column: string,
-  values: (string | number | null)[],
-): ColumnValues {
-  return {
-    column,
-    dtype: "float64",
-    n_rows: values.length,
-    returned: values.length,
-    truncated: false,
-    values,
-  };
-}
 
 const KNN_ANSWER = {
   k: 5,
@@ -396,18 +382,28 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
     ).toBeInTheDocument();
   });
 
-  it("bridges the box features' columns from a registered dataset — the rows textarea fills verbatim", async () => {
-    datasetsMocks.column.mockImplementation(
-      async (_datasetId: string, column: string) => {
-        if (column === "molwt") {
-          return columnPayload("molwt", [250.3, 720.9, 180.2]);
-        }
-        if (column === "logp") {
-          return columnPayload("logp", [2.4, 1.1, -3.5]);
-        }
-        return columnPayload("tpsa", [46.5, 88.0, 21.6]);
+  it("bridges the box features' columns from a registered dataset — one batch request, rows fill verbatim", async () => {
+    datasetsMocks.columnsBatch.mockResolvedValueOnce({
+      dataset_id: "ds-box",
+      columns: ["molwt", "logp", "tpsa"],
+      dtypes: { molwt: "float64", logp: "float64", tpsa: "float64" },
+      kinds: { molwt: "numeric", logp: "numeric", tpsa: "numeric" },
+      n_rows: 3,
+      returned: 3,
+      truncated: false,
+      row_index: [0, 1, 2],
+      values: {
+        molwt: [250.3, 720.9, 180.2],
+        logp: [2.4, 1.1, -3.5],
+        tpsa: [46.5, 88.0, 21.6],
       },
-    );
+      null_masks: {
+        molwt: [false, false, false],
+        logp: [false, false, false],
+        tpsa: [false, false, false],
+      },
+      null_counts: { molwt: 0, logp: 0, tpsa: 0 },
+    });
 
     await renderAtStage("Applicability Domain");
 
@@ -431,9 +427,13 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
     );
 
     await waitFor(() => {
-      expect(datasetsMocks.column).toHaveBeenCalledWith("ds-box", "molwt", 500);
-      expect(datasetsMocks.column).toHaveBeenCalledWith("ds-box", "logp", 500);
-      expect(datasetsMocks.column).toHaveBeenCalledWith("ds-box", "tpsa", 500);
+      expect(datasetsMocks.columnsBatch).toHaveBeenCalledTimes(1);
+      expect(datasetsMocks.columnsBatch).toHaveBeenCalledWith(
+        "ds-box",
+        ["molwt", "logp", "tpsa"],
+        500,
+      );
+      expect(datasetsMocks.column).not.toHaveBeenCalled();
     });
     await waitFor(() => {
       expect(screen.getByLabelText("the rows to check")).toHaveValue(

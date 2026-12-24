@@ -97,6 +97,7 @@ from pharmaml.viz.statplots import (
 from ..events import EventType
 from ..jobs import CancelledJob
 from ..stores import json_safe
+from ..content_types import CONTENT_TYPES as _CONTENT_TYPES
 from .artifacts import ArtifactProvenance
 
 router = APIRouter(prefix="/visualization", tags=["visualization"])
@@ -110,20 +111,6 @@ _FIGURE_EXTENSIONS = {
     "SVG": ".svg",
     "TIFF": ".tiff",
     "JPEG": ".jpg",
-}
-_CONTENT_TYPES = {
-    ".png": "image/png",
-    ".svg": "image/svg+xml",
-    ".tiff": "image/tiff",
-    ".jpg": "image/jpeg",
-    ".csv": "text/csv; charset=utf-8",
-    ".tsv": "text/tab-separated-values; charset=utf-8",
-    ".md": "text/markdown; charset=utf-8",
-    ".json": "application/json",
-    ".html": "text/html; charset=utf-8",
-    ".xlsx": (
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    ),
 }
 _TABLE_FORMATS = ("csv", "tsv", "xlsx", "md", "json", "html")
 

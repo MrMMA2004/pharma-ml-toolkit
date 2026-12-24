@@ -8,11 +8,16 @@ the ``X-Artifact-SHA256`` header and the registry's promise.
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 
+import joblib
+import openpyxl
 from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
+from pharmaml.api.content_types import CONTENT_TYPES
 
 TEST_TOKEN = "test-session-token-0123456789"
 
@@ -104,6 +109,153 @@ class TestExportContractAudit:
         assert response.headers.get("content-length") == str(artifact["size_bytes"])
         assert response.content == b""
 
+    def test_conditional_get_answers_304_for_matching_etag(self) -> None:
+        client = _client()
+        artifact = _register_figure(client, "PNG")
+        url = f"/api/v1/artifacts/{artifact['artifact_id']}/download"
+        first = client.get(url, headers=_auth())
+        assert first.status_code == 200, first.text
+        etag = first.headers["etag"]
+        cached = client.get(url, headers={**_auth(), "If-None-Match": etag})
+        assert cached.status_code == 304, cached.text
+        assert cached.content == b""
+        assert cached.headers.get("x-artifact-sha256") == artifact["sha256"]
+        # a mismatched ETag still serves the full body
+        fresh = client.get(
+            url, headers={**_auth(), "If-None-Match": '"deadbeef"'}
+        )
+        assert fresh.status_code == 200, fresh.text
+        assert fresh.content == first.content
+
+    def test_download_records_the_digest_in_the_audit_trail(self) -> None:
+        client = _client()
+        artifact = _register_figure(client, "PNG")
+        response = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert response.status_code == 200, response.text
+        audit = client.get(
+            "/api/v1/audit",
+            headers=_auth(),
+            params={
+                "event_type": "artifact.download",
+                "subject_id": artifact["artifact_id"],
+            },
+        )
+        assert audit.status_code == 200, audit.text
+        events = audit.json()["events"]
+        assert events, "the download must write an artifact.download audit row"
+        event = events[0]
+        assert event["subject_id"] == artifact["artifact_id"]
+        assert event["detail"]["sha256"] == artifact["sha256"]
+        assert event["detail"]["kind"] == "figure"
+
+    def test_tampered_stored_bytes_are_refused(self) -> None:
+        client = _client()
+        artifact = _register_figure(client, "PNG")
+        record = client.app.state.artifact_store.get(artifact["artifact_id"])
+        assert record is not None
+        record.data = b"tampered-bytes"
+        response = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert response.status_code == 500, response.text
+        assert "integrity" in response.text.lower()
+
+    def test_unsafe_filename_is_sanitised_in_content_disposition(self) -> None:
+        client = _client()
+        r = client.post(
+            "/api/v1/artifacts/figure",
+            headers=_auth(),
+            json={
+                "kind": "histogram",
+                "x": [1.0, 2.0, 2.0, 3.0],
+                "format": "PNG",
+                "filename": 'evil"\r\nX-Injected: 1',
+            },
+        )
+        assert r.status_code == 200, r.text
+        artifact = r.json()["artifact"]
+        response = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert response.status_code == 200, response.text
+        disposition = response.headers.get("content-disposition", "")
+        assert "\r" not in disposition and "\n" not in disposition
+        assert "x-injected" not in response.headers
+
+    def test_catalog_formats_are_covered_by_the_mime_registry(self) -> None:
+        client = _client()
+        catalog = client.get(
+            "/api/v1/visualization/catalog", headers=_auth()
+        )
+        assert catalog.status_code == 200, catalog.text
+        for family in catalog.json()["families"]:
+            for fmt in family["formats"]:
+                if fmt == "HTML":
+                    continue
+                if family["family"] == "table":
+                    assert fmt in {
+                        **TestExportContractAuditTable._TABLE_MIME,
+                        **TestExportContractAuditTable._VIS_TABLE_MIME,
+                    }, f"table format {fmt!r} is not audited"
+                else:
+                    assert fmt in _EXPECTED_MIME, (
+                        f"{family['family']} format {fmt!r} is not audited"
+                    )
+        # the shared registry matches the audit's expected MIME types
+        for fmt, ext in {
+            "PNG": ".png",
+            "SVG": ".svg",
+            "TIFF": ".tiff",
+            "JPEG": ".jpg",
+        }.items():
+            assert CONTENT_TYPES[ext] == _EXPECTED_MIME[fmt]
+        for fmt, expected in {
+            **TestExportContractAuditTable._TABLE_MIME,
+            **TestExportContractAuditTable._VIS_TABLE_MIME,
+        }.items():
+            assert CONTENT_TYPES[f".{fmt}"].startswith(expected)
+
+    def test_visualization_table_markdown_json_html_contract(self) -> None:
+        client = _client()
+        rows = [{"name": "a", "value": 1.0}, {"name": "b", "value": 2.0}]
+        for fmt, expected_mime in TestExportContractAuditTable._VIS_TABLE_MIME.items():
+            r = client.post(
+                "/api/v1/visualization/table",
+                headers=_auth(),
+                json={"rows": rows, "format": fmt, "filename": "vis-table"},
+            )
+            assert r.status_code == 200, r.text
+            artifact = r.json()["artifact"]
+            response = client.get(
+                f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+                headers=_auth(),
+            )
+            assert response.status_code == 200, response.text
+            body = response.content
+            assert len(body) > 0
+            assert response.headers.get("content-type", "").startswith(
+                expected_mime
+            )
+            assert (
+                response.headers.get("content-length") == str(len(body))
+            )
+            assert (
+                hashlib.sha256(body).hexdigest() == artifact["sha256"]
+            )
+            if fmt == "json":
+                import json as _json
+
+                assert _json.loads(body.decode("utf-8"))
+            elif fmt == "md":
+                assert b"|" in body
+            else:
+                assert b"<" in body
+
 
 def _load_demo(client: TestClient, sample_id: str = "walkthrough-classification") -> dict:
     r = client.post(
@@ -133,6 +285,13 @@ class TestExportContractAuditTable:
         "csv": "text/csv",
         "tsv": "text/tab-separated-values",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+    # the visualization table route serves the rendered lane's three
+    # additional formats (the catalog advertises all six)
+    _VIS_TABLE_MIME = {
+        "md": "text/markdown",
+        "json": "application/json",
+        "html": "text/html",
     }
 
     def _register_table(self, client: TestClient, dataset_id: str, fmt: str) -> dict:
@@ -179,6 +338,22 @@ class TestExportContractAuditTable:
             assert artifact["filename"].lower().endswith(expected_ext), (
                 f"{fmt}: filename {artifact['filename']!r} has wrong extension"
             )
+            # round-trip: the bytes are a valid table of the declared format
+            if fmt == "csv":
+                parsed = list(csv.DictReader(io.StringIO(body.decode("utf-8"))))
+                assert len(parsed) > 0
+            elif fmt == "tsv":
+                parsed = list(
+                    csv.DictReader(
+                        io.StringIO(body.decode("utf-8")), delimiter="\t"
+                    )
+                )
+                assert len(parsed) > 0
+            else:
+                book = openpyxl.load_workbook(io.BytesIO(body))
+                sheet = book.active
+                rows = list(sheet.iter_rows(values_only=True))
+                assert len(rows) >= 2, "xlsx must carry a header and at least one row"
 
 
 class TestExportContractAuditModel:
@@ -222,3 +397,6 @@ class TestExportContractAuditModel:
         assert local == artifact["sha256"], (
             f"model: body hash {local} != registry {artifact['sha256']}"
         )
+        # round-trip: the bytes load as the standard joblib bundle
+        bundle = joblib.load(io.BytesIO(body))
+        assert isinstance(bundle, dict) and bundle
