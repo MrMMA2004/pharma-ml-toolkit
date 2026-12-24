@@ -58,9 +58,14 @@ export function FigureFamilyLane({
     try {
       const rendered = await onRender(family);
       setArtifact(rendered);
-      const download = await artifactsApi.download(rendered.artifact_id);
-      const url = URL.createObjectURL(download.blob);
-      setPreviewUrl(url);
+      try {
+        const download = await artifactsApi.download(rendered.artifact_id);
+        if (download.blob !== undefined && download.blob !== null) {
+          setPreviewUrl(URL.createObjectURL(download.blob));
+        }
+      } catch {
+        // preview is optional; a failed byte fetch must not hide the artifact
+      }
     } catch (renderError) {
       setError(renderError instanceof Error ? renderError.message : String(renderError));
     } finally {
@@ -88,8 +93,14 @@ export function FigureFamilyLane({
       const last = rendered[rendered.length - 1];
       if (last !== undefined) {
         setArtifact(last);
-        const download = await artifactsApi.download(last.artifact_id);
-        setPreviewUrl(URL.createObjectURL(download.blob));
+        try {
+          const download = await artifactsApi.download(last.artifact_id);
+          if (download.blob !== undefined && download.blob !== null) {
+            setPreviewUrl(URL.createObjectURL(download.blob));
+          }
+        } catch {
+          // preview is optional
+        }
       }
     } catch (renderError) {
       setError(renderError instanceof Error ? renderError.message : String(renderError));
