@@ -13,6 +13,7 @@
  */
 
 import { api } from "@/services/api/client";
+import { parseArtifactView, type ArtifactView } from "@/services/artifacts/client";
 import { type JobView, parseJobView } from "@/services/jobs/types";
 
 // ---------------------------------------------------------------------------
@@ -554,6 +555,25 @@ export const unsupervisedApi = {
       return { job: parseJobView(raw["job"], "pca job") };
     }
     return { result: parsePcaResult(raw["pca"], "pca") };
+  },
+
+  /** `POST /api/v1/unsupervised/figure` — unsupervised diagnostic chart artifact. */
+  async figure(
+    body: Record<string, unknown>,
+  ): Promise<{
+    readonly family: string;
+    readonly dataset_id: string;
+    readonly artifact: ArtifactView;
+  }> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/unsupervised/figure",
+      body,
+    );
+    return {
+      family: asString(raw["family"]) ?? "",
+      dataset_id: asString(raw["dataset_id"]) ?? "",
+      artifact: parseArtifactView(raw["artifact"], "unsupervised figure"),
+    };
   },
 };
 

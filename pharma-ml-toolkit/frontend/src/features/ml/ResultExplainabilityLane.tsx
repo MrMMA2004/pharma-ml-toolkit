@@ -31,6 +31,7 @@ import { Brain } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
+import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
 import { ExplainResultCard } from "@/components/explainability/ShapResultViews";
 import {
   SHAP_REFUSAL_SIBLING_NOTE,
@@ -335,6 +336,35 @@ export function ResultExplainabilityLane({
         session registry (stage 9). Nothing here fabricates a chart
         the run did not produce.
       </p>
+      {shapSupported ? (
+        <FigureFamilyLane
+          title="Extended SHAP & importance panels"
+          description="POST /api/v1/ml/figure over this model's registered training dataset — waterfall/force use the same bounded max_rows sample; dependence uses the top-ranked feature."
+          families={[
+            { id: "feature-importance", label: "Feature importance" },
+            { id: "permutation-importance", label: "Permutation importance" },
+            { id: "shap-waterfall", label: "SHAP waterfall (sample 0)" },
+            { id: "shap-dependence", label: "SHAP dependence (top feature)" },
+            { id: "shap-heatmap", label: "SHAP heatmap" },
+            { id: "shap-force", label: "SHAP force (sample 0)" },
+            { id: "shap-group-difference", label: "SHAP group difference (target split)" },
+            { id: "permutation-heatmap", label: "Permutation heatmap" },
+            { id: "signed-correlations", label: "Signed correlations" },
+            { id: "correlation-heatmap", label: "Correlation heatmap" },
+          ]}
+          onRender={async (family) => {
+            const response = await mlApi.figure({
+              family,
+              model_id: model.model_id,
+              max_rows: maxRows,
+              ...(family === "shap-dependence" && result?.ranking[0] !== undefined
+                ? { feature: result.ranking[0].feature }
+                : {}),
+            });
+            return response.artifact;
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 import numpy as np
+import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -595,3 +596,153 @@ def unsupervised_pca(req: UnsupervisedPcaRequest, request: Request) -> dict:
         scale=req.scale,
     )
     return {"mode": "job", "job": record.public()}
+
+
+class UnsupervisedFigureRequest(BaseModel):
+    """POST /api/v1/unsupervised/figure — diagnostic chart artifact."""
+
+    dataset_id: str
+    family: Literal[
+        "pca-variance",
+        "kmeans-diagnostics",
+        "gmm-selection",
+        "kde-density",
+        "manifold-embedding",
+        "hexbin-density",
+    ]
+    k: int | None = Field(default=None, ge=2)
+    n_components: int | None = Field(default=None, ge=1)
+    covariance_type: Literal["full", "tied", "diag", "spherical"] = "full"
+    criterion: Literal["bic", "aic"] = "bic"
+    column: str | None = None
+    x_column: str | None = None
+    y_column: str | None = None
+    labels_column: str | None = None
+    method: Literal["isomap", "lle", "mds", "spectral", "tsne"] = "mds"
+    n_neighbors: int = Field(default=10, ge=1, le=200)
+    perplexity: float = Field(default=30.0, gt=1.0)
+    bandwidth: float | None = Field(default=None, gt=0.0)
+    gridsize: int = Field(default=30, ge=5, le=100)
+    title: str | None = None
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+
+
+@router.post("/figure")
+def unsupervised_figure(
+    req: UnsupervisedFigureRequest, request: Request
+) -> dict:
+    """Render one unsupervised diagnostic chart over a registered dataset."""
+    from pharmaml.exceptions import DataValidationError, DependencyError
+    from pharmaml.ml.manifold import manifold_embedding
+    from pharmaml.ml.unsupervised import kde_fit
+    from pharmaml.viz.ml_domain_plots import (
+        plot_gmm_selection,
+        plot_hexbin_density,
+        plot_kde_density,
+        plot_kmeans_diagnostics,
+        plot_manifold_embedding,
+        plot_pca_variance,
+    )
+
+    from ._figure_utils import register_figure
+
+    dataset = _resolve_dataset(request, req.dataset_id)
+    X = dataset.X
+    title_kw = {"title": req.title} if req.title else {}
+    try:
+        if req.family == "pca-variance":
+            figure = plot_pca_variance(
+                pca_reduce(X, req.n_components, scale=True), **title_kw
+            )
+        elif req.family == "kmeans-diagnostics":
+            figure = plot_kmeans_diagnostics(
+                kmeans_cluster(X, req.k), **title_kw
+            )
+        elif req.family == "gmm-selection":
+            figure = plot_gmm_selection(
+                gmm_cluster(
+                    X,
+                    req.n_components,
+                    covariance_type=req.covariance_type,
+                    criterion=req.criterion,
+                ),
+                **title_kw,
+            )
+        elif req.family == "kde-density":
+            if req.column and req.column in dataset.frame.columns:
+                values = pd.to_numeric(
+                    pd.Series(dataset.frame[req.column]), errors="coerce"
+                ).dropna()
+            else:
+                if not len(X.columns):
+                    raise DataValidationError("the dataset carries no numeric column")
+                column = req.column or str(X.columns[0])
+                if column not in X.columns:
+                    raise DataValidationError(
+                        f"column {column!r} is not in the numeric feature columns"
+                    )
+                values = X[column]
+            result = kde_fit(values, bandwidth=req.bandwidth)
+            figure = plot_kde_density(result, values=values, **title_kw)
+        elif req.family == "manifold-embedding":
+            embedding = manifold_embedding(
+                X,
+                req.method,
+                n_neighbors=req.n_neighbors,
+                perplexity=req.perplexity,
+            )
+            labels = None
+            if req.labels_column and req.labels_column in dataset.frame.columns:
+                labels = dataset.frame[req.labels_column].to_numpy()[: embedding.n_samples]
+            figure = plot_manifold_embedding(
+                embedding, labels=labels, title=req.title
+            )
+        else:  # hexbin-density
+            if req.x_column and req.y_column:
+                if req.x_column not in dataset.frame.columns or req.y_column not in dataset.frame.columns:
+                    raise DataValidationError(
+                        "x_column/y_column must name dataset columns"
+                    )
+                x = pd.to_numeric(
+                    pd.Series(dataset.frame[req.x_column]), errors="coerce"
+                ).dropna()
+                y = pd.to_numeric(
+                    pd.Series(dataset.frame[req.y_column]), errors="coerce"
+                ).dropna()
+                n = min(len(x), len(y))
+                x, y = x.iloc[:n], y.iloc[:n]
+                x_label, y_label = req.x_column, req.y_column
+            else:
+                if X.shape[1] < 2:
+                    raise DataValidationError(
+                        "hexbin-density needs two numeric columns"
+                    )
+                x_label, y_label = str(X.columns[0]), str(X.columns[1])
+                x, y = X[x_label], X[y_label]
+            figure = plot_hexbin_density(
+                x,
+                y,
+                gridsize=req.gridsize,
+                xlabel=x_label,
+                ylabel=y_label,
+                **title_kw,
+            )
+        artifact = register_figure(
+            request.app.state.artifact_store,
+            figure,
+            f"unsupervised-{req.family}",
+            format=req.format,
+            dpi=req.dpi,
+            meta={"family": req.family, "dataset_id": req.dataset_id},
+            provenance={"workflow": "unsupervised"},
+        )
+    except HTTPException:
+        raise
+    except (DataValidationError, DependencyError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "family": req.family,
+        "dataset_id": req.dataset_id,
+        "artifact": artifact,
+    }

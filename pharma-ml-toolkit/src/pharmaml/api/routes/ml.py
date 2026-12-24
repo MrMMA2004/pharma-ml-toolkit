@@ -1540,3 +1540,404 @@ def feature_selection(
         random_state=req.random_state,
     )
     return {"mode": "job", "job": record.public()}
+
+
+# -- extended figure families (HPO diagnostics, eval panels, SHAP extras) --
+
+
+class MLFigureRequest(BaseModel):
+    """POST /api/v1/ml/figure — the extended chart artifact request.
+
+    One dispatch for the route-less plot generators: HPO diagnostics
+    (from the client's own trial rows), the extended evaluation panels,
+    and the extended SHAP/permutation/correlation panels (computed from
+    a session model + its registered dataset).  Every family runs the
+    real ``pharmaml.viz`` generator and registers the exported bytes.
+    """
+
+    family: Literal[
+        "hpo-history",
+        "hpo-slice",
+        "hpo-parallel-coordinate",
+        "hpo-param-importances",
+        "hpo-edf",
+        "hpo-timeline",
+        "hpo-intermediate-values",
+        "decision-curve",
+        "subgroup-performance",
+        "gp-uncertainty",
+        "prediction-intervals",
+        "feature-importance",
+        "permutation-importance",
+        "shap-waterfall",
+        "shap-dependence",
+        "shap-heatmap",
+        "shap-force",
+        "shap-group-difference",
+        "permutation-heatmap",
+        "signed-correlations",
+        "correlation-heatmap",
+    ]
+    model_id: str | None = None
+    dataset_id: str | None = None
+    max_rows: int = Field(default=200, ge=2, le=_MAX_EXPLAIN_ROWS)
+    trials: list[dict[str, Any]] | None = Field(default=None, max_length=500)
+    title: str | None = None
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+    sample: int = Field(default=0, ge=0, le=_MAX_EXPLAIN_ROWS)
+    feature: str | None = None
+    color_by: str | None = None
+    top_n: int | None = Field(default=None, ge=1, le=100)
+    group_column: str | None = None
+    metric: str | None = None
+    min_group_size: int = Field(default=10, ge=1)
+    n_repeats: int = Field(default=5, ge=1, le=30)
+    y_true: list[float] | None = None
+    scores: list[float] | None = None
+    y_pred: list[float] | None = None
+    y_sigma: list[float] | None = None
+    y_lower: list[float] | None = None
+    y_upper: list[float] | None = None
+    z: float = Field(default=1.96, gt=0.0, le=10.0)
+    alpha: float = Field(default=0.1, gt=0.0, lt=1.0)
+
+
+_HPO_FAMILIES = (
+    "hpo-history",
+    "hpo-slice",
+    "hpo-parallel-coordinate",
+    "hpo-param-importances",
+    "hpo-edf",
+    "hpo-timeline",
+    "hpo-intermediate-values",
+)
+_SHAP_FAMILIES = (
+    "feature-importance",
+    "permutation-importance",
+    "shap-waterfall",
+    "shap-dependence",
+    "shap-heatmap",
+    "shap-force",
+    "shap-group-difference",
+    "permutation-heatmap",
+    "signed-correlations",
+    "correlation-heatmap",
+)
+
+
+def _hpo_trial_results(rows: list[dict[str, Any]] | None):
+    from pharmaml.exceptions import DataValidationError
+    from pharmaml.ml.tuner import TrialResult
+
+    if not rows:
+        raise DataValidationError(
+            "the HPO figure families need trials=[{number, params, score, ...}]"
+        )
+    trials = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise DataValidationError(f"trial row {index} must be an object")
+        params = row.get("params", row.get("hyperparameters", {}))
+        if not isinstance(params, dict):
+            raise DataValidationError(f"trial row {index}: params must be an object")
+        raw_score = row.get("score", row.get("value"))
+        if not isinstance(raw_score, (int, float)) or isinstance(raw_score, bool):
+            raise DataValidationError(f"trial row {index}: score must be numeric")
+        raw_std = row.get("score_std", 0.0)
+        fold_scores = row.get("fold_scores")
+        raw_duration = row.get("duration")
+        trials.append(
+            TrialResult(
+                trial_id=int(row.get("number", row.get("trial_id", index + 1))),
+                hyperparameters=dict(params),
+                score=float(raw_score),
+                score_std=float(raw_std) if isinstance(raw_std, (int, float)) else 0.0,
+                state=row.get("state"),
+                duration=(
+                    float(raw_duration)
+                    if isinstance(raw_duration, (int, float)) and not isinstance(raw_duration, bool)
+                    else None
+                ),
+                fold_scores=(
+                    tuple(float(value) for value in fold_scores)
+                    if isinstance(fold_scores, list) and fold_scores
+                    else None
+                ),
+            )
+        )
+    return trials
+
+
+def _figure_model_dataset(request: Request, req: "MLFigureRequest"):
+    from pharmaml.exceptions import DataValidationError
+
+    if not req.model_id:
+        raise DataValidationError(
+            f"the {req.family} figure family needs model_id"
+        )
+    model_record = request.app.state.model_store.get(req.model_id)
+    if model_record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+    dataset_id = req.dataset_id or model_record.dataset_id
+    if not dataset_id:
+        raise DataValidationError(
+            f"the {req.family} figure family needs dataset_id"
+        )
+    dataset = request.app.state.dataset_store.get(dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    return model_record, dataset
+
+
+def _figure_shap_summary(model_record: Any, X: pd.DataFrame) -> Any:
+    from pharmaml.ml.explain import shap_summary
+
+    return shap_summary(model_record.model, X)
+
+
+def _build_ml_figure(req: "MLFigureRequest", request: Request, store: Any) -> Any:
+    from pharmaml.exceptions import DataValidationError
+    from pharmaml.viz.ml_eval_plots import (
+        plot_decision_curve,
+        plot_gp_uncertainty,
+        plot_prediction_intervals,
+        plot_subgroup_performance,
+    )
+    from pharmaml.viz.ml_optim_plots import (
+        plot_edf,
+        plot_intermediate_values,
+        plot_optimization_history,
+        plot_param_importances,
+        plot_parallel_coordinate,
+        plot_slice,
+        plot_timeline,
+    )
+    from pharmaml.viz.ml_shap_plots import (
+        plot_correlation_heatmap,
+        plot_feature_importance,
+        plot_permutation_heatmap,
+        plot_permutation_importance,
+        plot_shap_dependence,
+        plot_shap_force,
+        plot_shap_group_difference,
+        plot_shap_heatmap,
+        plot_shap_waterfall,
+        plot_signed_correlations,
+    )
+
+    title_kw = {"title": req.title} if req.title else {}
+    if req.family in _HPO_FAMILIES:
+        from pharmaml.ml.tuner import param_importances
+
+        trials = _hpo_trial_results(req.trials)
+        if req.family == "hpo-history":
+            return plot_optimization_history(trials, **title_kw)
+        if req.family == "hpo-slice":
+            return plot_slice(trials, **title_kw)
+        if req.family == "hpo-parallel-coordinate":
+            return plot_parallel_coordinate(trials, **title_kw)
+        if req.family == "hpo-param-importances":
+            return plot_param_importances(
+                param_importances(trials), top_n=req.top_n, **title_kw
+            )
+        if req.family == "hpo-edf":
+            return plot_edf(trials, **title_kw)
+        if req.family == "hpo-timeline":
+            return plot_timeline(trials, **title_kw)
+        return plot_intermediate_values(trials, **title_kw)
+
+    if req.family == "decision-curve":
+        from pharmaml.ml.decision import decision_curve_from_scores
+
+        if req.y_true is not None and req.scores is not None:
+            curve = decision_curve_from_scores(req.y_true, req.scores)
+        else:
+            model_record, dataset = _figure_model_dataset(request, req)
+            if not hasattr(model_record.model, "predict_proba"):
+                raise DataValidationError(
+                    "the decision curve needs a classification model with predict_proba"
+                )
+            X = dataset.X.head(req.max_rows)
+            y = np.asarray(dataset.y)[: len(X)]
+            proba = np.asarray(model_record.model.predict_proba(X), dtype=float)
+            curve = decision_curve_from_scores(y, proba[:, -1])
+        return plot_decision_curve(curve, title=req.title or "Decision curve")
+
+    if req.family == "subgroup-performance":
+        from pharmaml.ml.subgroups import subgroup_report
+
+        model_record, dataset = _figure_model_dataset(request, req)
+        X = dataset.X.head(req.max_rows)
+        y = dataset.y.iloc[: len(X)] if hasattr(dataset.y, "iloc") else np.asarray(dataset.y)[: len(X)]
+        column = req.group_column or dataset.target
+        if column not in dataset.frame.columns:
+            raise DataValidationError(
+                f"group column {column!r} is not in the dataset columns {list(dataset.frame.columns)}"
+            )
+        report = subgroup_report(
+            model_record.model,
+            X,
+            y,
+            dataset.frame[column].to_numpy()[: len(X)],
+            task=model_record.task,
+            min_group_size=req.min_group_size,
+            column=column,
+        )
+        metric = req.metric or ("accuracy" if model_record.task == "classification" else "r2")
+        return plot_subgroup_performance(report, metric=metric, title=req.title)
+
+    if req.family == "gp-uncertainty":
+        if req.y_true is None or req.y_pred is None or req.y_sigma is None:
+            raise DataValidationError(
+                "gp-uncertainty needs y_true, y_pred and y_sigma arrays"
+            )
+        return plot_gp_uncertainty(
+            req.y_true, req.y_pred, req.y_sigma, z=req.z,
+            title=req.title or "Gaussian process predictions with uncertainty",
+        )
+
+    if req.family == "prediction-intervals":
+        if req.y_true is None or req.y_pred is None or req.y_lower is None or req.y_upper is None:
+            raise DataValidationError(
+                "prediction-intervals needs y_true, y_pred, y_lower and y_upper arrays"
+            )
+        return plot_prediction_intervals(
+            req.y_true, req.y_pred, req.y_lower, req.y_upper,
+            alpha=req.alpha,
+            title=req.title or "Prediction intervals (quantile regression)",
+        )
+
+    # SHAP / permutation / correlation families: registered model + dataset
+    model_record, dataset = _figure_model_dataset(request, req)
+    X = dataset.X.head(req.max_rows)
+    y_full = dataset.y
+    y_sample = y_full.iloc[: len(X)] if hasattr(y_full, "iloc") else np.asarray(y_full)[: len(X)]
+
+    if req.family == "signed-correlations":
+        from pharmaml.chem.interpret import signed_feature_correlations
+
+        y_numeric = pd.to_numeric(pd.Series(y_sample), errors="coerce")
+        if y_numeric.isna().all():
+            raise DataValidationError(
+                "signed-correlations needs a numeric target column"
+            )
+        corr = signed_feature_correlations(X, y_numeric)
+        return plot_signed_correlations(
+            corr, top=req.top_n or 10, title=req.title or ""
+        )
+
+    if req.family == "correlation-heatmap":
+        return plot_correlation_heatmap(X, title=req.title or "")
+
+    if req.family in ("permutation-importance", "permutation-heatmap"):
+        from pharmaml.ml.evaluation import permutation_feature_importance
+
+        importance = permutation_feature_importance(
+            model_record.model,
+            X,
+            y_sample,
+            task=model_record.task,
+            n_repeats=req.n_repeats,
+            feature_names=[str(c) for c in X.columns],
+        )
+        if req.family == "permutation-importance":
+            return plot_permutation_importance(
+                importance, top_n=req.top_n,
+                title=req.title or "Permutation importance",
+            )
+        return plot_permutation_heatmap(
+            {model_record.name or "model": importance},
+            top=req.top_n,
+            title=req.title or "",
+        )
+
+    summary = _figure_shap_summary(model_record, X)
+    if req.family == "feature-importance":
+        mapping = {name: float(value) for name, value in summary.ranking()}
+        return plot_feature_importance(
+            mapping,
+            top_n=req.top_n if req.top_n is not None else 15,
+            title=req.title or "Feature importance",
+        )
+    if req.family == "shap-waterfall":
+        return plot_shap_waterfall(
+            summary, req.sample, max_display=req.top_n or 10,
+            title=req.title or "SHAP waterfall",
+        )
+    if req.family == "shap-dependence":
+        if not req.feature:
+            raise DataValidationError("shap-dependence needs feature=<name>")
+        return plot_shap_dependence(
+            summary, req.feature, color_by=req.color_by,
+            title=req.title or "SHAP dependence",
+        )
+    if req.family == "shap-heatmap":
+        return plot_shap_heatmap(
+            summary, max_display=req.top_n or 10,
+            title=req.title or "SHAP heatmap",
+        )
+    if req.family == "shap-force":
+        return plot_shap_force(
+            summary, req.sample, max_display=req.top_n or 10,
+            title=req.title or "SHAP force",
+        )
+    # shap-group-difference: split by the target (classification: first
+    # class; regression: above/below the median) -- a real cohort from
+    # the dataset's own labels, never a fabricated mask.
+    from pharmaml.ml.explain import group_difference
+
+    y_array = np.asarray(y_sample)
+    if model_record.task == "classification":
+        classes = list(getattr(model_record.model, "classes_", []))
+        if not classes:
+            classes = sorted(set(y_array.tolist()))
+        mask = y_array == classes[0]
+        label = f"{dataset.target} = {classes[0]}"
+    else:
+        numeric = pd.to_numeric(pd.Series(y_array), errors="coerce")
+        if numeric.isna().all():
+            raise DataValidationError(
+                "shap-group-difference needs a numeric target for the median split"
+            )
+        median = float(numeric.median())
+        mask = numeric.to_numpy(dtype=float) > median
+        label = f"{dataset.target} > median ({median:g})"
+    difference = group_difference(summary, mask, label=label)
+    return plot_shap_group_difference(
+        difference,
+        top_n=req.top_n or 10,
+        title=req.title or "SHAP group difference",
+    )
+
+
+@router.post("/figure")
+def ml_figure(req: MLFigureRequest, request: Request) -> dict:
+    """Render one extended ML chart (HPO / eval / SHAP) as an artifact."""
+    from pharmaml.exceptions import DataValidationError, DependencyError, ModelError
+    from ._figure_utils import register_figure
+
+    store = request.app.state.artifact_store
+    try:
+        figure = _build_ml_figure(req, request, store)
+        artifact = register_figure(
+            store,
+            figure,
+            f"ml-{req.family}",
+            format=req.format,
+            dpi=req.dpi,
+            meta={
+                "family": req.family,
+                **({"model_id": req.model_id} if req.model_id else {}),
+                **({"dataset_id": req.dataset_id} if req.dataset_id else {}),
+            },
+            provenance={
+                "workflow": "ml",
+                **({"model_id": req.model_id} if req.model_id else {}),
+            },
+        )
+    except HTTPException:
+        raise
+    except (DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"family": req.family, "artifact": artifact}

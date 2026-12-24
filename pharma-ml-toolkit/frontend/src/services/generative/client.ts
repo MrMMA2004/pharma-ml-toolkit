@@ -736,6 +736,38 @@ export const generativeApi = {
    * with per-cycle telemetry and cancellation BETWEEN cycles, or
    * sync; the session prior rides the lane as the tree POLICY.
    */
+  /** `POST /api/v1/generative/figure` — extra generative-run chart artifact. */
+  async figure(options: {
+    readonly family:
+      | "operator-trajectory"
+      | "pareto-front"
+      | "rl-introspection"
+      | "mcts-introspection"
+      | "sa-distribution";
+    readonly optimization?: Readonly<Record<string, unknown>>;
+    readonly levels?: readonly string[];
+    readonly x?: string;
+    readonly y?: string;
+    readonly smiles?: readonly string[];
+    readonly title?: string;
+    readonly format?: "PNG" | "SVG" | "TIFF" | "JPEG";
+  }): Promise<{ readonly family: string; readonly artifact: ArtifactView }> {
+    const raw = (await api.post("/api/v1/generative/figure", {
+      family: options.family,
+      ...(options.optimization === undefined ? {} : { optimization: options.optimization }),
+      ...(options.levels === undefined ? {} : { levels: [...options.levels] }),
+      ...(options.x === undefined ? {} : { x: options.x }),
+      ...(options.y === undefined ? {} : { y: options.y }),
+      ...(options.smiles === undefined ? {} : { smiles: [...options.smiles] }),
+      ...(options.title === undefined ? {} : { title: options.title }),
+      format: options.format ?? "PNG",
+    })) as Record<string, unknown>;
+    return {
+      family: typeof raw["family"] === "string" ? raw["family"] : options.family,
+      artifact: parseArtifactView(raw["artifact"], "generative figure"),
+    };
+  },
+
   async mctsOptimize(
     options: MctsOptimizeOptions,
   ): Promise<MctsOptimizeResponse> {

@@ -616,6 +616,49 @@ export interface MdSeriesFigureResponse {
 // -- the api object ----------------------------------------------------
 
 export const mdApi = {
+  /** `POST /api/v1/md/correlation` — pairwise MD metric-correlation heatmap. */
+  async mdCorrelation(options: {
+    readonly series: Readonly<Record<string, string>>;
+    readonly title?: string;
+    readonly format?: "PNG" | "SVG" | "TIFF" | "JPEG";
+  }): Promise<{
+    readonly labels: readonly string[];
+    readonly r: readonly (readonly (number | null)[])[];
+    readonly n_series: number;
+    readonly n_points_aligned: number;
+    readonly nan_cells: number;
+    readonly artifact: ArtifactView;
+  }> {
+    if (Object.keys(options.series).length < 2) {
+      throw new Error("the md-correlation figure needs at least two named series");
+    }
+    const raw = (await api.post("/api/v1/md/correlation", {
+      series: { ...options.series },
+      ...(options.title === undefined ? {} : { title: options.title }),
+      format: options.format ?? "PNG",
+    })) as Record<string, unknown>;
+    const labels = Array.isArray(raw["labels"])
+      ? (raw["labels"] as unknown[]).map((v) => String(v))
+      : [];
+    const rRaw = raw["r"];
+    const r: (readonly (number | null)[])[] = Array.isArray(rRaw)
+      ? (rRaw as unknown[]).map((row) =>
+          Array.isArray(row)
+            ? (row as unknown[]).map((v) => (typeof v === "number" ? v : null))
+            : [],
+        )
+      : [];
+    return {
+      labels,
+      r,
+      n_series: typeof raw["n_series"] === "number" ? raw["n_series"] : labels.length,
+      n_points_aligned:
+        typeof raw["n_points_aligned"] === "number" ? raw["n_points_aligned"] : 0,
+      nan_cells: typeof raw["nan_cells"] === "number" ? raw["nan_cells"] : 0,
+      artifact: parseArtifactView(raw["artifact"], "md correlation figure"),
+    };
+  },
+
   /** `GET /api/v1/md/catalog` — the route inventory. */
   async catalog(): Promise<MdCatalogResponse> {
     const raw = await api.get<Record<string, unknown>>(

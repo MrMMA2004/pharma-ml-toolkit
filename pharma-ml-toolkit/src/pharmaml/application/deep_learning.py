@@ -405,13 +405,17 @@ def tune_tabular_network(
         objective=objective, space=space, sampler=sampler, seed=seed
     )
     completed = 0
+    trial_durations: dict[int, float] = {}
     for _ in range(n_trials):
         if cancel_event is not None and cancel_event.is_set():
             raise UseCaseCancelled(
                 f"Cancelled between trials (after {completed} of {n_trials})"
             )
+        trial_started = time.perf_counter()
         study.run(1)
         completed += 1
+        if study.trials:
+            trial_durations[study.trials[-1].number] = time.perf_counter() - trial_started
         if manager is not None and job_id is not None:
             manager.report_progress(
                 job_id,
@@ -475,6 +479,7 @@ def tune_tabular_network(
                     "number": t.number,
                     "params": dict(t.params),
                     "value": t.value,
+                    "duration": trial_durations.get(t.number),
                 }
                 for t in study.trials
             ],

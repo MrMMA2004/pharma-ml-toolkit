@@ -2709,6 +2709,20 @@ export const mlApi = {
     return { mode: "job", job: parseJobView(raw["job"], "explain(job)") };
   },
 
+  /** `POST /api/v1/ml/figure` — extended HPO / evaluation / SHAP chart artifact. */
+  async figure(
+    request: Record<string, unknown>,
+  ): Promise<{ readonly family: string; readonly artifact: ArtifactView }> {
+    const raw = (await api.post("/api/v1/ml/figure", request)) as Record<
+      string,
+      unknown
+    >;
+    return {
+      family: typeof raw["family"] === "string" ? raw["family"] : String(request["family"]),
+      artifact: parseArtifactView(raw["artifact"], "ml figure"),
+    };
+  },
+
   /**
    * `POST /api/v1/applicability-domain/x-test` — part33 Phase 4.1:
    * server-side assembly of the model-ordered x_test matrix from the

@@ -1382,3 +1382,107 @@ def mcts_optimize(req: MctsOptimizeRequest, request: Request) -> dict:
         manager=manager,
     )
     return {"mode": "job", "job": record.public()}
+
+
+class GenerativeFigureRequest(BaseModel):
+    """POST /api/v1/generative/figure — extra generative-run chart artifact."""
+
+    family: Literal[
+        "operator-trajectory",
+        "pareto-front",
+        "rl-introspection",
+        "mcts-introspection",
+        "sa-distribution",
+    ]
+    optimization: dict[str, Any] | None = None
+    levels: list[str] | None = None
+    x: str | None = None
+    y: str | None = None
+    smiles: list[str] | None = Field(default=None, max_length=5000)
+    title: str | None = None
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+
+
+@router.post("/figure")
+def generative_figure(req: GenerativeFigureRequest, request: Request) -> dict:
+    """Render one extra generative chart (GA/RL/MCTS/SA) as an artifact."""
+    from types import SimpleNamespace
+
+    from pharmaml.viz.generative_plots import (
+        plot_mcts_introspection,
+        plot_operator_trajectory,
+        plot_pareto_front,
+        plot_rl_introspection,
+        plot_sa_distribution,
+    )
+
+    from ._figure_utils import register_figure
+
+    opt = req.optimization or {}
+    title_kw = {"title": req.title} if req.title else {}
+    try:
+        if req.family == "sa-distribution":
+            if not req.smiles:
+                raise DataValidationError(
+                    "sa-distribution needs smiles=[...] from the completed run"
+                )
+            payload = plot_sa_distribution(SimpleNamespace(smiles=list(req.smiles)))
+            figure = payload["figure"]
+            meta = {
+                "family": req.family,
+                "n": payload["n"],
+                "n_invalid": payload["n_invalid"],
+                "mean": payload["mean"],
+            }
+        else:
+            history = opt.get("history")
+            if not isinstance(history, list) or not history:
+                raise DataValidationError(
+                    f"the {req.family} family needs optimization.history from a completed run"
+                )
+            metadata = opt.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+            breakdown = opt.get("breakdown")
+            if not isinstance(breakdown, list):
+                top = opt.get("top")
+                breakdown = [
+                    row.get("breakdown", {})
+                    for row in (top if isinstance(top, list) else [])
+                    if isinstance(row, dict)
+                ]
+            result = SimpleNamespace(
+                history=history,
+                metadata=metadata,
+                breakdown=breakdown,
+                smiles=list(req.smiles or []),
+            )
+            meta = {"family": req.family}
+            if req.family == "operator-trajectory":
+                levels = tuple(req.levels) if req.levels else ("mutation",)
+                figure = plot_operator_trajectory(result, levels=levels, **title_kw)
+            elif req.family == "pareto-front":
+                if not req.x or not req.y:
+                    raise DataValidationError(
+                        "pareto-front needs the two objective names x and y"
+                    )
+                figure = plot_pareto_front(result, req.x, req.y, **title_kw)
+            elif req.family == "rl-introspection":
+                figure = plot_rl_introspection(result, **title_kw)
+            else:
+                figure = plot_mcts_introspection(result, **title_kw)
+        artifact = register_figure(
+            request.app.state.artifact_store,
+            figure,
+            f"generative-{req.family}",
+            format=req.format,
+            dpi=req.dpi,
+            meta=meta,
+            provenance={"workflow": "generative"},
+        )
+    except HTTPException:
+        raise
+    except (DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"family": req.family, "artifact": artifact}

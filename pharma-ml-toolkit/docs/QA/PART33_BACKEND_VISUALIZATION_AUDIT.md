@@ -57,11 +57,13 @@ guard is `tests/test_chart_gui_wiring.py`:
 | Multi-objective Pareto view | `MLPage.tsx` — Multi-objective Optimization stage renders the front as a Plotly scatter (`plot_study_pareto` remains the backend/CLI plotting helper) |
 | All 7 docking + all 8 AMR families | `DockingPage.tsx` / `BacteriologyPage.tsx` (family literals pinned by the guard) |
 
-Standalone `viz` plotting helpers that have no API route (for example
-HPO diagnostics in `ml_optim_plots.py`, extended SHAP evaluation panels,
-unsupervised diagnostics in `ml_domain_plots.py`, `plot_md_correlation`,
-and extra `generative_plots.py` panels) remain module/CLI/report helpers,
-not HTTP endpoints.
+The previously standalone `viz` plotting helpers now also ship as HTTP
+routes consumed by the GUI: `POST /api/v1/ml/figure` (HPO diagnostics,
+extended evaluation panels, extended SHAP/permutation/correlation
+panels), `POST /api/v1/unsupervised/figure` (unsupervised diagnostics),
+`POST /api/v1/md/correlation` (MD metric correlation), and
+`POST /api/v1/generative/figure` (operator trajectory, Pareto front, RL
+and MCTS introspection, SA-score distribution).
 
 ## Plot-function inventory (source modules)
 

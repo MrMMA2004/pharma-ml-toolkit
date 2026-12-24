@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, FlaskConical, Radar, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
 import {
   Card,
   CardContent,
@@ -849,6 +850,50 @@ export function UnsupervisedLearningLane({
               </p>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Diagnostic charts</CardTitle>
+          <CardDescription>
+            POST /api/v1/unsupervised/figure over the selected dataset — PCA explained variance, k-means elbow/silhouette, GMM AIC/BIC, KDE density, manifold embedding, and hexbin density, each exported as a figure artifact.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FigureFamilyLane
+            title="Unsupervised diagnostic figures"
+            families={[
+              { id: "pca-variance", label: "PCA explained variance" },
+              { id: "kmeans-diagnostics", label: "k-means diagnostics" },
+              { id: "gmm-selection", label: "GMM AIC/BIC selection" },
+              { id: "kde-density", label: "KDE density" },
+              { id: "manifold-embedding", label: "Manifold embedding (MDS)" },
+              { id: "hexbin-density", label: "Hexbin density (first two features)" },
+            ]}
+            onRender={async (family) => {
+              if (selected === null) {
+                throw new Error(unsupervisedStrings.needDatasetCluster);
+              }
+              const body: Record<string, unknown> = {
+                dataset_id: selected.dataset_id,
+                family,
+              };
+              if (family === "kmeans-diagnostics") {
+                const k = Number.parseInt(kText, 10);
+                if (Number.isFinite(k)) body.k = k;
+              }
+              if (family === "gmm-selection") {
+                const n = Number.parseInt(gmmComponentsText, 10);
+                if (Number.isFinite(n)) body.n_components = n;
+                body.covariance_type = covarianceType;
+                body.criterion = criterion;
+                body.tree_policy = undefined;
+              }
+              const response = await unsupervisedApi.figure(body);
+              return response.artifact;
+            }}
+          />
         </CardContent>
       </Card>
     </section>

@@ -1489,6 +1489,12 @@ export function MDPage({  stageRequest = null,
   const [coordsText, setCoordsText] = useState(SAMPLE_COORDS);
   const [coordsMasses, setCoordsMasses] = useState("");
   const [xvgText, setXvgText] = useState(SAMPLE_XVG);
+  const [xvgText2, setXvgText2] = useState(SAMPLE_XVG);
+  const [correlationBusy, setCorrelationBusy] = useState(false);
+  const [correlationError, setCorrelationError] = useState<string | null>(null);
+  const [correlationResult, setCorrelationResult] = useState<Awaited<
+    ReturnType<typeof mdApi.mdCorrelation>
+  > | null>(null);
   const [xvgWindow, setXvgWindow] = useState("3");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedShape, setLoadedShape] = useState<string | null>(null);
@@ -2373,6 +2379,27 @@ export function MDPage({  stageRequest = null,
       setFigureBusy(false);
     }
   }, [xvgText]);
+
+  // stage 6: the MD metric-correlation figure lane (two pasted .xvg series)
+  const handleCorrelation = useCallback(async () => {
+    setCorrelationBusy(true);
+    setCorrelationError(null);
+    setCorrelationResult(null);
+    try {
+      assertXvgBounds("md-correlation", xvgText, 3);
+      assertXvgBounds("md-correlation second series", xvgText2, 3);
+      const response = await mdApi.mdCorrelation({
+        series: { first: xvgText, second: xvgText2 },
+        title: "MD metric correlation",
+        format: "PNG",
+      });
+      setCorrelationResult(response);
+    } catch (error) {
+      setCorrelationError(describeError(error));
+    } finally {
+      setCorrelationBusy(false);
+    }
+  }, [xvgText, xvgText2]);
 
   const handleFigureDownload = useCallback(
     async (artifact: ArtifactView) => {
@@ -4471,6 +4498,45 @@ export function MDPage({  stageRequest = null,
                 </p>
               </div>
             ) : null}
+            <div className="mt-4 rounded-md border border-[var(--color-border)] p-3">
+              <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                MD metric correlation
+              </p>
+              <textarea
+                value={xvgText2}
+                onChange={(event) => setXvgText2(event.target.value)}
+                rows={5}
+                spellCheck={false}
+                aria-label="Second .xvg series for the MD correlation figure"
+                placeholder={"# GROMACS\n@ s0 legend \"Rg\"\n0.0 1.20\n…"}
+                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button onClick={() => void handleCorrelation()} disabled={correlationBusy}>
+                  {correlationBusy ? "rendering…" : "Register MD correlation figure artifact"}
+                </Button>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  POST /api/v1/md/correlation over the two pasted `.xvg` series (PNG, dpi 150)
+                </span>
+              </div>
+              {correlationError ? (
+                <div className="mt-3">
+                  <ErrorBanner message={correlationError} />
+                </div>
+              ) : null}
+              {correlationResult !== null ? (
+                <div className="mt-3">
+                  <ArtifactRow
+                    artifact={correlationResult.artifact}
+                    onDownload={handleFigureDownload}
+                    digest={figureDigests[correlationResult.artifact.artifact_id] ?? null}
+                  />
+                  <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                    {correlationResult.n_series} series · {correlationResult.n_points_aligned} aligned points · {correlationResult.nan_cells} undefined cells
+                  </p>
+                </div>
+              ) : null}
+            </div>
             {studyBody !== null && studyBody.artifacts.length > 0 ? (
               <div className="mt-3 space-y-2">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">

@@ -153,8 +153,8 @@ import {
 } from "@/services/ml/client";
 import type { components } from "@/types/api.d";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
-import {
-  PlotlyFigure,
+import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
+import { PlotlyFigure,
   type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
@@ -7073,6 +7073,24 @@ export function MLPage({
                   result={predictResult}
                   modelId={selectedTrainedId ?? predictResult.model_id}
                   datasetId={selectedId}
+                />
+                <FigureFamilyLane
+                  title="Extended evaluation figures"
+                  description="POST /api/v1/ml/figure — decision curve and subgroup bars are computed from the selected model + dataset; GP uncertainty and prediction intervals accept explicit arrays on the route."
+                  families={[
+                    { id: "decision-curve", label: "Decision curve" },
+                    { id: "subgroup-performance", label: "Subgroup performance" },
+                    { id: "gp-uncertainty", label: "GP uncertainty" },
+                    { id: "prediction-intervals", label: "Prediction intervals" },
+                  ]}
+                  onRender={async (family) => {
+                    const response = await mlApi.figure({
+                      family,
+                      model_id: selectedTrainedId ?? predictResult.model_id,
+                      ...(selectedId === null ? {} : { dataset_id: selectedId }),
+                    });
+                    return response.artifact;
+                  }}
                 />
                 {predictResult.probabilities ? (
                   <div className="mt-3">
