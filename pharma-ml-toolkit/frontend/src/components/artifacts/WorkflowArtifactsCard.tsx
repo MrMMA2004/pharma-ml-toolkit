@@ -205,6 +205,8 @@ export function WorkflowArtifactsCard({
   const [error, setError] = useState<string | null>(null);
   const [statuses, setStatuses] = useState<Record<string, RowStatus>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [bundleBusy, setBundleBusy] = useState(false);
+  const [bundleStatus, setBundleStatus] = useState<RowStatus | null>(null);
 
   const reload = useCallback(async () => {
     setBusy(true);
@@ -322,6 +324,52 @@ export function WorkflowArtifactsCard({
     }
   }, []);
 
+  const handleExportBundle = useCallback(async () => {
+    setBundleBusy(true);
+    setBundleStatus({ kind: "busy" });
+    try {
+      const bundle = await artifactsApi.exportBundle({
+        workflow,
+        ...(runId !== undefined ? { run_id: runId } : {}),
+        ...(jobId !== undefined ? { job_id: jobId } : {}),
+        ...(datasetId !== undefined ? { dataset_id: datasetId } : {}),
+        ...(modelId !== undefined ? { model_id: modelId } : {}),
+        filename: `${workflow}-results`,
+      });
+      const result = await saveArtifact({
+        artifact_id: bundle.artifact.artifact_id,
+        filename: bundle.artifact.filename,
+        sha256: bundle.artifact.sha256,
+      });
+      if (result.cancelled) {
+        setBundleStatus({ kind: "cancelled" });
+        return;
+      }
+      setBundleStatus({
+        kind: "saved",
+        channel: result.channel,
+        filename: result.filename,
+        path: result.path,
+        sizeBytes: result.size_bytes,
+        digestPrefix: result.sha256.slice(0, 12),
+        digestVerified: result.digest_verified,
+        readBackVerified: result.read_back_verified,
+      });
+      void reload();
+    } catch (cause) {
+      if (cause instanceof ArtifactDigestMismatchError) {
+        setBundleStatus({ kind: "refused" });
+        return;
+      }
+      setBundleStatus({
+        kind: "error",
+        message: cause instanceof Error ? cause.message : String(cause),
+      });
+    } finally {
+      setBundleBusy(false);
+    }
+  }, [workflow, runId, jobId, datasetId, modelId, reload]);
+
   const summary = useMemo(() => {
     const bytes = artifacts.reduce((sum, a) => sum + a.size_bytes, 0);
     return fmtN(
@@ -347,17 +395,47 @@ export function WorkflowArtifactsCard({
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {busy ? strings.loadingStatus : error !== null ? strings.unavailableStatus : summary}
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void reload()}
-            disabled={busy}
-            aria-label={strings.refreshAria}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            {strings.refreshButton}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleExportBundle()}
+              disabled={busy || bundleBusy}
+              aria-label={strings.exportAllAria}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {bundleBusy ? strings.exportingAllLabel : strings.exportAllButton}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void reload()}
+              disabled={busy}
+              aria-label={strings.refreshAria}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {strings.refreshButton}
+            </Button>
+          </div>
         </div>
+        {bundleStatus !== null ? (
+          <p
+            className={
+              bundleStatus.kind === "refused" || bundleStatus.kind === "error"
+                ? "mt-2 text-xs font-medium text-destructive"
+                : "mt-2 text-xs text-muted-foreground"
+            }
+            aria-live="polite"
+          >
+            {bundleStatus.kind === "refused" ? (
+              <AlertTriangle
+                className="mr-1 inline h-3 w-3"
+                aria-hidden="true"
+              />
+            ) : null}
+            {rowStatusText(bundleStatus, strings)}
+          </p>
+        ) : null}
         {error !== null ? (
           <p
             className="mt-2 rounded border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive"

@@ -22116,7 +22116,7 @@ def test_the_workflow_artifacts_card_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "workflowArtifactsCard")
     fa_branch = _ts_branch(I18N / "fa.ts", "workflowArtifactsCard")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 39
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 42
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["titleTemplate"] == "Workflow artifacts — {0}"

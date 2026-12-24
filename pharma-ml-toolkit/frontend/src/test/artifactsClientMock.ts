@@ -17,6 +17,7 @@ export function createArtifactsClientMock() {
   return {
     artifactsApi: {
       download: vi.fn(),
+      exportBundle: vi.fn(),
       list: vi.fn(async () => []),
       listByWorkflow: vi.fn(async () => []),
     },

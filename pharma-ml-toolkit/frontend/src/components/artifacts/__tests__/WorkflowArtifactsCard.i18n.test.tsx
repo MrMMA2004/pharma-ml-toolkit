@@ -6,6 +6,7 @@ const apiMock = vi.hoisted(() => ({
   list: vi.fn(),
   view: vi.fn(),
   download: vi.fn(),
+  exportBundle: vi.fn(),
   workflowSummary: vi.fn(),
   delete: vi.fn(),
 }));
