@@ -116,6 +116,8 @@ from pharmaml.viz.amr_plots import (
 )
 from pharmaml.viz.export import export_figure
 
+from ..content_types import CONTENT_TYPES
+
 router = APIRouter(prefix="/amr", tags=["amr"])
 
 RESEARCH_BOUNDARY = (
@@ -827,10 +829,6 @@ AMR_FIGURE_FAMILIES: tuple[str, ...] = (
 _AMR_FIGURE_EXTENSIONS = {
     "PNG": ".png", "SVG": ".svg", "TIFF": ".tiff", "JPEG": ".jpg",
 }
-_AMR_FIGURE_CONTENT_TYPES = {
-    ".png": "image/png", ".svg": "image/svg+xml",
-    ".tiff": "image/tiff", ".jpg": "image/jpeg",
-}
 _MAX_SURVEILLANCE_FIGURE_ROWS = 400
 
 
@@ -998,7 +996,7 @@ def amr_figure(family: str, req: AmrFigureRequest, request: Request) -> dict:
     record = artifact_store.register(
         kind="figure",
         filename=f"amr-{family}{extension}",
-        content_type=_AMR_FIGURE_CONTENT_TYPES[extension],
+        content_type=CONTENT_TYPES[extension],
         data=data,
         meta=meta,
         provenance={"workflow": "bacteriology-amr"},

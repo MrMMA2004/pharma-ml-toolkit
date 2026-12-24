@@ -145,6 +145,7 @@ from pharmaml.viz.docking_plots import (
 )
 from pharmaml.viz.export import export_figure
 
+from ..content_types import CONTENT_TYPES
 from ..jobs import CancelledJob
 from ..stores import MAX_UPLOAD_BYTES, json_safe
 
@@ -562,20 +563,11 @@ _IMPORT_LIGAND_SUFFIXES = (".sdf", ".mol", ".mol2", ".smi", ".smiles")
 #: bounded honesty — the count always rides alongside)
 _IMPORT_REJECT_LIMIT = 10
 
-#: the chemical MIME types the original uploads register under
-_RECEPTOR_CONTENT_TYPES = {
-    ".pdb": "chemical/x-pdb",
-    ".pdbqt": "chemical/x-pdb",
-    ".cif": "chemical/x-mmcif",
-    ".mmcif": "chemical/x-mmcif",
-}
-_LIGAND_CONTENT_TYPES = {
-    ".sdf": "chemical/x-mdl-sdfile",
-    ".mol": "chemical/x-mdl-sdfile",
-    ".mol2": "chemical/x-mol2",
-    ".smi": "chemical/x-daylight-smiles",
-    ".smiles": "chemical/x-daylight-smiles",
-}
+#: the chemical MIME types the original uploads register under (the
+#: shared CONTENT_TYPES registry; the suffix whitelists above stay
+#: route-local because they are transport policy, not MIME data)
+_RECEPTOR_CONTENT_TYPES = CONTENT_TYPES
+_LIGAND_CONTENT_TYPES = CONTENT_TYPES
 
 
 async def _read_structure_upload(
@@ -966,12 +958,7 @@ DOCKING_FIGURE_FAMILIES: tuple[str, ...] = (
     "poses-vs-control",
 )
 _FIGURE_EXTENSIONS = {"PNG": ".png", "SVG": ".svg", "TIFF": ".tiff", "JPEG": ".jpg"}
-_FIGURE_CONTENT_TYPES = {
-    ".png": "image/png",
-    ".svg": "image/svg+xml",
-    ".tiff": "image/tiff",
-    ".jpg": "image/jpeg",
-}
+_FIGURE_CONTENT_TYPES = CONTENT_TYPES
 
 
 class DockFigureRequest(BaseModel):

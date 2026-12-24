@@ -103,6 +103,7 @@ from pharmaml.md.trajectory import Topology, Trajectory, synthetic_trajectory
 from pharmaml.md.xvg import XvgSeries, metric_stats, moving_average, parse_xvg
 from pharmaml.viz.md_plots import plot_md_series
 
+from ..content_types import CONTENT_TYPES
 from ..jobs import CancelledJob
 from ..stores import MAX_UPLOAD_BYTES, json_safe
 
@@ -1357,20 +1358,6 @@ def study(req: StudyRequest, request: Request) -> dict:
 #: itself accepts, minus the dual-role `.pdb` overlap).
 _LOAD_SUFFIXES = sorted(TOPOLOGY_SUFFIXES | TRAJECTORY_SUFFIXES)
 
-#: part27 Phase 12 (r672) — the content types the preserved
-#: ``kind="md-source"`` originals register under (text formats get
-#: their textual type; binary trajectory formats are octet-stream).
-_MD_SOURCE_CONTENT_TYPES = {
-    ".pdb": "chemical/x-pdb",
-    ".gro": "text/plain; charset=utf-8",
-    ".psf": "text/plain; charset=utf-8",
-    ".xtc": "application/octet-stream",
-    ".dcd": "application/octet-stream",
-    ".trr": "application/octet-stream",
-    ".tpr": "application/octet-stream",
-}
-
-
 def _suffix_of(filename: str | None) -> str:
     suffix = Path(filename or "").suffix.lower()
     if suffix not in _LOAD_SUFFIXES:
@@ -1522,7 +1509,7 @@ async def load_trajectory_route(
         if data is None or not name:
             continue
         suffix = Path(name).suffix.lower()
-        content_type = _MD_SOURCE_CONTENT_TYPES.get(
+        content_type = CONTENT_TYPES.get(
             suffix, "application/octet-stream"
         )
         original = artifact_store.register(

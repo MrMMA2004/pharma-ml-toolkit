@@ -245,6 +245,11 @@ test = [
     "xgboost>=2.0",
     "lightgbm>=4.6.0",
     "catboost>=1.2",
+]
+# The heavy deep-learning wheel stays out of `.[test]` so the ordinary
+# test lane does not pull ~200 MB of torch.  Install this extra only for
+# the torch-backed lanes (`.[api,test,test-deep]`).
+test-deep = [
     "torch>=2.0",
 ]
 

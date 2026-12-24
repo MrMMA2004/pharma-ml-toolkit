@@ -602,6 +602,14 @@ jobs:
           python -m pip install -c requirements.txt --no-deps \
             --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
 
+      - name: Install the boosting wheels for the source feature probe
+        run: |
+          python -m pip install -c requirements.txt \
+            xgboost==2.1.4 lightgbm==4.7.0 catboost==1.2.10
+
+      - name: Frozen feature probe (source lane)
+        run: python packaging/windows/frozen_feature_probe.py --source
+
       - name: Show the installed stack
         run: |
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
