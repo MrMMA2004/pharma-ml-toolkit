@@ -256,6 +256,62 @@ class TestExportContractAudit:
             else:
                 assert b"<" in body
 
+    def _assert_download_audited(
+        self, client: TestClient, artifact: dict, kind: str
+    ) -> None:
+        audit = client.get(
+            "/api/v1/audit",
+            headers=_auth(),
+            params={
+                "event_type": "artifact.download",
+                "subject_id": artifact["artifact_id"],
+            },
+        )
+        assert audit.status_code == 200, audit.text
+        events = audit.json()["events"]
+        assert events, f"{kind}: the download must write an audit row"
+        assert events[0]["detail"]["sha256"] == artifact["sha256"]
+        assert events[0]["detail"]["kind"] == kind
+
+    def test_table_and_model_downloads_are_audited_and_tamper_refused(
+        self,
+    ) -> None:
+        client = _client()
+        dataset = _load_demo(client)
+        table = TestExportContractAuditTable()._register_table(
+            client, dataset["dataset_id"], "csv"
+        )
+        r = client.get(
+            f"/api/v1/artifacts/{table['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert r.status_code == 200, r.text
+        self._assert_download_audited(client, table, "table")
+        record = client.app.state.artifact_store.get(table["artifact_id"])
+        assert record is not None
+        record.data = b"tampered"
+        refused = client.get(
+            f"/api/v1/artifacts/{table['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert refused.status_code == 500, refused.text
+
+        trained = _train_sync(client, dataset["dataset_id"])
+        model_id = trained["model"]["model_id"]
+        created = client.post(
+            "/api/v1/artifacts/model",
+            headers=_auth(),
+            json={"model_id": model_id},
+        )
+        assert created.status_code == 200, created.text
+        model = created.json()["artifact"]
+        r = client.get(
+            f"/api/v1/artifacts/{model['artifact_id']}/download",
+            headers=_auth(),
+        )
+        assert r.status_code == 200, r.text
+        self._assert_download_audited(client, model, "model")
+
 
 def _load_demo(client: TestClient, sample_id: str = "walkthrough-classification") -> dict:
     r = client.post(

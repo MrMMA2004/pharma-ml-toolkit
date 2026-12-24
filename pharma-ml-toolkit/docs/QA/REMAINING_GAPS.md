@@ -113,11 +113,19 @@ Windows Release verdicts (ride their own runs).
    files on disk; the canonical `extracted/` and `upload/extracted_*`
    copies stay tracked, and the hygiene suite now passes 6/6. Phase 6.1
    source audit is recorded in `PART33_BACKEND_VISUALIZATION_AUDIT.md`.
-   Not verified / blocked here: the clean Windows EXE/MSI rebuild,
-   installed-GUI acceptance (CPU/WMI, frozen MDAnalysis, docking +
-   Vina, installed six-kind charts/downloads, native responsiveness),
-   browser viewport screenshots at the five widths, and a fresh
-   exhaustive Phase 3.4/3.5 operation-by-operation visualization/
-   download and exported-byte audit.  No native Windows hardware/
-   toolchain exists in this sandbox; the CI Windows Release/Install
-   Smoke lanes must produce that evidence on the pushed branch.
+   Phase 3.4/3.5 export-byte audit is now source-tested across the
+   figure, table (CSV/TSV/XLSX/MD/JSON/HTML) and model (joblib) lanes:
+   MIME type, Content-Length, ETag, X-Artifact-SHA256, body sha256,
+   round-trip parsing, conditional GET (304), tamper refusal, download
+   audit trail, and unsafe filename sanitisation.  The catalog format
+   map is checked against the shared `CONTENT_TYPES` registry, and CI
+   runs the catalog/export contract gate plus the frozen feature probe
+   in source mode (with boosting wheels installed in the API job).
+   The `test` extra is now reproducible and torch is split into
+   `test-deep`.  Remaining not verified / blocked here: the clean
+   Windows EXE/MSI rebuild, installed-GUI acceptance (CPU/WMI, frozen
+   MDAnalysis, docking + Vina, installed six-kind charts/downloads,
+   native responsiveness), and browser viewport screenshots at the
+   five widths.  No native Windows hardware/toolchain exists in this
+   sandbox; the CI Windows Release/Install Smoke lanes must produce
+   that evidence on the pushed branch.
