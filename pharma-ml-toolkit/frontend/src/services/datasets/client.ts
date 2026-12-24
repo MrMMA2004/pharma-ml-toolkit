@@ -491,6 +491,29 @@ export const datasetsApi = {
   },
 
   /**
+   * `POST /api/v1/datasets/{id}/columns/batch` — the part33 Phase 3.1
+   * (VIZ-01) aligned batch pull.  ONE bounded request for several
+   * registered columns with row identity: the answer's `row_index`
+   * carries the original order and every column's values/null mask is
+   * aligned to it.  The deterministic cap policy (default 1000, hard
+   * cap 2000 — the backend's own `MAX_BATCH_ROWS`) is mirrored
+   * client-side, and `truncated`/`n_rows`/`returned` disclose every
+   * exclusion so a bounded pull never masquerades as the whole dataset.
+   */
+  async columnsBatch(
+    datasetId: string,
+    columns: readonly string[],
+    limit: number = 1000,
+  ): Promise<ColumnsBatch> {
+    const bounded = Math.min(Math.max(1, Math.floor(limit)), 2000);
+    const raw = await api.post<Record<string, unknown>>(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/columns/batch`,
+      { columns: [...columns], limit: bounded },
+    );
+    return parseColumnsBatch(raw, `columns batch ${datasetId}`);
+  },
+
+  /**
    * `POST /api/v1/datasets/{id}/columns` — the part33 Phase 3.1 batch
    * selected-column/matrix bridge: one bounded request for an ordered
    * column list, preserving original row order/index, aligned null
@@ -515,29 +538,6 @@ export const datasetsApi = {
       },
     );
     return parseDatasetColumns(raw, `columns ${datasetId}`);
-  },
-
-  /**
-   * `POST /api/v1/datasets/{id}/columns/batch` — the part33 Phase 3.1
-   * (VIZ-01) aligned batch pull.  ONE bounded request for several
-   * registered columns with row identity: the answer's `row_index`
-   * carries the original order and every column's values/null mask is
-   * aligned to it.  The deterministic cap policy (default 1000, hard
-   * cap 2000 — the backend's own `MAX_BATCH_ROWS`) is mirrored
-   * client-side, and `truncated`/`n_rows`/`returned` disclose every
-   * exclusion so a bounded pull never masquerades as the whole dataset.
-   */
-  async columnsBatch(
-    datasetId: string,
-    columns: readonly string[],
-    limit: number = 1000,
-  ): Promise<ColumnsBatch> {
-    const bounded = Math.min(Math.max(1, Math.floor(limit)), 2000);
-    const raw = await api.post<Record<string, unknown>>(
-      `/api/v1/datasets/${encodeURIComponent(datasetId)}/columns/batch`,
-      { columns: [...columns], limit: bounded },
-    );
-    return parseColumnsBatch(raw, `columns batch ${datasetId}`);
   },
 
   /** `DELETE /api/v1/datasets/{id}` — evict from the session store. */

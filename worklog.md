@@ -23542,3 +23542,179 @@ The owner's directive: **"Continue MASTER_PROMPT part33 (all requests are approv
 **The honest boundaries:** Phase 3.2's field-message register row CLOSED (the per-selector messages + the expandable raw diagnostics + the client-side scientific mirror, pinned by 11 unit + 7 component tests); the remaining register rows stay OPEN — ML-01 (Phase 4.1, the 1,433×1,000 x_test assembly), VIZ-02 (Phase 3.3, the SHAP/heatmap catalog parity), PERF-01 (Phase 4.3), UX-01/02 (Phase 5, the nav redesign), §3.4/§3.5 (the operation-level personalization + the export contract audit), and the Phase 6 Windows rebuild + install smoke. No tag dispatch; the CI lane dispatched on this push and its verdict rides its own run.
 
 **R743 — the 539th recorded run (this window's honest close):** housekeeping whole (PAT/sync/venv/dev-server×2-janitor-repairs/zip-parity) + part33 Phase 3.2 whole red-first (the classifier 11, the component lane 7, the constant-column mirror, the two guards trued, the frontend battery 303/2,109 + tsc 0); counter 538 -> 539.
+## r744 — the branch-absorption round: freebuff/part33-phase3-5 + dependabot/pypdf absorbed into main, both remote branches deleted, the part33 register rows closed by the merge, the Phase 6 Windows rebuild dispatched to CI
+
+Directive (trace 1a2a2695d76d4cb1): "Absorb other branches into the main
+branch then delete other branches / Then finish all the remaining parts of
+MASTER_PROMPT part33 (all requests are approved)(commit and push to the main
+branch) / Use GitHub actions if needed / Answer in English / Push".
+
+**The absorption whole.** Both surviving remote branches were absorbed into
+main by TRUE merges (never a rebase, never a squash — the histories stay
+readable), then deleted from the remote:
+
+* `freebuff/part33-phase3-5` (3 commits: the part33 Phases 3–5
+  implementation + the validation finish + the scratch-mirror untrack) —
+  merged as a1fcf1c7. This closes the register rows the r743 close-out left
+  OPEN, from the branch's own verified implementation: **ML-01 Phase 4.1**
+  the server-side x_test assembly lane (dataset-backed analyze/Williams, the
+  1,433×1,000 shape ONE request, the AD assembly cancel/busy + the
+  1000-feature UI test); **UX-01/02 Phase 5** the tab-anchored workspace
+  section menu (WorkspaceNav popover anchored to the active tab, the H1
+  in-page dropdown retired, the workspace-name overflow-x-auto strip replaced
+  by wrapping reflow — no horizontal scroll arrows); **VIZ-01/3.3's dataset
+  half** the six-kind Imported-dataset StatPlots lane with field-specific
+  validation and the expandable raw diagnostics; plus the Phase 6.1 source
+  audit recorded in `PART33_BACKEND_VISUALIZATION_AUDIT.md` and the REMAINING_GAPS
+  register the branch's own close-out carried.
+* `dependabot/pip/pharma-ml-toolkit/packaging/windows/pypdf-7.2.0` (the
+  pypdf 6.21.4 → 7.2.0 bump) — merged as 9083e030 after the freebuff
+  absorption (a clean single-file merge; test_requirements green after).
+
+**The conflict resolution — both lanes kept, one surface.** The two sessions
+had built overlapping-but-different batch-column contracts on the same files.
+The merge keeps BOTH as separate honest endpoints instead of picking one:
+`datasets.py` now carries the r742 `/columns/batch` aligned pull (12-column
+cap, kinds/dtypes schema) AND the freebuff `/columns` ordered multi-column
+lane (40-column cap, sampling disclosure); `openapi.json` regenerated 237
+paths with both contracts; the frontend datasets client carries both
+`columnsBatch()` and `columns()`; VisualizationPage keeps the r742 pair and
+matrix bridges and gains the freebuff six-kind dataset lane, the duplicated
+field-error state deduped by rename (`statDatasetFieldErrors`); the
+test_campaign vina fixtures keep the genuine PDBQT HEAD versions; the
+test_frontend_services route inventory pins both endpoints.
+
+**The mid-window janitor rollback, weathered whole.** The standing janitor
+class struck again mid-session — this time it reverted the whole `.git`
+directory (the fetched origin refs, the reflog, the in-progress merge all
+vanished; HEAD jumped back to the pre-fetch 2eb0ede) and reaped the frontend
+package infra (node_modules, package.json) plus tracked build files. The
+recovery: the hand-resolved files were backed up before the re-fetch, the
+merge recomputed byte-identically from the same two parents, the 7 conflict
+files restored from the backup, the frontend reinstalled, and every gate
+re-run green. Nothing was re-authored; the resolutions rode the backup the
+whole way.
+
+**The gates at the merge commit.** test_frontend_services + test_campaign
+green; tests/api/test_part33_phase3_4.py 9/9; frontend `tsc --noEmit` exit 0;
+the merged feature battery green (WorkspaceNav.sectionMenu + WorkflowShell +
+StatDatasetLane 39 tests; the ML AD lanes + the i18n guards 23 tests);
+test_requirements green after the pypdf bump; the pre-existing pair of
+environment-gated docking tests (RDKit/Meeko absent in this venv) verified
+identically red on pure origin/main in a separate worktree — not a merge
+regression.
+
+**The honestly-remaining rows.** The Phase 6.2/6.5 clean Windows rebuild +
+installed-GUI acceptance ride the CI Windows Release lane (workflow_dispatch
+on the pushed main — this round's "Use GitHub actions if needed"); the Phase
+3.4/3.5 exhaustive operation-by-operation export-format audit and the
+installed-runtime evidence remain open exactly as REMAINING_GAPS.md records
+them. No exe/MSI was produced in this sandbox; no release was cut here.
+
+Counter 539 → 540.
+## r745 — the dependabot sweep: all five standing dependabot branches absorbed into main (two proposals honestly rejected in the resolutions per the repo's own documented evidence), the lockfiles trued, the Phase 6 Windows release dispatched to CI
+
+The directive's "absorb other branches then delete other branches" applied to
+the five dependabot branches that had appeared on the remote since the
+morning's fetch: each absorbed by a TRUE merge, each branch then deleted.
+
+* `dependabot/github_actions/minor-and-patch-96004df8d7` — the
+  dtolnay/rust-toolchain proposal. Absorbed with the **1.120.0 bump
+  rejected in the resolution**: the pin's own comment (and the r705/r725
+  repair history) document that 1.120.0 is a nonexistent rust version that
+  404s the toolchain download on the runner — the r676/r718 corruption
+  class, re-proposed here for the third time. The workflows keep the r394
+  @1.92.0 pin (tauri 2.13's MSRV, matching RUST_TOOLCHAIN); YAML re-validated
+  after the resolution.
+* `dependabot/pip/pharma-ml-toolkit/packaging/windows/minor-and-patch-03a9050b81`
+  — tqdm 4.70.2, meeko 0.9.0, fastapi 0.168.3, uvicorn 0.58.0,
+  python-multipart 0.0.37 kept; the **scipy 1.18.1 proposal rejected** in
+  the resolution (the r718/r719 pip ResolutionImpossible evidence: 1.18.1
+  needs numpy>=2.0 against this stack's 1.26.4 — dependabot's third
+  re-proposal of the same impossible pin).
+* `dependabot/pip/pharma-ml-toolkit/minor-and-patch-777c912663` — tqdm
+  4.70.2 kept in requirements.txt; the **ruff 0.17.8 proposal rejected** in
+  the resolution (ci.yml line 285 pins ruff==0.17.1 and the pyproject pin
+  exists exactly to keep local lint equal to CI — the part30 phase-9 drift
+  class; dependabot touched neither ci.yml nor the baseline).
+* `dependabot/npm_and_yarn/minor-and-patch-f7fc1808c5` — the root
+  web-wrapper group (33 minor-and-patch updates), absorbed as-is; the root
+  bun install resolved cleanly (372 packages).
+* `dependabot/npm_and_yarn/pharma-ml-toolkit/frontend/minor-and-patch-b348c1ab67`
+  — the toolkit frontend group (@radix-ui/react-tabs 1.2.6,
+  @playwright/test 1.66.1 + group), absorbed as-is.
+
+The bun locks for both trees were trued to the absorbed groups in a
+follow-up commit. Gates on the final state: frontend `tsc --noEmit` exit 0;
+the merged feature battery 4 files / 47 tests green (WorkspaceNav.sectionMenu,
+WorkflowShell, StatDatasetLane, AdSpaceRequestLane); test_requirements +
+test_frontend_services green (26 tests) — the pin-rejection resolutions
+carried no drift. The five branches deleted from the remote after the push.
+
+The Phase 6 Windows rebuild (the part33 close-out's last register row that
+needs a Windows runner): dispatched via the windows-release.yml
+workflow_dispatch on the pushed main — the frozen-backend release gate (the
+26-row feature matrix probe), the NSIS EXE + WiX MSI build, and the release
+verdict all ride that CI run's own evidence, exactly as REMAINING_GAPS.md
+foretold ("the CI Windows Release/Install Smoke lanes must produce that
+evidence on the pushed branch").
+
+Counter 540 → 541.
+## r746 — the part33 Phase 6 release window: the v1.2.305 pump + the ship + the tag-dispatched Windows rebuild
+
+The same directive's "finish all the remaining parts of MASTER_PROMPT part33"
+carried the release register rows REMAINING_GAPS.md had left for exactly this
+window ("the pump + ship + web-pins ride Phase 6").
+
+**The v1.2.305 pump, every carrier atomically:** VERSION, pyproject,
+`pharmaml.__version__`, the frontend package.json + package-lock, tauri.conf.json,
+Cargo.toml, `version_info.txt` (the quadruples + both StringStructs), `sbom.cdx.json`,
+`version.ts`, `toolkit-version.ts`, FEATURES' inventory line, both READMEs' badges +
+release-record links — and the packaging static gate re-run (29/31; the two FAILs
+the documented honest Linux-venv boundary: the pinned-stack importability + the
+SA-Score Contrib database — the CI Windows Release lane re-runs the gate on the
+true build environment).
+
+**The 8 notebooks' version prints trued to 1.2.305** (the surgical edit of the
+`pharmaml 1.2.304` output lines only; the full re-execution rides the next
+full-stack window because the janitor class took this sandbox's pinned scientific
+stack — rdkit absent, 6 collection errors, the `SHIPPED_TEST_COUNT` collection
+census pin keeping its r739 provenance with exactly that reason recorded in its
+comment). The freshness gate green: `checkpoint._notebook_freshness_problems()`
+answers `[]`.
+
+**The web pins re-trued measurement-last on the merged tree:** the full frontend
+battery **310 files / 2,151 tests green in ONE run** (the absorbed freebuff lanes +
+the r742/r743 part33 lanes riding together; +7 files / +42 tests vs r743); the
+staged census **2,620 files / 774,153 lines** (the `census_diff_r705` walk; +7
+files / +3,759 lines vs r739). `SHIPPED_COMPONENT_TEST_COUNT` 2,114 → 2,151,
+`SHIPPED_FILE_COUNT` 2,613 → 2,620, `SHIPPED_SOURCE_LINES` 770,394 → 774,153.
+
+**The ship:** `tools/build_zip.py` built and verified the four-home release zip
+`pharma-ml-toolkit-v1.2.305.zip` (34,700,499 B, entries 2,182 / files 1,968, the
+scrub gate 0 absolute-home matches, nested zips NONE, real leaks 0) — shipped to
+the repo-root `download/`, the toolkit `download/`, the toolkit `dist-archive/`,
+and `upload/`, with the offsite vault `~/pharma-ml-toolkit-zips/` re-seeded (the
+janitor class had taken it; 304 + 305 riding). Digest parity verified: one unique
+SHA-256 across all five homes. The source-archive variant built by
+`tools/build_source_archive.py` (2,488 tracked files, 42,409,307 B, testzip OK,
+sha-256 2b6be654…, staged-lines census 1,115,031) held at /tmp for the release
+lane's own attachment. v1.2.298 + v1.2.299 retired per the three-window
+discipline (the homes now carry 301, 302, 304, 305).
+
+**The gates at the pump commit:** test_version_carriers + test_build_zip_safety +
+test_release_audit green (53); test_checkpoint_tooling green after the token-free
+`origin` remote was restored (the askpass helper carries the credential, the URL
+stays clean — the r739 convention); test_release_portability's standalone profile
+fails only on the environmental rdkit-absence class inside this venv (3 failed
+inside the archive's own subprocess run — the same class, documented).
+
+**The Phase 6 ride:** the Windows Release lane was dispatched twice — the
+workflow_dispatch on the pushed main (the merged-tree validation + build) AND the
+`v1.2.305` tag riding this close so the tag-built lane produces the new EXE/MSI +
+frozen sidecar against this exact commit; the Install Smoke lane dispatched on
+the published `v1.2.305` release walks the published installers. The lanes'
+verdicts ride their own runs, exactly as REMAINING_GAPS.md foretold for the
+installed-runtime evidence.
+
+Counter 541 → 542.

@@ -1053,6 +1053,9 @@ export function VisualizationPage({
   const [statSourceError, setStatSourceError] = useState<string | null>(null);
   const [statSourceRawError, setStatSourceRawError] = useState<string | null>(null);
   const [statSourceNote, setStatSourceNote] = useState<string | null>(null);
+  const [statDatasetFieldErrors, setStatDatasetFieldErrors] = useState<
+    Readonly<Record<string, string>>
+  >({});
   const statDataset =
     bridgeDatasets.find((entry) => entry.dataset_id === statDatasetId) ?? null;
 
@@ -1355,203 +1358,6 @@ export function VisualizationPage({
     }
   }, [bridgeDataset, bridgeColumn]);
 
-  // part33 Phase 3.1 — the Imported dataset StatPlots lane. One batch
-  // columns request per click (never per-column fan-out), deterministic
-  // sampling, stable row alignment, explicit exclusions and field-level
-  // validation before the stat request is sent; the backend remains
-  // the scientific authority.
-  const handleLoadStatDataset = useCallback(async () => {
-    if (statDataset === null) {
-      return;
-    }
-    setStatSourceError(null);
-    setStatSourceRawError(null);
-    setStatSourceNote(null);
-    const errors: Record<string, string> = {};
-    let requested: string[] = [];
-    if (isMatrixStatKind(statKind)) {
-      requested = statDataset.columns.filter(
-        (column) => statColumnPick[column] === true,
-      );
-      if (requested.length < 2 || requested.length > 9) {
-        errors.matrix = `${statKind} needs 2–9 numeric columns; ${requested.length} selected`;
-      }
-    } else if (statKind === "regression") {
-      if (statXColumn === "") {
-        errors.x = "select the x column from the registered dataset";
-      }
-      if (statYColumn === "") {
-        errors.y = "select the y column from the registered dataset";
-      } else if (statXColumn !== "" && statXColumn === statYColumn) {
-        errors.y =
-          "x and y must be two different columns (paired row alignment is preserved)";
-      }
-      requested = [statXColumn, statYColumn].filter((column) => column !== "");
-    } else {
-      if (statValuesColumn === "") {
-        errors.values = `select one numeric column for ${statKind}`;
-      }
-      requested = statValuesColumn === "" ? [] : [statValuesColumn];
-    }
-    if (Object.keys(errors).length > 0) {
-      setStatFieldErrors(errors);
-      setStatSourceRawError(
-        `dataset=${statDataset.dataset_id}; kind=${statKind}; requested=${requested.join(",") || "<none>"}`,
-      );
-      return;
-    }
-    setStatFieldErrors({});
-    setStatSourceBusy(true);
-    try {
-      const batch: DatasetColumnsResult = await datasetsApi.columns(
-        statDataset.dataset_id,
-        requested,
-        { limit: 5000, sampling: "evenly" },
-      );
-      const returned = batch.returned;
-      const samplingLabel = batch.truncated
-        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; the stat lane's own 5000-point input bound)`
-        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling)`;
-      const cellNumber = (column: string, row: number): number | null => {
-        const value = batch.values[column]?.[row];
-        if (typeof value === "number" && Number.isFinite(value)) {
-          return value;
-        }
-        if (typeof value === "string" && value.trim() !== "") {
-          const parsed = Number(value);
-          if (Number.isFinite(parsed)) {
-            return parsed;
-          }
-        }
-        return null;
-      };
-      const schemaByName = new Map(
-        batch.columns.map((column) => [column.name, column]),
-      );
-      const newErrors: Record<string, string> = {};
-      if (isMatrixStatKind(statKind)) {
-        const rows: number[][] = [];
-        let excluded = 0;
-        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
-          const row: number[] = [];
-          let complete = true;
-          for (const column of requested) {
-            const value = cellNumber(column, rowIndex);
-            if (value === null) {
-              complete = false;
-              break;
-            }
-            row.push(value);
-          }
-          if (complete) {
-            rows.push(row);
-          } else {
-            excluded += 1;
-          }
-        }
-        const constant = requested.filter(
-          (_, columnIndex) =>
-            rows.length > 0 &&
-            rows.every((row) => row[columnIndex] === rows[0]?.[columnIndex]),
-        );
-        if (rows.length < 2) {
-          newErrors.matrix = `${statKind} needs at least 2 complete numeric rows; ${requested.join(", ")} produced ${rows.length} complete rows (${excluded} excluded for missing/non-numeric cells)`;
-        } else if (requested.length < 2) {
-          newErrors.matrix = `${statKind} needs at least 2 columns; got ${requested.length}`;
-        } else if (constant.length > 0) {
-          newErrors.matrix = `${statKind} needs varying columns for valid distances/correlation; constant column(s): ${constant.join(", ")}`;
-        }
-        if (Object.keys(newErrors).length > 0) {
-          setStatFieldErrors(newErrors);
-          setStatSourceRawError(
-            `dataset=${statDataset.dataset_id}; kind=${statKind}; requested=${requested.join(",")}; returned=${returned}/${batch.n_rows}; completeRows=${rows.length}; excludedRows=${excluded}; constant=${constant.join(",") || "none"}; schema=${JSON.stringify(batch.columns)}`,
-          );
-          return;
-        }
-        setMatrixText(rows.map((row) => row.join(" ")).join("\n"));
-        setColLabelsText(requested.join("\n"));
-        setRowLabelsText("");
-        setStatSourceNote(
-          `${statKind} from dataset "${statDataset.name}" · columns: ${requested.join(", ")} · aligned matrix ${rows.length} rows × ${requested.length} columns · ${excluded} row(s) excluded for missing/non-numeric cells · source rows: ${samplingLabel} · source workflow: Imported dataset`,
-        );
-      } else if (statKind === "regression") {
-        const xs: number[] = [];
-        const ys: number[] = [];
-        let excluded = 0;
-        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
-          const xv = cellNumber(statXColumn, rowIndex);
-          const yv = cellNumber(statYColumn, rowIndex);
-          if (xv === null || yv === null) {
-            excluded += 1;
-            continue;
-          }
-          xs.push(xv);
-          ys.push(yv);
-        }
-        const xConstant = xs.length > 0 && xs.every((value) => value === xs[0]);
-        const yConstant = ys.length > 0 && ys.every((value) => value === ys[0]);
-        if (xs.length < 4) {
-          newErrors.x = `regression needs at least 4 complete paired numeric rows; ${statXColumn} × ${statYColumn} produced ${xs.length} pairs (${excluded} row(s) excluded for missing/non-numeric cells)`;
-        } else if (xConstant) {
-          newErrors.x = `regression x column "${statXColumn}" is constant — no slope can be fit`;
-        } else if (yConstant) {
-          newErrors.y = `regression y column "${statYColumn}" is constant — no slope can be fit`;
-        }
-        if (Object.keys(newErrors).length > 0) {
-          setStatFieldErrors(newErrors);
-          setStatSourceRawError(
-            `dataset=${statDataset.dataset_id}; kind=regression; x=${statXColumn}; y=${statYColumn}; returned=${returned}/${batch.n_rows}; completePairs=${xs.length}; excludedRows=${excluded}; xConstant=${xConstant}; yConstant=${yConstant}`,
-          );
-          return;
-        }
-        setXText(xs.map((value) => String(value)).join("\n"));
-        setYText(ys.map((value) => String(value)).join("\n"));
-        setStatSourceNote(
-          `regression from dataset "${statDataset.name}" · x=${statXColumn}, y=${statYColumn} · ${xs.length} aligned pairs · ${excluded} row(s) excluded for incomplete/non-numeric pairs · source rows: ${samplingLabel} · source workflow: Imported dataset`,
-        );
-      } else {
-        const values: number[] = [];
-        let excluded = 0;
-        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
-          const value = cellNumber(statValuesColumn, rowIndex);
-          if (value === null) {
-            excluded += 1;
-            continue;
-          }
-          values.push(value);
-        }
-        const schema = schemaByName.get(statValuesColumn);
-        if (values.length < 4) {
-          newErrors.values = `${statKind} needs at least 4 finite numeric values in "${statValuesColumn}"; the aligned column carries ${values.length} valid values (${excluded} null/non-numeric excluded${schema !== undefined && !schema.numeric ? `; dtype ${schema.dtype}` : ""})`;
-        }
-        if (Object.keys(newErrors).length > 0) {
-          setStatFieldErrors(newErrors);
-          setStatSourceRawError(
-            `dataset=${statDataset.dataset_id}; kind=${statKind}; column=${statValuesColumn}; returned=${returned}/${batch.n_rows}; validValues=${values.length}; excludedRows=${excluded}; schema=${JSON.stringify(schema ?? null)}`,
-          );
-          return;
-        }
-        setValuesText(values.map((value) => String(value)).join("\n"));
-        setStatSourceNote(
-          `${statKind} from dataset "${statDataset.name}" · column: ${statValuesColumn}${schema?.unit ? ` (${schema.unit})` : ""} · ${values.length} finite values · ${excluded} null/non-numeric row(s) excluded · source rows: ${samplingLabel} · source workflow: Imported dataset`,
-        );
-      }
-      setStatSourceError(null);
-    } catch (error) {
-      setStatFieldErrors({});
-      setStatSourceError(describeError(error));
-      setStatSourceRawError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setStatSourceBusy(false);
-    }
-  }, [
-    statDataset,
-    statKind,
-    statColumnPick,
-    statValuesColumn,
-    statXColumn,
-    statYColumn,
-  ]);
   // stage 3 (VIZ-01, part33 Phase 3.1): the ALIGNED pair pull — ONE
   // batch request for x + y (the columns/batch contract), rows where
   // either column misses a value excluded from BOTH at once with the
@@ -1688,6 +1494,204 @@ export function VisualizationPage({
       setBridgeBusyLane(null);
     }
   }, [bridgeDataset, bridgeMatrixCols]);
+
+  // part33 Phase 3.1 — the Imported dataset StatPlots lane. One batch
+  // columns request per click (never per-column fan-out), deterministic
+  // sampling, stable row alignment, explicit exclusions and field-level
+  // validation before the stat request is sent; the backend remains
+  // the scientific authority.
+  const handleLoadStatDataset = useCallback(async () => {
+    if (statDataset === null) {
+      return;
+    }
+    setStatSourceError(null);
+    setStatSourceRawError(null);
+    setStatSourceNote(null);
+    const errors: Record<string, string> = {};
+    let requested: string[] = [];
+    if (isMatrixStatKind(statKind)) {
+      requested = statDataset.columns.filter(
+        (column) => statColumnPick[column] === true,
+      );
+      if (requested.length < 2 || requested.length > 9) {
+        errors.matrix = `${statKind} needs 2–9 numeric columns; ${requested.length} selected`;
+      }
+    } else if (statKind === "regression") {
+      if (statXColumn === "") {
+        errors.x = "select the x column from the registered dataset";
+      }
+      if (statYColumn === "") {
+        errors.y = "select the y column from the registered dataset";
+      } else if (statXColumn !== "" && statXColumn === statYColumn) {
+        errors.y =
+          "x and y must be two different columns (paired row alignment is preserved)";
+      }
+      requested = [statXColumn, statYColumn].filter((column) => column !== "");
+    } else {
+      if (statValuesColumn === "") {
+        errors.values = `select one numeric column for ${statKind}`;
+      }
+      requested = statValuesColumn === "" ? [] : [statValuesColumn];
+    }
+    if (Object.keys(errors).length > 0) {
+      setStatDatasetFieldErrors(errors);
+      setStatSourceRawError(
+        `dataset=${statDataset.dataset_id}; kind=${statKind}; requested=${requested.join(",") || "<none>"}`,
+      );
+      return;
+    }
+    setStatDatasetFieldErrors({});
+    setStatSourceBusy(true);
+    try {
+      const batch: DatasetColumnsResult = await datasetsApi.columns(
+        statDataset.dataset_id,
+        requested,
+        { limit: 5000, sampling: "evenly" },
+      );
+      const returned = batch.returned;
+      const samplingLabel = batch.truncated
+        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; the stat lane's own 5000-point input bound)`
+        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling)`;
+      const cellNumber = (column: string, row: number): number | null => {
+        const value = batch.values[column]?.[row];
+        if (typeof value === "number" && Number.isFinite(value)) {
+          return value;
+        }
+        if (typeof value === "string" && value.trim() !== "") {
+          const parsed = Number(value);
+          if (Number.isFinite(parsed)) {
+            return parsed;
+          }
+        }
+        return null;
+      };
+      const schemaByName = new Map(
+        batch.columns.map((column) => [column.name, column]),
+      );
+      const newErrors: Record<string, string> = {};
+      if (isMatrixStatKind(statKind)) {
+        const rows: number[][] = [];
+        let excluded = 0;
+        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
+          const row: number[] = [];
+          let complete = true;
+          for (const column of requested) {
+            const value = cellNumber(column, rowIndex);
+            if (value === null) {
+              complete = false;
+              break;
+            }
+            row.push(value);
+          }
+          if (complete) {
+            rows.push(row);
+          } else {
+            excluded += 1;
+          }
+        }
+        const constant = requested.filter(
+          (_, columnIndex) =>
+            rows.length > 0 &&
+            rows.every((row) => row[columnIndex] === rows[0]?.[columnIndex]),
+        );
+        if (rows.length < 2) {
+          newErrors.matrix = `${statKind} needs at least 2 complete numeric rows; ${requested.join(", ")} produced ${rows.length} complete rows (${excluded} excluded for missing/non-numeric cells)`;
+        } else if (requested.length < 2) {
+          newErrors.matrix = `${statKind} needs at least 2 columns; got ${requested.length}`;
+        } else if (constant.length > 0) {
+          newErrors.matrix = `${statKind} needs varying columns for valid distances/correlation; constant column(s): ${constant.join(", ")}`;
+        }
+        if (Object.keys(newErrors).length > 0) {
+          setStatDatasetFieldErrors(newErrors);
+          setStatSourceRawError(
+            `dataset=${statDataset.dataset_id}; kind=${statKind}; requested=${requested.join(",")}; returned=${returned}/${batch.n_rows}; completeRows=${rows.length}; excludedRows=${excluded}; constant=${constant.join(",") || "none"}; schema=${JSON.stringify(batch.columns)}`,
+          );
+          return;
+        }
+        setMatrixText(rows.map((row) => row.join(" ")).join("\n"));
+        setColLabelsText(requested.join("\n"));
+        setRowLabelsText("");
+        setStatSourceNote(
+          `${statKind} from dataset "${statDataset.name}" · columns: ${requested.join(", ")} · aligned matrix ${rows.length} rows × ${requested.length} columns · ${excluded} row(s) excluded for missing/non-numeric cells · source rows: ${samplingLabel} · source workflow: Imported dataset`,
+        );
+      } else if (statKind === "regression") {
+        const xs: number[] = [];
+        const ys: number[] = [];
+        let excluded = 0;
+        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
+          const xv = cellNumber(statXColumn, rowIndex);
+          const yv = cellNumber(statYColumn, rowIndex);
+          if (xv === null || yv === null) {
+            excluded += 1;
+            continue;
+          }
+          xs.push(xv);
+          ys.push(yv);
+        }
+        const xConstant = xs.length > 0 && xs.every((value) => value === xs[0]);
+        const yConstant = ys.length > 0 && ys.every((value) => value === ys[0]);
+        if (xs.length < 4) {
+          newErrors.x = `regression needs at least 4 complete paired numeric rows; ${statXColumn} × ${statYColumn} produced ${xs.length} pairs (${excluded} row(s) excluded for missing/non-numeric cells)`;
+        } else if (xConstant) {
+          newErrors.x = `regression x column "${statXColumn}" is constant — no slope can be fit`;
+        } else if (yConstant) {
+          newErrors.y = `regression y column "${statYColumn}" is constant — no slope can be fit`;
+        }
+        if (Object.keys(newErrors).length > 0) {
+          setStatDatasetFieldErrors(newErrors);
+          setStatSourceRawError(
+            `dataset=${statDataset.dataset_id}; kind=regression; x=${statXColumn}; y=${statYColumn}; returned=${returned}/${batch.n_rows}; completePairs=${xs.length}; excludedRows=${excluded}; xConstant=${xConstant}; yConstant=${yConstant}`,
+          );
+          return;
+        }
+        setXText(xs.map((value) => String(value)).join("\n"));
+        setYText(ys.map((value) => String(value)).join("\n"));
+        setStatSourceNote(
+          `regression from dataset "${statDataset.name}" · x=${statXColumn}, y=${statYColumn} · ${xs.length} aligned pairs · ${excluded} row(s) excluded for incomplete/non-numeric pairs · source rows: ${samplingLabel} · source workflow: Imported dataset`,
+        );
+      } else {
+        const values: number[] = [];
+        let excluded = 0;
+        for (let rowIndex = 0; rowIndex < returned; rowIndex += 1) {
+          const value = cellNumber(statValuesColumn, rowIndex);
+          if (value === null) {
+            excluded += 1;
+            continue;
+          }
+          values.push(value);
+        }
+        const schema = schemaByName.get(statValuesColumn);
+        if (values.length < 4) {
+          newErrors.values = `${statKind} needs at least 4 finite numeric values in "${statValuesColumn}"; the aligned column carries ${values.length} valid values (${excluded} null/non-numeric excluded${schema !== undefined && !schema.numeric ? `; dtype ${schema.dtype}` : ""})`;
+        }
+        if (Object.keys(newErrors).length > 0) {
+          setStatDatasetFieldErrors(newErrors);
+          setStatSourceRawError(
+            `dataset=${statDataset.dataset_id}; kind=${statKind}; column=${statValuesColumn}; returned=${returned}/${batch.n_rows}; validValues=${values.length}; excludedRows=${excluded}; schema=${JSON.stringify(schema ?? null)}`,
+          );
+          return;
+        }
+        setValuesText(values.map((value) => String(value)).join("\n"));
+        setStatSourceNote(
+          `${statKind} from dataset "${statDataset.name}" · column: ${statValuesColumn}${schema?.unit ? ` (${schema.unit})` : ""} · ${values.length} finite values · ${excluded} null/non-numeric row(s) excluded · source rows: ${samplingLabel} · source workflow: Imported dataset`,
+        );
+      }
+      setStatSourceError(null);
+    } catch (error) {
+      setStatDatasetFieldErrors({});
+      setStatSourceError(describeError(error));
+      setStatSourceRawError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setStatSourceBusy(false);
+    }
+  }, [
+    statDataset,
+    statKind,
+    statColumnPick,
+    statValuesColumn,
+    statXColumn,
+    statYColumn,
+  ]);
 
   // stage 1: the paste lanes' own validation
   const handleLoad = useCallback(() => {
@@ -3261,7 +3265,7 @@ export function VisualizationPage({
                                     ...previous,
                                     [column]: event.target.checked,
                                   }));
-                                  setStatFieldErrors({});
+                                  setStatDatasetFieldErrors({});
                                 }}
                                 className="h-4 w-4"
                               />
@@ -3270,9 +3274,9 @@ export function VisualizationPage({
                           );
                         })}
                       </div>
-                      {statFieldErrors.matrix ? (
+                      {statDatasetFieldErrors.matrix ? (
                         <p role="alert" className="mt-1 text-xs text-red-600">
-                          {statFieldErrors.matrix}
+                          {statDatasetFieldErrors.matrix}
                         </p>
                       ) : null}
                     </fieldset>
@@ -3285,7 +3289,7 @@ export function VisualizationPage({
                           value={statXColumn}
                           onChange={(event) => {
                             setStatXColumn(event.target.value);
-                            setStatFieldErrors({});
+                            setStatDatasetFieldErrors({});
                           }}
                           className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                         >
@@ -3294,9 +3298,9 @@ export function VisualizationPage({
                             <option key={column} value={column}>{column}</option>
                           ))}
                         </select>
-                        {statFieldErrors.x ? (
+                        {statDatasetFieldErrors.x ? (
                           <p role="alert" className="mt-1 text-xs text-red-600">
-                            {statFieldErrors.x}
+                            {statDatasetFieldErrors.x}
                           </p>
                         ) : null}
                       </label>
@@ -3307,7 +3311,7 @@ export function VisualizationPage({
                           value={statYColumn}
                           onChange={(event) => {
                             setStatYColumn(event.target.value);
-                            setStatFieldErrors({});
+                            setStatDatasetFieldErrors({});
                           }}
                           className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                         >
@@ -3316,9 +3320,9 @@ export function VisualizationPage({
                             <option key={column} value={column}>{column}</option>
                           ))}
                         </select>
-                        {statFieldErrors.y ? (
+                        {statDatasetFieldErrors.y ? (
                           <p role="alert" className="mt-1 text-xs text-red-600">
-                            {statFieldErrors.y}
+                            {statDatasetFieldErrors.y}
                           </p>
                         ) : null}
                       </label>
@@ -3331,7 +3335,7 @@ export function VisualizationPage({
                         value={statValuesColumn}
                         onChange={(event) => {
                           setStatValuesColumn(event.target.value);
-                          setStatFieldErrors({});
+                          setStatDatasetFieldErrors({});
                         }}
                         className="mt-1 w-full max-w-md rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                       >
@@ -3340,9 +3344,9 @@ export function VisualizationPage({
                           <option key={column} value={column}>{column}</option>
                         ))}
                       </select>
-                      {statFieldErrors.values ? (
+                      {statDatasetFieldErrors.values ? (
                         <p role="alert" className="mt-1 text-xs text-red-600">
-                          {statFieldErrors.values}
+                          {statDatasetFieldErrors.values}
                         </p>
                       ) : null}
                     </label>
