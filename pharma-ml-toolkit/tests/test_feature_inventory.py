@@ -127,12 +127,12 @@ class TestRegistryCoverage:
 
     def test_all_web_routes_mapped(self) -> None:
         routes = _route_names()
-        # r730 fix-up: 30 -> 29 — the r728 close removed the dead
-        # scaffold route.ts ("Hello, world!", zero callers); the
-        # Nightly's shard-2 caught the stale pin the CI lane never
-        # carried (the honest fix-up class, the evidence the nightly
-        # log at run 50596215466)
-        assert len(routes) == 29, f"route set drifted: {len(routes)} routes"
+        # r750 fix-up: 29 -> 30 — the r749 freebuff absorption's web-console
+        # `health` liveness route (commit e35e7441) landed without the pin
+        # following: the Windows Release unit gate caught the stale pin on
+        # the clean rebuild dispatch (run 51484895295) — the same honest
+        # fix-up class as the r730 fix (the lane the CI gate never carries)
+        assert len(routes) == 30, f"route set drifted: {len(routes)} routes"
         text = _doc()
         missing = [r for r in routes if r != "(root)" and f"`{r}`" not in text]
         assert not missing, f"matrix missing routes: {missing}"

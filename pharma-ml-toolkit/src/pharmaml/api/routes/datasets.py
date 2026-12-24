@@ -1097,7 +1097,7 @@ def _batch_positions(
     positions: list[int] = []
     last = -1
     for i in range(limit):
-        pos = int(round(i * step))
+        pos = round(i * step)
         if pos <= last:
             pos = last + 1
         if pos >= n_rows:

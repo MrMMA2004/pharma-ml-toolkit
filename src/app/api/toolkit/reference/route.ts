@@ -22,20 +22,33 @@ const ROW_RE = /^\|\s*`([^`]+)`\s*\|\s*(\w+)\s*\|\s*(.*?)\s*\|$/;
 const MODULE_HEADING_RE = /^##\s+`([^`]+)`\s*$/;
 const BLURB_RE = /^\*([^*].*)\*$/;
 
+/** True when the path is an existing regular file. */
+async function isToolkitFile(pathname: string): Promise<boolean> {
+  try {
+    return (await fs.stat(pathname)).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /** Resolve a dotted module name to its toolkit-relative source path. */
 async function resolveSourcePath(dotted: string): Promise<string> {
   const base = dotted.split(".").join("/");
   const asFile = `src/${base}.py`;
   const asPackage = `src/${base}/__init__.py`;
-  for (const candidate of [asFile, asPackage]) {
-    try {
-      const stat = await fs.stat(path.join(TOOLKIT_ROOT, candidate));
-      if (stat.isFile()) return candidate;
-    } catch {
-      // candidate does not exist — try the next form
-    }
+  // The absolute paths join a literal "src" subfolder so the build's file
+  // tracer stays inside pharma-ml-toolkit/src instead of tracing the whole repo.
+  if (await isToolkitFile(path.join(TOOLKIT_ROOT, "src", `${base}.py`))) return asFile;
+  if (await isToolkitFile(path.join(TOOLKIT_ROOT, "src", base, "__init__.py"))) {
+    return asPackage;
   }
   return "README.md";
+}
+
+/** Read a toolkit source file whose relative path lives under src/. */
+function readToolkitSource(relPath: string): Promise<string> {
+  const sub = relPath.startsWith("src/") ? relPath.slice("src/".length) : relPath;
+  return fs.readFile(path.join(TOOLKIT_ROOT, "src", sub), "utf8");
 }
 
 /** Escape a symbol name for literal use inside a RegExp. */
@@ -201,7 +214,7 @@ async function finalizeModule(mod: {
   let source: string | null = null;
   if (sourcePath !== "README.md") {
     try {
-      source = await fs.readFile(path.join(TOOLKIT_ROOT, sourcePath), "utf8");
+      source = await readToolkitSource(sourcePath);
     } catch {
       source = null; // unreadable file — symbols get no line numbers
     }
@@ -222,7 +235,7 @@ async function finalizeModule(mod: {
         let subSource = subSources.get(candidate);
         if (subSource === undefined) {
           try {
-            subSource = await fs.readFile(path.join(TOOLKIT_ROOT, candidate), "utf8");
+            subSource = await readToolkitSource(candidate);
           } catch {
             subSource = ""; // unreadable sub-module — no line resolution
           }

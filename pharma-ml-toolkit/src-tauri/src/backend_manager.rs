@@ -513,13 +513,67 @@ pub fn spawn_backend(app: &AppHandle) -> Result<BackendHandle, String> {
     }
 }
 
+/// The HTTP request bytes for the backend's token-guarded loopback
+/// shutdown endpoint (`POST /api/v1/system/shutdown`,
+/// `pharmaml/api/routes/system.py`).  A pure function so the shape is
+/// unit-testable without a live socket; the session token rides the
+/// same `X-Session-Token` header the WebView's own requests use (never
+/// the URL, never a log).
+fn shutdown_request_bytes(port: u16, token: &str) -> String {
+    format!(
+        "POST /api/v1/system/shutdown HTTP/1.1\r\n\
+         Host: 127.0.0.1:{port}\r\n\
+         X-Session-Token: {token}\r\n\
+         Content-Length: 0\r\n\
+         Connection: close\r\n\
+         \r\n"
+    )
+}
+
+/// Best-effort graceful stop request (r753): ask the sidecar to run its
+/// envelope-first shutdown before the bounded wait begins.  Errors are
+/// ignored on purpose — the wait-with-timeout plus forced-kill ladder
+/// stays the documented fallback if the sidecar cannot answer.
+fn request_graceful_shutdown(endpoint: &BackendEndpoint) {
+    let port: u16 = match endpoint
+        .base_url
+        .strip_prefix("http://127.0.0.1:")
+        .and_then(|rest| rest.parse::<u16>().ok())
+    {
+        Some(port) if port > 0 => port,
+        _ => return,
+    };
+    let address = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    let timeout = Duration::from_millis(1500);
+    let Ok(mut stream) = std::net::TcpStream::connect_timeout(&address, timeout) else {
+        return;
+    };
+    let _ = stream.set_write_timeout(Some(timeout));
+    let _ = stream.set_read_timeout(Some(timeout));
+    use std::io::{Read, Write};
+    if stream
+        .write_all(shutdown_request_bytes(port, &endpoint.token).as_bytes())
+        .is_err()
+    {
+        return;
+    }
+    // Read the response head so the server's 202 flushes before we close.
+    let mut response = [0u8; 64];
+    let _ = stream.read(&mut response);
+}
+
 /// The shutdown path (§14.3): the backend's own graceful-shutdown
 /// handling publishes the shutdown envelope to WebSocket clients
-/// before exit (the tested backend contract); the host gives that
+/// before exit (the tested backend contract).  r753: the host now ASKS
+/// for that path through the sidecar's token-guarded loopback shutdown
+/// endpoint before waiting — previously it only polled a sidecar that
+/// was never told to stop, so every close burned the full window and
+/// hard-killed a healthy backend.  The host still gives the graceful
 /// path the bounded `GRACEFUL_WINDOW` via a wait-with-timeout, then
 /// forces termination as the documented fallback.  On Windows the
 /// dropped job handle is the second, kernel-level net (D-11).
 pub fn terminate(handle: &BackendHandle) {
+    request_graceful_shutdown(&handle.endpoint);
     if let Ok(mut child) = handle.child.lock() {
         // A bounded wait for a self-exiting child: poll try_wait for
         // the graceful window, then kill (§14.3's documented ladder).
@@ -657,6 +711,18 @@ mod tests {
         );
         let reason = validate_handshake(&ready).unwrap_err();
         assert!(reason.contains("version"));
+    }
+
+    #[test]
+    fn the_shutdown_request_targets_the_loopback_shutdown_endpoint() {
+        let request = shutdown_request_bytes(43551, "tok-abc");
+        assert!(request.starts_with(
+            "POST /api/v1/system/shutdown HTTP/1.1\r\n"
+        ));
+        assert!(request.contains("Host: 127.0.0.1:43551\r\n"));
+        assert!(request.contains("X-Session-Token: tok-abc\r\n"));
+        assert!(request.ends_with("\r\n\r\n"));
+        assert!(!request.contains("GET "));
     }
 
     #[test]

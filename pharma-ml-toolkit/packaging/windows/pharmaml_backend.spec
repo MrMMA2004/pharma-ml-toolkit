@@ -81,22 +81,43 @@ hiddenimports = [
     "shap",
     "numba",
     "llvmlite",
-    # the boosting estimators' sklearn-facing shims.
+    # the boosting estimators' sklearn-facing shims.  r746 (the first
+    # real frozen-probe run's catch): the wheels carry their native
+    # compute DLLs as package data (xgboost's lib/xgboost.dll,
+    # lightgbm's and catboost's equivalents) -- the module import
+    # succeeds without them but the estimator fit dies at library load
+    # (XGBoostLibraryNotFound), so the DLLs ride the binaries list
+    # below (collect_dynamic_libs answers (src, dest) tuples -- the
+    # hiddenimports lane takes module names only, the tuple form dies
+    # in Analysis' re.search).
     "xgboost",
     "lightgbm",
     "catboost",
+    # r746 (the first real frozen-probe run's catch, same class): three
+    # viz engines are imported LAZILY inside their owning routes' plot
+    # handlers -- the static analysis never sees them, so the frozen
+    # runtime answered ModuleNotFoundError for each.  The probe's own
+    # declared import lanes now ride the hiddenimports list (the
+    # belt-and-braces rule the psutil/wmi/MDAnalysis entries set).
+    "pharmaml.viz.generative_plots",
+    "pharmaml.viz.multiobjective_plots",
+    "pharmaml.viz.diagnostics",
     # SELFIES codec (generative routes).
     "selfies",
     # part33 MD-01: the REAL trajectory lane (md/readers.py imports
     # MDAnalysis LAZILY -- exactly the class the static scan misses;
     # the same belt-and-braces rule as psutil/wmi above).  The package
     # ships no PyInstaller hook, so the submodule sweep + the data /
-    # dynamic-lib rows below are all explicit (GridDataFormats +
-    # mda_xdrlib are its import-time companions; the XDR trajectory
-    # readers ship as package .so/.dll binaries).
+    # dynamic-lib rows below are all explicit.  The import-time
+    # companion modules ride by their REAL wheel surfaces, verified
+    # against the pinned wheels (round 9 of the v1.2.305 lane): the
+    # GridDataFormats distribution ships the package `gridData` (the
+    # round 4-8-era distribution-name hidden import answered "not
+    # found" on the runner's own PyInstaller log), and mda-xdrlib
+    # ships `mda_xdrlib` (the XDR trajectory readers' module).
     "MDAnalysis",
     *collect_submodules("MDAnalysis"),
-    "GridDataFormats",
+    "gridData",
     "mda_xdrlib",
     # uvicorn's standard worker/loop implementations load lazily.
     "uvicorn.logging",
@@ -143,6 +164,12 @@ datas = [
     # native XDR reader binaries -- MDAnalysis ships no PyInstaller
     # hook, so both rows are explicit here.
     *collect_data_files("MDAnalysis"),
+    # r746 (the frozen probe's second boosting catch): the xgboost
+    # package reads its own VERSION file at import -- the module
+    # import survived the DLL fix but the probe then died on the
+    # missing package-data file, so the wheel's package data rides
+    # the datas lane explicitly.
+    *collect_data_files("xgboost"),
     # part25 Phase 4: the official SA Score database (guarded above).
     *_sa_score_datas,
 ]
@@ -150,6 +177,15 @@ datas = [
 binaries = [
     # llvmlite ships its compiled core as a package DLL.
     *collect_dynamic_libs("llvmlite"),
+    # r746 (the first real frozen-probe run's catch): the boosting
+    # estimators' native compute DLLs (xgboost's lib/xgboost.dll,
+    # lightgbm's and catboost's equivalents) -- the wheel installs
+    # them as package data, the module import succeeds without them,
+    # but the estimator fit died at XGBoostLibraryNotFound in the
+    # frozen runtime.
+    *collect_dynamic_libs("xgboost"),
+    *collect_dynamic_libs("lightgbm"),
+    *collect_dynamic_libs("catboost"),
     # part33 MD-01: MDAnalysis' native trajectory readers (the XDR
     # C extensions inside MDAnalysis/lib -- .xtc/.trr decoding dies
     # without them in the frozen tree).

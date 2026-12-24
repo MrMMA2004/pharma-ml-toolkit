@@ -1,10 +1,13 @@
 import React from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/services/i18n";
 import { artifactsApi, type ArtifactView } from "@/services/artifacts/client";
-import { saveDownloadedBlob } from "@/services/artifacts/download";
+import {
+  createPreviewObjectUrl,
+  saveDownloadedBlob,
+} from "@/services/artifacts/download";
 
 export interface FigureFamilyOption {
   readonly id: string;
@@ -41,11 +44,30 @@ export function FigureFamilyLane({
   const { t } = useTranslation();
   const strings = t.figureFamilyLane;
 
+  // r754 — the preview URL is adopted through the shared download service
+  // (the phase-15/16 invariant: only services/artifacts/download.ts touches
+  // the URL factory); the disposer is owned by this lane and paired with
+  // every replacement and the unmount.
+  const previewDisposeRef = useRef<(() => void) | null>(null);
+
+  const adoptPreview = useCallback((blob: Blob) => {
+    previewDisposeRef.current?.();
+    const preview = createPreviewObjectUrl(blob);
+    previewDisposeRef.current = preview.dispose;
+    setPreviewUrl(preview.url);
+  }, []);
+
+  const clearPreview = useCallback(() => {
+    previewDisposeRef.current?.();
+    previewDisposeRef.current = null;
+    setPreviewUrl(null);
+  }, []);
+
   useEffect(() => {
     return () => {
-      if (previewUrl !== null) URL.revokeObjectURL(previewUrl);
+      previewDisposeRef.current?.();
     };
-  }, [previewUrl]);
+  }, []);
 
   const handleRender = useCallback(async () => {
     if (!family) return;
@@ -54,17 +76,14 @@ export function FigureFamilyLane({
     setArtifact(null);
     setDigest(null);
     setDownloadError(null);
-    if (previewUrl !== null) {
-      URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
-    }
+    clearPreview();
     try {
       const rendered = await onRender(family);
       setArtifact(rendered);
       try {
         const download = await artifactsApi.download(rendered.artifact_id);
         if (download.blob !== undefined && download.blob !== null) {
-          setPreviewUrl(URL.createObjectURL(download.blob));
+          adoptPreview(download.blob);
         }
       } catch {
         // preview is optional; a failed byte fetch must not hide the artifact
@@ -74,7 +93,7 @@ export function FigureFamilyLane({
     } finally {
       setBusy(false);
     }
-  }, [family, onRender, previewUrl]);
+  }, [family, onRender, adoptPreview, clearPreview]);
 
   const handleRenderAll = useCallback(async () => {
     if (families.length === 0) return;
@@ -83,10 +102,7 @@ export function FigureFamilyLane({
     setArtifact(null);
     setDigest(null);
     setDownloadError(null);
-    if (previewUrl !== null) {
-      URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
-    }
+    clearPreview();
     const rendered: ArtifactView[] = [];
     try {
       for (const option of families) {
@@ -99,7 +115,7 @@ export function FigureFamilyLane({
         try {
           const download = await artifactsApi.download(last.artifact_id);
           if (download.blob !== undefined && download.blob !== null) {
-            setPreviewUrl(URL.createObjectURL(download.blob));
+            adoptPreview(download.blob);
           }
         } catch {
           // preview is optional
@@ -110,7 +126,7 @@ export function FigureFamilyLane({
     } finally {
       setBusy(false);
     }
-  }, [families, onRender, previewUrl]);
+  }, [families, onRender, adoptPreview, clearPreview]);
 
   const handleDownload = useCallback(async () => {
     if (artifact === null) return;

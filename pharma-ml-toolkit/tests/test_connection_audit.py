@@ -75,14 +75,28 @@ def test_zero_unclassified_backend_only_lanes() -> None:
     )
 
 
-def test_backend_only_census_is_zero_after_the_r426_connect_up() -> None:
+def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
+    """r753: the census is EXPLICITLY one lane, not accidentally zero.
+
+    The r426 connect-up wired all thirteen R424-classified lanes, so the
+    census stood at zero.  r753 adds exactly one deliberate host lane:
+    POST /api/v1/system/shutdown, called by the Tauri sidecar supervisor
+    on app close/restart (never by the SPA).  Any other move in this
+    census is a real product decision — update the reason table and this
+    pin together.
+    """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 0, (
+    assert counts["backend_only"] == 1, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
-        "gained or lost its SPA caller; update the classification table "
-        "and this pin together (the r426 connect-up wired all thirteen "
-        "R424-classified lanes: every operation now has a SPA consumer)"
+        "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
+        "pin together"
     )
+    backend_only = [
+        r for r in audit()["rows"] if r["verdict"] == "BACKEND-ONLY"
+    ]
+    assert [(r["method"], r["path"]) for r in backend_only] == [
+        ("POST", "/api/v1/system/shutdown")
+    ]
 
 
 def test_spot_lanes_stay_connected() -> None:

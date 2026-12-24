@@ -54,7 +54,14 @@ class TestMol2ImportLane:
         assert "removeHs=False" in application
 
     def test_the_mime_and_i18n_lists_carry_mol2(self) -> None:
-        assert '"chemical/x-mol2"' in _read(IMPORT_ROUTE)
+        # trued r754: the part33 centralization moved the MIME values
+        # into the shared CONTENT_TYPES registry the route imports —
+        # the pin follows the canonical home (the mol2 entry lives in
+        # api/content_types.py; the route rides it via _RECEPTOR/
+        # _LIGAND_CONTENT_TYPES)
+        assert '"chemical/x-mol2"' in _read(
+            IMPORT_ROUTE.parent.parent / "content_types.py"
+        )
         en = _read(EN)
         fa = _read(FA)
         assert "(.sdf / .mol / .mol2 / .smi)" in en

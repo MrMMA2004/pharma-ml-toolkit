@@ -1,0 +1,81 @@
+........................................................................ [ 79%]
+...................                                                      [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 10 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_cancel_and_predict_contract.py: 4 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_export_e2e.py: 9 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:256: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/api/test_glossary.py: 10 warnings
+tests/api/test_md_cv.py: 28 warnings
+tests/api/test_md_hbond.py: 26 warnings
+tests/api/test_md_load.py: 20 warnings
+tests/api/test_md_plif.py: 24 warnings
+tests/api/test_md_rdf.py: 26 warnings
+tests/api/test_ml_cancel_and_predict_contract.py: 8 warnings
+tests/api/test_ml_drift.py: 12 warnings
+tests/api/test_ml_export_e2e.py: 18 warnings
+tests/api/test_ml_feature_selection.py: 10 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 10 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_cancel_and_predict_contract.py: 4 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_export_e2e.py: 9 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:263: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle
+tests/api/test_md_load.py::test_session_source_feeds_the_hbond_lane
+tests/api/test_md_load.py::test_load_answer_carries_the_time_axis_and_units
+tests/api/test_md_load.py::test_load_preserves_the_sources_as_md_source_artifacts
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/md/readers.py:160: UserWarning: Reader has no dt information, set to 1.0 ps
+    times[i] = float(ts.time)
+
+tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle
+  /home/z/.venv/lib/python3.12/site-packages/_pytest/python.py:170: PytestReturnNotNoneWarning: Test functions should return None, but tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle returned <class 'dict'>.
+  Did you mean to use `assert` instead of `return`?
+  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for more information.
+    warnings.warn(
+
+tests/api/test_md_load.py::test_broken_pdb_content_is_the_readers_own_error
+  /home/z/.venv/lib/python3.12/site-packages/MDAnalysis/topology/PDBParser.py:409: UserWarning: Element information is missing, elements attribute will not be populated. If needed these can be guessed using universe.guess_TopologyAttrs(context='default', to_guess=['elements']).
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=api1b2 files=10 rc=0 duration=121s log=/home/z/my-project/scratch/cron25_gate_api1b2.txt

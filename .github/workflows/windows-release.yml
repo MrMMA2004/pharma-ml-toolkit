@@ -332,6 +332,17 @@ jobs:
           # schema this repository ships — tauri-cli 2.12.6 is the
           # stable-era CLI matching the tauri 2.12 line, MSRV 1.90)
           cargo install tauri-cli --version 2.12.6 --locked
+          # (r754: cargo-platform 0.3.5, published 2026-12-24, declares
+          # rust-version 1.97 -- beyond this workflow's 1.92.0 MSRV pin
+          # (tauri 2.13's, the r394/r705 evidence); the runner caught it
+          # live at v1.2.306 run 51652113136 step 20. The lockfile pin
+          # keeps the transitive dep at 0.3.3, the last release whose
+          # rust floor 1.91 fits -- tauri build then reads the lock
+          # instead of resolving fresh.)
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::cargo generate-lockfile failed"; exit 1 }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the cargo-platform 0.3.3 pin failed"; exit 1 }
           cargo tauri build --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) {
             Write-Host "::error::the Tauri Windows build failed (host compile, NSIS, or MSI)"
@@ -389,6 +400,49 @@ jobs:
             )
           }
           $manifest | ConvertTo-Json | Set-Content "$env:RELEASE_DIR/RELEASE_MANIFEST.json"
+
+      # ---- 22b. SBOM generation (round 304, part12 Phase-3) ------
+      # FEATURE_GAP item #8: the CycloneDX 1.6 SBOM of the release
+      # stack -- installer-requirements (the pinned stack this run's
+      # step 7 installed) + the step-7 extras the -r file does not
+      # carry (torch's CPU wheel at the same version, shap on
+      # --no-deps, the pyinstaller freeze tool, pytest). Validated at
+      # generation (--validate), written into RELEASE_DIR so the
+      # artifact upload (23) and the release attach (23b) carry it
+      # with zero further edits. Runs BEFORE the step-22 sums walk
+      # (the r751 reorder: on the r750 same-version rebuild the old
+      # order left the fresh sbom un-owned when step 22's merge read
+      # the release's OLD sbom digest from the API -- the sums file
+      # then carried the stale digest ahead of 22b's own append and
+      # the Install Smoke's SHA gate caught the mismatch; with the
+      # sbom already in RELEASE_DIR, the step-22 directory walk owns
+      # its fresh digest before the merge ever runs). cyclonedx-py is
+      # a runner-only tool addition -- the pinned product stack is
+      # untouched.
+      - name: "22b. Generate the backend SBOM (CycloneDX 1.6)"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          pip install cyclonedx-py
+          $combined = Join-Path $env:RUNNER_TEMP "sbom-combined.txt"
+          # the -r file's pyinstaller RANGE line is superseded by the
+          # exact pin below (the RELEASE_MANIFEST's own 6.22.3) -- one
+          # component, one version in the SBOM
+          Get-Content packaging/windows/installer-requirements.txt |
+            Where-Object { $_ -notmatch '^pyinstaller[><=]' } |
+            Add-Content $combined
+          Add-Content $combined ""
+          Add-Content $combined "# round-304 SBOM: the workflow step-7 extras (torch rides the CPU index at the same version, shap rides --no-deps; pyinstaller==6.22.3 replaces the -r file's range line -- the exact pin the RELEASE_MANIFEST records)"
+          @(
+            "torch==2.14.1"
+            "shap==0.54.1"
+            "pyinstaller==6.22.3"
+            "pytest"
+          ) | Add-Content $combined
+          cyclonedx-py requirements $combined `
+            --pyproject pyproject.toml --sv 1.6 --of Json --validate `
+            -o "$env:RELEASE_DIR/sbom.cdx.json"
+          Write-Host "SBOM generated: sbom.cdx.json ($(Get-Item "$env:RELEASE_DIR/sbom.cdx.json").Length bytes) -- the step-22 sums walk below registers its digest"
 
       # ---- 22. SHA-256 checksums -------------------------------
       # (r708 merge-aware): the release also carries the source-lane
@@ -452,44 +506,6 @@ jobs:
             }
           }
           Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt"
-
-      # ---- 22b. SBOM generation (round 304, part12 Phase-3) ------
-      # FEATURE_GAP item #8: the CycloneDX 1.6 SBOM of the release
-      # stack -- installer-requirements (the pinned stack this run's
-      # step 7 installed) + the step-7 extras the -r file does not
-      # carry (torch's CPU wheel at the same version, shap on
-      # --no-deps, the pyinstaller freeze tool, pytest). Validated at
-      # generation (--validate), written into RELEASE_DIR so the
-      # artifact upload (23) and the release attach (23b) carry it
-      # with zero further edits, and its hash self-registers into
-      # SHA256SUMS.txt below it. cyclonedx-py is a runner-only tool
-      # addition -- the pinned product stack is untouched.
-      - name: "22b. Generate the backend SBOM (CycloneDX 1.6)"
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          pip install cyclonedx-py
-          $combined = Join-Path $env:RUNNER_TEMP "sbom-combined.txt"
-          # the -r file's pyinstaller RANGE line is superseded by the
-          # exact pin below (the RELEASE_MANIFEST's own 6.22.3) -- one
-          # component, one version in the SBOM
-          Get-Content packaging/windows/installer-requirements.txt |
-            Where-Object { $_ -notmatch '^pyinstaller[><=]' } |
-            Add-Content $combined
-          Add-Content $combined ""
-          Add-Content $combined "# round-304 SBOM: the workflow step-7 extras (torch rides the CPU index at the same version, shap rides --no-deps; pyinstaller==6.22.3 replaces the -r file's range line -- the exact pin the RELEASE_MANIFEST records)"
-          @(
-            "torch==2.14.1"
-            "shap==0.54.1"
-            "pyinstaller==6.22.3"
-            "pytest"
-          ) | Add-Content $combined
-          cyclonedx-py requirements $combined `
-            --pyproject pyproject.toml --sv 1.6 --of Json --validate `
-            -o "$env:RELEASE_DIR/sbom.cdx.json"
-          $hash = (Get-FileHash "$env:RELEASE_DIR/sbom.cdx.json" -Algorithm SHA256).Hash.ToLower()
-          "$hash  sbom.cdx.json" | Add-Content "$env:RELEASE_DIR/SHA256SUMS.txt"
-          Write-Host "SBOM attached: sbom.cdx.json ($(Get-Item "$env:RELEASE_DIR/sbom.cdx.json").Length bytes, hash $hash)"
 
       # ---- 23. upload the artifacts ----------------------------
       - name: "23. Upload the release artifacts"

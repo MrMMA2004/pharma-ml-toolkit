@@ -14,7 +14,7 @@ state current Studio capabilities or feature parity. See
 [frontend development notes](../frontend/README.md), [Part 5 audit](PART5_PHASE0_AUDIT.md),
 and [test profiles](TEST_PROFILES.md) for current scope and bounded evidence.
 Matrix inputs were frozen at v1.2.167 (`9130c6b`); the inventory itself ships
-with v1.2.305 (the
+with v1.2.306 (the
 r315 Phase-4 search/job-center/workspace rows and the Phase-5 glossary/
 presets/doctor rows are registry-level additions, not matrix changes;
 r312 added the `/api/v1/model-evaluation` conformal + coverage family and
@@ -44,7 +44,11 @@ not a matrix change;
 r266 arena absorption landed the former E-row conformal/coverage/split-audit
 suite from `arena/8696775e`; the r265 §24.3/24.4 rows were trued live;
 the r271 Response AI web twin closed the last Studio-only row — census
-35 cards / 29 routes; the r285/r286 rounds flipped the §11.5 Molecular
+35 cards / 30 routes; the r750 truing — the r749 freebuff absorption's
+web-console `health` liveness route (commit e35e7441) landed without the
+route-set pin following: the Windows Release unit gate caught the stale
+29 pin on the clean rebuild dispatch (the same honest fix-up class as the
+r730 fix, the lane the CI gate never carries); the r285/r286 rounds flipped the §11.5 Molecular
 Docking and §11.6 PK/PD workspaces from shell to connected workflow
 (7 of 9 rows) — registry flips, not matrix changes; the r272 round added the part9 Windows-installer
 packaging suite under `packaging/windows/`, documented in its own
@@ -176,7 +180,7 @@ the live `src/app/api/**/route.ts` set. Backend columns trace through the
 | Generative | `gen-topology`, `gen-breed`, `gen-sa-score`, `gen-mcts`, `gen-ga`, `gen-rl` (6 — the r724 genetic + reinforcement optimizers over the studio bridge) | | `gen/surgery`, `gen/mcts` (2) | `generative` surgery + the ChemTSv2-style `MctsOptimizer` search via `scripts/surgery_bridge.py` + `scripts/mcts_bridge.py` (real RDKit + torch on the server) | `test_generative.py` (291) subsets, `test_mcts.py` (12), `TestSurgeryBridge`, `TestSurgeryWebWiring`, `TestMctsBridge`, `TestMctsWebWiring` | **A** |
 | Molecular Dynamics | `md-xvg`, `md-traj`, `md-hbond`, `md-saltbridge`, `md-cv`, `md-eco` (6) | `md/trajectory`, `md/hbond`, `md/saltbridge`, `md/cv`, `md/xvg` (5) | `md.*` via `scripts/md_bridge.py` (5 ops) | `test_md_analysis.py` (63), `test_md_cv.py` (65), `TestMdCvBridge`, `TestMdCvWebWiring` | **A** — the newest card (`md-cv`, r258) has the deepest bridge pins |
 | Session report | `session-report` (1, above the tab strip) | `report/session` (1) | `viz`/report bundle via `scripts/report_bridge.py` | `TestSessionReport*` (7 classes) + preview-contents census | **A** |
-| Toolkit internals | — (download panel, API reference, file tree) | `toolkit/download`, `toolkit/file`, `toolkit/reference`, `toolkit/tree`, `toolkit/zip-size` (5) + root health | zip homes, `toolkit-fs.ts` | zip endpoint exact:true pinned every round; `test_requirements.py` | **A** |
+| Toolkit internals | — (download panel, API reference, file tree) | `toolkit/download`, `toolkit/file`, `toolkit/reference`, `toolkit/tree`, `toolkit/zip-size` (5) + `health` (the web-console liveness probe — the r749 freebuff absorption's pair member, e35e7441; 200 + `{status: ok}` JSON, no-store, the deploy smoke check) | zip homes, `toolkit-fs.ts` | zip endpoint exact:true pinned every round; `test_requirements.py` | **A** |
 
 ## 3. The backend library — module-by-module
 

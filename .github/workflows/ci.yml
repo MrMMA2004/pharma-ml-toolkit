@@ -701,6 +701,9 @@ jobs:
       - name: Verify code theme server rendering
         run: npx tsx tests/code-block-ssr.tsx
 
+      - name: Run web console unit tests
+        run: npm test
+
       - name: Build web console
         run: npm run build
 

@@ -1,0 +1,19 @@
+........................................................................ [ 13%]
+........................................................................ [ 27%]
+........................................................................ [ 40%]
+........................................................................ [ 54%]
+........................................................................ [ 67%]
+........................................................................ [ 81%]
+.....................................................F.................. [ 94%]
+.............................                                            [100%]
+=================================== FAILURES ===================================
+____________ TestLauncherQuarantined.test_playground_stays_retired _____________
+tests/test_legacy_retirement.py:54: in test_playground_stays_retired
+    assert not (TOOLKIT / "playground.py").exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = (PosixPath('/home/z/my-project/pharma-ml-toolkit') / 'playground.py').exists
+=========================== short test summary info ============================
+FAILED tests/test_legacy_retirement.py::TestLauncherQuarantined::test_playground_stays_retired
+
+[gate] leg=h-l files=15 rc=1 duration=21s log=/home/z/my-project/scratch/p27_r751_gate_h-l.txt

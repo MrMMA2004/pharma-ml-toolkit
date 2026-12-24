@@ -138,7 +138,7 @@ class ADAnalyzeRequest(BaseModel):
     mode: Literal["job", "sync"] = "job"
 
     @model_validator(mode="after")
-    def _x_test_source(self) -> "ADAnalyzeRequest":
+    def _x_test_source(self) -> ADAnalyzeRequest:
         if self.use_dataset_x_test and self.x_test is not None:
             raise ValueError(
                 "give exactly one x_test source: inline x_test or "
@@ -174,7 +174,7 @@ class WilliamsRequest(BaseModel):
     mode: Literal["job", "sync"] = "job"
 
     @model_validator(mode="after")
-    def _x_test_source(self) -> "WilliamsRequest":
+    def _x_test_source(self) -> WilliamsRequest:
         if self.use_dataset_x_test and self.x_test is not None:
             raise ValueError(
                 "give exactly one x_test source: inline x_test or "

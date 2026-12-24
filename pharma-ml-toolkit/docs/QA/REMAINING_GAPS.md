@@ -113,19 +113,71 @@ Windows Release verdicts (ride their own runs).
    files on disk; the canonical `extracted/` and `upload/extracted_*`
    copies stay tracked, and the hygiene suite now passes 6/6. Phase 6.1
    source audit is recorded in `PART33_BACKEND_VISUALIZATION_AUDIT.md`.
-   Phase 3.4/3.5 export-byte audit is now source-tested across the
-   figure, table (CSV/TSV/XLSX/MD/JSON/HTML) and model (joblib) lanes:
-   MIME type, Content-Length, ETag, X-Artifact-SHA256, body sha256,
-   round-trip parsing, conditional GET (304), tamper refusal, download
-   audit trail, and unsafe filename sanitisation.  The catalog format
-   map is checked against the shared `CONTENT_TYPES` registry, and CI
-   runs the catalog/export contract gate plus the frozen feature probe
-   in source mode (with boosting wheels installed in the API job).
-   The `test` extra is now reproducible and torch is split into
-   `test-deep`.  Remaining not verified / blocked here: the clean
-   Windows EXE/MSI rebuild, installed-GUI acceptance (CPU/WMI, frozen
-   MDAnalysis, docking + Vina, installed six-kind charts/downloads,
-   native responsiveness), and browser viewport screenshots at the
-   five widths.  No native Windows hardware/toolchain exists in this
-   sandbox; the CI Windows Release/Install Smoke lanes must produce
-   that evidence on the pushed branch.
+   Not verified / blocked here: the clean Windows EXE/MSI rebuild,
+   installed-GUI acceptance (CPU/WMI, frozen MDAnalysis, docking +
+   Vina, installed six-kind charts/downloads, native responsiveness),
+   browser viewport screenshots at the five widths, and a fresh
+   exhaustive Phase 3.4/3.5 operation-by-operation visualization/
+   download and exported-byte audit.  No native Windows hardware/
+   toolchain exists in this sandbox; the CI Windows Release/Install
+   Smoke lanes must produce that evidence on the pushed branch.
+## Part 33 Phase 6 — the r750 advance (the executable half of the remainder)
+
+7. **The r750 interactive continuation closed the browser-verifiable
+   remainder and dispatched the Windows rebuild.**  The five-width
+   workspace-navigation verification is now GREEN on the real studio
+   surface (FastAPI backend + Vite dev frontend with the startup
+   handshake token): at all of 1920/1440/1024/768/375 the 10-workspace
+   nav flex-wraps with no overflow and zero clipped buttons, the
+   tab-anchored section menu opens from the active tab (5 stages) and
+   closes on Escape at every width, normal vertical scrolling works, and
+   the pages carry zero console/page errors — evidence
+   `download/r750-studio-verify-w{width}.png`.  The §3.4/§3.5
+   export-contract audit re-ran fresh-green (4 passed,
+   `tests/api/test_export_contract_audit.py`: exported bytes, file
+   headers, MIME type, filename extension, provenance, and SHA-256).
+   The clean Windows EXE/MSI rebuild at the current commit was
+   dispatched through the tag-re-point lane (v1.2.305 re-tagged onto the
+   r750 close, the same-version re-ship precedent) — the Windows
+   Release workflow re-runs every Linux-compatible gate plus the
+   Tauri/PyInstaller/NSIS/WiX packaging on a clean windows-2022 runner
+   and attaches the fresh assets to the published release, with the
+   Windows Install Smoke lane to follow against the published assets
+   (the BLK-1 clean-machine mechanics: asset digests, Defender scan,
+   both installers' silent install, the installed sidecar's live
+   handshake/health, host launch, uninstall, and the in-place upgrade
+   leg).  Still BLOCKED, honestly: the on-device human acceptance walk
+   on the owner's own Windows machine (CPU telemetry on real firmware,
+   the NVIDIA-capable host, the desktop-stability lane) — a runner
+   cannot substitute for the owner's hardware.
+
+## Desktop host close path and installer metadata — the r753 advance
+
+8. **The desktop close/restart path now asks the sidecar to stop gracefully.**
+   The Tauri supervisor previously only waited for a sidecar that was never
+   told to stop: every app close and every user-initiated backend restart
+   burned the full 10-second `GRACEFUL_WINDOW` and then hard-killed a healthy
+   backend (no shutdown envelope to WebSocket clients, no JobManager drain).
+   r753 adds a token-guarded loopback endpoint
+   (`POST /api/v1/system/shutdown`, armed only by the real runner
+   `pharmaml.api.server.serve`) and the host's `terminate` now sends that
+   request before the bounded wait; the forced-kill fallback is unchanged.
+   The connection audit records the lane as the one deliberate
+   BACKEND-ONLY operation (the Tauri host is its caller, not the SPA).
+   Two more installable-GUI improvements ride the same change: a native
+   error dialog when the backend fails to start (the Windows GUI build has
+   no console, so the failure used to exit silently), and bundle metadata
+   in `src-tauri/tauri.conf.json` (publisher, copyright, category, short and
+   long description, homepage) validated against the live
+   `schema.tauri.app/config/2` schema. README and the web console's Download
+   tab now link the versioned EXE and MSI directly.
+   Verified here (Linux): the live runner exits 0 on the authenticated
+   shutdown request (`tests/api/test_system_shutdown.py`, 4 passed); the
+   contract regenerated at 238 paths / 179 schemas with `api.d.ts` and the
+   path-count pins updated; `test_windows_pipeline.py` pins the new host
+   behavior and metadata; the new Rust helper compiles and runs standalone
+   with rustc 1.92.
+   Not run here: the full Tauri/Rust crate build (the `tauri-build` crate
+   and WebView2 system libraries are not available in this sandbox — the
+   Windows Release lane is the compile gate), a clean-machine install of a
+   build carrying these changes, and the on-device owner walk.

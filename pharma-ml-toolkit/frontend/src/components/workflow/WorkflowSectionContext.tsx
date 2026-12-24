@@ -13,7 +13,6 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -75,35 +74,43 @@ function sameRegistry(
 }
 
 export function WorkflowSectionProvider({ children }: { children: ReactNode }) {
-  const registrationRef = useRef<WorkflowSectionRegistration | null>(null);
-  const [version, setVersion] = useState(0);
+  // r746 (the CI web-console lint catch): the ref-read-inside-useMemo shape
+  // tripped react-hooks/refs ("Cannot access refs during render"). The same
+  // semantics ride a ref-free shape instead: the registration itself is the
+  // state, a same-registry update returns the identical previous object
+  // (no re-render, exactly the old no-version-bump path), and a visible
+  // change swaps in the freshest registration object (the old
+  // version-bump re-render). No ref is read during render anywhere.
+  const [registration, setRegistration] =
+    useState<WorkflowSectionRegistration | null>(null);
 
   const register = useCallback((next: WorkflowSectionRegistration) => {
-    const previous = registrationRef.current;
-    // Always keep the freshest callback; only bump the version (and
-    // therefore re-render the nav) when the visible registry changed.
-    registrationRef.current = next;
-    if (previous === null || !sameRegistry(previous, next)) {
-      setVersion((value) => value + 1);
-    }
+    setRegistration((previous) => {
+      // Always keep the freshest callback; only swap the object (and
+      // therefore re-render the nav) when the visible registry changed.
+      if (previous === null || !sameRegistry(previous, next)) {
+        return next;
+      }
+      return previous;
+    });
   }, []);
 
   const unregister = useCallback((workflowId: string) => {
-    if (registrationRef.current?.workflowId === workflowId) {
-      registrationRef.current = null;
-      setVersion((value) => value + 1);
-    }
+    setRegistration((previous) => {
+      if (previous !== null && previous.workflowId === workflowId) {
+        return null;
+      }
+      return previous;
+    });
   }, []);
 
   const value = useMemo<WorkflowSectionContextValue>(
     () => ({
-      registration: registrationRef.current,
+      registration,
       register,
       unregister,
     }),
-    // version is the intentional re-render trigger for the ref-held registration
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [version, register, unregister],
+    [registration, register, unregister],
   );
 
   return (
