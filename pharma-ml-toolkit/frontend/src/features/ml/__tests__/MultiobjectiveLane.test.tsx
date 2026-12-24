@@ -768,6 +768,11 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
     expect(screen.getAllByText("boundary").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("0.310").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("0.470").length).toBeGreaterThanOrEqual(1);
+    // part33 — the Pareto front scatter renders over the same front rows
+    expect(
+      screen.getByText(/Pareto front scatter — score against fit_seconds over 4 non-dominated trials/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("plotly-stub")).toBeInTheDocument();
     // the trade-off corners carry their own lines
     expect(screen.getByText(/best score: trial #3/)).toBeInTheDocument();
     expect(screen.getByText(/best fit_seconds: trial #16/)).toBeInTheDocument();
