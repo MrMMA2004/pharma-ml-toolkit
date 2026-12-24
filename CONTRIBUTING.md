@@ -99,6 +99,23 @@ to `.env` supplies the local SQLite path the CI `Web console` job also sets.
 Use `npm run dev` for local development. `package-lock.json` is the single
 lockfile for this app; the CI `Web console` job installs with `npm ci`. Browser-facing code must use relative application URLs rather than assuming a local backend address.
 
+### Web console build notes
+
+- **Standalone output scope.** `output: "standalone"` copies the files that the
+  routes read at run time. `next.config.ts` excludes the developer-only
+  folders (`scratch/`, `upload/`, `extracted/`, `skills/`, `worklog.md`), the
+  toolkit's duplicate archive homes, and the old release zips under
+  `download/`. The current release zip stays because
+  `/api/toolkit/download` serves it. Add new run-time folders to the trace
+  explicitly; keep the exclude names free of folders that
+  `pharma-ml-toolkit/` also uses (`docs/`, `tests/`, `examples/`).
+- **`mysql2` override.** `package.json` forces `mysql2` 3.27.0 because Prisma
+  7.10.1 pins 3.24.4, which has a high-severity advisory. The web console
+  uses SQLite, so MySQL code is not used at run time. Remove the override
+  after the Prisma major upgrade.
+- **Prisma client.** `src/generated/prisma` is ignored by Git. Run
+  `npx prisma generate` after `npm ci` and after every schema change.
+
 ## Documentation and examples
 
 - Update public API documentation, notebook twins or the changelog when behavior changes.

@@ -72,6 +72,9 @@ export function runPythonBridge<T = unknown>({
       return;
     }
 
+    // One known Turbopack trace warning stays here (dynamic spawn command
+    // and script path). The trace size is bounded by next.config.ts's
+    // outputFileTracingExcludes; the spawn itself is correct.
     const child = spawn(resolvePython(), [scriptPath], {
       cwd: process.cwd(),
       env: {

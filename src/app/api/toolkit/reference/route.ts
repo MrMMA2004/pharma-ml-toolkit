@@ -22,6 +22,15 @@ const ROW_RE = /^\|\s*`([^`]+)`\s*\|\s*(\w+)\s*\|\s*(.*?)\s*\|$/;
 const MODULE_HEADING_RE = /^##\s+`([^`]+)`\s*$/;
 const BLURB_RE = /^\*([^*].*)\*$/;
 
+/** True when the path is an existing regular file. */
+async function isToolkitFile(pathname: string): Promise<boolean> {
+  try {
+    return (await fs.stat(pathname)).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /** Resolve a dotted module name to its toolkit-relative source path. */
 async function resolveSourcePath(dotted: string): Promise<string> {
   const base = dotted.split(".").join("/");
@@ -29,17 +38,9 @@ async function resolveSourcePath(dotted: string): Promise<string> {
   const asPackage = `src/${base}/__init__.py`;
   // The absolute paths join a literal "src" subfolder so the build's file
   // tracer stays inside pharma-ml-toolkit/src instead of tracing the whole repo.
-  const candidates: ReadonlyArray<readonly [string, string]> = [
-    [asFile, path.join(TOOLKIT_ROOT, "src", `${base}.py`)],
-    [asPackage, path.join(TOOLKIT_ROOT, "src", base, "__init__.py")],
-  ];
-  for (const [candidate, absPath] of candidates) {
-    try {
-      const stat = await fs.stat(absPath);
-      if (stat.isFile()) return candidate;
-    } catch {
-      // candidate does not exist — try the next form
-    }
+  if (await isToolkitFile(path.join(TOOLKIT_ROOT, "src", `${base}.py`))) return asFile;
+  if (await isToolkitFile(path.join(TOOLKIT_ROOT, "src", base, "__init__.py"))) {
+    return asPackage;
   }
   return "README.md";
 }
