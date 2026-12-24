@@ -44,6 +44,7 @@ PORT_KINDS: tuple[str, ...] = (
     "metrics",     # dict[str, float] — an evaluation/summary answer
     "ad_report",   # dict — an applicability-domain verdict block
     "shap_summary",  # dict — the SHAP feature-attribution answer
+    "admet_report",  # dict — the ADMET physchem/radial scorecard block
     "report",      # dict — a generated report artifact record
 )
 
@@ -331,6 +332,32 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="admet.scorecard",
+        title="ADMET Scorecard",
+        description=(
+            "Score every molecule in the frame with the offline ADMET "
+            "backend: the computed physicochemical panel, the five-axis "
+            "radial summary on the vendored DrugBank quantile grid, and "
+            "the low-confidence endpoint list."
+        ),
+        backend="pharmaml.ml.admet.summarize_molecule",
+        workspace="machine-learning",
+        inputs=(PortSpec("dataset", "dataframe",
+                         description="a frame with a SMILES column"),),
+        outputs=(PortSpec("admet_report", "admet_report",
+                          description="the ADMET scorecard block with "
+                                      "per-row verdicts + provenance"),),
+        parameters=(ParamSpec("smiles_column", "smiles",
+                              "the column holding the molecules"),),
+        notes=(
+            "Honest scope: the 41 TDC-trained chemprop ensembles are NOT "
+            "shipped, so the radial axes use the offline physchem "
+            "stand-ins (logP/QED) and are model estimates, never "
+            "experimental facts; invalid SMILES rows are counted and "
+            "reported, never silently dropped."
+        ),
+    ))
+    add(StepSpec(
         step_id="report.generate",
         title="Report Generation",
         description=(
@@ -346,6 +373,8 @@ def _steps() -> dict[str, StepSpec]:
                      required=False),
             PortSpec("shap_summary", "shap_summary",
                      description="the SHAP answer", required=False),
+            PortSpec("admet_report", "admet_report",
+                     description="the ADMET scorecard block", required=False),
         ),
         outputs=(PortSpec("report", "report",
                           description="the report artifact record"),),

@@ -408,6 +408,109 @@ def _run_ml_shap(
     }}
 
 
+# -- admet.scorecard ----------------------------------------------------------
+
+
+def _run_admet_scorecard(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import pandas as pd
+
+    from pharmaml.ml.admet import (
+        LOW_PERFORMANCE_THRESHOLD,
+        low_confidence_endpoints,
+        summarize_molecule,
+    )
+
+    frame: pd.DataFrame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    if smiles_column not in frame.columns:
+        raise ValueError(
+            f"admet.scorecard: no {smiles_column!r} column to score"
+        )
+    molecules: list[dict[str, Any]] = []
+    invalid: list[dict[str, Any]] = []
+    physchem_rows: list[dict[str, float]] = []
+    radial_rows: list[dict[str, float]] = []
+    valid_count = 0
+    for index, raw in enumerate(frame[smiles_column]):
+        smiles = str(raw).strip()
+        try:
+            card = summarize_molecule(smiles)
+        except Exception as exc:  # noqa: BLE001 — per-row verdict
+            if len(invalid) < _MAX_REPORT_ROWS:
+                invalid.append({
+                    "row": index,
+                    "smiles": smiles,
+                    "error": f"{type(exc).__name__}: {exc}",
+                })
+            continue
+        valid_count += 1
+        physchem = {
+            str(k): float(v) for k, v in card["physchem"].items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool)
+        }
+        radial = {
+            str(k): float(v) for k, v in card["radial"].items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool)
+        }
+        if len(molecules) < _MAX_REPORT_ROWS:
+            molecules.append({
+                "smiles": smiles,
+                "radial": radial,
+                "low_confidence_endpoints": list(
+                    card["low_confidence_endpoints"]
+                ),
+            })
+        if physchem:
+            physchem_rows.append(physchem)
+        if radial:
+            radial_rows.append(radial)
+
+    def _mean(rows: list[dict[str, float]]) -> dict[str, float]:
+        if not rows:
+            return {}
+        keys = sorted({k for row in rows for k in row})
+        return {
+            key: round(
+                sum(row.get(key, 0.0) for row in rows) / len(rows), 6
+            )
+            for key in keys
+        }
+
+    n_total = len(frame)
+    return {"admet_report": {
+        "n_molecules": n_total,
+        "n_valid": valid_count,
+        "n_invalid": n_total - valid_count,
+        "invalid_rows": invalid,
+        "molecules": molecules,
+        "molecules_note": (
+            "the first "
+            f"{_MAX_REPORT_ROWS} valid rows are listed verbatim; "
+            "the means below cover every valid row"
+        ),
+        "physchem_mean": _mean(physchem_rows),
+        "radial_mean": _mean(radial_rows),
+        "radial_axes": {
+            "logp": "lower is better",
+            "qed": "higher is better",
+        },
+        "low_confidence_endpoints": low_confidence_endpoints(),
+        "low_performance_threshold": LOW_PERFORMANCE_THRESHOLD,
+        "provenance": {
+            "backend": "pharmaml.ml.admet",
+            "shipped_ensembles": 0,
+            "note": (
+                "the 41 TDC-trained chemprop ensembles are NOT shipped; "
+                "the radial axes use the offline physchem stand-ins "
+                "(logP/QED) and every value is a model estimate, never "
+                "an experimental fact"
+            ),
+        },
+    }}
+
+
 # -- report.generate ---------------------------------------------------------
 
 
@@ -445,6 +548,20 @@ def _run_report_generate(
                 ("leverage_threshold h*", ad.get("leverage_threshold")),
                 ("train_inside_count", ad.get("train_inside_count")),
                 ("test_inside_count", ad.get("test_inside_count")),
+            ],
+            columns=["field", "value"],
+        )
+    admet = inputs.get("admet_report")
+    if isinstance(admet, dict):
+        tables["admet_scorecard"] = pd.DataFrame(
+            [
+                ("n_molecules", admet.get("n_molecules")),
+                ("n_valid", admet.get("n_valid")),
+                ("n_invalid", admet.get("n_invalid")),
+                (
+                    "low_performance_threshold",
+                    admet.get("low_performance_threshold"),
+                ),
             ],
             columns=["field", "value"],
         )
@@ -496,6 +613,7 @@ STEP_RUNNERS: dict[
     "ml.evaluate": _run_ml_evaluate,
     "ml.applicability": _run_ml_applicability,
     "ml.shap": _run_ml_shap,
+    "admet.scorecard": _run_admet_scorecard,
     "report.generate": _run_report_generate,
 }
 

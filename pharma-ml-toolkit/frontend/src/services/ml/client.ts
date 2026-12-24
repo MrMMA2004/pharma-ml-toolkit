@@ -2442,6 +2442,72 @@ export interface WorkflowRunsResponse {
   readonly note: string;
 }
 
+/** One scalar table entry of the Result Inspector (the artifact's
+ * bounded JSON-safe summary — never raw rows or weights). */
+export type WorkflowInspectTableSummary = Readonly<Record<string, unknown>>;
+
+/** The Result Inspector answer for one workflow run (§5.3). */
+export interface WorkflowRunInspectView {
+  readonly schema: string;
+  readonly producer: {
+    readonly run_id: string;
+    readonly workflow_name: string;
+    readonly spec_digest: string;
+    readonly state: string;
+    readonly seed: number;
+    readonly started_at: string;
+    readonly completed_at: string | null;
+    readonly node_counts: Readonly<Record<string, number>>;
+    readonly toolkit_version: string | null;
+    readonly artifact_schema: string;
+  };
+  readonly inputs: Readonly<Record<string, unknown>>;
+  readonly nodes: readonly WorkflowNodeResultView[];
+  readonly tables: Readonly<
+    Record<string, Readonly<Record<string, WorkflowInspectTableSummary>>>
+  >;
+  readonly step_provenance: readonly {
+    readonly node: string;
+    readonly step_id: string;
+    readonly title: string;
+    readonly backend: string;
+  }[];
+  readonly limitations: readonly string[];
+  readonly notice: string;
+}
+
+/** One compared workflow run row. */
+export interface WorkflowCompareRunView {
+  readonly run_id: string;
+  readonly seed: number;
+  readonly state: string;
+  readonly started_at: string;
+  readonly completed_at: string | null;
+  readonly node_states: Readonly<Record<string, string>>;
+  readonly metrics: Readonly<Record<string, number>>;
+}
+
+/** One metric row of the workflow comparison (arithmetic facts only). */
+export interface WorkflowCompareMetricView {
+  readonly metric: string;
+  readonly direction: "lower" | "higher" | null;
+  readonly values: Readonly<Record<string, number>>;
+  readonly deltas_vs_first: Readonly<Record<string, number>> | null;
+  readonly best_run_id: string | null;
+}
+
+/** `POST /api/v1/workflow/compare` — the compatibility-gated
+ * comparison answer (same workflow + spec digest only). */
+export interface WorkflowCompareView {
+  readonly schema: string;
+  readonly compatible: boolean;
+  readonly workflow_name: string;
+  readonly spec_digest: string;
+  readonly runs: readonly WorkflowCompareRunView[];
+  readonly metrics: readonly WorkflowCompareMetricView[];
+  readonly notice: string;
+}
+
 /** The part23 §2.4 PDF-report answer: the registered
  * `application/pdf` artifact (sync) or the submitted job (job mode). */
 export type ModelReportResponse =
@@ -3608,6 +3674,34 @@ export const mlApi = {
       `/api/v1/workflow/runs/${encodeURIComponent(runId)}`,
     );
     return parseWorkflowRunRecord(raw, `workflow run detail ${runId}`);
+  },
+
+  /**
+   * `GET /api/v1/workflow/runs/{run_id}/inspect` — the Result
+   * Inspector: producer identity, bounded input summary, per-node
+   * params/states, scalar tables, step provenance and the honest
+   * limitations, read from the run's own record.
+   */
+  async workflowRunInspect(runId: string): Promise<WorkflowRunInspectView> {
+    const raw = await api.get<Record<string, unknown>>(
+      `/api/v1/workflow/runs/${encodeURIComponent(runId)}/inspect`,
+    );
+    return parseWorkflowRunInspect(raw, `workflow run inspect ${runId}`);
+  },
+
+  /**
+   * `POST /api/v1/workflow/compare` — compare two to five in-session
+   * runs; compatibility-gated on the same workflow + spec digest
+   * (a heterogeneous selection surfaces the route's 422 verbatim).
+   */
+  async workflowCompare(
+    runIds: readonly string[],
+  ): Promise<WorkflowCompareView> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/workflow/compare",
+      { run_ids: runIds },
+    );
+    return parseWorkflowCompare(raw, "workflow compare");
   },
 
   /**
@@ -8094,6 +8188,177 @@ export function parseWorkflowRunsResponse(
       };
     }),
     note: asString(r["note"]) ?? "",
+  };
+}
+
+/** Narrow the `GET /runs/{run_id}/inspect` answer (the Result
+ * Inspector — producer, tables, provenance, limitations). */
+export function parseWorkflowRunInspect(
+  raw: unknown,
+  what: string,
+): WorkflowRunInspectView {
+  const r = expectObject(raw, what);
+  const producerRaw = expectObject(r["producer"], `${what} producer`);
+  const runId = producerRaw["run_id"];
+  if (typeof runId !== "string") {
+    throw new Error(`${what}: producer.run_id is not a string`);
+  }
+  const nodesRaw = r["nodes"];
+  const tablesRaw = r["tables"];
+  const tables: Record<string, Record<string, WorkflowInspectTableSummary>> = {};
+  if (typeof tablesRaw === "object" && tablesRaw !== null) {
+    for (const [nodeId, ports] of Object.entries(
+      tablesRaw as Record<string, unknown>,
+    )) {
+      if (typeof ports !== "object" || ports === null) {
+        continue;
+      }
+      const portMap: Record<string, WorkflowInspectTableSummary> = {};
+      for (const [port, summary] of Object.entries(
+        ports as Record<string, unknown>,
+      )) {
+        if (typeof summary === "object" && summary !== null) {
+          portMap[port] = summary as WorkflowInspectTableSummary;
+        }
+      }
+      tables[nodeId] = portMap;
+    }
+  }
+  const inputsRaw = r["inputs"];
+  const provenanceRaw = r["step_provenance"];
+  const limitsRaw = r["limitations"];
+  return {
+    schema: asString(r["schema"]) ?? "",
+    producer: {
+      run_id: runId,
+      workflow_name: asString(producerRaw["workflow_name"]) ?? "",
+      spec_digest: asString(producerRaw["spec_digest"]) ?? "",
+      state: asString(producerRaw["state"]) ?? "",
+      seed: asNumber(producerRaw["seed"]) ?? 0,
+      started_at: asString(producerRaw["started_at"]) ?? "",
+      completed_at: asString(producerRaw["completed_at"]),
+      node_counts:
+        typeof producerRaw["node_counts"] === "object" &&
+        producerRaw["node_counts"] !== null
+          ? (producerRaw["node_counts"] as Record<string, number>)
+          : {},
+      toolkit_version: asString(producerRaw["toolkit_version"]),
+      artifact_schema: asString(producerRaw["artifact_schema"]) ?? "",
+    },
+    inputs:
+      typeof inputsRaw === "object" && inputsRaw !== null
+        ? (inputsRaw as Record<string, unknown>)
+        : {},
+    nodes: Array.isArray(nodesRaw)
+      ? (nodesRaw as unknown[]).map((n, i) =>
+          parseWorkflowNodeResultView(n, `${what} nodes[${i}]`),
+        )
+      : [],
+    tables,
+    step_provenance: Array.isArray(provenanceRaw)
+      ? (provenanceRaw as unknown[]).map((row, i) => {
+          const pr = expectObject(row, `${what} step_provenance[${i}]`);
+          return {
+            node: asString(pr["node"]) ?? "",
+            step_id: asString(pr["step_id"]) ?? "",
+            title: asString(pr["title"]) ?? "",
+            backend: asString(pr["backend"]) ?? "",
+          };
+        })
+      : [],
+    limitations: Array.isArray(limitsRaw)
+      ? (limitsRaw as unknown[]).filter(
+          (line): line is string => typeof line === "string",
+        )
+      : [],
+    notice: asString(r["notice"]) ?? "",
+  };
+}
+
+/** Narrow the `POST /compare` answer (compatibility-gated). */
+export function parseWorkflowCompare(
+  raw: unknown,
+  what: string,
+): WorkflowCompareView {
+  const r = expectObject(raw, what);
+  const runsRaw = r["runs"];
+  const metricsRaw = r["metrics"];
+  if (!Array.isArray(runsRaw) || !Array.isArray(metricsRaw)) {
+    throw new Error(`${what}: runs/metrics are not arrays`);
+  }
+  const runs: WorkflowCompareRunView[] = runsRaw.map((row, i) => {
+    const rr = expectObject(row, `${what} runs[${i}]`);
+    const runId = rr["run_id"];
+    if (typeof runId !== "string") {
+      throw new Error(`${what} runs[${i}]: run_id is not a string`);
+    }
+    const metrics: Record<string, number> = {};
+    if (typeof rr["metrics"] === "object" && rr["metrics"] !== null) {
+      for (const [k, v] of Object.entries(
+        rr["metrics"] as Record<string, unknown>,
+      )) {
+        if (typeof v === "number") {
+          metrics[k] = v;
+        }
+      }
+    }
+    return {
+      run_id: runId,
+      seed: asNumber(rr["seed"]) ?? 0,
+      state: asString(rr["state"]) ?? "",
+      started_at: asString(rr["started_at"]) ?? "",
+      completed_at: asString(rr["completed_at"]),
+      node_states:
+        typeof rr["node_states"] === "object" && rr["node_states"] !== null
+          ? (rr["node_states"] as Record<string, string>)
+          : {},
+      metrics,
+    };
+  });
+  const metrics: WorkflowCompareMetricView[] = metricsRaw.map((row, i) => {
+    const mr = expectObject(row, `${what} metrics[${i}]`);
+    const values: Record<string, number> = {};
+    if (typeof mr["values"] === "object" && mr["values"] !== null) {
+      for (const [k, v] of Object.entries(
+        mr["values"] as Record<string, unknown>,
+      )) {
+        if (typeof v === "number") {
+          values[k] = v;
+        }
+      }
+    }
+    let deltas: Record<string, number> | null = null;
+    if (
+      typeof mr["deltas_vs_first"] === "object" &&
+      mr["deltas_vs_first"] !== null
+    ) {
+      deltas = {};
+      for (const [k, v] of Object.entries(
+        mr["deltas_vs_first"] as Record<string, unknown>,
+      )) {
+        if (typeof v === "number") {
+          deltas[k] = v;
+        }
+      }
+    }
+    const direction = mr["direction"];
+    return {
+      metric: asString(mr["metric"]) ?? "",
+      direction:
+        direction === "lower" || direction === "higher" ? direction : null,
+      values,
+      deltas_vs_first: deltas,
+      best_run_id: asString(mr["best_run_id"]),
+    };
+  });
+  return {
+    schema: asString(r["schema"]) ?? "",
+    compatible: r["compatible"] === true,
+    workflow_name: asString(r["workflow_name"]) ?? "",
+    spec_digest: asString(r["spec_digest"]) ?? "",
+    runs,
+    metrics,
+    notice: asString(r["notice"]) ?? "",
   };
 }
 

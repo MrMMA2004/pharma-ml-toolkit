@@ -144,7 +144,7 @@ class TestStepsRegistry:
         body = client.get(STEPS_URL, headers=auth_headers()).json()
         assert "records" in body["engine"]["port_kinds"]
         assert "dataframe" in body["engine"]["port_kinds"]
-        assert len(body["steps"]) == 10
+        assert len(body["steps"]) == 11  # r764 (part34 Phase 5): +1 admet.scorecard
 
     def test_every_step_carries_typed_ports_and_its_real_backend(
         self, client,
@@ -163,14 +163,19 @@ class TestStepsRegistry:
         report = by_id["report.generate"]
         optional = {p["name"] for p in report["inputs"]
                     if not p["required"]}
-        assert optional == {"ad_report", "shap_summary"}
+        assert optional == {
+            "ad_report", "shap_summary", "admet_report",
+        }  # r764 (part34 Phase 5): +1 the ADMET scorecard input
 
 
 class TestTemplates:
-    def test_the_two_built_ins_with_the_leakage_note(self, client):
+    def test_the_built_ins_with_the_leakage_note(self, client):
         body = client.get(TEMPLATES_URL, headers=auth_headers()).json()
         templates = {t["template_id"]: t for t in body["templates"]}
-        assert set(templates) == {"guided-qsar", "minimal-regression"}
+        assert set(templates) == {
+            "guided-qsar", "minimal-regression", "admet-triage",
+        }  # r764 (part34 Phase 5): +1 admet-triage
+        assert templates["admet-triage"]["node_count"] == 9
         guided = templates["guided-qsar"]
         assert guided["node_count"] == 10
         assert "leakage_note" in guided["metadata"]

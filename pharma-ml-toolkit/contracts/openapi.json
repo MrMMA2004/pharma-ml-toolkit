@@ -11862,6 +11862,25 @@
         "title": "WorkflowBatchRequest",
         "type": "object"
       },
+      "WorkflowCompareRequest": {
+        "description": "The \u00a75.3 workflow-run comparison request (in-session run ids,\norder preserved; compatibility-gated by workflow + spec digest).",
+        "properties": {
+          "run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Run Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_ids"
+        ],
+        "title": "WorkflowCompareRequest",
+        "type": "object"
+      },
       "WorkflowRunRequest": {
         "description": "One run: a template (with optional per-node parameter\noverrides) or a caller-built spec; inline records or the route's\nown seeded synthetic stand-in; sync (bounded) or job mode (the\nexisting JobManager: progress, cooperative cancellation, the\nSQLite history).",
         "properties": {
@@ -22191,6 +22210,50 @@
         ]
       }
     },
+    "/api/v1/workflow/compare": {
+      "post": {
+        "description": "Compare two or more in-session workflow runs (\u00a75.3).\n\nCompatibility-gated: only runs over the same workflow and the\nsame canonical spec digest compare; a mismatch is a 422 naming\nthe dimension, never a silent coercion.",
+        "operationId": "compare_api_v1_workflow_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compare Api V1 Workflow Compare Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
     "/api/v1/workflow/run": {
       "post": {
         "description": "The real round trip: sync (bounded) or job mode (the existing\nJobManager).  Partial failures carry the backend's own errors\nverbatim; downstream nodes are SKIPPED; completed artifacts\nsurvive with their lineage + digests.",
@@ -22342,6 +22405,51 @@
           }
         },
         "summary": "Run Detail",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/v1/workflow/runs/{run_id}/inspect": {
+      "get": {
+        "description": "The Result Inspector for one workflow run (\u00a75.3): producer,\nbounded input summary, per-node params/states/errors, artifacts\nwith lineage + digests + schema version, scalar tables and the\nhonest limitations \u2014 read from the run's own record.",
+        "operationId": "run_inspect_api_v1_workflow_runs__run_id__inspect_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run Inspect Api V1 Workflow Runs  Run Id  Inspect Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Inspect",
         "tags": [
           "workflow"
         ]

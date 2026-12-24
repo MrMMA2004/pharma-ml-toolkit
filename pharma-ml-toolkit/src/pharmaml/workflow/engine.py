@@ -48,16 +48,38 @@ from .contracts import STEP_REGISTRY
 from .runners import STEP_RUNNERS
 
 __all__ = [
+    "ARTIFACT_SCHEMA",
     "ArtifactRecord",
     "NodeResult",
     "NodeSpec",
     "RunRecord",
+    "WorkflowComparisonError",
     "WorkflowEngine",
     "WorkflowSpec",
     "WorkflowValidationError",
+    "compare_runs",
+    "inspect_run",
 ]
 
 _HISTORY_LIMIT = 100
+#: The artifact schema version carried on every artefact record (§5.2:
+#: persist the edge's schema version with the digest + producer).
+ARTIFACT_SCHEMA = "pharmaml-artifact/1"
+#: The bounded per-metric direction map used by the workflow comparison
+#: (lower / higher is better); unknown metrics get no best claim.
+_METRIC_DIRECTIONS: dict[str, str] = {
+    "rmse": "lower",
+    "mae": "lower",
+    "max_error": "lower",
+    "train_rmse": "lower",
+    "r2_gap": "lower",
+    "r2": "higher",
+    "train_r2": "higher",
+    "pearson_r": "higher",
+    "train_pearson_r": "higher",
+    "accuracy": "higher",
+    "f1_macro": "higher",
+}
 _logger = logging.getLogger(__name__)
 
 
@@ -75,6 +97,18 @@ class WorkflowValidationError(ValueError):
     def __init__(self, errors: list[str]) -> None:
         self.errors = list(errors)
         super().__init__("; ".join(self.errors))
+
+
+class WorkflowComparisonError(ValueError):
+    """The runs cannot be compared (incompatible workflow/spec).
+
+    ``reason`` names the mismatched dimension verbatim — never a
+    silent coercion across different experimental conditions.
+    """
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(reason)
 
 
 # -- spec ---------------------------------------------------------------
@@ -270,7 +304,14 @@ class WorkflowSpec:
 
 @dataclass
 class ArtifactRecord:
-    """One output artifact + its lineage (§8's artifact lineage)."""
+    """One output artifact + its lineage (§8's artifact lineage).
+
+    part34 §5.2 adds the edge provenance the lineage table needs: the
+    producing step, the owning run, the artifact schema version, and a
+    bounded JSON-safe summary of the value (raw frames/estimators stay
+    in-process; the summary is what the Result Inspector and the
+    workflow comparison read).
+    """
 
     node_id: str
     port: str
@@ -278,18 +319,130 @@ class ArtifactRecord:
     digest: str
     digest_kind: str
     lineage: tuple[tuple[str, str], ...] = ()
+    run_id: str = ""
+    step_id: str = ""
+    schema_version: str = ARTIFACT_SCHEMA
+    summary: dict[str, Any] = field(default_factory=dict)
 
     def public(self) -> dict[str, Any]:
         return {
             "node": self.node_id,
+            "step_id": self.step_id,
             "port": self.port,
             "kind": self.kind,
             "digest": self.digest,
             "digest_kind": self.digest_kind,
+            "schema_version": self.schema_version,
+            "run_id": self.run_id,
+            "summary": dict(self.summary),
             "lineage": [
                 {"node": node, "port": port} for node, port in self.lineage
             ],
         }
+
+
+def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
+    """A bounded JSON-safe summary of one artifact value.
+
+    Never copies raw rows, fitted weights or file bytes; the summary
+    carries the scalars an inspector/comparison table reads.
+    """
+    try:
+        import pandas as pd
+
+        if isinstance(value, pd.DataFrame):
+            columns = [str(c) for c in list(value.columns)][:64]
+            return {
+                "rows": int(value.shape[0]),
+                "n_columns": int(value.shape[1]),
+                "columns": columns,
+                "columns_truncated": int(value.shape[1]) > 64,
+            }
+    except Exception:  # pragma: no cover - pandas absent is impossible here
+        _logger.debug("dataframe summary failed", exc_info=True)
+    if not isinstance(value, dict):
+        if kind == "model":
+            return {
+                "estimator": type(value).__name__,
+                "params": _json_safe(
+                    value.get_params(deep=False)
+                    if hasattr(value, "get_params") else {}
+                ),
+            }
+        return {"type": type(value).__name__}
+    if kind == "split":
+        return {
+            "train_rows": len(value.get("X_train", [])),
+            "test_rows": len(value.get("X_test", [])),
+            "n_features": len(value.get("columns", [])),
+            "columns": [str(c) for c in value.get("columns", [])][:64],
+            "target_column": value.get("target_column"),
+            "selected_columns": [
+                str(c) for c in value.get("selected_columns", [])
+            ][:64] or None,
+        }
+    if kind == "metrics":
+        if "status_counts" in value:
+            return {"status_counts": value.get("status_counts")}
+        return {
+            "values": {
+                str(k): float(v) for k, v in value.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)
+            }
+        }
+    if kind == "ad_report":
+        return {
+            "n_train": value.get("n_train"),
+            "n_features": value.get("n_features"),
+            "leverage_threshold": value.get("leverage_threshold"),
+            "residual_limit": value.get("residual_limit"),
+            "train_inside_count": value.get("train_inside_count"),
+            "test_inside_count": value.get("test_inside_count"),
+            "has_test_predictions": "test_inside" in value,
+        }
+    if kind == "shap_summary":
+        names = [str(n) for n in value.get("names", [])]
+        mean_abs = value.get("mean_abs", [])
+        pairs = sorted(
+            zip(names, mean_abs, strict=False),
+            key=lambda kv: (-float(kv[1]), kv[0]),
+        )[:10]
+        return {
+            "n_features": value.get("n_features", len(names)),
+            "top_features": [
+                {"feature": n, "mean_abs": float(v)} for n, v in pairs
+            ],
+        }
+    if kind == "admet_report":
+        return {
+            "n_molecules": value.get("n_molecules"),
+            "n_valid": value.get("n_valid"),
+            "n_invalid": value.get("n_invalid"),
+            "physchem_mean": value.get("physchem_mean"),
+            "radial_mean": value.get("radial_mean"),
+            "low_performance_threshold": value.get(
+                "low_performance_threshold"
+            ),
+            "provenance": value.get("provenance"),
+        }
+    if kind == "report":
+        return {
+            "sha256": value.get("sha256"),
+            "bytes": value.get("bytes"),
+        }
+    if "status_counts" in value:
+        return {"status_counts": value.get("status_counts")}
+    return {
+        "keys": sorted(str(k) for k in value)[:32],
+    }
+
+
+def _json_safe(value: Any) -> Any:
+    """Coerce a parameter/input value into JSON-safe data."""
+    try:
+        return json.loads(json.dumps(value, default=str))
+    except (TypeError, ValueError):
+        return str(value)
 
 
 @dataclass
@@ -303,6 +456,7 @@ class NodeResult:
     duration_ms: float | None = None
     error: str | None = None
     skipped_reason: str | None = None
+    params: dict[str, Any] = field(default_factory=dict)
     artifacts: tuple[ArtifactRecord, ...] = ()
 
     def public(self) -> dict[str, Any]:
@@ -314,6 +468,7 @@ class NodeResult:
             "duration_ms": self.duration_ms,
             "error": self.error,
             "skipped_reason": self.skipped_reason,
+            "params": dict(self.params),
             "artifacts": [a.public() for a in self.artifacts],
         }
 
@@ -375,6 +530,7 @@ class RunRecord:
     started_at: str
     completed_at: str | None = None
     reproducibility: dict[str, Any] = field(default_factory=dict)
+    inputs_summary: dict[str, Any] = field(default_factory=dict)
     nodes: list[NodeResult] = field(default_factory=list)
 
     def counts(self) -> dict[str, int]:
@@ -394,6 +550,7 @@ class RunRecord:
             "started_at": self.started_at,
             "completed_at": self.completed_at,
             "reproducibility": self.reproducibility,
+            "inputs_summary": dict(self.inputs_summary),
             "node_counts": self.counts(),
             "nodes": [n.public() for n in self.nodes],
         }
@@ -403,6 +560,42 @@ class RunRecord:
 
 
 ProgressCallback = Callable[[int, int, str, str], None]
+
+
+def _summarize_inputs(initial: dict[str, Any]) -> dict[str, Any]:
+    """Bounded JSON-safe summary of the run's initial inputs.
+
+    The raw rows never enter the run ledger — the summary carries the
+    shape/columns so the Result Inspector can name the dataset scope
+    without copying user data into every run record.
+    """
+    summary: dict[str, Any] = {}
+    for key, value in initial.items():
+        if isinstance(value, (list, tuple)):
+            rows = len(value)
+            columns: list[str] = []
+            if value and isinstance(value[0], dict):
+                columns = sorted(str(c) for c in value[0])
+            summary[str(key)] = {
+                "kind": "records",
+                "rows": rows,
+                "columns": columns,
+            }
+        else:
+            try:
+                import pandas as pd
+
+                if isinstance(value, pd.DataFrame):
+                    summary[str(key)] = {
+                        "kind": "dataframe",
+                        "rows": int(value.shape[0]),
+                        "columns": [str(c) for c in value.columns][:64],
+                    }
+                    continue
+            except Exception:  # pragma: no cover
+                _logger.debug("input summary probe failed", exc_info=True)
+            summary[str(key)] = {"kind": type(value).__name__}
+    return summary
 
 
 def _reproducibility_block(spec: WorkflowSpec, seed: int) -> dict[str, Any]:
@@ -459,6 +652,7 @@ def execute(
         reproducibility=_reproducibility_block(spec, seed),
     )
     initial = dict(initial_inputs or {})
+    run.inputs_summary = _summarize_inputs(initial)
     artifacts: dict[tuple[str, str], Any] = {}
     lineage_map: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {}
     # every node whose outputs will never exist: FAILED nodes carry
@@ -538,6 +732,7 @@ def execute(
                 started_at=started_iso,
                 duration_ms=(time.monotonic() - started) * 1000.0,
                 error=f"{type(exc).__name__}: {exc}",
+                params=_json_safe(params),
             ))
             if progress:
                 progress(position + 1, total, node_id, "FAILED")
@@ -563,12 +758,16 @@ def execute(
                 digest=digest,
                 digest_kind=digest_kind,
                 lineage=lineage_map[key],
+                run_id=run.run_id,
+                step_id=node.step_id,
+                summary=_artifact_summary(value, port_spec.kind),
             )
             produced.append(artifact)
         run.nodes.append(NodeResult(
             node_id=node_id, step_id=node.step_id, state="COMPLETED",
             started_at=started_iso,
             duration_ms=(time.monotonic() - started) * 1000.0,
+            params=_json_safe(params),
             artifacts=tuple(produced),
         ))
         if progress:
@@ -583,6 +782,178 @@ def execute(
         run.state = "COMPLETED"
     run.completed_at = _now_iso()
     return run
+
+
+# -- the result inspector + workflow comparison ------------------------------
+
+
+def inspect_run(record: RunRecord) -> dict[str, Any]:
+    """The Result Inspector payload for one workflow run (§5.3).
+
+    Reads the run's own record: producer identity, bounded input
+    summary, per-node parameters/states/errors, artifact metadata
+    with lineage + digests + schema version, the scalar tables
+    (metrics, ADMET scorecard, applicability block, report digest)
+    and every honest limitation (step notes, determinism scope, node
+    failures/skips). Never copies raw rows, fitted weights or bytes.
+    """
+    view = record.public()
+    tables: dict[str, Any] = {}
+    step_provenance: list[dict[str, str]] = []
+    seen_steps: set[str] = set()
+    limitations: list[str] = []
+    for node in record.nodes:
+        step = STEP_REGISTRY.get(node.step_id)
+        if step is not None and step.step_id not in seen_steps:
+            seen_steps.add(step.step_id)
+            step_provenance.append({
+                "node": node.node_id,
+                "step_id": step.step_id,
+                "title": step.title,
+                "backend": step.backend,
+            })
+            limitations.append(f"{step.step_id}: {step.notes}")
+        for artifact in node.artifacts:
+            if artifact.kind in (
+                "metrics", "admet_report", "ad_report", "shap_summary",
+                "report",
+            ):
+                tables.setdefault(node.node_id, {})[artifact.port] = dict(
+                    artifact.summary
+                )
+        if node.state == "FAILED":
+            limitations.append(
+                f"node {node.node_id} failed: {node.error}"
+            )
+        elif node.state == "SKIPPED":
+            limitations.append(
+                f"node {node.node_id} skipped: {node.skipped_reason}"
+            )
+        elif node.state == "CANCELLED":
+            limitations.append(
+                f"node {node.node_id} cancelled: {node.skipped_reason}"
+            )
+    determinism_note = record.reproducibility.get("determinism_note")
+    if determinism_note:
+        limitations.append(f"determinism: {determinism_note}")
+    return {
+        "schema": "pharmaml-workflow-inspect/1",
+        "producer": {
+            "run_id": record.run_id,
+            "workflow_name": record.workflow_name,
+            "spec_digest": record.spec_digest,
+            "state": record.state,
+            "seed": record.seed,
+            "started_at": record.started_at,
+            "completed_at": record.completed_at,
+            "node_counts": view["node_counts"],
+            "toolkit_version": record.reproducibility.get(
+                "toolkit_version"
+            ),
+            "artifact_schema": ARTIFACT_SCHEMA,
+        },
+        "inputs": view["inputs_summary"],
+        "nodes": view["nodes"],
+        "tables": tables,
+        "step_provenance": step_provenance,
+        "limitations": limitations,
+        "reproducibility": view["reproducibility"],
+        "notice": (
+            "the inspector reads the run's own record (no raw rows, "
+            "fitted weights or file bytes); failed/skipped nodes and "
+            "step notes are carried verbatim as limitations"
+        ),
+    }
+
+
+def compare_runs(records: list[RunRecord]) -> dict[str, Any]:
+    """Compare two or more workflow runs — compatibility gated (§5.3).
+
+    Only runs over the same workflow AND the same canonical spec
+    digest (graph, wiring and params) compare; anything else is
+    refused with the mismatched dimension named. The table carries
+    arithmetic facts (values, deltas against the first run, best on
+    direction-known metrics) — never a scientific conclusion.
+    """
+    if len(records) < 2:
+        raise WorkflowComparisonError(
+            "a comparison needs at least two runs"
+        )
+    names = sorted({r.workflow_name for r in records})
+    if len(names) > 1:
+        raise WorkflowComparisonError(
+            "runs carry different workflows: " + ", ".join(names)
+        )
+    digests = sorted({r.spec_digest for r in records})
+    if len(digests) > 1:
+        raise WorkflowComparisonError(
+            "runs carry different spec digests (different graph, "
+            "wiring or params) -- comparing them would mix "
+            "incompatible experimental conditions"
+        )
+    rows: list[dict[str, Any]] = []
+    for run in records:
+        metrics: dict[str, float] = {}
+        for node in run.nodes:
+            for artifact in node.artifacts:
+                if artifact.kind == "metrics":
+                    values = artifact.summary.get("values")
+                    if isinstance(values, dict):
+                        for name, value in values.items():
+                            if isinstance(value, (int, float)):
+                                metrics[str(name)] = float(value)
+        rows.append({
+            "run_id": run.run_id,
+            "seed": run.seed,
+            "state": run.state,
+            "started_at": run.started_at,
+            "completed_at": run.completed_at,
+            "node_states": {n.node_id: n.state for n in run.nodes},
+            "metrics": metrics,
+        })
+    metric_names = sorted({k for row in rows for k in row["metrics"]})
+    metric_table: list[dict[str, Any]] = []
+    for name in metric_names:
+        values = {
+            row["run_id"]: row["metrics"][name]
+            for row in rows if name in row["metrics"]
+        }
+        direction = _METRIC_DIRECTIONS.get(name)
+        best: str | None = None
+        if direction and values:
+            pick = max if direction == "higher" else min
+            best = pick(values, key=lambda rid: values[rid])
+        deltas: dict[str, float] | None = None
+        if len(values) >= 2:
+            base = next(
+                row["run_id"] for row in rows
+                if row["run_id"] in values
+            )
+            deltas = {
+                rid: val - values[base]
+                for rid, val in values.items() if rid != base
+            }
+        metric_table.append({
+            "metric": name,
+            "direction": direction,
+            "values": values,
+            "deltas_vs_first": deltas,
+            "best_run_id": best,
+        })
+    return {
+        "schema": "pharmaml-workflow-compare/1",
+        "compatible": True,
+        "workflow_name": records[0].workflow_name,
+        "spec_digest": records[0].spec_digest,
+        "runs": rows,
+        "metrics": metric_table,
+        "notice": (
+            "arithmetic facts about the recorded numbers only — "
+            "deltas are against the first listed run; best_run_id is "
+            "emitted only for direction-known metrics and unknown "
+            "metrics stay unranked; no scientific conclusion is written"
+        ),
+    }
 
 
 # -- the session engine ---------------------------------------------------------

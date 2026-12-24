@@ -453,4 +453,40 @@ Dated correction to §11/§12 environment notes and R-08.
   boosting parametrizations and the legacy GUI test not run); no GPU,
   Windows/Tauri, frontend, browser, or full-suite test ran.
 
+## 15. Phase 5 addendum (r764)
+
+- Full Phase 5 record: `docs/QA/PART34_PHASE5_WORKFLOWS.md`.
+- **P5-01 fixed:** typed cross-domain contract — `PORT_KINDS` gains
+  `admet_report` (9 kinds); new `admet.scorecard` step over the real
+  `pharmaml.ml.admet.summarize_molecule` backend; `report.generate` gains
+  the optional `admet_report` input and renders its table; new
+  `admet-triage` template (9 nodes: import → standardize → descriptors →
+  split → selection → train → evaluate + ADMET scorecard → report) — the
+  second integrated pipeline over real backends.
+- **P5-02 fixed:** artifact records carry `step_id`, `run_id`,
+  `schema_version` (`pharmaml-artifact/1`) and a bounded JSON-safe
+  `summary`; nodes carry effective `params`; runs carry an
+  `inputs_summary` without raw rows.
+- **P5-03 fixed:** Result Inspector — `inspect_run` +
+  `GET /api/v1/workflow/runs/{run_id}/inspect` (producer, inputs, nodes,
+  scalar tables, step provenance, limitations) and a frontend **Inspect
+  result** button in the ledger drill-down.
+- **P5-04 fixed:** compatibility-gated workflow comparison —
+  `compare_runs` + `POST /api/v1/workflow/compare` (same workflow + spec
+  digest only; 422 names the mismatched dimension; arithmetic facts
+  only) and ledger compare checkboxes/table in the Workflow Builder.
+- Contract/audit truth: OpenAPI 247 paths / 254 ops / 188 schemas;
+  `connection_audit.py --check` green (253 connected + 1 documented
+  backend-only); architecture metrics 402 files / 1075 edges / 0 cycles
+  / 0 forbidden edges (regenerated R441 file).
+- Capability roadmap audit recorded in the Phase 5 document §3
+  (Existing / Partial / Missing, with probes); no Missing item was
+  implemented this round. External connectors stay unimplemented
+  (offline-first).
+- Fresh verification: 58 backend workflow pins (phase 5 engine/API +
+  existing workflow suites) + focused frontend Python pins + Vitest 15 +
+  parser pins 4 + `bun run typecheck` clean + ruff clean + connection
+  audit green. Full ten-chunk gate, full frontend battery, browser E2E,
+  Tauri/Rust build, and Windows lanes were NOT run here.
+
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

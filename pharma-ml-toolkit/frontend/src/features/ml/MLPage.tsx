@@ -138,6 +138,8 @@ import {
   type WilliamsTestRow,
   type WorkflowBatchItemRequest,
   type WorkflowBatchRunResponse,
+  type WorkflowCompareView,
+  type WorkflowRunInspectView,
   type WorkflowRunRecordView,
   type WorkflowRunsResponse,
   type WorkflowStepsResponse,
@@ -2183,6 +2185,17 @@ export function MLPage({
   >({});
   const [wfDetailBusyRunId, setWfDetailBusyRunId] = useState<string | null>(null);
   const [wfDetailError, setWfDetailError] = useState<string | null>(null);
+  // part34 Phase 5 — the Result Inspector + the workflow-run comparison
+  const [wfInspect, setWfInspect] = useState<WorkflowRunInspectView | null>(
+    null,
+  );
+  const [wfInspectRunId, setWfInspectRunId] = useState<string | null>(null);
+  const [wfInspectBusy, setWfInspectBusy] = useState(false);
+  const [wfInspectError, setWfInspectError] = useState<string | null>(null);
+  const [wfCompareIds, setWfCompareIds] = useState<readonly string[]>([]);
+  const [wfCompare, setWfCompare] = useState<WorkflowCompareView | null>(null);
+  const [wfCompareBusy, setWfCompareBusy] = useState(false);
+  const [wfCompareError, setWfCompareError] = useState<string | null>(null);
 
   // stage 11: semi-supervised learning (classification-only)
   const [ssMethod, setSsMethod] = useState<
@@ -4673,21 +4686,188 @@ export function MLPage({
   // local narrows the Record index; a failed fetch never caches)
   const wfDetailCell = (runId: string): ReactNode => {
     const detail = wfDetails[runId];
+    const inspector = wfInspectRunId === runId ? wfInspect : null;
+    const inspectBlock = (
+      <div className="mt-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void handleWorkflowInspect(runId)}
+          disabled={wfInspectBusy}
+        >
+          {wfInspectBusy && wfInspectRunId === runId
+            ? builderStrings.inspectBusyLabel
+            : builderStrings.inspectButton}
+        </Button>
+        {wfInspectRunId === runId && wfInspectError !== null ? (
+          <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+            {wfInspectError}
+          </p>
+        ) : null}
+        {inspector !== null ? (
+          <div className="mt-2" data-testid="wf-inspector">
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              {fmtN(builderStrings.inspectorTitleTemplate, [
+                inspector.producer.run_id,
+                inspector.producer.workflow_name,
+                inspector.producer.artifact_schema,
+              ])}
+            </p>
+            <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+              {fmtN(builderStrings.inspectorTablesTitleTemplate, [
+                String(
+                  Object.values(inspector.tables).reduce(
+                    (sum, ports) => sum + Object.keys(ports).length,
+                    0,
+                  ),
+                ),
+              ])}
+            </p>
+            <ul className="mt-1 space-y-0.5 font-mono text-xs">
+              {Object.entries(inspector.tables).flatMap(([nodeId, ports]) =>
+                Object.entries(ports).map(([port, summary]) => (
+                  <li key={`${nodeId}:${port}`}>
+                    {nodeId}.{port}: {wfTableSummaryText(summary)}
+                  </li>
+                )),
+              )}
+            </ul>
+            <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+              {fmtN(builderStrings.inspectorProvenanceTitleTemplate, [
+                String(inspector.step_provenance.length),
+              ])}
+            </p>
+            <ul className="mt-1 space-y-0.5 font-mono text-xs">
+              {inspector.step_provenance.map((row) => (
+                <li key={row.step_id}>
+                  {row.step_id} → {row.backend}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+              {fmtN(builderStrings.inspectorLimitationsTitleTemplate, [
+                String(inspector.limitations.length),
+              ])}
+            </p>
+            <ul className="mt-1 list-disc pl-4 text-xs">
+              {inspector.limitations.map((line) => (
+                <li key={line} className="font-mono">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+              {inspector.notice}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    );
     if (wfDetailBusyRunId === runId && detail === undefined) {
       return (
-        <p className="text-xs text-[var(--color-muted-foreground)]">
-          loading the run record…
-        </p>
+        <>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            loading the run record…
+          </p>
+          {inspectBlock}
+        </>
       );
     }
     if (detail === undefined) {
-      return wfDetailError !== null ? (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {wfDetailError}
-        </p>
-      ) : null;
+      return (
+        <>
+          {wfDetailError !== null ? (
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+              {wfDetailError}
+            </p>
+          ) : null}
+          {inspectBlock}
+        </>
+      );
     }
-    return <WorkflowRunDetailBlock run={detail} />;
+    return (
+      <>
+        <WorkflowRunDetailBlock run={detail} />
+        {inspectBlock}
+      </>
+    );
+  };
+
+  const handleWorkflowInspect = useCallback(async (runId: string) => {
+    setWfInspectRunId(runId);
+    setWfInspectBusy(true);
+    setWfInspectError(null);
+    try {
+      setWfInspect(await mlApi.workflowRunInspect(runId));
+    } catch (error) {
+      setWfInspect(null);
+      setWfInspectError(describeError(error));
+    } finally {
+      setWfInspectBusy(false);
+    }
+  }, []);
+
+  const toggleWorkflowCompareId = useCallback((runId: string) => {
+    setWfCompareIds((prev) =>
+      prev.includes(runId)
+        ? prev.filter((id) => id !== runId)
+        : prev.length >= 5
+          ? prev
+          : [...prev, runId],
+    );
+  }, []);
+
+  const handleWorkflowCompare = useCallback(async () => {
+    if (wfCompareIds.length < 2) {
+      return;
+    }
+    setWfCompareBusy(true);
+    setWfCompareError(null);
+    try {
+      setWfCompare(await mlApi.workflowCompare(wfCompareIds));
+    } catch (error) {
+      setWfCompare(null);
+      setWfCompareError(describeError(error));
+    } finally {
+      setWfCompareBusy(false);
+    }
+  }, [wfCompareIds]);
+
+  const wfTableSummaryText = (summary: Record<string, unknown>): string => {
+    const num = (value: unknown): string =>
+      typeof value === "number" ? value.toFixed(4) : String(value ?? "—");
+    const values = summary["values"];
+    if (typeof values === "object" && values !== null) {
+      return Object.entries(values as Record<string, unknown>)
+        .map(([k, v]) => `${k}=${num(v)}`)
+        .join(" · ");
+    }
+    const counts = summary["status_counts"];
+    if (typeof counts === "object" && counts !== null) {
+      return Object.entries(counts as Record<string, unknown>)
+        .map(([k, v]) => `${k}=${String(v)}`)
+        .join(" · ");
+    }
+    if (typeof summary["n_molecules"] === "number") {
+      return `valid ${String(summary["n_valid"])}/${String(summary["n_molecules"])} · invalid ${String(summary["n_invalid"])}`;
+    }
+    if (typeof summary["n_train"] === "number") {
+      return `n_train ${String(summary["n_train"])} · features ${String(summary["n_features"])} · train inside ${String(summary["train_inside_count"])} · test inside ${String(summary["test_inside_count"] ?? "—")}`;
+    }
+    if (typeof summary["sha256"] === "string") {
+      return `sha256 ${summary["sha256"].slice(0, 16)}… · ${String(summary["bytes"])} bytes`;
+    }
+    const top = summary["top_features"];
+    if (Array.isArray(top)) {
+      return top
+        .slice(0, 5)
+        .map((row) => {
+          const entry = (row ?? {}) as Record<string, unknown>;
+          return `${String(entry["feature"])} (${num(entry["mean_abs"])})`;
+        })
+        .join(" · ");
+    }
+    return JSON.stringify(summary);
   };
 
   // stage 17 derived: the selected template + the step-title lookup
@@ -9282,7 +9462,7 @@ export function MLPage({
                 </p>
               </>
             ) : null}
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 variant="outline"
@@ -9291,7 +9471,93 @@ export function MLPage({
               >
                 {wfLedgerBusy ? builderStrings.ledgerReadingLabel : builderStrings.ledgerButton}
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleWorkflowCompare()}
+                disabled={wfCompareBusy || wfCompareIds.length < 2}
+              >
+                {wfCompareBusy
+                  ? builderStrings.compareBusyLabel
+                  : fmtN(builderStrings.compareButtonTemplate, [
+                      String(wfCompareIds.length),
+                    ])}
+              </Button>
             </div>
+            {wfCompareError !== null ? (
+              <div className="mt-2">
+                <ErrorBanner message={wfCompareError} />
+              </div>
+            ) : null}
+            {wfCompare !== null ? (
+              <div className="mt-3" data-testid="wf-compare">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  {fmtN(builderStrings.compareLineTemplate, [
+                    wfCompare.workflow_name,
+                    String(wfCompare.runs.length),
+                    wfCompare.spec_digest.slice(0, 16),
+                  ])}
+                </p>
+                <div className="mt-2 max-h-72 overflow-y-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="text-[var(--color-muted-foreground)]">
+                        <th className="py-1 text-left font-normal">
+                          {builderStrings.compareHeaderMetric}
+                        </th>
+                        <th className="text-left font-normal">
+                          {builderStrings.compareHeaderDirection}
+                        </th>
+                        {wfCompare.runs.map((row) => (
+                          <th key={row.run_id} className="text-left font-normal">
+                            {fmtN(builderStrings.compareHeaderRunTemplate, [
+                              String(row.seed),
+                            ])}
+                          </th>
+                        ))}
+                        <th className="text-left font-normal">
+                          {builderStrings.compareHeaderBest}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {wfCompare.metrics.map((row) => (
+                        <tr
+                          key={row.metric}
+                          className="border-t border-[var(--color-border)]"
+                        >
+                          <td className="py-1 font-mono">{row.metric}</td>
+                          <td className="font-mono">
+                            {row.direction ?? builderStrings.compareNoDirection}
+                          </td>
+                          {wfCompare.runs.map((runRow) => (
+                            <td key={runRow.run_id} className="font-mono">
+                              {row.values[runRow.run_id]?.toFixed(4) ?? "—"}
+                            </td>
+                          ))}
+                          <td className="font-mono">
+                            {row.best_run_id !== null
+                              ? wfCompare.runs.find(
+                                  (r) => r.run_id === row.best_run_id,
+                                )?.seed !== undefined
+                                ? `seed ${String(
+                                    wfCompare.runs.find(
+                                      (r) => r.run_id === row.best_run_id,
+                                    )?.seed,
+                                  )}`
+                                : row.best_run_id
+                              : builderStrings.compareNoDirection}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                  {wfCompare.notice}
+                </p>
+              </div>
+            ) : null}
             {wfRuns !== null ? (
               <div className="mt-3">
                 <p className="text-xs font-medium text-[var(--color-foreground)]">
@@ -9304,7 +9570,8 @@ export function MLPage({
                   <table className="mt-1 w-full text-xs">
                     <thead>
                       <tr className="text-[var(--color-muted-foreground)]">
-                        <th className="py-1 text-left font-normal">{builderStrings.headerRun}</th>
+                        <th className="py-1 text-left font-normal">{builderStrings.headerSelect}</th>
+                        <th className="text-left font-normal">{builderStrings.headerRun}</th>
                         <th className="text-left font-normal">{builderStrings.headerWorkflow}</th>
                         <th className="text-left font-normal">{builderStrings.headerState}</th>
                         <th className="text-left font-normal">{builderStrings.headerSeed}</th>
@@ -9326,6 +9593,17 @@ export function MLPage({
                               }
                             }}
                           >
+                            <td className="py-1">
+                              <input
+                                type="checkbox"
+                                checked={wfCompareIds.includes(row.run_id)}
+                                aria-label={fmtN(builderStrings.selectRunAriaTemplate, [
+                                  row.run_id,
+                                ])}
+                                onClick={(event) => event.stopPropagation()}
+                                onChange={() => toggleWorkflowCompareId(row.run_id)}
+                              />
+                            </td>
                             <td className="py-1 font-mono">{row.run_id}</td>
                             <td className="font-mono">
                               {row.workflow_name}
@@ -9340,7 +9618,7 @@ export function MLPage({
                           </tr>
                           {wfDetailRunId === row.run_id ? (
                             <tr className="border-t border-[var(--color-border)]">
-                              <td colSpan={5} className="px-2 py-2">
+                              <td colSpan={6} className="px-2 py-2">
                                 {wfDetailCell(row.run_id)}
                               </td>
                             </tr>

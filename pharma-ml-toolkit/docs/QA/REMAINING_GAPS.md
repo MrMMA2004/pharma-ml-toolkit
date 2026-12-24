@@ -181,3 +181,28 @@ Windows Release verdicts (ride their own runs).
    and WebView2 system libraries are not available in this sandbox — the
    Windows Release lane is the compile gate), a clean-machine install of a
    build carrying these changes, and the on-device owner walk.
+
+## Part 34 Phase 5 — workflow Inspector, comparison, ADMET triage (r764)
+
+9. **The workflow Result Inspector and same-spec run comparison are delivered
+   over the in-session ledger; several capability candidates stay open.**
+   `python3 .agents/skills/pharmaml-skill-router/scripts/route.py` selected
+   security-audit, test-driven-development, verification-before-completion,
+   react-patterns, frontend-a11y, python-engineering (read completely).
+   Delivered: `admet.scorecard` step + `admet-triage` template (9 nodes over
+   real backends), artifact edge provenance (`step_id`/`run_id`/
+   `schema_version`/bounded `summary`), `GET /api/v1/workflow/runs/{run_id}/inspect`,
+   `POST /api/v1/workflow/compare` (same workflow + spec digest only; 422
+   names the mismatch), and the Workflow Builder inspect button + compare
+   checkboxes/table. Verified: 58 backend pins, focused frontend Python pins,
+   Vitest 15 + 4 parser pins, `bun run typecheck` clean, `ruff` clean,
+   `connection_audit.py --check` green (247 paths / 254 ops / 188 schemas;
+   253 connected + 1 documented backend-only), architecture metrics 402
+   files / 1075 edges / 0 cycles. NOT verified here: full ten-chunk gate,
+   full frontend battery, browser E2E, Tauri/Rust build, Windows Release /
+   Install Smoke, on-device walk. Still open: Phase 6 start (observability,
+   trust-boundary and data-durability audits, final same-SHA release
+   evidence); roadmap Missing items from `PART34_PHASE5_WORKFLOWS.md` §3
+   (scaffold networks, R-group decomposition, transporter DDI, batch virtual
+   screening, docking→MD pipeline steps, exposure-response); external
+   ChEMBL/PubChem/DepMap/GDSC connectors (offline-first, not implemented).

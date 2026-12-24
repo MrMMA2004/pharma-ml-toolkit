@@ -2,7 +2,7 @@
   "tool": "tools/architecture_metrics.py",
   "measured_files": 402,
   "internal_modules": 402,
-  "internal_edges": 1073,
+  "internal_edges": 1075,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -711,6 +711,10 @@
       "to": "pharmaml.ml.autograd"
     },
     {
+      "from": "pharmaml.ml.parallelism",
+      "to": "pharmaml.utils.resources"
+    },
+    {
       "from": "pharmaml.ml.preprocessing",
       "to": "pharmaml.utils.checkpoint_schema"
     },
@@ -940,6 +944,10 @@
     },
     {
       "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.ml.admet"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
       "to": "pharmaml.ml.applicability"
     },
     {
@@ -1132,14 +1140,14 @@
       "endpoints": 3
     },
     {
+      "file": "api/routes/workflow.py",
+      "lines": 563,
+      "endpoints": 9
+    },
+    {
       "file": "api/routes/multiobjective.py",
       "lines": 553,
       "endpoints": 2
-    },
-    {
-      "file": "api/routes/workflow.py",
-      "lines": 516,
-      "endpoints": 7
     },
     {
       "file": "api/routes/pharmacogenomics.py",
@@ -1264,16 +1272,16 @@
     "application": {
       "application": 9,
       "domain": 24,
-      "runtime": 5,
-      "cross-cutting": 5
+      "cross-cutting": 5,
+      "runtime": 5
     },
     "cross-cutting": {
       "cross-cutting": 76,
       "domain": 62
     },
     "domain": {
-      "domain": 268,
-      "cross-cutting": 389
+      "domain": 269,
+      "cross-cutting": 390
     },
     "runtime": {
       "runtime": 6,
