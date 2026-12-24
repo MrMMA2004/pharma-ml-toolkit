@@ -57,3 +57,17 @@ describe("next.config standalone trace excludes", () => {
     }
   });
 });
+
+describe("next.config security headers", () => {
+  test("sends the baseline hardening headers on every route", async () => {
+    const headersFn = nextConfig.headers;
+    assert.ok(headersFn, "next.config headers() is missing");
+    const rules = await headersFn();
+    const all = rules.flatMap((rule) => rule.headers);
+    const byKey = new Map(all.map((header) => [header.key.toLowerCase(), header.value]));
+    assert.ok(rules.some((rule) => rule.source === "/(.*)"), "no catch-all header rule");
+    assert.equal(byKey.get("x-content-type-options"), "nosniff");
+    assert.equal(byKey.get("referrer-policy"), "strict-origin-when-cross-origin");
+    assert.match(byKey.get("permissions-policy") ?? "", /camera=\(\)/);
+  });
+});

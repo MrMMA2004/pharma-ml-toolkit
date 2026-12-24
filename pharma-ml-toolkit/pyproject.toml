@@ -232,6 +232,10 @@ pharmaml = "pharmaml.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/MrMMA2004/pharma-ml-toolkit"
+Repository = "https://github.com/MrMMA2004/pharma-ml-toolkit"
+Issues = "https://github.com/MrMMA2004/pharma-ml-toolkit/issues"
+Changelog = "https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/CHANGELOG.md"
+Documentation = "https://github.com/MrMMA2004/pharma-ml-toolkit/tree/main/docs"
 
 [tool.setuptools.packages.find]
 where = ["src"]

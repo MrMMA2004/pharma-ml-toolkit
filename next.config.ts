@@ -110,6 +110,25 @@ const nextConfig: NextConfig = {
   },
   /* config options here */
   allowedDevOrigins: ["*.space-z.ai"],
+  /* r752 hardening: baseline response headers for every route. No
+     X-Frame-Options or CSP frame-ancestors here — the preview panel embeds
+     the app in a cross-origin frame; framing protection belongs at the proxy
+     layer. */
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=()",
+          },
+        ],
+      },
+    ];
+  },
   ...(sandboxLayout ? { distDir: "nextdist" } : {}),
   /* r728 (part30 §2.3) repair: `ignoreBuildErrors: true` REMOVED. The
      bypass (a Web-console build acceptance hole) was masking exactly one
