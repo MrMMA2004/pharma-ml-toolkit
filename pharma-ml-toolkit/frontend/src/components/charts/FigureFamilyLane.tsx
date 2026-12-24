@@ -2,6 +2,7 @@ import React from "react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/services/i18n";
 import { artifactsApi, type ArtifactView } from "@/services/artifacts/client";
 import { saveDownloadedBlob } from "@/services/artifacts/download";
 
@@ -37,6 +38,8 @@ export function FigureFamilyLane({
   const [digest, setDigest] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const { t } = useTranslation();
+  const strings = t.figureFamilyLane;
 
   useEffect(() => {
     return () => {
@@ -115,7 +118,7 @@ export function FigureFamilyLane({
     try {
       const download = await artifactsApi.download(artifact.artifact_id);
       if (download.digest_verified === true) {
-        setDigest(`digest verified: ${download.actual_sha256?.slice(0, 16) ?? ""}…`);
+        setDigest(`${strings.digestVerified}: ${download.actual_sha256?.slice(0, 16) ?? ""}…`);
       } else if (download.digest_verified === null) {
         setDigest(
           "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received",
@@ -163,7 +166,7 @@ export function FigureFamilyLane({
           </select>
         </label>
         <Button size="sm" onClick={() => void handleRender()} disabled={busy || !family}>
-          {busy ? "rendering…" : "Render figure artifact"}
+          {busy ? strings.rendering : strings.renderButton}
         </Button>
         {families.length > 1 ? (
           <Button
@@ -172,7 +175,7 @@ export function FigureFamilyLane({
             onClick={() => void handleRenderAll()}
             disabled={busy}
           >
-            {busy ? "rendering…" : "Render all families"}
+            {busy ? strings.rendering : strings.renderAllButton}
           </Button>
         ) : null}
       </div>
@@ -203,7 +206,7 @@ export function FigureFamilyLane({
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => void handleDownload()}>
-              Download
+              {strings.downloadButton}
             </Button>
             {digest !== null ? (
               <span className="text-[11px] text-[var(--color-muted-foreground)]">

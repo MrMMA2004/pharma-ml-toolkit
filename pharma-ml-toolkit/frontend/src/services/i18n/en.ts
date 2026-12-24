@@ -5440,6 +5440,16 @@ export const en = {
       "EUCAST I means Susceptible, increased exposure — never mapped to CLSI Intermediate. Missing rows are honest NO_BREAKPOINT; nothing falls back across standards.",
     standardsAction: "Open AST interpretation",
   },
+  figureFamilyLane: {
+    renderButton: "Render figure artifact",
+    renderAllButton: "Render all families",
+    rendering: "rendering…",
+    downloadButton: "Download",
+    digestVerified: "digest verified",
+    digestMismatch: "digest mismatch",
+    digestUnknown: "could not verify digest",
+  },
+
 } as const;
 
 /**

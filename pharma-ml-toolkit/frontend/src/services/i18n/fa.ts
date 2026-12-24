@@ -4521,4 +4521,14 @@ export const fa: Dictionary = {
       "I در EUCAST یعنی «حساس، با مواجههٔ افزوده» — هرگز به Intermediate در CLSI نگاشت نمی‌شود. ردیف‌هایِ مفقود NO_BREAKPOINTِ صادقانه‌اند؛ هیچ‌چیز بینِ استانداردها سقوطِ بازگشتی ندارد.",
     standardsAction: "باز کردنِ تفسیرِ AST",
   },
+  figureFamilyLane: {
+    renderButton: "Render figure artifact",
+    renderAllButton: "Render all families",
+    rendering: "rendering…",
+    downloadButton: "Download",
+    digestVerified: "digest verified",
+    digestMismatch: "digest mismatch",
+    digestUnknown: "could not verify digest",
+  },
+
 };

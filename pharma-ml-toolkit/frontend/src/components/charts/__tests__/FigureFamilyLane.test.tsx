@@ -96,4 +96,28 @@ describe("FigureFamilyLane", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("backend said no");
     expect(screen.queryByText("family.png")).not.toBeInTheDocument();
   });
+
+  it("renders extra controls for the selected family", async () => {
+    const onRender = vi.fn().mockResolvedValue(artifact);
+    const user = userEvent.setup();
+    render(
+      <FigureFamilyLane
+        title="Demo lane"
+        families={[
+          { id: "alpha", label: "Alpha" },
+          { id: "beta", label: "Beta" },
+        ]}
+        onRender={onRender}
+        extraControls={(family) =>
+          family === "beta" ? <span>beta extras</span> : null
+        }
+      />,
+    );
+    expect(screen.queryByText("beta extras")).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText("Demo lane chart family"),
+      "beta",
+    );
+    expect(screen.getByText("beta extras")).toBeInTheDocument();
+  });
 });
