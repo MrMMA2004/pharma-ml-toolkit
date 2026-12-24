@@ -121,3 +121,32 @@ Windows Release verdicts (ride their own runs).
    download and exported-byte audit.  No native Windows hardware/
    toolchain exists in this sandbox; the CI Windows Release/Install
    Smoke lanes must produce that evidence on the pushed branch.
+## Part 33 Phase 6 — the r750 advance (the executable half of the remainder)
+
+7. **The r750 interactive continuation closed the browser-verifiable
+   remainder and dispatched the Windows rebuild.**  The five-width
+   workspace-navigation verification is now GREEN on the real studio
+   surface (FastAPI backend + Vite dev frontend with the startup
+   handshake token): at all of 1920/1440/1024/768/375 the 10-workspace
+   nav flex-wraps with no overflow and zero clipped buttons, the
+   tab-anchored section menu opens from the active tab (5 stages) and
+   closes on Escape at every width, normal vertical scrolling works, and
+   the pages carry zero console/page errors — evidence
+   `download/r750-studio-verify-w{width}.png`.  The §3.4/§3.5
+   export-contract audit re-ran fresh-green (4 passed,
+   `tests/api/test_export_contract_audit.py`: exported bytes, file
+   headers, MIME type, filename extension, provenance, and SHA-256).
+   The clean Windows EXE/MSI rebuild at the current commit was
+   dispatched through the tag-re-point lane (v1.2.305 re-tagged onto the
+   r750 close, the same-version re-ship precedent) — the Windows
+   Release workflow re-runs every Linux-compatible gate plus the
+   Tauri/PyInstaller/NSIS/WiX packaging on a clean windows-2022 runner
+   and attaches the fresh assets to the published release, with the
+   Windows Install Smoke lane to follow against the published assets
+   (the BLK-1 clean-machine mechanics: asset digests, Defender scan,
+   both installers' silent install, the installed sidecar's live
+   handshake/health, host launch, uninstall, and the in-place upgrade
+   leg).  Still BLOCKED, honestly: the on-device human acceptance walk
+   on the owner's own Windows machine (CPU telemetry on real firmware,
+   the NVIDIA-capable host, the desktop-stability lane) — a runner
+   cannot substitute for the owner's hardware.
