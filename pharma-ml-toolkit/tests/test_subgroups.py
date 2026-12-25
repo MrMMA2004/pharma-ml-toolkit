@@ -24,7 +24,19 @@ from pharmaml.ml.subgroups import (
     subgroup_report,
 )
 
-logging.disable(logging.CRITICAL)
+# (r759) the module-level ``logging.disable(logging.CRITICAL)`` this
+# replaces leaked for the WHOLE pytest process and killed the phase-6
+# observability ring's WARNING on the Windows Release lane's full-suite
+# session (the five-letter local chunk gates never cross file boundaries
+# -- the leak only strikes in one long session; the r249 precedent).
+# Same silence, correct scope: applied around each test of THIS module
+# only, the previous disable-state restored after.
+@pytest.fixture(autouse=True)
+def _quiet_module_logging():
+    prev = logging.root.manager.disable
+    logging.disable(logging.CRITICAL)
+    yield
+    logging.disable(prev)
 
 
 class _EchoClassifier:
