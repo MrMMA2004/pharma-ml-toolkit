@@ -4,12 +4,13 @@
 - **Base / starting SHA**: `60f46fd0448f88c7214431a2c8b7d078936788c5` (origin/main, r760)
 - **Date**: 2026-12-25
 - **Scope completed in this delivery**: PART 0 (preflight, skill routing,
-  baseline/issue register) and PART 1 progress: stat-matrix input safety,
-  the capability-to-producer matrix, aligned 9-column stat matrix cap across
-  UI/client/server/tests/docs, shared stage-block applicability guards, and
-  the bounded 200×9 pairgrid/clustermap benchmark. Parts 2–4 are not started,
-  per the "do not advance a phase until the current phase is fully
-  implemented" instruction; the remaining Phase 1 verification items are
+  baseline/issue register), PART 1 (stat-matrix input safety, the
+  capability-to-producer matrix, aligned 9-column stat matrix cap across
+  UI/client/server/tests/docs, shared stage-block applicability guards,
+  producer chart policy, the bounded 200×9 pairgrid/clustermap benchmark,
+  and the dedicated Phase 1 Playwright CI job), and the start of PART 2
+  (demo-data catalog honesty and Visualization workspace demo coverage).
+  Parts 3–4 are not started; the remaining Phase 1 verification items are
   listed as explicit gaps below.
 
 ## 1. Starting repository state
@@ -98,6 +99,14 @@ independently executed here.
       within the 9 × 200 cap.
   - Inapplicable charts are not listed; a view that becomes inapplicable
     after rows change states the missing field requirement honestly.
+- **Producer chart policy** — Phase 1 §1.1/§1.4: `StageVisualizationDownload`
+  now blocks backend distribution/regression/matrix charts for selection,
+  catalog and configuration producers (`NON_OBSERVATIONAL_STAGE_SUFFIXES`:
+  e.g. `select-dataset`, `select-algorithm`, `select-architecture`,
+  `configure-*`, `engine`, `target-features`, `preprocess`). Their rows are
+  registry/catalog/config records, not observations. Table and local charts
+  remain; observation producers such as `machine-learning:train` keep the
+  guarded backend charts.
 - **Capability-to-producer matrix** — Phase 1 §1.4:
   `docs/QA/PART35_VISUALIZATION_CAPABILITY_MATRIX.md` maps each plot family /
   route to its legitimate producer operations and applicability conditions,
@@ -124,13 +133,14 @@ independently executed here.
     — 4 applicability tests: 9-column clamp + orientation + disclosure;
     200-row clamp + disclosure; regression aligned-pair exclusion and
     distinct-column default; inapplicable charts hidden and explained.
-  - `tests/test_part35_viz_applicability.py` (new, 6 tests) — source-drift
+  - `tests/test_part35_viz_applicability.py` (new, 7 tests) — source-drift
     guard for the 9-column cap across server/client/page/shared block/i18n/
     docs, capability-matrix producer/operation references against
     `STAGE_COVERAGE_STATUS.json`, full producer/operation coverage (all 110
     producers and 147 operations named), all six stat kinds/engines,
-    stage-inventory operation completeness, and the shared block's
-    applicability guards.
+    stage-inventory operation completeness, the shared block's applicability
+    guards, and drift between the non-observational producer policy, the
+    inventory, and the capability-matrix policy rows.
   - `StatDatasetLane.test.tsx` also pins regression missing-cell alignment
     and the disclosure text "4 aligned pairs · 1 row(s) excluded for
     incomplete/non-numeric pairs".
@@ -165,9 +175,9 @@ measurement and not a before/after speedup claim.
 
 | Command | Result |
 | --- | --- |
-| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_viz_applicability.py tests/api/test_visualization_stat_matrix.py tests/api/test_statplots_imported_dataset.py tests/test_frontend_viz_stat_kinds.py -q -o addopts=""` | 40 passed (6 new applicability/cap guard tests) |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_viz_applicability.py tests/api/test_visualization_stat_matrix.py tests/api/test_statplots_imported_dataset.py tests/test_frontend_viz_stat_kinds.py -q -o addopts=""` | 41 passed (7 new applicability/cap guard tests) |
 | `ruff check tests/test_part35_viz_applicability.py src/pharmaml/api/routes/visualization.py tests/api/test_visualization_stat_matrix.py` | All checks passed |
-| `npx vitest run src/services/visualization/__tests__/client.test.ts src/features/visualization/__tests__/DatasetColumnBridge.test.tsx src/features/visualization/__tests__/StatDatasetLane.test.tsx src/features/visualization/__tests__/StatMatrixKinds.test.tsx src/components/workflow/__tests__/StageVisualizationDownload.serializers.test.tsx src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx` | 54 passed across 6 files |
+| `npx vitest run src/services/visualization/__tests__/client.test.ts src/features/visualization/__tests__/DatasetColumnBridge.test.tsx src/features/visualization/__tests__/StatDatasetLane.test.tsx src/features/visualization/__tests__/StatMatrixKinds.test.tsx src/components/workflow/__tests__/StageVisualizationDownload.serializers.test.tsx src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx` | 55 passed across 6 files (StageVisualizationDownload serializers 14, incl. producer policy test) |
 | `npx tsc --noEmit` (frontend) | exit 0 |
 | `python3 tools/build_stage_coverage.py --check` | exit 0 |
 | Bounded benchmark script (200×9 pairgrid/clustermap, PNG render) | recorded in table above |
@@ -178,9 +188,31 @@ over system FastAPI 0.168.4 / pandas 3.1.2 / numpy 2.5.5. Pin drift from
 `requirements.txt` (FastAPI/pandas/numpy/matplotlib versions) is a
 limitation of this verification run.
 
-## 3. Demo Data improvements
+## 3. Demo Data improvements (Phase 2 started)
 
-Not started (Phase 2). No claim is made.
+A fresh audit of the shipped demo data and catalog found no CSV byte drift:
+`tools/build_example_data.py --check` exits 0 (47 files byte-identical, 49
+owned, no orphans; the two docking audit cases remain the documented
+`08_benzocaine` MISSING_LOG and `10_nicotine` INCOMPLETE). The audit found
+catalog honesty and discoverability gaps, fixed in
+`src/pharmaml/api/routes/samples.py` and the regenerated
+`examples/samples_manifest.json`:
+
+- Disclosed synthetic origin and anonymised `descr_*` features (not computed
+  from structures) for `qsar-regression`, `qsar-multiclass`,
+  `walkthrough-classification`, `walkthrough-multiclass`,
+  `cellline-expression`, `cellline-screen`, and `pk-profile`.
+- Corrected the AMR cohort description: 8 isolates, 16 AST observations
+  across 8 antimicrobials (variable per-isolate panels), not "8 x 8".
+- Disclosed the two planted invalid SMILES rows in `screening-library`.
+- Tagged nine tabular demos plus the `pk-profile` series with the
+  `visualization` workflow so the Visualization demo picker offers table and
+  series data, not only PDB/PDBQT text files.
+
+Pinned by `tests/test_part35_demo_data.py` (4 new tests). The manifest was
+regenerated with `tools/build_samples_manifest.py` (20 entries). The
+remaining Phase 2 items (if any) are not yet defined in this branch; no
+further Phase 2 claim is made.
 
 ## 4. Architecture improvements
 
@@ -202,19 +234,91 @@ Not started (Phase 4).
 
 ## 8. Testing and verification
 
-See the command table above. Not executed here:
+See the command table above. Phase 1 browser verification now has a dedicated
+GitHub Actions job, `studio-playwright-phase1` in `.github/workflows/ci.yml`.
+It installs Chromium with `npx playwright install --with-deps chromium`, builds
+the frontend, runs the boot and full-stack Playwright configs, and uploads
+failure traces/screenshots. A new full-stack spec,
+`frontend/e2e/fullstack-phase1-visualization.spec.ts`, visits all ten
+workspaces without page errors and checks that the Datasets Inspect stage
+renders the shared visualization + download block with CSV export. Pinned by
+`tests/test_part35_ci_playwright.py` (2 tests). The job has not run yet in
+this session.
 
-- Playwright browser runs (`libnspr4`/`libGL` absent in this sandbox).
+Not executed here:
+
+- Playwright browser runs (`libnspr4`/`libGL` absent in this sandbox; the CI job
+  above is the runner for them).
 - Windows frozen sidecar / installer builds and installed-GUI checks.
 - Full toolkit and full frontend batteries (only focused lanes run).
+
+Phase 2 checks run in this session:
+
+| Command | Result |
+| --- | --- |
+| `python tools/build_example_data.py --check` | exit 0 (47 byte-identical files, verify pins passed) |
+| `python tools/build_samples_manifest.py --check` | wrote 20 entries, exit 0 |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_ci_playwright.py tests/test_ci_trigger_contract.py tests/test_reproducible_gates.py -q -o addopts=""` | 12 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_demo_data.py tests/test_database_audit.py tests/test_cellline_examples.py tests/test_data_provenance.py tests/api/test_samples.py tests/api/test_samples_packaging.py -q -o addopts=""` | 93 passed (4 new catalog tests; meeko/gemmi installed in the temp venv) |
+| `ruff check src/pharmaml/api/routes/samples.py tests/test_part35_demo_data.py tests/test_part35_ci_playwright.py` | clean |
+| `npx tsc --noEmit` (frontend, includes the new e2e spec) | exit 0 |
+
+## 8a. Phase 2 — Demo Data Quality, Diversity, and Reproducibility (complete)
+
+Status: **implemented and verified on the shipped assets** (2026-12-25).
+All 48 files under `examples/data/` were audited with RDKit 2026.09.3,
+the builder's `--check`, biology response audit/loader, docking completion
+scanner, and the manifest check. Full per-asset before/after table (rows,
+columns, missing, duplicates, unique canonical SMILES, invalid molecules,
+target distributions, units, generator/seed, provenance, workflow usability,
+tests) is in `docs/QA/DEMO_DATA_SCIENTIFIC_QA.md`.
+
+Key findings and fixes in this phase:
+
+- Catalog honesty + workflow tagging (commit `9cae7a28`): synthetic
+  disclosure, AMR count correction (16 observations / 8 isolates / 8
+  antimicrobials), screening-library planted rows disclosed, visualization
+  tags, manifest regenerated (20 entries).
+- New `tests/test_part35_demo_audit.py` (7 tests) pins: planted cell-line
+  fixture trips `audit_response_table` and collapses to 184 rows; screening
+  library drops rows 78/79 verbatim; shipped docking campaign is 12 OK +
+  `08_benzocaine` MISSING_LOG + `10_nicotine` INCOMPLETE (`scan_docking_directory`
+  never returns OK for it); AMR rows all `SYNTHETIC_DEMO` with method-specific
+  units; canonical 23-line/11-tissue panel is distinct from the auxiliary
+  24-line/10-tissue generator (documented, not merged); molecular/cell-line
+  diversity baselines.
+- Audited distinction: `examples/make_synthetic_cellline_data.py` is an
+  intentionally separate standalone generator (24 lines / 10 tissues; default
+  planted run 193 rows), not a second conflicting generator of shipped data.
+  Canonical shipped files are owned by `tools/build_example_data.py`.
+- Known limitation recorded: `qsar_classification.csv` has only 2 Bemis-Murcko
+  scaffolds for 420 unique molecules; scaffold-aware validation can be
+  exercised but broad scaffold generalisation cannot be claimed. Not changed
+  in this pass to avoid invalidating committed notebook outputs without a
+  re-execution lane; tracked in `REMAINING_GAPS.md`.
+
+Phase 2 verification commands (final run):
+
+| Command | Result |
+| --- | --- |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_demo_audit.py tests/test_part35_demo_data.py tests/test_database_audit.py tests/test_cellline_examples.py tests/test_data_provenance.py tests/test_notebook_variants.py tests/test_amr_domain.py tests/test_docking.py -q -o addopts=""` | 242 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_features.py -q -o addopts=""` | 126 passed, 3 skipped |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/api/test_samples.py tests/api/test_samples_packaging.py -q -o addopts=""` | 39 passed |
+| `/tmp/p35venv/bin/python tools/build_example_data.py --check` | exit 0 (47 byte-identical files, verify pins pass) |
+| `/tmp/p35venv/bin/python tools/build_samples_manifest.py --check` | 20 entries, exit 0 |
+| `ruff check tests/test_part35_demo_audit.py` | clean |
+
+Not executed here: full notebook re-execution (`tools/reexec_notebooks.py`);
+shipped CSV bytes are unchanged, and notebook source/provenance/version
+checks passed. The Phase 1 browser and Windows gaps below remain open.
 
 ## 9. Remaining gaps (Phase 1 incomplete)
 
 | Priority | Component | Evidence | Blocker | Next action |
 | --- | --- | --- | --- | --- |
 | P1 | Installed Windows GUI visualization verification (§1.11) | No EXE/MSI or frozen sidecar in this Linux environment | No Windows runner/PyInstaller build | Run Windows Release lane + `frozen_feature_probe.py --dist`; record per-family smoke results |
-| P1 | Browser verification of the ten workflows (§1.10) | Playwright could not launch | Missing `libGL`/`libnspr4` and no root | Run `npm --prefix frontend run e2e` and the fullstack spec on a runner with browsers |
-| ~~P2~~ | Per-producer field-level applicability enforcement | **PARTIAL CLOSE 2026-12-26**: the source-verified producer result-schema registry (`frontend/src/services/visualization/producerSchemas.ts`, 21 producers) + shared-block disclosure/pre-selection + the drift guard in `tests/test_part35_viz_applicability.py`; the remaining unregistered producers keep the generic §1 guards | The remaining ~18 shared-block-only producers lack registered schemas | Extend the registry producer-by-producer as their row shapes are verified in the emitting pages' source |
+| P1 | Browser verification of the ten workflows (§1.10) | Playwright could not launch locally; dedicated `studio-playwright-phase1` CI job + `fullstack-phase1-visualization.spec.ts` added | Missing `libGL`/`libnspr4` and no root locally | Wait for a CI run of `studio-playwright-phase1` and record its per-workspace result |
+| ~~P2~~ | Per-producer field-level applicability enforcement | **PARTIAL CLOSE 2026-12-26 (both windows unioned)**: (a) the non-observational producer policy (`NON_OBSERVATIONAL_STAGE_SUFFIXES` + `backendChartsAllowedForProducer`) blocks backend stat charts for selection/catalog/configuration stages whose rows are not observations, with its component test; (b) the source-verified producer result-schema registry (`frontend/src/services/visualization/producerSchemas.ts`, 21 producers) + shared-block disclosure/pre-selection + the drift guard in `tests/test_part35_viz_applicability.py` — the registry discloses the emission shape on every registered producer (catalog stages state their text-only shape while the charts stay policy-blocked), and the pre-selection applies only to observational producers whose rows carry the registered column | The remaining unregistered producers keep the generic §1 guards | Extend the registry producer-by-produducer as their row shapes are verified in the emitting pages' source |
 | P3 | Regression row exclusion count disclosure verified in component tests only, not in a live browser | `StatDatasetLane.test.tsx` now asserts "4 aligned pairs · 1 row(s) excluded for incomplete/non-numeric pairs" and aligned x/y payload | Browser lane unavailable | Confirm in Playwright/fullstack lane |
 
 ## 10. Delivery

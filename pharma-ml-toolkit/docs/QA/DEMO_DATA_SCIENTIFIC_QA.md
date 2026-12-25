@@ -76,6 +76,147 @@ All changes regenerate from `tools/build_example_data.py`
 - `tests/api/test_samples.py` + `tests/api/test_samples_packaging.py`
   — the catalog + manifest parity, green over the new reality.
 
+## Part 35 Phase 2 — catalog honesty and workspace discoverability
+
+A fresh catalog audit (2026-12-25) found no change in the shipped CSV bytes
+(`tools/build_example_data.py --check` passes with 47 byte-identical files),
+but the catalog text and workflow tags had gaps. Fixed in
+`src/pharmaml/api/routes/samples.py` and `examples/samples_manifest.json`:
+
+- **Synthetic disclosure**: `qsar-regression`, `qsar-multiclass`,
+  `walkthrough-classification`, `walkthrough-multiclass`,
+  `cellline-expression`, `cellline-screen`, and `pk-profile` now state in the
+  catalog that their values are seeded/synthetic; the descriptor matrices
+  also state the `descr_*` columns are anonymised tabular features, not
+  computed from molecular structures.
+- **Accurate counts**: the AMR description said "8 isolates x 8
+  antimicrobials"; the shipped cohort is 8 isolates with 16 AST observations
+  across 8 antimicrobials (variable per-isolate panels). The description now
+  says that.
+- **Planted rows disclosed**: `screening-library` now states that it includes
+  two deliberately invalid SMILES rows for data-quality demos.
+- **Visualization demo picker**: nine tabular demos plus the `pk-profile`
+  series now carry the `visualization` workflow tag, so the Visualization
+  workspace shows real table/series demo data instead of only PDB/PDBQT
+  text files. The manifest was regenerated (20 entries).
+
+Pinned by `tests/test_part35_demo_data.py` (4 tests) plus the existing
+`tests/test_database_audit.py`, `tests/test_data_provenance.py`,
+`tests/test_cellline_examples.py`, and `tests/api/test_samples*.py` lanes.
+
+## Part 35 Phase 2 — full demo-asset audit (2026-12-25)
+
+Audit method: RDKit 2026.09.3 canonicalisation and Bemis-Murcko scaffold
+counting over every shipped CSV; structural checks via
+`tools/build_example_data.py --check` (47 byte-identical regenerated files,
+all verify pins pass); docking folders scanned with
+`check_docking_completion` / `scan_docking_directory`; cell-line tables
+loaded through `load_response_table` / `audit_response_table`; manifest
+checked with `tools/build_samples_manifest.py --check` (20 catalog entries).
+The shipped tree holds 48 files under `examples/data/`.
+
+### Generators: canonical vs auxiliary
+
+- **Canonical**: `tools/build_example_data.py` owns every shipped file under
+  `examples/data/`. It is deterministic and checkable with `--check`;
+  notebooks consume only the checked-in outputs.
+- **Auxiliary QSAR tabular generator**: `examples/make_synthetic_qsar_data.py`
+  builds the synthetic benchmark tables (`qsar_multiclass.csv` seed 11,
+  `qsar_regression.csv` seed 21, plus the walkthrough tabular tables seed
+  42/8 through the builder). Its `descr_*` columns are seeded random tabular
+  features in this standalone generator; the shipped
+  `qsar_classification.csv` / `qsar_multiclass.csv` / `qsar_regression.csv`
+  descriptor columns are RDKit-computed (audited by
+  `test_qsar_classification_descriptors_match_rdkit`).
+- **Auxiliary cell-line generator**: `examples/make_synthetic_cellline_data.py`
+  is an intentionally distinct standalone demo generator: 24 cell lines
+  across 10 tissues (24 x 8 = 192 rows clean; default `plant_issues=True`
+  gives 193 rows with 1 duplicate pair and 1 missing `LN_IC50`). The shipped
+  canonical panel built by `tools/build_example_data.py` is 23 cell lines
+  across 11 tissues, 184 rows, with `LN_IC50` + `AUC` and the EGFR/KRT8
+  biomarker columns (23 x 300 features). The two panels share no cell-line
+  set and must not be merged; the catalog serves only the canonical panel,
+  and `tests/test_cellline_examples.py` pins the auxiliary generator while
+  `tests/test_part35_demo_audit.py` pins the 24/10 vs 23/11 distinction. The
+  auxiliary script is not invoked by the builder.
+
+### Shipped CSV assets
+
+| Asset | Rows x cols (bytes) | Missing / dup rows | SMILES: valid / unique canonical / invalid / Murcko scaffolds | Target / labels / units | Generator, seed, provenance | Workflow usability | Tests |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `qsar_classification.csv` | 420 x 11 (31116) | 0 / 0 | 420 / 420 / 0 / **2** | binary: active 210, inactive 210; real RDKit descriptors | builder `build_qsar_classification`, deterministic decorated pool (no RNG); synthetic molecules, real descriptors; activity = `MolLogP + NumHDonors` above median | binary classification, descriptor/QSAR, visualization | `test_database_audit.py`, builder `verify()` |
+| `qsar_multiclass.csv` | 360 x 21 (70692) | 0 / 0 | n/a (descriptor-only) | inactive 125, weak 102, moderate 79, strong 54; seeded `descr_*` features, arbitrary units | `examples/make_synthetic_qsar_data.py::make_classification_table(n=360, seed=11)`; **synthetic tabular benchmark**, not molecule-derived | multiclass demo, visualization | `test_database_audit.py`, `test_part35_demo_data.py` |
+| `qsar_regression.csv` | 260 x 21 (50945) | 0 / 0 | n/a (descriptor-only) | `pIC50` in [3, 11] (clipped, log units); seeded `descr_*` features | `make_regression_table(n=260, seed=21)`; **synthetic tabular benchmark** | regression demo, visualization | `test_database_audit.py`, `test_part35_demo_data.py` |
+| `walkthrough_classification.csv` | 300 x 9 (23079) | 0 / 0 | n/a | `Target` 0:151, 1:149; 8 synthetic `feature_*` features | `sklearn.make_classification(... random_state=42)` in builder; **synthetic tabular** | ML walkthrough, visualization | `test_database_audit.py`, `test_workflow_pipelines.py` |
+| `walkthrough_multiclass.csv` | 300 x 9 (23313) | 0 / 0 | n/a | `Target` 0:102, 1:101, 2:97; 8 synthetic `feature_*` features | `make_classification(n_classes=3, random_state=8)`; **synthetic tabular** | multiclass walkthrough | `test_database_audit.py` |
+| `walkthrough_compounds.csv` | 180 x 8 (9043) | 0 / 0 | 180 / 180 / 0 / 7 | activity inactive 90, active 90; real RDKit descriptors | builder; first 12 rows = `seed_molecules.csv` verbatim + 168 unique decorated derivatives (disjoint canonical forms); activity = `score > median` | ML walkthrough with molecules, scaffold splits | `test_database_audit.py` (first-12 pin), `test_part35_demo_audit.py` |
+| `screening_library.csv` | 79 x 2 (2185) | 0 / 0 | **77 / 77 / 2** (`not_a_smiles` row 78, `C1CC` row 79) / 20 | no label column | builder fixed `LIBRARY` list; two deliberately invalid rows **remain in this workflow-facing file** and are disclosed in catalog and QA; `compute_feature_frame` drops them | screening tutorial with a built-in quality demo (not a clean default) | `test_features.py`, `test_part35_demo_audit.py`, `test_database_audit.py` |
+| `library_with_descriptors.csv` | 77 x 10 (4406) | 0 / 0 | 77 / 77 / 0 / 20 | activity inactive 39, active 38; real RDKit descriptors | builder; valid subset of `screening_library.csv` with RDKit descriptors; synthetic molecules, real descriptors | descriptor modeling, visualization | `test_database_audit.py`, `test_data_provenance.py` |
+| `ligand_library.csv` | 8 x 2 (268) | 0 / 0 | 8 / 8 / 0 / 4 | name/SMILES only | builder fixed list; synthetic molecule collection | docking/ligand demos, visualization | `test_database_audit.py` |
+| `seed_molecules.csv` | 12 x 2 (443) | 0 / 0 | 12 / 12 / 0 / 7 | name/SMILES only | builder fixed vocabulary, byte-pinned size, no trailing newline | seed universe for walkthrough/generative demos | `test_database_audit.py`, builder `verify()` |
+| `cellline_screen.csv` | 184 x 5 (7746) | 0 / 0 | n/a | 23 lines x 8 compounds; LN_IC50 [-0.178, 4.42] (log IC50); AUC correlated in (0.05, 1.0); complete grid | builder `build_cellline_data`, `np.random.default_rng(42)`; **synthetic biology** with planted EGFR biomarker | drug-response, replicate/audit, biomarker workflows | `test_database_audit.py`, `test_cellline_examples.py` |
+| `cellline_expression.csv` | 23 x 301 (64188) | 0 / 0 | n/a | 23 aligned lines x 300 features (298 `GENE_*` + EGFR + KRT8); synthetic normalized expression (log2-like, arbitrary units) | builder, same rng(42) stream as screen; same cell-line universe | expression/biomarker correlation and ML | `test_database_audit.py`, `test_data_provenance.py`, `test_part35_demo_audit.py` |
+| `pk_profile.csv` | 49 x 2 (676) | 0 / 0 | n/a | `time_h` (h), `conc_ng_ml` (ng/mL); one-compartment oral model, 24 h every 0.5 h | builder `build_pk_profile`, seed 7, 5% error; **synthetic PK series** | series visualization, PK demos | `test_database_audit.py`, `test_part35_demo_data.py` |
+| `amr_demo_cohort.csv` | 16 x 13 (2284) | 0 / 0 | n/a | 8 isolates x 8 antimicrobials (16 AST observations); interpretations S 6, R 6, NO_BREAKPOINT 4; disk mm or broth mg/L; every row `data_status=SYNTHETIC_DEMO` | builder `build_amr_demo_cohort` from demo isolate cohort + versioned EUCAST/CLSI/FDA breakpoint registry (no cross-standard borrowing); **synthetic microbiology + official breakpoints** | AMR AST/breakpoint/resistance demos | `test_database_audit.py`, `test_amr_domain.py`, `test_part35_demo_audit.py` |
+| `data_audit/ligand_library_planted.csv` | 10 x 2 (303) | 1 cell / 0 | 8 / 8 / 2 (`not_a_smiles`, empty) / 4 | negative fixture | builder planted twin of ligand library; served in catalog as `ligand-library-planted` | **negative fixture only**; drop-report demo drops rows 8 and 9 verbatim | `test_features.py::test_planted_library_drop_report_contract`, `test_database_audit.py` |
+| `data_audit/cellline_screen_planted.csv` | 185 x 5 (7780) | 1 / 1 | n/a | negative fixture: 1 duplicate pair, 1 missing LN_IC50 | builder planted twin of response screen; catalog `cellline-screen-planted` | **negative fixture only**; `audit_response_table` reports both, `collapse_replicates` returns 184 rows | `test_database_audit.py`, `test_part35_demo_audit.py` |
+| `docking_campaign/ligands.csv` | 14 x 2 (479) | 0 / 0 | 14 / 14 / 0 / 6 | name/SMILES only | builder fixed list of 14 ligands | input to shipped docking campaign | `test_database_audit.py`, `test_part35_demo_audit.py` |
+
+### Non-CSV assets
+
+| Asset | Size / shape | Audit result | Provenance / role | Tests |
+| --- | --- | --- | --- | --- |
+| `selection_metadata.json` | 1793 B, 24 selected features (22 descriptors + 2 ECFP bits) | `method=variance`, `n_molecules=8`, `dropped=[]`, family counts consistent (2091 computed features) | builder `build_selection_metadata` over the 8 ligand library molecules; synthetic molecules, real features; consumed by feature-selection notebook | `test_database_audit.py`, builder `verify()` |
+| `lysozyme_1aki.pdb` | 116397 B, real PDB 1AKI | companion real-structure fixture; parsed by PDB reader | real Protein Data Bank entry, fetched/embedded by builder `ensure_pdbs` | `test_database_audit.py`, docking/PDB tests |
+| `contacts_demo_ligand.pdbqt` | 1303 B, 14 atoms/one pose | valid PDBQT for contact demos; byte/content pinned | builder `build_contacts_demo_ligand` (immutable embedded content, seed 20261111 one-shot at authoring time) | `test_database_audit.py`, conversion tests |
+| `docking_campaign/README.md` | 348 B | documents 14 synthetic AutoDock4-style folders and the two planted failures (12 OK / 1 MISSING_LOG / 1 INCOMPLETE) | builder | `test_database_audit.py` |
+| `docking_campaign/01..14_*` (28 files: 13 x `r.dlg` + 13 x `r.glg` + 1 README in `08_benzocaine`) | 12 complete folders each 682 B `r.dlg` + 21 B `r.glg`; `10_nicotine` has 65 B interrupted `r.dlg` + 21 B `r.glg`; `08_benzocaine` has README only | ligand folders match `ligands.csv` names; 12 OK; `08_benzocaine` = MISSING_LOG; `10_nicotine` = INCOMPLETE and `scan_docking_directory` does **not** return OK; incomplete/missing runs are never presented as successful poses | synthetic cluster logs from builder `make_dlg(seed=100+i)`; two deliberate audit cases | `test_database_audit.py`, `test_docking.py`, `test_part35_demo_audit.py` |
+
+### Negative fixtures and their validation-behavior tests
+
+| Fixture | Intended failure | Behavior pinned |
+| --- | --- | --- |
+| `data_audit/ligand_library_planted.csv` | invalid SMILES (`not_a_smiles`) and empty SMILES | `compute_feature_frame` keeps rows 8/9 in `report.dropped` verbatim, `n_valid=8`; `selection_metadata` records the dropped list |
+| `data_audit/cellline_screen_planted.csv` | duplicate pair + missing `LN_IC50` | `audit_response_table` reports `duplicate pairs` (rows 2) and `missing metric values` (1); `collapse_replicates` returns 184 rows |
+| `screening_library.csv` planted rows | 2 invalid SMILES in a workflow-facing demo | `compute_feature_frame` reports `n_valid=77` and exact dropped rows `(77, 'not_a_smiles')`, `(78, 'C1CC')`; catalog discloses them |
+| `docking_campaign/08_benzocaine`, `10_nicotine` | missing log and incomplete run | `check_docking_completion` returns `MISSING_LOG` / `INCOMPLETE`; `scan_docking_directory` never marks them OK; audit tally is 12/1/1 |
+| AMR cohort | synthetic data could be mistaken for experimental | every row `SYNTHETIC_DEMO`; interpretations computed from official breakpoint registry with `NO_BREAKPOINT` for absent combinations |
+
+### Diversity, units, and known limitations
+
+- **Molecule-backed sets**: 420/420 unique canonical molecules (2 Bemis-Murcko scaffolds),
+  180/180 walkthrough compounds (7 scaffolds), 77/77 descriptor library (20
+  scaffolds), 14/14 docking ligands (6 scaffolds), 12/12 seed molecules
+  (7 scaffolds). Scaffold-aware and group-aware validation APIs are pinned
+  in `tests/test_splits_integrity.py`, `tests/test_scaffold_coverage.py`,
+  `tests/test_cv_results.py`, and the shared-block guards.
+  **Limitation**: `qsar_classification.csv` currently draws all 420
+  molecules from only 2 decorated scaffolds, so it can exercise scaffold
+  splitting but cannot show broad scaffold generalisation. It was not
+  regenerated in this pass because changing shipped bytes would also
+  require re-executing the committed notebooks; tracked in
+  `docs/QA/REMAINING_GAPS.md`.
+- **Cell-line group diversity**: canonical panel has 11 tissues across 23
+  lines, each line maps to exactly one tissue, 8 compounds, 23 x 300
+  aligned expression features; the auxiliary generator's 24-line/10-tissue
+  panel is separate (see above).
+- **Synthetic disclosure**: catalog now labels synthetic-molecule,
+  descriptor-only, synthetic-biology, negative-fixture, and silk-screened
+  demo assets; `SYNTHETIC_DEMO` labels the AMR rows; no synthetic dataset is
+  described as experimental.
+- **Units**: `cellline_screen.csv` LN_IC50 log IC50 + AUC (dimensionless,
+  clipped); `pk_profile.csv` hours and ng/mL; AMR `unit` is method-specific
+  (`mm` for disk diffusion, `mg/L` for broth microdilution); descriptor values
+  are RDKit-computed dimensionless/logP/TPSA fields as named.
+- **Catalogs, manifest, notebooks**: manifest regenerated with 20 entries;
+  catalog/manifest parity and synthetic disclosure are pinned by
+  `tests/test_part35_demo_data.py` and `tests/api/test_samples*.py`.
+  Notebooks consume the shipped files (canonical source-of-truth checks in
+  `tests/test_data_provenance.py` and `tests/test_notebook_variants.py`).
+  The full notebook re-execution lane was not run in this session; the
+  freshness/source/version checks were run and the shipped CSV bytes are
+  unchanged in this pass.
+
 ## Honest remaining work
 
 See `docs/QA/REMAINING_GAPS.md` — the four producer-notebook

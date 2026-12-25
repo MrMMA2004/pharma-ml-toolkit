@@ -129,6 +129,46 @@ const BACKEND_CHARTS: readonly { kind: ChartKind; label: string }[] = [
   { kind: "clustermap", label: "Clustermap" },
 ];
 
+/**
+ * Stage suffixes whose result rows are registry, catalog, selection or
+ * configuration records rather than observations. Backend distribution,
+ * regression and matrix charts treat each row as an independent
+ * observation, so they are not applicable to these producers even when
+ * some fields are numeric (for example dataset row/column counts).
+ */
+export const NON_OBSERVATIONAL_STAGE_SUFFIXES: readonly string[] = [
+  "select-dataset",
+  "select-algorithm",
+  "select-architecture",
+  "select-method",
+  "select-analysis",
+  "select-model",
+  "select-source",
+  "choose-visualization",
+  "target-features",
+  "preprocess",
+  "configure-model",
+  "configure-training",
+  "configure-hyperparameters",
+  "configure-split-cv",
+  "algorithm-catalog",
+  "ad-method-catalog",
+  "engine",
+  "binding-site-grid",
+  "starting-molecules",
+  "constraints-objectives",
+];
+
+export function backendChartsAllowedForProducer(producerId?: string): boolean {
+  if (producerId === undefined || producerId === "") {
+    return true;
+  }
+  const stage = producerId.includes(":")
+    ? producerId.slice(producerId.lastIndexOf(":") + 1)
+    : producerId;
+  return !NON_OBSERVATIONAL_STAGE_SUFFIXES.includes(stage);
+}
+
 function isNumericValue(value: unknown): boolean {
   if (typeof value === "number") {
     return Number.isFinite(value);
@@ -278,6 +318,7 @@ export function StageVisualizationDownload({
   fallbackRunId,
 }: StageVisualizationDownloadProps) {
   const effectiveTitle = title ?? stageLabel ?? "Stage result";
+  const backendChartsAllowed = backendChartsAllowedForProducer(producerId);
   const suppliedRows = rows ?? [];
   const suppliedFigures = figures ?? [];
   const suppliedArtifacts = artifacts ?? [];
@@ -520,6 +561,9 @@ export function StageVisualizationDownload({
   // offered only when the result rows carry the fields the engine requires.
   const canUseBackendKind = useCallback(
     (kind: ChartKind): boolean => {
+      if (!backendChartsAllowed) {
+        return false;
+      }
       if (kind === "histogram" || kind === "box" || kind === "ecdf") {
         return selectedValues.length >= STAT_MIN_POINTS;
       }
@@ -531,11 +575,14 @@ export function StageVisualizationDownload({
       }
       return false;
     },
-    [selectedValues, pairedValues, matrixData],
+    [backendChartsAllowed, selectedValues, pairedValues, matrixData],
   );
 
   const statUnavailableReason = useCallback(
     (kind: ChartKind): string => {
+      if (!backendChartsAllowed) {
+        return "This stage shows registry, catalog, selection or configuration rows, not observations; backend distribution, regression and matrix charts do not apply.";
+      }
       if (kind === "histogram" || kind === "box" || kind === "ecdf") {
         return `This view needs at least ${STAT_MIN_POINTS} finite numeric values in a numeric column.`;
       }
@@ -550,10 +597,14 @@ export function StageVisualizationDownload({
       }
       return "This view is not available for the current result rows.";
     },
-    [numericColumns],
+    [backendChartsAllowed, numericColumns],
   );
 
   useEffect(() => {
+    if (!backendChartsAllowed && backendKind !== null) {
+      setChartKind("table");
+      return;
+    }
     if (backendKind === null || !canUseBackendKind(backendKind)) {
       setStatResult(null);
       setStatError(null);
@@ -604,6 +655,7 @@ export function StageVisualizationDownload({
       active = false;
     };
   }, [
+    backendChartsAllowed,
     backendKind,
     canUseBackendKind,
     selectedValues,

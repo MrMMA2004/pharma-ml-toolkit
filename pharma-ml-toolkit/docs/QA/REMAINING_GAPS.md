@@ -304,6 +304,22 @@ Windows Release verdicts (ride their own runs).
     engine binary, no trajectory read, no MDAnalysis); external connectors
     (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
 
+## Part 35 Phase 2 — residual demo-data limitation
+
+- **`qsar_classification.csv` scaffold diversity (P3).** 420 unique
+  RDKit-valid molecules span only 2 Bemis-Murcko scaffolds, so the file can
+  exercise scaffold-aware splits mechanically but does not demonstrate broad
+  scaffold generalisation. Widening the decorated core pool in
+  `tools/build_example_data.py` would change shipped bytes and require
+  re-executing the committed notebooks (and refreshing twins); defer to a
+  dedicated data+notebook refresh instead of a silent dataset edit. Other
+  molecule sets are healthier: walkthrough 7, descriptor library 20, docking
+  ligands 6 scaffolds.
+- **Full notebook re-execution not run in this Phase 2 pass.** Shipped CSV
+  bytes are unchanged and the source/provenance/version freshness tests pass;
+  the heavy `tools/reexec_notebooks.py` lane stays a separate verification
+  step.
+
 ## Part 34 Phase 5 — docking-md UI wiring and molecule MPO (r769)
 
 14. **The docking-MD template is wired through the Workflow Builder UI and
