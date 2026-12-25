@@ -12,14 +12,24 @@ permanently red on slower hosts, so the gate now only catches a real
 regression (several times slower than the recorded baseline) rather than
 ordinary environment variance.  The measurement is also stabilised with a
 warm-up run and a median over several repeats.
+
+A benchmark manifest records the protocol constants and the environment
+(platform, package versions, optional ``PHARMAML_GIT_REVISION``) beside a
+new baseline and in every ``benchmark_trend.py`` history row, so a timing
+can be tied to how and where it was measured.
 """
 
 from __future__ import annotations
 
+import copy
 import json
+import os
+import platform
 import statistics
 import sys
 import time
+from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +43,65 @@ BASELINE = Path(__file__).resolve().parent / "benchmark_baseline.json"
 # sandbox).  Only a large regression should turn this lane red.
 TOLERANCE = 3.0
 REPEATS = 5
+
+#: The measurement protocol a timing belongs to.  The static legacy
+#: ``benchmark_baseline.manifest.json`` pins the same protocol for the
+#: committed baseline; new baselines and trend rows carry a full manifest.
+PROTOCOL = {
+    "repeats": REPEATS,
+    "tolerance": TOLERANCE,
+    "warmup": True,
+    "operations": {
+        "pandas describe 2000x20": {
+            "rows": 2000,
+            "columns": 20,
+            "seed": 0,
+        },
+        "rf fit 2000x20": {
+            "rows": 2000,
+            "columns": 20,
+            "seed": 0,
+            "n_estimators": 50,
+            "random_state": 0,
+        },
+    },
+}
+
+MANIFEST_SCHEMA = "pharmaml-benchmark/1"
+_MANIFEST_PACKAGES = ("numpy", "pandas", "scikit-learn", "scipy", "pharmaml")
+
+
+def _package_version(name: str) -> str:
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return ""
+
+
+def companion_manifest_path(path: Path | None = None) -> Path:
+    """The manifest path beside a baseline (``<stem>.manifest.json``)."""
+    target = Path(path) if path is not None else BASELINE
+    return target.with_name(f"{target.stem}.manifest.json")
+
+
+def build_manifest() -> dict:
+    """Describe the environment and protocol for one benchmark run."""
+    return {
+        "schema": MANIFEST_SCHEMA,
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "platform": {
+            "python": sys.version.split()[0],
+            "implementation": platform.python_implementation(),
+            "machine": platform.machine(),
+            "system": platform.system(),
+            "release": platform.release(),
+        },
+        "packages": {
+            name: _package_version(name) for name in _MANIFEST_PACKAGES
+        },
+        "git_revision": os.environ.get("PHARMAML_GIT_REVISION") or None,
+        "protocol": copy.deepcopy(PROTOCOL),
+    }
 
 
 def _measure_once() -> dict[str, float]:
@@ -72,7 +141,15 @@ def main() -> int:
 
     if not BASELINE.exists():
         BASELINE.write_text(json.dumps(results, indent=2) + "\n")
-        print(f"no baseline found; wrote {BASELINE}")
+        manifest = build_manifest()
+        manifest["baseline_file"] = BASELINE.name
+        manifest["results"] = results
+        companion = companion_manifest_path(BASELINE)
+        companion.write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        print(f"no baseline found; wrote {BASELINE} and {companion}")
         return 0
 
     baseline = json.loads(BASELINE.read_text())

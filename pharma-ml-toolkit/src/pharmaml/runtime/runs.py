@@ -199,6 +199,7 @@ def _dataset_lineage(dataset_view: dict[str, Any]) -> dict[str, Any]:
         "name": dataset_view.get("name"),
         "source_filename": dataset_view.get("source_filename"),
         "size_bytes": dataset_view.get("size_bytes"),
+        "sha256": dataset_view.get("sha256"),
         "shape": dataset_view.get("shape"),
         "target": dataset_view.get("target"),
         "task": dataset_view.get("task"),
@@ -231,6 +232,7 @@ def build_ml_train_run(
     completed_at: str,
     class_distribution: list[dict[str, Any]] | None = None,
     search_space: dict[str, Any] | None = None,
+    convergence: dict[str, Any] | None = None,
 ) -> ExperimentRunRecord:
     """The completed-run record, from the objects the route already built.
 
@@ -260,6 +262,7 @@ def build_ml_train_run(
             "name": model_name,
             "task": task,
             "toolkit_version": toolkit_version,
+            "convergence": convergence,
         },
         hyperparameters={
             "requested": dict(model_params or {}),
@@ -375,6 +378,7 @@ def build_ml_train_failed_run(
             "name": model_name,
             "task": task,
             "toolkit_version": toolkit_version,
+            "convergence": None,
         },
         hyperparameters={
             "requested": dict(model_params or {}),

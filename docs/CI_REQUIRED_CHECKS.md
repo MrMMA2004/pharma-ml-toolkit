@@ -1,5 +1,8 @@
 # Required checks on `main`
 
+For the matching local command set and CI reproducibility rules, see
+[`docs/REPRODUCIBLE_GATES.md`](REPRODUCIBLE_GATES.md).
+
 `main` is protected. It refuses force-pushes and deletion. It also requires
 these checks before a pull request can merge:
 

@@ -264,6 +264,11 @@ def main() -> int:
         tree = ast.parse(p.read_text(encoding="utf-8"))
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                # Python's module protocol hooks (PEP 562 __getattr__,
+                # __dir__, ...) are language-mandated names, not copied
+                # helpers -- exclude them from the duplicate probe.
+                if node.name.startswith("__") and node.name.endswith("__"):
+                    continue
                 defined[node.name].append(p.name)
     duplicates = {
         name: sorted(files) for name, files in sorted(defined.items()) if len(files) > 1

@@ -12,8 +12,8 @@ are the versions exercised in this phase, not claims about every supported versi
 | --- | --- | --- |
 | Core backend | `pytest==9.0.2`; no GUI, RDKit, Mordred, Meeko or gemmi | `python -m pytest tests/test_data_loading.py tests/test_pk.py tests/test_conformal.py -o addopts="-q --tb=short"` |
 | scikit-learn compatibility | pytest; core pins with a deliberate `--no-deps` replacement of scikit-learn to 1.3.0, 1.5.2 or 1.8.0 in separate environments | `python -m pytest tests/test_estimator_compatibility.py tests/test_conformal.py tests/test_conformal_classification.py tests/test_label_conditional_conformal.py tests/test_coverage_diagnostics.py -o addopts="-q --tb=short"` |
-| Cheminformatics | pytest; `rdkit==2026.9.1`, `mordred==1.2.0` | `python -m pytest tests/test_descriptors.py -o addopts="-q --tb=short"` |
-| Docking preparation | pytest; `rdkit==2026.9.1`, `meeko==0.8.0`, `gemmi==0.7.5` | `python -m pytest tests/test_docking_prep.py -o addopts="-q --tb=short"` |
+| Cheminformatics | pytest; `rdkit==2026.9.3`, `mordred==1.2.0` | `python -m pytest tests/test_descriptors.py -o addopts="-q --tb=short"` |
+| Docking preparation | pytest; `rdkit==2026.9.3`, `meeko==0.8.0`, `gemmi==0.7.5` | `python -m pytest tests/test_docking_prep.py -o addopts="-q --tb=short"` |
 | Retired PySide6 UI (archival tests) | From the toolkit root, install `python -m pip install -e '.[gui-test]'`; pinned CI versions in workflow; `matplotlib==3.10.9`; OS Qt/GL libraries. This does not test the supported React/Tauri Studio. | `QT_QPA_PLATFORM=offscreen PYQTGRAPH_QT_LIB=PySide6 python -m pytest legacy/tests_ui/test_molecular_dynamics_page.py legacy/tests_ui/test_main_window.py -o addopts="-q --tb=short"` |
 | Notebook and provenance | pytest; pinned RDKit; `nbformat` | `python -m pytest tests/test_data_provenance.py tests/test_notebook_variants.py tests/test_docs_index.py -o addopts="-q --tb=short"`; `python tools/build_example_data.py --check` |
 | RDKit drawing (headless) | pytest; pinned `rdkit`; the system library `libXrender.so.1` (and `libcairo` when the wheel needs it) | Without that library the drawing tests skip with the library named in the reason. A skip is not a pass; install the library before you claim the drawing lane ran. |
@@ -68,6 +68,13 @@ record, so a future failure is read against it instead of guessed at.
   known choice, not a measurement of every run.
 
 ## Two results that move with the machine
+
+> **Correction (part34 Phase 1.3, 2026-12-24):** the paragraphs below record
+> the 2026-11 drift and its 2026.9.1 resolution. The current pins across
+> `requirements.txt`, `packaging/windows/installer-requirements.txt`, and every
+> CI workflow are `rdkit==2026.9.3` (pinned by
+> `tests/test_dependency_pins_in_sync.py`); the 2026.9.1 narrative is kept as
+> history.
 
 Both cases were read from the 15 Dec 2026 Nightly logs. Neither is a code
 change; both are results that only one machine state produces.

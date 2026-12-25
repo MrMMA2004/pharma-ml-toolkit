@@ -65,6 +65,7 @@ def main(check: bool = False) -> int:
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "results": results,
+        "manifest": benchmark_core.build_manifest(),
     }
     with HISTORY.open("a") as fh:
         fh.write(json.dumps(record) + "\n")

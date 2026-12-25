@@ -49,6 +49,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pharmaml.fair_metadata import fair_metadata
 from pharmaml.ml.persistence import load_model
 
 __all__ = [
@@ -143,6 +144,7 @@ def build_model_card(model_path: str | Path, *, training_frame: Any = None) -> d
         },
         "training_rows": n_rows,
         "applicability_domain": domain,
+        "fair_metadata": fair_metadata(),
         "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
     }
 
@@ -261,6 +263,29 @@ def model_card_markdown(card: dict[str, Any]) -> str:
     lines.append(f"- **scikit-learn:** {prov.get('sklearn_version', '?')}")
     lines.append(f"- **numpy:** {prov.get('numpy_version', '?')}")
     lines.append(f"- **Card generated at:** {card.get('generated_at', '?')}")
+    lines.append("")
+
+    fair = card.get("fair_metadata") or {}
+    citation = fair.get("citation") or {}
+    lines += ["## FAIR metadata", ""]
+    lines.append(f"- **License:** {fair.get('license', '?')}")
+    lines.append(f"- **Repository:** {fair.get('repository', '?')}")
+    lines.append(
+        f"- **Citation:** `{citation.get('file', 'CITATION.cff')}` "
+        f"({citation.get('format', 'CFF')}) — {citation.get('title', '')}"
+    )
+    keywords = fair.get("keywords") or []
+    lines.append(
+        "- **Keywords:** "
+        + (", ".join(str(word) for word in keywords) if keywords else "?")
+    )
+    identifier = fair.get("persistent_identifier")
+    lines.append(
+        f"- **Persistent identifier:** {identifier}"
+        if identifier
+        else "- **Persistent identifier:** _(none assigned — cite CITATION.cff "
+        "and the repository URL)_"
+    )
     lines.append("")
     return "\n".join(lines)
 

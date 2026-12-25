@@ -73,13 +73,23 @@ _LAST_NATIVE_LIMIT: int | None = None
 
 
 def _virtual_memory_available() -> int | None:
-    """Available RAM in bytes, or ``None`` when psutil is not
-    importable (the honest unclamped degradation — the caller's
-    advisory names the missing instrument)."""
+    """Available RAM in bytes, or ``None`` when neither probe is usable
+    (the honest unclamped degradation — the caller's advisory names the
+    missing instrument).
+
+    psutil is the primary probe; when it is absent, the stdlib
+    cgroup/``/proc/meminfo`` probe in
+    :func:`pharmaml.utils.resources.available_memory_bytes` supplies the
+    memory-aware clamp instead of silently disabling it.
+    """
     try:
         import psutil
     except ImportError:
-        return None
+        try:
+            from pharmaml.utils.resources import available_memory_bytes
+        except ImportError:
+            return None
+        return available_memory_bytes()
     return int(psutil.virtual_memory().available)
 
 

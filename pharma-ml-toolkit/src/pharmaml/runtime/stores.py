@@ -139,6 +139,7 @@ class DatasetRecord:
         source_bytes: int,
         source_filename: str,
         derived: dict | None = None,
+        sha256: str | None = None,
     ) -> None:
         self.dataset_id = dataset_id
         self.name = name
@@ -155,6 +156,9 @@ class DatasetRecord:
         self.source_bytes = source_bytes
         self.source_filename = source_filename
         self.derived = derived
+        # Content identity of the registered source bytes (None only when
+        # a caller registered an in-memory dataset without raw bytes).
+        self.sha256 = sha256
         self.created_at = _now_iso()
         # part25 Phase 9 — the soft-delete marker: ``None`` = live;
         # an ISO timestamp = in the trash (restorable, invisible to
@@ -167,6 +171,7 @@ class DatasetRecord:
             "name": self.name,
             "source_filename": self.source_filename,
             "size_bytes": self.source_bytes,
+            "sha256": self.sha256,
             "shape": [int(self.frame.shape[0]), int(self.frame.shape[1])],
             "columns": [str(c) for c in self.frame.columns],
             "target": self.target,
@@ -228,9 +233,14 @@ class DatasetStore:
         derived: dict | None = None,
     ) -> DatasetRecord:
         dataset_id = f"ds-{uuid.uuid4().hex[:12]}"
+        sha256 = (
+            hashlib.sha256(raw_bytes).hexdigest()
+            if raw_bytes is not None
+            else None
+        )
         record = DatasetRecord(
             dataset_id, dataset, name, source_bytes, source_filename,
-            derived=derived,
+            derived=derived, sha256=sha256,
         )
         with self._lifecycle_lock:
             self._items[dataset_id] = record

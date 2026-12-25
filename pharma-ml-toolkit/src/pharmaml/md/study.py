@@ -265,11 +265,12 @@ def metric_correlations(
     """Correlation matrix across one ligand's metric series.
 
     Series are truncated to the shortest common length (the uploaded
-    script's own alignment rule) and correlated with ``np.corrcoef``;
-    fewer than two non-empty series (or a common length under two)
-    yields ``None`` — the caller decides what an unmeasurable
-    correlation means.  A constant series produces NaN entries in its
-    row, which ``np.corrcoef`` reports honestly.
+    script's own alignment rule) and correlated with a guarded Pearson
+    formula equivalent to ``np.corrcoef``; fewer than two non-empty
+    series (or a common length under two) yields ``None`` — the caller
+    decides what an unmeasurable correlation means.  A constant (or
+    NaN-bearing) series produces NaN entries in its row and column,
+    which the matrix reports honestly without a divide-by-zero warning.
 
     >>> from pharmaml.md.xvg import XvgSeries
     >>> a = XvgSeries(time=np.arange(4.0), values=np.array([1.0, 2.0, 3.0, 4.0]))
@@ -286,5 +287,20 @@ def metric_correlations(
     min_len = min(len(s) for s in metrics.values())
     if min_len < 2:
         return None
-    data = np.array([s.values[:min_len] for s in metrics.values()])
-    return list(metrics.keys()), np.corrcoef(data)
+    data = np.array(
+        [s.values[:min_len] for s in metrics.values()], dtype=float
+    )
+    # Pearson corr = covariance / (std_i * std_j).  A constant (or NaN)
+    # series has a zero or undefined denominator: write its row/column
+    # as NaN directly instead of letting ``np.corrcoef`` divide by zero
+    # and emit a RuntimeWarning for the mathematically undefined case.
+    covariance = np.cov(data)
+    std = np.sqrt(np.clip(np.diag(covariance), 0.0, None))
+    denominator = np.outer(std, std)
+    corr = np.divide(
+        covariance,
+        denominator,
+        out=np.full_like(covariance, np.nan, dtype=float),
+        where=denominator > 0.0,
+    )
+    return list(metrics.keys()), np.clip(corr, -1.0, 1.0)

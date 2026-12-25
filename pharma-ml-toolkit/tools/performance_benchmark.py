@@ -11,12 +11,15 @@ reference point.
 
 Usage (from pharma-ml-toolkit/):
 
-    python tools/performance_benchmark.py            # run + write report
-    python tools/performance_benchmark.py --fences   # also exit 1 past fence
+    python tools/performance_benchmark.py                 # run + write report
+    python tools/performance_benchmark.py --fences        # exit 1 past fence
+    python tools/performance_benchmark.py --help          # show options
+    python tools/performance_benchmark.py --lanes csv_150k --report out.md
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import platform
 import shutil
@@ -41,6 +44,42 @@ FENCES = {
 }
 
 
+def _memory_without_psutil() -> tuple[str, str]:
+    """Honest RAM readings from stdlib sources when psutil is absent."""
+    total = "n/a (psutil absent)"
+    available = "n/a (psutil absent)"
+    try:
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        pages = os.sysconf("SC_PHYS_PAGES")
+        if page_size > 0 and pages > 0:
+            total = f"{page_size * pages / (1 << 30):.1f} GiB"
+    except (AttributeError, OSError, ValueError):
+        pass
+    try:
+        with open("/proc/meminfo", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"):
+                    fields = line.split()
+                    if len(fields) >= 2:
+                        available = f"{int(fields[1]) * 1024 / (1 << 30):.1f} GiB"
+                    break
+    except (OSError, ValueError, IndexError):
+        pass
+    if available.startswith("n/a"):
+        try:
+            import resource
+
+            soft = resource.getrlimit(resource.RLIMIT_AS)[0]
+            available = (
+                f"{soft / (1 << 30):.1f} GiB cap"
+                if soft > 0
+                else "unlimited (RLIMIT_AS)"
+            )
+        except (ImportError, AttributeError, OSError, ValueError):
+            pass
+    return total, available
+
+
 def _context() -> dict[str, str]:
     uname = platform.uname()
     try:
@@ -49,11 +88,8 @@ def _context() -> dict[str, str]:
         ram_total = f"{psutil.virtual_memory().total / (1 << 30):.1f} GiB"
         ram_avail = f"{psutil.virtual_memory().available / (1 << 30):.1f} GiB"
         cpu_name = platform.processor() or uname.machine
-    except ImportError:  # psutil is optional; resource module fallback
-        import resource
-
-        ram_total = "n/a (psutil absent)"
-        ram_avail = f"{resource.getrlimit(resource.RLIMIT_AS)[0] / (1 << 30):.1f} GiB cap"
+    except ImportError:  # psutil is optional; stdlib fallback
+        ram_total, ram_avail = _memory_without_psutil()
         cpu_name = uname.machine
     usage = shutil.disk_usage(str(REPO))
     return {
@@ -212,9 +248,58 @@ BATTERY = [
 ]
 
 
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(REPO))
+    except ValueError:
+        return str(path)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    lane_keys = [key for key, _fn, _label in BATTERY]
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run the r424 performance benchmark battery and write the "
+            "Markdown baseline report."
+        ),
+        epilog=(
+            "Lanes: " + ", ".join(lane_keys) + ". Default runs every lane and "
+            f"writes {_display_path(REPORT)}."
+        ),
+    )
+    parser.add_argument(
+        "--lanes",
+        nargs="+",
+        choices=lane_keys,
+        metavar="LANE",
+        help="Run only the listed lanes (default: all lanes).",
+    )
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=REPORT,
+        metavar="PATH",
+        help=f"Write the Markdown report to PATH (default: {_display_path(REPORT)}).",
+    )
+    parser.add_argument(
+        "--fences",
+        action="store_true",
+        help="Exit 1 when any measured lane exceeds its fence.",
+    )
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
-    fences_on = "--fences" in argv
+    parser = _build_parser()
+    args = parser.parse_args(list(sys.argv[1:] if argv is None else argv))
+    selected = [
+        item
+        for item in BATTERY
+        if args.lanes is None or item[0] in set(args.lanes)
+    ]
+    selected_keys = [item[0] for item in selected]
+    skipped = [item for item in BATTERY if item[0] not in selected_keys]
+    report_path = Path(args.report)
     import subprocess
 
     head = subprocess.run(
@@ -228,7 +313,7 @@ def main(argv: list[str] | None = None) -> int:
     results: list[tuple[str, str, float, str, bool]] = []
     with tempfile.TemporaryDirectory(prefix="perf-r424-") as td:
         tmp = Path(td)
-        for key, fn, label in BATTERY:
+        for key, fn, label in selected:
             elapsed, detail = fn(tmp)
             fence = FENCES[key]
             ok = elapsed <= fence
@@ -254,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
     ap("")
     ap("## Measured lanes")
     ap("")
+    ap(f"Measured {len(results)} of {len(BATTERY)} lanes.")
+    ap("")
     ap("| Lane | Workload | Wall-clock | Fence | Verdict |")
     ap("| --- | --- | ---: | ---: | --- |")
     for key, label, elapsed, _detail, ok in results:
@@ -262,16 +349,33 @@ def main(argv: list[str] | None = None) -> int:
             f"{'PASS' if ok else 'OVER FENCE'} |"
         )
     ap("")
+    if skipped:
+        ap("## Lanes not run")
+        ap("")
+        ap("These lanes were not measured in this invocation — no result is claimed:")
+        ap("")
+        for key, _fn, label in skipped:
+            ap(f"- `{key}` ({label}) — not measured in this invocation")
+        ap("")
     ap("## Detail")
     ap("")
     for _key, _label, _elapsed, detail, _ok in results:
         ap(f"- {detail}")
     ap("")
-    ap("Reproduce: `python tools/performance_benchmark.py`")
+    all_keys = [key for key, _fn, _label in BATTERY]
+    repro = "python tools/performance_benchmark.py"
+    if selected_keys != all_keys:
+        repro += " --lanes " + " ".join(selected_keys)
+    if report_path.resolve() != REPORT.resolve():
+        repro += f" --report {report_path}"
+    if args.fences:
+        repro += " --fences"
+    ap(f"Reproduce: `{repro}`")
     ap("")
-    REPORT.write_text("\n".join(lines), encoding="utf-8")
-    print(f"report written: {REPORT.relative_to(REPO)}")
-    if fences_on and any(not ok for *_rest, ok in [(r[0], r[4]) for r in results]):
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"report written: {_display_path(report_path)}")
+    if args.fences and any(not result[4] for result in results):
         return 1
     return 0
 

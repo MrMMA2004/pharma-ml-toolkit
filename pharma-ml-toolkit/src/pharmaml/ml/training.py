@@ -280,6 +280,7 @@ class TrainingResult:
     cv_std: float | None = None
     fit_seconds: float = 0.0
     parallelism: dict[str, Any] | None = None
+    convergence: dict[str, Any] | None = None
 
 
 _PRIMARY_METRIC = {
@@ -345,6 +346,59 @@ def _guard_non_negative_features(name: str, X_train: pd.DataFrame | np.ndarray) 
             f"out at {worst:.3g}.  For real-valued descriptors use gaussian_nb "
             "or any other family."
         )
+
+
+def _json_metric_scalar(value: Any) -> Any:
+    """JSON-safe scalar for observed estimator attributes (honest None)."""
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, np.floating):
+        number = float(value)
+        return number if np.isfinite(number) else None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    return None
+
+
+def _convergence_metadata(model: Any) -> dict[str, Any]:
+    """Observed convergence facts from the fitted estimator or pipeline.
+
+    Unwraps a Pipeline to its final estimator and reads the iteration-budget
+    attributes without copying warning output or changing warning filters.
+    ``converged`` is ``False`` when an estimator with a positive ``max_iter``
+    used all its iterations (sklearn's MLP ConvergenceWarning condition is
+    ``n_iter_ == max_iter``), ``True`` when it stopped earlier, and ``None``
+    when the estimator exposes no scalar iteration budget.
+    """
+    estimator = model
+    steps = getattr(estimator, "steps", None)
+    if isinstance(steps, list) and steps:
+        estimator = steps[-1][1]
+    n_iter_raw = getattr(estimator, "n_iter_", None)
+    if isinstance(n_iter_raw, np.ndarray):
+        n_iter: Any = [int(value) for value in n_iter_raw.ravel()]
+    else:
+        n_iter = _json_metric_scalar(n_iter_raw)
+    max_iter = _json_metric_scalar(getattr(estimator, "max_iter", None))
+    tol = _json_metric_scalar(getattr(estimator, "tol", None))
+    n_iter_no_change = _json_metric_scalar(
+        getattr(estimator, "n_iter_no_change", None)
+    )
+    converged: bool | None = None
+    if isinstance(n_iter, int) and isinstance(max_iter, int) and max_iter > 0:
+        converged = bool(n_iter < max_iter)
+    return {
+        "estimator": type(estimator).__name__,
+        "n_iter": n_iter,
+        "max_iter": max_iter,
+        "tol": tol,
+        "n_iter_no_change": n_iter_no_change,
+        "converged": converged,
+    }
 
 
 def train_model(
@@ -613,6 +667,7 @@ def train_model(
         cv_std=cv_std,
         fit_seconds=elapsed,
         parallelism=parallelism_advisory,
+        convergence=_convergence_metadata(fitted),
     )
 
 

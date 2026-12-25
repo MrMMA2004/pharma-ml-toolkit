@@ -157,6 +157,7 @@ from sklearn.utils import resample
 from pharmaml.exceptions import DataValidationError, ModelError
 from pharmaml.logger import get_logger
 from pharmaml.ml.ad_space import AdSpaceModel, AdSpaceSpec, fit_ad_space
+from pharmaml.ml.preprocessing import _align_model_input
 
 _LOG = get_logger(__name__)
 
@@ -536,12 +537,16 @@ def _probe_prediction_kind(model: Any, X_train: pd.DataFrame | np.ndarray) -> st
             "model must be a fitted estimator with predict(), got "
             f"{type(model).__name__}"
         )
-    probe = np.asarray(model.predict(X_train[:1])).reshape(-1)
+    probe = np.asarray(
+        model.predict(_align_model_input(model, X_train[:1]))
+    ).reshape(-1)
     if probe.dtype.kind == "f":
         return "predictions"
     proba = getattr(model, "predict_proba", None)
     if callable(proba):
-        width = np.asarray(proba(X_train[:1])).shape[1]
+        width = np.asarray(
+            proba(_align_model_input(model, X_train[:1]))
+        ).shape[1]
         if width == 2:
             return "positive-class probability"
         raise ModelError(
@@ -630,14 +635,26 @@ def bootstrap_uncertainty(
         member.fit(X_boot, y_boot)
         if kind == "predictions":
             test_preds.append(
-                np.asarray(member.predict(X_test), dtype=float).reshape(-1))
+                np.asarray(
+                    member.predict(_align_model_input(member, X_test)),
+                    dtype=float,
+                ).reshape(-1))
             train_preds.append(
-                np.asarray(member.predict(X_train), dtype=float).reshape(-1))
+                np.asarray(
+                    member.predict(_align_model_input(member, X_train)),
+                    dtype=float,
+                ).reshape(-1))
         else:
             test_preds.append(
-                np.asarray(member.predict_proba(X_test), dtype=float)[:, 1])
+                np.asarray(
+                    member.predict_proba(_align_model_input(member, X_test)),
+                    dtype=float,
+                )[:, 1])
             train_preds.append(
-                np.asarray(member.predict_proba(X_train), dtype=float)[:, 1])
+                np.asarray(
+                    member.predict_proba(_align_model_input(member, X_train)),
+                    dtype=float,
+                )[:, 1])
         if progress is not None:
             try:
                 progress(index + 1, n_models)
@@ -1339,7 +1356,9 @@ def leverage_williams(
     )
 
     try:
-        fitted = np.asarray(model.predict(X_train), dtype=float).reshape(-1)
+        fitted = np.asarray(
+            model.predict(_align_model_input(model, X_train)), dtype=float
+        ).reshape(-1)
     except (TypeError, ValueError) as exc:
         raise DataValidationError(
             "leverage/Williams is a regression companion — the model's "
@@ -1375,7 +1394,9 @@ def leverage_williams(
         )
         test_inside = test_leverage <= h_star
         try:
-            test_predicted = np.asarray(model.predict(X_test), dtype=float).reshape(-1)
+            test_predicted = np.asarray(
+                model.predict(_align_model_input(model, X_test)), dtype=float
+            ).reshape(-1)
         except (TypeError, ValueError) as exc:
             raise DataValidationError(
                 "leverage/Williams is a regression companion — the model's "

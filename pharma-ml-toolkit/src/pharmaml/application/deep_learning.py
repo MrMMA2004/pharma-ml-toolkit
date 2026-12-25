@@ -716,6 +716,36 @@ def parse_smiles_rows(
     return valid, rejected
 
 
+def _validation_correlation(
+    predictions: np.ndarray,
+    targets: np.ndarray,
+    *,
+    n_rows: int,
+) -> float | None:
+    """Held-out Pearson r, or ``None`` when the correlation is undefined.
+
+    A constant prediction or target side has zero variance, so Pearson r
+    is undefined (never a fabricated 0).  Guarding before ``np.corrcoef``
+    keeps that mathematical null from leaking a divide-by-zero warning.
+    """
+    if n_rows <= 2:
+        return None
+    pred = np.asarray(predictions, dtype=float)
+    truth = np.asarray(targets, dtype=float)
+    if (
+        pred.size < 2
+        or truth.size < 2
+        or pred.size != truth.size
+        or not np.isfinite(pred).all()
+        or not np.isfinite(truth).all()
+    ):
+        return None
+    if float(pred.std()) == 0.0 or float(truth.std()) == 0.0:
+        return None
+    corr = float(np.corrcoef(pred, truth)[0, 1])
+    return corr if np.isfinite(corr) else None
+
+
 def train_dmpnn(
     dataset_id: str,
     smiles_column: str,
@@ -815,15 +845,11 @@ def train_dmpnn(
     val_rmse = float(
         np.sqrt(np.mean((val_predictions - val_targets) ** 2))
     )
-    val_corr = (
-        float(np.corrcoef(val_predictions, val_targets)[0, 1])
-        if len(val_rows) > 2
-        else None
+    # a degenerate (constant) prediction or target side is honestly
+    # null, never a serialized NaN and never a divide-by-zero warning
+    val_corr = _validation_correlation(
+        val_predictions, val_targets, n_rows=len(val_rows)
     )
-    if val_corr is not None and not np.isfinite(val_corr):
-        # a degenerate (constant) prediction side is honestly null,
-        # never a serialized NaN
-        val_corr = None
 
     if manager is not None and job_id is not None:
         manager.report_progress(
