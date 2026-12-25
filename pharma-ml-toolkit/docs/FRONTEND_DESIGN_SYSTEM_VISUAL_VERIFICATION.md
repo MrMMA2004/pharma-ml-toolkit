@@ -31,11 +31,19 @@ elevated surfaces in both light and dark themes.
 document root in light and dark and asserts non-empty resolution; it also
 asserts `--color-status-error` changes between themes.
 
+- **Real delete flow:** the datasets delete confirmation card uses
+  `variant="destructive"` (DatasetsPage.tsx). The destructive button
+  primitive is verified red in both themes (baselines above); the backend
+  delete endpoint (`DELETE /api/v1/datasets/{id}`) was exercised directly
+  and returns `{"evicted": true}` with a 404 on re-read. The full
+  click-through of the confirmation card was not captured as a screenshot.
+- **Narrow widths:** Playwright lane now asserts no horizontal overflow
+  (scrollWidth − clientWidth ≤ 1) at 375 / 768 / 1440 px on the recovery
+  screen.
+- **Console sweep:** Playwright lane captures `pageerror` and console
+  `error` messages on every run and asserts none (after filtering known
+  third-party noise).
 ## Known limits
 
-- Real destructive-flow confirmation (datasets delete card) was not exercised
-  end-to-end in this pass; the primitive is verified.
 - Tauri / WebView2 shell cannot be built or run in this Linux sandbox;
   only the Chromium web lane was checked.
-- Narrow-width (390 px) layout and per-workspace console-error sweep were
-  not recorded as screenshots; the Playwright lane covers the boot path.
