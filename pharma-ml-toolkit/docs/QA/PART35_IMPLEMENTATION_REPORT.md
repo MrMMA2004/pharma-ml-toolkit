@@ -4,9 +4,11 @@
 - **Base / starting SHA**: `60f46fd0448f88c7214431a2c8b7d078936788c5` (origin/main, r760)
 - **Date**: 2026-12-25
 - **Scope completed in this delivery**: PART 0 (preflight, skill routing,
-  baseline/issue register) and the first PART 1 increment (Imported-dataset
-  matrix-input safety + capability-to-producer matrix). Parts 2–4 are not
-  started, per the "do not advance a phase until the current phase is fully
+  baseline/issue register) and PART 1 progress: stat-matrix input safety,
+  the capability-to-producer matrix, aligned 9-column stat matrix cap across
+  UI/client/server/tests/docs, shared stage-block applicability guards, and
+  the bounded 200×9 pairgrid/clustermap benchmark. Parts 2–4 are not started,
+  per the "do not advance a phase until the current phase is fully
   implemented" instruction; the remaining Phase 1 verification items are
   listed as explicit gaps below.
 
@@ -57,27 +59,73 @@ independently executed here.
 
 - **Bounded matrix work for the stat family** — Phase 1 §1.5/§1.9:
   - `src/pharmaml/api/routes/visualization.py`: added
-    `_MAX_STAT_MATRIX_COLUMNS = 9`; `/visualization/stat` now returns a typed
+    `_MAX_STAT_MATRIX_COLUMNS = 9`; `/visualization/stat` returns a typed
     422 when a `clustermap`/`pairgrid` matrix is wider than 9 columns,
-    matching the frontend Imported-dataset column bridge (2–9 numeric
-    columns) and preventing O(columns²) pair-grid panels / unbounded UPGMA
-    seriation from a pasted or API-crafted matrix. Updated the catalog
-    prerequisite text to "2–200 rows x 2–9 columns".
+    matching the frontend Imported-dataset column bridge and preventing
+    O(columns²) pair-grid panels / unbounded UPGMA seriation from a pasted or
+    API-crafted matrix. Updated the catalog prerequisite text to
+    "2–200 rows x 2–9 columns".
   - `frontend/src/services/visualization/client.ts`: added
     `STAT_MATRIX_MAX_COLUMNS = 9` and a matching pre-flight check in
     `assertStatMatrixBounds`.
-  - Tests added:
-    `tests/api/test_visualization_stat_matrix.py` — 9-column matrix accepted
-    for both kinds; 10-column matrix refused 422 with "at most 9 columns,
-    got 10" / "bounded pairwise work".
-    `frontend/src/services/visualization/__tests__/client.test.ts` — boundary
-    test for the new cap.
+  - **Cap alignment across all carriers** (this increment):
+    - `frontend/src/features/visualization/VisualizationPage.tsx`: the
+      registered-dataset matrix bridge no longer slices to 8 columns
+      (`picked.slice(0, 8)` removed); the multi-select, the batch request,
+      the checkbox disable threshold, the lane pre-flight and the fieldset
+      legend all use `STAT_MATRIX_MAX_COLUMNS`. The Imported-dataset lane
+      keeps its 2–9 numeric-column selection with the 10th checkbox disabled.
+    - `frontend/src/services/i18n/en.ts` and `fa.ts`: the bridge hint now
+      says "2–9 numeric columns" / "۲ تا ۹" instead of 2–8.
+    - `frontend/src/components/workflow/StageVisualizationDownload.tsx`:
+      the shared stage block now bounds its backend stat matrix to
+      `STAT_MATRIX_MAX_COLUMNS` columns × `STAT_MATRIX_MAX_ROWS` rows and
+      discloses any clamp ("Using the first 9 of 12 complete numeric
+      columns and the first 200 of 205 rows (the stat matrix cap: …)").
+      The matrix orientation was corrected to one matrix row per result row
+      (rows are observations, columns are the selected numeric columns),
+      with matched row/column labels; before this, the block transposed the
+      matrix and >9 result rows would have tripped the server's width cap.
+- **Shared stage-block applicability guards** — Phase 1 §1.4:
+  - `StageVisualizationDownload.tsx` now offers a backend stat chart only
+    when the producer result carries the fields the engine requires:
+    - histogram/box/ecdf: at least 4 finite numeric values in the selected
+      numeric column (not merely 4 table rows);
+    - regression: two distinct numeric columns and at least 4 aligned finite
+      x/y pairs; rows with a null in either column are excluded from the
+      pair instead of independently filtered (which could misalign x and y);
+    - pairgrid/clustermap: at least 2 complete numeric columns and 2 rows
+      within the 9 × 200 cap.
+  - Inapplicable charts are not listed; a view that becomes inapplicable
+    after rows change states the missing field requirement honestly.
 - **Capability-to-producer matrix** — Phase 1 §1.4:
   `docs/QA/PART35_VISUALIZATION_CAPABILITY_MATRIX.md` maps each plot family /
   route to its legitimate producer operations and applicability conditions,
   grounded in the `viz/*` engines, `routes/visualization.py`, the frontend
   stage registries, and `STAGE_COVERAGE_STATUS.json` (110 producers / 147
   operations; 106 PASS, 4 NOT_APPLICABLE).
+- **Tests added/updated**:
+  - `tests/api/test_visualization_stat_matrix.py` — 9-column matrix accepted
+    for both kinds; 10-column matrix refused 422 with "at most 9 columns,
+    got 10" / "bounded pairwise work".
+  - `frontend/src/services/visualization/__tests__/client.test.ts` —
+    boundary test for the client constant/pre-flight and classifier mapping
+    of the server cap message to the matrix lane.
+  - `frontend/src/features/visualization/__tests__/DatasetColumnBridge.test.tsx`
+    — bridge selects all 10 columns, state clamps to 9, batch request carries
+    9 columns, and the note reports "9 columns × 4 of 4 rows".
+  - `frontend/src/features/visualization/__tests__/StatDatasetLane.test.tsx`
+    — Imported-dataset lane legend says 2–9, the 10th checkbox is disabled at
+    9 selected, and the 9-column matrix pull succeeds.
+  - `frontend/src/components/workflow/__tests__/StageVisualizationDownload.serializers.test.tsx`
+    — 4 applicability tests: 9-column clamp + orientation + disclosure;
+    200-row clamp + disclosure; regression aligned-pair exclusion and
+    distinct-column default; inapplicable charts hidden and explained.
+  - `tests/test_part35_viz_applicability.py` (new, 5 tests) — source-drift
+    guard for the 9-column cap across server/client/page/shared block/i18n/
+    docs, capability-matrix producer/operation references against
+    `STAGE_COVERAGE_STATUS.json`, all six stat kinds/engines, stage-inventory
+    operation completeness, and the shared block's applicability guards.
 
 ### Re-verified existing Phase 1 contracts (no change needed)
 
@@ -85,21 +133,36 @@ independently executed here.
   → "stage coverage current: 110 producers across 10 workflows; 147
   operations; {'PASS': 106, 'NOT_APPLICABLE': 4}".
 - Imported-dataset stat lane (six families, aligned batch columns, null
-  exclusion, truncated pairing, non-finite 422s) — 24 tests pre-existing,
-  now 28 passed with the 4 new cap tests.
+  exclusion, truncated pairing, non-finite 422s) — 24 pre-existing tests,
+  now 28 passed with the 4 cap tests.
 - `tests/test_frontend_viz_stat_kinds.py` drift guard — 6 passed.
+
+### Bounded matrix benchmark (Phase 1 §1.5 evidence)
+
+Run in the Linux sandbox with the temporary venv (Python 3.12, numpy 2.5.5,
+matplotlib 3.11.2, seaborn 0.13.2). Direct engine call with `path=` set (PNG
+render included), seed 7, `rng.normal(size=(200, 9))` matrix and labels:
+
+| Kind | Shape | Elapsed | PNG bytes | Max RSS before → after |
+| --- | --- | --- | --- | --- |
+| `plot_pairgrid` | 200 rows × 9 cols (81 panels) | 4.257 s | 822,273 | 128,756 → 259,604 KB |
+| `plot_clustermap` | 200 rows × 9 cols | 1.732 s | 141,797 | 259,604 → 259,604 KB |
+
+The pairgrid run includes first-call matplotlib warm-up and raised the
+process peak RSS by ~128 MB; the clustermap run added no new peak. This is a
+single-run bounded observation in the sandbox, not a Windows frozen-runtime
+measurement and not a before/after speedup claim.
 
 ### Commands run and results
 
 | Command | Result |
 | --- | --- |
-| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/api/test_visualization_stat_matrix.py tests/api/test_statplots_imported_dataset.py -q -o addopts=""` | 28 passed (incl. 4 new cap tests) |
-| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_frontend_viz_stat_kinds.py -q -o addopts=""` | 6 passed |
-| `ruff check src/pharmaml/api/routes/visualization.py tests/api/test_visualization_stat_matrix.py` | All checks passed |
-| `npx vitest run src/services/visualization/__tests__/client.test.ts` (frontend) | 12 passed |
-| `npx vitest run src/features/visualization/__tests__/StatMatrixKinds.test.tsx src/features/visualization/__tests__/StatDatasetLane.test.tsx` | 15 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_viz_applicability.py tests/api/test_visualization_stat_matrix.py tests/api/test_statplots_imported_dataset.py tests/test_frontend_viz_stat_kinds.py -q -o addopts=""` | 39 passed (5 new applicability/cap guard tests) |
+| `ruff check tests/test_part35_viz_applicability.py src/pharmaml/api/routes/visualization.py tests/api/test_visualization_stat_matrix.py` | All checks passed |
+| `npx vitest run src/services/visualization/__tests__/client.test.ts src/features/visualization/__tests__/DatasetColumnBridge.test.tsx src/features/visualization/__tests__/StatDatasetLane.test.tsx src/features/visualization/__tests__/StatMatrixKinds.test.tsx src/components/workflow/__tests__/StageVisualizationDownload.serializers.test.tsx src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx` | 53 passed across 6 files |
 | `npx tsc --noEmit` (frontend) | exit 0 |
 | `python3 tools/build_stage_coverage.py --check` | exit 0 |
+| Bounded benchmark script (200×9 pairgrid/clustermap, PNG render) | recorded in table above |
 
 Environment: Linux sandbox, Python 3.12, Node 24, temporary venv
 `/tmp/p35venv` with `pytest`, `httpx`, `matplotlib 3.11.2`, `seaborn 0.13.2`
@@ -118,7 +181,8 @@ Not started (Phase 3). Not measured in this run.
 ## 5. Performance improvements
 
 Not started (Phase 3). The matrix cap is an input-safety bound, not a
-measured speedup; no before/after performance claim is made.
+measured speedup; the bounded benchmark above records one sandbox run and no
+before/after performance claim is made.
 
 ## 6. Scientific capability improvements
 
@@ -142,9 +206,8 @@ See the command table above. Not executed here:
 | --- | --- | --- | --- | --- |
 | P1 | Installed Windows GUI visualization verification (§1.11) | No EXE/MSI or frozen sidecar in this Linux environment | No Windows runner/PyInstaller build | Run Windows Release lane + `frozen_feature_probe.py --dist`; record per-family smoke results |
 | P1 | Browser verification of the ten workflows (§1.10) | Playwright could not launch | Missing `libGL`/`libnspr4` and no root | Run `npm --prefix frontend run e2e` and the fullstack spec on a runner with browsers |
-| P2 | Per-producer operation-specific figure applicability is documented at capability-family level, not yet enforced field-by-field for every one of the 147 operations | Capability matrix + stage coverage status | Large audit surface; requires per-producer result schemas | Add producer-level applicability guards/tests for operations that currently render generic result cards |
-| P2 | Pairgrid/clustermap large-matrix behaviour verified only by cap tests | 9-column boundary tests; no render-time/memory benchmark | No measured benchmark run | Run a bounded benchmark of 200×9 pairgrid/clustermap and record RSS/time |
-| P2 | Regression row exclusion count disclosure verified in component tests, not in a live browser | `StatDatasetLane.test.tsx` shows sampling/exclusion text | Browser lane unavailable | Confirm in Playwright/fullstack lane |
+| P2 | Per-producer operation-specific figure applicability is enforced generically in the shared block and documented at capability-family level; not yet field-by-field for every one of the 147 operations | Capability matrix + stage coverage status + shared-block guards; the new guard test validates the 67 producer/operation references in the matrix against the inventory | Large audit surface; requires per-producer result schemas | Add producer-level applicability guards/tests for operations that currently render generic result cards |
+| P3 | Regression row exclusion count disclosure verified in component tests, not in a live browser | `StatDatasetLane.test.tsx` and `StageVisualizationDownload` applicability tests cover exclusion text/payload | Browser lane unavailable | Confirm in Playwright/fullstack lane |
 
 ## 10. Delivery
 

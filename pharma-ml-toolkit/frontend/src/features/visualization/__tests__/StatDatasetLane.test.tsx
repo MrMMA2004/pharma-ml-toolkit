@@ -479,6 +479,79 @@ describe("part33 Phase 3.1 — Imported dataset StatPlots source", () => {
     expect(datasetsMocks.columns).toHaveBeenCalledTimes(2);
   });
 
+  it("caps the Imported-dataset matrix lane at 9 columns and accepts the 9-column boundary", async () => {
+    const tenColumns = Array.from({ length: 10 }, (_, index) => `a${index}`);
+    const tenDataset: DatasetView = {
+      ...DATASET,
+      dataset_id: "ds-ten",
+      name: "ten.csv",
+      source_filename: "ten.csv",
+      shape: [4, 10],
+      columns: tenColumns,
+      target: "a9",
+      n_features: 10,
+      feature_names: tenColumns,
+      categorical_columns: [],
+    };
+    datasetsMocks.list.mockResolvedValueOnce({ datasets: [tenDataset] });
+    datasetsMocks.columns.mockImplementation(
+      async (_datasetId: string, columns: string[]) => {
+        const values: Record<string, (string | number | null)[]> = {};
+        const nullMasks: Record<string, boolean[]> = {};
+        const columnsMeta = columns.map((column, index) => {
+          values[column] = [index + 1, index + 2, index + 3, index + 4];
+          nullMasks[column] = [false, false, false, false];
+          return {
+            name: column,
+            dtype: "float64",
+            numeric: true,
+            unit: null,
+            non_null: 4,
+          };
+        });
+        return batchFor(columns, {
+          dataset_id: "ds-ten",
+          dataset_name: "ten.csv",
+          columns: columnsMeta,
+          values,
+          null_masks: nullMasks,
+        });
+      },
+    );
+
+    await renderAtStage("Variables");
+    await chooseKind("pairgrid");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("option", { name: "ten.csv (4 rows × 10 columns)" }),
+      ).toBeInTheDocument();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("Imported dataset for StatPlots"),
+      "ds-ten",
+    );
+    expect(
+      screen.getByText(/matrix columns \(2–9 numeric columns for pairgrid\)/),
+    ).toBeInTheDocument();
+    for (const column of tenColumns.slice(0, 9)) {
+      await userEvent.click(screen.getByRole("checkbox", { name: column }));
+    }
+    expect(screen.getByRole("checkbox", { name: "a9" })).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Load aligned columns" }),
+    );
+    await waitFor(() => {
+      expect(datasetsMocks.columns).toHaveBeenCalledWith(
+        "ds-ten",
+        tenColumns.slice(0, 9),
+        { limit: 5000, sampling: "evenly" },
+      );
+    });
+    expect(
+      await screen.findByText(/aligned matrix 4 rows × 9 columns/),
+    ).toBeInTheDocument();
+  });
+
   it("exposes the SHAP/heatmap family with owner, prerequisite, endpoint and cost", async () => {
     await renderAtStage("Choose Visualization");
     expect(

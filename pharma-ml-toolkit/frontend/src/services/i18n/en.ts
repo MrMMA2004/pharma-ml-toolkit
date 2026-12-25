@@ -4027,7 +4027,7 @@ export const en = {
     bridgePairPullButton: "Pull aligned x/y",
     bridgePairPullingLabel: "Pulling aligned x/y…",
     bridgeMatrixAriaLabel: "the matrix columns (multi-select)",
-    bridgeMatrixEmptyOption: "multi-select 2–8 numeric columns, then pull the aligned matrix — rows with a missing cell are excluded from the whole matrix at once and the chart cap is disclosed",
+    bridgeMatrixEmptyOption: "multi-select 2–9 numeric columns, then pull the aligned matrix — rows with a missing cell are excluded from the whole matrix at once and the chart cap is disclosed",
     bridgeMatrixPullButton: "Pull aligned matrix",
     bridgeMatrixPullingLabel: "Pulling aligned matrix…",
     validationDiagnosticsSummary: "Validation diagnostics — the raw refusal detail",

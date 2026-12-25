@@ -42,6 +42,7 @@ import {
   assertStatMatrixBounds,
   classifyStatLane,
   describeStatError,
+  STAT_MATRIX_MAX_COLUMNS,
   STAT_MATRIX_MAX_ROWS,
   vizApi,
   parseJobProgressPayload,
@@ -1429,7 +1430,7 @@ export function VisualizationPage({
   }, [bridgeDataset, bridgeX, bridgeY]);
 
   // stage 3 (VIZ-01, part33 Phase 3.1): the ALIGNED matrix pull — ONE
-  // batch request for the selected numeric columns (2..8); rows with a
+  // batch request for the selected numeric columns (2..STAT_MATRIX_MAX_COLUMNS); rows with a
   // missing cell in ANY selected column are excluded from the whole
   // matrix at once with the exclusion count disclosed; the result is
   // clamped at the stat lanes' own 200-row chart cap (never past the
@@ -1443,7 +1444,10 @@ export function VisualizationPage({
     setBridgeError(null);
     setBridgeNote(null);
     try {
-      const selected = [...bridgeMatrixCols].slice(0, 8);
+      const selected = [...bridgeMatrixCols].slice(
+        0,
+        STAT_MATRIX_MAX_COLUMNS,
+      );
       const batch = await datasetsApi.columnsBatch(
         bridgeDataset.dataset_id,
         selected,
@@ -1513,8 +1517,11 @@ export function VisualizationPage({
       requested = statDataset.columns.filter(
         (column) => statColumnPick[column] === true,
       );
-      if (requested.length < 2 || requested.length > 9) {
-        errors.matrix = `${statKind} needs 2–9 numeric columns; ${requested.length} selected`;
+      if (
+        requested.length < 2 ||
+        requested.length > STAT_MATRIX_MAX_COLUMNS
+      ) {
+        errors.matrix = `${statKind} needs 2–${STAT_MATRIX_MAX_COLUMNS} numeric columns; ${requested.length} selected`;
       }
     } else if (statKind === "regression") {
       if (statXColumn === "") {
@@ -3248,7 +3255,7 @@ export function VisualizationPage({
                   {isMatrixStatKind(statKind) ? (
                     <fieldset>
                       <legend className="text-xs text-[var(--color-muted-foreground)]">
-                        matrix columns (2–9 numeric columns for {statKind})
+                        matrix columns (2–{STAT_MATRIX_MAX_COLUMNS} numeric columns for {statKind})
                       </legend>
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                         {statDataset.columns.map((column) => {
@@ -3259,7 +3266,10 @@ export function VisualizationPage({
                               <input
                                 type="checkbox"
                                 checked={checked}
-                                disabled={!checked && selectedCount >= 9}
+                                disabled={
+                                  !checked &&
+                                  selectedCount >= STAT_MATRIX_MAX_COLUMNS
+                                }
                                 onChange={(event) => {
                                   setStatColumnPick((previous) => ({
                                     ...previous,
@@ -3470,7 +3480,9 @@ export function VisualizationPage({
                       const picked = Array.from(
                         event.target.selectedOptions,
                       ).map((option) => option.value);
-                      setBridgeMatrixCols(picked.slice(0, 8));
+                      setBridgeMatrixCols(
+                        picked.slice(0, STAT_MATRIX_MAX_COLUMNS),
+                      );
                     }}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)] sm:col-span-2"
                   >

@@ -38,10 +38,24 @@ the paste lanes in the Visualization workspace.
 
 Phase 1 §1.5 changes: the matrix column cap is enforced server-side in
 `routes/visualization.py` (`_MAX_STAT_MATRIX_COLUMNS = 9`) and mirrored in the
-frontend pre-flight (`STAT_MATRIX_MAX_COLUMNS`). This prevents a pasted or
-API-crafted wide matrix from creating O(columns²) pair-grid panels or an
-unbounded UPGMA seriation. The 200-row cap remains `StatRequest.matrix`'s
-outer list bound.
+frontend pre-flight (`STAT_MATRIX_MAX_COLUMNS`), the page's registered-dataset
+bridge (multi-select clamp and batch pull), the Imported-dataset lane
+(legend, checkbox disable threshold, pre-flight message) and the shared stage
+block (`StageVisualizationDownload`, which clamps to 9 columns × 200 rows and
+discloses the clamp). This prevents a pasted or API-crafted wide matrix from
+creating O(columns²) pair-grid panels or an unbounded UPGMA seriation. The
+200-row cap remains `StatRequest.matrix`'s outer list bound.
+
+Shared stage-block applicability (all producer result cards):
+
+- histogram / box / ecdf are offered only when the selected numeric column has
+  at least 4 finite values;
+- regression is offered only with two distinct numeric columns and at least 4
+  aligned finite x/y pairs; one-sided null rows are excluded from the pair;
+- pairgrid / clustermap are offered only with at least 2 complete numeric
+  columns and 2 rows, within the 9 × 200 cap;
+- inapplicable charts are not listed, and a view that becomes inapplicable
+  states its missing field requirement instead of drawing an empty chart.
 
 ## 2. Dataset column data contract (`POST /api/v1/datasets/{id}/columns`)
 
@@ -121,5 +135,10 @@ access stays with the dataset endpoints.
   lane (`frozen_feature_probe.py --dist`) remains the required evidence.
 - Browser-level Playwright execution was not run in this sandbox; the
   frontend component lanes and `tsc --noEmit` were run.
+- Per-producer field-by-field applicability for all 147 operations is not yet
+  enforced; the shared block applies the generic result-field guards above,
+  and `tests/test_part35_viz_applicability.py` checks that every
+  producer/operation reference in this matrix exists in
+  `STAGE_COVERAGE_STATUS.json`.
 - No new backend plotting module was added in this phase; the matrix reflects
   the existing audited engines.

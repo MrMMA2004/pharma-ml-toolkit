@@ -36,7 +36,12 @@ import {
   createPreviewObjectUrl,
   saveArtifact,
 } from "@/services/artifacts/download";
-import { vizApi } from "@/services/visualization/client";
+import {
+  STAT_MATRIX_MAX_COLUMNS,
+  STAT_MATRIX_MAX_ROWS,
+  STAT_MIN_POINTS,
+  vizApi,
+} from "@/services/visualization/client";
 
 export type StageResultRow = Readonly<Record<string, unknown>>;
 
@@ -404,7 +409,7 @@ export function StageVisualizationDownload({
     setXColumn((current) =>
       current !== "" && numericColumns.includes(current)
         ? current
-        : (numericColumns[0] ?? ""),
+        : (numericColumns[1] ?? numericColumns[0] ?? ""),
     );
   }, [numericColumns]);
 
@@ -434,30 +439,89 @@ export function StageVisualizationDownload({
     if (completeColumns.length < 2) {
       return null;
     }
-    const matrix = completeColumns.map((column) =>
-      suppliedRows.map((row) => toNumber(row[column]) as number),
+    // One matrix row per result row (the engines read rows as observations),
+    // bounded to the stat route's own 9-column x 200-row cap. The clamp is
+    // disclosed so a bounded view never poses as the whole result.
+    const usedColumns = completeColumns.slice(0, STAT_MATRIX_MAX_COLUMNS);
+    const boundedRows = suppliedRows.slice(0, STAT_MATRIX_MAX_ROWS);
+    const matrix = boundedRows.map((row) =>
+      usedColumns.map((column) => toNumber(row[column]) as number),
     );
+    const clamped =
+      completeColumns.length > usedColumns.length ||
+      suppliedRows.length > boundedRows.length;
     return {
       matrix,
-      rowLabels: completeColumns,
-      colLabels: suppliedRows.map((_, index) => String(index + 1)),
+      rowLabels: boundedRows.map((_, index) => String(index + 1)),
+      colLabels: usedColumns,
+      note: clamped
+        ? `Using the first ${usedColumns.length} of ${completeColumns.length} complete numeric columns and the first ${boundedRows.length} of ${suppliedRows.length} rows (the stat matrix cap: ${STAT_MATRIX_MAX_COLUMNS} columns × ${STAT_MATRIX_MAX_ROWS} rows).`
+        : null,
     };
   }, [numericColumns, suppliedRows]);
 
+  const selectedValues = useMemo(
+    () =>
+      yColumn === ""
+        ? []
+        : suppliedRows
+            .map((row) => toNumber(row[yColumn]))
+            .filter((value): value is number => value !== null),
+    [suppliedRows, yColumn],
+  );
+
+  const pairedValues = useMemo(() => {
+    if (xColumn === "" || yColumn === "" || xColumn === yColumn) {
+      return { x: [] as number[], y: [] as number[] };
+    }
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const row of suppliedRows) {
+      const x = toNumber(row[xColumn]);
+      const y = toNumber(row[yColumn]);
+      if (x !== null && y !== null) {
+        xs.push(x);
+        ys.push(y);
+      }
+    }
+    return { x: xs, y: ys };
+  }, [suppliedRows, xColumn, yColumn]);
+
+  // The applicability condition for each backend stat kind: a capability is
+  // offered only when the result rows carry the fields the engine requires.
   const canUseBackendKind = useCallback(
     (kind: ChartKind): boolean => {
       if (kind === "histogram" || kind === "box" || kind === "ecdf") {
-        return numericColumns.length >= 1 && suppliedRows.length >= 4;
+        return selectedValues.length >= STAT_MIN_POINTS;
       }
       if (kind === "regression") {
-        return numericColumns.length >= 1 && suppliedRows.length >= 4;
+        return pairedValues.x.length >= STAT_MIN_POINTS;
       }
       if (kind === "pairgrid" || kind === "clustermap") {
         return matrixData !== null;
       }
       return false;
     },
-    [numericColumns, suppliedRows, matrixData],
+    [selectedValues, pairedValues, matrixData],
+  );
+
+  const statUnavailableReason = useCallback(
+    (kind: ChartKind): string => {
+      if (kind === "histogram" || kind === "box" || kind === "ecdf") {
+        return `This view needs at least ${STAT_MIN_POINTS} finite numeric values in a numeric column.`;
+      }
+      if (kind === "regression") {
+        if (numericColumns.length < 2) {
+          return `Regression needs two different numeric columns (at least ${STAT_MIN_POINTS} aligned finite pairs).`;
+        }
+        return `Regression needs two different numeric columns with at least ${STAT_MIN_POINTS} aligned finite pairs; rows with a missing value in either column are excluded from the pair.`;
+      }
+      if (kind === "pairgrid" || kind === "clustermap") {
+        return "Pair grid/clustermap needs at least 2 complete numeric columns and 2 rows.";
+      }
+      return "This view is not available for the current result rows.";
+    },
+    [numericColumns],
   );
 
   useEffect(() => {
@@ -472,22 +536,16 @@ export function StageVisualizationDownload({
     setStatError(null);
     void (async () => {
       try {
-        const values = suppliedRows
-          .map((row) => toNumber(row[yColumn]))
-          .filter((value): value is number => value !== null);
-        const xValues = suppliedRows
-          .map((row) => toNumber(row[xColumn]))
-          .filter((value): value is number => value !== null);
         const response = await vizApi.stat({
           kind: backendKind,
           values:
             backendKind === "histogram" ||
             backendKind === "box" ||
             backendKind === "ecdf"
-              ? values
+              ? selectedValues
               : null,
-          x: backendKind === "regression" ? xValues : null,
-          y: backendKind === "regression" ? values : null,
+          x: backendKind === "regression" ? pairedValues.x : null,
+          y: backendKind === "regression" ? pairedValues.y : null,
           matrix: matrixData?.matrix ?? null,
           rowLabels: matrixData?.rowLabels ?? null,
           colLabels: matrixData?.colLabels ?? null,
@@ -519,9 +577,8 @@ export function StageVisualizationDownload({
   }, [
     backendKind,
     canUseBackendKind,
-    suppliedRows,
-    yColumn,
-    xColumn,
+    selectedValues,
+    pairedValues,
     figureFormat,
     matrixData,
   ]);
@@ -832,11 +889,17 @@ export function StageVisualizationDownload({
 
               {backendKind !== null ? (
                 <div className="space-y-2">
+                  {backendKind === "pairgrid" ||
+                  backendKind === "clustermap"
+                    ? matrixData?.note != null && (
+                        <p className="text-xs text-[var(--color-muted-foreground)]">
+                          {matrixData.note}
+                        </p>
+                      )
+                    : null}
                   {!canUseBackendKind(backendKind) ? (
                     <p className="text-sm text-[var(--color-muted-foreground)]">
-                      This view needs more numeric data. Run the stage with at
-                      least 4 numeric rows (2 numeric columns for pair
-                      grid/clustermap).
+                      {statUnavailableReason(backendKind)}
                     </p>
                   ) : statBusy ? (
                     <p className="text-sm text-[var(--color-muted-foreground)]">

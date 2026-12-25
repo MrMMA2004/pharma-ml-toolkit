@@ -35,9 +35,14 @@ const vizApiMock = vi.hoisted(() => ({
   report: vi.fn(),
   stat: vi.fn(),
 }));
-vi.mock("@/services/visualization/client", () => ({
-  vizApi: vizApiMock,
-}));
+vi.mock("@/services/visualization/client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/visualization/client")>();
+  return {
+    ...actual,
+    vizApi: vizApiMock,
+  };
+});
 
 const ROWS = [
   { name: "alpha", score: 1.5 },
@@ -384,5 +389,174 @@ describe("StageVisualizationDownload serializer contract", () => {
       .toBeInTheDocument();
     expect(within(download as HTMLElement).getByText("Download — Inspect result"))
       .toBeInTheDocument();
+  });
+});
+
+describe("StageVisualizationDownload applicability guards", () => {
+  function statAnswer(kind: string) {
+    return {
+      kind,
+      n_points: 4,
+      stats: {},
+      artifact: null,
+      data: {
+        values: null,
+        x: null,
+        y: null,
+        matrix: null,
+        row_labels: null,
+        col_labels: null,
+      },
+    };
+  }
+
+  it("caps the backend matrix at 9 columns, keeps one row per result row, and discloses the clamp", async () => {
+    const user = userEvent.setup();
+    vizApiMock.stat.mockResolvedValue(statAnswer("pairgrid"));
+    const wideRows = Array.from({ length: 3 }, (_, rowIndex) => {
+      const row: Record<string, number> = {};
+      for (let column = 0; column < 12; column += 1) {
+        row[`c${column}`] = rowIndex + column + 1;
+      }
+      return row;
+    });
+
+    render(<StageVisualizationDownload title="Wide Stage" rows={wideRows} />);
+    await user.click(screen.getByRole("button", { name: "Pair grid" }));
+    await waitFor(() => {
+      expect(vizApiMock.stat).toHaveBeenCalledTimes(1);
+    });
+    const payload = vizApiMock.stat.mock.calls[0]?.[0] as {
+      kind: string;
+      matrix: number[][];
+      rowLabels: string[] | null;
+      colLabels: string[] | null;
+    };
+    expect(payload.kind).toBe("pairgrid");
+    expect(payload.matrix).toHaveLength(3);
+    expect(payload.matrix.every((row) => row.length === 9)).toBe(true);
+    expect(payload.matrix[0]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(payload.rowLabels).toEqual(["1", "2", "3"]);
+    expect(payload.colLabels).toEqual([
+      "c0",
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "c8",
+    ]);
+    expect(
+      await screen.findByText(/first 9 of 12 complete numeric columns/),
+    ).toBeInTheDocument();
+  });
+
+  it("caps the backend matrix at 200 rows and discloses the clamp", async () => {
+    const user = userEvent.setup();
+    vizApiMock.stat.mockResolvedValue(statAnswer("clustermap"));
+    const longRows = Array.from({ length: 205 }, (_, rowIndex) => ({
+      a: rowIndex + 1,
+      b: rowIndex * 2 + 1,
+    }));
+
+    render(<StageVisualizationDownload title="Long Stage" rows={longRows} />);
+    await user.click(screen.getByRole("button", { name: "Clustermap" }));
+    await waitFor(() => {
+      expect(vizApiMock.stat).toHaveBeenCalledTimes(1);
+    });
+    const payload = vizApiMock.stat.mock.calls[0]?.[0] as {
+      matrix: number[][];
+      rowLabels: string[] | null;
+      colLabels: string[] | null;
+    };
+    expect(payload.matrix).toHaveLength(200);
+    expect(payload.matrix.every((row) => row.length === 2)).toBe(true);
+    expect(payload.rowLabels).toHaveLength(200);
+    expect(payload.colLabels).toEqual(["a", "b"]);
+    expect(
+      await screen.findByText(/first 200 of 205 rows/),
+    ).toBeInTheDocument();
+  });
+
+  it("offers regression only with two distinct numeric columns and excludes unpaired rows", async () => {
+    const user = userEvent.setup();
+    vizApiMock.stat.mockResolvedValue(statAnswer("regression"));
+    const pairedRows = [
+      { name: "a", x: 1, y: 2 },
+      { name: "b", x: 2, y: null },
+      { name: "c", x: 3, y: 6 },
+      { name: "d", x: 4, y: 8 },
+      { name: "e", x: 5, y: 10 },
+    ];
+
+    render(<StageVisualizationDownload title="Paired Stage" rows={pairedRows} />);
+    await user.click(screen.getByRole("button", { name: "Regression" }));
+    const combos = screen.getAllByRole("combobox") as HTMLSelectElement[];
+    expect(combos).toHaveLength(3);
+    expect(combos[0]?.value).toBe("x");
+    expect(combos[1]?.value).toBe("y");
+    await waitFor(() => {
+      expect(vizApiMock.stat).toHaveBeenCalledTimes(1);
+    });
+    const payload = vizApiMock.stat.mock.calls[0]?.[0] as {
+      x: number[];
+      y: number[];
+      values: number[] | null;
+    };
+    // X column is y, Y column is x; the row with y=null is excluded from both
+    expect(payload.x).toEqual([2, 6, 8, 10]);
+    expect(payload.y).toEqual([1, 3, 4, 5]);
+    expect(payload.values).toBeNull();
+  });
+
+  it("hides inapplicable backend charts and explains a view that becomes inapplicable", async () => {
+    const user = userEvent.setup();
+    vizApiMock.stat.mockResolvedValue(statAnswer("histogram"));
+    const { rerender } = render(
+      <StageVisualizationDownload
+        title="Narrow Stage"
+        rows={[
+          { name: "a", score: 1 },
+          { name: "b", score: 2 },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Regression" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pair grid" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clustermap" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Histogram" })).not.toBeInTheDocument();
+
+    rerender(
+      <StageVisualizationDownload
+        title="Narrow Stage"
+        rows={[
+          { name: "a", score: 1 },
+          { name: "b", score: 2 },
+          { name: "c", score: 3 },
+          { name: "d", score: 4 },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Histogram" }));
+    await waitFor(() => {
+      expect(vizApiMock.stat).toHaveBeenCalledTimes(1);
+    });
+
+    rerender(
+      <StageVisualizationDownload
+        title="Narrow Stage"
+        rows={[
+          { name: "a", score: 1 },
+          { name: "b", score: 2 },
+        ]}
+      />,
+    );
+    expect(
+      await screen.findByText(
+        "This view needs at least 4 finite numeric values in a numeric column.",
+      ),
+    ).toBeInTheDocument();
   });
 });

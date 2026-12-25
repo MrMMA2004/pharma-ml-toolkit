@@ -3409,7 +3409,7 @@ export const fa: Dictionary = {
     bridgePairPullButton: "کشیدنِ x/y هم‌تراز",
     bridgePairPullingLabel: "در حالِ کشیدنِ x/y هم‌تراز…",
     bridgeMatrixAriaLabel: "ستون‌های ماتریس (چندانتخابی)",
-    bridgeMatrixEmptyOption: "۲ تا ۸ ستونِ عددی را چندانتخابی برگزینید و ماتریسِ هم‌تراز را بکشید — ردیف‌هایِ دارایِ سلولِ خالی یک‌جا از کلِ ماتریس کنار گذاشته می‌شوند و سقفِ نمودار اعلام می‌شود",
+    bridgeMatrixEmptyOption: "۲ تا ۹ ستونِ عددی را چندانتخابی برگزینید و ماتریسِ هم‌تراز را بکشید — ردیف‌هایِ دارایِ سلولِ خالی یک‌جا از کلِ ماتریس کنار گذاشته می‌شوند و سقفِ نمودار اعلام می‌شود",
     bridgeMatrixPullButton: "کشیدنِ ماتریسِ هم‌تراز",
     bridgeMatrixPullingLabel: "در حالِ کشیدنِ ماتریسِ هم‌تراز…",
     validationDiagnosticsSummary: "راهنمایِ اعتبارسنجی — جزئیاتِ خامِ ردِ درخواست",

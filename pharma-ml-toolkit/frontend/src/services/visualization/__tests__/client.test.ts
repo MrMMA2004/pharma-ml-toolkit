@@ -43,6 +43,11 @@ describe("classifyStatLane — the route's own 422 vocabulary", () => {
     expect(classifyStatLane("pairgrid needs at least 2 columns, got 1")).toBe(
       "matrix",
     );
+    expect(
+      classifyStatLane(
+        "pairgrid needs at most 9 columns, got 10 — bounded pairwise work; select fewer columns",
+      ),
+    ).toBe("matrix");
   });
 
   it("routes the label-contract mismatches to their own lanes", () => {
