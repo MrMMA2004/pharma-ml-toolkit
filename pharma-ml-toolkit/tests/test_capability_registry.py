@@ -10,11 +10,28 @@ never a substitute.
 
 from __future__ import annotations
 
+import ctypes
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+
+def _glib_available() -> bool:
+    try:
+        ctypes.CDLL("libglib-2.0.so.0")
+    except OSError:
+        try:
+            ctypes.CDLL("/tmp/glib/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0")
+        except OSError:
+            return False
+    # libGL is also required by the retired PySide6 GUI stack.
+    try:
+        ctypes.CDLL("libGL.so.1")
+    except OSError:
+        return False
+    return True
 
 from pharmaml.studio.capability_registry import (
     CAPABILITIES,
@@ -149,6 +166,11 @@ class TestRule8SpecializedPagesReachable:
         reachable = {cap.route for cap in CAPABILITIES} | {"settings"}
         assert reachable == set(SECTION_KEYS)
 
+    @pytest.mark.skipif(
+        __import__("importlib").util.find_spec("PySide6") is None
+        or not _glib_available(),
+        reason="retired GUI registry check requires PySide6 + libglib",
+    )
     def test_the_ui_card_registry_agrees_with_the_backend(self) -> None:
         # ui/nine_cards.py guards this at import time; assert it directly
         # so a headless run also proves the single source of truth.  The
