@@ -106,6 +106,13 @@ _MAX_POINTS = 5000
 _MAX_ROWS = 5000
 _MAX_SERIES = 4
 
+#: VIZ-2 matrix kinds: the route refuses wide matrices that would turn a
+#: pair grid into O(columns²) subplots or make the clustermap's O(n³)
+#: seriation unbounded.  The frontend column bridge selects 2–9 columns;
+#: this is the matching server-side authority (200 rows max comes from
+#: ``StatRequest.matrix``'s outer list bound).
+_MAX_STAT_MATRIX_COLUMNS = 9
+
 _FIGURE_EXTENSIONS = {
     "PNG": ".png",
     "SVG": ".svg",
@@ -276,7 +283,7 @@ def visualization_catalog(request: Request) -> dict:
                     "or pasted values: box/histogram/ecdf need one vector "
                     "of >=4 values; regression needs paired equal-length "
                     "x/y vectors of >=4 points; pairgrid/clustermap need "
-                    "a numeric matrix of >=2 rows x 2 columns"
+                    "a numeric matrix of 2–200 rows x 2–9 columns"
                 ),
                 "cost": (
                     "Low: <=5000 points; matrix kinds are "
@@ -454,6 +461,15 @@ def stat(req: StatRequest, request: Request) -> dict:
                         status_code=422,
                         detail=(
                             f"{req.kind} needs at least 2 columns, got {width}"
+                        ),
+                    )
+                if width > _MAX_STAT_MATRIX_COLUMNS:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"{req.kind} needs at most "
+                            f"{_MAX_STAT_MATRIX_COLUMNS} columns, got {width}"
+                            " — bounded pairwise work; select fewer columns"
                         ),
                     )
                 if req.col_labels is not None and len(req.col_labels) != width:

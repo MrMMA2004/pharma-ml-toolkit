@@ -320,6 +320,43 @@ describe("part33 Phase 3.1 — Imported dataset StatPlots source", () => {
     expect(request["values"]).toBeNull();
   });
 
+  it("aligns regression pairs across missing cells and discloses the exclusion count", async () => {
+    datasetsMocks.columns.mockResolvedValueOnce(
+      batchFor(["a", "b"], {
+        n_rows: 5,
+        returned: 5,
+        row_index: [0, 1, 2, 3, 4],
+        values: { a: [1, 2, 3, 4, 5], b: [2, null, 6, 8, 10] },
+        null_masks: {
+          a: [false, false, false, false, false],
+          b: [false, true, false, false, false],
+        },
+      }),
+    );
+    await renderAtStage("Variables");
+    await chooseKind("regression");
+    await chooseDataset();
+    await userEvent.selectOptions(screen.getByLabelText("StatPlots x column"), "a");
+    await userEvent.selectOptions(screen.getByLabelText("StatPlots y column"), "b");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Load aligned columns" }),
+    );
+    expect(
+      await screen.findByText(
+        /4 aligned pairs · 1 row\(s\) excluded for incomplete\/non-numeric pairs/,
+      ),
+    ).toBeInTheDocument();
+    await gotoStage("Generate");
+    await userEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(vizMocks.stat).toHaveBeenCalledTimes(1);
+    });
+    const request = vizMocks.stat.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(request["kind"]).toBe("regression");
+    expect(request["x"]).toEqual([1, 3, 4, 5]);
+    expect(request["y"]).toEqual([2, 6, 8, 10]);
+  });
+
   it.each(["pairgrid", "clustermap"] as const)(
     "%s builds a labelled aligned matrix from 2–9 selected columns",
     async (kind) => {
@@ -477,6 +514,79 @@ describe("part33 Phase 3.1 — Imported dataset StatPlots source", () => {
       await screen.findByText(/4 finite values/),
     ).toBeInTheDocument();
     expect(datasetsMocks.columns).toHaveBeenCalledTimes(2);
+  });
+
+  it("caps the Imported-dataset matrix lane at 9 columns and accepts the 9-column boundary", async () => {
+    const tenColumns = Array.from({ length: 10 }, (_, index) => `a${index}`);
+    const tenDataset: DatasetView = {
+      ...DATASET,
+      dataset_id: "ds-ten",
+      name: "ten.csv",
+      source_filename: "ten.csv",
+      shape: [4, 10],
+      columns: tenColumns,
+      target: "a9",
+      n_features: 10,
+      feature_names: tenColumns,
+      categorical_columns: [],
+    };
+    datasetsMocks.list.mockResolvedValueOnce({ datasets: [tenDataset] });
+    datasetsMocks.columns.mockImplementation(
+      async (_datasetId: string, columns: string[]) => {
+        const values: Record<string, (string | number | null)[]> = {};
+        const nullMasks: Record<string, boolean[]> = {};
+        const columnsMeta = columns.map((column, index) => {
+          values[column] = [index + 1, index + 2, index + 3, index + 4];
+          nullMasks[column] = [false, false, false, false];
+          return {
+            name: column,
+            dtype: "float64",
+            numeric: true,
+            unit: null,
+            non_null: 4,
+          };
+        });
+        return batchFor(columns, {
+          dataset_id: "ds-ten",
+          dataset_name: "ten.csv",
+          columns: columnsMeta,
+          values,
+          null_masks: nullMasks,
+        });
+      },
+    );
+
+    await renderAtStage("Variables");
+    await chooseKind("pairgrid");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("option", { name: "ten.csv (4 rows × 10 columns)" }),
+      ).toBeInTheDocument();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("Imported dataset for StatPlots"),
+      "ds-ten",
+    );
+    expect(
+      screen.getByText(/matrix columns \(2–9 numeric columns for pairgrid\)/),
+    ).toBeInTheDocument();
+    for (const column of tenColumns.slice(0, 9)) {
+      await userEvent.click(screen.getByRole("checkbox", { name: column }));
+    }
+    expect(screen.getByRole("checkbox", { name: "a9" })).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Load aligned columns" }),
+    );
+    await waitFor(() => {
+      expect(datasetsMocks.columns).toHaveBeenCalledWith(
+        "ds-ten",
+        tenColumns.slice(0, 9),
+        { limit: 5000, sampling: "evenly" },
+      );
+    });
+    expect(
+      await screen.findByText(/aligned matrix 4 rows × 9 columns/),
+    ).toBeInTheDocument();
   });
 
   it("exposes the SHAP/heatmap family with owner, prerequisite, endpoint and cost", async () => {

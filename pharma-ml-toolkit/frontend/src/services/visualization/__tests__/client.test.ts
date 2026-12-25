@@ -17,8 +17,11 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/services/api/client";
 import {
+  assertStatMatrixBounds,
   classifyStatLane,
   describeStatError,
+  STAT_MATRIX_MAX_COLUMNS,
+  STAT_MATRIX_MAX_ROWS,
 } from "@/services/visualization/client";
 
 describe("classifyStatLane — the route's own 422 vocabulary", () => {
@@ -40,6 +43,11 @@ describe("classifyStatLane — the route's own 422 vocabulary", () => {
     expect(classifyStatLane("pairgrid needs at least 2 columns, got 1")).toBe(
       "matrix",
     );
+    expect(
+      classifyStatLane(
+        "pairgrid needs at most 9 columns, got 10 — bounded pairwise work; select fewer columns",
+      ),
+    ).toBe("matrix");
   });
 
   it("routes the label-contract mismatches to their own lanes", () => {
@@ -162,5 +170,27 @@ describe("describeStatError — the raw structured detail preserved", () => {
     const view = describeStatError("boom");
     expect(view.message).toBe("boom");
     expect(view.lane).toBe("general");
+  });
+});
+
+describe("assertStatMatrixBounds — the route's own matrix caps", () => {
+  it("accepts the 200 x 9 boundary and rejects wider matrices", () => {
+    expect(STAT_MATRIX_MAX_ROWS).toBe(200);
+    expect(STAT_MATRIX_MAX_COLUMNS).toBe(9);
+    const nine = Array.from({ length: 4 }, (_, i) =>
+      Array.from({ length: 9 }, (_, j) => i + j),
+    );
+    expect(() =>
+      assertStatMatrixBounds("stat", "pairgrid", nine, null, null),
+    ).not.toThrow();
+    const ten = Array.from({ length: 4 }, (_, i) =>
+      Array.from({ length: 10 }, (_, j) => i + j),
+    );
+    expect(() =>
+      assertStatMatrixBounds("stat", "pairgrid", ten, null, null),
+    ).toThrow(/at most 9 columns, got 10/);
+    expect(() =>
+      assertStatMatrixBounds("stat", "clustermap", ten, null, null),
+    ).toThrow(/bounded pairwise work/);
   });
 });

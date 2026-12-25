@@ -46,9 +46,14 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
-vi.mock("@/services/visualization/client", () => ({
-  vizApi: { stats: vi.fn(), chem: vi.fn() },
-}));
+vi.mock("@/services/visualization/client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/visualization/client")>();
+  return {
+    ...actual,
+    vizApi: { ...actual.vizApi, stats: vi.fn(), chem: vi.fn() },
+  };
+});
 
 vi.mock("@/services/chemistry/client", async (importOriginal) => {
   const actual =

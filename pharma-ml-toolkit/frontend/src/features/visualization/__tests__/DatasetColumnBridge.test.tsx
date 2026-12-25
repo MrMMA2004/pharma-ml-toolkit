@@ -44,6 +44,7 @@ const datasetsMocks = vi.hoisted(() => ({
   list: vi.fn(),
   view: vi.fn(),
   column: vi.fn(),
+  columnsBatch: vi.fn(),
 }));
 
 vi.mock("@/services/datasets/client", () => ({
@@ -51,6 +52,7 @@ vi.mock("@/services/datasets/client", () => ({
     list: datasetsMocks.list,
     view: datasetsMocks.view,
     column: datasetsMocks.column,
+    columnsBatch: datasetsMocks.columnsBatch,
   },
 }));
 
@@ -419,5 +421,90 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
     expect(
       screen.getByRole("button", { name: "Pull column" }),
     ).toBeDisabled();
+  });
+
+  it("pulls at most 9 aligned matrix columns and discloses the chart bound", async () => {
+    const tenColumns = Array.from({ length: 10 }, (_, index) => `a${index}`);
+    const tenDataset: DatasetView = {
+      ...VIZ_DATASET,
+      dataset_id: "ds-ten",
+      name: "ten.csv",
+      source_filename: "ten.csv",
+      shape: [4, 10],
+      columns: tenColumns,
+      target: "a9",
+      n_features: 10,
+      feature_names: tenColumns,
+    };
+    datasetsMocks.list.mockResolvedValue({ datasets: [tenDataset] });
+    datasetsMocks.view.mockResolvedValue(tenDataset);
+    datasetsMocks.columnsBatch.mockImplementation(
+      async (_datasetId: string, columns: string[]) => {
+        const values: Record<string, number[]> = {};
+        const null_masks: Record<string, boolean[]> = {};
+        const kinds: Record<string, string> = {};
+        const dtypes: Record<string, string> = {};
+        const columnsMeta = columns.map((column, index) => {
+          values[column] = [index + 1, index + 2, index + 3, index + 4];
+          null_masks[column] = [false, false, false, false];
+          kinds[column] = "numeric";
+          dtypes[column] = "float64";
+          return {
+            name: column,
+            dtype: "float64",
+            numeric: true,
+            unit: null,
+            non_null: 4,
+          };
+        });
+        return {
+          dataset_id: "ds-ten",
+          dataset_name: "ten.csv",
+          columns: columnsMeta,
+          dtypes,
+          kinds,
+          n_rows: 4,
+          returned: 4,
+          truncated: false,
+          sampling_method: "none",
+          row_index: [0, 1, 2, 3],
+          values,
+          null_masks,
+          null_counts: {},
+        };
+      },
+    );
+
+    await renderAtStage("Variables");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("option", { name: /ten\.csv · 4 rows · 10 columns/ }),
+      ).toBeInTheDocument();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("the registered dataset"),
+      "ds-ten",
+    );
+    const matrixSelect = screen.getByLabelText(
+      "the matrix columns (multi-select)",
+    ) as HTMLSelectElement;
+    await userEvent.selectOptions(matrixSelect, tenColumns);
+    // the 10th selection is clamped to the 9-column stat matrix cap
+    expect(
+      Array.from(matrixSelect.selectedOptions).map((option) => option.value),
+    ).toEqual(tenColumns.slice(0, 9));
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pull aligned matrix" }),
+    );
+    await waitFor(() => {
+      expect(datasetsMocks.columnsBatch).toHaveBeenCalledWith(
+        "ds-ten",
+        tenColumns.slice(0, 9),
+      );
+    });
+    expect(
+      await screen.findByText(/9 columns × 4 of 4 rows/),
+    ).toBeInTheDocument();
   });
 });

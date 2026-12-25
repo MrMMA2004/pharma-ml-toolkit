@@ -101,6 +101,28 @@ class TestClustermapKind:
         assert body["artifact"] is None
         assert body["stats"]["n_rows"] == 5
 
+    def test_clustermap_column_cap_422(self, client):
+        wide = [[float(i + j) for j in range(10)] for i in range(4)]
+        response = client.post(
+            "/api/v1/visualization/stat",
+            json={"kind": "clustermap", "matrix": wide},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert "at most 9 columns, got 10" in detail
+        assert "bounded pairwise work" in detail
+
+    def test_clustermap_nine_columns_within_cap(self, client):
+        nine = [[float(i + j) for j in range(9)] for i in range(4)]
+        response = client.post(
+            "/api/v1/visualization/stat",
+            json={"kind": "clustermap", "matrix": nine},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["stats"]["n_cols"] == 9
+
 
 class TestPairgridKind:
     def test_pairgrid_renders_named_columns(self, client):
@@ -165,6 +187,28 @@ class TestPairgridKind:
         )
         assert response.status_code == 422
         assert "at least 2" in str(response.json()["detail"])
+
+    def test_pairgrid_column_cap_422(self, client):
+        wide = [[float(i + j) for j in range(10)] for i in range(4)]
+        response = client.post(
+            "/api/v1/visualization/stat",
+            json={"kind": "pairgrid", "matrix": wide},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert "at most 9 columns, got 10" in detail
+        assert "bounded pairwise work" in detail
+
+    def test_pairgrid_nine_columns_within_cap(self, client):
+        nine = [[float(i + j) for j in range(9)] for i in range(4)]
+        response = client.post(
+            "/api/v1/visualization/stat",
+            json={"kind": "pairgrid", "matrix": nine},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 200, response.text
+        assert len(response.json()["stats"]["names"]) == 9
 
 
 class TestHonestRefusals:
