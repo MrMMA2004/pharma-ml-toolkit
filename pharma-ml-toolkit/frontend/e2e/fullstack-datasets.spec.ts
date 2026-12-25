@@ -4,10 +4,11 @@ import { expect, test } from "@playwright/test";
  * Full-stack verification of the Datasets workspace.
  *
  * Requires a running backend (see playwright.fullstack.config.ts webServer).
- * Seeds a dataset via the "Load demo" button, opens the Inspect stage,
- * arms the delete confirmation, and asserts the destructive confirm button
- * matches the resolved --color-destructive token in both light and dark
- * themes. Also checks narrow-width overflow.
+ * Seeds a dataset via the "Load demo" button (arm + confirm), opens the
+ * Inspect stage, arms the delete confirmation, and asserts the destructive
+ * confirm button matches the resolved --color-destructive token in light
+ * theme (full match) and changes in dark theme (blend). Also checks
+ * narrow-width overflow.
  */
 test("datasets delete confirmation renders destructive button (light + dark)", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -16,19 +17,23 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
   await page.goto("/");
   await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
 
-  // Navigate to the Datasets workspace.
+  // Navigate to the Datasets workspace (overview stage hosts the demo loader).
   await page.getByRole("button", { name: /^Datasets$/i }).first().click();
 
-  // Seed a dataset via the demo-data loader, then wait for it to appear.
+  // Seed a dataset via the demo-data loader: arm, then confirm.
   const loadDemo = page.getByRole("button", { name: /Load demo/i }).first();
   await expect(loadDemo).toBeVisible({ timeout: 30_000 });
   await loadDemo.click();
-  await expect(page.getByRole("button", { name: /Delete dataset/i }).first()).toBeVisible({ timeout: 30_000 });
+  const confirmLoad = page.getByRole("button", { name: /Confirm load/i }).first();
+  await expect(confirmLoad).toBeVisible({ timeout: 15_000 });
+  await confirmLoad.click();
+  // Wait for the load to finish (the confirm button leaves the DOM).
+  await expect(page.getByRole("button", { name: /Confirm load/i })).toHaveCount(0, { timeout: 60_000 });
 
-  // Switch to the Inspect stage.
+  // Switch to the Inspect stage to see the registered dataset row.
   await page.getByRole("button", { name: /Inspect/i }).first().click();
   const deleteArm = page.getByRole("button", { name: /Delete dataset/i }).first();
-  await expect(deleteArm).toBeVisible({ timeout: 15_000 });
+  await expect(deleteArm).toBeVisible({ timeout: 30_000 });
 
   // Arm the delete confirmation.
   await deleteArm.click();
@@ -38,9 +43,6 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
   // Verify the confirm button matches the resolved --color-destructive token.
   const checkColor = async () =>
     confirmBtn.evaluate((btn) => {
-      // Resolve the token through a probe so both sides are in the same
-      // computed color format (rgb/rgba), regardless of how the token is
-      // declared (hex, oklch, var(...)).
       const probe = document.createElement("span");
       probe.style.backgroundColor = "var(--color-destructive)";
       document.body.appendChild(probe);
