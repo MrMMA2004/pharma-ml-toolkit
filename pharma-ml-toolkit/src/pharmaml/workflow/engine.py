@@ -425,6 +425,28 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             ),
             "provenance": value.get("provenance"),
         }
+    if kind == "docking_report":
+        return {
+            "n_rows": value.get("n_rows"),
+            "n_ligands": value.get("n_ligands"),
+            "n_invalid": value.get("n_invalid"),
+            "n_duplicate_rows": value.get("n_duplicate_rows"),
+            "scalars": value.get("scalars"),
+            "top_ligands": (value.get("top_ligands") or [])[:5],
+            "backend": value.get("backend"),
+        }
+    if kind == "md_report":
+        groups = value.get("groups") or []
+        return {
+            "n_rows": value.get("n_rows"),
+            "n_groups_total": value.get("n_groups_total"),
+            "groups_analyzed": value.get("groups_analyzed"),
+            "metrics": value.get("metrics"),
+            "n_groups_with_correlations": sum(
+                1 for group in groups if group.get("correlations")
+            ),
+            "backend": value.get("backend"),
+        }
     if kind == "report":
         return {
             "sha256": value.get("sha256"),
@@ -816,7 +838,7 @@ def inspect_run(record: RunRecord) -> dict[str, Any]:
         for artifact in node.artifacts:
             if artifact.kind in (
                 "metrics", "admet_report", "ad_report", "shap_summary",
-                "report",
+                "docking_report", "md_report", "report",
             ):
                 tables.setdefault(node.node_id, {})[artifact.port] = dict(
                     artifact.summary

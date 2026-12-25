@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 403,
-  "internal_modules": 403,
-  "internal_edges": 1075,
+  "measured_files": 405,
+  "internal_modules": 405,
+  "internal_edges": 1082,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -775,6 +775,10 @@
       "to": "pharmaml.utils.identifier_table"
     },
     {
+      "from": "pharmaml.pharma.exposure_response",
+      "to": "pharmaml.pharma.pd"
+    },
+    {
       "from": "pharmaml.pharma.fih",
       "to": "pharmaml.ml.fitting"
     },
@@ -941,6 +945,18 @@
     {
       "from": "pharmaml.workflow.runners",
       "to": "pharmaml.chem.descriptors"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.docking.scoring"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.md.study"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.md.xvg"
     },
     {
       "from": "pharmaml.workflow.runners",
@@ -1280,8 +1296,8 @@
       "domain": 62
     },
     "domain": {
-      "domain": 269,
-      "cross-cutting": 390
+      "domain": 274,
+      "cross-cutting": 392
     },
     "runtime": {
       "runtime": 6,

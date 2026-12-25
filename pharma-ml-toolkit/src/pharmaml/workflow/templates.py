@@ -273,11 +273,87 @@ def _admet_triage() -> WorkflowSpec:
     )
 
 
+def _docking_md() -> WorkflowSpec:
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["docking_score"] = NodeSpec(
+        node_id="docking_score",
+        step_id="docking.score",
+        params={
+            "label_column": "ligand",
+            "affinity_column": "best_lowest_energy",
+            "atoms_column": "num_heavy_atoms",
+            "evidence_columns": "",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["md_timeseries"] = NodeSpec(
+        node_id="md_timeseries",
+        step_id="md.timeseries",
+        params={
+            "time_column": "time",
+            "group_column": "ligand",
+            "metric_columns": "rmsd,rg",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "Docking-to-MD workflow report"},
+        wiring={
+            "docking_report": {
+                "node": "docking_score", "port": "docking_report",
+            },
+            "md_report": {"node": "md_timeseries", "port": "md_report"},
+        },
+    )
+    return WorkflowSpec(
+        name="docking-md",
+        description=(
+            "Docking-to-MD handoff table: per-frame MD analysis rows "
+            "joined with each ligand's docking score row are scored by "
+            "the docking backend (ligand efficiency per ligand) and "
+            "summarised by the MD backend (per-ligand metric statistics "
+            "and guarded correlations), then written into one PDF report."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> docking.score + md.timeseries -> report"
+            ),
+            "handoff_note": (
+                "one records table carries the per-frame MD rows joined "
+                "with each ligand's docking columns (ligand, "
+                "best_lowest_energy, num_heavy_atoms) plus the generic "
+                "import columns (smiles, numeric pIC50); the docking step "
+                "deduplicates the repeated ligand rows and the MD step "
+                "groups frames by ligand"
+            ),
+            "docking_note": (
+                "ligand efficiency and optional consensus rescoring run "
+                "over the inline summary rows only; no docking engine "
+                "binary is launched by the workflow"
+            ),
+            "md_note": (
+                "the MD step summarises the exported per-frame metrics "
+                "(rmsd, rg) with the guarded Pearson backend; no "
+                "trajectory file is read and no MDAnalysis engine runs"
+            ),
+        },
+    )
+
+
 #: The built-in template registry (§8's "saved workflow templates").
 TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "guided-qsar": _guided_qsar(),
     "minimal-regression": _minimal_regression(),
     "admet-triage": _admet_triage(),
+    "docking-md": _docking_md(),
 }
 
 

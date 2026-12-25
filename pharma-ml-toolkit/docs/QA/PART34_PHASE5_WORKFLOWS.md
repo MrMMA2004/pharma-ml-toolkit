@@ -239,3 +239,60 @@ features.
 
 — prepared 2026-12-24 on `freebuff/part34-phase0` basis (branch
 `freebuff/5606c65543e27cfcf0b108f5-part34`).
+
+## 8. Roadmap close-out addendum (r768)
+
+Directive: "Implement remaining items of phase 5." A fresh probe of §3
+against the tree showed three **Missing** rows were probe false negatives;
+they are Existing, not new work:
+
+| §3 row (was Missing) | Actual evidence in the tree |
+| --- | --- |
+| R-group decomposition | `ml/sar.py` — `RGroup`, `rgroup_decomposition`, `rgroup_table`; workspace cap `ml.sar`; `tests/test_sar.py` |
+| Transporter-mediated DDI (P-gp / ABCB1, ABCG2) | `pkpd/ddi.py` — `P_GP_DDI_RECORDS`, `ddi_classification`, `qualification_metrics`, `ddi_network_summary`; ABCB1/ABCG2 in `pkpd/_physiology_data.py` |
+| Batch virtual screening | docking campaign lane — `docking/workflow.py::run_vina_batch`, `/api/v1/docking/campaign`, census and `test_frontend_docking_campaign.py` |
+
+True gaps implemented in r768 (no new dependency, offline-first):
+
+- **Scaffold networks** — new `ml/scaffold_network.py`
+  (`build_scaffold_network`, `scaffold_network_summary`, schema
+  `pharmaml-scaffold-network/1`): two-tier graph (exact Murcko + generic
+  scaffolds via RDKit), node/edge counts, acyclic count, invalid SMILES rows
+  counted and listed verbatim (not a string / empty / unparsable), bounded
+  rows; lazy exports in `ml/__init__.py`.
+- **Exposure-response** — new `pharma/exposure_response.py`
+  (`fit_exposure_response`, `predict_exposure_response`,
+  `ExposureResponseFit`, schema `pharmaml-exposure-response/1`): Emax,
+  sigmoid Emax (free or fixed Hill) and inhibitory Emax fitted with
+  `scipy.optimize.least_squares` over the toolkit's own `pharma.pd` forward
+  models; bounded parameters, n / R² / RMSE / nfev reported, flat-effect R²
+  is `None` (undefined, never 0); validation errors are verbatim.
+- **Docking → MD workflow pipeline** — two new workflow steps and one
+  template: `docking.score` (`pharmaml.docking.scoring.
+  ligand_efficiency_series` + optional `consensus_rescore`), `md.timeseries`
+  (`pharmaml.md.study.metric_correlations` over `XvgSeries`), and the
+  `docking-md` template (import → docking.score + md.timeseries → report)
+  with the two new port kinds `docking_report` / `md_report`.
+  `report.generate` now takes optional `docking_report` / `md_report` and
+  its `metrics` input is optional (`required=False`), so the docking-MD
+  report carries the docking score table, the top-ligand table and the MD
+  per-group table without a metrics block.
+- Registry pins: `STEP_REGISTRY` 11 → 13, `PORT_KINDS` 9 → 11,
+  `TEMPLATE_REGISTRY` 3 → 4; Result Inspector and artifact summaries carry
+  both report kinds. No workflow route request contract changed, so
+  `contracts/openapi.json` is unchanged.
+- Honest scope (stated in step notes, summaries, inspector limitations and
+  template metadata): the pipeline scores an inline handoff table (per-frame
+  MD rows joined with each ligand's docking columns); it launches no docking
+  engine binary, reads no trajectory file and runs no MDAnalysis engine.
+- New pins: `tests/test_phase5_remaining.py` (scaffold network, exposure-
+  response, docking/md runners, `docking-md` end to end incl. PDF artifact,
+  inspector tables and verbatim node failure); pin re-trues in
+  `tests/test_workflow_engine.py`, `tests/test_phase5_workflows.py`,
+  `tests/api/test_workflow.py`.
+- Still NOT implemented: external scientific connectors (ChEMBL, PubChem,
+  DepMap, GDSC) — offline-first runtime; `ml.evaluate`/docking/MD items in §3
+  that are Partial stay Partial.
+
+Verification for r768 is recorded in `worklog.md` (entry r768) and baseline
+§19; commands ran in `/tmp/p34venv` with `PYTHONPATH=src`.

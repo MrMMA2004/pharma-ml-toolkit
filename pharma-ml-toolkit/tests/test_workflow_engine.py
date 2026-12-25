@@ -57,7 +57,8 @@ def _records(seed: int = 11, n: int = 30) -> list[dict]:
 class TestStepRegistry:
     def test_eleven_steps_each_with_one_real_runner(self) -> None:
         # r764 (part34 Phase 5): +1 the admet.scorecard step
-        assert len(STEP_REGISTRY) == 11
+        # r768 (part34 Phase 5): +2 the docking.score + md.timeseries steps
+        assert len(STEP_REGISTRY) == 13
         assert set(STEP_REGISTRY) == set(STEP_RUNNERS)
 
     def test_ports_use_the_closed_kind_vocabulary(self) -> None:
@@ -82,8 +83,10 @@ class TestStepRegistry:
 class TestTemplates:
     def test_the_built_ins_validate_clean(self) -> None:
         # r764 (part34 Phase 5): +1 the admet-triage template
+        # r768 (part34 Phase 5): +1 the docking-md template
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
+            "docking-md",
         }
         for spec in TEMPLATE_REGISTRY.values():
             assert spec.validate() == []

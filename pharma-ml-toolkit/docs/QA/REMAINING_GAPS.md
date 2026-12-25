@@ -279,3 +279,27 @@ Windows Release verdicts (ride their own runs).
     no CI run is queued (GitHub API: 0 runs). Same-SHA CI evidence needs the
     final PR into `main` or an owner `workflow_dispatch`; Windows Release /
     Install Smoke are tag/dispatch-driven and remain not runtime tested.
+
+## Part 34 Phase 5 roadmap close-out — scaffold networks, exposure-response, docking→MD pipeline (r768)
+
+13. **The remaining Phase 5 roadmap capabilities are implemented (or shown
+    to already exist); external connectors stay open.** Re-audit of
+    `PART34_PHASE5_WORKFLOWS.md` §3: R-group decomposition (`ml/sar.py`),
+    transporter-mediated P-gp/ABCB1/ABCG2 DDI (`pkpd/ddi.py`) and batch
+    virtual screening (docking campaign lane) already exist — r764 probes
+    were false negatives. Delivered in r768: `ml/scaffold_network.py`
+    (Murcko + generic scaffold graph with invalid-row accounting),
+    `pharma/exposure_response.py` (Emax family fits over `pharma.pd`),
+    workflow steps `docking.score` + `md.timeseries`, new port kinds
+    `docking_report` / `md_report`, and the `docking-md` template
+    (import → docking.score + md.timeseries → report; `metrics` input now
+    optional, optional report kinds wired into the PDF report and Result
+    Inspector). Verified: new pins in `tests/test_phase5_remaining.py` plus
+    workflow engine/phase-5/API workflow suites, guard suites and
+    architecture metrics on the temp venv stack (counts in worklog r768).
+    NOT run: full ten-chunk backend gate, frontend battery/build (no
+    frontend change), browser E2E, Tauri/Rust build, Windows
+    EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence. Honest
+    scope: the docking-MD steps score an inline handoff table (no docking
+    engine binary, no trajectory read, no MDAnalysis); external connectors
+    (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).

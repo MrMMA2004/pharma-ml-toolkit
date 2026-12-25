@@ -61,7 +61,7 @@ class TestAdmetStepAndTemplate:
         for port in (*step.inputs, *step.outputs):
             assert port.kind in PORT_KINDS
         assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
-        assert len(STEP_REGISTRY) == 11
+        assert len(STEP_REGISTRY) == 13  # r768: +2 docking.score, md.timeseries
 
     def test_admet_triage_template_validates_and_runs_over_real_backends(self) -> None:
         spec = TEMPLATE_REGISTRY["admet-triage"]

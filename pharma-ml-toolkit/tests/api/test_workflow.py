@@ -144,7 +144,7 @@ class TestStepsRegistry:
         body = client.get(STEPS_URL, headers=auth_headers()).json()
         assert "records" in body["engine"]["port_kinds"]
         assert "dataframe" in body["engine"]["port_kinds"]
-        assert len(body["steps"]) == 11  # r764 (part34 Phase 5): +1 admet.scorecard
+        assert len(body["steps"]) == 13  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries
 
     def test_every_step_carries_typed_ports_and_its_real_backend(
         self, client,
@@ -164,8 +164,9 @@ class TestStepsRegistry:
         optional = {p["name"] for p in report["inputs"]
                     if not p["required"]}
         assert optional == {
-            "ad_report", "shap_summary", "admet_report",
-        }  # r764 (part34 Phase 5): +1 the ADMET scorecard input
+            "metrics", "ad_report", "shap_summary", "admet_report",
+            "docking_report", "md_report",
+        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs
 
 
 class TestTemplates:
@@ -174,7 +175,8 @@ class TestTemplates:
         templates = {t["template_id"]: t for t in body["templates"]}
         assert set(templates) == {
             "guided-qsar", "minimal-regression", "admet-triage",
-        }  # r764 (part34 Phase 5): +1 admet-triage
+            "docking-md",
+        }  # r764: +1 admet-triage; r768: +1 docking-md
         assert templates["admet-triage"]["node_count"] == 9
         guided = templates["guided-qsar"]
         assert guided["node_count"] == 10

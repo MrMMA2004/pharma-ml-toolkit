@@ -26,6 +26,11 @@ from pharmaml.pharma.events import (
     pk_sensitivity,
     steady_state_amounts,
 )
+from pharmaml.pharma.exposure_response import (
+    ExposureResponseFit,
+    fit_exposure_response,
+    predict_exposure_response,
+)
 from pharmaml.pharma.pd import (
     ec50_for_target_effect,
     effect_table,
@@ -63,6 +68,8 @@ __all__ = [
     "OSP_PK_PARAMETERS",
     "SOLVER_DEFAULTS",
     "EventRecord",
+    # exposure-response
+    "ExposureResponseFit",
     # PK
     "PKSummary",
     # units
@@ -87,6 +94,7 @@ __all__ = [
     "expand_events",
     # approvals
     "filter_approved_drugs",
+    "fit_exposure_response",
     "gfr_maturation",
     "half_life",
     "infusion_rate",
@@ -103,6 +111,7 @@ __all__ = [
     "oral_cmax",
     "oral_tmax",
     "pk_sensitivity",
+    "predict_exposure_response",
     "renal_dose_adjustment",
     "sigmoid_emax_effect",
     "steady_state_amounts",

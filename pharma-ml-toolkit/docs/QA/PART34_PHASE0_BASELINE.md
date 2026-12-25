@@ -587,3 +587,30 @@ Dated correction to §11/§12 environment notes and R-08.
 
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`;
 close-out addendum 2026-12-25; warning close-out addendum 2026-12-25.
+
+## 19. Phase 5 roadmap close-out addendum (r768)
+
+- **Re-audit of `PART34_PHASE5_WORKFLOWS.md` §3:** three rows recorded as
+  Missing in r764 were probe false negatives and are Existing — R-group
+  decomposition (`ml/sar.py`: `RGroup`, `rgroup_decomposition`,
+  `rgroup_table`), transporter-mediated DDI for P-gp/ABCB1 and ABCG2
+  (`pkpd/ddi.py`: `P_GP_DDI_RECORDS`, `ddi_classification`,
+  `qualification_metrics`, `ddi_network_summary`), and batch virtual
+  screening (the docking campaign lane: `docking/workflow.py::run_vina_batch`,
+  `/api/v1/docking/campaign`).
+- **Implemented (r768):** `ml/scaffold_network.py` (two-tier Murcko/generic
+  scaffold graph, schema `pharmaml-scaffold-network/1`);
+  `pharma/exposure_response.py` (Emax / sigmoid Emax / inhibitory Emax fits
+  through the toolkit's own `pharma.pd` models, schema
+  `pharmaml-exposure-response/1`); workflow steps `docking.score` and
+  `md.timeseries` with port kinds `docking_report` / `md_report` and the
+  `docking-md` template; `report.generate` accepts the two report kinds and
+  its `metrics` input is optional. Counts now: 13 steps, 11 port kinds,
+  4 templates; OpenAPI unchanged (no route contract change).
+- **Honest scope:** the docking-MD pipeline scores an inline handoff table
+  (no engine binary, no trajectory file, no MDAnalysis run); external
+  scientific connectors remain NOT implemented (offline-first).
+- **Not run here:** full ten-chunk backend gate, frontend battery/build
+  (no frontend change), browser E2E, Tauri/Rust build, Windows
+  EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence. PR #88 targets
+  `freebuff/part34-phase0`; `ci.yml` triggers on `main` only.
