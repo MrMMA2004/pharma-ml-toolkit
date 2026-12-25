@@ -882,3 +882,31 @@ jobs:
           path: pharma-ml-toolkit/frontend/test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  studio-tauri-windows:
+    name: Studio Tauri (Windows compile)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Build the Studio frontend
+        run: npm --prefix frontend run build
+
+      - name: Compile the Tauri host
+        working-directory: pharma-ml-toolkit/src-tauri
+        run: cargo build

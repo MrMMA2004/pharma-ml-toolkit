@@ -6,9 +6,8 @@ import { expect, test } from "@playwright/test";
  * Requires a running backend (see playwright.fullstack.config.ts webServer).
  * Seeds a dataset via the "Load demo" button (arm + confirm), opens the
  * Inspect stage, arms the delete confirmation, and asserts the destructive
- * confirm button matches the resolved --color-destructive token in light
- * theme (full match) and changes in dark theme (blend). Also checks
- * narrow-width overflow.
+ * confirm button matches the resolved --color-destructive token in both
+ * light and dark themes. Also checks narrow-width overflow.
  */
 test("datasets delete confirmation renders destructive button (light + dark)", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -40,6 +39,10 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
   const confirmBtn = page.getByRole("button", { name: /Delete dataset/i }).last();
   await expect(confirmBtn).toBeVisible({ timeout: 15_000 });
 
+  // Accessibility: the destructive action must be keyboard-focusable.
+  await confirmBtn.focus();
+  await expect(confirmBtn).toBeFocused();
+
   // Verify the confirm button matches the resolved --color-destructive token.
   const checkColor = async () =>
     confirmBtn.evaluate((btn) => {
@@ -51,20 +54,19 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
       const bg = getComputedStyle(btn).backgroundColor;
       return { tokenResolved, bg, match: tokenResolved !== "" && tokenResolved === bg };
     });
-  // Light theme: full-opacity destructive, so the button matches the token.
+  // Light theme: the button tracks the resolved token.
   const light = await checkColor();
   expect(light.tokenResolved, "destructive token (light)").not.toBe("");
   expect(light.match, `button bg ${light.bg} vs token ${light.tokenResolved} (light)`).toBe(true);
 
-  // Dark theme: the button uses bg-destructive/60 (a blend), so it no
-  // longer equals the full token; assert the token still resolves, the
-  // button is not transparent, and the theme actually changed the button.
+  // Dark theme: the token resolves to a different value, and the button
+  // still tracks it (no blend / opacity modifier in the variant).
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   await expect(confirmBtn).toBeVisible({ timeout: 5_000 });
   const dark = await checkColor();
   expect(dark.tokenResolved, "destructive token (dark)").not.toBe("");
-  expect(dark.bg, "button bg (dark)").not.toBe("rgba(0, 0, 0, 0)");
-  expect(dark.bg, "theme applied to button").not.toBe(light.bg);
+  expect(dark.match, `button bg ${dark.bg} vs token ${dark.tokenResolved} (dark)`).toBe(true);
+  expect(dark.tokenResolved, "token changes in dark").not.toBe(light.tokenResolved);
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
 
   // Cancel to keep backend state clean.
@@ -75,6 +77,74 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
 
   expect(pageErrors).toEqual([]);
 });
+
+test("datasets delete removes the seeded dataset", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
+  await page.getByRole("button", { name: /^Datasets$/i }).first().click();
+
+  const loadDemo = page.getByRole("button", { name: /Load demo/i }).first();
+  await expect(loadDemo).toBeVisible({ timeout: 30_000 });
+  await loadDemo.click();
+  const confirmLoad = page.getByRole("button", { name: /Confirm load/i }).first();
+  await expect(confirmLoad).toBeVisible({ timeout: 15_000 });
+  await confirmLoad.click();
+  await expect(page.getByRole("button", { name: /Confirm load/i })).toHaveCount(0, { timeout: 60_000 });
+
+  await page.getByRole("button", { name: /Inspect/i }).first().click();
+  const deleteArm = page.getByRole("button", { name: /Delete dataset/i }).first();
+  await expect(deleteArm).toBeVisible({ timeout: 30_000 });
+  await deleteArm.click();
+  const confirmBtn = page.getByRole("button", { name: /Delete dataset/i }).last();
+  await expect(confirmBtn).toBeVisible({ timeout: 15_000 });
+  await confirmBtn.click();
+
+  // The delete confirmation card should disappear and a notice should appear.
+  await expect(confirmBtn).toBeHidden({ timeout: 30_000 });
+  await expect(page.getByRole("status")).toBeVisible({ timeout: 15_000 });
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("full-stack workspaces load without page errors", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
+
+  for (const label of ["Introduction", "Datasets", "Machine Learning", "Visualization"]) {
+    const btn = page.getByRole("button", { name: new RegExp(`^${label}$`, "i") }).first();
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click();
+      await page.waitForLoadState("networkidle").catch(() => {});
+    }
+  }
+
+  expect(pageErrors, "page errors while navigating workspaces").toEqual([]);
+});
+
+for (const width of [375, 768]) {
+  test(`introduction workspace no horizontal overflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: /^Introduction$/i }).first()).toBeVisible({ timeout: 45_000 });
+    await page.getByRole("button", { name: /^Introduction$/i }).first().click();
+    await expect(page.getByRole("button", { name: /^Introduction$/i }).first()).toBeVisible({ timeout: 10_000 });
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(1);
+    expect(pageErrors).toEqual([]);
+  });
+}
 
 for (const width of [375, 768]) {
   test(`datasets workspace no horizontal overflow at ${width}px`, async ({ page }) => {
