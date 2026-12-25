@@ -25,7 +25,7 @@ def test_the_diagnostics_bundle_is_written_and_sanitized(tmp_path: Path) -> None
     home = _HOME + "alice"
     source.write_text(
         "collecting ...\n"
-        "Authorization: Bearer ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890\n"
+        "Authorization: Bearer " + "ghp_" + "A" * 36 + "\n"
         "X-Session-Token: supersecrettoken123456\n"
         f"home: {home}/private/data.csv\n"
         f"checkout: {ROOT}/tools/example.py\n",

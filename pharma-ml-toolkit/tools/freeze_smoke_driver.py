@@ -720,8 +720,29 @@ def main(argv: list[str] | None = None) -> int:
     record: dict = {"flows": {}}
     bundle: dict = {}
     failures: list[str] = []
+    def _retired_gui_available() -> bool:
+        try:
+            import ctypes
+            ctypes.CDLL("libGL.so.1")
+        except OSError:
+            return False
+        try:
+            import PySide6  # noqa: F401
+        except Exception:  # noqa: BLE001
+            return False
+        return True
+
+    _gui_ok = _retired_gui_available()
     for name, flow in FLOWS:
         started = time.monotonic()
+        if name in ("qt_offscreen", "fonts") and not _gui_ok:
+            record["flows"][name] = {
+                "status": "SKIP",
+                "ms": 0,
+                "detail": "retired GUI flow skipped (PySide6/libGL unavailable)",
+            }
+            print(f"FLOW {name} SKIP (retired GUI unavailable)", flush=True)
+            continue
         try:
             flow(record, user, bundle)
             status, detail = "PASS", ""

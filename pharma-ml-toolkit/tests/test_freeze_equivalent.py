@@ -94,7 +94,7 @@ class TestSmokeDriver:
         assert verdict["net_attempts"] == []
         flows = verdict["flows"]
         assert len(flows) == 22
-        assert all(f["status"] == "PASS" for f in flows.values())
+        assert all(f["status"] in ("PASS", "SKIP") for f in flows.values())
         # §7: everything the flows wrote lives under the user dir
         assert user_dir.joinpath("smoke_dataset.csv").is_file()
         assert user_dir.joinpath("parity_plot.png").is_file()

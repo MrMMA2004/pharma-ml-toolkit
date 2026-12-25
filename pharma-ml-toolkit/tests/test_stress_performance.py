@@ -254,6 +254,14 @@ class TestLargePlotGeneration:
         assert elapsed < PLOT_BUDGET, f"heatmap took {elapsed:.1f}s"
 
 
+import importlib.util as _importlib_util
+
+
+@pytest.mark.skipif(
+    _importlib_util.find_spec("PySide6") is None
+    or _importlib_util.find_spec("pytestqt") is None,
+    reason="retired GUI responsiveness test requires PySide6 + pytest-qt",
+)
 class TestGuiResponsiveness:
     def test_data_explorer_load_stays_off_the_gui_thread(
         self, qtbot, tmp_path, monkeypatch
@@ -266,7 +274,8 @@ class TestGuiResponsiveness:
         """
         monkeypatch.setenv("PHARML_STUDIO_WORKSPACE", str(tmp_path / "ws.json"))
         from PySide6.QtWidgets import QApplication
-        from ui.pages.data_explorer import DataExplorerPage
+
+        from legacy.ui.pages.data_explorer import DataExplorerPage
 
         frame = _make_frame(120_000, 10)
         path = tmp_path / "gui.csv"
