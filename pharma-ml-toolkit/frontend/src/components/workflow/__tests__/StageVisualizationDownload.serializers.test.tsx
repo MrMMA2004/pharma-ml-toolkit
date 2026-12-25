@@ -511,6 +511,39 @@ describe("StageVisualizationDownload applicability guards", () => {
     expect(payload.values).toBeNull();
   });
 
+  it("blocks backend stat charts for selection/catalog/configuration producers but not observation producers", () => {
+    const registryRows = Array.from({ length: 5 }, (_, index) => ({
+      dataset_id: `ds-${index}`,
+      name: `dataset ${index}`,
+      rows: 100 + index * 10,
+      columns: 4 + index,
+    }));
+
+    const { rerender } = render(
+      <StageVisualizationDownload
+        title="Dataset registry"
+        producerId="machine-learning:select-dataset"
+        rows={registryRows}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Bar" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Histogram" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Regression" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pair grid" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clustermap" })).not.toBeInTheDocument();
+
+    rerender(
+      <StageVisualizationDownload
+        title="Training result"
+        producerId="machine-learning:train"
+        rows={registryRows}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Histogram" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Regression" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pair grid" })).toBeInTheDocument();
+  });
+
   it("hides inapplicable backend charts and explains a view that becomes inapplicable", async () => {
     const user = userEvent.setup();
     vizApiMock.stat.mockResolvedValue(statAnswer("histogram"));

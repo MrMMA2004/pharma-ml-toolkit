@@ -98,6 +98,14 @@ independently executed here.
       within the 9 × 200 cap.
   - Inapplicable charts are not listed; a view that becomes inapplicable
     after rows change states the missing field requirement honestly.
+- **Producer chart policy** — Phase 1 §1.1/§1.4: `StageVisualizationDownload`
+  now blocks backend distribution/regression/matrix charts for selection,
+  catalog and configuration producers (`NON_OBSERVATIONAL_STAGE_SUFFIXES`:
+  e.g. `select-dataset`, `select-algorithm`, `select-architecture`,
+  `configure-*`, `engine`, `target-features`, `preprocess`). Their rows are
+  registry/catalog/config records, not observations. Table and local charts
+  remain; observation producers such as `machine-learning:train` keep the
+  guarded backend charts.
 - **Capability-to-producer matrix** — Phase 1 §1.4:
   `docs/QA/PART35_VISUALIZATION_CAPABILITY_MATRIX.md` maps each plot family /
   route to its legitimate producer operations and applicability conditions,
@@ -124,13 +132,14 @@ independently executed here.
     — 4 applicability tests: 9-column clamp + orientation + disclosure;
     200-row clamp + disclosure; regression aligned-pair exclusion and
     distinct-column default; inapplicable charts hidden and explained.
-  - `tests/test_part35_viz_applicability.py` (new, 6 tests) — source-drift
+  - `tests/test_part35_viz_applicability.py` (new, 7 tests) — source-drift
     guard for the 9-column cap across server/client/page/shared block/i18n/
     docs, capability-matrix producer/operation references against
     `STAGE_COVERAGE_STATUS.json`, full producer/operation coverage (all 110
     producers and 147 operations named), all six stat kinds/engines,
-    stage-inventory operation completeness, and the shared block's
-    applicability guards.
+    stage-inventory operation completeness, the shared block's applicability
+    guards, and drift between the non-observational producer policy, the
+    inventory, and the capability-matrix policy rows.
   - `StatDatasetLane.test.tsx` also pins regression missing-cell alignment
     and the disclosure text "4 aligned pairs · 1 row(s) excluded for
     incomplete/non-numeric pairs".
@@ -165,9 +174,9 @@ measurement and not a before/after speedup claim.
 
 | Command | Result |
 | --- | --- |
-| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_viz_applicability.py tests/api/test_visualization_stat_matrix.py tests/api/test_statplots_imported_dataset.py tests/test_frontend_viz_stat_kinds.py -q -o addopts=""` | 40 passed (6 new applicability/cap guard tests) |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_viz_applicability.py tests/api/test_visualization_stat_matrix.py tests/api/test_statplots_imported_dataset.py tests/test_frontend_viz_stat_kinds.py -q -o addopts=""` | 41 passed (7 new applicability/cap guard tests) |
 | `ruff check tests/test_part35_viz_applicability.py src/pharmaml/api/routes/visualization.py tests/api/test_visualization_stat_matrix.py` | All checks passed |
-| `npx vitest run src/services/visualization/__tests__/client.test.ts src/features/visualization/__tests__/DatasetColumnBridge.test.tsx src/features/visualization/__tests__/StatDatasetLane.test.tsx src/features/visualization/__tests__/StatMatrixKinds.test.tsx src/components/workflow/__tests__/StageVisualizationDownload.serializers.test.tsx src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx` | 54 passed across 6 files |
+| `npx vitest run src/services/visualization/__tests__/client.test.ts src/features/visualization/__tests__/DatasetColumnBridge.test.tsx src/features/visualization/__tests__/StatDatasetLane.test.tsx src/features/visualization/__tests__/StatMatrixKinds.test.tsx src/components/workflow/__tests__/StageVisualizationDownload.serializers.test.tsx src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx` | 55 passed across 6 files (StageVisualizationDownload serializers 14, incl. producer policy test) |
 | `npx tsc --noEmit` (frontend) | exit 0 |
 | `python3 tools/build_stage_coverage.py --check` | exit 0 |
 | Bounded benchmark script (200×9 pairgrid/clustermap, PNG render) | recorded in table above |
@@ -214,7 +223,7 @@ See the command table above. Not executed here:
 | --- | --- | --- | --- | --- |
 | P1 | Installed Windows GUI visualization verification (§1.11) | No EXE/MSI or frozen sidecar in this Linux environment | No Windows runner/PyInstaller build | Run Windows Release lane + `frozen_feature_probe.py --dist`; record per-family smoke results |
 | P1 | Browser verification of the ten workflows (§1.10) | Playwright could not launch | Missing `libGL`/`libnspr4` and no root | Run `npm --prefix frontend run e2e` and the fullstack spec on a runner with browsers |
-| P2 | Per-producer field-level applicability enforcement: all 110 producers / 147 operations are now accounted for in the capability matrix (Appendix A), and generic result-field guards run in the shared block, but operations marked shared-block only still have no dedicated per-operation chart guard | Capability matrix Appendix A + `tests/test_part35_viz_applicability.py` coverage test + shared-block guards | Requires per-producer result schemas | Add producer-specific allowlists/tests for operations that currently rely on the generic result cards |
+| P2 | Per-producer field-level applicability enforcement: all 110 producers / 147 operations are accounted for in the capability matrix (Appendix A); selection/catalog/configuration stages now have a producer policy blocking backend stat charts (`NON_OBSERVATIONAL_STAGE_SUFFIXES`), with a component test; remaining operations still rely on the generic result-field guards | Capability matrix Appendix A + coverage test + shared-block guards + producer policy test | Requires per-producer result schemas for the remaining families | Extend producer policies where a stage's numeric result columns are not observations |
 | P3 | Regression row exclusion count disclosure verified in component tests only, not in a live browser | `StatDatasetLane.test.tsx` now asserts "4 aligned pairs · 1 row(s) excluded for incomplete/non-numeric pairs" and aligned x/y payload | Browser lane unavailable | Confirm in Playwright/fullstack lane |
 
 ## 10. Delivery

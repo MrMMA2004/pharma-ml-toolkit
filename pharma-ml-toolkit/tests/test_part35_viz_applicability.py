@@ -182,3 +182,41 @@ def test_shared_block_applies_producer_result_applicability_guards() -> None:
     # inapplicable views state the missing field requirement honestly
     assert "statUnavailableReason" in src
     assert "aligned finite pairs" in src
+
+
+def test_producer_policy_blocks_non_observational_stages_consistently() -> None:
+    src = SHARED_BLOCK.read_text(encoding="utf-8")
+    match = re.search(
+        r"NON_OBSERVATIONAL_STAGE_SUFFIXES[^=]*=\s*\[(.*?)\];",
+        src,
+        re.DOTALL,
+    )
+    assert match is not None, "the non-observational producer list was removed"
+    suffixes = set(re.findall(r'"([a-z0-9-]+)"', match.group(1)))
+    assert suffixes, "the non-observational producer list is empty"
+    assert "backendChartsAllowedForProducer" in src
+    assert "if (!backendChartsAllowed)" in src
+
+    status = json.loads(STATUS.read_text(encoding="utf-8"))
+    inventory_stages = {
+        producer["producer_id"].split(":", 1)[1]
+        for producer in status["producers"]
+    }
+    assert suffixes <= inventory_stages, (
+        "producer policy names stages missing from the inventory: "
+        f"{sorted(suffixes - inventory_stages)}"
+    )
+
+    doc = MATRIX_DOC.read_text(encoding="utf-8")
+    documented = set()
+    for line in doc.splitlines():
+        if "Producer policy:" not in line:
+            continue
+        row = re.match(r"^\| `[^:`]+:([^`]+)` \|", line)
+        assert row is not None, line
+        documented.add(row.group(1))
+    assert documented == suffixes, (
+        "capability matrix producer-policy rows drifted from the shared block: "
+        f"matrix-only={sorted(documented - suffixes)}, "
+        f"code-only={sorted(suffixes - documented)}"
+    )
