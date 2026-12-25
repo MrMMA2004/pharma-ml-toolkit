@@ -182,3 +182,43 @@ def test_shared_block_applies_producer_result_applicability_guards() -> None:
     # inapplicable views state the missing field requirement honestly
     assert "statUnavailableReason" in src
     assert "aligned finite pairs" in src
+
+
+def test_producer_schema_registry_pins_the_shared_block_only_producers() -> None:
+    """The P2 closure: the per-producer result-schema registry exists,
+    is consulted by the shared block, and every registered producer is
+    a real shared-block-only producer in the capability matrix."""
+    registry = (
+        REPO / "frontend" / "src" / "services" / "visualization"
+        / "producerSchemas.ts"
+    )
+    src = registry.read_text(encoding="utf-8")
+    block = SHARED_BLOCK.read_text(encoding="utf-8")
+    # the block consults the registry (disclosure + pre-selection)
+    assert "producerSchemaFor" in block
+    assert "preferredNumericColumn" in block
+    assert "data-producer-schema" in block
+    # the registry's verified anchors (source-audited on the merge tree)
+    for anchor in (
+        '"machine-learning:train"',
+        '"machine-learning:select-algorithm"',
+        '"pkpd:select-model"',
+        '"datasets:split-leakage-audit"',
+        '"deep-learning:configure-training"',
+        '"visualization:compare"',
+    ):
+        assert anchor in src, anchor
+    # every registered producer must be a producer the capability matrix
+    # accounts for (the registry never invents producers)
+    matrix = MATRIX_DOC.read_text(encoding="utf-8")
+    registered = re.findall(r'producer: "([a-z-]+:[a-z-]+)"', src)
+    assert len(registered) >= 18
+    for producer in registered:
+        assert f"`{producer}`" in matrix, (
+            f"registry producer {producer} missing from the capability matrix"
+        )
+    # the render cache exists route-side and is bounded + honest
+    route = ROUTE.read_text(encoding="utf-8")
+    assert "_STAT_CACHE_MAX_ENTRIES" in route
+    assert "_STAT_CACHE_MAX_BYTES" in route
+    assert '"render": "cache-hit"' in route

@@ -135,6 +135,101 @@ _INTERACTIVE_LAYOUT_KEYS = (
 )
 
 
+#: part35 Phase 4 (§4.3 large visualization paths) — the stat-render
+#: digest cache. A stat figure is a deterministic function of its
+#: request: the same kind/values/matrix/options/seed/format renders the
+#: same bytes and computes the same stats. The frontend stage block
+#: re-pulls the same view on every stage re-render, so a bounded
+#: per-app LRU turns every repeat render into a bytes re-register
+#: (the expensive engine call + PNG write skipped). Bounded on both
+#: axes: entry count and total cached bytes.
+_STAT_CACHE_MAX_ENTRIES = 32
+_STAT_CACHE_MAX_BYTES = 64 * 1024 * 1024
+
+
+class _StatRenderCache:
+    """Bounded LRU over (digest) -> (stats, bytes, n_points, kind).
+
+    Per-application (attached to ``app.state`` in the route, so each
+    ``create_app()`` — each test client, each frozen sidecar run —
+    starts empty). Never grows past ``_STAT_CACHE_MAX_ENTRIES`` or
+    ``_STAT_CACHE_MAX_BYTES``; an oversized render is simply not
+    cached.
+    """
+
+    def __init__(self) -> None:
+        self._entries: dict[str, tuple[dict, bytes, int, str]] = {}
+        self._bytes = 0
+        self.hits = 0
+        self.misses = 0
+
+    def get(
+        self, digest: str
+    ) -> tuple[dict, bytes, int, str] | None:
+        entry = self._entries.get(digest)
+        if entry is None:
+            self.misses += 1
+            return None
+        # move-to-end: the LRU touch
+        self._entries.pop(digest)
+        self._entries[digest] = entry
+        self.hits += 1
+        return entry
+
+    def put(
+        self, digest: str, stats: dict, data: bytes, n_points: int, kind: str
+    ) -> None:
+        if len(data) > _STAT_CACHE_MAX_BYTES:
+            # one render larger than the whole budget: never cached
+            return
+        self._entries[digest] = (stats, data, n_points, kind)
+        self._bytes += len(data)
+        while (
+            len(self._entries) > _STAT_CACHE_MAX_ENTRIES
+            or self._bytes > _STAT_CACHE_MAX_BYTES
+        ):
+            oldest_key = next(iter(self._entries))
+            _, oldest_data, _, _ = self._entries.pop(oldest_key)
+            self._bytes -= len(oldest_data)
+
+
+def _stat_cache(request: Request) -> _StatRenderCache:
+    cache = getattr(request.app.state, "stat_render_cache", None)
+    if cache is None:
+        cache = _StatRenderCache()
+        request.app.state.stat_render_cache = cache
+    return cache
+
+
+def _stat_digest(req: StatRequest) -> str:
+    """The render-relevant request fields, canonically digested.
+
+    Every field that changes the rendered bytes or the computed stats
+    participates; ``with_artifact`` does not (it only gates whether the
+    bytes are requested at all).
+    """
+    payload = json.dumps(
+        {
+            "kind": req.kind,
+            "values": req.values,
+            "x": req.x,
+            "y": req.y,
+            "matrix": req.matrix,
+            "row_labels": req.row_labels,
+            "col_labels": req.col_labels,
+            "bins": req.bins,
+            "whis": req.whis,
+            "n_boot": req.n_boot,
+            "seed": req.seed,
+            "color": req.color,
+            "format": req.format,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def _export_and_register(
     store,
     figure: Any,
@@ -428,10 +523,44 @@ def visualization_catalog(request: Request) -> dict:
 def stat(req: StatRequest, request: Request) -> dict:
     color = req.color or PALETTE[0]
     store = request.app.state.artifact_store
+    cache = _stat_cache(request)
+    digest = _stat_digest(req)
     stats: dict | None = None
     artifact: dict | None = None
     n_points = 0
     extension = _FIGURE_EXTENSIONS[req.format]
+    cached = cache.get(digest) if req.with_artifact else None
+    if cached is not None:
+        stats, data, n_points, _kind = cached
+        record = store.register(
+            kind="figure",
+            filename=f"stat-{req.kind}{extension}",
+            content_type=_CONTENT_TYPES[extension],
+            data=data,
+            meta={
+                "family": "statplots",
+                "kind": req.kind,
+                "render": "cache-hit",
+            },
+        )
+        artifact = record.view()
+        return {
+            "kind": req.kind,
+            "n_points": int(n_points),
+            "stats": json_safe(stats),
+            "artifact": artifact,
+            "data": (
+                {"x": req.x, "y": req.y}
+                if req.kind == "regression"
+                else {
+                    "matrix": req.matrix,
+                    "row_labels": req.row_labels,
+                    "col_labels": req.col_labels,
+                }
+                if req.kind in ("clustermap", "pairgrid")
+                else {"values": req.values}
+            ),
+        }
     try:
         with tempfile.TemporaryDirectory(prefix="pharmaml-viz-") as tmp:
             # statplots computes the stats AND (when a path is given)
@@ -528,14 +657,23 @@ def stat(req: StatRequest, request: Request) -> dict:
                     stats = plot_ecdf(req.values, path, color=color)
                 n_points = len(req.values)
             if path is not None and path.exists():
+                data = path.read_bytes()
                 record = store.register(
                     kind="figure",
                     filename=f"stat-{req.kind}{extension}",
                     content_type=_CONTENT_TYPES[extension],
-                    data=path.read_bytes(),
+                    data=data,
                     meta={"family": "statplots", "kind": req.kind},
                 )
                 artifact = record.view()
+                if stats is not None and data:
+                    cache.put(
+                        digest,
+                        json_safe(stats),
+                        data,
+                        int(n_points),
+                        req.kind,
+                    )
     except (DataValidationError, DependencyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {

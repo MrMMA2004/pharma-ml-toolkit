@@ -1006,7 +1006,7 @@
     },
     {
       "file": "pharmaml/api/routes/ml.py",
-      "lines": 1945
+      "lines": 1948
     },
     {
       "file": "pharmaml/chem/csv_standardize.py",
@@ -1076,7 +1076,7 @@
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 1945,
+      "lines": 1948,
       "endpoints": 11
     },
     {
@@ -1110,14 +1110,14 @@
       "endpoints": 17
     },
     {
+      "file": "api/routes/visualization.py",
+      "lines": 1419,
+      "endpoints": 9
+    },
+    {
       "file": "api/routes/pkpd.py",
       "lines": 1355,
       "endpoints": 14
-    },
-    {
-      "file": "api/routes/visualization.py",
-      "lines": 1265,
-      "endpoints": 9
     },
     {
       "file": "api/routes/amr.py",
@@ -1141,7 +1141,7 @@
     },
     {
       "file": "api/routes/artifacts.py",
-      "lines": 798,
+      "lines": 796,
       "endpoints": 10
     },
     {
@@ -1296,9 +1296,9 @@
     },
     "application": {
       "application": 9,
-      "runtime": 5,
       "domain": 24,
-      "cross-cutting": 5
+      "cross-cutting": 5,
+      "runtime": 5
     },
     "cross-cutting": {
       "cross-cutting": 76,

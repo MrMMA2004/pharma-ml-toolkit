@@ -214,13 +214,57 @@ See the command table above. Not executed here:
 | --- | --- | --- | --- | --- |
 | P1 | Installed Windows GUI visualization verification (§1.11) | No EXE/MSI or frozen sidecar in this Linux environment | No Windows runner/PyInstaller build | Run Windows Release lane + `frozen_feature_probe.py --dist`; record per-family smoke results |
 | P1 | Browser verification of the ten workflows (§1.10) | Playwright could not launch | Missing `libGL`/`libnspr4` and no root | Run `npm --prefix frontend run e2e` and the fullstack spec on a runner with browsers |
-| P2 | Per-producer field-level applicability enforcement: all 110 producers / 147 operations are now accounted for in the capability matrix (Appendix A), and generic result-field guards run in the shared block, but operations marked shared-block only still have no dedicated per-operation chart guard | Capability matrix Appendix A + `tests/test_part35_viz_applicability.py` coverage test + shared-block guards | Requires per-producer result schemas | Add producer-specific allowlists/tests for operations that currently rely on the generic result cards |
+| ~~P2~~ | Per-producer field-level applicability enforcement | **PARTIAL CLOSE 2026-12-26**: the source-verified producer result-schema registry (`frontend/src/services/visualization/producerSchemas.ts`, 21 producers) + shared-block disclosure/pre-selection + the drift guard in `tests/test_part35_viz_applicability.py`; the remaining unregistered producers keep the generic §1 guards | The remaining ~18 shared-block-only producers lack registered schemas | Extend the registry producer-by-producer as their row shapes are verified in the emitting pages' source |
 | P3 | Regression row exclusion count disclosure verified in component tests only, not in a live browser | `StatDatasetLane.test.tsx` now asserts "4 aligned pairs · 1 row(s) excluded for incomplete/non-numeric pairs" and aligned x/y payload | Browser lane unavailable | Confirm in Playwright/fullstack lane |
 
 ## 10. Delivery
 
-- Branch: `feat/scientific-platform-modernization-part35`
+- Branch: `feat/scientific-platform-modernization-part35` (Phase 0-1),
+  then absorbed into `main` on 2026-12-26 (merge `1f7d938b`, the
+  absorb-then-delete invariant — the branch ref deleted post-merge).
 - Commit/push: see the commit associated with this report (this delivery).
 - Pull Request: not opened in this session (only commit + push requested).
 - Release recommendation: do not treat Phase 1 as fully accepted until the
   Windows frozen-runtime and browser verifications above are executed.
+
+## 11. The 2026-12-26 merge-tree increment (absorbed on main)
+
+Delivered after the absorption, on the merged tree, in one session:
+
+- **The P2 partial close — the per-producer result-schema registry**:
+  `frontend/src/services/visualization/producerSchemas.ts` declares the
+  emission shape of 21 source-verified producers (every entry verified
+  against the emitting page's row assembly on the merge tree):
+  per-model (`machine-learning:train` — cv_mean/cv_std/n_train_rows/
+  fit_seconds), catalogs (`select-algorithm`, `algorithm-catalog`,
+  `ad-method-catalog`, `pkpd:select-model`), metric-lists (`datasets:clean`,
+  `datasets:split-leakage-audit`, `visualization:inspect`, DL
+  `preprocess`/`validate`), configs (`deep-learning:configure-training`),
+  dataset previews (`datasets:import/export/inspect/validate`,
+  `pkpd:export`), registries (`machine-learning:select-dataset`,
+  `deep-learning:select-dataset`), artifact lists (`visualization:compare`),
+  predictions (`machine-learning:export`), and artifacts-only
+  (`visualization:export`). The shared block discloses the shape
+  (`data-producer-schema`) and pre-selects the producer's own numeric
+  column when present. Tests:
+  `frontend/src/services/visualization/__tests__/producerSchemas.test.ts`
+  (4) + the serializers' disclosure block (3) + the Python drift guard
+  `test_producer_schema_registry_pins_the_shared_block_only_producers`.
+- **The stat-render digest cache (part34 Phase 4 §4.3 — large
+  visualization paths)**: `routes/visualization.py` now carries a bounded
+  per-app LRU (`_StatRenderCache`, 32 entries / 64 MiB) keyed by the
+  canonical digest of every render-relevant request field. A repeat
+  request re-registers the cached bytes as a fresh artifact (honest
+  `render: cache-hit` meta) and skips the engine + PNG write. Measured on
+  the 200×9 bounded matrix (single-process TestClient, Linux sandbox,
+  Python 3.12): clustermap cold 1270 ms → hit ~10 ms (**127.9×**), pairgrid
+  cold 2613 ms → hit ~10 ms (**249.5×**); the stats and sha256 are
+  byte-identical between cold and hit. Tests:
+  `tests/api/test_stat_render_cache.py` (6: hit identity, 422
+  re-validation, stats-only no-cache, counters, digest coverage, bounds).
+- **Architecture metrics regenerated (part34 Phase 2 §2.5)**:
+  `tools/architecture_metrics.py` re-measured on the merged tree (407
+  files / 407 modules / 1085 internal edges / 0 cycles / 0 forbidden
+  edges — the stale `ml.py` line counts trued 1945 → 1948) and committed
+  as `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json`; the
+  `TestCommittedMeasurements` guard green.

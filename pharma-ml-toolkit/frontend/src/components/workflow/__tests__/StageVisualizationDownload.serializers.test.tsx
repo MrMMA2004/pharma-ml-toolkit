@@ -560,3 +560,85 @@ describe("StageVisualizationDownload applicability guards", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("StageVisualizationDownload producer-schema disclosure (part35 P2)", () => {
+  it("discloses a registered producer's emission shape and pre-selects its own numeric column", async () => {
+    const user = userEvent.setup();
+    vizApiMock.stat.mockResolvedValue({
+      kind: "histogram",
+      n_points: 5,
+      stats: {},
+      artifact: null,
+      data: {
+        values: null,
+        x: null,
+        y: null,
+        matrix: null,
+        row_labels: null,
+        col_labels: null,
+      },
+    });
+    render(
+      <StageVisualizationDownload
+        title="Training result"
+        producerId="machine-learning:train"
+        rows={[
+          { model_id: "m1", cv_mean: 0.71, cv_std: 0.02 },
+          { model_id: "m2", cv_mean: 0.74, cv_std: 0.03 },
+          { model_id: "m3", cv_mean: 0.69, cv_std: 0.04 },
+          { model_id: "m4", cv_mean: 0.72, cv_std: 0.02 },
+          { model_id: "m5", cv_mean: 0.70, cv_std: 0.05 },
+        ]}
+      />,
+    );
+    // The disclosure line states the per-model emission shape honestly.
+    const disclosure = screen.getByText(/Producer schema — One row per trained model/);
+    expect(disclosure).toBeInTheDocument();
+    expect(
+      disclosure.closest("[data-producer-schema]")?.getAttribute("data-producer-schema"),
+    ).toBe("per-model");
+    // The Y column is pre-selected to the producer's own cv_mean field
+    // (not the first column in map order) once a chart is active.
+    await user.click(screen.getByRole("button", { name: "Scatter" }));
+    const select = await screen.findByLabelText("Y column");
+    await waitFor(() => {
+      expect((select as HTMLSelectElement).value).toBe("cv_mean");
+    });
+  });
+
+  it("pre-selects nothing when the registered producer's columns are absent from the rows", async () => {
+    const user = userEvent.setup();
+    render(
+      <StageVisualizationDownload
+        title="Training result"
+        producerId="machine-learning:train"
+        rows={[
+          { model_id: "m1", score: 0.9, other: 1.1 },
+          { model_id: "m2", score: 0.8, other: 1.2 },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/Producer schema — One row per trained model/)).toBeInTheDocument();
+    // cv_mean absent: no pre-selection, the select stays on the first
+    // numeric column (score) as before.
+    await user.click(screen.getByRole("button", { name: "Scatter" }));
+    const select = await screen.findByLabelText("Y column");
+    await waitFor(() => {
+      expect((select as HTMLSelectElement).value).toBe("score");
+    });
+  });
+
+  it("does not disclose a schema for an unregistered producer", () => {
+    render(
+      <StageVisualizationDownload
+        title="Some Stage"
+        producerId="machine-learning:evaluate-predictions"
+        rows={[
+          { name: "a", score: 1 },
+          { name: "b", score: 2 },
+        ]}
+      />,
+    );
+    expect(screen.queryByText(/Producer schema —/)).not.toBeInTheDocument();
+  });
+});

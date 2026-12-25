@@ -42,6 +42,10 @@ import {
   STAT_MIN_POINTS,
   vizApi,
 } from "@/services/visualization/client";
+import {
+  preferredNumericColumn,
+  producerSchemaFor,
+} from "@/services/visualization/producerSchemas";
 
 export type StageResultRow = Readonly<Record<string, unknown>>;
 
@@ -369,6 +373,17 @@ export function StageVisualizationDownload({
     [columns, suppliedRows],
   );
 
+  // part35 Phase 1 P2 — the per-producer result schema. Registered
+  // producers declare the rows they actually emit; the block discloses
+  // the shape and pre-selects the producer's own numeric column when the
+  // current rows carry it. Unregistered producers keep the generic
+  // result-field guards (registry is additive honesty, never a
+  // restriction).
+  const producerSchema = useMemo(
+    () => producerSchemaFor(producerId),
+    [producerId],
+  );
+
   const [chartKind, setChartKind] = useState<ChartKind>("table");
   const [showTable, setShowTable] = useState(false);
   const [yColumn, setYColumn] = useState<string>("");
@@ -486,6 +501,20 @@ export function StageVisualizationDownload({
     }
     return { x: xs, y: ys };
   }, [suppliedRows, xColumn, yColumn]);
+
+  // The producer-schema pre-selection: when a registered producer's
+  // known numeric column is present in the rows (and nothing is
+  // hand-selected yet), it becomes the Y column — one honest default
+  // instead of the first column in map order.
+  useEffect(() => {
+    if (yColumn !== "") {
+      return;
+    }
+    const preferred = preferredNumericColumn(producerSchema, numericColumns);
+    if (preferred !== null) {
+      setYColumn(preferred);
+    }
+  }, [producerSchema, numericColumns, yColumn]);
 
   // The applicability condition for each backend stat kind: a capability is
   // offered only when the result rows carry the fields the engine requires.
@@ -804,6 +833,14 @@ export function StageVisualizationDownload({
 
           {suppliedRows.length > 0 ? (
             <>
+              {producerSchema !== null ? (
+                <p
+                  className="text-xs text-[var(--color-muted-foreground)]"
+                  data-producer-schema={producerSchema.shape}
+                >
+                  Producer schema — {producerSchema.note}
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center gap-2">
                 {LOCAL_CHARTS.map((entry) => (
                   <Button

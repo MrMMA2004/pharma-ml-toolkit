@@ -139,8 +139,20 @@ access stays with the dataset endpoints.
   all 110 producers / 147 operations are accounted for in Appendix A, the
   shared block applies the generic result-field guards above, and
   `tests/test_part35_viz_applicability.py` checks that every producer and
-  operation in `STAGE_COVERAGE_STATUS.json` appears in this matrix; operations
-  marked shared-block only still have no dedicated per-operation chart guard.
+  operation in `STAGE_COVERAGE_STATUS.json` appears in this matrix. The
+  **P2 partial close (the 2026-12-26 merge-tree increment)**: the
+  per-producer result-schema registry
+  (`frontend/src/services/visualization/producerSchemas.ts`) now declares,
+  for 21 source-verified producers, the emission shape of the rows they
+  actually emit (per-model / catalog / metric-list / config /
+  dataset-preview / registry / artifact-list / predictions /
+  artifacts-only) — the shared block discloses the shape in the stat
+  section (`data-producer-schema`) and pre-selects the producer's own
+  numeric column when the current rows carry it. The registry never
+  restricts the generic guards; unregistered producers keep them, and
+  the drift guard
+  (`test_producer_schema_registry_pins_the_shared_block_only_producers`)
+  refuses a registry entry that the matrix does not account for.
 - No new backend plotting module was added in this phase; the matrix reflects
   the existing audited engines.
 
