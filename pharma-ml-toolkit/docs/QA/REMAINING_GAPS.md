@@ -303,3 +303,33 @@ Windows Release verdicts (ride their own runs).
     scope: the docking-MD steps score an inline handoff table (no docking
     engine binary, no trajectory read, no MDAnalysis); external connectors
     (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
+
+## Part 34 Phase 5 — docking-md UI wiring and molecule MPO (r769)
+
+14. **The docking-MD template is wired through the Workflow Builder UI and
+    the next roadmap gap (molecule-level MPO) is implemented as a module.**
+    Router selected brainstorming, cheminformatics-validation,
+    scientific-ml-validation, python-engineering, test-driven-development,
+    regression-and-qa, writing-plans, verification-before-completion,
+    react-patterns, ci-cd-recovery, frontend-a11y, react-testing (read
+    completely). UI wiring: `MLPage.tsx` `wfTableSummaryText` formats the
+    `docking_report` and `md_report` Result Inspector tables instead of
+    dumping raw JSON; the data-driven template selector already exposes
+    `docking-md`; frontend lane pins trued to 13 steps / 11 port kinds +
+    `docking-md` with new cases for template selection and inspector
+    tables. MPO: new `ml/mpo.py` (`PropertyConstraint`, `score_mpo`,
+    schema `pharmaml-mpo/1`) with maximize/minimize/target/range goals,
+    Derringer-Suich desirabilities, weighted geometric mean, required
+    acceptance gates, properties from frame columns or
+    `admet.physchem_panel`, and invalid-row accounting; lazy exports in
+    `ml/__init__.py`; new `TestMoleculeMpo` pins + doctest. Verified:
+    focused backend workflow suites 73 passed; doctest 1 passed; `ruff`
+    clean; `bun run typecheck` exit 0; focused Vitest 16 passed; guard +
+    focused gate counts recorded in worklog r769; connection audit green
+    (OpenAPI unchanged); architecture metrics 406 files / 1084 edges /
+    0 cycles; docs index regenerated (991 symbols). NOT run: full ten-chunk
+    backend gate, frontend production build and full Vitest battery,
+    browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke lanes,
+    same-SHA CI/Windows evidence, on-device walk. MPO remains a module only
+    (no API route / workflow step); §3 row stays Partial. External
+    connectors remain NOT implemented (offline-first).

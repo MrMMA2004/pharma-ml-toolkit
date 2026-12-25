@@ -24154,3 +24154,28 @@ Directive: "Implement remaining items of phase 5. Then commit and push." Continu
 - `git diff --check`: clean.
 
 **Limits.** NOT verified here: full ten-chunk backend gate, full frontend Vitest battery/build (no frontend change), browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes, same-SHA CI/Windows evidence (PR #88 targets `freebuff/part34-phase0`; `ci.yml` triggers on `main` only), on-device walk. External scientific connectors (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first). No release-ready claim.
+
+## r769 — MASTER_PROMPT part34 Phase 5: docking-md UI wiring + molecule-level MPO
+
+Directive: "Wire docking-md in UI. Then next phase 5 gap." Continued on branch `freebuff/5606c65543e27cfcf0b108f5-part34` from `cab4fc6d` (r768).
+
+**Skills.** Canonical router selected brainstorming, cheminformatics-validation, scientific-ml-validation, python-engineering, test-driven-development, regression-and-qa, writing-plans, verification-before-completion, react-patterns, ci-cd-recovery, frontend-a11y, react-testing; each SKILL.md read completely.
+
+**Changes.**
+- UI wiring: `frontend/src/features/ml/MLPage.tsx` `wfTableSummaryText` now formats Result Inspector summaries for `docking_report` (`ligands · invalid · duplicate repeats · best LE`) and `md_report` (`groups (analyzed) · rows · metrics · with correlations`) instead of raw JSON; the data-driven template select/steps already expose `docking-md`, `docking.score`, `md.timeseries`. Frontend pins in `WorkflowBuilderLane.test.tsx` trued to 13 steps / 11 port kinds / 3 templates; added a `docking-md` template stub and two new cases (template selection seeds the spec and renders real step titles with no invented leakage suffix; ledger drill-down inspector renders both report summaries). `workflow-inspect-compare.test.ts` pins both report tables. No i18n key added (existing literal summary style).
+- Next Phase 5 gap: new `src/pharmaml/ml/mpo.py` (`MPO_GOALS`, `MPO_SCHEMA = "pharmaml-mpo/1"`, `PHYSCHEM_PROPERTIES`, `PropertyConstraint`, `score_mpo`) — molecule-level MPO: maximize/minimize/target/range goals, Derringer-Suich desirabilities (bounds/exponent/weight), weighted geometric mean with zero veto, required acceptance gates, property resolution from frame columns verbatim or from `ml.admet.physchem_panel` over RDKit, invalid-row accounting (non-string/empty/unparsable SMILES, non-finite values) verbatim and bounded, JSON-safe bounded payload (50 rows / 12 invalid). Lazy exports in `ml/__init__.py`. §3 row stays Partial (module only, no route/step).
+- Tests: new `TestMoleculeMpo` (5 tests incl. validation, empty frame, provided columns, hard gate, package exports) in `tests/test_phase5_remaining.py`; one doctest in `mpo.py`. Written red-first: first focused run failed collection with `ModuleNotFoundError: No module named 'pharmaml.ml.mpo'`, then 21 passed (before the guard gate).
+- Docs: `PART34_PHASE5_WORKFLOWS.md` §9, baseline §20, `REMAINING_GAPS.md` item 14, regenerated `docs/INDEX.md` (991 symbols) and `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json`, this entry.
+
+**Fresh verification (venv `/tmp/p34venv`, `PYTHONPATH=src` from `pharma-ml-toolkit/`; frontend `bun install --frozen-lockfile`).**
+- `pytest tests/test_phase5_remaining.py tests/test_workflow_engine.py tests/test_phase5_workflows.py tests/api/test_workflow.py -q`: **73 passed in 26.60s**, exit 0.
+- Doctest: `pytest --doctest-modules src/pharmaml/ml/mpo.py -q`: **1 passed**.
+- Guard + focused gate (phase 5 remaining + workflow engine + phase 5 workflows + api workflow + api phase5 workflow + architecture boundaries r441 + architecture hygiene + documentation consistency + docs index + security supply chain + warning budget + reproducible gates + dependency pins in sync + sar + leakage): **683 passed in 75.03s**, exit 0.
+- `ruff check` on the 3 changed/new Python files: **All checks passed!**
+- `bun run typecheck`: exit 0.
+- `bunx vitest run src/features/ml/__tests__/WorkflowBuilderLane.test.tsx src/services/ml/__tests__/workflow-inspect-compare.test.ts`: **16 passed** (2 files).
+- `tools/connection_audit.py --check`: exit 0 — 247 paths / 254 ops / 188 schemas / 253 connected / 1 documented backend-only / parity true (OpenAPI unchanged).
+- `tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json`: `files=406 modules=406 edges=1084 cycles=0 forbidden=0`.
+- `git diff --check`: clean.
+
+**Limits.** NOT verified here: full ten-chunk backend gate, frontend production build and full Vitest battery, browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes, same-SHA CI/Windows evidence (PR #88 targets `freebuff/part34-phase0`; `ci.yml` triggers on `main` only), on-device walk. MPO is a module only (no API route / workflow step); §3 row stays Partial. External connectors (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first). No release-ready claim.

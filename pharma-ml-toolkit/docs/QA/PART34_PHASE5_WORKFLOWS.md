@@ -296,3 +296,53 @@ True gaps implemented in r768 (no new dependency, offline-first):
 
 Verification for r768 is recorded in `worklog.md` (entry r768) and baseline
 §19; commands ran in `/tmp/p34venv` with `PYTHONPATH=src`.
+
+## 9. Docking-MD UI wiring and molecule-level MPO addendum (r769)
+
+Directive: "Wire docking-md in UI. Then next phase 5 gap."
+
+**docking-md UI wiring.**
+
+- The Workflow Builder's template select and step chain are served from
+  `GET /api/v1/workflow/templates` and `GET /api/v1/workflow/steps`, so the
+  `docking-md` template (4 nodes) and the `docking.score` / `md.timeseries`
+  steps already appear without a hardcoded template list. The missing UI
+  slice was the Result Inspector's table summary: `wfTableSummaryText` in
+  `frontend/src/features/ml/MLPage.tsx` fell back to raw JSON for the two
+  new report kinds. It now renders `docking_report` as
+  `ligands … · invalid … · duplicate repeats … · best LE …` and
+  `md_report` as `groups … (analyzed) · rows … · metrics … · with
+  correlations …`.
+- Frontend lane pins in `WorkflowBuilderLane.test.tsx` were trued to the
+  real registry (13 steps / 11 port kinds), the template stub gained
+  `docking-md`, and new cases cover selecting that template (spec seeds
+  `docking.score` / `md.timeseries` / both report ports, the chain renders
+  the registry's own step titles, no leakage suffix is invented) and the
+  ledger drill-down Result Inspector rendering both report-table summaries.
+  `workflow-inspect-compare.test.ts` pins both tables through the parser.
+- Verified: `bun run typecheck` exit 0; focused Vitest 16 passed across the
+  two files. Frontend production build was not run.
+
+**Next Phase 5 gap — molecule-level multi-parameter optimisation (MPO).**
+
+- §3 row "Multi-parameter optimization" (Partial) named the missing slice
+  as "not molecule-level MPO with property constraints". Implemented in new
+  `src/pharmaml/ml/mpo.py` (`MPO_GOALS`, `MPO_SCHEMA = "pharmaml-mpo/1"`,
+  `PropertyConstraint`, `score_mpo`; lazy exports in `ml/__init__.py`).
+- Goals `maximize` / `minimize` / `target` / `range` with Derringer-Suich
+  individual desirabilities (bounds, exponent, weight); the combined score
+  is the weighted geometric mean (any zero desirability yields `0.0`);
+  optional `required` constraints are acceptance gates. Properties resolve
+  from frame columns verbatim when present, otherwise from
+  `ml.admet.physchem_panel` over RDKit (computed estimates, not experimental
+  facts). Ranking puts feasible rows first, then score descending, then row
+  order; payload is JSON-safe and bounded (50 rows, 12 invalid rows).
+- Honest accounting: non-string / empty / unparsable SMILES and non-finite
+  property values are counted and listed verbatim, never dropped.
+  Validation errors are verbatim `DataValidationError`s.
+- Pins: new `TestMoleculeMpo` (5 tests) in `tests/test_phase5_remaining.py`
+  plus one doctest. The §3 row stays Partial in the sense that MPO is a
+  module only — no API route and no workflow step were added.
+- Not changed: `contracts/openapi.json` (no route change), workflow
+  registry (13 steps / 11 port kinds / 4 templates), external connectors
+  (offline-first, still NOT implemented).

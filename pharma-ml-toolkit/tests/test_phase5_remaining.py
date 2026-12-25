@@ -21,6 +21,12 @@ import pandas as pd
 import pytest
 
 from pharmaml.exceptions import DataValidationError
+from pharmaml.ml.mpo import (
+    MPO_GOALS,
+    MPO_SCHEMA,
+    PropertyConstraint,
+    score_mpo,
+)
 from pharmaml.ml.scaffold_network import (
     ScaffoldNetwork,
     build_scaffold_network,
@@ -228,6 +234,164 @@ class TestExposureResponse:
         assert ExportedFit is ExposureResponseFit
         assert exported_fit is fit_exposure_response
         assert exported_predict is predict_exposure_response
+
+
+# --------------------------------------------------------- molecule MPO --
+
+
+class TestMoleculeMpo:
+    def test_smiles_derived_properties_hard_constraint_and_ranking(self):
+        frame = pd.DataFrame({
+            "smiles": ["CC(=O)Oc1ccccc1C(=O)O", "CCO", "not-a-smiles", ""],
+        })
+        constraints = [
+            PropertyConstraint(
+                property="molecular_weight", goal="range",
+                low=100.0, high=500.0, required=True,
+            ),
+            PropertyConstraint(
+                property="QED", goal="maximize", low=0.0, high=1.0,
+            ),
+        ]
+        out = score_mpo(frame, constraints)
+        assert out["schema"] == "pharmaml-mpo/1"
+        assert out["n_rows"] == 4
+        assert out["n_valid"] == 2
+        assert out["n_invalid"] == 2
+        assert out["n_feasible"] == 1
+        assert [r["row"] for r in out["invalid_rows"]] == [2, 3]
+        assert out["invalid_rows"][0]["reason"] == "unparsable SMILES"
+        assert out["invalid_rows"][1]["reason"] == "empty SMILES"
+        assert out["constraints"][0]["source"] == "physchem_panel"
+        aspirin, ethanol = out["rows"]
+        assert aspirin["row"] == 0 and aspirin["feasible"] is True
+        assert ethanol["row"] == 1 and ethanol["feasible"] is False
+        assert ethanol["violations"] == [
+            "molecular_weight outside required range [100.0, 500.0]"
+        ]
+        assert 0.0 < aspirin["score"] <= 1.0
+        assert aspirin["properties"]["molecular_weight"] == pytest.approx(
+            180.16, abs=0.1
+        )
+        assert aspirin["desirability"]["molecular_weight"] == 1.0
+        assert out["best"]["row"] == 0
+        json.dumps(out)
+
+    def test_provided_property_columns_target_range_and_weights(self):
+        frame = pd.DataFrame({
+            "smiles": ["CCO", "CCO", "CCO", "CCO"],
+            "activity": [5.0, 7.5, 10.0, 0.0],
+            "selectivity": [3.0, 5.0, 45.0, 5.0],
+        })
+        constraints = [
+            PropertyConstraint(
+                property="activity", goal="target",
+                low=0.0, target=5.0, high=10.0, weight=3.0,
+            ),
+            PropertyConstraint(
+                property="selectivity", goal="range",
+                low=2.0, high=8.0, weight=1.0,
+            ),
+        ]
+        out = score_mpo(frame, constraints)
+        assert out["n_valid"] == 4 and out["n_feasible"] == 4
+        assert [c["source"] for c in out["constraints"]] == [
+            "provided_column", "provided_column"
+        ]
+        by_row = {row["row"]: row for row in out["rows"]}
+        assert by_row[0]["desirability"] == {
+            "activity": 1.0, "selectivity": 1.0
+        }
+        assert by_row[0]["score"] == pytest.approx(1.0)
+        assert by_row[1]["desirability"]["activity"] == pytest.approx(0.5)
+        assert by_row[1]["score"] == pytest.approx(0.5 ** (3.0 / 4.0))
+        assert by_row[2]["desirability"]["activity"] == 0.0
+        assert by_row[2]["desirability"]["selectivity"] == 0.0
+        assert by_row[2]["score"] == 0.0
+        assert out["rows"][0]["row"] == 0
+
+    def test_minimize_exponent_and_required_acceptance(self):
+        frame = pd.DataFrame({
+            "smiles": ["CC", "CCC", "CCCC", "CCCCC"],
+            "risk": [0.0, 2.0, 6.0, 12.0],
+        })
+        out = score_mpo(
+            frame,
+            [PropertyConstraint(
+                property="risk", goal="minimize",
+                low=0.0, high=10.0, exponent=2.0, required=True,
+            )],
+        )
+        assert out["n_feasible"] == 3
+        row0, row1, row2, row3 = out["rows"]
+        assert row0["desirability"]["risk"] == pytest.approx(1.0)
+        assert row1["desirability"]["risk"] == pytest.approx(0.64)
+        assert row2["desirability"]["risk"] == pytest.approx(0.16)
+        assert row3["feasible"] is False
+        assert row3["violations"] == [
+            "risk above required maximum 10.0"
+        ]
+        assert row3["score"] == 0.0
+        assert out["best"]["row"] == 0
+
+    def test_validation_errors_and_empty_frame(self):
+        empty = score_mpo(
+            pd.DataFrame({"smiles": []}),
+            [PropertyConstraint(
+                property="molecular_weight", goal="maximize",
+                low=0.0, high=500.0,
+            )],
+        )
+        assert empty["n_rows"] == 0 and empty["rows"] == []
+        assert empty["best"] is None
+
+        frame = pd.DataFrame({"smiles": ["CCO"], "activity": [8.0]})
+        with pytest.raises(DataValidationError, match="at least one property constraint"):
+            score_mpo(frame, [])
+        with pytest.raises(DataValidationError, match="unknown goal"):
+            score_mpo(frame, [PropertyConstraint("activity", "boost", low=0.0, high=1.0)])
+        with pytest.raises(DataValidationError, match="duplicate property"):
+            score_mpo(frame, [
+                PropertyConstraint("activity", "maximize", low=0.0, high=1.0),
+                PropertyConstraint("activity", "minimize", low=0.0, high=1.0),
+            ])
+        with pytest.raises(DataValidationError, match="low < high"):
+            score_mpo(frame, [PropertyConstraint("activity", "maximize", low=5.0, high=1.0)])
+        with pytest.raises(DataValidationError, match="low < target < high"):
+            score_mpo(frame, [PropertyConstraint(
+                "activity", "target", low=0.0, target=10.0, high=5.0,
+            )])
+        with pytest.raises(DataValidationError, match="weight"):
+            score_mpo(frame, [PropertyConstraint(
+                "activity", "maximize", low=0.0, high=1.0, weight=0.0,
+            )])
+        with pytest.raises(DataValidationError, match="unknown property"):
+            score_mpo(frame, [PropertyConstraint(
+                "not_a_property", "maximize", low=0.0, high=1.0,
+            )])
+        with pytest.raises(DataValidationError, match="smiles"):
+            score_mpo(
+                pd.DataFrame({"mol": ["CCO"]}),
+                [PropertyConstraint(
+                    "molecular_weight", "maximize", low=0.0, high=500.0,
+                )],
+            )
+
+        bad = pd.DataFrame({"smiles": ["CCO", "CCO"], "activity": [8.0, "NaN"]})
+        out = score_mpo(bad, [PropertyConstraint("activity", "maximize", low=0.0, high=10.0)])
+        assert out["n_valid"] == 1 and out["n_invalid"] == 1
+        assert "finite" in out["invalid_rows"][0]["reason"]
+
+    def test_lazy_package_exports(self):
+        from pharmaml.ml import MPO_GOALS as exported_goals
+        from pharmaml.ml import MPO_SCHEMA as exported_schema
+        from pharmaml.ml import PropertyConstraint as ExportedConstraint
+        from pharmaml.ml import score_mpo as exported_score
+
+        assert ExportedConstraint is PropertyConstraint
+        assert exported_score is score_mpo
+        assert exported_goals == MPO_GOALS
+        assert exported_schema == MPO_SCHEMA
 
 
 # ------------------------------------------------------------- workflow --

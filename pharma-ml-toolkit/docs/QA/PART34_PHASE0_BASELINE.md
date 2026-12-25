@@ -614,3 +614,28 @@ close-out addendum 2026-12-25; warning close-out addendum 2026-12-25.
   (no frontend change), browser E2E, Tauri/Rust build, Windows
   EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence. PR #88 targets
   `freebuff/part34-phase0`; `ci.yml` triggers on `main` only.
+
+## 20. Docking-MD UI wiring and molecule MPO addendum (r769)
+
+- **docking-md UI wiring:** `MLPage.tsx` `wfTableSummaryText` now formats
+  the Result Inspector summaries for `docking_report` (ligands, invalid,
+  duplicate repeats, best ligand efficiency) and `md_report` (groups,
+  analyzed groups, rows, metrics, groups with correlations). The Workflow
+  Builder already serves `docking-md` and the two new steps from the real
+  templates/steps routes; frontend pins were trued to 13 steps / 11 port
+  kinds + the `docking-md` template, with new cases for template selection
+  and the inspector tables. `bun run typecheck` exit 0; focused Vitest 16
+  passed.
+- **Next Phase 5 gap — molecule-level MPO:** new `ml/mpo.py`
+  (`MPO_GOALS`, `MPO_SCHEMA = "pharmaml-mpo/1"`, `PropertyConstraint`,
+  `score_mpo`, lazy exports in `ml/__init__.py`) implements molecule-level
+  MPO with property constraints: four goals, Derringer-Suich desirabilities,
+  weighted geometric mean, required acceptance gates, properties from frame
+  columns or `admet.physchem_panel`, invalid-row accounting and JSON-safe
+  bounded output. Pinned by `TestMoleculeMpo` in
+  `tests/test_phase5_remaining.py` plus one doctest.
+- OpenAPI unchanged (no route change); workflow registry unchanged (13
+  steps / 11 port kinds / 4 templates); architecture metrics 406 files /
+  1084 edges / 0 cycles; docs index 991 symbols. Not run: full ten-chunk
+  gate, frontend build, browser E2E, Tauri/Rust build, Windows lanes,
+  same-SHA CI/Windows evidence, on-device walk.

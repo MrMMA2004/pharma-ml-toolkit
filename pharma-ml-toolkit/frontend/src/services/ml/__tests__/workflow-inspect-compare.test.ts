@@ -37,6 +37,22 @@ const INSPECT = {
         physchem_mean: { MW: 180.2 },
       },
     },
+    docking_score: {
+      docking_report: {
+        n_rows: 8,
+        n_ligands: 2,
+        n_invalid: 0,
+        n_duplicate_rows: 6,
+      },
+    },
+    md_timeseries: {
+      md_report: {
+        n_rows: 8,
+        n_groups_total: 2,
+        groups_analyzed: ["L01", "L02"],
+        metrics: ["rmsd", "rg"],
+      },
+    },
   },
   step_provenance: [
     { node: "admet", step_id: "admet.scorecard", title: "ADMET Scorecard", backend: "pharmaml.ml.admet.summarize_molecule" },
@@ -69,6 +85,8 @@ describe("parseWorkflowRunInspect", () => {
     expect(view.producer.artifact_schema).toBe("pharmaml-artifact/1");
     expect(view.producer.node_counts["COMPLETED"]).toBe(9);
     expect(view.tables["admet"]?.["admet_report"]?.["n_valid"]).toBe(30);
+    expect(view.tables["docking_score"]?.["docking_report"]?.["n_ligands"]).toBe(2);
+    expect(view.tables["md_timeseries"]?.["md_report"]?.["n_groups_total"]).toBe(2);
     expect(view.step_provenance[0]?.backend).toBe(
       "pharmaml.ml.admet.summarize_molecule",
     );

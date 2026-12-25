@@ -92,6 +92,8 @@ const mlMocks = vi.hoisted(() => ({
   workflowRun: vi.fn(),
   workflowBatchRun: vi.fn(),
   workflowRuns: vi.fn(),
+  workflowRunDetail: vi.fn(),
+  workflowRunInspect: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual =
@@ -122,6 +124,8 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       workflowRun: mlMocks.workflowRun,
       workflowBatchRun: mlMocks.workflowBatchRun,
       workflowRuns: mlMocks.workflowRuns,
+      workflowRunDetail: mlMocks.workflowRunDetail,
+      workflowRunInspect: mlMocks.workflowRunInspect,
     },
   };
 });
@@ -158,6 +162,9 @@ const WF_PORT_KINDS = [
   "metrics",
   "ad_report",
   "shap_summary",
+  "admet_report",
+  "docking_report",
+  "md_report",
   "report",
 ];
 
@@ -318,6 +325,33 @@ const WF_STEPS = {
         { name: "model", kind: "model" },
       ],
       [{ name: "shap_summary", kind: "shap_summary" }],
+    ),
+    stepStub(
+      "admet.scorecard",
+      "ADMET Scorecard",
+      "pharmaml.ml.admet.summarize_molecule",
+      "machine-learning",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "admet_report", kind: "admet_report" }],
+      [{ name: "smiles_column", default: "smiles" }],
+    ),
+    stepStub(
+      "docking.score",
+      "Docking Score Summary",
+      "pharmaml.docking.scoring.ligand_efficiency_series, consensus_rescore",
+      "molecular-docking",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "docking_report", kind: "docking_report" }],
+      [{ name: "label_column", default: "ligand" }],
+    ),
+    stepStub(
+      "md.timeseries",
+      "MD Timeseries Summary",
+      "pharmaml.md.study.metric_correlations",
+      "molecular-dynamics-analysis",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "md_report", kind: "md_report" }],
+      [{ name: "time_column", default: "time" }],
     ),
     stepStub(
       "report.generate",
@@ -483,6 +517,62 @@ function minimalRegressionSpec() {
   };
 }
 
+function dockingMdSpec() {
+  return {
+    name: "docking-md",
+    description:
+      "Docking-to-MD handoff table: per-frame MD analysis rows " +
+      "joined with each ligand's docking score row are scored by the " +
+      "docking backend and summarised by the MD backend",
+    nodes: [
+      {
+        node_id: "import",
+        step_id: "dataset.import",
+        params: { smiles_column: "smiles", target_column: "pIC50" },
+        wiring: {},
+      },
+      {
+        node_id: "docking_score",
+        step_id: "docking.score",
+        params: {
+          label_column: "ligand",
+          affinity_column: "best_lowest_energy",
+          atoms_column: "num_heavy_atoms",
+          evidence_columns: "",
+        },
+        wiring: { dataset: { node: "import", port: "dataset" } },
+      },
+      {
+        node_id: "md_timeseries",
+        step_id: "md.timeseries",
+        params: {
+          time_column: "time",
+          group_column: "ligand",
+          metric_columns: "rmsd,rg",
+        },
+        wiring: { dataset: { node: "import", port: "dataset" } },
+      },
+      {
+        node_id: "report",
+        step_id: "report.generate",
+        params: { title: "Docking-to-MD workflow report" },
+        wiring: {
+          docking_report: { node: "docking_score", port: "docking_report" },
+          md_report: { node: "md_timeseries", port: "md_report" },
+        },
+      },
+    ],
+    metadata: {
+      lineage: "import -> docking.score + md.timeseries -> report",
+      handoff_note:
+        "one records table carries the per-frame MD rows joined " +
+        "with each ligand's docking columns (ligand, " +
+        "best_lowest_energy, num_heavy_atoms) plus the generic " +
+        "import columns (smiles, numeric pIC50)",
+    },
+  };
+}
+
 /** The serialisable spec shape (engine.py's own to_dict form). */
 interface SpecStub {
   name: string;
@@ -515,6 +605,7 @@ const WF_TEMPLATES = {
   templates: [
     templateEntry("guided-qsar", guidedQsarSpec()),
     templateEntry("minimal-regression", minimalRegressionSpec()),
+    templateEntry("docking-md", dockingMdSpec()),
   ],
 };
 
@@ -993,6 +1084,8 @@ beforeEach(() => {
   mlMocks.workflowRun.mockReset();
   mlMocks.workflowBatchRun.mockReset();
   mlMocks.workflowRuns.mockReset();
+  mlMocks.workflowRunDetail.mockReset();
+  mlMocks.workflowRunInspect.mockReset();
 });
 
 describe("the §8 Workflow Builder lane of the Machine Learning workspace", () => {
@@ -1004,12 +1097,12 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     // the registry's own numbers, never re-declared
     await waitFor(() => {
       expect(
-        screen.getByText(/The registry: 10 steps · 8 port kinds/),
+        screen.getByText(/The registry: 13 steps · 11 port kinds/),
       ).toBeInTheDocument();
     });
     // the closed port-kind vocabulary renders verbatim
     expect(
-      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · report/),
+      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · report/),
     ).toBeInTheDocument();
     // the §8 assessment's own decision text rides the line
     expect(
@@ -1025,7 +1118,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     const options = Array.from(templateSelect.querySelectorAll("option")).map(
       (option) => option.value,
     );
-    expect(options).toEqual(["guided-qsar", "minimal-regression"]);
+    expect(options).toEqual(["guided-qsar", "minimal-regression", "docking-md"]);
     // the first entry seeds the construct canvas
     const specField = screen.getByLabelText("workflow spec") as HTMLTextAreaElement;
     expect(specField.value).toContain('"node_id": "import"');
@@ -1309,6 +1402,131 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
         screen.getByText(/run wf-run-abc123def456 · guided-qsar · COMPLETED/),
       ).toBeInTheDocument();
     });
+  });
+
+  it("selects the docking-md template and renders its docking-MD chain", async () => {
+    const user = userEvent.setup();
+    await renderAtStage("Workflow Builder");
+    const templateSelect = await screen.findByLabelText("workflow template");
+    await user.selectOptions(templateSelect, "docking-md");
+    const specField = screen.getByLabelText("workflow spec") as HTMLTextAreaElement;
+    expect(specField.value).toContain('"name": "docking-md"');
+    expect(specField.value).toContain('"step_id": "docking.score"');
+    expect(specField.value).toContain('"step_id": "md.timeseries"');
+    expect(specField.value).toContain('"docking_report"');
+    expect(specField.value).toContain('"md_report"');
+    expect(
+      screen.getByText(/docking-md — 4 nodes \(import → docking_score → md_timeseries → report\)/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/docking_score: Docking Score Summary → md_timeseries: MD Timeseries Summary/),
+    ).toBeInTheDocument();
+    // the docking-MD template carries no leakage_note — no suffix invented
+    expect(
+      screen.queryByText(/the honest leakage reorder/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders the docking-md Result Inspector tables through the readable summaries", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowRuns.mockResolvedValue({
+      runs: [
+        {
+          run_id: "wf-run-abc123def456",
+          workflow_name: "docking-md",
+          state: "COMPLETED",
+          seed: 7,
+          started_at: "2026-12-25T00:00:00Z",
+          completed_at: "2026-12-25T00:00:05Z",
+          node_counts: { COMPLETED: 4, FAILED: 0, SKIPPED: 0, CANCELLED: 0 },
+        },
+      ],
+      note:
+        "the in-session ledger lives as long as the process; job-mode " +
+        "runs persist through the JobManager's own SQLite history",
+    });
+    mlMocks.workflowRunDetail.mockResolvedValue(runRecord());
+    mlMocks.workflowRunInspect.mockResolvedValue({
+      schema: "pharmaml-workflow-inspect/1",
+      producer: {
+        run_id: "wf-run-abc123def456",
+        workflow_name: "docking-md",
+        spec_digest: "3f2a".repeat(16),
+        state: "COMPLETED",
+        seed: 7,
+        started_at: "2026-12-25T00:00:00Z",
+        completed_at: "2026-12-25T00:00:05Z",
+        node_counts: { COMPLETED: 4 },
+        toolkit_version: "1.2.306",
+        artifact_schema: "pharmaml-artifact/1",
+      },
+      inputs: { records: { kind: "records", rows: 8, columns: [] } },
+      nodes: [],
+      tables: {
+        docking_score: {
+          docking_report: {
+            n_rows: 8,
+            n_ligands: 2,
+            n_invalid: 1,
+            n_duplicate_rows: 5,
+            scalars: { best_ligand_efficiency: 0.38 },
+          },
+        },
+        md_timeseries: {
+          md_report: {
+            n_rows: 8,
+            n_groups_total: 2,
+            groups_analyzed: ["L01", "L02"],
+            metrics: ["rmsd", "rg"],
+            n_groups_with_correlations: 2,
+          },
+        },
+      },
+      step_provenance: [
+        {
+          node: "docking_score",
+          step_id: "docking.score",
+          title: "Docking Score Summary",
+          backend: "pharmaml.docking.scoring.ligand_efficiency_series",
+        },
+      ],
+      limitations: ["docking.score: no docking engine binary runs here"],
+      notice: "the inspector reads the run's own record",
+    });
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Refresh the runs ledger" }),
+    );
+    const row = await screen.findByRole("row", {
+      name: "workflow run wf-run-abc123def456",
+    });
+    await user.click(row);
+    await waitFor(() => {
+      expect(mlMocks.workflowRunDetail).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Inspect result" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowRunInspect).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    expect(
+      await screen.findByText(
+        /docking_score\.docking_report: ligands 2 · invalid 1 · duplicate repeats 5 · best LE 0\.3800/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /md_timeseries\.md_report: groups 2 \(L01, L02\) · rows 8 · metrics rmsd, rg · with correlations 2/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/docking.score → pharmaml\.docking\.scoring\.ligand_efficiency_series/),
+    ).toBeInTheDocument();
   });
 
   it("renders the bounded runs ledger with the honest lifetime note", async () => {

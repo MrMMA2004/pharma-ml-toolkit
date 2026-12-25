@@ -4851,6 +4851,25 @@ export function MLPage({
     if (typeof summary["n_molecules"] === "number") {
       return `valid ${String(summary["n_valid"])}/${String(summary["n_molecules"])} · invalid ${String(summary["n_invalid"])}`;
     }
+    if (typeof summary["n_ligands"] === "number") {
+      const scalars =
+        typeof summary["scalars"] === "object" && summary["scalars"] !== null
+          ? (summary["scalars"] as Record<string, unknown>)
+          : {};
+      const bestLe = scalars["best_ligand_efficiency"];
+      return `ligands ${String(summary["n_ligands"])} · invalid ${String(summary["n_invalid"] ?? 0)} · duplicate repeats ${String(summary["n_duplicate_rows"] ?? 0)}${
+        typeof bestLe === "number" ? ` · best LE ${num(bestLe)}` : ""
+      }`;
+    }
+    if (typeof summary["n_groups_total"] === "number") {
+      const groups = Array.isArray(summary["groups_analyzed"])
+        ? (summary["groups_analyzed"] as unknown[]).map(String).join(", ")
+        : "—";
+      const metrics = Array.isArray(summary["metrics"])
+        ? (summary["metrics"] as unknown[]).map(String).join(", ")
+        : "—";
+      return `groups ${String(summary["n_groups_total"])} (${groups}) · rows ${String(summary["n_rows"])} · metrics ${metrics} · with correlations ${String(summary["n_groups_with_correlations"] ?? 0)}`;
+    }
     if (typeof summary["n_train"] === "number") {
       return `n_train ${String(summary["n_train"])} · features ${String(summary["n_features"])} · train inside ${String(summary["train_inside_count"])} · test inside ${String(summary["test_inside_count"] ?? "—")}`;
     }

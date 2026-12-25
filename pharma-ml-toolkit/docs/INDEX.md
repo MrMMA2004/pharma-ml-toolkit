@@ -274,6 +274,8 @@ after adding new public functions.
 | `METRIC_LABELS` | constant |  |
 | `MODEL_ALIASES` | constant |  |
 | `MODEL_REGISTRY` | constant |  |
+| `MPO_GOALS` | constant |  |
+| `MPO_SCHEMA` | constant |  |
 | `NO_SCALE_MODELS` | constant |  |
 | `QUERY_STRATEGIES` | constant |  |
 | `REGRESSION_CV_METRICS` | constant |  |
@@ -383,6 +385,7 @@ after adding new public functions.
 | `PermutationImportance` | class | Permutation feature importances on held-out data. |
 | `PositionalReport` | class | The positional encoding as an auditable object. |
 | `PrimerReport` | class | The full chapter 2 walkthrough for one dataset table. |
+| `PropertyConstraint` | class | One property goal in a molecule-level MPO. |
 | `QuantileIntervals` | class | Prediction intervals from gradient-boosted quantile regression. |
 | `QueryRecord` | class | One AL round's bookkeeping (provenance, never labels). |
 | `RDPReport` | class | The (ε, δ) guarantee of T Gaussian steps at noise multiplier σ. |
@@ -570,6 +573,7 @@ after adding new public functions.
 | `scaffold_aware_coverage` | function | Empirical coverage summarized per Murcko scaffold. |
 | `scaffold_groups` | function | Scaffold key per SMILES, in input order (``[""]`` for failures). |
 | `scaffold_network_summary` | function | A bounded JSON-safe summary of one scaffold network. |
+| `score_mpo` | function | Score a molecule table against property constraints (JSON-safe). |
 | `search_catalog` | function | Case-insensitive substring search over names and descriptions. |
 | `seasonal_decomposition` | function | Classical additive decomposition: centered-MA trend, phase-average seasonal. |
 | `select_kbest_union` | function | Select the UNION of per-method top-k columns (upgrades look.ipynb). |
