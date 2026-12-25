@@ -122,7 +122,7 @@ later, separately validated slice.
 | --- | --- | --- | --- |
 | Cheminformatics / Drug Discovery | Standardization, descriptors, fingerprints | Existing | `chem.csv_standardize`, `chem.descriptors`, capabilities `data.standardize`, `data.descriptors`, `data.fingerprints`; workflow steps exist |
 | | Matched molecular pairs | Existing | `ml/sar.py` (`mmp_fragmentation`, `matched_molecular_pairs`), capability `ml.sar` |
-| | Multi-parameter optimization | Partial | `api/routes/multiobjective.py` + `ml/multiobjective` optimize numeric objectives; not molecule-level MPO with property constraints |
+| | Multi-parameter optimization | Existing | `api/routes/multiobjective.py` + `ml/multiobjective` optimize numeric objectives; molecule-level MPO with property constraints wired as `/api/v1/mpo/registry` + `/api/v1/mpo/score` over `ml/mpo.py` (card in ADMET Profile stage) |
 | | R-group decomposition | Missing | probe matched only generic "per-group" aggregation (`utils/reshape.py`); no molecular R-group module |
 | | Scaffold networks | Missing | 0 files mention scaffold networks; scaffold splits exist (`DATA_SPLITTING`) |
 | ML / DL | Calibration, conformal (regression + classification), coverage diagnostics, multi-response, active learning | Existing | capabilities `ml.calibration`, `ml.conformal`, `ml.conformal_cls`, `ml.coverage_diag`; `ml/multiresponse.py`, `api/routes/multiresponse.py`; `ml/active_learning.py` (`ActiveLearningLoop`) |

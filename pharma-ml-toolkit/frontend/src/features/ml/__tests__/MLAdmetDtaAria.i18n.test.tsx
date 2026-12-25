@@ -35,6 +35,8 @@ const mlMocks = vi.hoisted(() => ({
   catalog: vi.fn(),
   admetEndpoints: vi.fn(),
   admetScore: vi.fn(),
+  mpoRegistry: vi.fn(),
+  mpoScore: vi.fn(),
   dtaRegistry: vi.fn(),
   dtaFeatures: vi.fn(),
 }));
@@ -49,6 +51,8 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       catalog: mlMocks.catalog,
       admetEndpoints: mlMocks.admetEndpoints,
       admetScore: mlMocks.admetScore,
+      mpoRegistry: mlMocks.mpoRegistry,
+      mpoScore: mlMocks.mpoScore,
       dtaRegistry: mlMocks.dtaRegistry,
       dtaFeatures: mlMocks.dtaFeatures,
     },
@@ -180,6 +184,16 @@ beforeEach(() => {
   mlMocks.catalog.mockReset().mockResolvedValue({ models: [] });
   mlMocks.admetEndpoints.mockReset().mockResolvedValue(ADMET_REGISTRY);
   mlMocks.admetScore.mockReset();
+  mlMocks.mpoRegistry.mockReset().mockResolvedValue({
+    schema: "pharmaml-mpo/1",
+    goals: ["maximize", "minimize", "target", "range"],
+    physchem_properties: ["QED"],
+    limits: { max_smiles: 200, max_constraints: 32 },
+    provenance: { backend: "pharmaml.ml.mpo", schema: "pharmaml-mpo/1", source: "x", shipped_models: 0, shipped_models_note: "", disclaimer: "disclaimer" },
+    score_url: "/api/v1/mpo/score",
+    notes: [],
+  });
+  mlMocks.mpoScore.mockReset();
   mlMocks.dtaRegistry.mockReset().mockResolvedValue(DTA_REGISTRY);
   mlMocks.dtaFeatures.mockReset();
   samplesMocks.list.mockReset().mockResolvedValue({ samples: [] });

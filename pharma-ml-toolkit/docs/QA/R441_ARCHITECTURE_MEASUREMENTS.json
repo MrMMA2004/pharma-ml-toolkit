@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 406,
-  "internal_modules": 406,
-  "internal_edges": 1084,
+  "measured_files": 407,
+  "internal_modules": 407,
+  "internal_edges": 1085,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -1230,6 +1230,11 @@
       "endpoints": 6
     },
     {
+      "file": "api/routes/mpo.py",
+      "lines": 135,
+      "endpoints": 2
+    },
+    {
       "file": "api/routes/events.py",
       "lines": 112,
       "endpoints": 0
@@ -1285,7 +1290,7 @@
     "api": {
       "cross-cutting": 44,
       "runtime": 6,
-      "domain": 158,
+      "domain": 159,
       "api": 8,
       "application": 10
     },

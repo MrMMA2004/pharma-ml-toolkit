@@ -44,6 +44,8 @@ const mlMocks = vi.hoisted(() => ({
   catalog: vi.fn(),
   admetEndpoints: vi.fn(),
   admetScore: vi.fn(),
+  mpoRegistry: vi.fn(),
+  mpoScore: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual =
@@ -58,6 +60,8 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       catalog: mlMocks.catalog,
       admetEndpoints: mlMocks.admetEndpoints,
       admetScore: mlMocks.admetScore,
+      mpoRegistry: mlMocks.mpoRegistry,
+      mpoScore: mlMocks.mpoScore,
     },
   };
 });
@@ -205,6 +209,16 @@ beforeEach(() => {
   mlMocks.trained.mockResolvedValue({ models: [] });
   mlMocks.admetEndpoints.mockResolvedValue(ADMET_REGISTRY);
   mlMocks.admetScore.mockReset();
+  mlMocks.mpoRegistry.mockResolvedValue({
+    schema: "pharmaml-mpo/1",
+    goals: ["maximize", "minimize", "target", "range"],
+    physchem_properties: ["QED", "molecular_weight"],
+    limits: { max_smiles: 200, max_constraints: 32 },
+    provenance: { backend: "pharmaml.ml.mpo" },
+    score_url: "/api/v1/mpo/score",
+    notes: [],
+  });
+  mlMocks.mpoScore.mockReset();
 });
 
 describe("the ADMET lane of the Machine Learning workspace", () => {

@@ -3448,6 +3448,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mpo/registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mpo Registry */
+        get: operations["mpo_registry_api_v1_mpo_registry_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mpo/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mpo Score */
+        post: operations["mpo_score_api_v1_mpo_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/multiobjective/optimize": {
         parameters: {
             query?: never;
@@ -4494,6 +4528,11 @@ export interface paths {
         /**
          * System Diagnostics
          * @description The §15.5 read-only diagnostics answer (see the section notes).
+         *
+         *     part34 Phase 6 (r765): the same answer doubles as the local
+         *     diagnostics export bundle (``bundle_schema`` + ``generated_at``),
+         *     extended with the platform census, the bounded sanitized recent-log
+         *     ring and the recent job summaries — all local, nothing exported.
          */
         get: operations["system_diagnostics_api_v1_system_diagnostics_get"];
         put?: never;
@@ -8304,6 +8343,50 @@ export interface components {
              * @default 0.2
              */
             val_split: number;
+        };
+        /**
+         * MpoConstraintRequest
+         * @description One property goal in a molecule-level MPO request.
+         */
+        MpoConstraintRequest: {
+            /**
+             * Exponent
+             * @default 1
+             */
+            exponent: number;
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "maximize" | "minimize" | "target" | "range";
+            /** High */
+            high?: number | null;
+            /** Low */
+            low?: number | null;
+            /** Property */
+            property: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /** Target */
+            target?: number | null;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
+        /**
+         * MpoScoreRequest
+         * @description One SMILES batch scored against one or more property constraints.
+         */
+        MpoScoreRequest: {
+            /** Constraints */
+            constraints: components["schemas"]["MpoConstraintRequest"][];
+            /** Smiles */
+            smiles: string[];
         };
         /**
          * MultiObjectiveOptimizeRequest
@@ -16250,6 +16333,63 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CoverageDiagnosticsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mpo_registry_api_v1_mpo_registry_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    mpo_score_api_v1_mpo_score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MpoScoreRequest"];
             };
         };
         responses: {

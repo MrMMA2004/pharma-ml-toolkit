@@ -1113,6 +1113,93 @@ export interface AdmetScoreResponse {
   readonly note: string;
 }
 
+// -- the molecule MPO lane (part34 Phase 5) --------------------------
+
+/** The batch cap the route itself pins (`routes/mpo.py`'s cap). */
+export const MPO_MAX_SMILES = 200;
+
+/** One property constraint on the wire. */
+export interface MpoConstraintRequest {
+  readonly property: string;
+  readonly goal: "maximize" | "minimize" | "target" | "range";
+  readonly low?: number | null;
+  readonly high?: number | null;
+  readonly target?: number | null;
+  readonly weight?: number;
+  readonly exponent?: number;
+  readonly required?: boolean;
+}
+
+/** One normalised constraint in the answer. */
+export interface MpoConstraintSpec {
+  readonly property: string;
+  readonly goal: string;
+  readonly low: number | null;
+  readonly high: number | null;
+  readonly target: number | null;
+  readonly weight: number;
+  readonly exponent: number;
+  readonly required: boolean;
+  readonly source: string;
+}
+
+/** The honest provenance + limitations block. */
+export interface MpoProvenance {
+  readonly backend: string;
+  readonly schema: string;
+  readonly source: string;
+  readonly shipped_models: number;
+  readonly shipped_models_note: string;
+  readonly disclaimer: string;
+}
+
+/** `GET /api/v1/mpo/registry` — the MPO vocabulary answer. */
+export interface MpoRegistryResponse {
+  readonly schema: string;
+  readonly goals: readonly string[];
+  readonly physchem_properties: readonly string[];
+  readonly limits: Readonly<Record<string, number>>;
+  readonly provenance: MpoProvenance;
+  readonly score_url: string;
+  readonly notes: readonly string[];
+}
+
+/** One ranked (or infeasible) molecule row. */
+export interface MpoScoreRow {
+  readonly row: number;
+  readonly smiles: string;
+  readonly properties: Readonly<Record<string, number>>;
+  readonly desirability: Readonly<Record<string, number>>;
+  readonly score: number;
+  readonly feasible: boolean;
+  readonly violations: readonly string[];
+}
+
+/** One invalid input row, reported verbatim. */
+export interface MpoInvalidRow {
+  readonly row: number;
+  readonly smiles: string;
+  readonly reason: string;
+}
+
+/** `POST /api/v1/mpo/score` — the ranked MPO answer. */
+export interface MpoScoreResponse {
+  readonly schema: string;
+  readonly backend: string;
+  readonly smiles_column: string;
+  readonly constraints: readonly MpoConstraintSpec[];
+  readonly n_rows: number;
+  readonly n_valid: number;
+  readonly n_invalid: number;
+  readonly n_feasible: number;
+  readonly invalid_rows: readonly MpoInvalidRow[];
+  readonly rows: readonly MpoScoreRow[];
+  readonly rows_truncated: boolean;
+  readonly best: MpoScoreRow | null;
+  readonly notes: readonly string[];
+  readonly provenance: MpoProvenance;
+}
+
 // -- the DTA lane (part13 Phase 5's next remainder item) -------------
 
 /** One DeepDTA alphabet block — the vendored symbol→code table. */
@@ -3117,6 +3204,31 @@ export const mlApi = {
       request,
     )) as Record<string, unknown>;
     return parseAdmetScoreResponse(raw, "admet score");
+  },
+
+  /** `GET /api/v1/mpo/registry` — the molecule MPO vocabulary. */
+  async mpoRegistry(): Promise<MpoRegistryResponse> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/mpo/registry",
+    );
+    return parseMpoRegistryResponse(raw, "mpo registry");
+  },
+
+  /**
+   * `POST /api/v1/mpo/score` — rank a SMILES batch against the
+   * request's property constraints (sync-only light compute).
+   */
+  async mpoScore(
+    request: {
+      smiles: readonly string[];
+      constraints: readonly MpoConstraintRequest[];
+    },
+  ): Promise<MpoScoreResponse> {
+    const raw = (await api.post("/api/v1/mpo/score", {
+      smiles: [...request.smiles],
+      constraints: request.constraints.map((c) => ({ ...c })),
+    })) as Record<string, unknown>;
+    return parseMpoScoreResponse(raw, "mpo score");
   },
 
   /**
@@ -5282,6 +5394,170 @@ function parseAdmetScoreResponse(
     ),
     provenance: parseAdmetProvenance(r["provenance"], what),
     note: asString(r["note"]) ?? "",
+  };
+}
+
+// -- the molecule MPO lane's parsers ------------------------------------
+
+function parseMpoProvenance(raw: unknown, what: string): MpoProvenance {
+  const r = expectObject(raw, `${what} provenance`);
+  const backend = r["backend"];
+  if (typeof backend !== "string") {
+    throw new Error(`${what} provenance: backend is not a string`);
+  }
+  return {
+    backend,
+    schema: asString(r["schema"]) ?? "",
+    source: asString(r["source"]) ?? "",
+    shipped_models: asNumber(r["shipped_models"]) ?? 0,
+    shipped_models_note: asString(r["shipped_models_note"]) ?? "",
+    disclaimer: asString(r["disclaimer"]) ?? "",
+  };
+}
+
+function parseMpoStringArray(raw: unknown, what: string): string[] {
+  if (!Array.isArray(raw)) {
+    throw new Error(`${what}: expected an array`);
+  }
+  return raw.filter((v): v is string => typeof v === "string");
+}
+
+function parseMpoNumberRecord(
+  raw: unknown,
+  what: string,
+): Record<string, number> {
+  const r = expectObject(raw, what);
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(r)) {
+    if (typeof value === "number") {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+function parseMpoRegistryResponse(
+  raw: unknown,
+  what: string,
+): MpoRegistryResponse {
+  const r = expectObject(raw, what);
+  return {
+    schema: asString(r["schema"]) ?? "",
+    goals: parseMpoStringArray(r["goals"], `${what} goals`),
+    physchem_properties: parseMpoStringArray(
+      r["physchem_properties"],
+      `${what} physchem_properties`,
+    ),
+    limits: parseMpoNumberRecord(r["limits"], `${what} limits`),
+    provenance: parseMpoProvenance(r["provenance"], what),
+    score_url: asString(r["score_url"]) ?? "",
+    notes: Array.isArray(r["notes"])
+      ? (r["notes"] as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : [],
+  };
+}
+
+function parseMpoConstraintSpec(raw: unknown, what: string): MpoConstraintSpec {
+  const r = expectObject(raw, what);
+  const property = asString(r["property"]);
+  const goal = asString(r["goal"]);
+  if (property === null || goal === null) {
+    throw new Error(`${what}: malformed constraint`);
+  }
+  return {
+    property,
+    goal,
+    low: asNumber(r["low"]),
+    high: asNumber(r["high"]),
+    target: asNumber(r["target"]),
+    weight: asNumber(r["weight"]) ?? 1,
+    exponent: asNumber(r["exponent"]) ?? 1,
+    required: r["required"] === true,
+    source: asString(r["source"]) ?? "",
+  };
+}
+
+function parseMpoScoreRow(raw: unknown, what: string): MpoScoreRow {
+  const r = expectObject(raw, what);
+  const smiles = asString(r["smiles"]);
+  const score = asNumber(r["score"]);
+  const row = asNumber(r["row"]);
+  if (smiles === null || score === null || row === null) {
+    throw new Error(`${what}: malformed score row`);
+  }
+  return {
+    row,
+    smiles,
+    properties: parseMpoNumberRecord(r["properties"], `${what} properties`),
+    desirability: parseMpoNumberRecord(
+      r["desirability"],
+      `${what} desirability`,
+    ),
+    score,
+    feasible: r["feasible"] === true,
+    violations: Array.isArray(r["violations"])
+      ? (r["violations"] as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : [],
+  };
+}
+
+function parseMpoScoreResponse(
+  raw: unknown,
+  what: string,
+): MpoScoreResponse {
+  const r = expectObject(raw, what);
+  const rowsRaw = r["rows"];
+  const invalidRaw = r["invalid_rows"];
+  const constraintsRaw = r["constraints"];
+  const nRows = asNumber(r["n_rows"]);
+  const nValid = asNumber(r["n_valid"]);
+  const nInvalid = asNumber(r["n_invalid"]);
+  const nFeasible = asNumber(r["n_feasible"]);
+  if (
+    !Array.isArray(rowsRaw) ||
+    !Array.isArray(invalidRaw) ||
+    !Array.isArray(constraintsRaw) ||
+    nRows === null ||
+    nValid === null ||
+    nInvalid === null ||
+    nFeasible === null
+  ) {
+    throw new Error(`${what}: counts/rows/constraints are malformed`);
+  }
+  return {
+    schema: asString(r["schema"]) ?? "",
+    backend: asString(r["backend"]) ?? "",
+    smiles_column: asString(r["smiles_column"]) ?? "smiles",
+    constraints: constraintsRaw.map((c, i) =>
+      parseMpoConstraintSpec(c, `${what} constraints[${i}]`),
+    ),
+    n_rows: nRows,
+    n_valid: nValid,
+    n_invalid: nInvalid,
+    n_feasible: nFeasible,
+    invalid_rows: invalidRaw.map((item, i) => {
+      const row = expectObject(item, `${what} invalid_rows[${i}]`);
+      return {
+        row: asNumber(row["row"]) ?? i,
+        smiles: asString(row["smiles"]) ?? "",
+        reason: asString(row["reason"]) ?? "invalid row",
+      };
+    }),
+    rows: rowsRaw.map((row, i) => parseMpoScoreRow(row, `${what} rows[${i}]`)),
+    rows_truncated: r["rows_truncated"] === true,
+    best: r["best"] === null || r["best"] === undefined
+      ? null
+      : parseMpoScoreRow(r["best"], `${what} best`),
+    notes: Array.isArray(r["notes"])
+      ? (r["notes"] as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : [],
+    provenance: parseMpoProvenance(r["provenance"], what),
   };
 }
 

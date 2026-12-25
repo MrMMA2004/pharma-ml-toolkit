@@ -36,6 +36,7 @@ from . import (
     md,
     ml,
     model_evaluation,
+    mpo,
     multiobjective,
     multiresponse,
     pharmacogenomics,
@@ -92,6 +93,9 @@ api_router.include_router(dta.router)
 api_router.include_router(repurposing.router)
 api_router.include_router(drugresponse.router)
 api_router.include_router(pharmacogenomics.router)
+# part34 Phase 5 — molecule-level multi-parameter optimisation over
+# pharmaml.ml.mpo (property constraints -> ranked desirability scores).
+api_router.include_router(mpo.router)
 api_router.include_router(multiobjective.router)
 # part17 §5 (the campaign queue's M1 lane) — the generic
 # multi-response ML over pharmaml.ml.multiresponse.

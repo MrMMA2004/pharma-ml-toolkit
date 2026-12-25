@@ -97,9 +97,13 @@ import {
   type ConformalRegressionResult,
   type DriftFeatureRow,
   type ModelEvaluationCatalog,
+  MPO_MAX_SMILES,
   type AdmetEndpointsResponse,
   type AdmetScoreResponse,
   type AdmetScoreRow,
+  type MpoConstraintRequest,
+  type MpoRegistryResponse,
+  type MpoScoreResponse,
   type DtaFeaturesResponse,
   type DtaPairCard,
   type DtaRegistryResponse,
@@ -195,6 +199,55 @@ import { PlotlyFigure,
  * export registers a real table artifact downloaded through the
  * token-header lane with digest verification.
  */
+
+type MpoConstraintDraft = {
+  property: string;
+  goal: "maximize" | "minimize" | "target" | "range";
+  low: string;
+  high: string;
+  target: string;
+  weight: string;
+  exponent: string;
+  required: boolean;
+};
+
+const MPO_DEFAULT_CONSTRAINTS: readonly MpoConstraintDraft[] = [
+  {
+    property: "QED",
+    goal: "maximize",
+    low: "0",
+    high: "1",
+    target: "",
+    weight: "1",
+    exponent: "1",
+    required: false,
+  },
+  {
+    property: "molecular_weight",
+    goal: "range",
+    low: "100",
+    high: "500",
+    target: "",
+    weight: "1",
+    exponent: "1",
+    required: false,
+  },
+];
+
+const MPO_GOAL_OPTIONS = ["maximize", "minimize", "target", "range"] as const;
+const MPO_FALLBACK_PROPERTIES = [
+  "molecular_weight",
+  "logP",
+  "hydrogen_bond_acceptors",
+  "hydrogen_bond_donors",
+  "Lipinski",
+  "QED",
+  "stereo_centers",
+  "tpsa",
+  "PAINS_alert",
+  "BRENK_alert",
+  "NIH_alert",
+] as const;
 
 type VisualizationTableRequest = components["schemas"]["VisualizationTableRequest"];
 
@@ -1783,6 +1836,7 @@ export function MLPage({
   //  verbatim, and the aria-labels ride page-local, never dictionary
   //  chrome.
   const admetStrings = t.mlAdmet;
+  const mpoStrings = t.mlMpo;
   const dtaStrings = t.mlDta;
   const repurposingStrings = t.mlRepurposing;
   const drugResponseStrings = t.mlDrugResponse;
@@ -2024,6 +2078,19 @@ export function MLPage({
   const [admetBusy, setAdmetBusy] = useState(false);
   const [admetResult, setAdmetResult] = useState<AdmetScoreResponse | null>(null);
   const [admetRegistry, setAdmetRegistry] = useState<AdmetEndpointsResponse | null>(null);
+
+  // stage 10c (part34 Phase 5): the molecule-level MPO card — ranks a
+  // SMILES batch against property constraints through ml/mpo.py
+  const [mpoSmilesText, setMpoSmilesText] = useState(
+    "CC(=O)Oc1ccccc1C(=O)O\nCN1C=NC2=C1C(=O)N(C)C(=O)N2C\nnot-a-smiles",
+  );
+  const [mpoConstraints, setMpoConstraints] = useState<
+    readonly MpoConstraintDraft[]
+  >(() => MPO_DEFAULT_CONSTRAINTS.map((c) => ({ ...c })));
+  const [mpoError, setMpoError] = useState<string | null>(null);
+  const [mpoBusy, setMpoBusy] = useState(false);
+  const [mpoResult, setMpoResult] = useState<MpoScoreResponse | null>(null);
+  const [mpoRegistry, setMpoRegistry] = useState<MpoRegistryResponse | null>(null);
 
   // stage 11b: the drug–target interaction lane (part13 Phase 5 —
   // DeepDTA's alphabets + the paired ECFP/AAC featurization, dataset-free)
@@ -2359,6 +2426,29 @@ export function MLPage({
       cancelled = true;
     };
   }, []);
+
+  // the MPO registry loads when the ADMET stage is active (a lazy
+  // vocabulary line — decorative context, not a gate: the MPO card
+  // renders regardless and surfaces its own score errors)
+  useEffect(() => {
+    if (stage !== "admet-profile" || mpoRegistry !== null) {
+      return;
+    }
+    let cancelled = false;
+    mlApi
+      .mpoRegistry()
+      .then((response) => {
+        if (!cancelled) {
+          setMpoRegistry(response);
+        }
+      })
+      .catch(() => {
+        // the registry line stays absent — never a fabricated summary
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [stage, mpoRegistry]);
 
   // the DTA registry loads once on mount (the vocabulary line —
   // decorative context, not a gate: the featurization lane surfaces
@@ -3390,6 +3480,83 @@ export function MLPage({
       setAdmetBusy(false);
     }
   }, [admetSmilesText]);
+
+  // stage 10c (part34 Phase 5): the molecule MPO score submission —
+  // client-side parsing first, then the real /api/v1/mpo/score route
+  const handleMpoScore = useCallback(async () => {
+    const smiles = mpoSmilesText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    if (smiles.length === 0) {
+      setMpoResult(null);
+      setMpoError(mpoStrings.emptySmilesError);
+      return;
+    }
+    if (smiles.length > MPO_MAX_SMILES) {
+      setMpoResult(null);
+      setMpoError(
+        fmtN(mpoStrings.tooManySmilesErrorTemplate, [
+          String(MPO_MAX_SMILES),
+          String(smiles.length),
+        ]),
+      );
+      return;
+    }
+    const constraints: MpoConstraintRequest[] = [];
+    for (const [i, draft] of mpoConstraints.entries()) {
+      const property = draft.property.trim();
+      const low = draft.low.trim() === "" ? null : Number(draft.low);
+      const high = draft.high.trim() === "" ? null : Number(draft.high);
+      const target = draft.target.trim() === "" ? null : Number(draft.target);
+      const weight = draft.weight.trim() === "" ? 1 : Number(draft.weight);
+      const exponent = draft.exponent.trim() === "" ? 1 : Number(draft.exponent);
+      const boundsOk =
+        low !== null &&
+        high !== null &&
+        Number.isFinite(low) &&
+        Number.isFinite(high) &&
+        Number.isFinite(weight) &&
+        Number.isFinite(exponent) &&
+        (draft.goal !== "target" ||
+          (target !== null && Number.isFinite(target)));
+      if (!property || !boundsOk) {
+        setMpoResult(null);
+        setMpoError(
+          fmtN(mpoStrings.invalidConstraintErrorTemplate, [String(i + 1)]),
+        );
+        return;
+      }
+      constraints.push({
+        property,
+        goal: draft.goal,
+        low,
+        high,
+        target: draft.goal === "target" ? target : null,
+        weight,
+        exponent,
+        required: draft.required,
+      });
+    }
+    if (constraints.length === 0) {
+      setMpoResult(null);
+      setMpoError(
+        fmtN(mpoStrings.invalidConstraintErrorTemplate, ["1"]),
+      );
+      return;
+    }
+    setMpoBusy(true);
+    setMpoError(null);
+    try {
+      const response = await mlApi.mpoScore({ smiles, constraints });
+      setMpoResult(response);
+    } catch (error) {
+      setMpoResult(null);
+      setMpoError(describeError(error));
+    } finally {
+      setMpoBusy(false);
+    }
+  }, [mpoSmilesText, mpoConstraints, mpoStrings]);
 
   // stage 12: the DTA paired featurization (sync light compute — one
   // button, client-side validation first, the honest per-row verdicts;
@@ -5765,23 +5932,46 @@ export function MLPage({
         break;
       }
       case "admet-profile": {
-        if (admetResult === null) return null;
-        title = "ADMET scorecard";
-        for (const molecule of admetResult.molecules) {
-          if (molecule.valid) {
+        if (admetResult === null && mpoResult === null) return null;
+        title = admetResult !== null ? "ADMET scorecard" : "Molecule MPO";
+        if (admetResult !== null) {
+          for (const molecule of admetResult.molecules) {
+            if (molecule.valid) {
+              rows.push({
+                smiles: molecule.smiles,
+                valid: true,
+                ...molecule.physchem,
+                ...molecule.radial,
+                low_confidence_endpoints:
+                  molecule.low_confidence_endpoints.join(", "),
+              });
+            } else {
+              rows.push({
+                smiles: molecule.smiles,
+                valid: false,
+                error: molecule.error,
+              });
+            }
+          }
+        }
+        if (mpoResult !== null) {
+          for (const [i, row] of mpoResult.rows.entries()) {
             rows.push({
-              smiles: molecule.smiles,
-              valid: true,
-              ...molecule.physchem,
-              ...molecule.radial,
-              low_confidence_endpoints:
-                molecule.low_confidence_endpoints.join(", "),
+              kind: "mpo_row",
+              rank: i + 1,
+              smiles: row.smiles,
+              score: row.score,
+              feasible: row.feasible,
+              properties: JSON.stringify(row.properties),
+              violations: row.violations.join("; "),
             });
-          } else {
+          }
+          for (const bad of mpoResult.invalid_rows) {
             rows.push({
-              smiles: molecule.smiles,
-              valid: false,
-              error: molecule.error,
+              kind: "mpo_invalid",
+              row: bad.row,
+              smiles: bad.smiles,
+              reason: bad.reason,
             });
           }
         }
@@ -6563,6 +6753,7 @@ export function MLPage({
     boxResult,
     driftResult,
     admetResult,
+    mpoResult,
     dtaResult,
     rpResult,
     drResult,
@@ -6596,6 +6787,10 @@ export function MLPage({
     featureSelectionResult,
     adCatalogResult,
   ]);
+
+  const mpoPropertyOptions =
+    mpoRegistry?.physchem_properties ?? MPO_FALLBACK_PROPERTIES;
+  const mpoGoalOptions = mpoRegistry?.goals ?? MPO_GOAL_OPTIONS;
 
   return (
     <WorkflowShell
@@ -8293,6 +8488,358 @@ export function MLPage({
                 ))}
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                   {admetResult.provenance.disclaimer}
+                </p>
+              </>
+            ) : null}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <h3 className="text-sm font-semibold">
+              {mpoStrings.cardTitle}
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+              {mpoStrings.introNote}
+              {mpoRegistry !== null ? (
+                <>
+                  {" "}
+                  {fmtN(mpoStrings.registryLineTemplate, [
+                    String(mpoRegistry.goals.length),
+                    String(mpoRegistry.physchem_properties.length),
+                    mpoRegistry.schema,
+                  ])}
+                </>
+              ) : null}
+            </p>
+            <div className="mt-4">
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                {fmtN(mpoStrings.smilesLabelTemplate, [
+                  String(MPO_MAX_SMILES),
+                ])}
+                <textarea
+                  value={mpoSmilesText}
+                  onChange={(event) => setMpoSmilesText(event.target.value)}
+                  rows={3}
+                  spellCheck={false}
+                  aria-label={mpoStrings.smilesAria}
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                />
+              </label>
+            </div>
+            <div className="mt-4">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold">
+                  {mpoStrings.constraintsTitle}
+                </h4>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setMpoConstraints((current) => [
+                      ...current,
+                      {
+                        property: "tpsa",
+                        goal: "maximize",
+                        low: "0",
+                        high: "140",
+                        target: "",
+                        weight: "1",
+                        exponent: "1",
+                        required: false,
+                      },
+                    ])
+                  }
+                >
+                  {mpoStrings.addConstraintButton}
+                </Button>
+              </div>
+              <div
+                className="mt-2 overflow-x-auto"
+                role="group"
+                aria-label={mpoStrings.constraintsAria}
+              >
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr>
+                      <th className="px-1 py-1">{mpoStrings.colProperty}</th>
+                      <th className="px-1 py-1">{mpoStrings.colGoal}</th>
+                      <th className="px-1 py-1">{mpoStrings.colLow}</th>
+                      <th className="px-1 py-1">{mpoStrings.colHigh}</th>
+                      <th className="px-1 py-1">{mpoStrings.colTarget}</th>
+                      <th className="px-1 py-1">{mpoStrings.colWeight}</th>
+                      <th className="px-1 py-1">{mpoStrings.colRequired}</th>
+                      <th className="px-1 py-1">{mpoStrings.colActions}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mpoConstraints.map((draft, index) => (
+                      <tr key={index}>
+                        <td className="px-1 py-1">
+                          <select
+                            value={draft.property}
+                            aria-label={fmtN(mpoStrings.propertyAriaTemplate, [
+                              String(index + 1),
+                            ])}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, property: event.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="rounded border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+                          >
+                            {mpoPropertyOptions.map((prop) => (
+                              <option key={prop} value={prop}>
+                                {prop}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1 py-1">
+                          <select
+                            value={draft.goal}
+                            aria-label={fmtN(mpoStrings.goalAriaTemplate, [
+                              String(index + 1),
+                            ])}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? {
+                                        ...item,
+                                        goal: event.target.value as MpoConstraintDraft["goal"],
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="rounded border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+                          >
+                            {mpoGoalOptions.map((goal) => (
+                              <option key={goal} value={goal}>
+                                {goal}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            step="any"
+                            value={draft.low}
+                            aria-label={fmtN(mpoStrings.lowAriaTemplate, [
+                              String(index + 1),
+                            ])}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, low: event.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            step="any"
+                            value={draft.high}
+                            aria-label={fmtN(mpoStrings.highAriaTemplate, [
+                              String(index + 1),
+                            ])}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, high: event.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            step="any"
+                            value={draft.target}
+                            aria-label={fmtN(mpoStrings.targetAriaTemplate, [
+                              String(index + 1),
+                            ])}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, target: event.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="number"
+                            step="any"
+                            value={draft.weight}
+                            aria-label={fmtN(mpoStrings.weightAriaTemplate, [
+                              String(index + 1),
+                            ])}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, weight: event.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-16 rounded border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <input
+                            type="checkbox"
+                            checked={draft.required}
+                            onChange={(event) =>
+                              setMpoConstraints((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, required: event.target.checked }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="px-1 py-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-label={fmtN(
+                              mpoStrings.removeConstraintAriaTemplate,
+                              [String(index + 1)],
+                            )}
+                            onClick={() =>
+                              setMpoConstraints((current) =>
+                                current.filter((_, i) => i !== index),
+                              )
+                            }
+                          >
+                            ×
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <Button
+                size="sm"
+                onClick={() => void handleMpoScore()}
+                disabled={mpoBusy}
+              >
+                {mpoBusy ? mpoStrings.scoringLabel : mpoStrings.scoreButton}
+              </Button>
+            </div>
+            {mpoError !== null ? (
+              <div className="mt-3">
+                <ErrorBanner message={mpoError} />
+              </div>
+            ) : null}
+            {mpoResult !== null ? (
+              <>
+                <p className="mt-4 text-xs text-[var(--color-foreground)]">
+                  {fmtN(mpoStrings.resultLineTemplate, [
+                    String(mpoResult.n_rows),
+                    String(mpoResult.n_valid),
+                    String(mpoResult.n_invalid),
+                    String(mpoResult.n_feasible),
+                    mpoResult.provenance.backend,
+                    String(mpoResult.provenance.shipped_models),
+                  ])}
+                </p>
+                {mpoResult.best !== null ? (
+                  <p className="mt-2 text-xs text-[var(--color-foreground)]">
+                    {fmtN(mpoStrings.bestLineTemplate, [
+                      mpoResult.best.smiles,
+                      mpoResult.best.score.toFixed(3),
+                    ])}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                    {mpoStrings.noFeasible}
+                  </p>
+                )}
+                {mpoResult.invalid_rows.length > 0 ? (
+                  <div className="mt-3">
+                    <h5 className="text-xs font-semibold">
+                      {mpoStrings.invalidTitle}
+                    </h5>
+                    <ul className="mt-1 space-y-1 text-xs text-[var(--color-muted-foreground)]">
+                      {mpoResult.invalid_rows.map((bad) => (
+                        <li key={`${bad.row}-${bad.smiles}`}>
+                          {fmtN(mpoStrings.invalidRowTemplate, [
+                            String(bad.row),
+                            bad.smiles,
+                            bad.reason,
+                          ])}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {mpoResult.rows.length > 0 ? (
+                  <div className="mt-3 overflow-x-auto">
+                    <h5 className="text-xs font-semibold">
+                      {fmtN(mpoStrings.rankingTitleTemplate, [
+                        String(mpoResult.rows.length),
+                        String(mpoResult.n_valid),
+                        mpoResult.rows_truncated
+                          ? mpoStrings.truncatedSuffix
+                          : "",
+                      ])}
+                    </h5>
+                    <table className="mt-1 w-full text-left text-xs">
+                      <thead>
+                        <tr>
+                          <th className="px-1 py-1">{mpoStrings.colRank}</th>
+                          <th className="px-1 py-1">{mpoStrings.colSmiles}</th>
+                          <th className="px-1 py-1">{mpoStrings.colScore}</th>
+                          <th className="px-1 py-1">{mpoStrings.colFeasible}</th>
+                          <th className="px-1 py-1">{mpoStrings.colViolations}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mpoResult.rows.map((row, index) => (
+                          <tr key={`${row.row}-${row.smiles}`}>
+                            <td className="px-1 py-1">{index + 1}</td>
+                            <td className="px-1 py-1 font-mono">{row.smiles}</td>
+                            <td className="px-1 py-1">{row.score.toFixed(3)}</td>
+                            <td className="px-1 py-1">
+                              {row.feasible ? "yes" : "no"}
+                            </td>
+                            <td className="px-1 py-1">
+                              {row.violations.join("; ")}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  {mpoResult.provenance.disclaimer}
                 </p>
               </>
             ) : null}

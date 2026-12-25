@@ -7412,6 +7412,114 @@
         "title": "MpnnTrainRequest",
         "type": "object"
       },
+      "MpoConstraintRequest": {
+        "description": "One property goal in a molecule-level MPO request.",
+        "properties": {
+          "exponent": {
+            "default": 1.0,
+            "maximum": 10.0,
+            "minimum": 0.1,
+            "title": "Exponent",
+            "type": "number"
+          },
+          "goal": {
+            "enum": [
+              "maximize",
+              "minimize",
+              "target",
+              "range"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "property": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Property",
+            "type": "string"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "weight": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "property",
+          "goal"
+        ],
+        "title": "MpoConstraintRequest",
+        "type": "object"
+      },
+      "MpoScoreRequest": {
+        "description": "One SMILES batch scored against one or more property constraints.",
+        "properties": {
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/MpoConstraintRequest"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Constraints",
+            "type": "array"
+          },
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "smiles",
+          "constraints"
+        ],
+        "title": "MpoScoreRequest",
+        "type": "object"
+      },
       "MultiObjectiveOptimizeRequest": {
         "description": "One seeded synthetic study: dataset + space + model + objectives.\n\nThe dataset is the route's own seeded 80x6 SYNTHETIC stand-in (the\nseed is the only generative dial); the space is the request's own\ndimension specs (1..4); the model is any sklearn registry name the\nbackend itself validates; the objectives are 2..3 distinct entries\nfrom the backend's own ledger.  ``weight_mode`` /\n``n_weight_vectors`` are the study's own spread dials, forwarded\nverbatim.  The default study (random_forest over n_estimators x\nmax_depth) carries a real trade-off: accuracy climbs with depth\nwhile fit seconds climb with the tree count.",
         "properties": {
@@ -19435,6 +19543,72 @@
         "summary": "Coverage Diagnostics",
         "tags": [
           "model-evaluation"
+        ]
+      }
+    },
+    "/api/v1/mpo/registry": {
+      "get": {
+        "operationId": "mpo_registry_api_v1_mpo_registry_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Mpo Registry Api V1 Mpo Registry Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mpo Registry",
+        "tags": [
+          "mpo"
+        ]
+      }
+    },
+    "/api/v1/mpo/score": {
+      "post": {
+        "operationId": "mpo_score_api_v1_mpo_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MpoScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Mpo Score Api V1 Mpo Score Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mpo Score",
+        "tags": [
+          "mpo"
         ]
       }
     },

@@ -330,6 +330,7 @@ Windows Release verdicts (ride their own runs).
     0 cycles; docs index regenerated (991 symbols). NOT run: full ten-chunk
     backend gate, frontend production build and full Vitest battery,
     browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke lanes,
-    same-SHA CI/Windows evidence, on-device walk. MPO remains a module only
-    (no API route / workflow step); §3 row stays Partial. External
+    same-SHA CI/Windows evidence, on-device walk.     MPO is now wired as `/api/v1/mpo/registry` + `/api/v1/mpo/score`
+    over `pharmaml.ml.mpo.score_mpo`, with a constraint-editor card in the
+    ADMET Profile stage; §3 row moves from Partial to Existing. External
     connectors remain NOT implemented (offline-first).
