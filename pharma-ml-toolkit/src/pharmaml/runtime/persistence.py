@@ -897,12 +897,18 @@ class Persistence:
         ):
             rows = self._execute(f"SELECT COUNT(*) AS n FROM {table}")
             counts[table] = int(rows[0]["n"])
+        rows = self._execute("PRAGMA journal_mode")
+        journal_mode = "unknown"
+        if rows:
+            mode_row = dict(rows[0])
+            if "journal_mode" in mode_row:
+                journal_mode = str(mode_row["journal_mode"]).lower()
         return {
             "persistent": True,
             "data_dir": str(self.data_dir),
             "database": "studio.db",
             "schema_version": self.schema_version(),
-            "journal_mode": "wal",
+            "journal_mode": journal_mode,
             "integrity": self.integrity_check(),
             "tables": counts,
         }
@@ -938,6 +944,37 @@ class Persistence:
 
     _BUNDLE_DB_NAME = "studio.db"
     _BUNDLE_FILES_PREFIX = "files/"
+    # part34 Phase 6 (r765): archive safety bounds enforced BEFORE any
+    # entry is read or written (the artifact-bundle import lane carries
+    # the same class of guard).  A restore bundle is a local backup; a
+    # crafted or corrupted archive must not be able to inflate without
+    # limit or smuggle path shapes.
+    _MAX_BUNDLE_ENTRIES = 1024
+    _MAX_BUNDLE_ENTRY_BYTES = 512 * 1024 * 1024
+    _MAX_BUNDLE_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
+
+    def _read_bundle_entry(
+        self, zf: zipfile.ZipFile, name: str
+    ) -> bytes:
+        """Read one entry with a hard cap (defeats lying size headers)."""
+        cap = min(
+            int(self._MAX_BUNDLE_ENTRY_BYTES),
+            int(self._MAX_BUNDLE_TOTAL_BYTES),
+        )
+        info = zf.getinfo(name)
+        with zf.open(info) as stream:
+            data = stream.read(cap + 1)
+        if len(data) > cap:
+            raise ValueError(
+                f"bundle entry {name!r} exceeds the size limit of "
+                f"{cap} bytes"
+            )
+        if len(data) != info.file_size:
+            raise ValueError(
+                f"bundle entry {name!r} size mismatch (declared "
+                f"{info.file_size}, read {len(data)})"
+            )
+        return data
 
     def _referenced_storage_rels(self) -> list[str]:
         rels: list[str] = []
@@ -980,7 +1017,7 @@ class Persistence:
 
     def _validate_bundle_db(self, zf: zipfile.ZipFile) -> bytes:
         """Read + integrity-validate the bundle's database image."""
-        db_image = zf.read(self._BUNDLE_DB_NAME)
+        db_image = self._read_bundle_entry(zf, self._BUNDLE_DB_NAME)
         import tempfile
 
         with tempfile.TemporaryDirectory(prefix="pharmaml-rst-") as tmp:
@@ -1103,30 +1140,64 @@ class Persistence:
         except zipfile.BadZipFile as exc:
             raise ValueError(f"not a backup bundle: {exc}") from exc
         with zf:
-            names = zf.namelist()
+            infos = zf.infolist()
+            if len(infos) > self._MAX_BUNDLE_ENTRIES:
+                raise ValueError(
+                    f"backup bundle has {len(infos)} entries; the limit "
+                    f"is {self._MAX_BUNDLE_ENTRIES}"
+                )
+            names = [info.filename for info in infos]
+            if len(set(names)) != len(names):
+                raise ValueError("backup bundle has duplicate entries")
             if self._BUNDLE_DB_NAME not in names:
                 raise ValueError("backup bundle has no studio.db entry")
+            declared_total = 0
+            for info in infos:
+                if info.file_size > self._MAX_BUNDLE_ENTRY_BYTES:
+                    raise ValueError(
+                        f"bundle entry {info.filename!r} declares "
+                        f"{info.file_size} bytes; the per-entry limit is "
+                        f"{self._MAX_BUNDLE_ENTRY_BYTES}"
+                    )
+                declared_total += info.file_size
+            if declared_total > self._MAX_BUNDLE_TOTAL_BYTES:
+                raise ValueError(
+                    f"backup bundle declares {declared_total} "
+                    f"uncompressed bytes; the total limit is "
+                    f"{self._MAX_BUNDLE_TOTAL_BYTES}"
+                )
             # safety: only the db entry and files/ payloads are legal
             for name in names:
                 if name == self._BUNDLE_DB_NAME:
                     continue
                 if not name.startswith(self._BUNDLE_FILES_PREFIX):
                     raise ValueError(f"unexpected bundle entry: {name!r}")
-                if name.startswith("/") or ".." in name.split("/"):
+                if (
+                    name.startswith("/")
+                    or "\\" in name
+                    or ":" in name
+                    or ".." in name.split("/")
+                ):
                     raise ValueError(f"unsafe bundle entry: {name!r}")
             db_image = self._validate_bundle_db(zf)
             payload_names = [
                 n for n in names if n != self._BUNDLE_DB_NAME
             ]
-            # 1) payloads first: the orphan sweep runs after the swap
-            #    and must find every referenced file present
+            # 1) read every payload under the hard cap BEFORE writing
+            #    anything: a bad later entry never leaves a half-restore
             files_root = self.vault._files_root.resolve()
+            payloads: dict[str, bytes] = {}
             for name in payload_names:
                 target = (self.vault.root / name).resolve()
                 if files_root not in target.parents:
                     raise ValueError(f"unsafe bundle entry: {name!r}")
+                payloads[name] = self._read_bundle_entry(zf, name)
+            # 2) write the validated payloads (the orphan sweep runs
+            #    after the swap and must find every referenced file)
+            for name, payload in payloads.items():
+                target = (self.vault.root / name).resolve()
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(zf.read(name))
+                target.write_bytes(payload)
         # 2) the atomic database swap (+ sidecar cleanup + migrations)
         result = self.restore_bytes(db_image)
         result["payloads_restored"] = len(payload_names)

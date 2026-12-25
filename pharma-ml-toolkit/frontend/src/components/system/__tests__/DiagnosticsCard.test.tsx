@@ -131,6 +131,48 @@ function snapshot(
       not_implemented: ["automatic job resume after a crash"],
       note: "Do not delete user data during diagnostic or cleanup operations.",
     },
+    bundle_schema: "pharmaml-diagnostics-bundle/1",
+    generated_at: "2026-12-24T10:00:00+00:00",
+    platform: {
+      system: "Linux",
+      release: "6.8.0",
+      machine: "x86_64",
+      python_implementation: "CPython",
+      frozen: false,
+    },
+    recent_logs: {
+      source: "bounded in-memory ring (not persisted; cleared on restart)",
+      capacity: 200,
+      count: 1,
+      records: [
+        {
+          ts: "2026-12-24T09:59:00+00:00",
+          source: "request",
+          level: "WARNING",
+          logger: "pharmaml.api.request",
+          message: "GET /api/v1/nope -> 401 in 1 ms",
+          request_id: "abc123def456",
+        },
+      ],
+      note: "sanitized at the source",
+    },
+    recent_jobs: {
+      source: "sqlite job history (the last 20 rows, newest first)",
+      count: 1,
+      jobs: [
+        {
+          job_id: "job-abc123",
+          operation: "ml.train",
+          workspace: "machine-learning",
+          state: "FAILED",
+          created_at: "2026-12-24T09:00:00+00:00",
+          started_at: "2026-12-24T09:00:01+00:00",
+          completed_at: "2026-12-24T09:00:03+00:00",
+          duration_ms: 2000,
+          error: "RuntimeError: the seeded failure",
+        },
+      ],
+    },
     ...overrides,
   };
 }
@@ -267,11 +309,12 @@ describe("DiagnosticsCard", () => {
     render(<DiagnosticsCard />);
     await screen.findByText("1.2.240");
     const buttons = screen.getAllByRole("button");
-    // Refresh + Copy diagnostic report + Clear derived cache —
-    // read-only diagnostics, the clipboard copy (a local read-only
-    // export of the already-rendered snapshot), and the single
-    // §15.5 cleanup lane; nothing else mutates anything
-    expect(buttons).toHaveLength(3);
+    // Refresh + Copy diagnostic report + Download diagnostic bundle +
+    // Clear derived cache — read-only diagnostics, two local read-only
+    // exports of the already-rendered snapshot (clipboard copy and the
+    // r765 JSON bundle download), and the single §15.5 cleanup lane;
+    // nothing else mutates anything
+    expect(buttons).toHaveLength(4);
     expect(
       screen.getByRole("button", { name: /Clear the derived cache/i }),
     ).toBeInTheDocument();
@@ -308,5 +351,38 @@ describe("DiagnosticsCard", () => {
     expect(payload.storage.disk.free).toBe(22_000_000_000);
     // and the honest copy-done note surfaces next to the action
     expect(await screen.findByText(/Diagnostic report copied/i)).toBeInTheDocument();
+  });
+
+  it("downloads the local diagnostic bundle and renders the recent-log ring (r765)", async () => {
+    const createUrl = vi.fn(() => "blob:diagnostics");
+    const revokeUrl = vi.fn();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    Object.assign(URL, {
+      createObjectURL: createUrl,
+      revokeObjectURL: revokeUrl,
+    });
+    diagnosticsMock.mockResolvedValue(snapshot());
+    render(<DiagnosticsCard />);
+    await screen.findByText("1.2.240");
+    // the recent-log ring renders its records with the request id
+    expect(screen.getByText(/Recent log records/)).toBeInTheDocument();
+    expect(screen.getByText(/GET \/api\/v1\/nope -> 401 in 1 ms/)).toBeInTheDocument();
+    expect(screen.getByText(/#abc123def456/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: /Download the full diagnostics bundle/i,
+      }),
+    );
+    await waitFor(() => {
+      expect(createUrl).toHaveBeenCalledTimes(1);
+    });
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeUrl).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText(/Diagnostic bundle downloaded/i),
+    ).toBeInTheDocument();
+    clickSpy.mockRestore();
   });
 });

@@ -206,3 +206,31 @@ Windows Release verdicts (ride their own runs).
    (scaffold networks, R-group decomposition, transporter DDI, batch virtual
    screening, docking→MD pipeline steps, exposure-response); external
    ChEMBL/PubChem/DepMap/GDSC connectors (offline-first, not implemented).
+
+## Part 34 Phase 6 — observability, boundary review, durability, release acceptance (r765)
+
+10. **Local diagnostics bundle, request correlation and restore-bundle
+    hardening delivered; Windows and same-SHA release evidence stay open.**
+    Router selected security-audit, desktop-release-qa,
+    living-docs-governance, verification-before-completion, python-engineering
+    (read completely). Delivered: `api/observability.py` (sanitized bounded
+    recent-log ring + 16-hex request IDs), `X-Request-ID` response header,
+    `GET /api/v1/system/diagnostics` as local bundle (bundle_schema,
+    generated_at, platform, recent_logs, recent_jobs) with a frontend
+    **Download diagnostic bundle** button and recent-log rendering;
+    `Persistence.restore_bundle` bounds (entries 1024, entry 512 MiB, total
+    2 GiB, no duplicates, safe names, hard-read cap, validate-before-write);
+    truthful `PRAGMA journal_mode`; secret-scan fixture fix in
+    `tests/test_ci_diagnostics.py`; OpenTelemetry rejected (offline-first).
+    Verified: 1167 passed / 2 skipped / 1 deselected (28-file focused gate;
+    deselected = torch functional-probe test, temp venv has no torch);
+    27 new Phase 6 pins; frontend typecheck clean + 31 focused Vitest;
+    ruff clean; connection audit green (247/254/188, parity true);
+    architecture 403 files / 1075 edges / 0 cycles; packaging static 30/31
+    (the 1 FAIL is pinned-stack importability in this incomplete venv).
+    NOT run: full ten-chunk backend gate, full frontend battery, browser
+    E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes,
+    same-SHA CI + Windows evidence, on-device walk. Windows/CI evidence must
+    come from the pushed branch's lanes; no release-ready claim is made from
+    this Linux sandbox. Phase 5 roadmap Missing items and external connectors
+    stay open as recorded in `PART34_PHASE5_WORKFLOWS.md` §3.

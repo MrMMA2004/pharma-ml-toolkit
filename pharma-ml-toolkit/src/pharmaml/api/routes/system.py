@@ -33,6 +33,7 @@ import importlib
 import logging
 import logging.handlers
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,8 @@ import pharmaml
 from pharmaml.runtime.cpu_temperature import (
     cpu_temperature_block as _monitored_cpu_temperature_block,
 )
+
+from ..observability import recent_log_ring, redact_text
 
 router = APIRouter(prefix="/system", tags=["system"])
 
@@ -471,14 +474,28 @@ _DIAG_SCOPE = {
          "in-session view; the SQLite history outlives the process)"),
         ("safe cache cleanup (POST /system/cache/cleanup — the "
          "enumerated derived cache only)"),
+        ("a local diagnostics bundle identity (schema tag + "
+         "generated_at) with the platform census (OS / release / "
+         "machine / Python implementation / frozen flag)"),
+        ("recent sanitized log records (a bounded in-memory ring: "
+         "bearer/token-shaped values and user-home paths redacted, "
+         "message length capped)"),
+        ("recent job summaries (the last 20 jobs: state, timestamps, "
+         "duration, sanitized error)"),
+        ("request correlation IDs (X-Request-ID response header on "
+         "every response; slow or failed requests recorded in the ring)"),
     ],
     "not_implemented": [
-        ("log file streaming or download (the configuration is "
-         "reported, the content lane is queued)"),
+        ("log file streaming or download of the on-disk log files "
+         "(the configuration report and the bounded in-memory ring are "
+         "included instead)"),
         ("automatic job resume after a crash (checkpointing stays the "
          "queued scope item the resource lane named)"),
         ("crash analytics beyond the recorded job errors (the "
          "history's own vocabulary is the surface)"),
+        ("OpenTelemetry or any external telemetry export (deliberately "
+         "out of the offline-first runtime; this JSON answer is the "
+         "local export bundle)"),
     ],
     "note": (
         "§15.5's own rule verbatim: 'Do not delete user data during "
@@ -743,19 +760,105 @@ def _recovery_block(request: Request) -> dict:
     }
 
 
+def _platform_block() -> dict:
+    """The platform census of the local diagnostics bundle."""
+    return {
+        "system": platform.system(),
+        "release": platform.release(),
+        "machine": platform.machine(),
+        "python_implementation": platform.python_implementation(),
+        "frozen": bool(getattr(sys, "frozen", False)),
+    }
+
+
+def _job_duration_ms(
+    started: str | None, completed: str | None
+) -> float | None:
+    """Duration in milliseconds when both ISO timestamps parse."""
+    if not started or not completed:
+        return None
+    try:
+        start = datetime.fromisoformat(str(started).replace("Z", "+00:00"))
+        end = datetime.fromisoformat(str(completed).replace("Z", "+00:00"))
+        return round(max(0.0, (end - start).total_seconds() * 1000.0), 1)
+    except (TypeError, ValueError):
+        return None
+
+
+def _recent_jobs_block(request: Request) -> dict:
+    """The last 20 job summaries (state, timestamps, duration, error)."""
+    state = request.app.state
+    persistence = state.persistence
+    limit = 20
+    if persistence is not None:
+        rows = persistence.list_job_history(limit=limit)
+        source = "sqlite job history (the last 20 rows, newest first)"
+    else:
+        rows = list(reversed(state.job_manager.list_jobs()))[:limit]
+        source = "in-session JobManager ledger (ephemeral session)"
+    jobs: list[dict] = []
+    for row in rows:
+        error = row.get("error")
+        jobs.append({
+            "job_id": row.get("job_id"),
+            "operation": row.get("operation"),
+            "workspace": row.get("workspace"),
+            "state": row.get("state"),
+            "created_at": row.get("created_at"),
+            "started_at": row.get("started_at"),
+            "completed_at": row.get("completed_at"),
+            "duration_ms": _job_duration_ms(
+                row.get("started_at"), row.get("completed_at")
+            ),
+            "error": redact_text(str(error), 300) if error else None,
+        })
+    return {"source": source, "count": len(jobs), "jobs": jobs}
+
+
+def _recent_logs_block() -> dict:
+    """The bounded, sanitized, in-memory recent-log ring."""
+    ring = recent_log_ring()
+    records = ring.recent()
+    return {
+        "source": (
+            "bounded in-memory ring (not persisted; cleared on restart)"
+        ),
+        "capacity": ring.capacity,
+        "count": len(records),
+        "records": records,
+        "note": (
+            "sanitized at the source: bearer/token-shaped values and "
+            "user-home paths are redacted, messages are length-capped; "
+            "slow (>= 1000 ms) or failed (>= 400) requests are recorded "
+            "with their X-Request-ID; on-disk log streaming stays queued"
+        ),
+    }
+
+
 @router.get("/diagnostics")
 def system_diagnostics(request: Request) -> dict:
-    """The §15.5 read-only diagnostics answer (see the section notes)."""
+    """The §15.5 read-only diagnostics answer (see the section notes).
+
+    part34 Phase 6 (r765): the same answer doubles as the local
+    diagnostics export bundle (``bundle_schema`` + ``generated_at``),
+    extended with the platform census, the bounded sanitized recent-log
+    ring and the recent job summaries — all local, nothing exported.
+    """
     return {
+        "bundle_schema": "pharmaml-diagnostics-bundle/1",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "backend": {
             "name": "pharmaml",
             "version": pharmaml.__version__,
             "python": sys.version.split()[0],
         },
+        "platform": _platform_block(),
         "dependencies": _dependency_block(),
         "scientific_tools": _scientific_tools(),
         "storage": _storage_block(request),
         "crash": _crash_block(request),
+        "recent_jobs": _recent_jobs_block(request),
+        "recent_logs": _recent_logs_block(),
         "logs": _logs_block(),
         "recovery": _recovery_block(request),
         "scope": _DIAG_SCOPE,

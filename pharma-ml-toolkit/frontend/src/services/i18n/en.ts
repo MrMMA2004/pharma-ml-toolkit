@@ -922,6 +922,12 @@ export const en = {
     copyReportButton: "Copy diagnostic report",
     copyReportAria: "Copy the full diagnostic report (JSON) to the clipboard",
     copyReportDone: "Diagnostic report copied to the clipboard.",
+    exportButton: "Download diagnostic bundle",
+    exportAria: "Download the full diagnostics bundle as a local JSON file",
+    exportDone: "Diagnostic bundle downloaded.",
+    recentLogsTitle: "Recent log records",
+    recentLogsEmpty:
+      "No recent warnings, slow requests or failed requests recorded.",
   },
   /**
    * part27 Phase 6 (flight 13 — the Datasets page-body's Import

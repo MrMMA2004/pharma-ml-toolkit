@@ -489,4 +489,38 @@ Dated correction to §11/§12 environment notes and R-08.
   audit green. Full ten-chunk gate, full frontend battery, browser E2E,
   Tauri/Rust build, and Windows lanes were NOT run here.
 
+## 16. Phase 6 addendum (r765)
+
+- Full Phase 6 record: `docs/QA/PART34_PHASE6_RELEASE_AUDIT.md`.
+- **P6-01 fixed:** local-first observability — new
+  `api/observability.py` (sanitized bounded recent-log ring, 16-hex
+  correlation IDs), `X-Request-ID` middleware (slow/failed requests only
+  recorded), and `GET /api/v1/system/diagnostics` extended into the local
+  export bundle (`bundle_schema`, `generated_at`, `platform`,
+  `recent_logs`, `recent_jobs`); frontend gains **Download diagnostic
+  bundle** and renders the recent-log ring (5 new bilingual keys).
+  OpenTelemetry: not adopted (offline-first; decision recorded).
+- **P6-02 fixed:** `Persistence.restore_bundle` bounds (entry count 1024,
+  entry 512 MiB, total 2 GiB, no duplicates, no `\`/`:`/traversal names)
+  enforced before any read/write; hard-read cap defeats lying headers; all
+  payloads validated before writing (no partial restore).
+- **P6-03 fixed:** `Persistence.status()` reports the real
+  `PRAGMA journal_mode`.
+- **P6-04 fixed:** `tests/test_ci_diagnostics.py` no longer carries a
+  literal token-shaped fixture; strict secret scan green again.
+- Trust boundary: Tauri capability stays `core:default` only; Host/Origin/
+  token/CORS controls verified by `test_threat_model_surfaces.py` and
+  `test_artifact_cors_exposure.py` (passed). Docs governance roles mapped
+  to existing surfaces (no new top-level doc tree).
+- Fresh verification: 1167 passed / 2 skipped / 1 deselected (28-file
+  focused gate; the deselected test asserts torch is importable and this
+  venv has no torch); 27 new Phase 6 pins; frontend typecheck clean + 31
+  focused Vitest; `ruff` clean; `connection_audit.py --check` green
+  (parity true); architecture metrics 403 files / 1075 edges / 0 cycles /
+  0 forbidden; packaging static validation 30/31 (the FAIL is the pinned
+  stack importability check in this incomplete venv). NOT run: full
+  ten-chunk gate, full frontend battery, browser E2E, Tauri/Rust build,
+  Windows build/install/uninstaller lanes (not runtime tested), same-SHA
+  CI/Windows evidence (pending on the pushed branch), on-device walk.
+
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.

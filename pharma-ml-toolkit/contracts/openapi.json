@@ -21526,7 +21526,7 @@
     },
     "/api/v1/system/diagnostics": {
       "get": {
-        "description": "The \u00a715.5 read-only diagnostics answer (see the section notes).",
+        "description": "The \u00a715.5 read-only diagnostics answer (see the section notes).\n\npart34 Phase 6 (r765): the same answer doubles as the local\ndiagnostics export bundle (``bundle_schema`` + ``generated_at``),\nextended with the platform census, the bounded sanitized recent-log\nring and the recent job summaries \u2014 all local, nothing exported.",
         "operationId": "system_diagnostics_api_v1_system_diagnostics_get",
         "responses": {
           "200": {

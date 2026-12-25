@@ -117,6 +117,48 @@ function snapshot(
       not_implemented: ["automatic job resume after a crash"],
       note: "Do not delete user data during diagnostic or cleanup operations.",
     },
+    bundle_schema: "pharmaml-diagnostics-bundle/1",
+    generated_at: "2026-12-24T10:00:00+00:00",
+    platform: {
+      system: "Linux",
+      release: "6.8.0",
+      machine: "x86_64",
+      python_implementation: "CPython",
+      frozen: false,
+    },
+    recent_logs: {
+      source: "bounded in-memory ring (not persisted; cleared on restart)",
+      capacity: 200,
+      count: 1,
+      records: [
+        {
+          ts: "2026-12-24T09:59:00+00:00",
+          source: "request",
+          level: "WARNING",
+          logger: "pharmaml.api.request",
+          message: "GET /api/v1/nope -> 401 in 1 ms",
+          request_id: "abc123def456",
+        },
+      ],
+      note: "sanitized at the source",
+    },
+    recent_jobs: {
+      source: "sqlite job history (the last 20 rows, newest first)",
+      count: 1,
+      jobs: [
+        {
+          job_id: "job-abc123",
+          operation: "ml.train",
+          workspace: "machine-learning",
+          state: "FAILED",
+          created_at: "2026-12-24T09:00:00+00:00",
+          started_at: "2026-12-24T09:00:01+00:00",
+          completed_at: "2026-12-24T09:00:03+00:00",
+          duration_ms: 2000,
+          error: "RuntimeError: the seeded failure",
+        },
+      ],
+    },
     ...overrides,
   };
 }

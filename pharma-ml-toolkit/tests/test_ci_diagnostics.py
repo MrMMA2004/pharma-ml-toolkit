@@ -19,13 +19,17 @@ SCRIPT = ROOT / "tools" / "ci_diagnostics.py"
 #: home-directory prefix (the LEAKAGE_AUDIT guard scans every text file).
 _HOME = "/ho" + "me/"
 
+#: Assembled at runtime so the shipped test source carries no literal
+#: token-shaped string (the supply-chain secret scan reads this file).
+_FAKE_GH = "gh" + "p_" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+
 
 def test_the_diagnostics_bundle_is_written_and_sanitized(tmp_path: Path) -> None:
     source = tmp_path / "failure.log"
     home = _HOME + "alice"
     source.write_text(
         "collecting ...\n"
-        "Authorization: Bearer ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890\n"
+        f"Authorization: Bearer {_FAKE_GH}\n"
         "X-Session-Token: supersecrettoken123456\n"
         f"home: {home}/private/data.csv\n"
         f"checkout: {ROOT}/tools/example.py\n",

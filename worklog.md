@@ -24049,3 +24049,37 @@ Directive: "Sync with freebuff/part34-phase0 branch. Continue MASTER_PROMPT part
 - `git diff --check`: clean.
 
 **Limits.** Verified here: focused backend suites, focused Vitest suites, typecheck, connection audit, ruff, architecture metrics. NOT verified here: full ten-chunk backend gate, full frontend Vitest battery, browser E2E, Tauri/Rust build, Windows EXE/MSI/Install Smoke, on-device walk. New-feature pins were written after the implementation and verified green (no red-first claim). Workflow runs stay in-session ledger (job-mode persists via JobManager SQLite). No new dependency, no new module, no second workflow engine. Phase 6 (observability, trust-boundary, data-durability, docs governance, final same-SHA release evidence) has not started.
+
+## r765 — MASTER_PROMPT part34 Phase 6: local diagnostics bundle, correlation IDs, restore hardening, boundary + durability audit, release-acceptance state
+
+Directive: "Continue MASTER_PROMPT part34." Continued on branch `freebuff/5606c65543e27cfcf0b108f5-part34` from `6de41acf` (r764, Phase 5).
+
+**Skills.** Canonical router selected security-audit, desktop-release-qa, living-docs-governance, verification-before-completion, python-engineering (all mandatory); each SKILL.md read completely. desktop-release-qa requires Windows claims to cite a workflow run or be marked not runtime tested — honoured below.
+
+**Audit findings (fresh evidence).**
+- No request correlation IDs; `GET /api/v1/system/diagnostics` reported only log configuration and listed log content as not implemented; no bundle identity, platform census or recent job summaries.
+- `Persistence.restore_bundle` read zip entries unbounded (no entry-count, declared-size, total-size, duplicate or lying-header guard) while the artifact-bundle import lane already had one.
+- `Persistence.status()` hard-coded `"journal_mode": "wal"` instead of reading `PRAGMA journal_mode`.
+- `tests/test_ci_diagnostics.py` carried a literal classic-PAT-shaped fake token, tripping `test_security_supply_chain.py` (pre-existing since r757; found by the first Phase 6 run).
+
+**Changes.**
+- P6-01: new `src/pharmaml/api/observability.py` (redact_text sanitizers for bearer/token pairs, GitHub token shapes and home paths with a 400-char cap; `RecentLogRing` bounded 200 WARNING+ records + slow/failed request entries; 16-hex `new_request_id`). `api/__init__.py` adds the `X-Request-ID` middleware (records status ≥ 400 or ≥ 1000 ms only, 500 on handler exception) and exposes the header via CORS. `routes/system.py` extends `/diagnostics` with `bundle_schema`, `generated_at`, `platform`, `recent_logs`, `recent_jobs` (last 20, duration_ms, sanitized error) and updates the scope block (implemented additions; not-implemented keeps on-disk log streaming, crash resume, crash analytics and adds OpenTelemetry export decision). Frontend: `diagnostics.ts` parses the new blocks with honest defaults; `DiagnosticsCard.tsx` adds **Download diagnostic bundle** (local Blob JSON) and renders the recent-log ring; 5 bilingual keys in en + fa. OpenTelemetry evaluated and rejected (offline-first, no egress/dependency; JSON bundle is the export point).
+- P6-02: `restore_bundle` enforces entry count ≤ 1024, per-entry ≤ 512 MiB, total ≤ 2 GiB, no duplicate entries, only `studio.db` + `files/...`, no leading `/`, `\`, `:` or `..`; `_read_bundle_entry` hard-caps reads and checks declared vs read size; all payloads validated before writing (no partial restore); `_validate_bundle_db` uses the same bounded reader.
+- P6-03: `status()` reads the real `PRAGMA journal_mode` (normally wal).
+- P6-04: `tests/test_ci_diagnostics.py` assembles its fake token at runtime; strict secret scan green.
+- Contracts: `contracts/openapi.json` regenerated (one route description changed; 247 paths / 254 ops / 188 schemas, parity true). `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json` regenerated: 403 files / 403 modules / 1075 edges / 0 cycles / 0 forbidden.
+- Docs: new `docs/QA/PART34_PHASE6_RELEASE_AUDIT.md` (audit, changes, trust-boundary table, durability table, docs-governance role map, release checklist, change record); baseline §16 addendum; `REMAINING_GAPS.md` item 10.
+- New tests: `tests/test_phase6_observability_durability.py` (27 pins), `frontend/src/services/system/__tests__/diagnostics-bundle.test.ts` (2 pins); DiagnosticsCard fixtures extended and tests updated for the 4th button + export/recent-log render.
+
+**Fresh verification (venv `/tmp/p34venv`, `PYTHONPATH=src`; Bun 1.3.14).**
+- 28-file focused backend gate (Phase 6 pins + diagnostics/system/persistence/threat-model/CORS + Phase 5/workflow pins + frontend pins + architecture/docs/leakage/warning-budget/reproducible-gates + supply chain + packaging contracts): **1167 passed, 2 skipped, 1 deselected in 108.83s**. The deselected test (`test_scientific_tools_functional_probes_run_here`) asserts torch's functional probe; torch is not installed in this temp venv (environment gap, unchanged by this round). A first combined run also exposed a leakage guard on the new test's literal home path, fixed by runtime assembly.
+- `tests/test_phase6_observability_durability.py`: 27 passed.
+- `bun run typecheck`: clean. Focused Vitest (DiagnosticsCard + i18n + diagnostics client + bundle parser): 31 passed (4 files).
+- `ruff check src/pharmaml tests/test_phase6_observability_durability.py tests/test_ci_diagnostics.py`: All checks passed.
+- `tools/connection_audit.py --check`: 247 paths / 254 ops / 188 schemas / 253 connected + 1 documented backend-only / 0 gaps / 0 orphans / parity true.
+- `packaging/windows/packaging_validation.py`: 30/31 static checks; the FAIL is the pinned-stack importability check in this incomplete venv.
+- `git diff --check`: clean.
+
+**Trust boundary / durability.** Tauri capability stays `core:default` only (static read); Host/Origin/token/CORS controls verified via `test_threat_model_surfaces.py` + `test_artifact_cors_exposure.py` (passed). SQLite WAL + busy timeout + transactional migrations + online-backup bundle + atomic db/vault writes verified by code read and existing/new tests. Docs governance roles mapped to existing sources (AGENTS.md, docs/INDEX + ARCHITECTURE, REMAINING_GAPS/baseline, worklog/ADRs); no new doc tree.
+
+**Limits.** NOT verified here: full ten-chunk backend gate, full frontend Vitest battery, browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes (not runtime tested), same-SHA CI + Windows evidence (pending on the pushed branch), on-device walk. No release-ready claim from this Linux sandbox. Phase 5 roadmap Missing items and external connectors stay open. New-feature pins were written after implementation (no red-first TDD claim).

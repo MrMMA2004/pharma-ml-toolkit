@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 import uuid
 from pathlib import Path
 
@@ -70,6 +71,7 @@ from ..runtime.compute_scheduler import ComputeScheduler
 from .audit import AuditStore
 from .events import EventBus
 from .jobs import JobManager
+from .observability import install_recent_log_ring, new_request_id
 from .persistence import Persistence, default_data_dir, recover_registry
 from .routes import api_router, ws_router
 from .runs import RunStore
@@ -219,6 +221,7 @@ def create_app(
             "X-Artifact-SHA256",
             "X-Artifact-Kind",
             "X-Zip-Version",
+            "X-Request-ID",
         ],
         allow_credentials=False,
         max_age=86400,
@@ -234,6 +237,42 @@ def create_app(
     async def _nosniff_header(request: Request, call_next):
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        return response
+
+    # part34 Phase 6 (r765) — local-first observability: every response
+    # carries a fresh X-Request-ID correlation header, and slow (>= 1 s)
+    # or failed (>= 400) requests land in the bounded sanitized recent-log
+    # ring the diagnostics bundle reports.  The ring is in memory only;
+    # nothing leaves the machine.  A handler exception is recorded once as
+    # a 500 request entry before it propagates to the error lane.
+    recent_log_ring = install_recent_log_ring()
+
+    @app.middleware("http")
+    async def _request_correlation(request: Request, call_next):
+        request_id = new_request_id()
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            elapsed_ms = (time.perf_counter() - started) * 1000.0
+            recent_log_ring.add_request(
+                request_id=request_id,
+                method=request.method,
+                path=request.url.path,
+                status=500,
+                duration_ms=elapsed_ms,
+            )
+            raise
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        response.headers.setdefault("X-Request-ID", request_id)
+        if response.status_code >= 400 or elapsed_ms >= 1000.0:
+            recent_log_ring.add_request(
+                request_id=request_id,
+                method=request.method,
+                path=request.url.path,
+                status=response.status_code,
+                duration_ms=elapsed_ms,
+            )
         return response
 
     app.include_router(
