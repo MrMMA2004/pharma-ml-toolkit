@@ -1240,10 +1240,13 @@ export function assertStatBounds(
 /** The route's own VIZ-2 matrix cap (`StatRequest.matrix`'s bound). */
 export const STAT_MATRIX_MAX_ROWS = 200;
 
+/** The route's own VIZ-2 matrix column cap (bounded pairwise work). */
+export const STAT_MATRIX_MAX_COLUMNS = 9;
+
 /**
  * The VIZ-2 matrix kinds' pre-flight (the route's own bounds):
  * clustermap / pairgrid need `matrix` with `2…200` rows, every row
- * the same width, that width ≥ 2, and — when given — the label lists
+ * the same width in `2…9` columns, and — when given — the label lists
  * matching the shape exactly.
  */
 export function assertStatMatrixBounds(
@@ -1272,6 +1275,11 @@ export function assertStatMatrixBounds(
   if (width < 2) {
     throw new Error(
       `${what}: matrix needs at least 2 columns, got ${width}`,
+    );
+  }
+  if (width > STAT_MATRIX_MAX_COLUMNS) {
+    throw new Error(
+      `${what}: ${kind} needs at most ${STAT_MATRIX_MAX_COLUMNS} columns, got ${width} — bounded pairwise work; select fewer columns`,
     );
   }
   for (let i = 0; i < matrix.length; i += 1) {
