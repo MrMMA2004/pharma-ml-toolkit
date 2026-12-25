@@ -320,6 +320,43 @@ describe("part33 Phase 3.1 — Imported dataset StatPlots source", () => {
     expect(request["values"]).toBeNull();
   });
 
+  it("aligns regression pairs across missing cells and discloses the exclusion count", async () => {
+    datasetsMocks.columns.mockResolvedValueOnce(
+      batchFor(["a", "b"], {
+        n_rows: 5,
+        returned: 5,
+        row_index: [0, 1, 2, 3, 4],
+        values: { a: [1, 2, 3, 4, 5], b: [2, null, 6, 8, 10] },
+        null_masks: {
+          a: [false, false, false, false, false],
+          b: [false, true, false, false, false],
+        },
+      }),
+    );
+    await renderAtStage("Variables");
+    await chooseKind("regression");
+    await chooseDataset();
+    await userEvent.selectOptions(screen.getByLabelText("StatPlots x column"), "a");
+    await userEvent.selectOptions(screen.getByLabelText("StatPlots y column"), "b");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Load aligned columns" }),
+    );
+    expect(
+      await screen.findByText(
+        /4 aligned pairs · 1 row\(s\) excluded for incomplete\/non-numeric pairs/,
+      ),
+    ).toBeInTheDocument();
+    await gotoStage("Generate");
+    await userEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(vizMocks.stat).toHaveBeenCalledTimes(1);
+    });
+    const request = vizMocks.stat.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(request["kind"]).toBe("regression");
+    expect(request["x"]).toEqual([1, 3, 4, 5]);
+    expect(request["y"]).toEqual([2, 6, 8, 10]);
+  });
+
   it.each(["pairgrid", "clustermap"] as const)(
     "%s builds a labelled aligned matrix from 2–9 selected columns",
     async (kind) => {

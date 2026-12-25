@@ -91,6 +91,31 @@ def test_capability_matrix_names_only_real_producers_and_operations() -> None:
     )
 
 
+def test_capability_matrix_accounts_for_every_producer_and_operation() -> None:
+    status = json.loads(STATUS.read_text(encoding="utf-8"))
+    doc = MATRIX_DOC.read_text(encoding="utf-8")
+    producer_ids = {p["producer_id"] for p in status["producers"]}
+    operation_ids = {
+        op["operation_id"]
+        for p in status["producers"]
+        for op in p["operations"]
+    }
+    assert len(producer_ids) == 110
+    assert len(operation_ids) == 147
+    missing_producers = sorted(
+        pid for pid in producer_ids if f"`{pid}`" not in doc
+    )
+    missing_operations = sorted(
+        oid for oid in operation_ids if f"`{oid}`" not in doc
+    )
+    assert missing_producers == [], (
+        f"capability matrix omits producers: {missing_producers}"
+    )
+    assert missing_operations == [], (
+        f"capability matrix omits operations: {missing_operations}"
+    )
+
+
 def test_capability_matrix_covers_all_six_stat_kinds_and_engines() -> None:
     doc = MATRIX_DOC.read_text(encoding="utf-8")
     for kind in (
