@@ -160,7 +160,7 @@ _CATALOG: tuple[dict[str, Any], ...] = (
             "pre-r734 file attached random descriptors to 3 repeated "
             "molecules)."
         ),
-        "workflows": ("datasets", "machine-learning"),
+        "workflows": ("datasets", "machine-learning", "visualization"),
         "target": "activity",
         "task": "classification",
     },
@@ -171,14 +171,18 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "Descriptor rows with a continuous pIC50 potency target — "
-            "the regression counterpart of the classification set."
+            "Synthetic tabular regression rows: 20 seeded anonymised "
+            "descriptor columns (descr_000..019, not computed from "
+            "structures) with a continuous pIC50 target clipped to the "
+            "assay-plausible window 3–11 — the regression counterpart of "
+            "the classification set (synthetic)."
         ),
         "scientific_context": (
-            "Potency modelling: predicting -log(IC50) from descriptor "
-            "space."
+            "Potency modelling: predicting -log(IC50) from synthetic "
+            "tabular descriptor space; the labels are a seeded synthetic "
+            "signal, not experimental measurements."
         ),
-        "workflows": ("datasets", "machine-learning"),
+        "workflows": ("datasets", "machine-learning", "visualization"),
         "target": "pIC50",
         "task": "regression",
     },
@@ -189,14 +193,17 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "Descriptor rows with a multi-class Target column — the "
-            "multiclass classification lane."
+            "Synthetic tabular multiclass rows: 20 seeded anonymised "
+            "descriptor columns (descr_000..019, not computed from "
+            "structures) and a four-class Target (inactive, weak, "
+            "moderate, strong) — the multiclass classification lane "
+            "(synthetic)."
         ),
         "scientific_context": (
-            "Multi-category activity/property assignment from "
-            "descriptor space."
+            "Multi-category activity/property assignment over a seeded "
+            "synthetic tabular descriptor space, not experimental data."
         ),
-        "workflows": ("datasets", "machine-learning"),
+        "workflows": ("datasets", "machine-learning", "visualization"),
         "target": "Target",
         "task": "classification",
     },
@@ -207,13 +214,16 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "The walkthrough notebook's own classification table — "
-            "small, fast to train, ideal for a first end-to-end run."
+            "The walkthrough notebook's own synthetic classification "
+            "table: 8 seeded anonymised descriptor columns "
+            "(descr_00..07) and a binary Target — small, fast to train, "
+            "ideal for a first end-to-end run (synthetic)."
         ),
         "scientific_context": (
-            "The guided QSAR walkthrough's demo table."
+            "The guided walkthrough's synthetic tabular demo table, not "
+            "computed from molecular structures."
         ),
-        "workflows": ("datasets", "machine-learning"),
+        "workflows": ("datasets", "machine-learning", "visualization"),
         "target": "Target",
         "task": "classification",
     },
@@ -224,12 +234,15 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "The walkthrough's multiclass variant of the demo table."
+            "The walkthrough's synthetic three-class variant: 8 seeded "
+            "anonymised descriptor columns (descr_00..07) and a "
+            "three-class Target (synthetic)."
         ),
         "scientific_context": (
-            "The guided multiclass walkthrough's demo table."
+            "The guided multiclass walkthrough's synthetic tabular demo "
+            "table, not computed from molecular structures."
         ),
-        "workflows": ("datasets", "machine-learning"),
+        "workflows": ("datasets", "machine-learning", "visualization"),
         "target": "Target",
         "task": "classification",
     },
@@ -250,7 +263,7 @@ _CATALOG: tuple[dict[str, Any], ...] = (
             "bridge in one file, chemically consistent (one row, one "
             "molecule, one label)."
         ),
-        "workflows": ("datasets", "machine-learning", "chemistry"),
+        "workflows": ("datasets", "machine-learning", "chemistry", "visualization"),
         "target": "activity",
         "task": "classification",
     },
@@ -269,7 +282,7 @@ _CATALOG: tuple[dict[str, Any], ...] = (
             "The descriptor/fingerprint stage's demo input: a library "
             "ready for inspection, filtering and model features."
         ),
-        "workflows": ("datasets", "machine-learning", "chemistry"),
+        "workflows": ("datasets", "machine-learning", "chemistry", "visualization"),
         "target": None,
         "task": None,
     },
@@ -282,10 +295,13 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "library_columns": {"name": "name", "smiles": "SMILES"},
         "description": (
             "Named compounds as SMILES — the seed input for screening, "
-            "generative exploration and ligand-list docking lanes."
+            "generative exploration and ligand-list docking lanes. "
+            "Includes two deliberately invalid SMILES rows (planted "
+            "audit cases for the data-quality demos)."
         ),
         "scientific_context": (
-            "A virtual screening library: name + SMILES pairs."
+            "A virtual screening library: name + SMILES pairs, with two "
+            "planted invalid rows kept for error-detection demos."
         ),
         "workflows": ("chemistry", "generative-ai", "molecular-docking"),
         "target": None,
@@ -378,13 +394,15 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "Cell lines x gene-expression feature matrix — the deep-"
-            "learning / drug-response feature side."
+            "Synthetic cell lines x gene-expression feature matrix — the "
+            "deep-learning / drug-response feature side (seeded values, "
+            "synthetic)."
         ),
         "scientific_context": (
-            "Transcriptomic features for cell-line response modelling."
+            "Synthetic transcriptomic-style features for cell-line "
+            "response modelling; every value is seeded, not measured."
         ),
-        "workflows": ("datasets", "deep-learning", "drugresponse"),
+        "workflows": ("datasets", "deep-learning", "drugresponse", "visualization"),
         "target": None,
         "task": None,
     },
@@ -405,7 +423,7 @@ _CATALOG: tuple[dict[str, Any], ...] = (
             "Sensitivity labels (natural-log IC50) joining the "
             "expression matrix on cell_line."
         ),
-        "workflows": ("datasets", "deep-learning", "drugresponse"),
+        "workflows": ("datasets", "deep-learning", "drugresponse", "visualization"),
         "target": "LN_IC50",
         "task": "regression",
     },
@@ -437,15 +455,17 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "file_type": "csv",
         "series_columns": {"time": "time_h", "value": "conc_ng_ml"},
         "description": (
-            "A time (h) / concentration (ng/mL) series — the exact "
-            "input shape of the PK/PD workspace's NCA and compartment "
-            "lanes (times + conc arrays)."
+            "A synthetic simulated one-compartment oral concentration–"
+            "time series (seeded, with 5% assay noise) — the exact input "
+            "shape of the PK/PD workspace's NCA and compartment lanes "
+            "(times + conc arrays)."
         ),
         "scientific_context": (
-            "A single-subject concentration–time profile for "
-            "non-compartmental and compartmental analysis."
+            "A synthetic single-subject concentration–time profile for "
+            "non-compartmental and compartmental analysis, not measured "
+            "data."
         ),
-        "workflows": ("pkpd",),
+        "workflows": ("pkpd", "visualization"),
         "target": None,
         "task": None,
     },
@@ -514,10 +534,11 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "kind": "tabular",
         "file_type": "csv",
         "description": (
-            "The 16-row SYNTHETIC demo AST panel — 8 isolates x "
-            "8 antimicrobials with organism, specimen, MIC/disk "
-            "values and the breakpoint engine's S/R/NO_BREAKPOINT "
-            "verdicts (every row carries data_status = "
+            "The 16-row SYNTHETIC demo AST panel — 8 isolates with "
+            "16 AST observations across 8 antimicrobials (variable "
+            "per-isolate panels), including organism, specimen, "
+            "MIC/disk values and the breakpoint engine's "
+            "S/R/NO_BREAKPOINT verdicts (every row carries data_status = "
             "SYNTHETIC_DEMO). A target-less surveillance table: "
             "preview/inspection through this catalog, one-click "
             "cohort load through the bacteriology workspace's own "

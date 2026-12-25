@@ -76,6 +76,34 @@ All changes regenerate from `tools/build_example_data.py`
 - `tests/api/test_samples.py` + `tests/api/test_samples_packaging.py`
   — the catalog + manifest parity, green over the new reality.
 
+## Part 35 Phase 2 — catalog honesty and workspace discoverability
+
+A fresh catalog audit (2026-12-25) found no change in the shipped CSV bytes
+(`tools/build_example_data.py --check` passes with 47 byte-identical files),
+but the catalog text and workflow tags had gaps. Fixed in
+`src/pharmaml/api/routes/samples.py` and `examples/samples_manifest.json`:
+
+- **Synthetic disclosure**: `qsar-regression`, `qsar-multiclass`,
+  `walkthrough-classification`, `walkthrough-multiclass`,
+  `cellline-expression`, `cellline-screen`, and `pk-profile` now state in the
+  catalog that their values are seeded/synthetic; the descriptor matrices
+  also state the `descr_*` columns are anonymised tabular features, not
+  computed from molecular structures.
+- **Accurate counts**: the AMR description said "8 isolates x 8
+  antimicrobials"; the shipped cohort is 8 isolates with 16 AST observations
+  across 8 antimicrobials (variable per-isolate panels). The description now
+  says that.
+- **Planted rows disclosed**: `screening-library` now states that it includes
+  two deliberately invalid SMILES rows for data-quality demos.
+- **Visualization demo picker**: nine tabular demos plus the `pk-profile`
+  series now carry the `visualization` workflow tag, so the Visualization
+  workspace shows real table/series demo data instead of only PDB/PDBQT
+  text files. The manifest was regenerated (20 entries).
+
+Pinned by `tests/test_part35_demo_data.py` (4 tests) plus the existing
+`tests/test_database_audit.py`, `tests/test_data_provenance.py`,
+`tests/test_cellline_examples.py`, and `tests/api/test_samples*.py` lanes.
+
 ## Honest remaining work
 
 See `docs/QA/REMAINING_GAPS.md` — the four producer-notebook

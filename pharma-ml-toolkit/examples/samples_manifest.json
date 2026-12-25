@@ -44,7 +44,8 @@
       "workflows": [
         "datasets",
         "deep-learning",
-        "drugresponse"
+        "drugresponse",
+        "visualization"
       ]
     },
     {
@@ -57,7 +58,8 @@
       "workflows": [
         "datasets",
         "deep-learning",
-        "drugresponse"
+        "drugresponse",
+        "visualization"
       ]
     },
     {
@@ -94,7 +96,8 @@
       "workflows": [
         "datasets",
         "machine-learning",
-        "chemistry"
+        "chemistry",
+        "visualization"
       ]
     },
     {
@@ -141,7 +144,8 @@
       "size_bytes": 676,
       "sha256": "664e237fe6ec71d4ee3a1f8907c136c6785ab70e8051c7d4049b23c37e348b58",
       "workflows": [
-        "pkpd"
+        "pkpd",
+        "visualization"
       ]
     },
     {
@@ -153,7 +157,8 @@
       "sha256": "3957ce7bcf3c69edf7eb9db150b6b43ce005152181d6f94d7b04f5e72bcf0e7a",
       "workflows": [
         "datasets",
-        "machine-learning"
+        "machine-learning",
+        "visualization"
       ]
     },
     {
@@ -165,7 +170,8 @@
       "sha256": "7a48982413307ca3e7734597a605d59c979ea327a808215172cc0b4f44cd6846",
       "workflows": [
         "datasets",
-        "machine-learning"
+        "machine-learning",
+        "visualization"
       ]
     },
     {
@@ -177,7 +183,8 @@
       "sha256": "3fdc5dd45a86ff229966ffe5f20ff9f1916f0027a60d52d38cef5d3b9e455a41",
       "workflows": [
         "datasets",
-        "machine-learning"
+        "machine-learning",
+        "visualization"
       ]
     },
     {
@@ -213,7 +220,8 @@
       "sha256": "d36585fd920d4d5c56af4730c01429ffd4e46753c5f479fd1c58ae8b8c1b93a1",
       "workflows": [
         "datasets",
-        "machine-learning"
+        "machine-learning",
+        "visualization"
       ]
     },
     {
@@ -226,7 +234,8 @@
       "workflows": [
         "datasets",
         "machine-learning",
-        "chemistry"
+        "chemistry",
+        "visualization"
       ]
     },
     {
@@ -238,7 +247,8 @@
       "sha256": "08d80bc0907d9ab19840e824d16e0bd32e4677385f08ac0ec792c6511da5b064",
       "workflows": [
         "datasets",
-        "machine-learning"
+        "machine-learning",
+        "visualization"
       ]
     }
   ],
