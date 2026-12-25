@@ -6,50 +6,63 @@ import { expect, test } from "@playwright/test";
  * Requires a running backend (see playwright.fullstack.config.ts webServer).
  * Seeds a dataset via the "Load demo" button, opens the Inspect stage,
  * arms the delete confirmation, and asserts the destructive confirm button
- * renders in both light and dark themes. Also checks narrow-width overflow.
+ * matches the resolved --color-destructive token in both light and dark
+ * themes. Also checks narrow-width overflow.
  */
 test("datasets delete confirmation renders destructive button (light + dark)", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  // App boots into the ready state (backend present).
-  await expect(page.getByRole("button", { name: /Datasets/i }).first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
 
   // Navigate to the Datasets workspace.
   await page.getByRole("button", { name: /^Datasets$/i }).first().click();
 
-  // Seed a dataset via the demo-data loader.
+  // Seed a dataset via the demo-data loader, then wait for it to appear.
   const loadDemo = page.getByRole("button", { name: /Load demo/i }).first();
   await expect(loadDemo).toBeVisible({ timeout: 30_000 });
   await loadDemo.click();
-
-  // Wait for the registry to refresh (dataset appears).
-  await page.waitForTimeout(3_000);
+  await expect(page.getByRole("button", { name: /Delete dataset/i }).first()).toBeVisible({ timeout: 30_000 });
 
   // Switch to the Inspect stage.
   await page.getByRole("button", { name: /Inspect/i }).first().click();
-  await page.waitForTimeout(1_000);
-
-  // Arm the delete confirmation on the first dataset row.
   const deleteArm = page.getByRole("button", { name: /Delete dataset/i }).first();
-  await expect(deleteArm).toBeVisible({ timeout: 30_000 });
-  await deleteArm.click();
+  await expect(deleteArm).toBeVisible({ timeout: 15_000 });
 
-  // Confirmation card appears with a destructive confirm button.
+  // Arm the delete confirmation.
+  await deleteArm.click();
   const confirmBtn = page.getByRole("button", { name: /Delete dataset/i }).last();
   await expect(confirmBtn).toBeVisible({ timeout: 15_000 });
 
-  // Verify the confirm button is the destructive variant (red background)
-  // in light theme.
-  const lightBg = await confirmBtn.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(lightBg).toMatch(/rgb\(\s*(1[5-9]\d|2[0-2]\d)/); // reddish
+  // Verify the confirm button matches the resolved --color-destructive token.
+  const checkColor = async () =>
+    confirmBtn.evaluate((btn) => {
+      // Resolve the token through a probe so both sides are in the same
+      // computed color format (rgb/rgba), regardless of how the token is
+      // declared (hex, oklch, var(...)).
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--color-destructive)";
+      document.body.appendChild(probe);
+      const tokenResolved = getComputedStyle(probe).backgroundColor;
+      document.body.removeChild(probe);
+      const bg = getComputedStyle(btn).backgroundColor;
+      return { tokenResolved, bg, match: tokenResolved !== "" && tokenResolved === bg };
+    });
+  // Light theme: full-opacity destructive, so the button matches the token.
+  const light = await checkColor();
+  expect(light.tokenResolved, "destructive token (light)").not.toBe("");
+  expect(light.match, `button bg ${light.bg} vs token ${light.tokenResolved} (light)`).toBe(true);
 
-  // Flip to dark and re-check.
+  // Dark theme: the button uses bg-destructive/60 (a blend), so it no
+  // longer equals the full token; assert the token still resolves, the
+  // button is not transparent, and the theme actually changed the button.
   await page.evaluate(() => document.documentElement.classList.add("dark"));
-  await page.waitForTimeout(300);
-  const darkBg = await confirmBtn.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(darkBg).toMatch(/rgb\(\s*(1[5-9]\d|2[0-2]\d)/);
+  await expect(confirmBtn).toBeVisible({ timeout: 5_000 });
+  const dark = await checkColor();
+  expect(dark.tokenResolved, "destructive token (dark)").not.toBe("");
+  expect(dark.bg, "button bg (dark)").not.toBe("rgba(0, 0, 0, 0)");
+  expect(dark.bg, "theme applied to button").not.toBe(light.bg);
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
 
   // Cancel to keep backend state clean.
@@ -68,9 +81,9 @@ for (const width of [375, 768]) {
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /Datasets/i }).first()).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
     await page.getByRole("button", { name: /^Datasets$/i }).first().click();
-    await page.waitForTimeout(2_000);
+    await expect(page.getByRole("button", { name: /Load demo/i }).first()).toBeVisible({ timeout: 30_000 });
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
