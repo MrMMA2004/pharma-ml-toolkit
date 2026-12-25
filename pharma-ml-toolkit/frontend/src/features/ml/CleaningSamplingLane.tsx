@@ -185,7 +185,7 @@ function CleaningWorkbench({
         {catalogError ? (
           <p
             role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+            className="rounded-md bg-[var(--color-status-error-bg)] px-3 py-2 text-sm text-[var(--color-status-error)]"
           >
             {fmtN(cleaningSamplingStrings.catalogFailedTemplate, [
               catalogError,
@@ -259,7 +259,7 @@ function CleaningWorkbench({
         {error ? (
           <p
             role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+            className="rounded-md bg-[var(--color-status-error-bg)] px-3 py-2 text-sm text-[var(--color-status-error)]"
           >
             {error}
           </p>
@@ -464,7 +464,7 @@ function SamplingDesigner({
         {catalogError ? (
           <p
             role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+            className="rounded-md bg-[var(--color-status-error-bg)] px-3 py-2 text-sm text-[var(--color-status-error)]"
           >
             {fmtN(cleaningSamplingStrings.catalogFailedTemplate, [
               catalogError,
@@ -543,7 +543,7 @@ function SamplingDesigner({
         {error ? (
           <p
             role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+            className="rounded-md bg-[var(--color-status-error-bg)] px-3 py-2 text-sm text-[var(--color-status-error)]"
           >
             {error}
           </p>
@@ -577,7 +577,7 @@ function SamplingDesigner({
                 {draw.weight?.map((w) => w.toFixed(2)).join(", ")}
               </p>
             ) : (
-              <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              <p className="rounded-md bg-[var(--color-status-warning-bg)] px-3 py-2 text-xs text-[var(--color-status-warning)]">
                 {draw.statement}
               </p>
             )}

@@ -757,7 +757,7 @@ export function RunLineage({ className }: RunLineageProps) {
                           {row.run_id}
                           {comparison.best_run_id !== null &&
                           row.run_id === comparison.best_run_id ? (
-                            <span className="ml-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                            <span className="ml-1 rounded-full bg-[var(--color-status-success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-status-success)]">
                               {strings.bestCvMeanChip}
                             </span>
                           ) : null}

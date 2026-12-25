@@ -71,7 +71,7 @@ export function SettingsEntry() {
           role="dialog"
           aria-label={t.settings.dialog}
           tabIndex={-1}
-          className="absolute end-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(32rem,80vh)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4 text-[var(--color-foreground)] shadow-xl focus:outline-none"
+          className="absolute end-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(32rem,80vh)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4 text-[var(--color-foreground)] shadow-elevated focus:outline-none"
         >
           <SettingsPanel />
         </div>

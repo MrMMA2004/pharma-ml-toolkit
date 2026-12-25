@@ -298,6 +298,84 @@ def test_canvas_status_roles_match_the_css_carrier() -> None:
         )
 
 
+# ---- r764: the design-system improvement guards -------------------------
+
+
+def test_destructive_foreground_is_defined_and_passes_aa_in_both_themes() -> None:
+    """r764 — the destructive fill needs its own readable text token.
+
+    The old Button variant used `text-white`; white measures only 3.17:1
+    on the dark --destructive (#E56A71) and fails WCAG AA. The token is
+    pinned for both themes.
+    """
+    t = _tokens()
+    assert "--destructive-foreground" in t[":root"]
+    assert "--destructive-foreground" in t[".dark"]
+    assert _contrast(t[":root"]["--destructive-foreground"], t[":root"]["--destructive"]) >= 4.5
+    assert _contrast(t[".dark"]["--destructive-foreground"], t[".dark"]["--destructive"]) >= 4.5
+    theme = GLOBALS.read_text(encoding="utf-8")
+    assert "--color-destructive-foreground: var(--destructive-foreground);" in theme
+
+
+def test_status_pairs_pass_aa_in_both_themes() -> None:
+    """r764 — every semantic status foreground passes 4.5:1 on its soft bg."""
+    t = _tokens()
+    for scope in (":root", ".dark"):
+        for role in ("error", "warning", "success", "info"):
+            fg = t[scope][f"--status-{role}"]
+            bg = t[scope][f"--status-{role}-bg"]
+            assert _contrast(fg, bg) >= 4.5, (
+                f"{scope} --status-{role} on --status-{role}-bg falls below WCAG AA"
+            )
+
+
+def test_the_elevation_tokens_exist_and_card_uses_the_card_shadow() -> None:
+    """r764 — docs/DESIGN.md §5's two-level shadow ladder is real tokens."""
+    css = GLOBALS.read_text(encoding="utf-8")
+    assert "--shadow-card:" in css and "--shadow-elevated:" in css
+    card = (TOOLKIT / "frontend" / "src" / "components" / "ui" / "card.tsx").read_text(
+        encoding="utf-8"
+    )
+    assert "shadow-card" in card
+
+
+def test_every_color_token_used_by_the_frontend_is_defined() -> None:
+    """r764 — the MLPage DOEs referenced --color-destructive-foreground
+    while globals.css never defined it, so the error text rendered in the
+    inherited colour. This guard keeps any var(--color-*) reference from
+    drifting out of the token sheet."""
+    css = GLOBALS.read_text(encoding="utf-8")
+    defined = set(re.findall(r"(--color-[a-z0-9-]+)\s*:", css))
+    used: dict[str, set[str]] = {}
+    for path in (TOOLKIT / "frontend" / "src").rglob("*"):
+        if path.suffix not in (".ts", ".tsx", ".css") or "__tests__" in path.parts:
+            continue
+        for name in re.findall(r"var\((--color-[a-z0-9-]+)", path.read_text(encoding="utf-8")):
+            used.setdefault(name, set()).add(str(path.relative_to(TOOLKIT)))
+    missing = {name: sorted(files) for name, files in used.items() if name not in defined}
+    assert not missing, f"undefined --color-* tokens used in the frontend: {missing}"
+
+
+def test_status_components_use_status_tokens_not_raw_tailwind_palettes() -> None:
+    """r764 — state surfaces and text use the semantic --status-* tokens
+    (light/dark stay in lockstep with the canvas). Raw Tailwind palette
+    utilities (text-red-600, bg-amber-50, dark:bg-red-950, ...) are not
+    allowed in app components; tests may reference literal colours."""
+    raw = re.compile(
+        r"\b(?:text|bg|border|from|to|via|ring|outline|fill|stroke)-"
+        r"(?:red|amber|emerald|teal|green|blue|gray|slate|zinc|neutral|orange|"
+        r"yellow|purple|pink|rose|cyan|sky|indigo|violet|fuchsia|lime)-\d{2,3}\b"
+    )
+    offenders: list[str] = []
+    for path in (TOOLKIT / "frontend" / "src").rglob("*.tsx"):
+        if "__tests__" in path.parts:
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if raw.search(line):
+                offenders.append(f"{path.relative_to(TOOLKIT)}:{lineno}")
+    assert not offenders, f"raw Tailwind state palette classes: {offenders}"
+
+
 def test_the_canvas_provenance_pin_is_guarded() -> None:
     """The r439 identity pin (the exact re-uploaded asset) lives inside
     the audit tool's source; this guard pins the pin — byte size and

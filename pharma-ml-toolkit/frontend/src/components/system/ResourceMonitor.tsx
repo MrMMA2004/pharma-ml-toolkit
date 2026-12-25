@@ -408,7 +408,7 @@ export function ResourceMonitorPanel() {
         top: geometry.y,
         width: geometry.width,
       }}
-      className="z-40 flex flex-col rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] shadow-lg"
+      className="z-40 flex flex-col rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] shadow-elevated"
     >
       <div
         data-testid="monitor-drag"

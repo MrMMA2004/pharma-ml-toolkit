@@ -218,7 +218,7 @@ export function FeatureSelectionLane({
         {error !== null ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+            className="rounded-lg border border-[var(--color-status-error)] bg-[var(--color-status-error-bg)] px-4 py-3 text-sm text-[var(--color-status-error)]"
           >
             {error}
           </div>
@@ -304,7 +304,7 @@ export function FeatureSelectionLane({
             <p className="text-xs text-[var(--color-muted-foreground)]">
               {report.selectionNote}
               {report.fewerThanKReason !== null ? (
-                <span className="mt-1 block text-amber-600 dark:text-amber-400">
+                <span className="mt-1 block text-[var(--color-status-warning)]">
                   {report.fewerThanKReason}
                 </span>
               ) : null}

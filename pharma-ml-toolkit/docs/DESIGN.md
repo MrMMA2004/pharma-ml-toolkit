@@ -45,6 +45,7 @@ so they are not themes.  The registry keeps their extracted cards in
 | `--secondary` / `--secondary-foreground` | `#EAF0F2` / `#14232C` | `#1B2C35` / `#EAF0F2` | neutral fills |
 | `--accent` / `--accent-foreground` | `#E3F3F1` (teal/50) / `#06494E` (teal/900) | `#263A45` (slate/850) / `#EAF0F2` | tinted fills |
 | `--destructive` | `#B33840` (red/700) | `#E56A71`† | errors / destructive actions |
+| `--destructive-foreground` | `#FFFFFF` | `#14232C` | text on the destructive fill (r764) |
 | `--border` / `--input` | `#CCD8DE` (slate/150) / `#DCE6EB` (slate/100) | `#263A45` / `#1B2C35` | outlines |
 | `--ring` | `#076F73` | `#79D9CF` | focus ring |
 
@@ -73,6 +74,15 @@ never borrow the data palette, and the data palette never borrows
 them.  Contrast is tuned for the accessibility gates (v1.2.204):
 body text ≥ 4.5:1 on canvas AND surface; disabled ≥ 3:1; the guards
 live in `tests/test_design_system_guards.py`.
+
+All four status pairs pass 4.5:1 on their own soft background in both
+themes (r764 guard). Components render state text, chips, panels and
+banners with these tokens — raw Tailwind palette utilities such as
+`text-red-600` or `bg-amber-50` are not allowed in `frontend/src`
+components; a guard test fails on any new one. The destructive fill
+takes its own text token `--destructive-foreground` (`#FFFFFF` light,
+`#14232C` dark) so a destructive button stays readable in both themes
+(r764; the old `text-white` measured 3.17:1 in dark).
 
 ## 2. Typography
 
@@ -109,9 +119,15 @@ not a compromise.
 Three levels, all neutral — the app is flat-by-default:
 
 1. **canvas** (`--background`);
-2. **card** (`--card`, the workspace surface, 1px `--border`);
-3. **elevated** (menus/dialogs; the legacy twin's `#FFFFFF`-on-surface
-   layer), a shadow of `0 1px 3px oklch(0 0 0 / 8%)` and up.
+2. **card** (`--card`, the workspace surface, 1px `--border`) — the
+   `shadow-card` token: `0 1px 3px oklch(0 0 0 / 8%)`;
+3. **elevated** (menus/dialogs/popovers/toasts — the legacy twin's
+   `#FFFFFF`-on-surface layer) — the `shadow-elevated` token:
+   `0 8px 24px oklch(0 0 0 / 14%)`.
+
+The two shadow tokens live in the `@theme inline` block of
+`globals.css` (r764), so `shadow-card` and `shadow-elevated` are the
+only elevation utilities the primitives use.
 
 ## 6. Light / dark theming
 

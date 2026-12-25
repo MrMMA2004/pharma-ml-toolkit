@@ -116,7 +116,7 @@ export function HelpTerm({ term, label }: HelpTermProps) {
       {open ? (
         <span
           role="tooltip"
-          className="absolute left-0 top-5 z-50 block w-64 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 text-left shadow-lg"
+          className="absolute left-0 top-5 z-50 block w-64 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 text-left shadow-elevated"
         >
           {state.kind === "loading" ? (
             <span className="block text-xs text-[var(--color-muted-foreground)]">

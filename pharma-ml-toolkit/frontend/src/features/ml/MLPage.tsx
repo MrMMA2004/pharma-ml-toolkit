@@ -4682,7 +4682,7 @@ export function MLPage({
     }
     if (detail === undefined) {
       return wfDetailError !== null ? (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="text-xs text-[var(--color-status-error)]">
           {wfDetailError}
         </p>
       ) : null;
@@ -11163,7 +11163,7 @@ export function MLPage({
                 {rsmDesignBusy ? doeStrings.generatingLabel : doeStrings.generateButton}
               </Button>
               {rsmDesignError !== null ? (
-                <p className="text-xs text-[var(--color-destructive-foreground)]">
+                <p className="text-xs text-[var(--color-status-error)]">
                   {rsmDesignError}
                 </p>
               ) : null}
@@ -11330,7 +11330,7 @@ export function MLPage({
                 {doeStrings.exportBundleButton}
               </Button>
               {rsmFitError !== null ? (
-                <p className="text-xs text-[var(--color-destructive-foreground)]">
+                <p className="text-xs text-[var(--color-status-error)]">
                   {rsmFitError}
                 </p>
               ) : null}
@@ -11584,7 +11584,7 @@ export function MLPage({
                   {rsmPredictBusy ? doeStrings.predictingSurfaceLabel : doeStrings.predictSurfaceButton}
                 </Button>
                 {rsmPredictError !== null ? (
-                  <p className="mt-1 text-xs text-[var(--color-destructive-foreground)]">
+                  <p className="mt-1 text-xs text-[var(--color-status-error)]">
                     {rsmPredictError}
                   </p>
                 ) : null}
@@ -11613,7 +11613,7 @@ export function MLPage({
                           <td
                             className={`px-2 py-1 ${
                               row.zone === "outside_design"
-                                ? "text-[var(--color-destructive-foreground)]"
+                                ? "text-[var(--color-status-error)]"
                                 : "text-[var(--color-muted-foreground)]"
                             }`}
                           >
@@ -11634,7 +11634,7 @@ export function MLPage({
                     </tbody>
                   </table>
                   {rsmPredictResult.extrapolation.count > 0 ? (
-                    <p className="border-t border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-destructive-foreground)]">
+                    <p className="border-t border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-status-error)]">
                       {fmtN(doeStrings.extrapolationTemplate, [
                         String(rsmPredictResult.extrapolation.count),
                         rsmPredictResult.extrapolation.runs.join(", "),
@@ -11745,7 +11745,7 @@ export function MLPage({
               {rsmContourBusy ? doeStrings.griddingLabel : doeStrings.exploreButton}
             </Button>
             {rsmContourError !== null ? (
-              <p className="mt-1 text-xs text-[var(--color-destructive-foreground)]">
+              <p className="mt-1 text-xs text-[var(--color-status-error)]">
                 {rsmContourError}
               </p>
             ) : null}
@@ -11949,7 +11949,7 @@ export function MLPage({
                   {rsmOptimizeBusy ? doeStrings.optimisingLabel : doeStrings.optimiseButton}
                 </Button>
                 {rsmOptimizeError !== null ? (
-                  <p className="mt-1 text-xs text-[var(--color-destructive-foreground)]">
+                  <p className="mt-1 text-xs text-[var(--color-status-error)]">
                     {rsmOptimizeError}
                   </p>
                 ) : null}
@@ -13393,7 +13393,7 @@ function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) {
                 </td>
                 <td className="text-[var(--color-muted-foreground)]">
                   {node.error !== null ? (
-                    <span className="text-red-600 dark:text-red-400">{node.error}</span>
+                    <span className="text-[var(--color-status-error)]">{node.error}</span>
                   ) : node.skipped_reason !== null ? (
                     node.skipped_reason
                   ) : (

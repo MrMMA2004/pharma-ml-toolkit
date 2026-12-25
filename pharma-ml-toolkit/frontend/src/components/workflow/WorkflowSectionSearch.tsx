@@ -116,7 +116,7 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
             <div
               role="group"
               aria-label={strings.resultsAria}
-              className="absolute end-0 z-40 mt-2 max-h-96 w-80 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
+              className="absolute end-0 z-40 mt-2 max-h-96 w-80 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-elevated"
             >
               {grouped.map((group) => (
                 <div key={group.workflowId} className="mt-2 first:mt-0">
@@ -168,13 +168,13 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
             <p
               role="status"
               aria-label={strings.noResultsAria}
-              className="absolute end-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-lg"
+              className="absolute end-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-elevated"
             >
               {fmt(strings.noResults, trimmed)}
             </p>
           )
         ) : (
-          <p className="absolute end-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-lg">
+          <p className="absolute end-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-elevated">
             {fmt(strings.censusHint, String(totalSections))}
           </p>
         )

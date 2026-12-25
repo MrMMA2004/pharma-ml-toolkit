@@ -120,7 +120,7 @@ export function BackToTop({ threshold = DEFAULT_THRESHOLD_PX }: BackToTopProps) 
       type="button"
       aria-label={t.shell.backToTop}
       onClick={handleClick}
-      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] start-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] shadow-md hover:bg-[var(--color-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] start-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] shadow-elevated hover:bg-[var(--color-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
       <ArrowUp className="h-5 w-5" aria-hidden="true" />
     </button>
