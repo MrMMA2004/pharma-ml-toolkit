@@ -53,9 +53,12 @@ from pydantic import BaseModel, Field
 from pharmaml.exceptions import DataValidationError
 from pharmaml.workflow.contracts import PORT_KINDS, STEP_REGISTRY
 from pharmaml.workflow.engine import (
+    WorkflowComparisonError,
     WorkflowEngine,
     WorkflowSpec,
     WorkflowValidationError,
+    compare_runs,
+    inspect_run,
 )
 from pharmaml.workflow.templates import TEMPLATE_REGISTRY, list_templates
 
@@ -186,6 +189,13 @@ class WorkflowBatchRequest(BaseModel):
     param_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
     batches: list[WorkflowBatchItem] = Field(min_length=1, max_length=20)
     mode: Literal["sync", "job"] = "sync"
+
+
+class WorkflowCompareRequest(BaseModel):
+    """The §5.3 workflow-run comparison request (in-session run ids,
+    order preserved; compatibility-gated by workflow + spec digest)."""
+
+    run_ids: list[str] = Field(min_length=2, max_length=5)
 
 
 @router.get("/steps")
@@ -514,3 +524,40 @@ def run_detail(run_id: str) -> dict:
             detail=f"unknown run_id {run_id!r} (in-session ledger)",
         )
     return record.public()
+
+
+@router.get("/runs/{run_id}/inspect")
+def run_inspect(run_id: str) -> dict:
+    """The Result Inspector for one workflow run (§5.3): producer,
+    bounded input summary, per-node params/states/errors, artifacts
+    with lineage + digests + schema version, scalar tables and the
+    honest limitations — read from the run's own record."""
+    record = _ENGINE.get_run(run_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"unknown run_id {run_id!r} (in-session ledger)",
+        )
+    return inspect_run(record)
+
+
+@router.post("/compare")
+def compare(request: WorkflowCompareRequest) -> dict:
+    """Compare two or more in-session workflow runs (§5.3).
+
+    Compatibility-gated: only runs over the same workflow and the
+    same canonical spec digest compare; a mismatch is a 422 naming
+    the dimension, never a silent coercion."""
+    records = []
+    for run_id in request.run_ids:
+        record = _ENGINE.get_run(run_id)
+        if record is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"unknown run_id {run_id!r} (in-session ledger)",
+            )
+        records.append(record)
+    try:
+        return compare_runs(records)
+    except WorkflowComparisonError as exc:
+        raise HTTPException(status_code=422, detail=exc.reason) from exc

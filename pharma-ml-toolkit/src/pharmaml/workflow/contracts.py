@@ -44,6 +44,9 @@ PORT_KINDS: tuple[str, ...] = (
     "metrics",     # dict[str, float] — an evaluation/summary answer
     "ad_report",   # dict — an applicability-domain verdict block
     "shap_summary",  # dict — the SHAP feature-attribution answer
+    "admet_report",  # dict — the ADMET physchem/radial scorecard block
+    "docking_report",  # dict — the docking score summary (LE + consensus)
+    "md_report",   # dict — the MD timeseries summary + correlations
     "report",      # dict — a generated report artifact record
 )
 
@@ -331,6 +334,119 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="admet.scorecard",
+        title="ADMET Scorecard",
+        description=(
+            "Score every molecule in the frame with the offline ADMET "
+            "backend: the computed physicochemical panel, the five-axis "
+            "radial summary on the vendored DrugBank quantile grid, and "
+            "the low-confidence endpoint list."
+        ),
+        backend="pharmaml.ml.admet.summarize_molecule",
+        workspace="machine-learning",
+        inputs=(PortSpec("dataset", "dataframe",
+                         description="a frame with a SMILES column"),),
+        outputs=(PortSpec("admet_report", "admet_report",
+                          description="the ADMET scorecard block with "
+                                      "per-row verdicts + provenance"),),
+        parameters=(ParamSpec("smiles_column", "smiles",
+                              "the column holding the molecules"),),
+        notes=(
+            "Honest scope: the 41 TDC-trained chemprop ensembles are NOT "
+            "shipped, so the radial axes use the offline physchem "
+            "stand-ins (logP/QED) and are model estimates, never "
+            "experimental facts; invalid SMILES rows are counted and "
+            "reported, never silently dropped."
+        ),
+    ))
+    add(StepSpec(
+        step_id="docking.score",
+        title="Docking Score Summary",
+        description=(
+            "Score an inline docking-campaign summary table with the "
+            "docking backends: one row per ligand (repeated ligand rows "
+            "are deduplicated, conflicting repeats are reported), the "
+            "ligand efficiency of every scored ligand, and — when "
+            "evidence columns are named — the min-max consensus score "
+            "over those columns."
+        ),
+        backend=(
+            "pharmaml.docking.scoring.ligand_efficiency_series, "
+            "consensus_rescore"
+        ),
+        workspace="molecular-docking",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description="the docking summary rows (one row per ligand entry)",
+        ),),
+        outputs=(PortSpec(
+            "docking_report", "docking_report",
+            description="the ligand-efficiency + consensus score block",
+        ),),
+        parameters=(
+            ParamSpec("label_column", "ligand",
+                      "the ligand identifier column"),
+            ParamSpec("affinity_column", "best_lowest_energy",
+                      "the binding-energy column (kcal/mol, more negative "
+                      "is better)"),
+            ParamSpec("atoms_column", "num_heavy_atoms",
+                      "the heavy-atom count column (positive whole numbers)"),
+            ParamSpec("evidence_columns", "",
+                      "comma-separated evidence columns for consensus "
+                      "rescoring (empty = skip the consensus block)"),
+        ),
+        notes=(
+            "Honest scope: this step scores an inline campaign summary "
+            "table; it never launches a docking engine binary (the Vina "
+            "docking campaign lanes own that and run as their own "
+            "jobs).  Rows that fail validation are counted and the first "
+            "12 are reported verbatim, never silently dropped; the "
+            "consensus direction uses the scoring backend's own "
+            "energy/affinity name heuristic."
+        ),
+    ))
+    add(StepSpec(
+        step_id="md.timeseries",
+        title="MD Timeseries Summary",
+        description=(
+            "Summarize an inline per-frame MD analysis table: per-group "
+            "finite statistics for every metric column and the pairwise "
+            "guarded Pearson correlation matrix through the MD study "
+            "backend."
+        ),
+        backend="pharmaml.md.study.metric_correlations",
+        workspace="molecular-dynamics-analysis",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "the per-frame analysis table: a time column, an optional "
+                "group column (one ligand per group), and numeric metric "
+                "columns"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "md_report", "md_report",
+            description="the per-group stats + guarded correlation block",
+        ),),
+        parameters=(
+            ParamSpec("time_column", "time", "the frame time column"),
+            ParamSpec("group_column", "ligand",
+                      "the group column (one trajectory per value); a "
+                      "table without it is summarised as one group"),
+            ParamSpec("metric_columns", "",
+                      "comma-separated metric columns (empty = every "
+                      "other numeric column, first 8)"),
+        ),
+        notes=(
+            "Honest scope: the table is the exported per-frame analysis "
+            "(for example RMSD / Rg / hbond counts); no trajectory file is "
+            "read and no MDAnalysis engine runs here.  Correlations are "
+            "guarded Pearson values (constant or NaN-bearing series yield "
+            "null, never zero) and fewer than two metric columns yields no "
+            "correlation block; at most 8 groups are analysed per run."
+        ),
+    ))
+    add(StepSpec(
         step_id="report.generate",
         title="Report Generation",
         description=(
@@ -340,12 +456,21 @@ def _steps() -> dict[str, StepSpec]:
         workspace="visualization",
         inputs=(
             PortSpec("metrics", "metrics",
-                     description="the evaluation metric dict"),
+                     description="the evaluation metric dict",
+                     required=False),
             PortSpec("ad_report", "ad_report",
                      description="the applicability-domain block",
                      required=False),
             PortSpec("shap_summary", "shap_summary",
                      description="the SHAP answer", required=False),
+            PortSpec("admet_report", "admet_report",
+                     description="the ADMET scorecard block", required=False),
+            PortSpec("docking_report", "docking_report",
+                     description="the docking score summary block",
+                     required=False),
+            PortSpec("md_report", "md_report",
+                     description="the MD timeseries summary block",
+                     required=False),
         ),
         outputs=(PortSpec("report", "report",
                           description="the report artifact record"),),

@@ -140,6 +140,45 @@ def test_ci_workflow_rdkit_pins_match_the_installer():
     )
 
 
+_API_STACK = ("fastapi", "uvicorn", "python-multipart")
+_ANY_PIN = re.compile(r"(?<![\w.-])([A-Za-z][A-Za-z0-9_.-]*)==([0-9][0-9A-Za-z.]*)")
+
+
+def test_ci_workflow_api_stack_pins_match_the_installer():
+    """Every literal API-stack pin in CI must name the shipped build.
+
+    Risk R-09: the API jobs pinned fastapi 0.168.1 / uvicorn 0.57.0 /
+    python-multipart 0.0.34 while installer-requirements.txt pinned
+    0.168.3 / 0.58.0 / 0.0.37, so CI tested a slightly different server
+    stack than ships. Aligned in the part34 close-out (r766); this guard
+    keeps every workflow literal equal to the installer pin.
+    """
+    installer = pins(INSTALLER)
+    found: dict[str, dict[str, list[str]]] = {name: {} for name in _API_STACK}
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            candidate = line.split("#", 1)[0]
+            for name, version in _ANY_PIN.findall(candidate):
+                key = _normalise(name)
+                if key in found:
+                    found[key].setdefault(version, []).append(path.name)
+    missing = [name for name, versions in found.items() if not versions]
+    assert missing == [], f"no CI workflow carries a literal pin for {missing}"
+    drift: dict[str, tuple[dict[str, list[str]], str | None]] = {}
+    for name, versions in found.items():
+        bad = {
+            version: files
+            for version, files in versions.items()
+            if _release(version) != _release(installer[name])
+        }
+        if bad:
+            drift[name] = (bad, installer.get(name))
+    assert drift == {}, (
+        "CI workflow API-stack pins differ from installer-requirements.txt "
+        f"(name: (ci versions, installer)): {drift}"
+    )
+
+
 def test_api_extra_names_the_server_and_the_dev_extra_the_client():
     extras = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"][
         "optional-dependencies"

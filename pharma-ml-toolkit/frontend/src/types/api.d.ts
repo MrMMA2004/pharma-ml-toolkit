@@ -3448,6 +3448,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mpo/registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mpo Registry */
+        get: operations["mpo_registry_api_v1_mpo_registry_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mpo/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mpo Score */
+        post: operations["mpo_score_api_v1_mpo_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/multiobjective/optimize": {
         parameters: {
             query?: never;
@@ -4494,6 +4528,11 @@ export interface paths {
         /**
          * System Diagnostics
          * @description The §15.5 read-only diagnostics answer (see the section notes).
+         *
+         *     part34 Phase 6 (r765): the same answer doubles as the local
+         *     diagnostics export bundle (``bundle_schema`` + ``generated_at``),
+         *     extended with the platform census, the bounded sanitized recent-log
+         *     ring and the recent job summaries — all local, nothing exported.
          */
         get: operations["system_diagnostics_api_v1_system_diagnostics_get"];
         put?: never;
@@ -4872,6 +4911,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare
+         * @description Compare two or more in-session workflow runs (§5.3).
+         *
+         *     Compatibility-gated: only runs over the same workflow and the
+         *     same canonical spec digest compare; a mismatch is a 422 naming
+         *     the dimension, never a silent coercion.
+         */
+        post: operations["compare_api_v1_workflow_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/run": {
         parameters: {
             query?: never;
@@ -4949,6 +5012,29 @@ export interface paths {
         };
         /** Run Detail */
         get: operations["run_detail_api_v1_workflow_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/runs/{run_id}/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Inspect
+         * @description The Result Inspector for one workflow run (§5.3): producer,
+         *     bounded input summary, per-node params/states/errors, artifacts
+         *     with lineage + digests + schema version, scalar tables and the
+         *     honest limitations — read from the run's own record.
+         */
+        get: operations["run_inspect_api_v1_workflow_runs__run_id__inspect_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8259,6 +8345,50 @@ export interface components {
             val_split: number;
         };
         /**
+         * MpoConstraintRequest
+         * @description One property goal in a molecule-level MPO request.
+         */
+        MpoConstraintRequest: {
+            /**
+             * Exponent
+             * @default 1
+             */
+            exponent: number;
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "maximize" | "minimize" | "target" | "range";
+            /** High */
+            high?: number | null;
+            /** Low */
+            low?: number | null;
+            /** Property */
+            property: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /** Target */
+            target?: number | null;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
+        /**
+         * MpoScoreRequest
+         * @description One SMILES batch scored against one or more property constraints.
+         */
+        MpoScoreRequest: {
+            /** Constraints */
+            constraints: components["schemas"]["MpoConstraintRequest"][];
+            /** Smiles */
+            smiles: string[];
+        };
+        /**
          * MultiObjectiveOptimizeRequest
          * @description One seeded synthetic study: dataset + space + model + objectives.
          *
@@ -10450,6 +10580,15 @@ export interface components {
             } | null;
             /** Template */
             template?: string | null;
+        };
+        /**
+         * WorkflowCompareRequest
+         * @description The §5.3 workflow-run comparison request (in-session run ids,
+         *     order preserved; compatibility-gated by workflow + spec digest).
+         */
+        WorkflowCompareRequest: {
+            /** Run Ids */
+            run_ids: string[];
         };
         /**
          * WorkflowRunRequest
@@ -16219,6 +16358,63 @@ export interface operations {
             };
         };
     };
+    mpo_registry_api_v1_mpo_registry_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    mpo_score_api_v1_mpo_score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MpoScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     multiobjective_optimize_api_v1_multiobjective_optimize_post: {
         parameters: {
             query?: never;
@@ -18429,6 +18625,41 @@ export interface operations {
             };
         };
     };
+    compare_api_v1_workflow_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_api_v1_workflow_run_post: {
         parameters: {
             query?: never;
@@ -18522,6 +18753,39 @@ export interface operations {
         };
     };
     run_detail_api_v1_workflow_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_inspect_api_v1_workflow_runs__run_id__inspect_get: {
         parameters: {
             query?: never;
             header?: never;

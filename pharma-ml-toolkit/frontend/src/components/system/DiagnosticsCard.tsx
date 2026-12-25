@@ -38,6 +38,7 @@ import {
   CheckCircle2,
   CircleAlert,
   Copy,
+  Download,
   HardDrive,
   LoaderCircle,
   RefreshCw,
@@ -168,6 +169,10 @@ export function DiagnosticsCard() {
   // copied note surfaces only after a successful clipboard write (a
   // failed write surfaces its own error note, never a silent miss)
   const [copyNote, setCopyNote] = useState<string | null>(null);
+  // part34 Phase 6 (r765) — the local diagnostics bundle download: the
+  // explicit user action that saves the SAME snapshot JSON as a file
+  // (nothing is sent anywhere; the payload is the local answer verbatim)
+  const [exportNote, setExportNote] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -224,6 +229,32 @@ export function DiagnosticsCard() {
     }
   }, [snapshot, strings.copyReportDone, strings.failedPrefix]);
 
+  const exportReport = useCallback(() => {
+    if (snapshot === null) {
+      return;
+    }
+    setExportNote(null);
+    try {
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const stamp = (snapshot.generated_at ?? new Date().toISOString()).replace(
+        /[:.]/g,
+        "-",
+      );
+      link.href = url;
+      link.download = `pharmaml-diagnostics-${stamp}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setExportNote(strings.exportDone);
+    } catch {
+      // a denied blob/download lane surfaces the honest failure note
+      setExportNote(strings.failedPrefix);
+    }
+  }, [snapshot, strings.exportDone, strings.failedPrefix]);
+
   return (
     <Card id="diagnostics-card">
       <CardHeader>
@@ -261,6 +292,17 @@ export function DiagnosticsCard() {
             </Button>
           )}
           {snapshot !== null && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportReport}
+              aria-label={strings.exportAria}
+            >
+              <Download aria-hidden className="size-4" />
+              {strings.exportButton}
+            </Button>
+          )}
+          {snapshot !== null && (
             <span className="text-xs text-[var(--color-muted-foreground)]">
               {strings.backendWord}{" "}
               <span className="font-mono">{snapshot.backend.version}</span>{" "}
@@ -272,6 +314,12 @@ export function DiagnosticsCard() {
         {copyNote !== null && (
           <p role="status" className="text-xs text-[var(--color-muted-foreground)]">
             {copyNote}
+          </p>
+        )}
+
+        {exportNote !== null && (
+          <p role="status" className="text-xs text-[var(--color-muted-foreground)]">
+            {exportNote}
           </p>
         )}
 
@@ -477,6 +525,38 @@ export function DiagnosticsCard() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div>
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+                {strings.recentLogsTitle} ({snapshot.recent_logs.count})
+              </h4>
+              {snapshot.recent_logs.records.length === 0 ? (
+                <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-2 text-xs text-[var(--color-muted-foreground)]">
+                  {strings.recentLogsEmpty}
+                </p>
+              ) : (
+                <ul className="max-h-48 space-y-1 overflow-y-auto">
+                  {snapshot.recent_logs.records.slice(-20).map((entry, index) => (
+                    <li
+                      key={`${entry.request_id ?? "log"}-${index}`}
+                      className="rounded-md border border-[var(--color-border)] p-2 font-mono text-[11px]"
+                    >
+                      <span className="text-[10px] uppercase tracking-wide text-[var(--color-muted-foreground)]">
+                        {entry.level ?? "—"} · {entry.ts ?? ""}
+                      </span>{" "}
+                      <span className="text-[var(--color-foreground)]">
+                        {entry.message ?? "—"}
+                      </span>{" "}
+                      {entry.request_id !== null && (
+                        <span className="text-[10px] text-[var(--color-muted-foreground)]">
+                          #{entry.request_id}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="border-t border-[var(--color-border)] pt-3">

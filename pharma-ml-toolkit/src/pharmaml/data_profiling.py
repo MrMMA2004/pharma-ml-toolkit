@@ -75,7 +75,12 @@ def _infer_kind(series: pd.Series) -> str:
     if len(series) and series.dropna().size:
         sample = series.dropna().astype(str).head(200)
         try:
-            parsed = pd.to_datetime(sample, errors="coerce")
+            # W-09 (r767): ``format="mixed"`` opts in explicitly to
+            # per-element parsing instead of letting pandas infer a
+            # format and emit its "Could not infer format" warning on
+            # ordinary string columns.  pandas >= 2.0 is the declared
+            # floor (pyproject ``pandas>=2.0``).
+            parsed = pd.to_datetime(sample, format="mixed", errors="coerce")
             if parsed.notna().mean() > 0.9:
                 return "datetime"
         except (ValueError, TypeError):

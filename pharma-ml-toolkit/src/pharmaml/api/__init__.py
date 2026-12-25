@@ -51,7 +51,9 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -70,6 +72,7 @@ from ..runtime.compute_scheduler import ComputeScheduler
 from .audit import AuditStore
 from .events import EventBus
 from .jobs import JobManager
+from .observability import install_recent_log_ring, new_request_id
 from .persistence import Persistence, default_data_dir, recover_registry
 from .routes import api_router, ws_router
 from .runs import RunStore
@@ -128,12 +131,38 @@ def create_app(
         bus, persistence=persistence, compute_scheduler=compute_scheduler
     )
 
+    # part34 close-out (r766) — W-01: the two legacy ``@app.on_event``
+    # handlers are migrated to FastAPI's ``lifespan`` context manager.
+    # Behavior is unchanged: a restarted lifespan revives a shut-down
+    # manager instead of serving a dead one (the r438 lane, defense in
+    # depth for an embedding host that recycles the lifespan on one app
+    # instance), and the shutdown phase closes the CURRENT manager
+    # (startup may have replaced it) and prunes job history.  The
+    # ``finally`` also keeps shutdown on a serving exception.
+    @asynccontextmanager
+    async def _lifespan(application: FastAPI):
+        if application.state.job_manager.is_shutdown:
+            application.state.job_manager = JobManager(
+                bus, persistence=persistence, compute_scheduler=compute_scheduler
+            )
+        try:
+            yield
+        finally:
+            application.state.job_manager.shutdown()
+            if persistence is not None:
+                try:  # §16.4 retention rule: prune after every graceful stop
+                    persistence.prune_jobs()
+                except Exception:
+                    _logger.debug("job-history prune failed at shutdown",
+                                  exc_info=True)
+
     app = FastAPI(
         title="PharmaML Studio local backend",
         version="1",
         docs_url=None,  # §9.4: docs disabled unless explicitly required
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=_lifespan,
     )
 
     app.state.instance_id = uuid.uuid4().hex
@@ -219,6 +248,7 @@ def create_app(
             "X-Artifact-SHA256",
             "X-Artifact-Kind",
             "X-Zip-Version",
+            "X-Request-ID",
         ],
         allow_credentials=False,
         max_age=86400,
@@ -236,42 +266,47 @@ def create_app(
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         return response
 
+    # part34 Phase 6 (r765) — local-first observability: every response
+    # carries a fresh X-Request-ID correlation header, and slow (>= 1 s)
+    # or failed (>= 400) requests land in the bounded sanitized recent-log
+    # ring the diagnostics bundle reports.  The ring is in memory only;
+    # nothing leaves the machine.  A handler exception is recorded once as
+    # a 500 request entry before it propagates to the error lane.
+    recent_log_ring = install_recent_log_ring()
+
+    @app.middleware("http")
+    async def _request_correlation(request: Request, call_next):
+        request_id = new_request_id()
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            elapsed_ms = (time.perf_counter() - started) * 1000.0
+            recent_log_ring.add_request(
+                request_id=request_id,
+                method=request.method,
+                path=request.url.path,
+                status=500,
+                duration_ms=elapsed_ms,
+            )
+            raise
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        response.headers.setdefault("X-Request-ID", request_id)
+        if response.status_code >= 400 or elapsed_ms >= 1000.0:
+            recent_log_ring.add_request(
+                request_id=request_id,
+                method=request.method,
+                path=request.url.path,
+                status=response.status_code,
+                duration_ms=elapsed_ms,
+            )
+        return response
+
     app.include_router(
         api_router,
         dependencies=[Depends(guard)],
     )
     app.include_router(ws_router)
-
-    # part27 Phase 2 (r438) -- the lifespan-restart lane.  The r437b
-    # ride-23 scan target seeded through a ``with TestClient(app)``
-    # block and then served the SAME app object with uvicorn: the
-    # TestClient exit ran the lifespan shutdown, the JobManager died,
-    # and every job-mode submission on the served socket answered a
-    # bare 500 (the scan's 80 error-disclosure findings' root cause).
-    # A restarted lifespan now revives a shut-down manager instead of
-    # serving a dead one -- defense-in-depth for any embedding host
-    # that recycles the lifespan on one app instance (the zap_target
-    # launcher itself was also fixed to seed through the live socket,
-    # so the product's one-lifespan contract is unchanged).
-    @app.on_event("startup")
-    async def _revive_jobs_after_lifespan_restart() -> None:
-        if app.state.job_manager.is_shutdown:
-            app.state.job_manager = JobManager(
-                bus, persistence=persistence, compute_scheduler=compute_scheduler
-            )
-
-    @app.on_event("shutdown")
-    async def _shutdown_jobs() -> None:
-        # the CURRENT manager (the startup lane may have replaced the
-        # construction-time one), so a revived lifetime shuts down
-        # what it actually served
-        app.state.job_manager.shutdown()
-        if persistence is not None:
-            try:  # §16.4 retention rule: prune after every graceful stop
-                persistence.prune_jobs()
-            except Exception:
-                _logger.debug("job-history prune failed at shutdown",
-                              exc_info=True)
 
     def _typed_error(request: Request, exc: Exception) -> JSONResponse:
         # a typed backend error → an honest 422 carrying its message

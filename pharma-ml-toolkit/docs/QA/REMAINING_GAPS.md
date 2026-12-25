@@ -181,3 +181,156 @@ Windows Release verdicts (ride their own runs).
    and WebView2 system libraries are not available in this sandbox — the
    Windows Release lane is the compile gate), a clean-machine install of a
    build carrying these changes, and the on-device owner walk.
+
+## Part 34 Phase 5 — workflow Inspector, comparison, ADMET triage (r764)
+
+9. **The workflow Result Inspector and same-spec run comparison are delivered
+   over the in-session ledger; several capability candidates stay open.**
+   `python3 .agents/skills/pharmaml-skill-router/scripts/route.py` selected
+   security-audit, test-driven-development, verification-before-completion,
+   react-patterns, frontend-a11y, python-engineering (read completely).
+   Delivered: `admet.scorecard` step + `admet-triage` template (9 nodes over
+   real backends), artifact edge provenance (`step_id`/`run_id`/
+   `schema_version`/bounded `summary`), `GET /api/v1/workflow/runs/{run_id}/inspect`,
+   `POST /api/v1/workflow/compare` (same workflow + spec digest only; 422
+   names the mismatch), and the Workflow Builder inspect button + compare
+   checkboxes/table. Verified: 58 backend pins, focused frontend Python pins,
+   Vitest 15 + 4 parser pins, `bun run typecheck` clean, `ruff` clean,
+   `connection_audit.py --check` green (247 paths / 254 ops / 188 schemas;
+   253 connected + 1 documented backend-only), architecture metrics 402
+   files / 1075 edges / 0 cycles. NOT verified here: full ten-chunk gate,
+   full frontend battery, browser E2E, Tauri/Rust build, Windows Release /
+   Install Smoke, on-device walk. Still open: Phase 6 start (observability,
+   trust-boundary and data-durability audits, final same-SHA release
+   evidence); roadmap Missing items from `PART34_PHASE5_WORKFLOWS.md` §3
+   (scaffold networks, R-group decomposition, transporter DDI, batch virtual
+   screening, docking→MD pipeline steps, exposure-response); external
+   ChEMBL/PubChem/DepMap/GDSC connectors (offline-first, not implemented).
+
+## Part 34 Phase 6 — observability, boundary review, durability, release acceptance (r765)
+
+10. **Local diagnostics bundle, request correlation and restore-bundle
+    hardening delivered; Windows and same-SHA release evidence stay open.**
+    Router selected security-audit, desktop-release-qa,
+    living-docs-governance, verification-before-completion, python-engineering
+    (read completely). Delivered: `api/observability.py` (sanitized bounded
+    recent-log ring + 16-hex request IDs), `X-Request-ID` response header,
+    `GET /api/v1/system/diagnostics` as local bundle (bundle_schema,
+    generated_at, platform, recent_logs, recent_jobs) with a frontend
+    **Download diagnostic bundle** button and recent-log rendering;
+    `Persistence.restore_bundle` bounds (entries 1024, entry 512 MiB, total
+    2 GiB, no duplicates, safe names, hard-read cap, validate-before-write);
+    truthful `PRAGMA journal_mode`; secret-scan fixture fix in
+    `tests/test_ci_diagnostics.py`; OpenTelemetry rejected (offline-first).
+    Verified: 1167 passed / 2 skipped / 1 deselected (28-file focused gate;
+    deselected = torch functional-probe test, temp venv has no torch);
+    27 new Phase 6 pins; frontend typecheck clean + 31 focused Vitest;
+    ruff clean; connection audit green (247/254/188, parity true);
+    architecture 403 files / 1075 edges / 0 cycles; packaging static 30/31
+    (the 1 FAIL is pinned-stack importability in this incomplete venv).
+    NOT run: full ten-chunk backend gate, full frontend battery, browser
+    E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes,
+    same-SHA CI + Windows evidence, on-device walk. Windows/CI evidence must
+    come from the pushed branch's lanes; no release-ready claim is made from
+    this Linux sandbox. Phase 5 roadmap Missing items and external connectors
+    stay open as recorded in `PART34_PHASE5_WORKFLOWS.md` §3.
+
+## Part 34 close-out — R-09 pin realignment, R-07 lifespan migration (r766)
+
+11. **CI and installer API-stack pins are aligned and the legacy FastAPI
+    lifecycle is migrated; the Windows/same-SHA evidence and the PR verdict
+    stay with their own runs.** Router selected desktop-release-qa,
+    living-docs-governance, windows-desktop-e2e, verification-before-completion,
+    python-engineering, fastapi-patterns, ci-cd-recovery (read completely).
+    Delivered: `.github/workflows/ci.yml` (3 install steps) and
+    `tools/setup_ci_env.sh` pin `fastapi==0.168.3`, `uvicorn==0.58.0`,
+    `python-multipart==0.0.37` like `installer-requirements.txt`; new guard
+    `tests/test_dependency_pins_in_sync.py::test_ci_workflow_api_stack_pins_match_the_installer`;
+    `api/__init__.py` uses one `lifespan` context manager instead of the two
+    deprecated `@app.on_event` handlers (restart revival + shutdown/prune
+    behavior preserved); `tests/test_warning_budget.py` forbids `on_event` and
+    requires the lifespan hook; docs (REPRODUCIBLE_GATES §1, baseline register
+    R-07/R-09 + §17, warning inventory W-01/W-02/§3/§5) updated in the same
+    change. Verified: focused guard/lifecycle suites and the API/lifecycle
+    batch on the aligned stack (counts in worklog r766); NOT run: full
+    ten-chunk backend gate, full frontend battery, browser E2E, Tauri/Rust
+    build, Windows EXE/MSI/install-smoke/uninstaller lanes, same-SHA CI +
+    Windows evidence, on-device walk. The PR (`freebuff/5606c65543e27cfcf0b108f5-part34`
+    → `freebuff/part34-phase0`) is opened; its CI verdict rides that run and
+    is not claimed here.
+
+## Part 34 warning-inventory close-out — W-08, W-09 (r767)
+
+12. **The two remaining source-fixable warning rows are fixed; CI/Windows
+    same-SHA evidence stays owner-driven.** Router selected
+    systematic-debugging, test-driven-development, verification-before-completion,
+    living-docs-governance, python-engineering, regression-and-qa,
+    performance-profiling (read completely). Red-first pins in
+    `tests/test_phase3_scientific_audit.py` failed 3/3 before the fix. Fixed:
+    `viz/figures.py::render_matplotlib` calls `legend()` only when a trace has
+    a label (W-08); `data_profiling.py::_infer_kind` uses
+    `pd.to_datetime(sample, format="mixed", errors="coerce")` (W-09). Verified:
+    172 passed (`test_phase3_scientific_audit.py` + `test_csv_standardize.py`
+    + `api/test_datasets_ml_artifacts.py`); `tests/test_viz.py` 387 passed,
+    6 skipped, 5 failed, 3 errors — all missing optional wheels (`torch`,
+    `nbformat`) in the temp venv. NOT run: full ten-chunk gate, frontend
+    battery/build, browser E2E, Tauri/Rust build, Windows lanes. PR #88
+    targets `freebuff/part34-phase0`; `ci.yml` triggers only on `main`, so
+    no CI run is queued (GitHub API: 0 runs). Same-SHA CI evidence needs the
+    final PR into `main` or an owner `workflow_dispatch`; Windows Release /
+    Install Smoke are tag/dispatch-driven and remain not runtime tested.
+
+## Part 34 Phase 5 roadmap close-out — scaffold networks, exposure-response, docking→MD pipeline (r768)
+
+13. **The remaining Phase 5 roadmap capabilities are implemented (or shown
+    to already exist); external connectors stay open.** Re-audit of
+    `PART34_PHASE5_WORKFLOWS.md` §3: R-group decomposition (`ml/sar.py`),
+    transporter-mediated P-gp/ABCB1/ABCG2 DDI (`pkpd/ddi.py`) and batch
+    virtual screening (docking campaign lane) already exist — r764 probes
+    were false negatives. Delivered in r768: `ml/scaffold_network.py`
+    (Murcko + generic scaffold graph with invalid-row accounting),
+    `pharma/exposure_response.py` (Emax family fits over `pharma.pd`),
+    workflow steps `docking.score` + `md.timeseries`, new port kinds
+    `docking_report` / `md_report`, and the `docking-md` template
+    (import → docking.score + md.timeseries → report; `metrics` input now
+    optional, optional report kinds wired into the PDF report and Result
+    Inspector). Verified: new pins in `tests/test_phase5_remaining.py` plus
+    workflow engine/phase-5/API workflow suites, guard suites and
+    architecture metrics on the temp venv stack (counts in worklog r768).
+    NOT run: full ten-chunk backend gate, frontend battery/build (no
+    frontend change), browser E2E, Tauri/Rust build, Windows
+    EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence. Honest
+    scope: the docking-MD steps score an inline handoff table (no docking
+    engine binary, no trajectory read, no MDAnalysis); external connectors
+    (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
+
+## Part 34 Phase 5 — docking-md UI wiring and molecule MPO (r769)
+
+14. **The docking-MD template is wired through the Workflow Builder UI and
+    the next roadmap gap (molecule-level MPO) is implemented as a module.**
+    Router selected brainstorming, cheminformatics-validation,
+    scientific-ml-validation, python-engineering, test-driven-development,
+    regression-and-qa, writing-plans, verification-before-completion,
+    react-patterns, ci-cd-recovery, frontend-a11y, react-testing (read
+    completely). UI wiring: `MLPage.tsx` `wfTableSummaryText` formats the
+    `docking_report` and `md_report` Result Inspector tables instead of
+    dumping raw JSON; the data-driven template selector already exposes
+    `docking-md`; frontend lane pins trued to 13 steps / 11 port kinds +
+    `docking-md` with new cases for template selection and inspector
+    tables. MPO: new `ml/mpo.py` (`PropertyConstraint`, `score_mpo`,
+    schema `pharmaml-mpo/1`) with maximize/minimize/target/range goals,
+    Derringer-Suich desirabilities, weighted geometric mean, required
+    acceptance gates, properties from frame columns or
+    `admet.physchem_panel`, and invalid-row accounting; lazy exports in
+    `ml/__init__.py`; new `TestMoleculeMpo` pins + doctest. Verified:
+    focused backend workflow suites 73 passed; doctest 1 passed; `ruff`
+    clean; `bun run typecheck` exit 0; focused Vitest 16 passed; guard +
+    focused gate counts recorded in worklog r769; connection audit green
+    (OpenAPI unchanged); architecture metrics 406 files / 1084 edges /
+    0 cycles; docs index regenerated (991 symbols). NOT run: full ten-chunk
+    backend gate, frontend production build and full Vitest battery,
+    browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke lanes,
+    same-SHA CI/Windows evidence, on-device walk.     MPO is now wired as `/api/v1/mpo/registry` + `/api/v1/mpo/score`
+    over `pharmaml.ml.mpo.score_mpo`, with a constraint-editor card in the
+    ADMET Profile stage; §3 row moves from Partial to Existing. External
+    connectors remain NOT implemented (offline-first).

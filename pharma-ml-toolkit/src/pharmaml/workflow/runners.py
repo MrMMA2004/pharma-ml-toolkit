@@ -408,7 +408,510 @@ def _run_ml_shap(
     }}
 
 
+# -- admet.scorecard ----------------------------------------------------------
+
+
+def _run_admet_scorecard(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import pandas as pd
+
+    from pharmaml.ml.admet import (
+        LOW_PERFORMANCE_THRESHOLD,
+        low_confidence_endpoints,
+        summarize_molecule,
+    )
+
+    frame: pd.DataFrame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    if smiles_column not in frame.columns:
+        raise ValueError(
+            f"admet.scorecard: no {smiles_column!r} column to score"
+        )
+    molecules: list[dict[str, Any]] = []
+    invalid: list[dict[str, Any]] = []
+    physchem_rows: list[dict[str, float]] = []
+    radial_rows: list[dict[str, float]] = []
+    valid_count = 0
+    for index, raw in enumerate(frame[smiles_column]):
+        smiles = str(raw).strip()
+        try:
+            card = summarize_molecule(smiles)
+        except Exception as exc:  # noqa: BLE001 — per-row verdict
+            if len(invalid) < _MAX_REPORT_ROWS:
+                invalid.append({
+                    "row": index,
+                    "smiles": smiles,
+                    "error": f"{type(exc).__name__}: {exc}",
+                })
+            continue
+        valid_count += 1
+        physchem = {
+            str(k): float(v) for k, v in card["physchem"].items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool)
+        }
+        radial = {
+            str(k): float(v) for k, v in card["radial"].items()
+            if isinstance(v, (int, float)) and not isinstance(v, bool)
+        }
+        if len(molecules) < _MAX_REPORT_ROWS:
+            molecules.append({
+                "smiles": smiles,
+                "radial": radial,
+                "low_confidence_endpoints": list(
+                    card["low_confidence_endpoints"]
+                ),
+            })
+        if physchem:
+            physchem_rows.append(physchem)
+        if radial:
+            radial_rows.append(radial)
+
+    def _mean(rows: list[dict[str, float]]) -> dict[str, float]:
+        if not rows:
+            return {}
+        keys = sorted({k for row in rows for k in row})
+        return {
+            key: round(
+                sum(row.get(key, 0.0) for row in rows) / len(rows), 6
+            )
+            for key in keys
+        }
+
+    n_total = len(frame)
+    return {"admet_report": {
+        "n_molecules": n_total,
+        "n_valid": valid_count,
+        "n_invalid": n_total - valid_count,
+        "invalid_rows": invalid,
+        "molecules": molecules,
+        "molecules_note": (
+            "the first "
+            f"{_MAX_REPORT_ROWS} valid rows are listed verbatim; "
+            "the means below cover every valid row"
+        ),
+        "physchem_mean": _mean(physchem_rows),
+        "radial_mean": _mean(radial_rows),
+        "radial_axes": {
+            "logp": "lower is better",
+            "qed": "higher is better",
+        },
+        "low_confidence_endpoints": low_confidence_endpoints(),
+        "low_performance_threshold": LOW_PERFORMANCE_THRESHOLD,
+        "provenance": {
+            "backend": "pharmaml.ml.admet",
+            "shipped_ensembles": 0,
+            "note": (
+                "the 41 TDC-trained chemprop ensembles are NOT shipped; "
+                "the radial axes use the offline physchem stand-ins "
+                "(logP/QED) and every value is a model estimate, never "
+                "an experimental fact"
+            ),
+        },
+    }}
+
+
 # -- report.generate ---------------------------------------------------------
+
+
+# -- docking.score -----------------------------------------------------
+
+_MAX_MD_GROUPS = 8
+_MAX_MD_METRICS = 8
+
+
+def _run_docking_score(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+    import pandas as pd
+
+    from pharmaml.docking.scoring import (
+        consensus_rescore,
+        ligand_efficiency_series,
+    )
+
+    frame: pd.DataFrame = inputs["dataset"]
+    label_column = str(params.get("label_column", "ligand"))
+    affinity_column = str(params.get("affinity_column", "best_lowest_energy"))
+    atoms_column = str(params.get("atoms_column", "num_heavy_atoms"))
+    evidence_columns = [
+        c.strip()
+        for c in str(params.get("evidence_columns", "")).split(",")
+        if c.strip()
+    ]
+    missing = [
+        c for c in (affinity_column, atoms_column) if c not in frame.columns
+    ]
+    if missing:
+        raise ValueError(
+            f"docking.score: missing columns {missing} "
+            f"(found {list(frame.columns)})"
+        )
+    absent = [c for c in evidence_columns if c not in frame.columns]
+    if absent:
+        raise ValueError(
+            f"docking.score: evidence columns {absent} not in the frame "
+            f"(found {list(frame.columns)})"
+        )
+    if label_column in evidence_columns:
+        raise ValueError(
+            f"docking.score: the label column {label_column!r} cannot be "
+            "an evidence column"
+        )
+
+    invalid_rows: list[dict[str, Any]] = []
+    n_invalid = 0
+    n_duplicate_rows = 0
+    first_index: dict[str, int] = {}
+    first_scores: dict[str, tuple[float, int]] = {}
+    labels_in_frame = (
+        [str(v) for v in frame[label_column]]
+        if label_column in frame.columns else None
+    )
+
+    def _invalid(index: int, label: str, reason: str) -> None:
+        nonlocal n_invalid
+        n_invalid += 1
+        if len(invalid_rows) < _MAX_REPORT_ROWS:
+            invalid_rows.append(
+                {"row": index, "ligand": label, "reason": reason}
+            )
+
+    affinities = frame[affinity_column].tolist()
+    atoms_values = frame[atoms_column].tolist()
+    for index, (raw_affinity, raw_atoms) in enumerate(
+        zip(affinities, atoms_values, strict=False)
+    ):
+        label = (
+            labels_in_frame[index]
+            if labels_in_frame is not None else f"row-{index}"
+        )
+        try:
+            affinity = float(raw_affinity)
+        except (TypeError, ValueError):
+            _invalid(index, label, "affinity is not a number")
+            continue
+        if not math.isfinite(affinity):
+            _invalid(index, label, "affinity is not finite")
+            continue
+        try:
+            atom_value = float(raw_atoms)
+        except (TypeError, ValueError):
+            _invalid(index, label, "heavy-atom count is not a number")
+            continue
+        if (
+            not math.isfinite(atom_value)
+            or atom_value != int(atom_value)
+            or int(atom_value) <= 0
+        ):
+            _invalid(
+                index, label,
+                "heavy-atom count must be a positive whole number, "
+                f"got {raw_atoms!r}",
+            )
+            continue
+        atoms = int(atom_value)
+        if label in first_index:
+            previous = first_scores[label]
+            if previous == (affinity, atoms):
+                n_duplicate_rows += 1
+            else:
+                _invalid(
+                    index, label,
+                    f"conflicting repeat for ligand {label!r} (first "
+                    f"score {previous[0]:.3f} kcal/mol, {previous[1]} atoms)",
+                )
+            continue
+        first_index[label] = index
+        first_scores[label] = (affinity, atoms)
+
+    if not first_index:
+        raise ValueError(
+            "docking.score: no valid ligand rows to score "
+            f"({n_invalid} invalid)"
+        )
+    labels = sorted(first_index, key=lambda name: first_index[name])
+    indices = [first_index[name] for name in labels]
+    scored_frame = pd.DataFrame(
+        {
+            "ligand": labels,
+            affinity_column: [first_scores[name][0] for name in labels],
+            atoms_column: [first_scores[name][1] for name in labels],
+        }
+    )
+    for column in evidence_columns:
+        if column in scored_frame.columns:
+            continue  # affinity/atoms columns are already numeric here
+        scored_frame[column] = pd.to_numeric(
+            frame[column].iloc[indices], errors="coerce"
+        ).to_numpy()
+    efficiencies = ligand_efficiency_series(
+        scored_frame, affinity_column, atoms_column
+    )
+    consensus = None
+    if evidence_columns:
+        consensus = consensus_rescore(scored_frame, evidence_columns)
+
+    rows: list[dict[str, Any]] = []
+    for position, label in enumerate(labels):
+        entry: dict[str, Any] = {
+            "ligand": label,
+            "affinity_kcal_mol": float(first_scores[label][0]),
+            "num_heavy_atoms": int(first_scores[label][1]),
+            "ligand_efficiency": float(efficiencies.iloc[position]),
+        }
+        if consensus is not None:
+            value = float(consensus.iloc[position])
+            entry["consensus"] = value if math.isfinite(value) else None
+        rows.append(entry)
+    ordered = sorted(
+        rows,
+        key=lambda row: (-row["ligand_efficiency"], str(row["ligand"])),
+    )
+    le_values = [row["ligand_efficiency"] for row in rows]
+    scalars: dict[str, Any] = {
+        "best_ligand_efficiency": float(max(le_values)),
+        "mean_ligand_efficiency": float(np.mean(le_values)),
+        "median_ligand_efficiency": float(np.median(le_values)),
+        "best_affinity_kcal_mol": float(
+            min(row["affinity_kcal_mol"] for row in rows)
+        ),
+    }
+    if consensus is not None:
+        consensus_values = [
+            row["consensus"] for row in rows if row.get("consensus") is not None
+        ]
+        scalars["max_consensus"] = (
+            float(max(consensus_values)) if consensus_values else None
+        )
+        scalars["mean_consensus"] = (
+            float(np.mean(consensus_values)) if consensus_values else None
+        )
+    return {"docking_report": {
+        "schema": "pharmaml-docking-score/1",
+        "backend": "pharmaml.docking.scoring.ligand_efficiency_series",
+        "columns": {
+            "label": label_column,
+            "affinity": affinity_column,
+            "atoms": atoms_column,
+        },
+        "n_rows": int(frame.shape[0]),
+        "n_ligands": len(rows),
+        "n_invalid": int(n_invalid),
+        "n_duplicate_rows": int(n_duplicate_rows),
+        "invalid_rows": invalid_rows,
+        "evidence_columns": evidence_columns,
+        "top_ligands": ordered[:_MAX_REPORT_ROWS],
+        "scalars": scalars,
+        "notes": [
+            ("ligand efficiency = |affinity| / heavy-atom count "
+            "(kcal/mol per heavy atom)"),
+            ("consensus scores use the scoring backend's min-max "
+            "normalisation; energy/affinity-named columns default to "
+            "lower-is-better"),
+            ("invalid rows and conflicting ligand repeats are counted and "
+            "listed; identical repeats are deduplicated"),
+            ("no docking engine binary runs here: the table is the "
+            "exported campaign summary"),
+        ],
+    }}
+
+
+# -- md.timeseries -----------------------------------------------------
+
+
+def _run_md_timeseries(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+    import pandas as pd
+
+    from pharmaml.md.study import metric_correlations
+    from pharmaml.md.xvg import XvgSeries
+
+    frame: pd.DataFrame = inputs["dataset"]
+    time_column = str(params.get("time_column", "time"))
+    group_column = str(params.get("group_column", "ligand"))
+    requested = [
+        c.strip()
+        for c in str(params.get("metric_columns", "")).split(",")
+        if c.strip()
+    ]
+    if time_column not in frame.columns:
+        raise ValueError(
+            f"md.timeseries: missing time column {time_column!r} "
+            f"(found {list(frame.columns)})"
+        )
+    if frame.shape[0] < 2:
+        raise ValueError("md.timeseries: at least two frame rows are needed")
+    has_group = bool(group_column) and group_column in frame.columns
+    excluded = {time_column}
+    if has_group:
+        excluded.add(group_column)
+    if requested:
+        absent = [c for c in requested if c not in frame.columns]
+        if absent:
+            raise ValueError(
+                f"md.timeseries: metric columns {absent} not in the frame "
+                f"(found {list(frame.columns)})"
+            )
+        metric_columns = [c for c in requested if c not in excluded]
+    else:
+        metric_columns = []
+        for column in frame.columns:
+            name = str(column)
+            if name in excluded:
+                continue
+            numeric = pd.to_numeric(frame[column], errors="coerce")
+            values = numeric.to_numpy(dtype=float)
+            if int(np.isfinite(values).sum()) > 0:
+                metric_columns.append(name)
+    metric_columns = metric_columns[:_MAX_MD_METRICS]
+    if not metric_columns:
+        raise ValueError(
+            "md.timeseries: no numeric metric column found besides the time "
+            "and group columns"
+        )
+    time_values = pd.to_numeric(
+        frame[time_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    finite_time = np.isfinite(time_values)
+    n_time_missing = int((~finite_time).sum())
+    if has_group:
+        group_keys = [str(v) for v in frame[group_column]]
+        groups: list[str] = []
+        for key in group_keys:
+            if key not in groups:
+                groups.append(key)
+        n_groups_total = len(groups)
+        analysed = groups[:_MAX_MD_GROUPS]
+        masks = {
+            group: np.asarray(
+                [key == group for key in group_keys], dtype=bool
+            ) & finite_time
+            for group in analysed
+        }
+    else:
+        n_groups_total = 1
+        analysed = ["all"]
+        masks = {"all": finite_time}
+
+    metric_arrays = {
+        column: pd.to_numeric(frame[column], errors="coerce").to_numpy(
+            dtype=float
+        )
+        for column in metric_columns
+    }
+    group_reports: list[dict[str, Any]] = []
+    for group in analysed:
+        mask = masks[group]
+        n_frames = int(mask.sum())
+        if n_frames == 0:
+            group_reports.append({
+                "group": group,
+                "n_frames": 0,
+                "series": [],
+                "correlations": None,
+                "correlation_note": (
+                    "no rows with a finite time value in this group"
+                ),
+            })
+            continue
+        times = time_values[mask]
+        order = np.argsort(times, kind="stable")
+        times = times[order]
+        series_entries: list[dict[str, Any]] = []
+        series_map: dict[str, XvgSeries] = {}
+        for column in metric_columns:
+            values = metric_arrays[column][mask][order]
+            finite = np.isfinite(values)
+            n_finite = int(finite.sum())
+            if n_finite == 0:
+                series_entries.append({
+                    "name": column,
+                    "n_finite": 0,
+                    "n_missing": int(values.size),
+                    "mean": None,
+                    "std": None,
+                    "min": None,
+                    "max": None,
+                    "final": None,
+                })
+                continue
+            finite_values = values[finite]
+            series_entries.append({
+                "name": column,
+                "n_finite": n_finite,
+                "n_missing": int(values.size - n_finite),
+                "mean": float(np.mean(finite_values)),
+                "std": float(np.std(finite_values)),
+                "min": float(np.min(finite_values)),
+                "max": float(np.max(finite_values)),
+                "final": float(finite_values[-1]),
+            })
+            series_map[column] = XvgSeries(
+                time=times,
+                values=np.where(finite, values, np.nan),
+                source=group,
+                label=column,
+            )
+        correlation = None
+        correlation_note = (
+            "guarded Pearson correlation across the group's frames; null "
+            "entries are constant or NaN-bearing series (undefined, not zero)"
+        )
+        result = metric_correlations(series_map)
+        if result is None:
+            correlation_note = (
+                "no correlation block: fewer than two metrics with finite "
+                "values in this group"
+            )
+        else:
+            labels_out, matrix = result
+            correlation = {
+                "labels": [str(label) for label in labels_out],
+                "matrix": [
+                    [
+                        None if not math.isfinite(float(v)) else float(v)
+                        for v in row
+                    ]
+                    for row in np.asarray(matrix, dtype=float)
+                ],
+            }
+        group_reports.append({
+            "group": group,
+            "n_frames": n_frames,
+            "series": series_entries,
+            "correlations": correlation,
+            "correlation_note": correlation_note,
+        })
+    return {"md_report": {
+        "schema": "pharmaml-md-timeseries/1",
+        "backend": "pharmaml.md.study.metric_correlations",
+        "time_column": time_column,
+        "group_column": group_column if has_group else None,
+        "n_rows": int(frame.shape[0]),
+        "n_time_missing": n_time_missing,
+        "n_groups_total": n_groups_total,
+        "groups_analyzed": list(analysed),
+        "groups_truncated": n_groups_total > len(analysed),
+        "metrics": metric_columns,
+        "groups": group_reports,
+        "notes": [
+            ("per-series stats use finite observations only; std is the "
+            "population standard deviation (ddof=0) and final is the last "
+            "finite value in time order"),
+            ("correlations are guarded Pearson values across a group's "
+            "frames; constant or NaN-bearing series yield null, never zero"),
+            ("no trajectory file is read and no MDAnalysis engine runs "
+            "here: the table is the exported per-frame analysis"),
+        ],
+    }}
 
 
 def _run_report_generate(
@@ -420,13 +923,13 @@ def _run_report_generate(
 
     from pharmaml.viz.report import save_pdf_report
 
-    metrics: dict[str, float] = dict(inputs["metrics"])
-    tables: dict[str, pd.DataFrame] = {
-        "metrics": pd.DataFrame(
+    metrics: dict[str, float] = dict(inputs.get("metrics") or {})
+    tables: dict[str, pd.DataFrame] = {}
+    if metrics:
+        tables["metrics"] = pd.DataFrame(
             sorted(metrics.items(), key=lambda kv: kv[0]),
             columns=["metric", "value"],
         )
-    }
     shap = inputs.get("shap_summary")
     if isinstance(shap, dict) and shap.get("names"):
         frame = pd.DataFrame({
@@ -448,6 +951,65 @@ def _run_report_generate(
             ],
             columns=["field", "value"],
         )
+    admet = inputs.get("admet_report")
+    if isinstance(admet, dict):
+        tables["admet_scorecard"] = pd.DataFrame(
+            [
+                ("n_molecules", admet.get("n_molecules")),
+                ("n_valid", admet.get("n_valid")),
+                ("n_invalid", admet.get("n_invalid")),
+                (
+                    "low_performance_threshold",
+                    admet.get("low_performance_threshold"),
+                ),
+            ],
+            columns=["field", "value"],
+        )
+    docking = inputs.get("docking_report")
+    if isinstance(docking, dict):
+        scalars = docking.get("scalars") or {}
+        summary_rows = [
+            ("n_rows", docking.get("n_rows")),
+            ("n_ligands", docking.get("n_ligands")),
+            ("n_invalid", docking.get("n_invalid")),
+            ("n_duplicate_rows", docking.get("n_duplicate_rows")),
+        ]
+        summary_rows.extend(
+            (key, scalars.get(key))
+            for key in (
+                "best_ligand_efficiency",
+                "mean_ligand_efficiency",
+                "median_ligand_efficiency",
+                "best_affinity_kcal_mol",
+                "max_consensus",
+            )
+            if scalars.get(key) is not None
+        )
+        tables["docking_score"] = pd.DataFrame(
+            summary_rows, columns=["field", "value"]
+        )
+        top = docking.get("top_ligands") or []
+        if top:
+            tables["docking_top_ligands"] = pd.DataFrame(
+                top[:_MAX_REPORT_ROWS]
+            )
+    md = inputs.get("md_report")
+    if isinstance(md, dict):
+        md_rows: list[dict[str, Any]] = []
+        for group in md.get("groups") or []:
+            for series in group.get("series") or []:
+                md_rows.append({
+                    "group": group.get("group"),
+                    "metric": series.get("name"),
+                    "n_finite": series.get("n_finite"),
+                    "mean": series.get("mean"),
+                    "std": series.get("std"),
+                    "final": series.get("final"),
+                })
+        if md_rows:
+            tables["md_timeseries"] = pd.DataFrame(
+                md_rows[:_MAX_REPORT_ROWS]
+            )
     out_dir = Path(tempfile.gettempdir()) / "pharmaml-workflow-reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     scratch = out_dir / f"build-{uuid.uuid4().hex}.pdf"
@@ -496,6 +1058,9 @@ STEP_RUNNERS: dict[
     "ml.evaluate": _run_ml_evaluate,
     "ml.applicability": _run_ml_applicability,
     "ml.shap": _run_ml_shap,
+    "admet.scorecard": _run_admet_scorecard,
+    "docking.score": _run_docking_score,
+    "md.timeseries": _run_md_timeseries,
     "report.generate": _run_report_generate,
 }
 

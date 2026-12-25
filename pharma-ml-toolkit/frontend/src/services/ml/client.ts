@@ -1113,6 +1113,93 @@ export interface AdmetScoreResponse {
   readonly note: string;
 }
 
+// -- the molecule MPO lane (part34 Phase 5) --------------------------
+
+/** The batch cap the route itself pins (`routes/mpo.py`'s cap). */
+export const MPO_MAX_SMILES = 200;
+
+/** One property constraint on the wire. */
+export interface MpoConstraintRequest {
+  readonly property: string;
+  readonly goal: "maximize" | "minimize" | "target" | "range";
+  readonly low?: number | null;
+  readonly high?: number | null;
+  readonly target?: number | null;
+  readonly weight?: number;
+  readonly exponent?: number;
+  readonly required?: boolean;
+}
+
+/** One normalised constraint in the answer. */
+export interface MpoConstraintSpec {
+  readonly property: string;
+  readonly goal: string;
+  readonly low: number | null;
+  readonly high: number | null;
+  readonly target: number | null;
+  readonly weight: number;
+  readonly exponent: number;
+  readonly required: boolean;
+  readonly source: string;
+}
+
+/** The honest provenance + limitations block. */
+export interface MpoProvenance {
+  readonly backend: string;
+  readonly schema: string;
+  readonly source: string;
+  readonly shipped_models: number;
+  readonly shipped_models_note: string;
+  readonly disclaimer: string;
+}
+
+/** `GET /api/v1/mpo/registry` — the MPO vocabulary answer. */
+export interface MpoRegistryResponse {
+  readonly schema: string;
+  readonly goals: readonly string[];
+  readonly physchem_properties: readonly string[];
+  readonly limits: Readonly<Record<string, number>>;
+  readonly provenance: MpoProvenance;
+  readonly score_url: string;
+  readonly notes: readonly string[];
+}
+
+/** One ranked (or infeasible) molecule row. */
+export interface MpoScoreRow {
+  readonly row: number;
+  readonly smiles: string;
+  readonly properties: Readonly<Record<string, number>>;
+  readonly desirability: Readonly<Record<string, number>>;
+  readonly score: number;
+  readonly feasible: boolean;
+  readonly violations: readonly string[];
+}
+
+/** One invalid input row, reported verbatim. */
+export interface MpoInvalidRow {
+  readonly row: number;
+  readonly smiles: string;
+  readonly reason: string;
+}
+
+/** `POST /api/v1/mpo/score` — the ranked MPO answer. */
+export interface MpoScoreResponse {
+  readonly schema: string;
+  readonly backend: string;
+  readonly smiles_column: string;
+  readonly constraints: readonly MpoConstraintSpec[];
+  readonly n_rows: number;
+  readonly n_valid: number;
+  readonly n_invalid: number;
+  readonly n_feasible: number;
+  readonly invalid_rows: readonly MpoInvalidRow[];
+  readonly rows: readonly MpoScoreRow[];
+  readonly rows_truncated: boolean;
+  readonly best: MpoScoreRow | null;
+  readonly notes: readonly string[];
+  readonly provenance: MpoProvenance;
+}
+
 // -- the DTA lane (part13 Phase 5's next remainder item) -------------
 
 /** One DeepDTA alphabet block — the vendored symbol→code table. */
@@ -2442,6 +2529,72 @@ export interface WorkflowRunsResponse {
   readonly note: string;
 }
 
+/** One scalar table entry of the Result Inspector (the artifact's
+ * bounded JSON-safe summary — never raw rows or weights). */
+export type WorkflowInspectTableSummary = Readonly<Record<string, unknown>>;
+
+/** The Result Inspector answer for one workflow run (§5.3). */
+export interface WorkflowRunInspectView {
+  readonly schema: string;
+  readonly producer: {
+    readonly run_id: string;
+    readonly workflow_name: string;
+    readonly spec_digest: string;
+    readonly state: string;
+    readonly seed: number;
+    readonly started_at: string;
+    readonly completed_at: string | null;
+    readonly node_counts: Readonly<Record<string, number>>;
+    readonly toolkit_version: string | null;
+    readonly artifact_schema: string;
+  };
+  readonly inputs: Readonly<Record<string, unknown>>;
+  readonly nodes: readonly WorkflowNodeResultView[];
+  readonly tables: Readonly<
+    Record<string, Readonly<Record<string, WorkflowInspectTableSummary>>>
+  >;
+  readonly step_provenance: readonly {
+    readonly node: string;
+    readonly step_id: string;
+    readonly title: string;
+    readonly backend: string;
+  }[];
+  readonly limitations: readonly string[];
+  readonly notice: string;
+}
+
+/** One compared workflow run row. */
+export interface WorkflowCompareRunView {
+  readonly run_id: string;
+  readonly seed: number;
+  readonly state: string;
+  readonly started_at: string;
+  readonly completed_at: string | null;
+  readonly node_states: Readonly<Record<string, string>>;
+  readonly metrics: Readonly<Record<string, number>>;
+}
+
+/** One metric row of the workflow comparison (arithmetic facts only). */
+export interface WorkflowCompareMetricView {
+  readonly metric: string;
+  readonly direction: "lower" | "higher" | null;
+  readonly values: Readonly<Record<string, number>>;
+  readonly deltas_vs_first: Readonly<Record<string, number>> | null;
+  readonly best_run_id: string | null;
+}
+
+/** `POST /api/v1/workflow/compare` — the compatibility-gated
+ * comparison answer (same workflow + spec digest only). */
+export interface WorkflowCompareView {
+  readonly schema: string;
+  readonly compatible: boolean;
+  readonly workflow_name: string;
+  readonly spec_digest: string;
+  readonly runs: readonly WorkflowCompareRunView[];
+  readonly metrics: readonly WorkflowCompareMetricView[];
+  readonly notice: string;
+}
+
 /** The part23 §2.4 PDF-report answer: the registered
  * `application/pdf` artifact (sync) or the submitted job (job mode). */
 export type ModelReportResponse =
@@ -3053,6 +3206,31 @@ export const mlApi = {
     return parseAdmetScoreResponse(raw, "admet score");
   },
 
+  /** `GET /api/v1/mpo/registry` — the molecule MPO vocabulary. */
+  async mpoRegistry(): Promise<MpoRegistryResponse> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/mpo/registry",
+    );
+    return parseMpoRegistryResponse(raw, "mpo registry");
+  },
+
+  /**
+   * `POST /api/v1/mpo/score` — rank a SMILES batch against the
+   * request's property constraints (sync-only light compute).
+   */
+  async mpoScore(
+    request: {
+      smiles: readonly string[];
+      constraints: readonly MpoConstraintRequest[];
+    },
+  ): Promise<MpoScoreResponse> {
+    const raw = (await api.post("/api/v1/mpo/score", {
+      smiles: [...request.smiles],
+      constraints: request.constraints.map((c) => ({ ...c })),
+    })) as Record<string, unknown>;
+    return parseMpoScoreResponse(raw, "mpo score");
+  },
+
   /**
    * `GET /api/v1/dta/registry` — the DeepDTA encoding registry
    * (part13 Phase 5's DTA lane): the three vendored alphabets
@@ -3608,6 +3786,34 @@ export const mlApi = {
       `/api/v1/workflow/runs/${encodeURIComponent(runId)}`,
     );
     return parseWorkflowRunRecord(raw, `workflow run detail ${runId}`);
+  },
+
+  /**
+   * `GET /api/v1/workflow/runs/{run_id}/inspect` — the Result
+   * Inspector: producer identity, bounded input summary, per-node
+   * params/states, scalar tables, step provenance and the honest
+   * limitations, read from the run's own record.
+   */
+  async workflowRunInspect(runId: string): Promise<WorkflowRunInspectView> {
+    const raw = await api.get<Record<string, unknown>>(
+      `/api/v1/workflow/runs/${encodeURIComponent(runId)}/inspect`,
+    );
+    return parseWorkflowRunInspect(raw, `workflow run inspect ${runId}`);
+  },
+
+  /**
+   * `POST /api/v1/workflow/compare` — compare two to five in-session
+   * runs; compatibility-gated on the same workflow + spec digest
+   * (a heterogeneous selection surfaces the route's 422 verbatim).
+   */
+  async workflowCompare(
+    runIds: readonly string[],
+  ): Promise<WorkflowCompareView> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/workflow/compare",
+      { run_ids: runIds },
+    );
+    return parseWorkflowCompare(raw, "workflow compare");
   },
 
   /**
@@ -5188,6 +5394,170 @@ function parseAdmetScoreResponse(
     ),
     provenance: parseAdmetProvenance(r["provenance"], what),
     note: asString(r["note"]) ?? "",
+  };
+}
+
+// -- the molecule MPO lane's parsers ------------------------------------
+
+function parseMpoProvenance(raw: unknown, what: string): MpoProvenance {
+  const r = expectObject(raw, `${what} provenance`);
+  const backend = r["backend"];
+  if (typeof backend !== "string") {
+    throw new Error(`${what} provenance: backend is not a string`);
+  }
+  return {
+    backend,
+    schema: asString(r["schema"]) ?? "",
+    source: asString(r["source"]) ?? "",
+    shipped_models: asNumber(r["shipped_models"]) ?? 0,
+    shipped_models_note: asString(r["shipped_models_note"]) ?? "",
+    disclaimer: asString(r["disclaimer"]) ?? "",
+  };
+}
+
+function parseMpoStringArray(raw: unknown, what: string): string[] {
+  if (!Array.isArray(raw)) {
+    throw new Error(`${what}: expected an array`);
+  }
+  return raw.filter((v): v is string => typeof v === "string");
+}
+
+function parseMpoNumberRecord(
+  raw: unknown,
+  what: string,
+): Record<string, number> {
+  const r = expectObject(raw, what);
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(r)) {
+    if (typeof value === "number") {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+function parseMpoRegistryResponse(
+  raw: unknown,
+  what: string,
+): MpoRegistryResponse {
+  const r = expectObject(raw, what);
+  return {
+    schema: asString(r["schema"]) ?? "",
+    goals: parseMpoStringArray(r["goals"], `${what} goals`),
+    physchem_properties: parseMpoStringArray(
+      r["physchem_properties"],
+      `${what} physchem_properties`,
+    ),
+    limits: parseMpoNumberRecord(r["limits"], `${what} limits`),
+    provenance: parseMpoProvenance(r["provenance"], what),
+    score_url: asString(r["score_url"]) ?? "",
+    notes: Array.isArray(r["notes"])
+      ? (r["notes"] as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : [],
+  };
+}
+
+function parseMpoConstraintSpec(raw: unknown, what: string): MpoConstraintSpec {
+  const r = expectObject(raw, what);
+  const property = asString(r["property"]);
+  const goal = asString(r["goal"]);
+  if (property === null || goal === null) {
+    throw new Error(`${what}: malformed constraint`);
+  }
+  return {
+    property,
+    goal,
+    low: asNumber(r["low"]),
+    high: asNumber(r["high"]),
+    target: asNumber(r["target"]),
+    weight: asNumber(r["weight"]) ?? 1,
+    exponent: asNumber(r["exponent"]) ?? 1,
+    required: r["required"] === true,
+    source: asString(r["source"]) ?? "",
+  };
+}
+
+function parseMpoScoreRow(raw: unknown, what: string): MpoScoreRow {
+  const r = expectObject(raw, what);
+  const smiles = asString(r["smiles"]);
+  const score = asNumber(r["score"]);
+  const row = asNumber(r["row"]);
+  if (smiles === null || score === null || row === null) {
+    throw new Error(`${what}: malformed score row`);
+  }
+  return {
+    row,
+    smiles,
+    properties: parseMpoNumberRecord(r["properties"], `${what} properties`),
+    desirability: parseMpoNumberRecord(
+      r["desirability"],
+      `${what} desirability`,
+    ),
+    score,
+    feasible: r["feasible"] === true,
+    violations: Array.isArray(r["violations"])
+      ? (r["violations"] as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : [],
+  };
+}
+
+function parseMpoScoreResponse(
+  raw: unknown,
+  what: string,
+): MpoScoreResponse {
+  const r = expectObject(raw, what);
+  const rowsRaw = r["rows"];
+  const invalidRaw = r["invalid_rows"];
+  const constraintsRaw = r["constraints"];
+  const nRows = asNumber(r["n_rows"]);
+  const nValid = asNumber(r["n_valid"]);
+  const nInvalid = asNumber(r["n_invalid"]);
+  const nFeasible = asNumber(r["n_feasible"]);
+  if (
+    !Array.isArray(rowsRaw) ||
+    !Array.isArray(invalidRaw) ||
+    !Array.isArray(constraintsRaw) ||
+    nRows === null ||
+    nValid === null ||
+    nInvalid === null ||
+    nFeasible === null
+  ) {
+    throw new Error(`${what}: counts/rows/constraints are malformed`);
+  }
+  return {
+    schema: asString(r["schema"]) ?? "",
+    backend: asString(r["backend"]) ?? "",
+    smiles_column: asString(r["smiles_column"]) ?? "smiles",
+    constraints: constraintsRaw.map((c, i) =>
+      parseMpoConstraintSpec(c, `${what} constraints[${i}]`),
+    ),
+    n_rows: nRows,
+    n_valid: nValid,
+    n_invalid: nInvalid,
+    n_feasible: nFeasible,
+    invalid_rows: invalidRaw.map((item, i) => {
+      const row = expectObject(item, `${what} invalid_rows[${i}]`);
+      return {
+        row: asNumber(row["row"]) ?? i,
+        smiles: asString(row["smiles"]) ?? "",
+        reason: asString(row["reason"]) ?? "invalid row",
+      };
+    }),
+    rows: rowsRaw.map((row, i) => parseMpoScoreRow(row, `${what} rows[${i}]`)),
+    rows_truncated: r["rows_truncated"] === true,
+    best: r["best"] === null || r["best"] === undefined
+      ? null
+      : parseMpoScoreRow(r["best"], `${what} best`),
+    notes: Array.isArray(r["notes"])
+      ? (r["notes"] as unknown[]).filter(
+          (v): v is string => typeof v === "string",
+        )
+      : [],
+    provenance: parseMpoProvenance(r["provenance"], what),
   };
 }
 
@@ -8094,6 +8464,177 @@ export function parseWorkflowRunsResponse(
       };
     }),
     note: asString(r["note"]) ?? "",
+  };
+}
+
+/** Narrow the `GET /runs/{run_id}/inspect` answer (the Result
+ * Inspector — producer, tables, provenance, limitations). */
+export function parseWorkflowRunInspect(
+  raw: unknown,
+  what: string,
+): WorkflowRunInspectView {
+  const r = expectObject(raw, what);
+  const producerRaw = expectObject(r["producer"], `${what} producer`);
+  const runId = producerRaw["run_id"];
+  if (typeof runId !== "string") {
+    throw new Error(`${what}: producer.run_id is not a string`);
+  }
+  const nodesRaw = r["nodes"];
+  const tablesRaw = r["tables"];
+  const tables: Record<string, Record<string, WorkflowInspectTableSummary>> = {};
+  if (typeof tablesRaw === "object" && tablesRaw !== null) {
+    for (const [nodeId, ports] of Object.entries(
+      tablesRaw as Record<string, unknown>,
+    )) {
+      if (typeof ports !== "object" || ports === null) {
+        continue;
+      }
+      const portMap: Record<string, WorkflowInspectTableSummary> = {};
+      for (const [port, summary] of Object.entries(
+        ports as Record<string, unknown>,
+      )) {
+        if (typeof summary === "object" && summary !== null) {
+          portMap[port] = summary as WorkflowInspectTableSummary;
+        }
+      }
+      tables[nodeId] = portMap;
+    }
+  }
+  const inputsRaw = r["inputs"];
+  const provenanceRaw = r["step_provenance"];
+  const limitsRaw = r["limitations"];
+  return {
+    schema: asString(r["schema"]) ?? "",
+    producer: {
+      run_id: runId,
+      workflow_name: asString(producerRaw["workflow_name"]) ?? "",
+      spec_digest: asString(producerRaw["spec_digest"]) ?? "",
+      state: asString(producerRaw["state"]) ?? "",
+      seed: asNumber(producerRaw["seed"]) ?? 0,
+      started_at: asString(producerRaw["started_at"]) ?? "",
+      completed_at: asString(producerRaw["completed_at"]),
+      node_counts:
+        typeof producerRaw["node_counts"] === "object" &&
+        producerRaw["node_counts"] !== null
+          ? (producerRaw["node_counts"] as Record<string, number>)
+          : {},
+      toolkit_version: asString(producerRaw["toolkit_version"]),
+      artifact_schema: asString(producerRaw["artifact_schema"]) ?? "",
+    },
+    inputs:
+      typeof inputsRaw === "object" && inputsRaw !== null
+        ? (inputsRaw as Record<string, unknown>)
+        : {},
+    nodes: Array.isArray(nodesRaw)
+      ? (nodesRaw as unknown[]).map((n, i) =>
+          parseWorkflowNodeResultView(n, `${what} nodes[${i}]`),
+        )
+      : [],
+    tables,
+    step_provenance: Array.isArray(provenanceRaw)
+      ? (provenanceRaw as unknown[]).map((row, i) => {
+          const pr = expectObject(row, `${what} step_provenance[${i}]`);
+          return {
+            node: asString(pr["node"]) ?? "",
+            step_id: asString(pr["step_id"]) ?? "",
+            title: asString(pr["title"]) ?? "",
+            backend: asString(pr["backend"]) ?? "",
+          };
+        })
+      : [],
+    limitations: Array.isArray(limitsRaw)
+      ? (limitsRaw as unknown[]).filter(
+          (line): line is string => typeof line === "string",
+        )
+      : [],
+    notice: asString(r["notice"]) ?? "",
+  };
+}
+
+/** Narrow the `POST /compare` answer (compatibility-gated). */
+export function parseWorkflowCompare(
+  raw: unknown,
+  what: string,
+): WorkflowCompareView {
+  const r = expectObject(raw, what);
+  const runsRaw = r["runs"];
+  const metricsRaw = r["metrics"];
+  if (!Array.isArray(runsRaw) || !Array.isArray(metricsRaw)) {
+    throw new Error(`${what}: runs/metrics are not arrays`);
+  }
+  const runs: WorkflowCompareRunView[] = runsRaw.map((row, i) => {
+    const rr = expectObject(row, `${what} runs[${i}]`);
+    const runId = rr["run_id"];
+    if (typeof runId !== "string") {
+      throw new Error(`${what} runs[${i}]: run_id is not a string`);
+    }
+    const metrics: Record<string, number> = {};
+    if (typeof rr["metrics"] === "object" && rr["metrics"] !== null) {
+      for (const [k, v] of Object.entries(
+        rr["metrics"] as Record<string, unknown>,
+      )) {
+        if (typeof v === "number") {
+          metrics[k] = v;
+        }
+      }
+    }
+    return {
+      run_id: runId,
+      seed: asNumber(rr["seed"]) ?? 0,
+      state: asString(rr["state"]) ?? "",
+      started_at: asString(rr["started_at"]) ?? "",
+      completed_at: asString(rr["completed_at"]),
+      node_states:
+        typeof rr["node_states"] === "object" && rr["node_states"] !== null
+          ? (rr["node_states"] as Record<string, string>)
+          : {},
+      metrics,
+    };
+  });
+  const metrics: WorkflowCompareMetricView[] = metricsRaw.map((row, i) => {
+    const mr = expectObject(row, `${what} metrics[${i}]`);
+    const values: Record<string, number> = {};
+    if (typeof mr["values"] === "object" && mr["values"] !== null) {
+      for (const [k, v] of Object.entries(
+        mr["values"] as Record<string, unknown>,
+      )) {
+        if (typeof v === "number") {
+          values[k] = v;
+        }
+      }
+    }
+    let deltas: Record<string, number> | null = null;
+    if (
+      typeof mr["deltas_vs_first"] === "object" &&
+      mr["deltas_vs_first"] !== null
+    ) {
+      deltas = {};
+      for (const [k, v] of Object.entries(
+        mr["deltas_vs_first"] as Record<string, unknown>,
+      )) {
+        if (typeof v === "number") {
+          deltas[k] = v;
+        }
+      }
+    }
+    const direction = mr["direction"];
+    return {
+      metric: asString(mr["metric"]) ?? "",
+      direction:
+        direction === "lower" || direction === "higher" ? direction : null,
+      values,
+      deltas_vs_first: deltas,
+      best_run_id: asString(mr["best_run_id"]),
+    };
+  });
+  return {
+    schema: asString(r["schema"]) ?? "",
+    compatible: r["compatible"] === true,
+    workflow_name: asString(r["workflow_name"]) ?? "",
+    spec_digest: asString(r["spec_digest"]) ?? "",
+    runs,
+    metrics,
+    notice: asString(r["notice"]) ?? "",
   };
 }
 

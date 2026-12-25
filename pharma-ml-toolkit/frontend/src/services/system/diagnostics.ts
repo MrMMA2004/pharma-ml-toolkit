@@ -95,6 +95,54 @@ export interface RecoveryBlock {
   readonly note: string;
 }
 
+/** The platform census of the local diagnostics bundle (r765). */
+export interface PlatformBlock {
+  readonly system: string | null;
+  readonly release: string | null;
+  readonly machine: string | null;
+  readonly python_implementation: string | null;
+  readonly frozen: boolean | null;
+}
+
+/** One bounded, sanitized recent-log record (source "log" or "request"). */
+export interface RecentLogRow {
+  readonly ts: string | null;
+  readonly source: string | null;
+  readonly level: string | null;
+  readonly logger: string | null;
+  readonly message: string | null;
+  readonly request_id: string | null;
+}
+
+/** The bounded in-memory recent-log ring (r765). */
+export interface RecentLogsBlock {
+  readonly source: string;
+  readonly capacity: number;
+  readonly count: number;
+  readonly records: readonly RecentLogRow[];
+  readonly note: string;
+}
+
+/** One recent job summary row (last 20, newest first). */
+export interface RecentJobRow {
+  readonly job_id: string | null;
+  readonly operation: string | null;
+  readonly workspace: string | null;
+  readonly state: string | null;
+  readonly created_at: string | null;
+  readonly started_at: string | null;
+  readonly completed_at: string | null;
+  readonly duration_ms: number | null;
+  readonly error: string | null;
+}
+
+/** The recent job summaries block (r765). */
+export interface RecentJobsBlock {
+  readonly source: string;
+  readonly count: number;
+  readonly jobs: readonly RecentJobRow[];
+}
+
 /** The machine-readable scope contract. */
 export interface DiagnosticsScope {
   readonly implemented: readonly string[];
@@ -116,6 +164,11 @@ export interface DiagnosticsSnapshot {
   readonly logs: LogsBlock;
   readonly recovery: RecoveryBlock;
   readonly scope: DiagnosticsScope;
+  readonly bundle_schema: string | null;
+  readonly generated_at: string | null;
+  readonly platform: PlatformBlock;
+  readonly recent_logs: RecentLogsBlock;
+  readonly recent_jobs: RecentJobsBlock;
 }
 
 /** `POST /api/v1/system/cache/cleanup` — the safe-cleanup answer. */
@@ -387,6 +440,72 @@ function parseRecoveryBlock(
   };
 }
 
+function parsePlatformBlock(raw: unknown): PlatformBlock {
+  if (!isObject(raw)) {
+    return {
+      system: null,
+      release: null,
+      machine: null,
+      python_implementation: null,
+      frozen: null,
+    };
+  }
+  return {
+    system: stringOrNull(raw["system"]),
+    release: stringOrNull(raw["release"]),
+    machine: stringOrNull(raw["machine"]),
+    python_implementation: stringOrNull(raw["python_implementation"]),
+    frozen: typeof raw["frozen"] === "boolean" ? raw["frozen"] : null,
+  };
+}
+
+function parseRecentLogsBlock(raw: unknown): RecentLogsBlock {
+  if (!isObject(raw)) {
+    return { source: "", capacity: 0, count: 0, records: [], note: "" };
+  }
+  const recordsRaw = Array.isArray(raw["records"]) ? raw["records"] : [];
+  const records = recordsRaw
+    .filter(isObject)
+    .map((entry): RecentLogRow => ({
+      ts: stringOrNull(entry["ts"]),
+      source: stringOrNull(entry["source"]),
+      level: stringOrNull(entry["level"]),
+      logger: stringOrNull(entry["logger"]),
+      message: stringOrNull(entry["message"]),
+      request_id: stringOrNull(entry["request_id"]),
+    }));
+  return {
+    source: stringOrNull(raw["source"]) ?? "",
+    capacity: numberOrNull(raw["capacity"]) ?? 0,
+    count: numberOrNull(raw["count"]) ?? records.length,
+    records,
+    note: stringOrNull(raw["note"]) ?? "",
+  };
+}
+
+function parseRecentJobsBlock(raw: unknown): RecentJobsBlock {
+  if (!isObject(raw)) {
+    return { source: "", count: 0, jobs: [] };
+  }
+  const jobsRaw = Array.isArray(raw["jobs"]) ? raw["jobs"] : [];
+  const jobs = jobsRaw.filter(isObject).map((entry): RecentJobRow => ({
+    job_id: stringOrNull(entry["job_id"]),
+    operation: stringOrNull(entry["operation"]),
+    workspace: stringOrNull(entry["workspace"]),
+    state: stringOrNull(entry["state"]),
+    created_at: stringOrNull(entry["created_at"]),
+    started_at: stringOrNull(entry["started_at"]),
+    completed_at: stringOrNull(entry["completed_at"]),
+    duration_ms: numberOrNull(entry["duration_ms"]),
+    error: stringOrNull(entry["error"]),
+  }));
+  return {
+    source: stringOrNull(raw["source"]) ?? "",
+    count: numberOrNull(raw["count"]) ?? jobs.length,
+    jobs,
+  };
+}
+
 /**
  * Validate an untrusted payload as a DiagnosticsSnapshot (§8.1:
  * validate API responses where appropriate). The strictness is on
@@ -441,6 +560,11 @@ export function parseDiagnosticsSnapshot(
       ),
       note: scopeRaw["note"],
     },
+    bundle_schema: stringOrNull(r["bundle_schema"]),
+    generated_at: stringOrNull(r["generated_at"]),
+    platform: parsePlatformBlock(r["platform"]),
+    recent_logs: parseRecentLogsBlock(r["recent_logs"]),
+    recent_jobs: parseRecentJobsBlock(r["recent_jobs"]),
   };
 }
 

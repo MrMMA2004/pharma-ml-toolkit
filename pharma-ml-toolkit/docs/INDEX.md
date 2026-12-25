@@ -274,6 +274,8 @@ after adding new public functions.
 | `METRIC_LABELS` | constant |  |
 | `MODEL_ALIASES` | constant |  |
 | `MODEL_REGISTRY` | constant |  |
+| `MPO_GOALS` | constant |  |
+| `MPO_SCHEMA` | constant |  |
 | `NO_SCALE_MODELS` | constant |  |
 | `QUERY_STRATEGIES` | constant |  |
 | `REGRESSION_CV_METRICS` | constant |  |
@@ -383,6 +385,7 @@ after adding new public functions.
 | `PermutationImportance` | class | Permutation feature importances on held-out data. |
 | `PositionalReport` | class | The positional encoding as an auditable object. |
 | `PrimerReport` | class | The full chapter 2 walkthrough for one dataset table. |
+| `PropertyConstraint` | class | One property goal in a molecule-level MPO. |
 | `QuantileIntervals` | class | Prediction intervals from gradient-boosted quantile regression. |
 | `QueryRecord` | class | One AL round's bookkeeping (provenance, never labels). |
 | `RDPReport` | class | The (ε, δ) guarantee of T Gaussian steps at noise multiplier σ. |
@@ -396,6 +399,9 @@ after adding new public functions.
 | `ResidualMLPClassifier` | class | Residual (skip-connection) deep-network classifier (PyTorch). |
 | `ResidualMLPRegressor` | class | Residual (skip-connection) deep-network regressor (PyTorch). |
 | `RobustnessAudit` | class | The verdict curve of a model under the sign-pattern family. |
+| `ScaffoldEdge` | class | A generic scaffold → exact scaffold edge with its molecule count. |
+| `ScaffoldNetwork` | class | The whole network answer plus the honest input accounting. |
+| `ScaffoldNode` | class | One scaffold node: its canonical SMILES, tier and molecule count. |
 | `ScratchHistory` | class | Everything the scratch training loop observed, per epoch. |
 | `SearchRecommendation` | class | A preset applied and adapted to a concrete dataset/budget. |
 | `SemiSupervisedEvaluation` | class | Leakage-safe honest evaluation of a semi-supervised configuration. |
@@ -452,6 +458,7 @@ after adding new public functions.
 | `build_hsvr` | function | :class:`~pharmaml.ml.hierarchical.HierarchicalSVR` hypermodel. |
 | `build_model` | function | Instantiate an unfitted estimator from the registry. |
 | `build_preprocessor` | function | Build the (impute -> scale) preprocessing pipeline. |
+| `build_scaffold_network` | function | Build the two-tier scaffold network for a molecule series. |
 | `build_stacking` | function | Build a stacking ensemble (upgrades Stacking.py / Stacking reg.py). |
 | `build_voting` | function | Build a voting ensemble (upgrades Voting.py / Voting reg.py). |
 | `calibrate_label_conditional_classifier` | function | Calibrate one conformal score threshold per class on held-out rows. |
@@ -565,6 +572,8 @@ after adding new public functions.
 | `save_model` | function | Persist a fitted model plus its metadata bundle. |
 | `scaffold_aware_coverage` | function | Empirical coverage summarized per Murcko scaffold. |
 | `scaffold_groups` | function | Scaffold key per SMILES, in input order (``[""]`` for failures). |
+| `scaffold_network_summary` | function | A bounded JSON-safe summary of one scaffold network. |
+| `score_mpo` | function | Score a molecule table against property constraints (JSON-safe). |
 | `search_catalog` | function | Case-insensitive substring search over names and descriptions. |
 | `seasonal_decomposition` | function | Classical additive decomposition: centered-MA trend, phase-average seasonal. |
 | `select_kbest_union` | function | Select the UNION of per-method top-k columns (upgrades look.ipynb). |
@@ -682,6 +691,7 @@ after adding new public functions.
 | `OSP_PK_PARAMETERS` | constant |  |
 | `SOLVER_DEFAULTS` | constant |  |
 | `EventRecord` | class | One row of a NONMEM-style dosing/observation data set. |
+| `ExposureResponseFit` | class | One fitted exposure–response curve plus its honest diagnostics. |
 | `PKSummary` | class | Non-compartmental PK summary for one concentration-time profile. |
 | `UnitConverter` | class | Dimension-aware unit converter for pharmaceutical quantities. |
 | `accumulation_ratio` | function | Accumulation ratio for regular intermittent dosing. |
@@ -701,6 +711,7 @@ after adding new public functions.
 | `emax_effect` | function | Simple (hyperbolic) Emax model: ``E = E0 + Emax·C/(EC50 + C)``. |
 | `expand_events` | function | Materialize ``addl``/``until`` rows into an explicit event list. |
 | `filter_approved_drugs` | function | Collect the drug names whose regulatory approval matches a status. |
+| `fit_exposure_response` | function | Fit one Emax-family model to observed (exposure, effect) pairs. |
 | `gfr_maturation` | function | Glomerular filtration rate (L/min) from post-menstrual age (PK-Sim model). |
 | `half_life` | function | Elimination half-life ``t½ = ln(2)/ke`` (hours). |
 | `infusion_rate` | function | Constant IV infusion rate achieving a steady state: ``R = CL·Css``. |
@@ -717,6 +728,7 @@ after adding new public functions.
 | `oral_cmax` | function | Peak concentration after a single oral dose (1-compartment). |
 | `oral_tmax` | function | Time of peak concentration for 1-compartment oral dosing. |
 | `pk_sensitivity` | function | PK parameter elasticities by the OSPSuite-R sensitivity protocol. |
+| `predict_exposure_response` | function | Predict effects at new exposures with a fitted curve. |
 | `renal_dose_adjustment` | function | Linearly scale a dose with renal function (creatinine clearance). |
 | `sigmoid_emax_effect` | function | Sigmoid (Hill) Emax model: ``E = E0 + Emax·C^h/(EC50^h + C^h)``. |
 | `steady_state_amounts` | function | Periodic steady-state amounts for repeated bolus dosing (mrgsolve steady_bolus). |

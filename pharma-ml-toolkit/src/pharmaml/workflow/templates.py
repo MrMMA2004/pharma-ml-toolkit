@@ -182,10 +182,178 @@ def _minimal_regression() -> WorkflowSpec:
     )
 
 
+def _admet_triage() -> WorkflowSpec:
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["standardize"] = NodeSpec(
+        node_id="standardize",
+        step_id="chem.standardize",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["descriptors"] = NodeSpec(
+        node_id="descriptors",
+        step_id="chem.descriptors",
+        params={"descriptor_set": "rdkit_all", "smiles_column": "smiles"},
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["split"] = NodeSpec(
+        node_id="split",
+        step_id="ml.split",
+        params={"target_column": "pIC50", "test_size": 0.25},
+        wiring={"dataset": {"node": "descriptors", "port": "dataset"}},
+    )
+    nodes["selection"] = NodeSpec(
+        node_id="selection",
+        step_id="ml.feature_selection",
+        params={"k": 8},
+        wiring={"split": {"node": "split", "port": "split"}},
+    )
+    nodes["train"] = NodeSpec(
+        node_id="train",
+        step_id="ml.train",
+        params={"model": "random_forest", "task": "regression"},
+        wiring={"split": {"node": "selection", "port": "split"}},
+    )
+    nodes["evaluate"] = NodeSpec(
+        node_id="evaluate",
+        step_id="ml.evaluate",
+        params={"task": "regression"},
+        wiring={
+            "split": {"node": "selection", "port": "split"},
+            "model": {"node": "train", "port": "model"},
+        },
+    )
+    nodes["admet"] = NodeSpec(
+        node_id="admet",
+        step_id="admet.scorecard",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "ADMET triage workflow report"},
+        wiring={
+            "metrics": {"node": "evaluate", "port": "metrics"},
+            "admet_report": {"node": "admet", "port": "admet_report"},
+        },
+    )
+    return WorkflowSpec(
+        name="admet-triage",
+        description=(
+            "Compound intake through standardization, rdkit descriptors, "
+            "the leakage-safe split-then-select arrangement, a random-forest "
+            "regression fit with held-out evaluation, the offline ADMET "
+            "physchem/radial scorecard over the standardized molecule set, "
+            "and a PDF report carrying both the metrics and the scorecard."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> standardization -> descriptors -> split -> "
+                "selection -> train -> evaluate + ADMET scorecard -> report"
+            ),
+            "leakage_note": (
+                "feature selection is fitted on the training split only and "
+                "applied to the held-out frame as a pure column subset -- "
+                "the look.ipynb fix, kept as the contract"
+            ),
+            "admet_note": (
+                "the ADMET scorecard is the offline physchem panel and the "
+                "vendored DrugBank radial grid (model estimates, never "
+                "experimental facts); the 41 TDC-trained chemprop ensembles "
+                "are NOT shipped, so no learned endpoint prediction is made"
+            ),
+        },
+    )
+
+
+def _docking_md() -> WorkflowSpec:
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["docking_score"] = NodeSpec(
+        node_id="docking_score",
+        step_id="docking.score",
+        params={
+            "label_column": "ligand",
+            "affinity_column": "best_lowest_energy",
+            "atoms_column": "num_heavy_atoms",
+            "evidence_columns": "",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["md_timeseries"] = NodeSpec(
+        node_id="md_timeseries",
+        step_id="md.timeseries",
+        params={
+            "time_column": "time",
+            "group_column": "ligand",
+            "metric_columns": "rmsd,rg",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "Docking-to-MD workflow report"},
+        wiring={
+            "docking_report": {
+                "node": "docking_score", "port": "docking_report",
+            },
+            "md_report": {"node": "md_timeseries", "port": "md_report"},
+        },
+    )
+    return WorkflowSpec(
+        name="docking-md",
+        description=(
+            "Docking-to-MD handoff table: per-frame MD analysis rows "
+            "joined with each ligand's docking score row are scored by "
+            "the docking backend (ligand efficiency per ligand) and "
+            "summarised by the MD backend (per-ligand metric statistics "
+            "and guarded correlations), then written into one PDF report."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> docking.score + md.timeseries -> report"
+            ),
+            "handoff_note": (
+                "one records table carries the per-frame MD rows joined "
+                "with each ligand's docking columns (ligand, "
+                "best_lowest_energy, num_heavy_atoms) plus the generic "
+                "import columns (smiles, numeric pIC50); the docking step "
+                "deduplicates the repeated ligand rows and the MD step "
+                "groups frames by ligand"
+            ),
+            "docking_note": (
+                "ligand efficiency and optional consensus rescoring run "
+                "over the inline summary rows only; no docking engine "
+                "binary is launched by the workflow"
+            ),
+            "md_note": (
+                "the MD step summarises the exported per-frame metrics "
+                "(rmsd, rg) with the guarded Pearson backend; no "
+                "trajectory file is read and no MDAnalysis engine runs"
+            ),
+        },
+    )
+
+
 #: The built-in template registry (§8's "saved workflow templates").
 TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "guided-qsar": _guided_qsar(),
     "minimal-regression": _minimal_regression(),
+    "admet-triage": _admet_triage(),
+    "docking-md": _docking_md(),
 }
 
 

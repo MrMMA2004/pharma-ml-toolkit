@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 402,
-  "internal_modules": 402,
-  "internal_edges": 1073,
+  "measured_files": 407,
+  "internal_modules": 407,
+  "internal_edges": 1085,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -691,6 +691,10 @@
       "to": "pharmaml.chem.molgraph"
     },
     {
+      "from": "pharmaml.ml.mpo",
+      "to": "pharmaml.ml.admet"
+    },
+    {
       "from": "pharmaml.ml.multiobjective",
       "to": "pharmaml.exceptions"
     },
@@ -709,6 +713,10 @@
     {
       "from": "pharmaml.ml.numpy_neural",
       "to": "pharmaml.ml.autograd"
+    },
+    {
+      "from": "pharmaml.ml.parallelism",
+      "to": "pharmaml.utils.resources"
     },
     {
       "from": "pharmaml.ml.preprocessing",
@@ -769,6 +777,10 @@
     {
       "from": "pharmaml.ml.validation_workbench",
       "to": "pharmaml.utils.identifier_table"
+    },
+    {
+      "from": "pharmaml.pharma.exposure_response",
+      "to": "pharmaml.pharma.pd"
     },
     {
       "from": "pharmaml.pharma.fih",
@@ -940,6 +952,22 @@
     },
     {
       "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.docking.scoring"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.md.study"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.md.xvg"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.ml.admet"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
       "to": "pharmaml.ml.applicability"
     },
     {
@@ -1009,16 +1037,16 @@
       "lines": 1682
     },
     {
+      "file": "pharmaml/api/routes/system.py",
+      "lines": 1678
+    },
+    {
       "file": "pharmaml/api/routes/md.py",
       "lines": 1614
     },
     {
       "file": "pharmaml/chem/structure.py",
       "lines": 1614
-    },
-    {
-      "file": "pharmaml/api/routes/system.py",
-      "lines": 1575
     },
     {
       "file": "pharmaml/ml/applicability.py",
@@ -1062,14 +1090,14 @@
       "endpoints": 18
     },
     {
+      "file": "api/routes/system.py",
+      "lines": 1678,
+      "endpoints": 8
+    },
+    {
       "file": "api/routes/md.py",
       "lines": 1614,
       "endpoints": 12
-    },
-    {
-      "file": "api/routes/system.py",
-      "lines": 1575,
-      "endpoints": 8
     },
     {
       "file": "api/routes/generative.py",
@@ -1132,14 +1160,14 @@
       "endpoints": 3
     },
     {
+      "file": "api/routes/workflow.py",
+      "lines": 563,
+      "endpoints": 9
+    },
+    {
       "file": "api/routes/multiobjective.py",
       "lines": 553,
       "endpoints": 2
-    },
-    {
-      "file": "api/routes/workflow.py",
-      "lines": 516,
-      "endpoints": 7
     },
     {
       "file": "api/routes/pharmacogenomics.py",
@@ -1202,6 +1230,11 @@
       "endpoints": 6
     },
     {
+      "file": "api/routes/mpo.py",
+      "lines": 135,
+      "endpoints": 2
+    },
+    {
       "file": "api/routes/events.py",
       "lines": 112,
       "endpoints": 0
@@ -1257,14 +1290,14 @@
     "api": {
       "cross-cutting": 44,
       "runtime": 6,
-      "domain": 158,
+      "domain": 159,
       "api": 8,
       "application": 10
     },
     "application": {
       "application": 9,
-      "domain": 24,
       "runtime": 5,
+      "domain": 24,
       "cross-cutting": 5
     },
     "cross-cutting": {
@@ -1272,8 +1305,8 @@
       "domain": 62
     },
     "domain": {
-      "domain": 268,
-      "cross-cutting": 389
+      "domain": 275,
+      "cross-cutting": 393
     },
     "runtime": {
       "runtime": 6,
