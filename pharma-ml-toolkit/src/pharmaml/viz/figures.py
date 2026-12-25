@@ -714,7 +714,10 @@ def render_matplotlib(figure: Figure, path: Any = None) -> Any:
             if sizes is not None and isinstance(sizes, (list, np.ndarray)):
                 sizes = np.sqrt(np.asarray(sizes, dtype=float))
             ax.scatter(x, y, c=color, s=sizes, label=spec.get("name"))
-    ax.legend(loc="best")
+    # W-08 (r767): draw a legend only when a trace actually carries a
+    # label; an unconditional legend() warns on every unlabeled figure.
+    if ax.get_legend_handles_labels()[1]:
+        ax.legend(loc="best")
     if path is not None:
         save_figure(fig, path)
         plt.close(fig)

@@ -258,3 +258,24 @@ Windows Release verdicts (ride their own runs).
     Windows evidence, on-device walk. The PR (`freebuff/5606c65543e27cfcf0b108f5-part34`
     → `freebuff/part34-phase0`) is opened; its CI verdict rides that run and
     is not claimed here.
+
+## Part 34 warning-inventory close-out — W-08, W-09 (r767)
+
+12. **The two remaining source-fixable warning rows are fixed; CI/Windows
+    same-SHA evidence stays owner-driven.** Router selected
+    systematic-debugging, test-driven-development, verification-before-completion,
+    living-docs-governance, python-engineering, regression-and-qa,
+    performance-profiling (read completely). Red-first pins in
+    `tests/test_phase3_scientific_audit.py` failed 3/3 before the fix. Fixed:
+    `viz/figures.py::render_matplotlib` calls `legend()` only when a trace has
+    a label (W-08); `data_profiling.py::_infer_kind` uses
+    `pd.to_datetime(sample, format="mixed", errors="coerce")` (W-09). Verified:
+    172 passed (`test_phase3_scientific_audit.py` + `test_csv_standardize.py`
+    + `api/test_datasets_ml_artifacts.py`); `tests/test_viz.py` 387 passed,
+    6 skipped, 5 failed, 3 errors — all missing optional wheels (`torch`,
+    `nbformat`) in the temp venv. NOT run: full ten-chunk gate, frontend
+    battery/build, browser E2E, Tauri/Rust build, Windows lanes. PR #88
+    targets `freebuff/part34-phase0`; `ci.yml` triggers only on `main`, so
+    no CI run is queued (GitHub API: 0 runs). Same-SHA CI evidence needs the
+    final PR into `main` or an owner `workflow_dispatch`; Windows Release /
+    Install Smoke are tag/dispatch-driven and remain not runtime tested.

@@ -24104,3 +24104,29 @@ Directive: "Continue MASTER_PROMPT part34." Continued on branch `freebuff/5606c6
 - `ruff check src/pharmaml tests/test_warning_budget.py tests/test_dependency_pins_in_sync.py`: All checks passed. `git diff --check`: clean.
 
 **Limits.** NOT verified here: full ten-chunk backend gate, full frontend Vitest battery and build (no TS change this round; `frontend/node_modules` is not installed after the sandbox restore), browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes (not runtime tested), same-SHA CI + Windows evidence (rides the pushed branch and the opened PR), on-device walk. R-06 (environment limit) stays BLOCKED_ENV. No release-ready claim from this Linux sandbox. Phase 5 roadmap Missing items and external connectors stay open.
+
+## r767 — MASTER_PROMPT part34 finish: warning inventory W-08 and W-09 fixed at source
+
+Directive: "Continue MASTER_PROMPT part34(finish whatever is remaining)." Continued on branch `freebuff/5606c65543e27cfcf0b108f5-part34` from `7cf022e5` (r766). The two source-fixable OPEN rows of `PART34_WARNING_INVENTORY.md` were closed; the remaining rows are tracked/version-dependent (W-02, W-10, W-11) or environment-blocked (W-12, R-06, Windows/CI lanes).
+
+**Skills.** Router selected systematic-debugging, test-driven-development, verification-before-completion, living-docs-governance, python-engineering, regression-and-qa, performance-profiling; each selected SKILL.md read completely.
+
+**Root cause (reproduced before the fix).** `profile_column(pd.Series(["CCO", "c1ccccc1", "CCN"]))` emitted `UserWarning: Could not infer format, so each element will be parsed individually, falling back to dateutil...` from `data_profiling.py::_infer_kind` (`pd.to_datetime(sample, errors="coerce")`); `render_matplotlib(Figure(data=[Trace(x=..., y=...)]))` emitted `UserWarning: No artists with labels found to put in legend...` from the unconditional `ax.legend(loc="best")` at `viz/figures.py:717`.
+
+**Red-first pins (added to `tests/test_phase3_scientific_audit.py`):** `test_profile_column_plain_strings_has_no_date_inference_warning`, `test_profile_column_mixed_or_bad_dates_stay_categorical_without_warning`, `test_render_matplotlib_skips_empty_legend_and_keeps_labeled_legend`. Red run: **3 failed, 2 passed in 1.50s** (both date pins failed on the inference warning; the legend pin failed on the matplotlib warning).
+
+**Changes.**
+- W-08: `viz/figures.py::render_matplotlib` draws the legend only when `ax.get_legend_handles_labels()[1]` is non-empty; labeled figures keep the legend (asserted by the pin).
+- W-09: `data_profiling.py::_infer_kind` uses `pd.to_datetime(sample, format="mixed", errors="coerce")` — explicit opt-in to per-element parsing instead of pandas' silent inference fallback (pandas >= 2.0 is the declared floor in `pyproject.toml`). The >0.9 parse bar and the returned kinds are unchanged for plain strings (categorical) and ISO dates (datetime).
+- Docs: `PART34_WARNING_INVENTORY.md` W-08/W-09 → FIXED r767 with pins; baseline §18 addendum (incl. CI trigger note); `REMAINING_GAPS.md` item 12; this entry.
+
+**Fresh verification (venv `/tmp/p34venv`, aligned stack from r766; torch and nbformat absent).**
+- `tests/test_phase3_scientific_audit.py -q`: **5 passed** after the fix (3 red before).
+- `tests/test_phase3_scientific_audit.py tests/test_csv_standardize.py tests/api/test_datasets_ml_artifacts.py`: **172 passed in 57.02s**, exit 0.
+- `tests/test_viz.py` alongside the first batch: 387 passed, 6 skipped, 5 failed, 3 errors — all env gaps (`torch` missing for the generative notebook/RL panels, `nbformat` missing for the notebook artifact tests), none related to `render_matplotlib`.
+- `ruff check src/pharmaml/viz/figures.py src/pharmaml/data_profiling.py tests/test_phase3_scientific_audit.py`: All checks passed.
+- Final combined gate (phase 3 pins + warning budget + dependency pins + reproducible gates + docs index/consistency + supply chain + architecture boundaries/hygiene + csv_standardize + datasets artifacts): **738 passed in 98.43s**, exit 0. `git diff --check`: clean.
+
+**CI trigger finding (evidence).** `.github/workflows/ci.yml` triggers on `push` and `pull_request` to `main` only; PR #88 targets `freebuff/part34-phase0`, so GitHub reports **0 workflow runs** for the branch and for `7cf022e5` (PR state: open, mergeable, clean). `windows-release.yml` triggers on tags `v*` / dispatch; `windows-install-smoke.yml` on dispatch. Same-SHA CI/Windows evidence therefore needs the final PR into `main` or an owner dispatch and is not claimed here.
+
+**Limits.** NOT verified here: full ten-chunk backend gate, full frontend Vitest battery/build (no TS change), browser E2E, Tauri/Rust build, Windows EXE/MSI/install-smoke/uninstaller lanes, same-SHA CI/Windows evidence, on-device walk. W-02 (version-dependent), W-10/W-11 (allowlisted suppressions), W-12 (frontend/Windows not measured) remain tracked. Phase 5 roadmap Missing items and external connectors stay open (offline-first). No release-ready claim.

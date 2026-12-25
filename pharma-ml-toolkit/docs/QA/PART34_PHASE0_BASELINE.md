@@ -554,5 +554,36 @@ Dated correction to §11/§12 environment notes and R-08.
   evidence stay environment-blocked as recorded. PR opened from
   `freebuff/5606c65543e27cfcf0b108f5-part34` into `freebuff/part34-phase0`.
 
+## 18. Warning-inventory close-out addendum (r767)
+
+- **W-08 fixed (r767):** `viz/figures.py::render_matplotlib` draws a legend
+  only when a trace carries a label (`ax.get_legend_handles_labels()[1]`),
+  so unlabeled figures no longer emit matplotlib's "No artists with labels
+  found to put in legend" warning; labeled figures keep the legend.
+- **W-09 fixed (r767):** `data_profiling.py::_infer_kind` calls
+  `pd.to_datetime(sample, format="mixed", errors="coerce")` (pandas >= 2.0 is
+  the declared floor in `pyproject.toml`) — explicit opt-in to per-element
+  parsing instead of pandas' silent inference fallback that emitted "Could
+  not infer format ...". Plain string columns stay `categorical`, ISO date
+  columns stay `datetime`, the >0.9 parse bar is unchanged.
+- Red-first pins in `tests/test_phase3_scientific_audit.py` (3 failed before
+  the fix: both date-inference pins and the legend pin), green after.
+  Combined run `tests/test_phase3_scientific_audit.py
+  tests/test_csv_standardize.py tests/api/test_datasets_ml_artifacts.py` =
+  172 passed. `tests/test_viz.py` = 387 passed, 6 skipped, 5 failed,
+  3 errors — every failure/error is an absent optional wheel in the temp
+  venv (`torch` for the generative notebook / RL panels, `nbformat` for the
+  notebook artifacts), not this change.
+- Inventory rows still open/tracked: W-02 (version-dependent
+  TestClient/httpx deprecation, tracked), W-10/W-11 (allowlisted
+  suppressions), W-12 (frontend/Windows lanes not measured here).
+- **CI evidence note:** `.github/workflows/ci.yml` triggers on `push` and
+  `pull_request` to `main` only. PR #88 targets `freebuff/part34-phase0`,
+  so no CI run is queued for `7cf022e5` or this round (GitHub API: 0
+  workflow runs for the branch and for the SHA). Same-SHA CI evidence needs
+  the final PR into `main` or an owner `workflow_dispatch`;
+  `windows-release.yml` (tags `v*` / dispatch) and `windows-install-smoke.yml`
+  (dispatch) are owner/tag-driven.
+
 — prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`;
-close-out addendum 2026-12-25.
+close-out addendum 2026-12-25; warning close-out addendum 2026-12-25.
