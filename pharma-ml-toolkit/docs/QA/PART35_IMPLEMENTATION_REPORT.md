@@ -263,6 +263,55 @@ Phase 2 checks run in this session:
 | `ruff check src/pharmaml/api/routes/samples.py tests/test_part35_demo_data.py tests/test_part35_ci_playwright.py` | clean |
 | `npx tsc --noEmit` (frontend, includes the new e2e spec) | exit 0 |
 
+## 8a. Phase 2 — Demo Data Quality, Diversity, and Reproducibility (complete)
+
+Status: **implemented and verified on the shipped assets** (2026-12-25).
+All 48 files under `examples/data/` were audited with RDKit 2026.09.3,
+the builder's `--check`, biology response audit/loader, docking completion
+scanner, and the manifest check. Full per-asset before/after table (rows,
+columns, missing, duplicates, unique canonical SMILES, invalid molecules,
+target distributions, units, generator/seed, provenance, workflow usability,
+tests) is in `docs/QA/DEMO_DATA_SCIENTIFIC_QA.md`.
+
+Key findings and fixes in this phase:
+
+- Catalog honesty + workflow tagging (commit `9cae7a28`): synthetic
+  disclosure, AMR count correction (16 observations / 8 isolates / 8
+  antimicrobials), screening-library planted rows disclosed, visualization
+  tags, manifest regenerated (20 entries).
+- New `tests/test_part35_demo_audit.py` (7 tests) pins: planted cell-line
+  fixture trips `audit_response_table` and collapses to 184 rows; screening
+  library drops rows 78/79 verbatim; shipped docking campaign is 12 OK +
+  `08_benzocaine` MISSING_LOG + `10_nicotine` INCOMPLETE (`scan_docking_directory`
+  never returns OK for it); AMR rows all `SYNTHETIC_DEMO` with method-specific
+  units; canonical 23-line/11-tissue panel is distinct from the auxiliary
+  24-line/10-tissue generator (documented, not merged); molecular/cell-line
+  diversity baselines.
+- Audited distinction: `examples/make_synthetic_cellline_data.py` is an
+  intentionally separate standalone generator (24 lines / 10 tissues; default
+  planted run 193 rows), not a second conflicting generator of shipped data.
+  Canonical shipped files are owned by `tools/build_example_data.py`.
+- Known limitation recorded: `qsar_classification.csv` has only 2 Bemis-Murcko
+  scaffolds for 420 unique molecules; scaffold-aware validation can be
+  exercised but broad scaffold generalisation cannot be claimed. Not changed
+  in this pass to avoid invalidating committed notebook outputs without a
+  re-execution lane; tracked in `REMAINING_GAPS.md`.
+
+Phase 2 verification commands (final run):
+
+| Command | Result |
+| --- | --- |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_demo_audit.py tests/test_part35_demo_data.py tests/test_database_audit.py tests/test_cellline_examples.py tests/test_data_provenance.py tests/test_notebook_variants.py tests/test_amr_domain.py tests/test_docking.py -q -o addopts=""` | 242 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_features.py -q -o addopts=""` | 126 passed, 3 skipped |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/api/test_samples.py tests/api/test_samples_packaging.py -q -o addopts=""` | 39 passed |
+| `/tmp/p35venv/bin/python tools/build_example_data.py --check` | exit 0 (47 byte-identical files, verify pins pass) |
+| `/tmp/p35venv/bin/python tools/build_samples_manifest.py --check` | 20 entries, exit 0 |
+| `ruff check tests/test_part35_demo_audit.py` | clean |
+
+Not executed here: full notebook re-execution (`tools/reexec_notebooks.py`);
+shipped CSV bytes are unchanged, and notebook source/provenance/version
+checks passed. The Phase 1 browser and Windows gaps below remain open.
+
 ## 9. Remaining gaps (Phase 1 incomplete)
 
 | Priority | Component | Evidence | Blocker | Next action |
