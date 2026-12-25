@@ -23,7 +23,7 @@ const INSPECT = {
     started_at: "2026-12-24T00:00:00Z",
     completed_at: "2026-12-24T00:00:02Z",
     node_counts: { COMPLETED: 9 },
-    toolkit_version: "1.2.306",
+    toolkit_version: "1.2.307",
     artifact_schema: "pharmaml-artifact/1",
   },
   inputs: { records: { kind: "records", rows: 30, columns: ["pIC50", "smiles"] } },

@@ -15,14 +15,41 @@
     "TestZapStageArchitecture::test_workflow_pins_the_staged_contract."
   ],
   "stages": [
-    {"group": "amr", "include": "^/api/v1/amr(/.*)?$"},
-    {"group": "docking-pkpd", "include": "^/api/v1/(docking|pkpd)(/.*)?$"},
-    {"group": "generative-dl", "include": "^/api/v1/(generative|dl)(/.*)?$"},
-    {"group": "datasets-db-runs", "include": "^/api/v1/(datasets|database|runs)(/.*)?$"},
-    {"group": "md-ml-semi", "include": "^/api/v1/(md|ml|semi-supervised)(/.*)?$"},
-    {"group": "viz-chem-artifacts", "include": "^/api/v1/(visualization|chemistry|artifacts)(/.*)?$"},
-    {"group": "workflow-dist-rsm", "include": "^/api/v1/(workflow|distributions|rsm|model-evaluation|jobs)(/.*)?$"},
-    {"group": "cleaning-sampling", "include": "^/api/v1/(cleaning|sampling|samples|unsupervised|multiresponse|capabilities)(/.*)?$"},
-    {"group": "misc-tail", "include": "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"}
+    {
+      "group": "amr",
+      "include": "^/api/v1/amr(/.*)?$"
+    },
+    {
+      "group": "docking-pkpd",
+      "include": "^/api/v1/(docking|pkpd)(/.*)?$"
+    },
+    {
+      "group": "generative-dl",
+      "include": "^/api/v1/(generative|dl)(/.*)?$"
+    },
+    {
+      "group": "datasets-db-runs",
+      "include": "^/api/v1/(datasets|database|runs)(/.*)?$"
+    },
+    {
+      "group": "md-ml-semi",
+      "include": "^/api/v1/(md|ml|semi-supervised)(/.*)?$"
+    },
+    {
+      "group": "viz-chem-artifacts",
+      "include": "^/api/v1/(visualization|chemistry|artifacts)(/.*)?$"
+    },
+    {
+      "group": "workflow-dist-rsm",
+      "include": "^/api/v1/(workflow|distributions|rsm|model-evaluation|jobs)(/.*)?$"
+    },
+    {
+      "group": "cleaning-sampling",
+      "include": "^/api/v1/(cleaning|sampling|samples|unsupervised|multiresponse|capabilities)(/.*)?$"
+    },
+    {
+      "group": "misc-tail",
+      "include": "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|mpo|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"
+    }
   ]
 }

@@ -1,0 +1,46 @@
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 37%]
+........................................................................ [ 45%]
+........................................................................ [ 52%]
+........................................................................ [ 60%]
+......................................................................s. [ 67%]
+........................................................................ [ 75%]
+........................................................................ [ 83%]
+.......................................................E................ [ 90%]
+........................................................................ [ 98%]
+.................                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestGuiResponsiveness.test_data_explorer_load_stays_off_the_gui_thread _
+file /home/z/my-project/pharma-ml-toolkit/tests/test_stress_performance.py, line 258
+      def test_data_explorer_load_stays_off_the_gui_thread(
+E       fixture 'qtbot' not found
+>       available fixtures: _class_scoped_runner, _close_matplotlib_figures, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_faker, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, classification_frame, cov, ddspan, ddtracer, doctest_namespace, event_loop_policy, faker, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, include_metadata_in_junit_xml, json_metadata, metadata, monkeypatch, no_cover, patch_all, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, regression_frame, sample_dlg, sample_ligand_pdbqt, sample_vina_output, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory, xvfb_display
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/home/z/my-project/pharma-ml-toolkit/tests/test_stress_performance.py:258
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/test_subgroups.py: 63 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:614: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+tests/test_subgroups.py::TestSubgroupGap::test_worse_group_is_flagged_and_delta_is_negative
+tests/test_subgroups.py::TestSubgroupGap::test_better_group_is_flagged
+tests/test_subgroups.py::TestSubgroupGap::test_regression_gap_uses_rmse_direction
+tests/test_subgroups.py::TestSubgroupGap::test_significant_when_the_gap_is_total_and_large
+tests/test_subgroups.py::TestSubgroupGapScan::test_regression_scan_defaults_to_rmse
+tests/test_subgroups.py::TestSubgroupGapScan::test_regression_scan_defaults_to_rmse
+tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_the_family
+tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_the_family
+  /home/z/.venv/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:586: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+    res = hypotest_fun_out(*samples, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_stress_performance.py::TestGuiResponsiveness::test_data_explorer_load_stays_off_the_gui_thread

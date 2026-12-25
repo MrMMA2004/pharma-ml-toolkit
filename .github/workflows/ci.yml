@@ -860,7 +860,7 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -c requirements.txt -e ".[api]" \
-            fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 \
+            fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
             websockets==16.1.1
 
       - name: Build the Studio frontend

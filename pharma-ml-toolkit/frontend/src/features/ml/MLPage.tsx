@@ -4867,7 +4867,7 @@ export function MLPage({
             : builderStrings.inspectButton}
         </Button>
         {wfInspectRunId === runId && wfInspectError !== null ? (
-          <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+          <p role="alert" className="mt-1 text-xs text-[var(--color-status-error)]">
             {wfInspectError}
           </p>
         ) : null}

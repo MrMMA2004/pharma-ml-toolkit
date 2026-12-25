@@ -1,0 +1,80 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+...........................................F............................ [ 19%]
+........................................................................ [ 26%]
+..................................................................F..... [ 33%]
+........................................................................ [ 39%]
+........................................................................ [ 46%]
+........................................................................ [ 52%]
+........................................................................ [ 59%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+........................................................................ [ 79%]
+........................................................................ [ 86%]
+........................................................................ [ 92%]
+........................................................................ [ 99%]
+.......                                                                  [100%]
+=================================== FAILURES ===================================
+_____________ test_ci_workflow_api_stack_pins_match_the_installer ______________
+tests/test_dependency_pins_in_sync.py:176: in test_ci_workflow_api_stack_pins_match_the_installer
+    assert drift == {}, (
+E   AssertionError: CI workflow API-stack pins differ from installer-requirements.txt (name: (ci versions, installer)): {'fastapi': ({'0.168.1': ['ci.yml']}, '0.168.3'), 'uvicorn': ({'0.57.0': ['ci.yml']}, '0.58.0'), 'python-multipart': ({'0.0.34': ['ci.yml']}, '0.0.37')}
+E   assert {'fastapi': (...]}, '0.58.0')} == {}
+E     
+E     Left contains 3 more items:
+E     {'fastapi': ({'0.168.1': ['ci.yml']}, '0.168.3'),
+E      'python-multipart': ({'0.0.34': ['ci.yml']}, '0.0.37'),
+E      'uvicorn': ({'0.57.0': ['ci.yml']}, '0.58.0')}
+E     Use -v to get more diff
+______ test_status_components_use_status_tokens_not_raw_tailwind_palettes ______
+tests/test_design_system_guards.py:376: in test_status_components_use_status_tokens_not_raw_tailwind_palettes
+    assert not offenders, f"raw Tailwind state palette classes: {offenders}"
+E   AssertionError: raw Tailwind state palette classes: ['frontend/src/features/ml/MLPage.tsx:4870']
+E   assert not ['frontend/src/features/ml/MLPage.tsx:4870']
+=============================== warnings summary ===============================
+tests/test_data_provenance.py::TestDocsDataReferences::test_docs_references_in_builder_inventory
+tests/test_data_provenance.py::TestBuilderRoundTrip::test_check_mode_reports_no_drift
+  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=16491) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/test_descriptors.py: 111 warnings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/_base/descriptor.py:46: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    dict["since"] = StrictVersion(dict["since"])
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/AdjacencyMatrix.py:10: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    _version_remove_SM1_A = StrictVersion("1.1.0")
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/AtomCount.py:20: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    _version_add_Nhetero = StrictVersion("1.1.0")
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/DistanceMatrix.py:10: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    _version_remove_SM1_D = StrictVersion("1.1.0")
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+tests/test_descriptors.py::TestMordredDescriptorSet::test_columns_indexable_by_name_with_pinned_values
+tests/test_descriptors.py::TestMordredDescriptorSet::test_failed_cells_become_nan_not_error_objects
+tests/test_descriptors.py::TestMordredDescriptorSet::test_mixed_batch_frame_is_ml_ready
+tests/test_descriptors.py::TestMordredDescriptorSet::test_aggregate_warning_names_cell_counts
+tests/test_descriptors.py::TestMordredDescriptorSet::test_warning_fires_once_per_call_not_per_molecule
+  /home/z/.venv/lib/python3.12/site-packages/mordred/_base/calculator.py:196: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    version = StrictVersion(version)
+
+tests/test_descriptors.py: 209 warnings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/_base/calculator.py:247: DeprecationWarning: `product` is deprecated as of NumPy 1.25.0, and will be removed in NumPy 2.0. Please use `prod` instead.
+    r = desc.calculate(**args)
+
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:614: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_dependency_pins_in_sync.py::test_ci_workflow_api_stack_pins_match_the_installer
+FAILED tests/test_design_system_guards.py::test_status_components_use_status_tokens_not_raw_tailwind_palettes
+
+[gate] leg=d-e files=35 rc=1 duration=96s log=/home/z/my-project/scratch/p27_r757_gate_d-e.txt

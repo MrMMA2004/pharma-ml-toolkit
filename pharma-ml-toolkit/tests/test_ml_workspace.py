@@ -139,7 +139,7 @@ def test_ml_rest_surface_covered() -> None:
     # model_evaluation.py joined at r376 (ML-1, the roadmap's row 3):
     # the four finished conformal routes finally gained their frontend
     # consumer — the drift-guard pin below keeps them consumed.
-    for module in ("ml.py", "applicability_domain.py", "semi_supervised.py", "admet.py", "dta.py", "repurposing.py", "drugresponse.py", "pharmacogenomics.py", "multiobjective.py", "workflow.py", "artifacts.py", "multiresponse.py", "rsm.py", "model_evaluation.py"):
+    for module in ("ml.py", "applicability_domain.py", "semi_supervised.py", "admet.py", "dta.py", "repurposing.py", "drugresponse.py", "pharmacogenomics.py", "multiobjective.py", "workflow.py", "artifacts.py", "multiresponse.py", "rsm.py", "model_evaluation.py", "mpo.py"):
         real.update(_backend_routes(module))
     unknown = carried - set(real)
     assert not unknown, f"ml client calls undeclared routes: {sorted(unknown)}"

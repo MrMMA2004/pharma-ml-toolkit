@@ -1457,7 +1457,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
         started_at: "2026-12-25T00:00:00Z",
         completed_at: "2026-12-25T00:00:05Z",
         node_counts: { COMPLETED: 4 },
-        toolkit_version: "1.2.306",
+        toolkit_version: "1.2.307",
         artifact_schema: "pharmaml-artifact/1",
       },
       inputs: { records: { kind: "records", rows: 8, columns: [] } },

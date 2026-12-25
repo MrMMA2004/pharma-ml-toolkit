@@ -242,7 +242,7 @@ jobs:
           - group: cleaning-sampling
             include: "^/api/v1/(cleaning|sampling|samples|unsupervised|multiresponse|capabilities)(/.*)?$"
           - group: misc-tail
-            include: "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"
+            include: "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|mpo|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"
     defaults:
       run:
         working-directory: pharma-ml-toolkit

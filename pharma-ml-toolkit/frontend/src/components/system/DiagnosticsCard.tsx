@@ -53,6 +53,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { systemApi, type DiagnosticsSnapshot } from "@/services/system/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { fmt, useTranslation } from "@/services/i18n";
 
 function describeError(error: unknown): string {
@@ -229,26 +230,34 @@ export function DiagnosticsCard() {
     }
   }, [snapshot, strings.copyReportDone, strings.failedPrefix]);
 
-  const exportReport = useCallback(() => {
+  const exportReport = useCallback(async () => {
     if (snapshot === null) {
       return;
     }
     setExportNote(null);
     try {
+      // the service-owned save lane (the r754 FigureFamilyLane
+      // precedent): the diagnostics bundle rides the same trusted
+      // filename sanitizer + browser anchor / native Tauri dialog
+      // + object-URL hygiene every artifact save uses -- the card
+      // never hand-rolls its own anchor or object URL again.
       const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
         type: "application/json",
       });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
       const stamp = (snapshot.generated_at ?? new Date().toISOString()).replace(
         /[:.]/g,
         "-",
       );
-      link.href = url;
-      link.download = `pharmaml-diagnostics-${stamp}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-      setExportNote(strings.exportDone);
+      const outcome = await saveDownloadedBlob(
+        { blob, filename: `pharmaml-diagnostics-${stamp}.json` },
+        null,
+      );
+      if (outcome.saved) {
+        setExportNote(strings.exportDone);
+      } else if (!outcome.cancelled) {
+        setExportNote(strings.failedPrefix);
+      }
+      // a cancelled native save dialog is an honest no-op: no note
     } catch {
       // a denied blob/download lane surfaces the honest failure note
       setExportNote(strings.failedPrefix);
