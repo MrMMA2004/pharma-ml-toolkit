@@ -65,6 +65,14 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
   // still tracks it (no blend / opacity modifier in the variant).
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   await expect(confirmBtn).toBeVisible({ timeout: 5_000 });
+  // The button variant carries `transition-colors`: for ~150 ms after the
+  // class flip the computed background-color still interpolates from the
+  // light value (the first CI dark-theme read caught rgb(179, 56, 64) at
+  // t≈0 while the untransitioned probe already resolved the dark token).
+  // Poll until the transition lands, then assert on the settled state.
+  await expect
+    .poll(async () => (await checkColor()).match, { timeout: 2_000 })
+    .toBe(true);
   const dark = await checkColor();
   expect(dark.tokenResolved, "destructive token (dark)").not.toBe("");
   expect(dark.match, `button bg ${dark.bg} vs token ${dark.tokenResolved} (dark)`).toBe(true);

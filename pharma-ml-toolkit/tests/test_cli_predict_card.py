@@ -19,7 +19,19 @@ import pytest
 
 from pharmaml.cli import main
 
-logging.disable(logging.CRITICAL)
+# Quiet the CLI's own INFO/DEBUG noise for THIS file's tests only.
+# The old module-level ``logging.disable(logging.CRITICAL)`` leaked the
+# global suppression into every later test in the same pytest session
+# (the phase6 ring test's WARNING never reached the observability ring
+# -- the Windows full-suite lane caught it; r757 fix-up 2).
+@pytest.fixture(autouse=True)
+def _quiet_cli_logging():
+    prev = logging.root.manager.disable
+    logging.disable(logging.CRITICAL)
+    try:
+        yield
+    finally:
+        logging.disable(prev)
 
 
 @pytest.fixture()

@@ -907,6 +907,15 @@ jobs:
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 
+      # The compile-only lane has no frozen sidecar to stage, but the Tauri
+      # build script still requires the configured resource source path to
+      # exist (tauri.conf.json maps "resources/backend": "backend/"). The
+      # release lane swaps in the real backend at its step 14.
+      - name: Stage the Tauri resources placeholder
+        working-directory: pharma-ml-toolkit
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force src-tauri/resources/backend | Out-Null
+
       - name: Compile the Tauri host
         working-directory: pharma-ml-toolkit/src-tauri
         run: cargo build

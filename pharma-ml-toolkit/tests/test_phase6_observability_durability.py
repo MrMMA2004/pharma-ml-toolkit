@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import io
 import logging
+import sys
 import time
 import zipfile
 
@@ -321,7 +322,20 @@ class TestRestoreBundleGuards:
         "name",
         [
             "files/..\\evil",
-            "files/a\\b",
+            pytest.param(
+                "files/a\\b",
+                marks=pytest.mark.skipif(
+                    sys.platform == "win32",
+                    reason=(
+                        "zipfile._sanitize_filename (Py3.12.7+) rewrites "
+                        "backslash entry names to forward slashes on "
+                        "Windows at BOTH write and read time, so a "
+                        "backslash-bearing entry is structurally "
+                        "unreachable there -- the platform's own "
+                        "defense absorbs this class before our guard"
+                    ),
+                ),
+            ),
             "files/C:/evil",
             "../evil",
         ],
