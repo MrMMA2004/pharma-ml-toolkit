@@ -53,13 +53,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "The published release tag to smoke"
+        description: "The published release tag to smoke (empty = the latest published release)"
         required: false
-        default: "v1.2.240"
+        default: ""
       previous_tag:
-        description: "The previous published release for the upgrade leg"
+        description: "The previous published release for the upgrade leg (empty = the release before the resolved tag)"
         required: false
-        default: "v1.2.231"
+        default: ""
   release:
     types: [published]
 
@@ -86,6 +86,38 @@ jobs:
         working-directory: pharma-ml-toolkit
 
     steps:
+      # ---- 0. resolve the smoke targets ----
+      # The part14-era defaults (v1.2.240 / v1.2.231) went stale the moment
+      # the next release shipped — the first r760 dispatch rode them into a
+      # v1.2.240 download failure. The tag now resolves dynamically: the
+      # dispatch/release-event tag when present, else the latest published
+      # release (and the release before it for the upgrade leg). Explicit
+      # inputs still win.
+      - name: "0. Resolve the smoke targets (dispatch input, release event, or the latest published release)"
+        id: resolve
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ inputs.tag || github.event.release.tag_name }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            $tag = (gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tag)) {
+              Write-Host "::error::no release tag resolved (dispatch input, release event, or the latest published release)"
+              exit 1
+            }
+          }
+          $prev = "${{ inputs.previous_tag }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($prev)) {
+            $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name]')
+            $idx = $tags.IndexOf($tag)
+            if ($idx -ge 0 -and ($idx + 1) -lt $tags.Count) { $prev = $tags[$idx + 1] }
+          }
+          Write-Host "smoke tag: $tag | upgrade-leg previous: $prev"
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "previous_tag=$prev" >> $env:GITHUB_OUTPUT
+
       # ---- 1. check out the EXACT revision the release built ----
       # The manifest cross-check (step 4) proves checkout == build:
       # RELEASE_MANIFEST.json embeds the build commit, GITHUB_SHA here
@@ -93,7 +125,7 @@ jobs:
       - name: "1. Checkout the release tag (the exact built revision)"
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.event.release.tag_name }}
+          ref: ${{ steps.resolve.outputs.tag }}
           persist-credentials: false
 
       # ---- 1b. Python drives the sidecar verifier (stdlib only) ----
@@ -113,7 +145,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
-          $tag = "${{ inputs.tag || github.event.release.tag_name }}".Trim()
+          $tag = "${{ steps.resolve.outputs.tag }}".Trim()
           if ([string]::IsNullOrWhiteSpace($tag)) {
             Write-Host "::error::no release tag resolved (dispatch input or release event)"
             exit 1
@@ -811,8 +843,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
-          $prevTag = "${{ inputs.previous_tag }}".Trim()
-          if ([string]::IsNullOrWhiteSpace($prevTag)) { $prevTag = "v1.2.231" }
+          $prevTag = "${{ steps.resolve.outputs.previous_tag }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($prevTag)) {
+            Write-Host "the upgrade leg skipped honestly: no previous published release resolved"
+            exit 0
+          }
           $prevVersion = $prevTag.TrimStart("v")
           $prevDest = Join-Path $env:RUNNER_TEMP "previous-release"
           New-Item -ItemType Directory -Force $prevDest | Out-Null
