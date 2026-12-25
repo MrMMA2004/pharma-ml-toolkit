@@ -822,3 +822,63 @@ jobs:
         run: >-
           python -m pytest src --doctest-modules
           -o addopts="-q --tb=short"
+
+  studio-playwright:
+    name: Studio Playwright (boot + full-stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      - name: Install the locked Studio frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Install the Chromium browser and its system libraries
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Python core and API dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -c requirements.txt -e ".[api]" \
+            fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 \
+            websockets==16.1.1
+
+      - name: Build the Studio frontend
+        run: npm --prefix frontend run build
+
+      - name: Run the boot Playwright config
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright test --config playwright.config.ts
+
+      - name: Run the full-stack Playwright config
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright test --config playwright.fullstack.config.ts
+
+      - name: Keep failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-playwright-failure
+          path: pharma-ml-toolkit/frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
