@@ -22,12 +22,14 @@ The helper scripts referenced here are pinned by
 | API local mirror | `pharma-ml-toolkit/tools/setup_ci_env.sh` — mirrors the `ci.yml` `api` job pins (guard-tested) |
 | Failure diagnostics | `pharma-ml-toolkit/tools/ci_diagnostics.py` — sanitized manifest + included logs/JUnit XML |
 
-Known pin drift to resolve deliberately (risk R-09): the `ci.yml` API job pins
-`fastapi==0.168.1`, `uvicorn==0.57.0`, `python-multipart==0.0.34` while
-`installer-requirements.txt` pins `0.168.3`, `0.58.0`, `0.0.37`. Only the
-`rdkit` pin has an automated cross-carrier guard
-(`tests/test_dependency_pins_in_sync.py`). Align both stacks in a dedicated
-dependency change with the API suite re-run.
+API-stack pin drift (risk R-09) is closed (part34 close-out, r766): the
+`ci.yml` API install steps and `tools/setup_ci_env.sh` now pin
+`fastapi==0.168.3`, `uvicorn==0.58.0`, `python-multipart==0.0.37`, the same
+builds as `installer-requirements.txt` and the commented block in
+`requirements.txt`. `tests/test_dependency_pins_in_sync.py` guards every
+literal `fastapi` / `uvicorn` / `python-multipart` pin in `.github/workflows`
+and the `rdkit` pin against the installer; `tests/test_reproducible_gates.py`
+guards the `setup_ci_env.sh` mirror of the `api` job.
 
 ## 2. Command set by lane
 
@@ -144,4 +146,5 @@ host): full unit/API suites, Studio Vitest/build, browser E2E, wheel smoke,
 Windows EXE/MSI and frozen-sidecar lanes. Their commands are documented above
 for the CI/Windows runners.
 
-— prepared 2026-12-24 on `freebuff/part34-phase0`.
+— prepared 2026-12-24 on `freebuff/part34-phase0`; API-stack pins aligned
+with the installer in the part34 close-out (r766, 2026-12-25).

@@ -32,7 +32,7 @@ PY="$VENV/bin/python"
 "$PY" -m pip install -r requirements.txt
 "$PY" -m pip install -c requirements.txt -e ".[api]" \
   pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
-  fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 \
+  fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
   websockets==16.1.1
 
 "$PY" -m pip install -c requirements.txt \

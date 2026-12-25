@@ -234,3 +234,27 @@ Windows Release verdicts (ride their own runs).
     come from the pushed branch's lanes; no release-ready claim is made from
     this Linux sandbox. Phase 5 roadmap Missing items and external connectors
     stay open as recorded in `PART34_PHASE5_WORKFLOWS.md` §3.
+
+## Part 34 close-out — R-09 pin realignment, R-07 lifespan migration (r766)
+
+11. **CI and installer API-stack pins are aligned and the legacy FastAPI
+    lifecycle is migrated; the Windows/same-SHA evidence and the PR verdict
+    stay with their own runs.** Router selected desktop-release-qa,
+    living-docs-governance, windows-desktop-e2e, verification-before-completion,
+    python-engineering, fastapi-patterns, ci-cd-recovery (read completely).
+    Delivered: `.github/workflows/ci.yml` (3 install steps) and
+    `tools/setup_ci_env.sh` pin `fastapi==0.168.3`, `uvicorn==0.58.0`,
+    `python-multipart==0.0.37` like `installer-requirements.txt`; new guard
+    `tests/test_dependency_pins_in_sync.py::test_ci_workflow_api_stack_pins_match_the_installer`;
+    `api/__init__.py` uses one `lifespan` context manager instead of the two
+    deprecated `@app.on_event` handlers (restart revival + shutdown/prune
+    behavior preserved); `tests/test_warning_budget.py` forbids `on_event` and
+    requires the lifespan hook; docs (REPRODUCIBLE_GATES §1, baseline register
+    R-07/R-09 + §17, warning inventory W-01/W-02/§3/§5) updated in the same
+    change. Verified: focused guard/lifecycle suites and the API/lifecycle
+    batch on the aligned stack (counts in worklog r766); NOT run: full
+    ten-chunk backend gate, full frontend battery, browser E2E, Tauri/Rust
+    build, Windows EXE/MSI/install-smoke/uninstaller lanes, same-SHA CI +
+    Windows evidence, on-device walk. The PR (`freebuff/5606c65543e27cfcf0b108f5-part34`
+    → `freebuff/part34-phase0`) is opened; its CI verdict rides that run and
+    is not claimed here.

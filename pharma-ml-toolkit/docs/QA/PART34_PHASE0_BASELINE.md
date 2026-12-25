@@ -229,9 +229,9 @@ it was not run in this round. Full performance measurement belongs to Phase 4
 | R-04 | P2 | `.agents/skills/specialized/architecture-audit/scripts/import_graph.py` | Script reports `1280 edges / 9 cycles`; `tools/architecture_metrics.py` reports `1068 edges / 0 cycles` on the same tree | Confirmed: script walked all AST imports (incl. function-local lazy seams) and resolved relative imports differently from the metric | Confusing audit output; false cycle alarms | 2 | Align script with the ADR definition (separate lazy edges) or state the difference in output/docs | Script output matches metric cycle count or clearly labels lazy cycles | FIXED (Phase 2, r758) — script now reports `hard` (module-scope, relative-resolved) edges/cycles separately from `lazy` and informational `all_scope` cycles; hard cycle count matches `architecture_metrics.py` (0); pinned by `tests/test_phase2_architecture_findings.py` |
 | R-05 | P3 | `api/routes/chemistry.py`, `api/routes/samples.py` | `duplicate_route_helper_names` = `{'__getattr__': ['chemistry.py', 'samples.py']}` | Confirmed: both are Python PEP 562 module protocol hooks with different responsibilities (`chemistry.py` lazy compatibility aliases; `samples.py` dynamic `SAMPLES_DIR` resolver), not copied helpers; hoisting is unsafe | Low; potential duplicate-responsibility probe noise | 2 | Inspect both `__getattr__` bodies; hoist to `_helpers.py` only if identical and safe | Boundary tests + duplicate probe report | FIXED (Phase 2, r758) — probe excludes dunder protocol hooks (`__getattr__`, ...); `duplicate_route_helper_names` = `{}`; pinned by `tests/test_phase2_architecture_findings.py` |
 | R-06 | P2 | Verification environment | System Python lacks pytest/fastapi/pandas/rdkit; no venv; no rustc/cargo, no Windows/Tauri | Confirmed environment limit | Full backend gate, frontend battery, Rust/Tauri, Windows installer lanes NOT verified here | 1.3 / 6 | Run on pinned environment / Windows runner; record exact commands and counts | CI and Windows Release jobs on candidate SHA | BLOCKED_ENV (documented) |
-| R-07 | P2 | Warnings (`api/__init__.py`, TestClient) | Boundary/connection pytest output shows `DeprecationWarning: on_event is deprecated` at `api/__init__.py:256,263` and a Starlette `httpx` deprecation warning | Suspected: legacy FastAPI `@app.on_event` handlers; newer starlette TestClient | Warning noise; future FastAPI breakage | 1.2 | Inventory all warnings; migrate lifespan only after lifecycle checks; track warning budget | Warning inventory + focused lifecycle tests | INVENTORY DELIVERED (Phase 1.2) — see `PART34_WARNING_INVENTORY.md`; lifespan migration OPEN |
+| R-07 | P2 | Warnings (`api/__init__.py`, TestClient) | Boundary/connection pytest output shows `DeprecationWarning: on_event is deprecated` at `api/__init__.py:256,263` and a Starlette `httpx` deprecation warning | Suspected: legacy FastAPI `@app.on_event` handlers; newer starlette TestClient | Warning noise; future FastAPI breakage | 1.2 | Inventory all warnings; migrate lifespan only after lifecycle checks; track warning budget | Warning inventory + focused lifecycle tests | FIXED (part34 close-out, r766) — inventory delivered Phase 1.2; the two `on_event` handlers migrated to the FastAPI `lifespan` context manager with restart-revival and shutdown/prune behavior preserved; pinned by `tests/test_warning_budget.py` + `tests/api/test_penetration_security.py::...::test_job_mode_survives_lifespan_restart` |
 | R-08 | P2 | `tools/performance_benchmark.py` | `--help` runs the full battery and fails in system Python (`No module named 'pandas'`); only `--fences` is parsed | Confirmed: no argparse/help handling; rewrites baseline report | Surprising tool behavior; no current performance numbers | 4 | Add proper CLI help/guard or document the no-help behavior; run in pinned env | `--help` exits 0 without benchmarks; fresh report on documented env | FIXED (Phase 4, r762-r763) — argparse `--help`/`--lanes`/`--report`/`--fences`; `--help` exits 0 without benchmarks; full 7/7-lane report `docs/QA/PART34_PHASE4_BENCHMARK_R763.md` after installing matplotlib 3.10.9 |
-| R-09 | P2 | CI vs installer pins | `ci.yml` API job pins `fastapi==0.168.1`, `uvicorn==0.57.0`, `python-multipart==0.0.34`; `installer-requirements.txt` pins `0.168.3`, `0.58.0`, `0.0.37`; only `rdkit` has a cross-carrier test | Confirmed pin drift | CI tests a slightly different server stack than ships | 1.3 / 6 | Align both stacks in a dedicated dependency change with the API suite re-run; record pin sources in `docs/REPRODUCIBLE_GATES.md` | `tests/test_dependency_pins_in_sync.py` + API suite | OPEN |
+| R-09 | P2 | CI vs installer pins | `ci.yml` API job pins `fastapi==0.168.1`, `uvicorn==0.57.0`, `python-multipart==0.0.34`; `installer-requirements.txt` pins `0.168.3`, `0.58.0`, `0.0.37`; only `rdkit` has a cross-carrier test | Confirmed pin drift | CI tests a slightly different server stack than ships | 1.3 / 6 | Align both stacks in a dedicated dependency change with the API suite re-run; record pin sources in `docs/REPRODUCIBLE_GATES.md` | FIXED (part34 close-out, r766) — `ci.yml` (3 install steps) + `tools/setup_ci_env.sh` now pin fastapi 0.168.3 / uvicorn 0.58.0 / python-multipart 0.0.37 like `installer-requirements.txt`; guard `tests/test_dependency_pins_in_sync.py::test_ci_workflow_api_stack_pins_match_the_installer` plus the `setup_ci_env.sh` mirror pin |
 
 ## 7. Prioritized execution plan (part34 phases, in order)
 
@@ -523,4 +523,36 @@ Dated correction to §11/§12 environment notes and R-08.
   Windows build/install/uninstaller lanes (not runtime tested), same-SHA
   CI/Windows evidence (pending on the pushed branch), on-device walk.
 
-— prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`.
+## 17. Part34 close-out addendum (r766)
+
+- **R-09 closed (CI vs installer API-stack pins):** `.github/workflows/ci.yml`
+  (3 install steps: studio browser smoke, API job, docstring examples) and
+  `pharma-ml-toolkit/tools/setup_ci_env.sh` now pin `fastapi==0.168.3`,
+  `uvicorn==0.58.0`, `python-multipart==0.0.37` — the installer builds (and
+  the commented block in `requirements.txt`). New guard
+  `tests/test_dependency_pins_in_sync.py::test_ci_workflow_api_stack_pins_match_the_installer`
+  checks every workflow literal against the installer;
+  `tests/test_reproducible_gates.py::test_setup_ci_env_mirrors_the_api_job_pins`
+  keeps the local mirror equal to the `api` job. `docs/REPRODUCIBLE_GATES.md`
+  §1 records the aligned pin source; the "known pin drift" paragraph is replaced.
+- **R-07 / W-01 closed (legacy `on_event` lifecycle):** `api/__init__.py` now
+  registers a single `lifespan` context manager (`lifespan=_lifespan`) instead
+  of the two deprecated `@app.on_event` handlers. Behavior is unchanged:
+  startup revives a shut-down `JobManager` (the r438 restart lane) and the
+  shutdown phase closes the CURRENT manager and calls `persistence.prune_jobs()`
+  (failure swallowed and logged); the `finally` also keeps shutdown on a
+  serving exception. `tests/test_warning_budget.py` now forbids `on_event`
+  handlers and requires the `lifespan=_lifespan` hook.
+- Fresh verification: focused guard/lifecycle run plus the API/lifecycle suites
+  listed in worklog r766 on the aligned stack (fastapi 0.168.3, uvicorn 0.58.0,
+  python-multipart 0.0.37); exact counts in worklog r766. NOT run here: full
+  ten-chunk backend gate, full frontend Vitest battery, browser E2E, Tauri/Rust
+  build, Windows EXE/MSI/install-smoke/uninstaller lanes, same-SHA CI/Windows
+  evidence, on-device walk. No release-ready claim.
+- Phase 6 close-out: all eight Phase 0 plan items and all risk-register items
+  R-01..R-09 now have a disposition; R-06 (environment) and the Windows/CI
+  evidence stay environment-blocked as recorded. PR opened from
+  `freebuff/5606c65543e27cfcf0b108f5-part34` into `freebuff/part34-phase0`.
+
+— prepared 2026-12-24 on `freebuff/part34-phase0` from main `89653f89`;
+close-out addendum 2026-12-25.

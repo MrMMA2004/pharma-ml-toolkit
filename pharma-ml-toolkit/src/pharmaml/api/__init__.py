@@ -53,6 +53,7 @@ import logging
 import os
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -130,12 +131,38 @@ def create_app(
         bus, persistence=persistence, compute_scheduler=compute_scheduler
     )
 
+    # part34 close-out (r766) — W-01: the two legacy ``@app.on_event``
+    # handlers are migrated to FastAPI's ``lifespan`` context manager.
+    # Behavior is unchanged: a restarted lifespan revives a shut-down
+    # manager instead of serving a dead one (the r438 lane, defense in
+    # depth for an embedding host that recycles the lifespan on one app
+    # instance), and the shutdown phase closes the CURRENT manager
+    # (startup may have replaced it) and prunes job history.  The
+    # ``finally`` also keeps shutdown on a serving exception.
+    @asynccontextmanager
+    async def _lifespan(application: FastAPI):
+        if application.state.job_manager.is_shutdown:
+            application.state.job_manager = JobManager(
+                bus, persistence=persistence, compute_scheduler=compute_scheduler
+            )
+        try:
+            yield
+        finally:
+            application.state.job_manager.shutdown()
+            if persistence is not None:
+                try:  # §16.4 retention rule: prune after every graceful stop
+                    persistence.prune_jobs()
+                except Exception:
+                    _logger.debug("job-history prune failed at shutdown",
+                                  exc_info=True)
+
     app = FastAPI(
         title="PharmaML Studio local backend",
         version="1",
         docs_url=None,  # §9.4: docs disabled unless explicitly required
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=_lifespan,
     )
 
     app.state.instance_id = uuid.uuid4().hex
@@ -280,37 +307,6 @@ def create_app(
         dependencies=[Depends(guard)],
     )
     app.include_router(ws_router)
-
-    # part27 Phase 2 (r438) -- the lifespan-restart lane.  The r437b
-    # ride-23 scan target seeded through a ``with TestClient(app)``
-    # block and then served the SAME app object with uvicorn: the
-    # TestClient exit ran the lifespan shutdown, the JobManager died,
-    # and every job-mode submission on the served socket answered a
-    # bare 500 (the scan's 80 error-disclosure findings' root cause).
-    # A restarted lifespan now revives a shut-down manager instead of
-    # serving a dead one -- defense-in-depth for any embedding host
-    # that recycles the lifespan on one app instance (the zap_target
-    # launcher itself was also fixed to seed through the live socket,
-    # so the product's one-lifespan contract is unchanged).
-    @app.on_event("startup")
-    async def _revive_jobs_after_lifespan_restart() -> None:
-        if app.state.job_manager.is_shutdown:
-            app.state.job_manager = JobManager(
-                bus, persistence=persistence, compute_scheduler=compute_scheduler
-            )
-
-    @app.on_event("shutdown")
-    async def _shutdown_jobs() -> None:
-        # the CURRENT manager (the startup lane may have replaced the
-        # construction-time one), so a revived lifetime shuts down
-        # what it actually served
-        app.state.job_manager.shutdown()
-        if persistence is not None:
-            try:  # §16.4 retention rule: prune after every graceful stop
-                persistence.prune_jobs()
-            except Exception:
-                _logger.debug("job-history prune failed at shutdown",
-                              exc_info=True)
 
     def _typed_error(request: Request, exc: Exception) -> JSONResponse:
         # a typed backend error → an honest 422 carrying its message

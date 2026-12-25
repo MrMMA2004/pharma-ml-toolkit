@@ -7,9 +7,9 @@ make the budget real without hiding warnings:
   seams (``ml/umap.py``), never a new broad suppression;
 * tests may carry the one tracked module-level DeprecationWarning filter
   (``tests/test_stress_performance.py``), never a new broad one;
-* the two legacy FastAPI ``@app.on_event`` handlers are counted — a new one
-  fails CI, and the lifespan migration must update this pin together with the
-  inventory.
+* legacy FastAPI ``@app.on_event`` handlers are forbidden — the two r438
+  handlers were migrated to the ``lifespan`` context manager (r766) and this
+  pin fails if one returns or the lifespan hook disappears.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def _broad_suppressions() -> set[tuple[str, str, str]]:
 
     def walk(node: ast.AST, stack: list[str], rel: str) -> None:
         for child in ast.iter_child_nodes(node):
-            if isinstance(child, ast.FunctionDef) or isinstance(child, ast.AsyncFunctionDef):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 walk(child, stack + [child.name], rel)
                 continue
             if isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute):
@@ -102,10 +102,13 @@ def test_legacy_on_event_handlers_are_counted() -> None:
         count = path.read_text(encoding="utf-8").count("@app.on_event(")
         if count:
             hits.append(f"{path.relative_to(SRC).as_posix()}:{count}")
-    assert hits == ["api/__init__.py:2"], (
-        "legacy FastAPI on_event handler count changed (expected the two "
-        f"tracked handlers in api/__init__.py; update the warning inventory "
-        f"and this pin with any lifespan migration): {hits}"
+    assert hits == [], (
+        "legacy FastAPI on_event handlers are gone (migrated to the "
+        f"lifespan context manager in r766): {hits}"
+    )
+    api_init = (SRC / "api" / "__init__.py").read_text(encoding="utf-8")
+    assert "lifespan=_lifespan" in api_init, (
+        "api/__init__.py must register the lifespan context manager"
     )
 
 
