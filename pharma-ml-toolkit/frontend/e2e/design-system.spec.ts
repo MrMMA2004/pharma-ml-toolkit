@@ -14,6 +14,8 @@ import { expect, test } from "@playwright/test";
 const TOKEN_NAMES = [
   "--color-status-error",
   "--color-status-warning",
+  "--color-status-success",
+  "--color-status-info",
   "--color-destructive-foreground",
   "--shadow-card",
   "--shadow-elevated",
