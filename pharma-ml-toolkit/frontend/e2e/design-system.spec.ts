@@ -48,7 +48,9 @@ test("design-system tokens resolve in light and dark themes", async ({ page }) =
   for (const name of TOKEN_NAMES) {
     expect(dark[name], `${name} (dark)`).not.toBe("");
   }
-  expect(dark["--color-status-error"]).not.toBe(light["--color-status-error"]);
+  for (const name of ["--color-status-error", "--color-status-warning", "--color-status-success", "--color-status-info"]) {
+    expect(dark[name], `${name} differs between themes`).not.toBe(light[name]);
+  }
 
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
   expect(pageErrors).toEqual([]);
