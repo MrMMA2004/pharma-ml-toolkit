@@ -20,23 +20,25 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
   await page.getByRole("button", { name: /^Datasets$/i }).first().click();
 
   // Seed a dataset via the demo-data loader: arm, then confirm.
-  const loadDemo = page.getByRole("button", { name: /Load demo/i }).first();
+  const loadDemo = page.getByRole("button", { name: /^Load demo$/i }).first();
   await expect(loadDemo).toBeVisible({ timeout: 30_000 });
   await loadDemo.click();
-  const confirmLoad = page.getByRole("button", { name: /Confirm load/i }).first();
+  const confirmLoad = page.getByRole("button", { name: /^Confirm load$/i }).first();
   await expect(confirmLoad).toBeVisible({ timeout: 15_000 });
   await confirmLoad.click();
   // Wait for the load to finish (the confirm button leaves the DOM).
-  await expect(page.getByRole("button", { name: /Confirm load/i })).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /^Confirm load$/i })).toHaveCount(0, { timeout: 60_000 });
 
-  // Switch to the Inspect stage to see the registered dataset row.
-  await page.getByRole("button", { name: /Inspect/i }).first().click();
-  const deleteArm = page.getByRole("button", { name: /Delete dataset/i }).first();
+  // Switch to the Inspect stage (stage rail button) to see the registered dataset row.
+  const inspectStage = page.getByRole("button", { name: /Inspect/i }).first();
+  await expect(inspectStage).toBeVisible({ timeout: 30_000 });
+  await inspectStage.click();
+  const deleteArm = page.getByRole("button", { name: /^Delete dataset .+/i }).first();
   await expect(deleteArm).toBeVisible({ timeout: 30_000 });
 
   // Arm the delete confirmation.
   await deleteArm.click();
-  const confirmBtn = page.getByRole("button", { name: /Delete dataset/i }).last();
+  const confirmBtn = page.getByRole("button", { name: "Delete dataset", exact: true });
   await expect(confirmBtn).toBeVisible({ timeout: 15_000 });
 
   // Accessibility: the destructive action must be keyboard-focusable.
@@ -70,7 +72,7 @@ test("datasets delete confirmation renders destructive button (light + dark)", a
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
 
   // Cancel to keep backend state clean.
-  const cancelBtn = page.getByRole("button", { name: /Cancel/i }).first();
+  const cancelBtn = page.getByRole("button", { name: "Cancel", exact: true }).first();
   if (await cancelBtn.isVisible().catch(() => false)) {
     await cancelBtn.click();
   }
@@ -86,25 +88,27 @@ test("datasets delete removes the seeded dataset", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
   await page.getByRole("button", { name: /^Datasets$/i }).first().click();
 
-  const loadDemo = page.getByRole("button", { name: /Load demo/i }).first();
+  const loadDemo = page.getByRole("button", { name: /^Load demo$/i }).first();
   await expect(loadDemo).toBeVisible({ timeout: 30_000 });
   await loadDemo.click();
-  const confirmLoad = page.getByRole("button", { name: /Confirm load/i }).first();
+  const confirmLoad = page.getByRole("button", { name: /^Confirm load$/i }).first();
   await expect(confirmLoad).toBeVisible({ timeout: 15_000 });
   await confirmLoad.click();
-  await expect(page.getByRole("button", { name: /Confirm load/i })).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /^Confirm load$/i })).toHaveCount(0, { timeout: 60_000 });
 
-  await page.getByRole("button", { name: /Inspect/i }).first().click();
-  const deleteArm = page.getByRole("button", { name: /Delete dataset/i }).first();
+  const inspectStage = page.getByRole("button", { name: /Inspect/i }).first();
+  await expect(inspectStage).toBeVisible({ timeout: 30_000 });
+  await inspectStage.click();
+  const deleteArm = page.getByRole("button", { name: /^Delete dataset .+/i }).first();
   await expect(deleteArm).toBeVisible({ timeout: 30_000 });
   await deleteArm.click();
-  const confirmBtn = page.getByRole("button", { name: /Delete dataset/i }).last();
+  const confirmBtn = page.getByRole("button", { name: "Delete dataset", exact: true });
   await expect(confirmBtn).toBeVisible({ timeout: 15_000 });
   await confirmBtn.click();
 
   // The delete confirmation card should disappear and a notice should appear.
   await expect(confirmBtn).toBeHidden({ timeout: 30_000 });
-  await expect(page.getByRole("status")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/from the registry\./i)).toBeVisible({ timeout: 15_000 });
 
   expect(pageErrors).toEqual([]);
 });
@@ -155,7 +159,7 @@ for (const width of [375, 768]) {
     await page.goto("/");
     await expect(page.getByRole("button", { name: /^Datasets$/i }).first()).toBeVisible({ timeout: 45_000 });
     await page.getByRole("button", { name: /^Datasets$/i }).first().click();
-    await expect(page.getByRole("button", { name: /Load demo/i }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /^Load demo$/i }).first()).toBeVisible({ timeout: 30_000 });
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
