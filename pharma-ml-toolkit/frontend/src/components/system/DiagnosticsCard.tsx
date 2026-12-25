@@ -248,8 +248,17 @@ export function DiagnosticsCard() {
         /[:.]/g,
         "-",
       );
+      // a locally-built bundle carries no registry digest: the trio's
+      // honest null/empty semantics (no route promise, no verification
+      // claim) — the save lane itself only reads the blob + filename
       const outcome = await saveDownloadedBlob(
-        { blob, filename: `pharmaml-diagnostics-${stamp}.json` },
+        {
+          blob,
+          filename: `pharmaml-diagnostics-${stamp}.json`,
+          sha256: "",
+          actual_sha256: null,
+          digest_verified: null,
+        },
         null,
       );
       if (outcome.saved) {
