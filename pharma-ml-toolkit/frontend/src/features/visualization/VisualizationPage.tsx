@@ -3275,7 +3275,7 @@ export function VisualizationPage({
                         })}
                       </div>
                       {statDatasetFieldErrors.matrix ? (
-                        <p role="alert" className="mt-1 text-xs text-red-600">
+                        <p role="alert" className="mt-1 text-xs text-[var(--color-status-error)]">
                           {statDatasetFieldErrors.matrix}
                         </p>
                       ) : null}
@@ -3299,7 +3299,7 @@ export function VisualizationPage({
                           ))}
                         </select>
                         {statDatasetFieldErrors.x ? (
-                          <p role="alert" className="mt-1 text-xs text-red-600">
+                          <p role="alert" className="mt-1 text-xs text-[var(--color-status-error)]">
                             {statDatasetFieldErrors.x}
                           </p>
                         ) : null}
@@ -3321,7 +3321,7 @@ export function VisualizationPage({
                           ))}
                         </select>
                         {statDatasetFieldErrors.y ? (
-                          <p role="alert" className="mt-1 text-xs text-red-600">
+                          <p role="alert" className="mt-1 text-xs text-[var(--color-status-error)]">
                             {statDatasetFieldErrors.y}
                           </p>
                         ) : null}
@@ -3345,7 +3345,7 @@ export function VisualizationPage({
                         ))}
                       </select>
                       {statDatasetFieldErrors.values ? (
-                        <p role="alert" className="mt-1 text-xs text-red-600">
+                        <p role="alert" className="mt-1 text-xs text-[var(--color-status-error)]">
                           {statDatasetFieldErrors.values}
                         </p>
                       ) : null}

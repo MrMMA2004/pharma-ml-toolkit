@@ -110,7 +110,7 @@ export function JobCompletionToasts() {
           key={toast.id}
           role="status"
           data-kind={toast.kind}
-          className={`rounded-md border bg-[var(--color-card)] px-3 py-2 text-xs text-[var(--color-foreground)] shadow-lg ${KIND_CLASS[toast.kind]}`}
+          className={`rounded-md border bg-[var(--color-card)] px-3 py-2 text-xs text-[var(--color-foreground)] shadow-elevated ${KIND_CLASS[toast.kind]}`}
         >
           {fmt2(t.appShell.jobToast, toast.jobId, t.appShell[KIND_LABEL_KEY[toast.kind]])}
         </div>

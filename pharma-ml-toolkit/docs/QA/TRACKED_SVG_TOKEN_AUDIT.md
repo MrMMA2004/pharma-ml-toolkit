@@ -24,7 +24,7 @@ structure: 0 gradients, 0 shadow filters, 1 paths, 0 circles, 0 text elements
 structure: 2 gradients, 0 shadow filters, 8 paths, 6 circles, 14 text elements
 - `#076f73` -> :root --primary / :root --ring (token)
 - `#0d1b23` -> .dark --background (token)
-- `#14232c` -> :root --foreground / :root --card-foreground / :root --secondary-foreground / .dark --card (token)
+- `#14232c` -> :root --foreground / :root --card-foreground / :root --secondary-foreground / .dark --card / .dark --destructive-foreground (token)
 - `#263a45` -> .dark --accent / .dark --border / .dark --status-error-bg / .dark --status-warning-bg / .dark --status-success-bg / .dark --status-info-bg (token)
 - `#79d9cf` -> .dark --primary / .dark --ring (token)
 - `#a9bcc6` -> .dark --muted-foreground (token)

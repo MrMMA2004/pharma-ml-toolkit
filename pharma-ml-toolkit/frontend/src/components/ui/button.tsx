@@ -16,7 +16,7 @@ const buttonVariants = cva(
         ghost:
           "bg-transparent hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-foreground)]",
         destructive:
-          "bg-[var(--color-destructive)] text-white hover:opacity-90",
+          "bg-[var(--color-destructive)] text-[var(--color-destructive-foreground)] hover:opacity-90",
       },
       size: {
         default: "h-9 px-4 py-2",

@@ -35,9 +35,9 @@ const INPUT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
 
 const STATUS_STYLES: Record<string, string> = {
-  native: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  external: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  reference: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
+  native: "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)]",
+  external: "bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)]",
+  reference: "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]",
 };
 
 function describeError(error: unknown): string {
@@ -265,7 +265,7 @@ export function AlgorithmCatalogLane({
           {catalogError ? (
             <p
               role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+              className="rounded-md bg-[var(--color-status-error-bg)] px-3 py-2 text-sm text-[var(--color-status-error)]"
             >
               {fmtN(algorithmCatalogStrings.catalogFailedTemplate, [
                 catalogError,
@@ -327,7 +327,7 @@ export function AlgorithmCatalogLane({
           {error ? (
             <p
               role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+              className="rounded-md bg-[var(--color-status-error-bg)] px-3 py-2 text-sm text-[var(--color-status-error)]"
             >
               {error}
             </p>

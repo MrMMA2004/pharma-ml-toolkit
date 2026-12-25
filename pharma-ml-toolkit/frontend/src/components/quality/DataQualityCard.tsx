@@ -47,7 +47,7 @@ const SEVERITY_BADGE: Record<QualitySeverity, string> = {
   error:
     "border-[var(--color-destructive)]/40 bg-[var(--color-destructive)]/10 text-[var(--color-destructive)]",
   warning:
-    "border-yellow-600/40 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
+    "border-[var(--color-status-warning)]/40 bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)]",
   info:
     "border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-muted-foreground)]",
 };

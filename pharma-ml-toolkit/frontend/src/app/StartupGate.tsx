@@ -121,7 +121,7 @@ export function StartupGate({ children }: { children: ReactNode }) {
   if (phase === "connecting") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] p-6">
-        <div className="w-full max-w-md rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center shadow-card">
           {/* part23 Stage D §7.2 — the Mineral splash surface: the teal
               hourglass mark breathing over the wordmark while the
               backend handshake completes (replaces the anonymous
@@ -149,7 +149,7 @@ export function StartupGate({ children }: { children: ReactNode }) {
   if (phase === "failed" && failure !== null) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] p-6">
-        <div className="w-full max-w-md rounded-xl border border-red-300 bg-[var(--color-card)] p-6 shadow-sm">
+        <div className="w-full max-w-md rounded-xl border border-[var(--color-status-error)] bg-[var(--color-card)] p-6 shadow-card">
           <h1 className="text-base font-semibold text-[var(--color-foreground)]">
             {headlineFor(failure.cause, t)}
           </h1>
@@ -254,7 +254,7 @@ function DependencyBanner() {
     <div
       role="status"
       data-testid="dependency-banner"
-      className="flex flex-wrap items-start justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950"
+      className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--color-status-warning)] bg-[var(--color-status-warning-bg)] px-4 py-2 text-xs text-[var(--color-status-warning)]"
     >
       <div className="min-w-0">
         <p className="font-semibold">Some optional features are not ready on this host</p>
@@ -278,7 +278,7 @@ function DependencyBanner() {
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss dependency notice"
-        className="rounded-md border border-amber-400 px-2 py-1 font-medium text-amber-950 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="rounded-md border border-[var(--color-status-warning)] px-2 py-1 font-medium text-[var(--color-status-warning)] hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         Dismiss
       </button>

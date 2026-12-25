@@ -192,7 +192,7 @@ export function SuggestedValueInput(props: SuggestedValueInputProps) {
           <ul
             role="listbox"
             aria-label={`${label} suggested values`}
-            className="absolute right-0 top-8 z-20 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] py-1 shadow-md"
+            className="absolute right-0 top-8 z-20 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] py-1 shadow-elevated"
           >
             {suggestions.map((s) => (
               <button

@@ -40,6 +40,7 @@ describe("Button", () => {
     rerender(<Button variant="destructive">destructive</Button>);
     expect(screen.getByRole("button")).toHaveClass(
       "bg-[var(--color-destructive)]",
+      "text-[var(--color-destructive-foreground)]",
     );
 
     rerender(<Button variant="outline" size="sm">outline</Button>);
@@ -62,7 +63,7 @@ describe("Button", () => {
 
 describe("Card", () => {
   it("composes the header/title/description/content structure", () => {
-    render(
+    const { container } = render(
       <Card>
         <CardHeader>
           <CardTitle>Descriptor report</CardTitle>
@@ -75,6 +76,8 @@ describe("Card", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Descriptor report" })).toBeInTheDocument();
     expect(screen.getByText("computed over 128 molecules")).toBeInTheDocument();
     expect(screen.getByText("the table lane")).toBeInTheDocument();
+    // r764 — cards sit on the documented card elevation token
+    expect(container.querySelector(".shadow-card")).not.toBeNull();
   });
 });
 

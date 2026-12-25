@@ -415,8 +415,8 @@ export function DistributionsLane({
             <span
               className={
                 family === "discrete"
-                  ? "font-semibold text-amber-700 dark:text-amber-500"
-                  : "font-semibold text-teal-700 dark:text-teal-400"
+                  ? "font-semibold text-[var(--color-status-warning)]"
+                  : "font-semibold text-[var(--color-status-success)]"
               }
             >
               {family === "discrete"

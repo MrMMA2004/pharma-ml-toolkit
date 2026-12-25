@@ -287,7 +287,7 @@ export function WorkspaceNav({
               width: `${position.width}px`,
               maxHeight: `${position.maxHeight}px`,
             }}
-            className="z-50 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
+            className="z-50 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-elevated"
           >
             <button
               type="button"

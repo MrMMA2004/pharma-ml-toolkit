@@ -258,7 +258,7 @@ export function DatabasePreferences() {
       {error ? (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+          className="mt-4 rounded-lg border border-[var(--color-status-error)] bg-[var(--color-status-error-bg)] px-4 py-3 text-sm text-[var(--color-status-error)]"
         >
           {error}
         </div>
@@ -367,8 +367,8 @@ export function DatabasePreferences() {
               role="status"
               className={
                 verifyVerdict.ok
-                  ? "mt-3 text-sm text-emerald-600 dark:text-emerald-400"
-                  : "mt-3 text-sm text-amber-600 dark:text-amber-400"
+                  ? "mt-3 text-sm text-[var(--color-status-success)]"
+                  : "mt-3 text-sm text-[var(--color-status-warning)]"
               }
             >
               {verifyVerdict.message}
