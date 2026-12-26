@@ -1150,7 +1150,7 @@ const DL_STAGES: readonly WorkflowStageDef[] = [
   {
     id: "save-checkpoint",
     label: "Save Checkpoint / Export",
-    description: "The joblib bundle with the metadata sidecar + the digest-verified table export.",
+    description: "Save or import a portable tabular-model bundle, apply a compatible imported model to a registered dataset, and export the stage's digest-verified results.",
   },
   {
     id: "graph-neural-network",
