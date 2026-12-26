@@ -206,7 +206,7 @@ export function TrainStage({
 }
 
 type EvaluateStageProps = {
-  readonly selectedId: string | null;
+  readonly predictDatasetId: string | null;
   readonly selectedTrainedId: string | null;
   readonly selectedTrained: TrainedModelView | null;
   readonly trainedModels: readonly TrainedModelView[];
@@ -231,7 +231,7 @@ type EvaluateStageProps = {
 };
 
 export function EvaluateStage({
-  selectedId,
+  predictDatasetId,
   selectedTrainedId,
   selectedTrained,
   trainedModels,
@@ -294,7 +294,7 @@ export function EvaluateStage({
               <Button
                 size="sm"
                 disabled={
-                  selectedId === null ||
+                  predictDatasetId === null ||
                   selectedTrainedId === null ||
                   predictBusy
                 }
@@ -304,6 +304,11 @@ export function EvaluateStage({
                 {predictBusy ? mlEvalStrings.predictingLabel : mlEvalStrings.predictButton}
               </Button>
             </div>
+            {selectedTrained !== null && predictDatasetId === null ? (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                {mlEvalStrings.selectDatasetFirstNote}
+              </p>
+            ) : null}
             {selectedTrained !== null && !probaCapable ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
                 {mlEvalStrings.probabilityUnavailableNote}
@@ -315,7 +320,7 @@ export function EvaluateStage({
                 <p className="text-xs text-[var(--color-muted-foreground)]">
                   {fmtN(mlEvalStrings.resultLineTemplate, [
                     predictResult.model_id,
-                    selectedId ?? "—",
+                    predictDatasetId ?? "—",
                     String(predictResult.n_rows),
                   ])}
                 </p>
@@ -347,7 +352,7 @@ export function EvaluateStage({
                 <EvaluationCharts
                   result={predictResult}
                   modelId={selectedTrainedId ?? predictResult.model_id}
-                  datasetId={selectedId}
+                  datasetId={predictDatasetId}
                 />
                 <FigureFamilyLane
                   title={t.figureFamilyLane.lanes.mlExtendedEvaluation.title}
@@ -401,7 +406,7 @@ export function EvaluateStage({
                     const payload: Record<string, unknown> = {
                       family,
                       model_id: selectedTrainedId ?? predictResult.model_id,
-                      ...(selectedId === null ? {} : { dataset_id: selectedId }),
+                      ...(predictDatasetId === null ? {} : { dataset_id: predictDatasetId }),
                     };
                     if (family === "gp-uncertainty") {
                       payload.y_true = parse(gpYTrue);

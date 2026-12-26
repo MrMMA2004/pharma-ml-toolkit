@@ -894,6 +894,10 @@ export function MLPage({
   const [datasets, setDatasets] = useState<readonly DatasetView[]>([]);
   const [registryError, setRegistryError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Keep the latest explicit dataset choice available to async model-selection
+  // work, so a late restore cannot overwrite a dataset picked by the user.
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selectedId;
   const [selected, setSelected] = useState<DatasetView | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
 
@@ -1015,6 +1019,9 @@ export function MLPage({
   // provokes the backend's honest 422 from the GUI again
   const [predictProba, setPredictProba] = useState(false);
   const probaCapable = selectedTrained?.capabilities?.predict_proba === true;
+  // One resolved ID drives the Evaluate button, prediction request and figures.
+  // Explicit user selection wins; a refreshed model view is the safe fallback.
+  const predictDatasetId = selectedId ?? selectedTrained?.dataset_id ?? null;
   const [predictBusy, setPredictBusy] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
@@ -1697,6 +1704,7 @@ export function MLPage({
   }, [selectedTask]);
 
   const selectDataset = useCallback(async (datasetId: string) => {
+    selectedIdRef.current = datasetId;
     setSelectedId(datasetId);
     setSelectionError(null);
     // dataset-bound stage state resets with the selection
@@ -1754,7 +1762,28 @@ export function MLPage({
     setExportSaveOutcome(null);
     setDigestStatus(null);
     try {
-      setSelectedTrained(await mlApi.trainedView(modelId));
+      const view = await mlApi.trainedView(modelId);
+      setSelectedTrained(view);
+
+      // A refresh clears the page's in-memory dataset choice. Recover the
+      // model's own dataset pairing when no explicit dataset is selected.
+      // If the registry entry has since been evicted, the Evaluate lane still
+      // falls back to the dataset_id carried by this trained-model view.
+      if (selectedIdRef.current === null && view.dataset_id !== null) {
+        try {
+          const dataset = await datasetsApi.view(view.dataset_id);
+          // Do not replace a dataset the user selected while this lookup ran.
+          if (selectedIdRef.current === null) {
+            selectedIdRef.current = view.dataset_id;
+            setSelectedId(view.dataset_id);
+            setSelected(dataset);
+            setSelectionError(null);
+          }
+        } catch {
+          // The trained view remains authoritative for the fallback request
+          // ID; the prediction route will return its real error if unavailable.
+        }
+      }
     } catch (error) {
       setSelectedTrained(null);
       setTrainedListError(describeError(error));
@@ -1870,7 +1899,7 @@ export function MLPage({
 
   // stage 8: predict (dataset mode, sync — the route's own lane)
   const handlePredict = useCallback(async () => {
-    if (selectedId === null || selectedTrainedId === null) {
+    if (predictDatasetId === null || selectedTrainedId === null) {
       return;
     }
     setPredictBusy(true);
@@ -1880,7 +1909,7 @@ export function MLPage({
       setPredictResult(
         await mlApi.predict({
           modelId: selectedTrainedId,
-          datasetId: selectedId,
+          datasetId: predictDatasetId,
           predictProba: probaCapable ? predictProba : false,
         }),
       );
@@ -1891,7 +1920,7 @@ export function MLPage({
     } finally {
       setPredictBusy(false);
     }
-  }, [selectedId, selectedTrainedId, predictProba, probaCapable]);
+  }, [predictDatasetId, selectedTrainedId, predictProba, probaCapable]);
 
   // stage 10: assemble x_test through the bounded column bridge
   const handleAssembleXTest = useCallback(async () => {
@@ -5150,7 +5179,7 @@ export function MLPage({
 
       {stage === "evaluate-predictions" && (
         <EvaluateStage
-          selectedId={selectedId}
+          predictDatasetId={predictDatasetId}
           selectedTrainedId={selectedTrainedId}
           selectedTrained={selectedTrained}
           trainedModels={trainedModels}
