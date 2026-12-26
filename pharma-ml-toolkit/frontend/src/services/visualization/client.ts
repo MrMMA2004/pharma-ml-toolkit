@@ -1489,19 +1489,7 @@ export interface StatErrorView {
 
 /** Narrow one ApiError detail to its message form (the page's own rule). */
 function describeApiDetail(error: ApiError): string {
-  const detail = error.detail;
-  if (
-    typeof detail === "object" &&
-    detail !== null &&
-    "detail" in detail &&
-    typeof (detail as Record<string, unknown>)["detail"] === "string"
-  ) {
-    return (detail as Record<string, string>)["detail"] as string;
-  }
-  if (typeof detail === "string") {
-    return detail;
-  }
-  return `HTTP ${error.status}`;
+  return formatApiErrorDetail(error.detail, error.status);
 }
 
 /**
