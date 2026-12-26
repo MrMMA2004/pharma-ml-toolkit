@@ -444,7 +444,9 @@ def test_workflow_client_mirrors_the_route_bounds() -> None:
             f"{backend_name}"
         )
     # the page states the honest bound labels + the leakage note
-    page = _read(FEATURES / "ml" / "MLPage.tsx")
+    page = _read(FEATURES / "ml" / "MLPage.tsx") + "\n" + _read(
+        FEATURES / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    )
     assert "Workflow Builder" in page, "the Workflow Builder stage vanished"
     assert "builderStrings.leakageSuffix" in page, (
         "the builder lost the template's honest leakage-reorder note"

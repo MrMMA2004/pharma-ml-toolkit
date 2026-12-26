@@ -334,11 +334,14 @@ Windows Release verdicts (ride their own runs).
   `CompareApplicabilityLane.tsx` as `CompareStage` and
   `ApplicabilityDomainStage`; further follow-up moved the `workflow-builder`
   and `semi-supervised-learning` stages into `WorkflowSemiSupervisedLane.tsx`
-  as `WorkflowBuilderStage` and `SemiSupervisedLearningStage`; the page is
-  now 7,703 lines / 311,234 bytes. The ML lazy chunk moved from 411.66 to
-  406 kB (gzip 85.40 to 84.5 kB) with the initial graph unchanged, so the
-  split is source structure only. Remaining inline lanes (and a full page
-  split) stay open; pair them with browser profiling in a later increment.
+  as `WorkflowBuilderStage` and `SemiSupervisedLearningStage`; further
+  follow-up moved the `explainability` and `multiresponse-regression` stages
+  into `ExplainabilityMultiresponseLane.tsx` as `ExplainabilityStage` and
+  `MultiresponseRegressionStage`; the page is now 6,701 lines / 259,284 bytes.
+  The ML lazy chunk moved from 406 to 417.35 kB (gzip 84.5 to 87.52 kB) with
+  the initial graph unchanged, so the split is source structure only.
+  Remaining inline lanes (and a full page split) stay open; pair them with
+  browser profiling in a later increment.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**
   `read_table_with_progress` still collects chunks before concatenation and
   Excel loads the workbook in memory. The bounded 150k-row CSV lane is well

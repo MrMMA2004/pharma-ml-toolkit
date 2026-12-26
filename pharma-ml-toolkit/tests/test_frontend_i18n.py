@@ -7769,6 +7769,8 @@ def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
     literal in the page is a red test."""
     src = _read(ML_PAGE) + "\n" + _read(
         SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    ) + "\n" + _read(
+        SRC / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
     )
 
     assert "useTranslation" in src, "the page left the binding"
@@ -7997,7 +7999,9 @@ def test_the_ml_multiresponse_lane_consumes_the_dictionary() -> None:
     the strategy/missing option values, the session's target names,
     and the multi-response machine validations stay machine — a
     re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlMultiresponse" in src
@@ -20446,7 +20450,9 @@ def test_the_ml_multiresponse_aria_lane_consumes_the_dictionary() -> None:
     predict-rows placeholder — a pure VALUE, never a dictionary key,
     the bare ``strategy`` visible request-key label) stays machine — a
     re-frozen English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlMultiresponse" in src
     assert "mrsStrings" in src, "the lane var left the page top"

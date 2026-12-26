@@ -30,6 +30,7 @@ REPO = Path(__file__).resolve().parent.parent
 ROUTES = REPO / "src" / "pharmaml" / "api" / "routes" / "model_evaluation.py"
 CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
+LANE = REPO / "frontend" / "src" / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
 CONTRACT = REPO / "contracts" / "openapi.json"
 
 FOUR_PATHS = (
@@ -80,7 +81,9 @@ def _post_wire_keys(path: str) -> set[str]:
 def test_the_four_paths_stay_consumed() -> None:
     """The client carries the family; the page renders its panel."""
     client = CLIENT.read_text(encoding="utf-8")
-    page = PAGE.read_text(encoding="utf-8")
+    page = PAGE.read_text(encoding="utf-8") + "\n" + LANE.read_text(
+        encoding="utf-8"
+    )
     for path in FOUR_PATHS:
         assert path in client, f"the ml client stopped calling {path}"
     assert "modelEvaluationApi" in page, (
@@ -142,7 +145,13 @@ def test_the_page_renders_the_honest_panel() -> None:
     The page source is whitespace-normalized before matching — the
     JSX wraps long copy across lines (the rendered text is one run).
     """
-    page = re.sub(r"\s+", " ", PAGE.read_text(encoding="utf-8"))
+    page = re.sub(
+        r"\s+",
+        " ",
+        PAGE.read_text(encoding="utf-8")
+        + "\n"
+        + LANE.read_text(encoding="utf-8"),
+    )
     for marker in (
         # the finite-sample caveat (the exchangeability honesty)
         "xaiStrings.conformalIntroNote",
