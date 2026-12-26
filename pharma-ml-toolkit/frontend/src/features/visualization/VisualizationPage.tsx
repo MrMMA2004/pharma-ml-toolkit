@@ -1457,9 +1457,14 @@ export function VisualizationPage({
         }
       }
       const masks = batch.null_masks;
-      const keep = batch.row_index.filter((row) =>
-        selected.every((column) => masks[column]?.[row] === false),
-      );
+      // Returned values/null masks are packed by sample offset. The
+      // row_index array maps that offset back to the original source row.
+      const keep: number[] = [];
+      for (let offset = 0; offset < batch.row_index.length; offset += 1) {
+        if (selected.every((column) => masks[column]?.[offset] === false)) {
+          keep.push(offset);
+        }
+      }
       if (keep.length < 2) {
         throw new Error(
           `the aligned matrix carries ${keep.length} complete row(s), at least 2 required by the matrix lanes`,
@@ -1467,13 +1472,14 @@ export function VisualizationPage({
       }
       const boundedKeep = keep.slice(0, STAT_MATRIX_MAX_ROWS);
       const matrix: number[][] = [];
-      for (const row of boundedKeep) {
+      for (const offset of boundedKeep) {
+        const sourceRow = batch.row_index[offset];
         const cells: number[] = [];
         for (const column of selected) {
-          const cell = batch.values[column]?.[row];
+          const cell = batch.values[column]?.[offset];
           if (typeof cell !== "number") {
             throw new Error(
-              `the aligned matrix carries a non-numeric cell at dataset row ${row}, column ${column} — refusing instead of fabricating`,
+              `the aligned matrix carries a non-numeric cell at dataset row ${sourceRow}, column ${column} — refusing instead of fabricating`,
             );
           }
           cells.push(cell);
