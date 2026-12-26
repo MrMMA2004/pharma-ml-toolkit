@@ -326,11 +326,14 @@ Windows Release verdicts (ride their own runs).
   repurposing, drug response, pharmacogenomics, multi-objective). A follow-up
   moved the shared `ErrorBanner` into `MLPageHelperViews.tsx` and the
   `select-dataset` / `target-features` stages into `DatasetSelectionLane.tsx`;
-  the page is now 10,000 lines / 430,985 bytes. The ML lazy chunk grew
-  slightly from 400.95 to 406.98 kB (gzip 83.11 to 83.30 kB) with the
-  initial graph unchanged, so the split is source structure only. Remaining
-  inline lanes (and a full page split) stay open; pair them with browser
-  profiling in a later increment.
+  further follow-ups moved the preprocess/split-CV, algorithm/hyperparameters,
+  and train/evaluate stages into `PreprocessSplitLane.tsx`,
+  `AlgorithmHyperparametersLane.tsx`, and `TrainEvaluateLane.tsx`
+  (with `JobRunCard` in `MLPageHelperViews.tsx`); the page is now 9,307 lines /
+  395,689 bytes. The ML lazy chunk grew slightly from 400.95 to 408.35 kB
+  (gzip 83.11 to 84.02 kB) with the initial graph unchanged, so the split is
+  source structure only. Remaining inline lanes (and a full page split) stay
+  open; pair them with browser profiling in a later increment.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**
   `read_table_with_progress` still collects chunks before concatenation and
   Excel loads the workbook in memory. The bounded 150k-row CSV lane is well

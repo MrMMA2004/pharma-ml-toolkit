@@ -412,6 +412,27 @@ Changes:
   21 files / 105 tests passed; focused Python source pins 496 passed;
   `npx vite build` exit 0.
 
+- **MLPage preprocess/split-CV, algorithm/hyperparameters, and train/evaluate
+  split (source structure, no behavior change)**: the `preprocess` and
+  `configure-split-cv` stages moved into `PreprocessSplitLane.tsx` as
+  `PreprocessStage` and `SplitCvStage`; the `select-algorithm` and
+  `configure-hyperparameters` stages moved into `AlgorithmHyperparametersLane.tsx`
+  as `SelectAlgorithmStage` and `ConfigureHyperparametersStage`; and the
+  `train` and `evaluate-predictions` stages moved into `TrainEvaluateLane.tsx`
+  as `TrainStage` and `EvaluateStage`. `JobRunCard` moved into
+  `MLPageHelperViews.tsx`. `MLPage.tsx` keeps stage gating, registry
+  state/mount effects, and the workflow shell, and passes the existing
+  props/state through. Production `npm run build` (exit 0 before and after):
+  ML lazy chunk 406.97 kB (gzip 83.59 kB) -> **408.35 kB (gzip 84.02 kB)**;
+  initial JS graph unchanged at **1,171.36 kB (gzip 349.99 kB)**. Source
+  size: 417,265 bytes / 9,723 lines -> **395,689 bytes / 9,307 lines**.
+  `TrainEvaluateLane.tsx` is 23,212 bytes / 488 lines. New
+  `MLPageTrainEvaluateLaneSplit.test.tsx` pins the imports and mounts;
+  existing lane suites and Python source pins were updated where they read
+  moved source text. Verification: `npx tsc --noEmit` exit 0; focused Vitest
+  79 files / 384 tests passed; focused Python source pins 6 passed;
+  `npm run build` exit 0.
+
 Phase 3 verification commands (final run):
 
 | Command | Result |

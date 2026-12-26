@@ -9,8 +9,6 @@ import {
 } from "react";
 import {
   ArrowDownToLine,
-  Brain,
-  ClipboardCheck,
   GitCompare,
   Info,
   Network,
@@ -29,7 +27,6 @@ import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
-import { ResultExplainabilityLane } from "@/features/ml/ResultExplainabilityLane";
 import { AdmetProfileLane } from "@/features/ml/AdmetProfileLane";
 import { DtaLane } from "@/features/ml/DtaLane";
 import { RepurposingLane } from "@/features/ml/RepurposingLane";
@@ -49,8 +46,12 @@ import {
   ConfigureHyperparametersStage,
 } from "@/features/ml/AlgorithmHyperparametersLane";
 import {
+  TrainStage,
+  EvaluateStage,
+} from "@/features/ml/TrainEvaluateLane";
+import {
   ErrorBanner,
-  TrainedModelCard,
+  JobRunCard,
   buildMrResidualCustomdata,
   MrCorrelationHeatmap,
   buildDriftPsiTraces,
@@ -78,9 +79,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useJob } from "@/hooks/useJobTracking";
-import { jobsApi } from "@/services/jobs/client";
-import { fmt2, fmtN, useTranslation } from "@/services/i18n";
+import { fmtN, useTranslation } from "@/services/i18n";
 import { api, ApiError } from "@/services/api/client";
 import { getSettingsStore } from "@/services/settings/store";
 import { systemApi } from "@/services/system/client";
@@ -96,7 +95,7 @@ import {
   type ArtifactView,
 } from "@/services/artifacts/client";
 import { saveArtifact, saveDownloadedBlob, type SavedArtifact } from "@/services/artifacts/download";
-import { EvaluationCharts, formatValue, buildEvaluationExportRows, buildPredictionExportRows } from "@/components/evaluation/EvaluationCharts";
+import { formatValue, buildEvaluationExportRows, buildPredictionExportRows } from "@/components/evaluation/EvaluationCharts";
 import {
   AD_MAX_FEATURES,
   EXPLAIN_MAX_ROWS,
@@ -165,7 +164,6 @@ import {
 } from "@/services/ml/client";
 import type { components } from "@/types/api.d";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
-import { FigureFamilyLane } from "@/components/charts/FigureFamilyLane";
 import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
 
 /**
@@ -381,89 +379,6 @@ function describeError(error: unknown): string {
   }
   return error instanceof Error ? error.message : String(error);
 }
-
-/** The §13 live job card: WS-driven state, progress, cancel, result relay.
- *
- * part29 Phase B (r717): the card's chrome rides the SAME localized
- * job-card keys the Datasets lane's twin card uses (t.datasetsImport
- * — trackingJob / cancelJob / progressTemplate / queuedStage, present
- * in both dictionaries since the Datasets i18n flight), and a failed
- * cancel click surfaces through the card's existing error-banner lane
- * instead of dying as an unhandled rejection (the 409 race when the
- * job finishes between render and click was silent before). */
-function JobRunCard({
-  jobId,
-  resultLabel,
-  onResult,
-}: {
-  jobId: string;
-  resultLabel: string;
-  onResult: (result: unknown) => void;
-}) {
-  const { t } = useTranslation();
-  const strings = t.datasetsImport;
-  const { snapshot, cancel } = useJob(jobId);
-  const relayed = useRef(false);
-  const [relayError, setRelayError] = useState<string | null>(null);
-  const view = snapshot?.view ?? null;
-
-  useEffect(() => {
-    if (
-      view !== null &&
-      view.state === "COMPLETED" &&
-      view.result_ready &&
-      !relayed.current
-    ) {
-      relayed.current = true;
-      jobsApi
-        .result(jobId)
-        .then((response) => onResult(response.result))
-        .catch((error) => setRelayError(describeError(error)));
-    }
-  }, [view, jobId, onResult]);
-
-  if (view === null) {
-    return <p className="text-sm text-[var(--color-muted-foreground)]">{strings.trackingJob}</p>;
-  }
-  const terminal = view.state === "COMPLETED" || view.state === "CANCELLED" || view.state === "FAILED";
-  return (
-    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[var(--color-muted-foreground)]">
-          {view.state}
-        </span>
-        <span className="text-xs text-[var(--color-muted-foreground)]">
-          {view.operation} · {resultLabel}
-        </span>
-        {!terminal ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              void cancel().catch((error) => setRelayError(describeError(error)))
-            }
-          >
-            {strings.cancelJob}
-          </Button>
-        ) : null}
-      </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-muted)]">
-        <div
-          className="h-full rounded-full bg-[var(--color-primary)] transition-[width]"
-          style={{ width: `${Math.min(100, Math.max(0, view.progress))}%` }}
-        />
-      </div>
-      <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        {fmt2(strings.progressTemplate, String(view.progress), view.stage || strings.queuedStage)}
-      </p>
-      {view.error !== null ? (
-        <p className="mt-2 text-xs text-[var(--color-destructive)]">{view.error}</p>
-      ) : null}
-      {relayError !== null ? <ErrorBanner message={relayError} /> : null}
-    </div>
-  );
-}
-
 
 /**
  * Validate the hyperparameter overrides BEFORE any request fires
@@ -891,8 +806,6 @@ export function MLPage({
   //  note), the JobRunCard result labels, and the plot aria/hover
   //  chrome ride page-local, never dictionary chrome.
 
-  const mlTrainStrings = t.mlTrain;
-  const mlEvalStrings = t.mlEvaluate;
   const compareStrings = t.mlCompare;
   const adStrings = t.mlApplicabilityDomain;
   // (part27 Phase 6, flights 27/31/35/41/43 — the thirty-rounds firing
@@ -5224,386 +5137,57 @@ export function MLPage({
         />
       )}
 
-      {stage === "train" && (
-        <>
-        <Card>
-          <CardContent>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-[var(--color-muted-foreground)]">
-                dataset {selectedId ?? "—"} · model {selectedModel || "—"} ·
-                task {selectedTask ?? mlTrainStrings.taskInferred} · cv {cv} · tune{" "}
-                {tune ? mlTrainStrings.tuneOn : mlTrainStrings.tuneOff} · n_jobs {nJobs} · seed {randomState}
-                {splitStrategy !== "none"
-                  ? fmtN(mlTrainStrings.splitCarvedSuffixTemplate, [
-                      splitStrategy,
-                      String(splitTestSize),
-                    ])
-                  : mlTrainStrings.splitFullFrameSuffix}
-              </span>
-              <Button
-                size="sm"
-                disabled={
-                  selectedId === null ||
-                  selectedModel === "" ||
-                  selectedTask === null ||
-                  (splitStrategy === "group" && splitGroupColumn === "") ||
-                  trainBusy
-                }
-                onClick={() => void handleTrain()}
-              >
-                <Brain aria-hidden className="h-4 w-4" />
-                {trainBusy ? mlTrainStrings.submittingLabel : mlTrainStrings.trainButton}
-              </Button>
-            </div>
-            {trainError !== null ? <div className="mt-3"><ErrorBanner message={trainError} /></div> : null}
-            {trainJobId !== null ? (
-              <div className="mt-3">
-                <JobRunCard jobId={trainJobId} resultLabel="the trained model view" onResult={handleTrainResult} />
-              </div>
-            ) : null}
-            {trainedModel !== null ? (
-              <TrainedModelCard model={trainedModel} />
-            ) : (
-              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                {mlTrainStrings.resultRelayNote}
-              </p>
-            )}
-            {trainedSplit !== null ? (
-              <div className="mt-3 rounded-lg border border-[var(--color-border)] p-3">
-                <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {fmtN(mlTrainStrings.splitSummaryTemplate, [
-                    trainedSplit.strategy,
-                    String(trainedSplit.test_size),
-                    String(trainedSplit.random_state),
-                    String(trainedSplit.sides.train.rows),
-                    String(trainedSplit.n_rows),
-                    String(trainedSplit.sides.heldout.rows),
-                  ])}
-                  {trainedSplit.group_census !== null
-                    ? fmtN(mlTrainStrings.groupCensusSuffixTemplate, [
-                        String(trainedSplit.group_census.train.n_groups),
-                        String(trainedSplit.group_census.heldout.n_groups),
-                      ])
-                    : ""}
-                </p>
-                {trainedSplit.group_census !== null ? (
-                  trainedSplit.group_census.shared_groups.length === 0 ? (
-                    <p className="mt-1 text-xs font-medium text-[var(--color-foreground)]">
-                      {mlTrainStrings.carveZeroSharedLead}
-                      {trainedSplit.strategy === "scaffold" &&
-                      trainedSplit.smiles_column !== null
-                        ? fmtN(mlTrainStrings.carveScaffoldSuffixTemplate, [
-                            trainedSplit.smiles_column,
-                          ])
-                        : trainedSplit.strategy === "group" &&
-                            trainedSplit.group_column !== null
-                          ? fmtN(mlTrainStrings.carveGroupSuffixTemplate, [
-                              trainedSplit.group_column,
-                            ])
-                          : ""}
-                      {mlTrainStrings.carveCvNoteTail}
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-xs font-medium text-destructive">
-                      {fmtN(mlTrainStrings.sharedGroupsLeakageTemplate, [
-                        String(
-                          trainedSplit.group_census.shared_groups.length,
-                        ),
-                      ])}
-                    </p>
-                  )
-                ) : null}
-                {/* part23 §5.2 — the carve's own split sizes as a real
-                    bar chart (the response's sides block; no val side
-                    exists in this schema, so none is drawn) */}
-                <div className="mt-2">
-                  <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
-                    {mlTrainStrings.carveSizesTitle}
-                  </p>
-                  <PlotlyFigure
-                    ariaLabel={`the carve's split sizes: ${trainedSplit.sides.train.rows} train rows and ${trainedSplit.sides.heldout.rows} held-out rows`}
-                    height={160}
-                    data={[
-                      {
-                        type: "bar",
-                        name: "rows",
-                        x: ["train", "held-out"],
-                        y: [
-                          trainedSplit.sides.train.rows,
-                          trainedSplit.sides.heldout.rows,
-                        ],
-                        customdata: [
-                          [
-                            trainedSplit.strategy,
-                            trainedSplit.n_rows > 0
-                              ? `${((trainedSplit.sides.train.rows / trainedSplit.n_rows) * 100).toFixed(1)}% of ${trainedSplit.n_rows} rows`
-                              : "share unknown",
-                          ],
-                          [
-                            trainedSplit.strategy,
-                            trainedSplit.n_rows > 0
-                              ? `${((trainedSplit.sides.heldout.rows / trainedSplit.n_rows) * 100).toFixed(1)}% of ${trainedSplit.n_rows} rows`
-                              : "share unknown",
-                          ],
-                        ],
-                        hovertemplate:
-                          "%{x}: %{y} rows · %{customdata[1]}" +
-                          " · strategy %{customdata[0]}<extra></extra>",
-                        marker: {
-                          color: ["var(--chart-1)", "var(--chart-4)"],
-                        },
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            ) : null}
-            {/* part26 R15 — the completed run's own explainability +
-                chart-gallery lane: the SHAP explainer over the model
-                this answer just registered, and the engine's chart
-                families restricted to the data this run produced */}
-            {trainedModel !== null ? (
-              <ResultExplainabilityLane
-                model={trainedModel}
-                onDownloadArtifact={verifiedDownload}
-              />
-            ) : null}
-          </CardContent>
-        </Card>
-        </>
+            {stage === "train" && (
+        <TrainStage
+          selectedId={selectedId}
+          selectedModel={selectedModel}
+          selectedTask={selectedTask}
+          cv={cv}
+          tune={tune}
+          nJobs={nJobs}
+          randomState={randomState}
+          splitStrategy={splitStrategy}
+          splitGroupColumn={splitGroupColumn}
+          splitTestSize={splitTestSize}
+          trainBusy={trainBusy}
+          trainError={trainError}
+          trainJobId={trainJobId}
+          trainedModel={trainedModel}
+          trainedSplit={trainedSplit}
+          handleTrain={handleTrain}
+          handleTrainResult={handleTrainResult}
+          verifiedDownload={verifiedDownload}
+        />
       )}
 
       {stage === "evaluate-predictions" && (
-        <>
-        <Card>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{mlEvalStrings.modelSelectLabel}</span>
-                <select
-                  value={selectedTrainedId ?? ""}
-                  onChange={(event) => {
-                    const modelId = event.target.value;
-                    if (modelId !== "") {
-                      void selectTrainedModel(modelId);
-                    }
-                  }}
-                  className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
-                >
-                  <option value="">{mlEvalStrings.modelSelectPlaceholder}</option>
-                  {trainedModels.map((model) => (
-                    <option key={model.model_id} value={model.model_id}>
-                      {model.name} · {model.model_id}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-                <input
-                  type="checkbox"
-                  checked={probaCapable ? predictProba : false}
-                  disabled={!probaCapable}
-                  onChange={(event) => setPredictProba(event.target.checked)}
-                  className="h-4 w-4"
-                />
-                predict_proba
-              </label>
-              <Button
-                size="sm"
-                disabled={
-                  selectedId === null ||
-                  selectedTrainedId === null ||
-                  predictBusy
-                }
-                onClick={() => void handlePredict()}
-              >
-                <ClipboardCheck aria-hidden className="h-4 w-4" />
-                {predictBusy ? mlEvalStrings.predictingLabel : mlEvalStrings.predictButton}
-              </Button>
-            </div>
-            {selectedTrained !== null && !probaCapable ? (
-              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                {mlEvalStrings.probabilityUnavailableNote}
-              </p>
-            ) : null}
-            {predictError !== null ? <div className="mt-3"><ErrorBanner message={predictError} /></div> : null}
-            {predictResult !== null ? (
-              <div className="mt-4">
-                <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {fmtN(mlEvalStrings.resultLineTemplate, [
-                    predictResult.model_id,
-                    selectedId ?? "—",
-                    String(predictResult.n_rows),
-                  ])}
-                </p>
-                <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
-                  <div className="max-h-72 overflow-auto">
-                    <table className="w-full border-collapse text-xs">
-                      <thead className="sticky top-0 bg-[var(--color-muted)]">
-                        <tr>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">{mlEvalStrings.headerRow}</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">{mlEvalStrings.headerPrediction}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {predictResult.predictions.slice(0, 20).map((prediction, i) => (
-                          <tr key={i} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
-                            <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{i}</td>
-                            <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{formatValue(prediction)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-                <p className="border-t border-transparent px-0 py-2 text-[11px] text-[var(--color-muted-foreground)]">
-                  {fmtN(mlEvalStrings.rowsShownNoteTemplate, [
-                    String(predictResult.n_rows),
-                  ])}
-                </p>
-                <EvaluationCharts
-                  result={predictResult}
-                  modelId={selectedTrainedId ?? predictResult.model_id}
-                  datasetId={selectedId}
-                />
-                <FigureFamilyLane
-                  title={t.figureFamilyLane.lanes.mlExtendedEvaluation.title}
-                  description={t.figureFamilyLane.lanes.mlExtendedEvaluation.description}
-                  families={[
-                    { id: "decision-curve", label: "Decision curve" },
-                    { id: "subgroup-performance", label: "Subgroup performance" },
-                    { id: "gp-uncertainty", label: "GP uncertainty" },
-                    { id: "prediction-intervals", label: "Prediction intervals" },
-                  ]}
-                  extraControls={(family) => {
-                    if (family !== "gp-uncertainty" && family !== "prediction-intervals") return null;
-                    return (
-                      <div className="mt-3 space-y-2 text-xs">
-                        <label className="block">
-                          <span className="text-[var(--color-muted-foreground)]">y_true (comma or space separated)</span>
-                          <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYTrue} onChange={(event) => setGpYTrue(event.target.value)} />
-                        </label>
-                        <label className="block">
-                          <span className="text-[var(--color-muted-foreground)]">y_pred</span>
-                          <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYPred} onChange={(event) => setGpYPred(event.target.value)} />
-                        </label>
-                        {family === "gp-uncertainty" ? (
-                          <label className="block">
-                            <span className="text-[var(--color-muted-foreground)]">y_sigma</span>
-                            <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYSigma} onChange={(event) => setGpYSigma(event.target.value)} />
-                          </label>
-                        ) : (
-                          <>
-                            <label className="block">
-                              <span className="text-[var(--color-muted-foreground)]">y_lower</span>
-                              <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYLower} onChange={(event) => setGpYLower(event.target.value)} />
-                            </label>
-                            <label className="block">
-                              <span className="text-[var(--color-muted-foreground)]">y_upper</span>
-                              <textarea className="mt-1 w-full rounded border border-[var(--color-border)] bg-transparent p-1" rows={2} value={gpYUpper} onChange={(event) => setGpYUpper(event.target.value)} />
-                            </label>
-                          </>
-                        )}
-                      </div>
-                    );
-                  }}
-                  onRender={async (family) => {
-                    const parse = (value: string) =>
-                      value
-                        .split(/[\s,;]+/)
-                        .map((item) => item.trim())
-                        .filter((item) => item.length > 0)
-                        .map((item) => Number(item))
-                        .filter((item) => Number.isFinite(item));
-                    const payload: Record<string, unknown> = {
-                      family,
-                      model_id: selectedTrainedId ?? predictResult.model_id,
-                      ...(selectedId === null ? {} : { dataset_id: selectedId }),
-                    };
-                    if (family === "gp-uncertainty") {
-                      payload.y_true = parse(gpYTrue);
-                      payload.y_pred = parse(gpYPred);
-                      payload.y_sigma = parse(gpYSigma);
-                    } else if (family === "prediction-intervals") {
-                      payload.y_true = parse(gpYTrue);
-                      payload.y_pred = parse(gpYPred);
-                      payload.y_lower = parse(gpYLower);
-                      payload.y_upper = parse(gpYUpper);
-                    }
-                    const response = await mlApi.figure(payload as any);
-                    return response.artifact;
-                  }}
-                />
-                {predictResult.probabilities ? (
-                  <div className="mt-3">
-                    <p className="text-xs font-medium text-[var(--color-foreground)]">
-                      {mlEvalStrings.probabilitiesTitle}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {predictResult.probabilities.classes.map((cls, i) => (
-                        <span key={i} className="rounded bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]">
-                          {fmtN(mlEvalStrings.classChipTemplate, [String(cls)])}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
-                      <div className="max-h-48 overflow-auto">
-                        <table className="w-full border-collapse text-[11px]">
-                          <thead className="sticky top-0 bg-[var(--color-muted)]">
-                            <tr>
-                              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">{mlEvalStrings.headerRow}</th>
-                              {predictResult.probabilities.classes.slice(0, 6).map((cls, i) => (
-                                <th key={i} scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">
-                                  p({String(cls)})
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {predictResult.probabilities.rows.slice(0, 20).map((row, i) => (
-                              <tr key={i} className="border-t border-[var(--color-border)]">
-                                <td className="whitespace-nowrap px-2 py-1 text-[var(--color-muted-foreground)]">{i}</td>
-                                {row.slice(0, 6).map((value, j) => (
-                                  <td key={j} className="whitespace-nowrap px-2 py-1 text-[var(--color-muted-foreground)]">
-                                    {typeof value === "number" ? value.toFixed(4) : formatValue(value)}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                      {fmtN(mlEvalStrings.probabilitiesRowsNoteTemplate, [
-                        String(predictResult.probabilities.rows.length),
-                        String(
-                          Math.min(
-                            6,
-                            predictResult.probabilities.classes.length,
-                          ),
-                        ),
-                        String(predictResult.probabilities.classes.length),
-                      ])}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    {mlEvalStrings.noProbabilitiesNote}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                {mlEvalStrings.emptyState}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        </>
+        <EvaluateStage
+          selectedId={selectedId}
+          selectedTrainedId={selectedTrainedId}
+          selectedTrained={selectedTrained}
+          trainedModels={trainedModels}
+          predictProba={predictProba}
+          probaCapable={probaCapable}
+          setPredictProba={setPredictProba}
+          predictBusy={predictBusy}
+          predictError={predictError}
+          predictResult={predictResult}
+          selectTrainedModel={selectTrainedModel}
+          handlePredict={handlePredict}
+          gpYTrue={gpYTrue}
+          setGpYTrue={setGpYTrue}
+          gpYPred={gpYPred}
+          setGpYPred={setGpYPred}
+          gpYSigma={gpYSigma}
+          setGpYSigma={setGpYSigma}
+          gpYLower={gpYLower}
+          setGpYLower={setGpYLower}
+          gpYUpper={gpYUpper}
+          setGpYUpper={setGpYUpper}
+        />
       )}
 
-      {stage === "compare" && (
+{stage === "compare" && (
         <>
         <Card>
           <CardContent>
