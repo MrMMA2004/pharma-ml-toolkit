@@ -41,5 +41,5 @@ export function getDbResetGuardError({
 }
 
 export function getDbResetConfirmation(databaseUrl) {
-  return \`RESET \${databaseUrl}\`;
+  return 'RESET ' + databaseUrl;
 }

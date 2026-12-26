@@ -20,7 +20,7 @@ const guardError = getDbResetGuardError({
 });
 
 if (guardError) {
-  console.error(\`[db:reset] \${guardError}\`);
+  console.error('[db:reset] ' + guardError);
   process.exit(1);
 }
 
@@ -28,9 +28,9 @@ const confirmation = getDbResetConfirmation(databaseUrl);
 const readline = createInterface({ input: stdin, output: stdout });
 let answer;
 try {
-  answer = await readline.question(
-    \`This permanently deletes data in \${databaseUrl}. Type "\${confirmation}" to continue: \`,
-  );
+  const prompt = 'This permanently deletes data in ' + databaseUrl +
+    '. Type "' + confirmation + '" to continue: ';
+  answer = await readline.question(prompt);
 } finally {
   readline.close();
 }
@@ -53,12 +53,12 @@ const result = spawnSync(
 );
 
 if (result.error) {
-  console.error(\`[db:reset] Could not launch Prisma: \${result.error.message}\`);
+  console.error('[db:reset] Could not launch Prisma: ' + result.error.message);
   process.exit(1);
 }
 
 if (result.signal) {
-  console.error(\`[db:reset] Prisma was terminated by \${result.signal}.\`);
+  console.error('[db:reset] Prisma was terminated by ' + result.signal + '.');
   process.exit(1);
 }
 

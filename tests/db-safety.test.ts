@@ -44,7 +44,7 @@ describe("web-console database safety", () => {
       "file:./db/custom.db\n?mode=ro",
     ]) {
       const error = getDbResetGuardError({ ...safeReset, databaseUrl });
-      assert.ok(error, \`expected reset to be refused for \${String(databaseUrl)}\`);
+      assert.ok(error, "expected reset to be refused for " + String(databaseUrl));
     }
     assert.equal(getDbResetGuardError(safeReset), null);
   });
