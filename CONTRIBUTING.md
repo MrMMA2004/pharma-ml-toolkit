@@ -100,6 +100,8 @@ to `.env` supplies the local SQLite path the CI `Web console` job also sets.
 Use `npm run dev` for local development. `package-lock.json` is the single
 lockfile for this app; the CI `Web console` job installs with `npm ci`. Browser-facing code must use relative application URLs rather than assuming a local backend address.
 
+Database schema changes, local resets, backup requirements, and query-log policy are documented in [Database operations](docs/DATABASE_OPERATIONS.md). The default `db:push` command does not accept data loss; destructive resets require a separate opt-in and interactive confirmation.
+
 ### Web console build notes
 
 - **Standalone output scope.** `output: "standalone"` copies the files that the
