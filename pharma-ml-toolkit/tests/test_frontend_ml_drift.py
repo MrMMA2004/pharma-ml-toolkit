@@ -7,7 +7,9 @@ The lane spans three sources that must never drift apart:
   the batch-training CLI treats as mandatory), sync by design;
 * the client -- ``services/ml/client.ts``'s ``drift`` operation with
   its strict parser (``parseDriftReport``);
-* the page -- ``features/ml/MLPage.tsx`` stage 10f's drift card (the
+* the lane module -- ``features/ml/CompareApplicabilityLane.tsx``
+  (the MLPage stage-10f body since the part35 fifth wave) -- the drift
+  card (the
   PSI table with the drifted rows highlighted), rendered beside the
   kNN/box sub-lanes and OUTSIDE the trained-model gate (the dataset
   reference kind needs no model);
@@ -32,6 +34,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
+# r766 re-point: the part35 fifth wave (e46f0190, absorbed ff309d56)
+# moved the stage-10f drift card out of MLPage.tsx into
+# CompareApplicabilityLane.tsx -- the pin follows the content.
+LANE = REPO / "frontend" / "src" / "features" / "ml" / "CompareApplicabilityLane.tsx"
 CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 VITEST_PAGE = (
     REPO / "frontend" / "src" / "features" / "ml" / "__tests__"
@@ -47,6 +53,10 @@ ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 def _page() -> str:
     return PAGE.read_text(encoding="utf-8")
+
+
+def _lane() -> str:
+    return LANE.read_text(encoding="utf-8")
 
 
 def _client() -> str:
@@ -113,7 +123,8 @@ def test_client_carries_the_drift_operation_and_parser() -> None:
 
 def test_page_carries_the_drift_lane_card() -> None:
     """Stage 10f's drift card: the PSI table + the drifted highlight."""
-    src = _page()
+    # r766: the drift card rides CompareApplicabilityLane.tsx now.
+    src = _lane()
     assert "adStrings.driftHeader" in src, (
         "the drift card's title lookup was removed"
     )

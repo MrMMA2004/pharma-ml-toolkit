@@ -7,7 +7,9 @@ The lane spans three sources that must never drift apart:
   ``domainBoxCheck`` over ``POST /applicability-domain/domain-box``)
   with their strict parsers (``parseKnnDomainResult`` /
   ``parseDomainBoxReport``);
-* the page -- ``features/ml/MLPage.tsx`` stage 10's two sub-lane
+* the lane module -- ``features/ml/CompareApplicabilityLane.tsx``
+  (the MLPage stage-10 body since the part35 fifth wave) -- the two
+  sub-lane
   cards (the distance-only kNN card + the domain-box check card),
   rendered beside the analyze/Williams lanes and OUTSIDE the
   trained-model gate (the matrix-only user the roadmap names);
@@ -36,6 +38,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
+# r766 re-point: the part35 fifth wave (e46f0190, absorbed ff309d56) moved
+# the AD sub-lane cards out of MLPage.tsx into CompareApplicabilityLane.tsx
+# -- the lane-module pins follow the content (the r765 stale-source-pin
+# precedent).
+LANE = REPO / "frontend" / "src" / "features" / "ml" / "CompareApplicabilityLane.tsx"
 CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 VITEST_PAGE = (
     REPO / "frontend" / "src" / "features" / "ml" / "__tests__"
@@ -54,6 +61,10 @@ ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 def _page() -> str:
     return PAGE.read_text(encoding="utf-8")
+
+
+def _lane() -> str:
+    return LANE.read_text(encoding="utf-8")
 
 
 def _client() -> str:
@@ -83,7 +94,8 @@ def test_client_carries_the_two_operations_and_parsers() -> None:
 
 def test_page_carries_both_sub_lane_cards() -> None:
     """Stage 10 renders the two ML-2 sub-lanes beside the analyze lane."""
-    src = _page()
+    # r766: the sub-lane cards ride CompareApplicabilityLane.tsx now.
+    src = _lane()
     assert "adStrings.knnHeader" in src, (
         "the distance-only sub-lane title lookup was lost"
     )
@@ -125,7 +137,8 @@ def test_page_carries_both_sub_lane_cards() -> None:
 
 def test_the_sub_lanes_render_without_a_trained_model() -> None:
     """The matrix-only clause: the sub-lanes live outside the gate."""
-    src = _page()
+    # r766: the chip and the gate line ride CompareApplicabilityLane.tsx now.
+    src = _lane()
     # the no-model chip the lane carries (the unsupervised case)
     assert "adStrings.knnBadge" in src, (
         "the distance-only lane lost its no-model chip lookup"
@@ -185,7 +198,8 @@ def test_the_matrix_parser_is_row_labeled() -> None:
 
 def test_the_box_lane_names_the_unchecked_reason() -> None:
     """The unchecked answer renders the route's own reason."""
-    src = _page()
+    # r766: the unchecked rendering rides CompareApplicabilityLane.tsx now.
+    src = _lane()
     assert "adStrings.boxNotCheckedTemplate" in src, (
         "the unchecked rendering lane was lost"
     )
@@ -195,7 +209,10 @@ def test_the_box_lane_names_the_unchecked_reason() -> None:
         "the parser's honest fallback reason was lost"
     )
     # the box bridge refuses honestly when the metadata carries no box
-    assert "nothing to bridge the columns against" in src, (
+    # (r766: the bridge JSX stayed on MLPage.tsx while the unchecked
+    # template moved to the lane module -- both sources carry one clause)
+    page = _page()
+    assert "nothing to bridge the columns against" in page, (
         "the box-bridge no-box refusal was lost"
     )
 
