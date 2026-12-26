@@ -281,7 +281,9 @@ def test_the_client_side_target_gate_fires_before_any_request() -> None:
 
 
 def test_the_honest_renders_are_pinned() -> None:
-    page = _read(MLPAGE)
+    page = _read(MLPAGE) + "\n" + _read(
+        ML_FEATURES / "ExplainabilityMultiresponseLane.tsx"
+    )
     # the per-target metric cards
     assert "per_target_metrics" in page
     # the aggregate-alongside-never-instead note
