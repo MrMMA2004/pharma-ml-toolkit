@@ -197,7 +197,6 @@ export function ConfigureHyperparametersStage({
                             min={Math.min(...numbers)}
                             max={Math.max(...numbers)}
                             integer={allIntegers}
-                            defaultValue={numbers[0]}
                           />
                         );
                       }
