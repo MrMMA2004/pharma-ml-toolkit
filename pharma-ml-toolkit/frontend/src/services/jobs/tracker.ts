@@ -110,6 +110,20 @@ function overlayFromEvent(
   }
 }
 
+function jobStatusChanged(
+  previous: JobStatusView,
+  next: JobStatusView,
+): boolean {
+  return (
+    previous.state !== next.state ||
+    previous.progress !== next.progress ||
+    previous.stage !== next.stage ||
+    previous.result_ready !== next.result_ready ||
+    previous.error !== next.error ||
+    previous.cancellation !== next.cancellation
+  );
+}
+
 interface Entry {
   readonly jobId: string;
   snapshot: TrackedJob;
