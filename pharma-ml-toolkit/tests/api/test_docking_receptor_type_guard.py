@@ -227,15 +227,21 @@ def test_dock_smiles_array_refuses_before_any_work(tmp_path: Path):
 
 def test_dock_smiles_array_prepared_receptor_passes_the_guard(tmp_path: Path):
     """The Meeko-shaped receptor passes the type guard and proceeds to
-    the next boundary (the engine resolution on this host) — the typed
-    refusal is never about a prepared receptor."""
+    the next boundary — whatever that boundary is on this HOST (the
+    r763 Windows-lane catch: the shipped ``engines/*.exe`` make the
+    Windows Release runner a bundled-engine host, where the campaign
+    completes instead of raising the missing-engine refusal — the
+    r762 assumption that the engine is absent everywhere was
+    host-specific and failed the Windows API gate with DID NOT RAISE).
+    The typed refusal is never about a prepared receptor either way:
+    an exception never carries the type-guard words, and a completion
+    is itself the proof the guard passed (a typed refusal would have
+    raised before any engine work began)."""
     from pharmaml.docking.smiles_docking import dock_smiles_array
 
     receptor = tmp_path / "prepared.pdbqt"
     receptor.write_text(GOOD_RECEPTOR_PDBQT, encoding="utf-8")
-    with pytest.raises(Exception) as raised:  # noqa: BLE001 — the next
-        # boundary is environmental (missing engine) — never the type
-        # refusal
+    try:
         dock_smiles_array(
             smiles=["CCO"],
             receptor=str(receptor),
@@ -244,7 +250,12 @@ def test_dock_smiles_array_prepared_receptor_passes_the_guard(tmp_path: Path):
             center=(0.0, 0.0, 0.0),
             size=(22.5, 22.5, 22.5),
         )
-    assert "AD4 grid parameter library does not know" not in str(raised.value)
+        # the bundled-engine host (the Windows Release runner): the
+        # campaign completed — the guard passed by construction.
+    except Exception as exc:  # noqa: BLE001 — the environmental
+        # boundary on engine-less hosts (the Linux CI class) — never
+        # the type refusal
+        assert "AD4 grid parameter library does not know" not in str(exc)
 
 
 # ---------------------------------------------------------------------------
