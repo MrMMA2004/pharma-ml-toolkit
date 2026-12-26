@@ -4422,6 +4422,7 @@ export function DLPage({
             </div>
           </CardContent>
         </Card>
+        <ModelRegistry className="mt-4" />
         </>
       )}
 
