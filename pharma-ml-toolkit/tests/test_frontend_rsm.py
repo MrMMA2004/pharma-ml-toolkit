@@ -305,7 +305,7 @@ def _ml_stage_ids(page: str) -> list[str]:
 def test_the_section_rides_the_existing_ml_workspace() -> None:
     page = _read(MLPAGE) + "\n" + _read(
         ML_FEATURES / "ExperimentalDesignExportLane.tsx"
-    )
+    ) + "\n" + _read(ML_FEATURES / "mlStages.ts")
     # part27 Phase 5 (r446): the section rides the shared WorkflowShell —
     # the stage rail derives from the page's own ML_STAGES registry, so
     # the position pins carry to the registry order (1-based rail

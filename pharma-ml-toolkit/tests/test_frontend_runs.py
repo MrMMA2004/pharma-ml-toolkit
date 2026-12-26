@@ -225,7 +225,9 @@ def test_the_lineage_card_mounts_inside_the_compare_stage() -> None:
     assert 'from "@/components/runs/RunLineage"' in lane or (
         'from "@/components/runs/RunLineage.jsx"' in lane
     )
-    page = _read(ML_PAGE)
+    page = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "mlStages.ts"
+    )
     # no stage renumbering (part27 Phase 5, r446): the numbered
     # StageHeader chrome is gone — the Compare stage keeps its rail
     # position 9 as the 0-based index 8 in the page's own ML_STAGES

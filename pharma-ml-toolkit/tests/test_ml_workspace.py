@@ -327,7 +327,9 @@ def test_stage_order_matches_the_spec_chain() -> None:
     registry's labels in rail order (the 22 core stages first, the
     seven annex lanes after Export).
     """
-    page = _read(FEATURES / "ml" / "MLPage.tsx")
+    page = _read(FEATURES / "ml" / "MLPage.tsx") + "\n" + _read(
+        FEATURES / "ml" / "mlStages.ts"
+    )
     start = page.index("const ML_STAGES")
     end = page.index("];", start)
     labels = re.findall(r'label:\s*"([^"]+)"', page[start:end])

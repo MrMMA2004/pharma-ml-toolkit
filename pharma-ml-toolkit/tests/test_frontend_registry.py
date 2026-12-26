@@ -210,7 +210,9 @@ def test_the_registry_card_mounts_inside_the_compare_stage() -> None:
     assert re.search(
         r"<RunLineage[^>]*/>\s*\n\s*<ModelRegistry", lane
     ), "the registry card rides beside the lineage card in the Compare stage"
-    page = _read(ML_PAGE)
+    page = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "mlStages.ts"
+    )
     # no stage renumbering (part27 Phase 5, r446): the numbered
     # StageHeader chrome is gone — the Compare stage keeps its rail
     # position 9 as the 0-based index 8 in the page's own ML_STAGES

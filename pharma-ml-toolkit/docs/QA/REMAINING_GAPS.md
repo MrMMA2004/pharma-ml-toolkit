@@ -344,12 +344,19 @@ Windows Release verdicts (ride their own runs).
   `useMemo` switch that builds rows, figures, and artifacts) and its two
   prediction helpers into `mlPageStageResult.ts` as `buildMlStageResult`; a
   further follow-up moved the pure input parsers, validators, and editable
-  samples into `mlPageParsers.ts`; the page is now 4,372 lines / 158,835
-  bytes, `mlPageStageResult.ts` is 1,222 lines / 42,568 bytes, and
-  `mlPageParsers.ts` is 211 lines / 6,686 bytes. The ML lazy chunk is 422.01
-  kB (gzip 88.23 kB) with the initial graph unchanged, so the split is source
-  structure only. Remaining inline lanes (and a full page split) stay open;
-  pair them with browser profiling in a later increment.
+  samples into `mlPageParsers.ts`; a final follow-up moved the `ML_STAGES`
+  registry and the `MLStageId` type into `mlStages.ts` (the five Python
+  registry-order pins now read that module). The page is now 4,166 lines /
+  152,259 bytes, `mlPageStageResult.ts` is 1,222 lines / 42,568 bytes,
+  `mlPageParsers.ts` is 211 lines / 6,686 bytes, and `mlStages.ts` is 205
+  lines / 6,707 bytes. The ML lazy chunk is 422.01 kB (gzip 88.23 kB) with the
+  initial graph unchanged, so the split is source structure only. All stage
+  bodies, the stage-result builder, the parsers, and the stage registry are
+  now in focused modules; `MLPage.tsx` keeps state, effects, handlers, the
+  stage gates/mounts, and the workflow shell. The source-structure split leg
+  is complete; browser runtime profiling, the Windows memory provider, the
+  GPU probe, and the CSV/Excel large-file limits remain open as documented
+  above.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**
   `read_table_with_progress` still collects chunks before concatenation and
   Excel loads the workbook in memory. The bounded 150k-row CSV lane is well
