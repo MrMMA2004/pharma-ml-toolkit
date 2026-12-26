@@ -25,7 +25,7 @@ import {
   type DatasetColumnsResult,
   type DatasetView,
 } from "@/services/datasets/client";
-import { ApiError } from "@/services/api/client";
+import { ApiError, formatApiErrorDetail } from "@/services/api/client";
 import {
   artifactsApi,
   type ArtifactView,
