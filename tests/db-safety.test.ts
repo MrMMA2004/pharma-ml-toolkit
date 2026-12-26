@@ -38,6 +38,7 @@ describe("web-console database safety", () => {
       undefined,
       "postgresql://localhost/app",
       "file://server/share/app.db",
+      "file:" + "\\\\" + "server\\share\\app.db",
       "file:",
       "file::memory:",
       "file:./db/custom.db?mode=memory",
