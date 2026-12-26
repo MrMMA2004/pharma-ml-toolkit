@@ -37,6 +37,20 @@ import {
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
 
+/** A dismissible error banner (§8.3: clear, actionable errors). */
+export function ErrorBanner({ message }: { message: string }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="alert"
+      className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
+    >
+      <span className="font-medium">{t.mlSelectDataset.requestFailedPrefix}</span>{" "}
+      <span className="text-[var(--color-muted-foreground)]">{message}</span>
+    </div>
+  );
+}
+
 export function FeatureChips({
   title,
   columns,
