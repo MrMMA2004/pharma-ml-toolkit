@@ -557,8 +557,10 @@ export const en = {
       cpuCores: "CPU cores",
       cpuUtilization: "CPU utilization",
       cpuTemperature: "CPU temperature",
-      cpuTemperatureUnavailable:
-        "CPU temperature not available from this provider — no value is estimated",
+      cpuTemperatureUnavailableHost:
+        "CPU temperature not available on this host",
+      cpuTemperatureUnavailableHostTemplate:
+        "CPU temperature not available on this host — {0}",
       cpuTemperatureStale:
         "stale reading — the sensor did not answer the last probe; the value is the last real one",
       aboveYourThreshold: "above your threshold",
@@ -1743,6 +1745,11 @@ export const en = {
     fieldLabel: "model_params (JSON object of estimator parameter overrides)",
     placeholderExample: "{\"max_depth\": 6} or empty for the registry defaults",
     policyNote: "Hyperparameter overrides pin the estimator's own capacity knobs — tree depth, regularisation strength, iteration counts — before the fit; empty leaves the registry's defaults in force. Validated on submit: the text must parse as a JSON object of parameter overrides, or stay empty — invalid JSON never leaves the page. With tune on, the registry's own hyperparameter search runs over its default grid; these overrides pin the estimator's fixed parameters either way.",
+    suggestedSectionAria: "suggested hyperparameter values",
+    suggestedTitle: "Suggested values — the registry's own default search grid",
+    suggestedNote: "One row per parameter of the selected model, with the registry's own default search grid as the suggestions (the same grid the tune lane searches; a single value is the default). Picking or typing a value pins it as an override in the JSON below — empty keeps the registry's defaults in force, and the raw JSON stays the escape hatch.",
+    suggestedRowExplanation: "the registry's own default search grid for this estimator parameter",
+    suggestedUnsetOption: "(registry default — not pinned)",
   },
 
   mlTrain: {
@@ -1778,6 +1785,7 @@ export const en = {
     probabilitiesRowsNoteTemplate: "20 of {0} probability rows × first {1} of {2} classes shown — the authoritative matrices stay in the prediction payload; Export carries them.",
     noProbabilitiesNote: "No probabilities block in this answer — either the toggle was off, or the estimator does not expose predict_proba (the backend refuses that combination with its own 422 detail).",
     probabilityUnavailableNote: "This fitted model does not expose predict_proba, so the request stays prediction-only — the control is off and disabled instead of provoking the backend's own 422 refusal. SVR and the deep MLP regressor have no probability lane; an SVC carries one only when its probability hyperparameter was enabled at train time (a fitted model is never silently retrained to gain it).",
+    selectDatasetFirstNote: "select a dataset first — Inspect Predictions needs the model's dataset pairing: the model's own training dataset when its view carries one, or a dataset you pick in the Select Dataset stage. An imported bundle carries none (its dataset_id is null by design), so the pick is yours.",
     emptyState: "The predict lane runs sync in dataset mode over the selected dataset's feature matrix; a model without predict_proba answers the backend's honest refusal verbatim in the error banner above.",
   },
 
@@ -5060,6 +5068,22 @@ export const en = {
     reportQueuedTemplate: "the report for {0} was submitted as job {1} — its artifact lands in the workflow artifacts card",
     evictedStatusTemplate: "evicted {0} ({1}) — {2} remaining in the session registry",
     trainedFootnoteTemplate: "The trained registry is the backend store's own projection — the newest {0} held, the oldest evicted first (the store's bound, not a UI choice). The version column is derived from the created_at order within each model+dataset identity; the export writes the toolkit's own backward-compatible joblib format (an independent copy that outlives the row); the delete evicts the session row only — the experiment lineage and the exported artifacts survive it.",
+    importSectionAria: "Import model bundle",
+    importHeading: "Import a model bundle",
+    importNote: "POST /api/v1/ml/import — a .joblib/.pkl bundle saved by the toolkit's own save_model, loaded through the same engine and registered in the session's trained registry. The imported model carries no dataset pairing (the training dataset is not transported — the dataset stays your pick in the Apply lane), and a version-skewed bundle imports with an explicit caution, never silently.",
+    importFileAria: "choose the .joblib/.pkl model bundle file",
+    importButton: "Import",
+    importBusyLabel: "Importing…",
+    importStatusTemplate: "imported {0} — task {1} · {2} features · registered in the session's trained registry",
+    importVersionWarningTemplate: "version caution — {0}",
+    applySectionAria: "Apply model to dataset",
+    applyHeading: "Apply to a dataset",
+    applyNote: "POST /api/v1/ml/predict — the same predict lane the Evaluate stage rides: this model over the dataset picked above. The summary here is bounded (the row count and the first few predictions); the full table is the Evaluate stage's job. The imported model's dataset_id is null by design — the dataset above is the pick that pairs it.",
+    applyDatasetLabel: "the dataset",
+    applyDatasetPlaceholder: "select a dataset…",
+    applyPredictButton: "Predict",
+    applyPredictingLabel: "Predicting…",
+    applyResultTemplate: "{0} rows predicted — first {1}: {2}",
   },
   /**
    * part27 Phase 6 (r579 — the thirty-rounds firing continuing, the

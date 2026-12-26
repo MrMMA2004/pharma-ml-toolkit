@@ -398,6 +398,20 @@ export function ResourceMonitorPanel() {
       : null;
   const processCpuPercent = snapshot?.process.cpu_percent ?? null;
 
+  // r762 — the honest-unavailable capability line's tail: the
+  // provider and its own reason joined (either may be absent on an
+  // older backend — the line degrades to the bare statement, never a
+  // dangling "— " separator)
+  const cpuTemperatureUnavailableTail =
+    system?.cpu_temperature && !system.cpu_temperature.available
+      ? [system.cpu_temperature.provider, system.cpu_temperature.reason]
+          .filter(
+            (part): part is string =>
+              typeof part === "string" && part.length > 0,
+          )
+          .join(": ")
+      : "";
+
   return (
     <aside
       ref={asideRef}
@@ -558,26 +572,35 @@ export function ResourceMonitorPanel() {
                     {rows.cpuTemperatureStale}
                   </div>
                 ) : null}
+                {/* r762 — the honest-unavailable capability state renders
+                    as ONE NEUTRAL informational line (part29 §6:
+                    "never estimate or fabricate"): the provider and its
+                    own reason ride together in the muted style, with
+                    the typed error_code in the diagnostics tail — NOT
+                    an error/destructive banner, because a host without
+                    the provider API is a capability statement, not a
+                    failure. The value row above stays the honest dash. */}
                 {system?.cpu_temperature &&
-                !system.cpu_temperature.available &&
-                system.cpu_temperature.reason ? (
-                  <div className="py-0.5 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
-                    {rows.cpuTemperatureUnavailable}
-                  </div>
-                ) : null}
-                {/* part33 Phase 1.3 — the provider's own reason and the
-                    typed error_code render for Support diagnostics: the
-                    differentiated classes tell a missing bridge from an
-                    empty ACPI table from a hung query apart (backend
-                    text — the honest source, never restyled or hidden) */}
-                {system?.cpu_temperature &&
-                !system.cpu_temperature.available &&
-                system.cpu_temperature.reason ? (
+                !system.cpu_temperature.available ? (
                   <div
                     className="py-0.5 text-[10px] leading-snug text-[var(--color-muted-foreground)]"
                     data-testid="cpu-temperature-reason"
+                    // r762 — the typed error_code also rides a title
+                    // attribute: the hover/AT lane keeps the Support
+                    // diagnostics available even where the muted
+                    // inline tail is visually skimmed past
+                    title={
+                      system.cpu_temperature.error_code === null
+                        ? undefined
+                        : system.cpu_temperature.error_code
+                    }
                   >
-                    {system.cpu_temperature.reason}
+                    {cpuTemperatureUnavailableTail === ""
+                      ? rows.cpuTemperatureUnavailableHost
+                      : rows.cpuTemperatureUnavailableHostTemplate.replace(
+                          "{0}",
+                          cpuTemperatureUnavailableTail,
+                        )}
                     {system.cpu_temperature.error_code
                       ? ` (${system.cpu_temperature.error_code})`
                       : ""}

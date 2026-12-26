@@ -67,7 +67,7 @@ from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml import __version__ as _toolkit_version
@@ -76,6 +76,7 @@ from pharmaml.exceptions import (
     DataValidationError,
     DependencyError,
     ModelError,
+    PersistenceError,
 )
 from pharmaml.ml._estimator_compat import predict_capabilities
 from pharmaml.ml.autoencoder import TabularAutoencoder
@@ -307,6 +308,145 @@ def evict_trained_model(model_id: str, request: Request) -> dict:
     return {
         "evicted": model_id,
         "remaining": len(request.app.state.model_store.list()),
+    }
+
+
+@router.post("/import")
+def import_model_bundle(
+    request: Request, file: UploadFile = File(...)
+) -> dict:
+    """r762 — the trained-model import lane (the save/import/apply ask).
+
+    Imports a PharmaML model bundle (a ``.joblib`` written by
+    :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
+    lane, ``pharmaml ml save``, or another PharmaML session), loads it
+    through the SAME ``load_model`` engine, and registers the fitted
+    estimator into the session's trained-model registry: the imported
+    model then predicts on ANY registered dataset through the same
+    ``POST /api/v1/ml/predict`` lane a model trained here rides.
+
+    Honesty rails:
+
+    * the training dataset itself is NOT transported — ``dataset_id``
+      stays ``None`` on the record and the answer says so (the
+      Evaluate lane pairs the imported model with a dataset the USER
+      selects);
+    * the bundle must record its feature contract (``features``) —
+      predict refuses without it, so import refuses first with the
+      same words;
+    * a version-skewed bundle (sklearn trained-then vs runtime-now)
+      imports with an explicit warning in the answer (never silently);
+    * ``n_train_rows``/``fit_seconds`` are 0 on the imported record —
+      metrics were measured on the exporting machine and ride the
+      ``bundle`` block verbatim instead of being re-claimed here.
+    """
+    from pharmaml.ml.persistence import load_model
+
+    store = request.app.state.model_store
+    filename = file.filename or "model.joblib"
+    if Path(filename).suffix.lower() not in {".joblib", ".pkl"}:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the import lane accepts a .joblib/.pkl PharmaML model "
+                f"bundle; got {filename!r}"
+            ),
+        )
+    chunks: list[bytes] = []
+    size = 0
+    cap = 64 * 1024 * 1024
+    while True:
+        chunk = file.file.read(1024 * 1024)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > cap:
+            raise HTTPException(
+                status_code=422,
+                detail=f"the model bundle exceeds the {cap}-byte import cap",
+            )
+        chunks.append(chunk)
+    if size == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="the uploaded model bundle is empty",
+        )
+    data = b"".join(chunks)
+    with tempfile.TemporaryDirectory(prefix="pharmaml-import-") as tmp:
+        staged = Path(tmp) / "model.joblib"
+        staged.write_bytes(data)
+        try:
+            model, meta = load_model(staged)
+        except PersistenceError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    task = str(meta.get("task") or "")
+    if task not in {"classification", "regression"}:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the bundle's task must be 'classification' or "
+                f"'regression' for the predict lane; got {task!r} — "
+                "re-save the model with pharmaml.ml.persistence.save_model"
+            ),
+        )
+    features = meta.get("features")
+    if not isinstance(features, list) or not features:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the bundle records no feature contract (features=...) — "
+                "predict-on-dataset needs the ordered feature names; "
+                "re-save the model with save_model(features=[...])"
+            ),
+        )
+    name = str(meta.get("name") or Path(filename).stem)
+    record = TrainedModelRecord(
+        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
+        model=model,
+        name=name,
+        task=task,
+        dataset_id=None,
+        target=meta.get("target"),
+        features=[str(c) for c in features],
+        n_train_rows=0,
+        best_params=dict(meta.get("best_params") or {}),
+        cv_scores=None,
+        cv_mean=None,
+        cv_std=None,
+        fit_seconds=0.0,
+    )
+    store.register(record)
+    version_warning = None
+    meta_sklearn = meta.get("sklearn_version")
+    if meta_sklearn is not None:
+        import sklearn
+
+        if meta_sklearn != sklearn.__version__:
+            version_warning = (
+                f"trained with sklearn {meta_sklearn}, runtime is "
+                f"{sklearn.__version__} — re-validate predictions before "
+                "drawing conclusions"
+            )
+    return {
+        "imported": True,
+        "model": _view_with_capabilities(record),
+        "bundle": {
+            "name": name,
+            "task": task,
+            "features": record.features,
+            "target": meta.get("target"),
+            "best_params": meta.get("best_params") or {},
+            "metrics": meta.get("metrics") or {},
+            "pharmaml_version": meta.get("pharmaml_version"),
+            "sklearn_version": meta_sklearn,
+            "trained_at": meta.get("trained_at"),
+            "feature_ranges": meta.get("feature_ranges") is not None,
+            "feature_distributions": meta.get("feature_distributions")
+            is not None,
+            "size_bytes": size,
+        },
+        "version_warning": version_warning,
+        "remaining": len(store.list()),
     }
 
 

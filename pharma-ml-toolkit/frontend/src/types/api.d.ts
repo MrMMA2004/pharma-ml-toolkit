@@ -3250,6 +3250,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Model Bundle
+         * @description r762 — the trained-model import lane (the save/import/apply ask).
+         *
+         *     Imports a PharmaML model bundle (a ``.joblib`` written by
+         *     :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
+         *     lane, ``pharmaml ml save``, or another PharmaML session), loads it
+         *     through the SAME ``load_model`` engine, and registers the fitted
+         *     estimator into the session's trained-model registry: the imported
+         *     model then predicts on ANY registered dataset through the same
+         *     ``POST /api/v1/ml/predict`` lane a model trained here rides.
+         *
+         *     Honesty rails:
+         *
+         *     * the training dataset itself is NOT transported — ``dataset_id``
+         *       stays ``None`` on the record and the answer says so (the
+         *       Evaluate lane pairs the imported model with a dataset the USER
+         *       selects);
+         *     * the bundle must record its feature contract (``features``) —
+         *       predict refuses without it, so import refuses first with the
+         *       same words;
+         *     * a version-skewed bundle (sklearn trained-then vs runtime-now)
+         *       imports with an explicit warning in the answer (never silently);
+         *     * ``n_train_rows``/``fit_seconds`` are 0 on the imported record —
+         *       metrics were measured on the exporting machine and ride the
+         *       ``bundle`` block verbatim instead of being re-claimed here.
+         */
+        post: operations["import_model_bundle_api_v1_ml_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/models": {
         parameters: {
             query?: never;
@@ -5469,6 +5512,14 @@ export interface components {
         };
         /** Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post */
         Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_import_model_bundle_api_v1_ml_import_post */
+        Body_import_model_bundle_api_v1_ml_import_post: {
             /**
              * File
              * Format: binary
@@ -15979,6 +16030,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MLFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_model_bundle_api_v1_ml_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_model_bundle_api_v1_ml_import_post"];
             };
         };
         responses: {

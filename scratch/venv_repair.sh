@@ -60,6 +60,15 @@ $PIP install -c "$CORE" fastapi==0.168.3 uvicorn==0.58.0 \
   pytest==9.0.2 pytest-cov==7.0.0 mypy==2.4.0 ruff==0.17.1 \
   psutil==7.2.2 hypothesis==6.170.40 || exit 1
 
+# r762: the notebook + legacy-GUI + freeze-smoke lanes the r754 recipe
+# missed on the rebuilt venv (nbformat/nbclient/ipykernel for the
+# notebook freshness lane; PySide6 + pyqtgraph + qdarkstyle + qt-material
+# for the legacy census and the freeze-smoke qt_offscreen flow;
+# PyInstaller for the freeze-equivalent spec guards)
+echo "[venv-repair] 4b/6 notebook + legacy-GUI + freeze lanes"
+$PIP install -c "$CORE" nbformat nbclient ipykernel \
+  PySide6 pyqtgraph qdarkstyle qt-material pyinstaller || exit 1
+
 echo "[venv-repair] 5/6 torch 2.14.1 CPU (single chain)"
 $PIP install -c "$CORE" torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu || exit 1
 

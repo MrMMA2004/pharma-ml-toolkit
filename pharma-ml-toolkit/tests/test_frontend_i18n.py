@@ -3651,7 +3651,7 @@ def test_the_ml_hyperparameters_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlHyperparameters")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlHyperparameters")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 3
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 8  # trued r762: +5 the mlHyperparameters suggested-values keys
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -3952,7 +3952,7 @@ def test_the_ml_evaluate_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlEvaluate")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlEvaluate")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 14
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 15  # trued r762: +1 the mlEvaluate selectDatasetFirstNote key
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -22549,7 +22549,7 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "modelRegistry")
     fa_branch = _ts_branch(I18N / "fa.ts", "modelRegistry")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 72
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 88  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the component's pre-flight literals verbatim)

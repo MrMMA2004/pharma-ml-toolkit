@@ -428,10 +428,38 @@ describe("state notifications", () => {
     sockets[0]!.serverHello();
     sockets[0]!.serverEvent(frame(1, "job.progress", {}));
 
-    expect(states).toEqual(["connecting", "open", "open"]);
-    // the trailing "open" is the lastSequence notification (§13: status
-    // readers refresh when the cursor moves, even mid-open)
+    expect(states).toEqual(["connecting", "open"]);
+    // r762 — the envelope's sequence advance mints NO second "open"
+    // notification: sequence-only movement must not re-render the
+    // useEventStreamState subscribers (the cursor itself still moves)
     expect(client.status.lastSequence).toBe(1);
+  });
+
+  it("sequence-only advances mint no new status object — two envelopes in one connection state fire ZERO extra notifications (r762)", () => {
+    const client = makeClient();
+    const statuses: unknown[] = [];
+    client.onStateChange((status) => { statuses.push(status); });
+    client.connect();
+    sockets[0]!.serverHello();
+    const afterHello = statuses.length; // one object per transition
+    expect(afterHello).toBe(2); // idle→connecting, connecting→open
+
+    // two envelopes in the SAME connection state: no transition, no
+    // fresh status object, no notification (the old per-envelope
+    // notifyState re-rendered every subscriber per event — and the
+    // JobTracker answered each with a refreshNonTerminal REST sweep)
+    sockets[0]!.serverEvent(frame(1, "job.progress", { percent: 10 }));
+    sockets[0]!.serverEvent(frame(2, "job.progress", { percent: 20 }));
+    expect(statuses.length).toBe(afterHello);
+
+    // the sequence field itself keeps updating for listeners that
+    // need it (the replay cursor + the status getter reflect it)
+    expect(client.status.lastSequence).toBe(2);
+
+    // a real transition still notifies: the drop → reconnecting
+    sockets[0]!.close();
+    expect(client.status.state).toBe("reconnecting");
+    expect(statuses.length).toBe(afterHello + 1);
   });
 
   it("unsubscribes cleanly", () => {

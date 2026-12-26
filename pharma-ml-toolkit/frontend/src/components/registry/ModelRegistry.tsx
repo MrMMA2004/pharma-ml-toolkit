@@ -53,8 +53,12 @@ import {
 } from "@/components/ui/card";
 import { artifactsApi } from "@/services/artifacts/client";
 import { saveDownloadedBlob } from "@/services/artifacts/download";
+import { ApiError } from "@/services/api/client";
+import { datasetsApi } from "@/services/datasets/client";
+import type { DatasetView } from "@/services/datasets/client";
 import { mlApi } from "@/services/ml/client";
 import type {
+  ImportBundleResponse,
   ModelCatalogEntry,
   TrainedModelView,
 } from "@/services/ml/client";
@@ -65,6 +69,16 @@ import type { Dictionary } from "@/services/i18n";
 const TRAINED_STORE_BOUND = 16;
 
 function describeError(error: unknown): string {
+  // r762 — the typed ApiError's own detail surfaces verbatim (the
+  // import lane's 422s carry the route's exact refusal words; the
+  // generic `API 422` message alone would swallow them)
+  if (error instanceof ApiError) {
+    const detail =
+      typeof error.detail === "object" && error.detail !== null
+        ? JSON.stringify(error.detail)
+        : String(error.detail);
+    return `API ${error.status}: ${detail}`;
+  }
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -463,6 +477,142 @@ function actionStatusText(
   }
 }
 
+/**
+ * r762 — the r762 import answer held in state (the machine pieces:
+ * the imported model's identity and the version caution); the wording
+ * composes at render time from the live dictionary (the r488 lesson —
+ * a locale switch re-renders the status line without re-running the
+ * action).
+ */
+interface ImportStatus {
+  readonly name: string;
+  readonly task: string;
+  readonly features: number;
+  readonly versionWarning: string | null;
+}
+
+/** The apply lane's bounded result summary (the machine pieces). */
+interface ApplyResult {
+  readonly modelId: string;
+  readonly datasetId: string;
+  readonly nRows: number;
+  readonly preview: readonly string[];
+}
+
+/**
+ * r762 — the per-model "Apply to dataset" lane (the expanded record's
+ * own row): a dataset select over the registry's own dataset listing
+ * + the Predict button riding the SAME POST /api/v1/ml/predict lane
+ * the Evaluate stage uses, answered with the bounded summary (the row
+ * count + the first few predictions) — the full table stays the
+ * Evaluate stage's job. The imported model's dataset_id is null by
+ * design, so the dataset is always the user's own pick here.
+ */
+function ApplyLane({
+  model,
+  datasets,
+  datasetsError,
+}: {
+  readonly model: TrainedModelView;
+  readonly datasets: readonly DatasetView[] | null;
+  readonly datasetsError: string | null;
+}) {
+  // (r578/r762) the lane's chrome rides the live locale; the machine
+  // values (the dataset ids/names, the model id, the prediction
+  // numbers, the backend's own error payloads) stay machine.
+  const { t } = useTranslation();
+  const strings = t.modelRegistry;
+  const [datasetId, setDatasetId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ApplyResult | null>(null);
+
+  const runPredict = useCallback(async () => {
+    if (datasetId === "") {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      const answer = await mlApi.predict({
+        modelId: model.model_id,
+        datasetId,
+        predictProba: false,
+      });
+      setResult({
+        modelId: answer.model_id,
+        datasetId,
+        nRows: answer.n_rows,
+        preview: answer.predictions
+          .slice(0, 5)
+          .map((value) => String(value)),
+      });
+    } catch (err) {
+      // the backend's own refusal (feature mismatch, wrong task, ...)
+      // surfaces verbatim — never a fabricated summary
+      setError(describeError(err));
+    } finally {
+      setBusy(false);
+    }
+  }, [datasetId, model.model_id]);
+
+  return (
+    <section aria-label={strings.applySectionAria} className="mt-2 min-w-0">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+        {strings.applyHeading}
+      </div>
+      {datasetsError !== null ? <ErrorBanner message={datasetsError} /> : null}
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-xs text-[var(--color-muted-foreground)]">
+          {strings.applyDatasetLabel}
+          <select
+            value={datasetId}
+            onChange={(event) => setDatasetId(event.target.value)}
+            className="mt-1 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+          >
+            <option value="">{strings.applyDatasetPlaceholder}</option>
+            {(datasets ?? []).map((dataset) => (
+              <option key={dataset.dataset_id} value={dataset.dataset_id}>
+                {dataset.name} · {dataset.dataset_id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={datasetId === "" || busy}
+          onClick={() => void runPredict()}
+          className="h-7 px-2 text-[11px]"
+        >
+          {busy ? strings.applyPredictingLabel : strings.applyPredictButton}
+        </Button>
+      </div>
+      {error !== null ? (
+        <div className="mt-2">
+          <ErrorBanner message={error} />
+        </div>
+      ) : null}
+      {result !== null ? (
+        <p
+          role="status"
+          className="mt-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]"
+        >
+          {fmtN(strings.applyResultTemplate, [
+            String(result.nRows),
+            String(result.preview.length),
+            result.preview.join(", "),
+          ])}
+        </p>
+      ) : null}
+      <p className="mt-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+        {strings.applyNote}
+      </p>
+    </section>
+  );
+}
+
 export function ModelRegistry({ className }: ModelRegistryProps) {
   // part27 Phase 6 (r578) — the card's chrome rides the live locale
   // through the ``modelRegistry`` branch; every machine VALUE (the
@@ -500,22 +650,40 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
   const [actionStatus, setActionStatus] = useState<ActionStatus | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  // r762 — the import lane (the card's top lane) + the apply lane's
+  // own dataset listing (the registry reads the SAME dataset listing
+  // the Select Dataset stage rides — a minimal list fetch here, no
+  // new registry architecture)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importStatus, setImportStatus] = useState<ImportStatus | null>(null);
+  const [datasets, setDatasets] = useState<readonly DatasetView[] | null>(null);
+  const [datasetsError, setDatasetsError] = useState<string | null>(null);
+
   const refresh = useCallback(async () => {
     setCatalogBusy(true);
     setTrainedBusy(true);
     setCatalogError(null);
     setTrainedError(null);
     try {
-      // the full §15.3 evaluation listing — availability stated per row
-      const [catalogResponse, trainedResponse] = await Promise.all([
-        mlApi.catalog(undefined, false),
-        mlApi.trained(),
-      ]);
+      // the full §15.3 evaluation listing — availability stated per row;
+      // the dataset listing rides the same round (the apply lane's
+      // options), its own error state never failing the registry lanes
+      const [catalogResponse, trainedResponse, datasetsResponse] =
+        await Promise.all([
+          mlApi.catalog(undefined, false),
+          mlApi.trained(),
+          datasetsApi.list(),
+        ]);
       setCatalog(catalogResponse.models);
       setTrained(trainedResponse.models);
+      setDatasets(datasetsResponse.datasets);
+      setDatasetsError(null);
     } catch (err) {
       setCatalogError(describeError(err));
       setTrainedError(describeError(err));
+      setDatasets(null);
+      setDatasetsError(describeError(err));
     } finally {
       setCatalogBusy(false);
       setTrainedBusy(false);
@@ -661,6 +829,36 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     [refresh],
   );
 
+  // r762 — the import lane's action: the multipart upload rides
+  // mlApi.importBundle, the answer's status line composes at render
+  // time, the version caution renders as its own VISIBLE line (never
+  // silently dropped), and the registry listing refreshes so the
+  // imported row appears without a manual refresh
+  const importBundle = useCallback(
+    async (file: File) => {
+      setActionError(null);
+      setImportStatus(null);
+      setImportBusy(true);
+      try {
+        const answer: ImportBundleResponse = await mlApi.importBundle(file);
+        setImportStatus({
+          name: answer.model.name,
+          task: answer.model.task,
+          features: answer.bundle.features.length,
+          versionWarning: answer.version_warning,
+        });
+        await refresh();
+      } catch (err) {
+        // the route's typed 422 (wrong suffix, non-PharmaML bundle, no
+        // features, bad task) surfaces verbatim through the banner
+        setActionError(describeError(err));
+      } finally {
+        setImportBusy(false);
+      }
+    },
+    [refresh],
+  );
+
   const trainedNewestFirst = useMemo(
     () => (trained === null ? [] : [...trained].reverse()),
     [trained],
@@ -715,6 +913,71 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {/* r762 — the import lane (the card's top lane): the file input
+            + the Import button over the multipart POST /api/v1/ml/import;
+            the imported model's row lands in the listing below through
+            the refresh, and the version caution renders as its own
+            visible line — never silent, never an error banner (an
+            imported version-skewed bundle is still an import) */}
+        <section aria-label={strings.importSectionAria} className="min-w-0">
+          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+            {strings.importHeading}
+          </div>
+          <p className="mb-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+            {strings.importNote}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              <input
+                type="file"
+                accept=".joblib,.pkl"
+                aria-label={strings.importFileAria}
+                onChange={(event) => {
+                  // the picked file rides the button's disabled gate —
+                  // no submit-on-pick, the explicit Import button is the
+                  // action (a mis-pick just re-picks)
+                  setSelectedFile(event.target.files?.[0] ?? null);
+                }}
+                className="text-xs text-[var(--color-muted-foreground)] file:mr-2 file:cursor-pointer file:rounded-md file:border file:border-[var(--color-border)] file:bg-[var(--color-card)] file:px-2 file:py-1 file:text-xs file:text-[var(--color-foreground)]"
+              />
+            </label>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selectedFile === null || importBusy}
+              onClick={() =>
+                selectedFile === null ? undefined : void importBundle(selectedFile)
+              }
+              className="h-7 px-2 text-[11px]"
+            >
+              {importBusy ? strings.importBusyLabel : strings.importButton}
+            </Button>
+          </div>
+          {importStatus !== null ? (
+            <p
+              role="status"
+              className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 px-3 py-1.5 text-xs text-[var(--color-foreground)]"
+            >
+              {fmtN(strings.importStatusTemplate, [
+                importStatus.name,
+                importStatus.task,
+                String(importStatus.features),
+              ])}
+            </p>
+          ) : null}
+          {importStatus?.versionWarning != null ? (
+            <p
+              role="status"
+              className="mt-2 break-words border-l-2 border-[var(--color-status-warning)] bg-[var(--color-status-warning-bg)] px-3 py-1.5 text-xs text-[var(--color-status-warning)]"
+            >
+              {fmt(
+                strings.importVersionWarningTemplate,
+                importStatus.versionWarning,
+              )}
+            </p>
+          ) : null}
+        </section>
+
         <CatalogSection
           entries={catalog}
           busy={catalogBusy}
@@ -920,6 +1183,15 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                             <tr className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
                               <td colSpan={8} className="px-3 py-3">
                                 {detailCell(model.model_id)}
+                                {/* r762 — the per-model apply lane rides the
+                                    expanded record row: the dataset select +
+                                    the Predict button (the row's own model,
+                                    the user's own dataset pick) */}
+                                <ApplyLane
+                                  model={model}
+                                  datasets={datasets}
+                                  datasetsError={datasetsError}
+                                />
                               </td>
                             </tr>
                           ) : null}

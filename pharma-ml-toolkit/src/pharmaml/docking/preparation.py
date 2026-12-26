@@ -98,7 +98,10 @@ __all__ = [
     "convert_pdb_folder_to_pdbqt",
     "extract_pdbqt_atom_types",
     "read_gpf",
+    "receptor_atom_type_refusal",
     "smiles_to_pdbqt",
+    "unknown_receptor_atom_types",
+    "validate_receptor_atom_types",
     "write_dpf",
     "write_gpf",
 ]
@@ -118,6 +121,64 @@ VALID_AD4_TYPES = {
     "C", "A", "N", "OA", "SA", "HD", "NA",
     "F", "Cl", "Br", "I", "P", "S", "Zn", "Fe", "Mg", "Ca", "Mn",
 }
+
+
+def unknown_receptor_atom_types(text: str) -> list[str]:
+    """r762 — collect the type tokens the AD4 library does not know.
+
+    A receptor PDBQT produced outside the Meeko receptor-preparation
+    lane can carry raw PDB element symbols in the AutoDock type column
+    ('O' where the AD4 parameter library only knows OA/OS — the
+    exactly-observed Windows ``autogrid4.exe: ERROR: receptor file
+    contains unknown type: 'O'`` class).  Every ATOM/HETATM line's
+    last token (the same convention :func:`extract_pdbqt_atom_types`
+    rides) is checked verbatim after the general-type mapping; a token
+    outside :data:`VALID_AD4_TYPES` is returned — the engine reads the
+    column verbatim, so a wrong-case variant is a refusal too.
+    """
+    unknown: set[str] = set()
+    for line in text.splitlines():
+        if line.startswith(("ATOM", "HETATM")):
+            parts = line.split()
+            if not parts:
+                continue
+            token = parts[-1]
+            if not token.isalpha():
+                # a charge or coordinate leak — not a type token; the
+                # structural-core checks own that class separately
+                continue
+            mapped = AD4_TYPE_MAP.get(token, token)
+            if mapped not in VALID_AD4_TYPES:
+                unknown.add(token)
+    return sorted(unknown)
+
+
+def receptor_atom_type_refusal(unknown: list[str]) -> str:
+    """The typed refusal message for the unknown-type class (r762)."""
+    tokens = ", ".join(repr(t) for t in unknown)
+    return (
+        "the receptor PDBQT carries AutoDock atom type(s) the AD4 grid "
+        f"parameter library does not know: {tokens} — the "
+        "structure was not prepared through the receptor-preparation "
+        "lane (raw PDB element symbols leak through as atom types; "
+        "autogrid4 would refuse them with 'receptor file contains "
+        "unknown type'). Re-prepare the receptor through the "
+        "preparation lane (the Meeko pipeline) before docking"
+    )
+
+
+def validate_receptor_atom_types(pdbqt_path: str | Path) -> None:
+    """r762 — the pre-launch AD4 receptor atom-type verification.
+
+    Refuses the unknown-type receptor BEFORE any engine spawns (the
+    pre-work class :func:`pharmaml.docking.smiles_docking.run_smiles_docking`
+    documents): raises :class:`DataValidationError` (the typed 422)
+    with :func:`receptor_atom_type_refusal`'s remediation.
+    """
+    text = Path(pdbqt_path).read_text(encoding="utf-8", errors="replace")
+    unknown = unknown_receptor_atom_types(text)
+    if unknown:
+        raise DataValidationError(receptor_atom_type_refusal(unknown))
 
 
 @dataclass(frozen=True, slots=True)

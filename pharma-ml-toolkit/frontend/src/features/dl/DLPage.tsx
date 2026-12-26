@@ -1810,7 +1810,11 @@ export function DLPage({
             envelope.payload,
             "training.metrics",
           );
-          setMetricsPoints((prev) => [...prev, point]);
+          // r762 — capped to the last 400 points (a 200-epoch run's
+          // plotting tail at 2 points per epoch): the loss-curve chart
+          // re-renders per envelope, so the unbounded array was pure
+          // growth with an ever-larger re-render — the freeze class
+          setMetricsPoints((prev) => [...prev, point].slice(-400));
         } catch (error) {
           setMonitorError(describeError(error));
         }

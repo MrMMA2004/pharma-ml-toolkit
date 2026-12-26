@@ -96,7 +96,10 @@ class TestCatalogSurface:
         assert entries, "the catalog must not be empty"
         for entry in entries:
             # part30 Phase 3 §3.2 — the sixth key is the static
-            # probability hint (native / conditional / none)
+            # probability hint (native / conditional / none); r762 adds
+            # the seventh: the suggested-values params block (the
+            # registry param_grid serialized for the
+            # Configure-Hyperparameters UI)
             assert set(entry) == {
                 "name",
                 "task",
@@ -104,6 +107,7 @@ class TestCatalogSurface:
                 "requires",
                 "notes",
                 "probability",
+                "params",
             }, entry
             assert entry["task"] in {"classification", "regression", "both"}
             assert entry["probability"] in {

@@ -35,6 +35,7 @@ vi.mock("@/services/system/client", () => ({
 }));
 
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
+import { en } from "@/services/i18n";
 import { getSettingsStore } from "@/services/settings/store";
 import {
   PANEL_MAX_WIDTH,
@@ -169,8 +170,18 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     expect(await screen.findByText("42.5 °C")).toBeInTheDocument();
     // the honest note is absent when the reading is real
     expect(
+      screen.queryByText(en.resourceMonitor.rows.cpuTemperatureUnavailableHost),
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByText(
-        "CPU temperature not available from this provider — no value is estimated",
+        new RegExp(
+          "^" +
+            en.resourceMonitor.rows.cpuTemperatureUnavailableHostTemplate.replace(
+              "{0}",
+              ".*",
+            ) +
+            "$",
+        ),
       ),
     ).not.toBeInTheDocument();
     expect(panel).toBeInTheDocument();
@@ -219,9 +230,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     ).toBeInTheDocument();
     // the unavailable note must NOT render alongside the stale value
     expect(
-      screen.queryByText(
-        "CPU temperature not available from this provider — no value is estimated",
-      ),
+      screen.queryByText(en.resourceMonitor.rows.cpuTemperatureUnavailableHost),
     ).not.toBeInTheDocument();
   });
 
@@ -250,7 +259,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     expect(screen.queryByTestId("cpu-threshold-note")).not.toBeInTheDocument();
   });
 
-  it("renders the honest unavailable CPU temperature with the provider's own reason (r656)", async () => {
+  it("renders the honest unavailable CPU temperature as ONE neutral informational line with the provider's own reason (r656/r762)", async () => {
     const base = psutilSnapshot();
     const unavailable = {
       ...base,
@@ -274,22 +283,68 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     await screen.findByText("CPU 23.5%");
     // the rows ride the EXPANDED view — toggle it open first
     await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
-    // the em dash renders for the missing value; the honest note explains
-    // WHY — no number is ever fabricated
+    // the em dash renders for the missing value; the ONE neutral line
+    // carries the host statement + the provider + its own reason, with
+    // the typed error_code in the diagnostics tail — no number is ever
+    // fabricated
     const tempRow = await screen.findByText("CPU temperature");
     expect(tempRow).toBeInTheDocument();
+    const line = await screen.findByTestId("cpu-temperature-reason");
+    expect(line).toHaveTextContent(
+      "CPU temperature not available on this host — psutil: no CPU sensor exposed by this provider (sensor-table-empty)",
+    );
+    // r762 — the honest-unavailable capability state is NEUTRAL: the
+    // muted informational styling, never a destructive/error banner
+    // class (a host without the provider API is a capability
+    // statement, not a failure)
+    expect(line.className).toContain("text-[var(--color-muted-foreground)]");
+    expect(line.className).not.toContain("destructive");
+    // the typed error_code also rides the title attribute — the
+    // hover/AT lane keeps the Support diagnostics available
+    expect(line).toHaveAttribute("title", "sensor-table-empty");
+    // the separate two-line render (the old unavailable note + the
+    // standalone reason line) is gone — one line, one statement
     expect(
-      screen.getByText(
+      screen.queryByText(
         "CPU temperature not available from this provider — no value is estimated",
       ),
-    ).toBeInTheDocument();
-    // part33 Phase 1.3 — the provider's own reason AND the typed
-    // error_code render for Support diagnostics (the differentiated
-    // classes tell a missing bridge from an empty ACPI table apart)
-    expect(
-      screen.getByText(/no CPU sensor exposed by this provider/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/sensor-table-empty/)).toBeInTheDocument();
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^no CPU sensor exposed by this provider$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+\.\d °C/)).not.toBeInTheDocument();
+  });
+
+  it("degrades to the bare host statement when an older backend sends no provider/reason (r762)", async () => {
+    // an unavailable block WITHOUT provider/reason/error_code (the
+    // tolerant pre-r656 wire): the line states the host fact only —
+    // never a dangling "— " separator
+    const base = psutilSnapshot();
+    const bare = {
+      ...base,
+      system: {
+        ...base.system,
+        cpu_temperature: {
+          available: false,
+          celsius: null,
+          label: null,
+          reason: null,
+          provider: null,
+          sensor_label: null,
+          error_code: null,
+          last_updated: null,
+          stale: false,
+        },
+      },
+    };
+    resourcesMock.mockReturnValue(bare);
+    render(<ResourceMonitorHost />);
+    await screen.findByText("CPU 23.5%");
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+    const line = await screen.findByTestId("cpu-temperature-reason");
+    expect(line).toHaveTextContent(
+      en.resourceMonitor.rows.cpuTemperatureUnavailableHost,
+    );
+    expect(line.textContent ?? "").not.toContain("— ");
+    expect(line).not.toHaveAttribute("title");
     expect(screen.queryByText(/\d+\.\d °C/)).not.toBeInTheDocument();
   });
 

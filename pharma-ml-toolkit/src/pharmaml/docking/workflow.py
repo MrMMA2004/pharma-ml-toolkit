@@ -794,6 +794,27 @@ def run_autodock4(
     if not (skip_existing and glg.is_file()):
         if not (work / grid_field).is_file():
             raise DockingError(f"missing {grid_field} in {work}")
+        # r762 — the pre-launch AD4 receptor atom-type verification:
+        # the campaign lane distributes the receptor as r.pdbqt; a
+        # raw-PDB-element leak ('O') is refused BEFORE autogrid4 spawns
+        # — the observed Windows "receptor file contains unknown type"
+        # class never burns an engine launch
+        _receptor = work / "r.pdbqt"
+        if _receptor.is_file():
+            from pharmaml.docking.preparation import unknown_receptor_atom_types
+
+            _unknown = unknown_receptor_atom_types(
+                _receptor.read_text(encoding="utf-8", errors="replace")
+            )
+            if _unknown:
+                _tokens = ", ".join(repr(t) for t in _unknown)
+                return _failure(
+                    "receptor preflight: "
+                    + "the AD4 grid parameter library does not know "
+                    + f"type token(s) {_tokens} in {_receptor.name!r} "
+                    + "— re-prepare the receptor through the "
+                    + "preparation lane (the Meeko pipeline) before docking"
+                )
         try:
             autogrid_prefix = engine_argv(autogrid, engine_dir)
             autogrid_cmd = [*autogrid_prefix, "-p", grid_field, "-l", "r.glg"]

@@ -510,9 +510,16 @@ def test_workspace_flipped_to_workflow() -> None:
         "the Generative workspace is still a shell after the §11.4 build"
     )
     app = _read(APP / "App.tsx")
+    # trued r762: the part35 lazy-load lane moved the page imports into
+    # the @/app/workspacePages lazy barrel (every workspace page is a
+    # chunk loaded on first selection); the pin reads the barrel.
     assert 'GenerativePage' in app and (
-        'from "@/features/generative/GenerativePage"' in app
-    ), "the App stopped importing the Generative page"
+        'from "@/app/workspacePages"' in app
+    ), "the App stopped importing the workspace-page barrel"
+    barrel = _read(APP / "workspacePages.ts")
+    assert 'import("@/features/generative/GenerativePage")' in barrel, (
+        "the lazy barrel stopped loading the Generative page"
+    )
     assert re.search(r'entry\.id === "generative-ai"', app) is not None, (
         "the App lost the generative-ai render branch"
     )

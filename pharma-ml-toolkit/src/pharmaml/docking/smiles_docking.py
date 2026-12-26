@@ -55,7 +55,13 @@ from pathlib import Path
 from typing import Any
 
 from pharmaml.docking.parsing import parse_dlg_cluster_table, parse_vina_output
-from pharmaml.docking.preparation import GridBox, smiles_to_pdbqt, write_dpf, write_gpf
+from pharmaml.docking.preparation import (
+    GridBox,
+    smiles_to_pdbqt,
+    validate_receptor_atom_types,
+    write_dpf,
+    write_gpf,
+)
 from pharmaml.docking.receptor import distribute_receptor
 from pharmaml.docking.workflow import engine_argv, run_autodock4, run_vina
 from pharmaml.exceptions import DataValidationError, DockingError, PersistenceError
@@ -339,6 +345,14 @@ def dock_smiles_array(
     receptor_path = Path(receptor)
     if not receptor_path.is_file():
         raise DockingError(f"receptor PDBQT not found: {receptor_path}")
+    if engine == "autodock4":
+        # r762 — the pre-launch AD4 atom-type verification: the raw-PDB-
+        # element leak class ('O' where the parameter library only knows
+        # OA/OS) is refused HERE, before any ligand preparation or
+        # engine spawn — the Windows failure-diagnostic class the user
+        # hit (autogrid4.exe: "receptor file contains unknown type: 'O'")
+        # never reaches the engine on this tree
+        validate_receptor_atom_types(receptor_path)
     if len(center) != 3 or len(size) != 3:
         raise DataValidationError(
             "center and size must be (x, y, z) triples"

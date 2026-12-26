@@ -1,0 +1,59 @@
+ارور: CPU temperature not available from this provider — no value is estimated
+this psutil build does not expose sensors_temperatures (provider-api-missing)
+
+در بخش Visualization — Imported dataset برای موارد Histogram,Box,ECDF,Regression,Pair grid,Clustermap این ارور رو میده: API 422
+
+بخش های visualization و export که در ادامه ی بخش های محاسباتی میان رو فقط جاهایی بذار که واقعا لازمه(تغییری روی داده داده شده,چیز جدیدی محاسبه شده و غیره) همچنین این بخش در هرجایی که آورده میشه برای اونجا شخصی سازی بشه(نه اینکه یکسری موارد تکراری و بی کاربرد همه جا تکرار بشن)
+تمامی کدهای backend به صورت خط به خط بررسی بشن و وجودشون در installable windows gui تایید بشه(این بخش باید بدون توجه به گزارشات قبلی و از صفر انجام بشه)
+
+در بخش Configure Hyperparameters موارد پیشنهادی به همراه ramge پیشنهلدی نوشته بشن
+
+بعد از انجام چند محاسبه برنامه یهویی به کلیک جواب نمیده و نیازمند refresh میشه
+
+بعد از این که برنامه رو refresh میکنم و مدلی که قبلا trian کرده بودم رو در بخش Evaluate — Inspect Predictions انتخاب میکنم دکمه Inspect Predictions کار نمیکنه
+
+ارور: torch.cuda.is_available() is False on this host (torch 2.14.1+cpu; the build carries no CUDA runtime (a CPU-only build)) — the cuda token is NOT offered; an explicit cuda request would fail honestly (never a silent CPU fallback), and auto resolves to cpu here
+
+در بعضی از موارد موقع ایجاد figure این ارور رو میگیرم: API 422
+
+ارور:failed stage
+engine-invocation
+engine
+'D:\Python\xxx\PharmaML
+engine version (its own --version answer)
+not available
+resolved executable
+'D:\Python\xxx\PharmaML
+return code
+1
+command (shell-quoted)
+'D:\Python\xxx\PharmaML Studio\backend\pharmaml-backend\_internal\pharmaml\engines\autogrid4.exe' -p r.gpf -l r.glg
+receptor
+not available
+ligand
+C:\Users\np\AppData\Local\Temp\pharmaml-dock-run-ab81eu3n\results\04_c1ccccc1c · not available
+expected output
+not available
+stderr
+D:\Python\xxx\PharmaML Studio\backend\pharmaml-backend\_internal\pharmaml\engines\autogrid4.exe: ERROR:  
+receptor file contains unknown type: 'O'
+add parameters for it to the parameter library first
+stdout
+(the engine produced no text on this stream)
+preserved failure log
+pharmaml docking engine failure diagnostics
+started_utc=2026-12-26T05:24:37+00:00
+ended_utc=2026-12-26T05:24:37+00:00
+elapsed_s=0.06
+engine=D:\Python\xxx\PharmaML Studio\backend\pharmaml-backend\_internal\pharmaml\engines\autogrid4.exe
+returncode=1
+exception=CalledProcessError: Command '['D:\\Python\\xxx\\PharmaML Studio\\backend\\pharmaml-backend\\_internal\\pharmaml\\engines\\autogrid4.exe', '-p', 'r.gpf', '-l', 'r.glg']' returned non-zero exit status 1.
+command='D:\Python\xxx\PharmaML Studio\backend\pharmaml-backend\_internal\pharmaml\engines\autogrid4.exe' -p r.gpf -l r.glg
+--- stdout ---
+(empty)
+--- stderr ---
+D:\Python\xxx\PharmaML Studio\backend\pharmaml-backend\_internal\pharmaml\engines\autogrid4.exe: ERROR:  
+receptor file contains unknown type: 'O'
+add parameters for it to the parameter library first
+
+در ml و dl بخشی قرار بده که مدل train شده رو ذخیره کنه و بخش دیگری که بشه مدل train شده رو وارد کرد و ازش روی یک dataset جدید استفاده کرد

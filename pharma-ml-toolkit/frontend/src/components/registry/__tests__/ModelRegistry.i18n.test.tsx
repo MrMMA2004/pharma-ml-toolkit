@@ -55,6 +55,13 @@ const downloadMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/artifacts/client", () => ({
   artifactsApi: { download: downloadMock, list: vi.fn(async () => []) },
 }));
+// r762 — the registry card's apply lane fetches the dataset listing
+// through the real datasets client; mocked at the module boundary so
+// the render never depends on the live endpoint
+const datasetsMocks = vi.hoisted(() => ({ list: vi.fn() }));
+vi.mock("@/services/datasets/client", () => ({
+  datasetsApi: { list: datasetsMocks.list },
+}));
 
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import type { TrainedModelView } from "@/services/ml/client";
@@ -157,6 +164,7 @@ beforeEach(() => {
   mlMocks.exportTrained.mockReset();
   mlMocks.modelReport.mockReset();
   downloadMock.mockReset();
+  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [] });
   vi.stubGlobal(
     "URL",
     Object.assign(URL, {

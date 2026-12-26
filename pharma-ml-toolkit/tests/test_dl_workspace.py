@@ -364,8 +364,14 @@ def test_workspace_flipped_to_workflow() -> None:
         "the DL workspace is still a shell after the §11.3 build"
     )
     app = _read(APP / "App.tsx")
-    assert 'DLPage' in app and 'from "@/features/dl/DLPage"' in app, (
-        "the App stopped importing the DL page"
+    # trued r762: the part35 lazy-load lane moved the page imports into
+    # the @/app/workspacePages lazy barrel; the pin reads the barrel.
+    assert 'DLPage' in app and 'from "@/app/workspacePages"' in app, (
+        "the App stopped importing the workspace-page barrel"
+    )
+    pages = _read(APP / "workspacePages.ts")
+    assert 'import("@/features/dl/DLPage")' in pages, (
+        "the lazy barrel stopped importing the DL page"
     )
     assert re.search(r'entry\.id === "deep-learning"', app) is not None, (
         "the App lost the deep-learning render branch"

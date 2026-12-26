@@ -792,8 +792,14 @@ def test_workspace_flipped_to_workflow() -> None:
         "the Docking workspace is still a shell after the §11.5 build"
     )
     app = _read(APP / "App.tsx")
-    assert 'from "@/features/docking/DockingPage"' in app, (
-        "the App stopped importing the Docking page"
+    # trued r762: the part35 lazy-load lane moved the page imports into
+    # the @/app/workspacePages lazy barrel; the pin reads the barrel.
+    assert 'DockingPage' in app and 'from "@/app/workspacePages"' in app, (
+        "the App stopped importing the workspace-page barrel"
+    )
+    pages = _read(APP / "workspacePages.ts")
+    assert 'import("@/features/docking/DockingPage")' in pages, (
+        "the lazy barrel stopped importing the Docking page"
     )
     assert re.search(r'entry\.id === "molecular-docking"', app) is not None, (
         "the App lost the molecular-docking render branch"

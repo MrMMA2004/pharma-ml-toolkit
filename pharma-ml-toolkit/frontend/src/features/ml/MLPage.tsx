@@ -1044,6 +1044,65 @@ export function MLPage({
   const [modelParamsText, setModelParamsText] = useState("");
   const [modelParamsError, setModelParamsError] = useState<string | null>(null);
 
+  // r762 — the suggested-values lane over the catalog's own `params`
+  // block (the registry's default search grid): the selected model's
+  // grid rows render as SuggestedValueInputs / selects whose edits
+  // write the override object straight into modelParamsText (the ONE
+  // submit contract — validateModelParams reads that text and the
+  // train request carries it verbatim; the raw JSON textarea stays
+  // the escape hatch below the rows)
+  const selectedSuggestedParams = useMemo(() => {
+    const entry = catalog.find((item) => item.name === selectedModel);
+    return entry?.params ?? {};
+  }, [catalog, selectedModel]);
+  // the current override object parsed back out of the textarea's own
+  // text — the rows and the JSON share this one source of truth. A
+  // parse failure here is NOT surfaced (the memo is a view): the
+  // submit-time validation owns that error, and a row edit over
+  // unmergeable text writes the fresh valid object instead.
+  const parsedModelParams = useMemo(() => {
+    const trimmed = modelParamsText.trim();
+    if (trimmed === "") {
+      return {};
+    }
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        !Array.isArray(parsed)
+      ) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // unparseable mid-typing text: the rows show nothing pinned and
+      // the next row edit replaces it (never silently dropped — the
+      // submit-time validation would have refused it anyway)
+    }
+    return {};
+  }, [modelParamsText]);
+  const writeSuggestedParam = useCallback(
+    (name: string, value: number | string | null) => {
+      const next: Record<string, number | string> = {};
+      for (const [key, existing] of Object.entries(parsedModelParams)) {
+        if (typeof existing === "number" || typeof existing === "string") {
+          next[key] = existing;
+        }
+      }
+      if (value === null) {
+        delete next[name];
+      } else {
+        next[name] = value;
+      }
+      // empty object = the registry defaults = the empty textarea (the
+      // placeholder's own contract), never a "{}" that reads as pinned
+      setModelParamsText(
+        Object.keys(next).length === 0 ? "" : JSON.stringify(next),
+      );
+    },
+    [parsedModelParams],
+  );
+
   // stage 7: train
   const [trainJobId, setTrainJobId] = useState<string | null>(null);
   const [trainError, setTrainError] = useState<string | null>(null);
@@ -1064,6 +1123,14 @@ export function MLPage({
   // provokes the backend's honest 422 from the GUI again
   const [predictProba, setPredictProba] = useState(false);
   const probaCapable = selectedTrained?.capabilities?.predict_proba === true;
+  // r762 refresh-recovery — the dataset pairing the Evaluate lane can
+  // act on: the user's own selection when one stands, else the trained
+  // view's own dataset_id (recoverable straight from the model), else
+  // nothing (the honest disabled state + the guidance note below). An
+  // imported bundle carries dataset_id null by design, so the pairing
+  // there is always the user's pick in the Select Dataset stage.
+  const predictDatasetId: string | null =
+    selectedId ?? (selectedTrained?.dataset_id || null);
   const [predictBusy, setPredictBusy] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
@@ -1803,12 +1870,36 @@ export function MLPage({
     setExportSaveOutcome(null);
     setDigestStatus(null);
     try {
-      setSelectedTrained(await mlApi.trainedView(modelId));
+      const view = await mlApi.trainedView(modelId);
+      setSelectedTrained(view);
+      // r762 refresh-recovery contract: after an app refresh the
+      // dataset pairing (selectedId/selected) is lost while the
+      // session's trained-model registry survives — a view that
+      // carries its own dataset_id restores the pairing right here
+      // so Inspect Predictions never stands dead over a perfectly
+      // usable model. selectDataset itself CANNOT be reused for the
+      // restore: it resets selectedTrained/selectedTrainedId (the
+      // model selection this very call just armed), so the dataset
+      // state is set directly — id + view together, only after the
+      // dataset view fetch succeeds (a pairing whose dataset was
+      // evicted mid-session restores honestly through the selection
+      // error, never a half-pairing).
+      if (selectedId === null && view.dataset_id) {
+        try {
+          const datasetView = await datasetsApi.view(view.dataset_id);
+          setSelectedId(view.dataset_id);
+          setSelected(datasetView);
+          setSelectionError(null);
+        } catch (error) {
+          setSelected(null);
+          setSelectionError(describeError(error));
+        }
+      }
     } catch (error) {
       setSelectedTrained(null);
       setTrainedListError(describeError(error));
     }
-  }, []);
+  }, [selectedId]);
 
   // stage 7: train (job mode — the backend's default lane)
   const handleTrain = useCallback(async () => {
@@ -1919,7 +2010,16 @@ export function MLPage({
 
   // stage 8: predict (dataset mode, sync — the route's own lane)
   const handlePredict = useCallback(async () => {
-    if (selectedId === null || selectedTrainedId === null) {
+    if (selectedTrainedId === null) {
+      return;
+    }
+    // r762 belt-and-braces: the dataset the request rides is the
+    // user's own selection when one stands, else the trained view's
+    // own dataset_id (recoverable straight from the model) — the
+    // earlier guard here turned a recoverable pairing into a silent
+    // no-op, the exact dead-button class the refresh report named
+    const datasetId = selectedId ?? (selectedTrained?.dataset_id || null);
+    if (datasetId === null) {
       return;
     }
     setPredictBusy(true);
@@ -1929,7 +2029,7 @@ export function MLPage({
       setPredictResult(
         await mlApi.predict({
           modelId: selectedTrainedId,
-          datasetId: selectedId,
+          datasetId,
           predictProba: probaCapable ? predictProba : false,
         }),
       );
@@ -1940,7 +2040,7 @@ export function MLPage({
     } finally {
       setPredictBusy(false);
     }
-  }, [selectedId, selectedTrainedId, predictProba, probaCapable]);
+  }, [selectedId, selectedTrainedId, selectedTrained, predictProba, probaCapable]);
 
   // stage 10: assemble x_test through the bounded column bridge
   const handleAssembleXTest = useCallback(async () => {
@@ -5487,6 +5587,120 @@ export function MLPage({
         <>
         <Card>
           <CardContent>
+            {/* r762 — the suggested-values lane over the selected
+                model's own catalog `params` block (the registry's
+                default search grid): one row per parameter. All-number
+                grids ride the shared SuggestedValueInput (the split/CV
+                precedent) with min/max mirrored from the grid's own
+                data — never invented bounds; grids carrying strings
+                (penalty/solver vocabularies) ride a select over the
+                registry's own values, because SuggestedValueInput is
+                numeric-only by its §6.3 contract. Row edits write the
+                complete override object into the textarea below (the
+                one submit contract); the raw JSON stays the escape
+                hatch. */}
+            {Object.keys(selectedSuggestedParams).length > 0 ? (
+              <section
+                aria-label={hyperparamStrings.suggestedSectionAria}
+                className="mb-4"
+              >
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  {hyperparamStrings.suggestedTitle}
+                </p>
+                <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                  {hyperparamStrings.suggestedNote}
+                </p>
+                <div className="mt-2 flex flex-wrap items-end gap-3">
+                  {Object.entries(selectedSuggestedParams).map(
+                    ([name, values]) => {
+                      const numbers = values.filter(
+                        (value): value is number => typeof value === "number",
+                      );
+                      const pinned = parsedModelParams[name];
+                      if (numbers.length === values.length) {
+                        const allIntegers = numbers.every(
+                          (value) => Number.isInteger(value),
+                        );
+                        return (
+                          <SuggestedValueInput
+                            key={name}
+                            label={name}
+                            explanation={hyperparamStrings.suggestedRowExplanation}
+                            value={typeof pinned === "number" ? pinned : null}
+                            onChange={(value) =>
+                              writeSuggestedParam(name, value)
+                            }
+                            suggestions={numbers}
+                            // the bounds mirror the grid's own data
+                            // (min/max of the suggested values) — the
+                            // §6.3 rule: no suggestion without its
+                            // justification
+                            min={Math.min(...numbers)}
+                            max={Math.max(...numbers)}
+                            integer={allIntegers}
+                            defaultValue={numbers[0]}
+                          />
+                        );
+                      }
+                      return (
+                        <div key={name} className="suggested-value-input">
+                          {/* the string-grid rows mirror the
+                              SuggestedValueInput's own structure (label
+                              + one-line explanation + control) so the
+                              two row kinds read as one lane; the
+                              SuggestedValueInput itself is numeric-only
+                              by its §6.3 contract, so the string
+                              vocabulary rides the select over the
+                              registry's own values */}
+                          <label
+                            htmlFor={`hyperparam-${name}`}
+                            className="block text-xs font-medium text-[var(--color-foreground)]"
+                          >
+                            {name}
+                          </label>
+                          <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                            {hyperparamStrings.suggestedRowExplanation}
+                          </p>
+                          <select
+                            id={`hyperparam-${name}`}
+                            className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm text-[var(--color-foreground)]"
+                            value={
+                              typeof pinned === "number" ||
+                              typeof pinned === "string"
+                                ? String(pinned)
+                                : ""
+                            }
+                            onChange={(event) => {
+                              const picked = event.target.value;
+                              if (picked === "") {
+                                writeSuggestedParam(name, null);
+                                return;
+                              }
+                              // preserve the grid's own type: the option
+                              // value is its string form, the write rides
+                              // the original entry
+                              const found = values.find(
+                                (value) => String(value) === picked,
+                              );
+                              writeSuggestedParam(name, found ?? null);
+                            }}
+                          >
+                            <option value="">
+                              {hyperparamStrings.suggestedUnsetOption}
+                            </option>
+                            {values.map((value) => (
+                              <option key={String(value)} value={String(value)}>
+                                {String(value)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    },
+                  )}
+                </div>
+              </section>
+            ) : null}
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-[var(--color-foreground)]">
                 {hyperparamStrings.fieldLabel}
@@ -5700,7 +5914,7 @@ export function MLPage({
               <Button
                 size="sm"
                 disabled={
-                  selectedId === null ||
+                  predictDatasetId === null ||
                   selectedTrainedId === null ||
                   predictBusy
                 }
@@ -5710,6 +5924,17 @@ export function MLPage({
                 {predictBusy ? mlEvalStrings.predictingLabel : mlEvalStrings.predictButton}
               </Button>
             </div>
+            {/* r762 — the muted guidance the dead button used to swallow
+                silently: with a model armed and NO pairing recoverable
+                (no user selection, the view carrying no dataset_id — the
+                imported-bundle shape), the note tells the user exactly
+                where the pairing comes from instead of a mute disabled
+                control */}
+            {selectedTrained !== null && predictDatasetId === null ? (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                {mlEvalStrings.selectDatasetFirstNote}
+              </p>
+            ) : null}
             {selectedTrained !== null && !probaCapable ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
                 {mlEvalStrings.probabilityUnavailableNote}
@@ -5721,7 +5946,7 @@ export function MLPage({
                 <p className="text-xs text-[var(--color-muted-foreground)]">
                   {fmtN(mlEvalStrings.resultLineTemplate, [
                     predictResult.model_id,
-                    selectedId ?? "—",
+                    predictDatasetId ?? "—",
                     String(predictResult.n_rows),
                   ])}
                 </p>

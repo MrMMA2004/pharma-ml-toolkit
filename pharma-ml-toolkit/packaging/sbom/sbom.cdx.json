@@ -1,4 +1,6 @@
 {
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
   "components": [
     {
       "bom-ref": "requirements-L78",
@@ -745,7 +747,7 @@
       ],
       "name": "pharmaml",
       "type": "application",
-      "version": "1.2.307"
+      "version": "1.2.308"
     },
     "properties": [
       {
@@ -856,8 +858,6 @@
       ]
     }
   },
-  "version": 1,
-  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
-  "bomFormat": "CycloneDX",
-  "specVersion": "1.6"
+  "specVersion": "1.6",
+  "version": 1
 }

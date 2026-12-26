@@ -1756,17 +1756,18 @@ export function VisualizationPage({
   );
 
   const handleSelect = useCallback(
-    async (artifact: ArtifactView) => {
+    (artifact: ArtifactView) => {
+      // the silent re-download class: selecting a row used to fire the
+      // full verifiedDownload lane on EVERY click — a complete bytes
+      // fetch PLUS a save-to-disk through saveDownloadedBlob, none of
+      // it asked for. Selection is view-only state now: the digest
+      // line only shows what a PREVIOUS explicit Download verified
+      // (the digests map), and the export stage's own Download button
+      // stays the one lane that fetches bytes and writes to disk.
       setSelectedArtifact(artifact);
-      setSelectedDigest(null);
-      try {
-        const digest = await verifiedDownload(artifact);
-        setSelectedDigest(digest);
-      } catch (error) {
-        setRunError(describeError(error));
-      }
+      setSelectedDigest(digests[artifact.artifact_id] ?? null);
     },
-    [verifiedDownload],
+    [digests],
   );
 
   // part17 §3.2 (G1) — the View lane: the one-row fetch through the
@@ -1883,7 +1884,11 @@ export function VisualizationPage({
             envelope.payload,
             "file.progress",
           );
-          setReportProgress((prev) => [...prev, payload]);
+          // r762 — the append is capped to the last 50 envelopes: the
+          // render reads only the tail (the count + the latest stage),
+          // so the uncapped array was pure O(events) memory growth with
+          // a full-page re-render per envelope — the freeze class
+          setReportProgress((prev) => [...prev, payload].slice(-50));
         } catch (error) {
           setRunError(describeError(error));
         }

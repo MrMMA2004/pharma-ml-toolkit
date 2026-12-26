@@ -115,6 +115,10 @@ from pharmaml.docking.parsing import (
     parse_vina_output,
 )
 from pharmaml.docking.pose_rmsd import best_pose_rmsd
+from pharmaml.docking.preparation import (
+    receptor_atom_type_refusal,
+    unknown_receptor_atom_types,
+)
 from pharmaml.docking.preparation import smiles_to_pdbqt
 from pharmaml.docking.receptor import prepare_protein
 from pharmaml.docking.scoring import (
@@ -1354,6 +1358,18 @@ def dock(req: DockRequest, request: Request) -> dict:
     forwarded verbatim; **vina ignores it** (its box is sized in Å
     directly) — the stated-not-silently-dropped rule.
     """
+    # r762 — the pre-launch AD4 receptor atom-type verification (the
+    # raw-PDB-element leak class): refused up front in BOTH modes with
+    # the typed remediation, before any engine check or job dispatch —
+    # the observed Windows autogrid4 "receptor file contains unknown
+    # type: 'O'" class never reaches an engine on this tree
+    if req.engine == "autodock4":
+        _unknown = unknown_receptor_atom_types(req.receptor_pdbqt)
+        if _unknown:
+            raise HTTPException(
+                status_code=422,
+                detail=receptor_atom_type_refusal(_unknown),
+            )
     # pre-validate the engine launch up front (both modes): an
     # unlaunchable engine is an environmental boundary, not a job
     try:

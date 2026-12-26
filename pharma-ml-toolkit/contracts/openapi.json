@@ -818,6 +818,21 @@
         "title": "Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post",
         "type": "object"
       },
+      "Body_import_model_bundle_api_v1_ml_import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_model_bundle_api_v1_ml_import_post",
+        "type": "object"
+      },
       "Body_import_structures_api_v1_docking_import_post": {
         "properties": {
           "allow_bad_res": {
@@ -19083,6 +19098,50 @@
           }
         },
         "summary": "Ml Figure",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/import": {
+      "post": {
+        "description": "r762 \u2014 the trained-model import lane (the save/import/apply ask).\n\nImports a PharmaML model bundle (a ``.joblib`` written by\n:func:`pharmaml.ml.persistence.save_model` \u2014 the artifacts' export\nlane, ``pharmaml ml save``, or another PharmaML session), loads it\nthrough the SAME ``load_model`` engine, and registers the fitted\nestimator into the session's trained-model registry: the imported\nmodel then predicts on ANY registered dataset through the same\n``POST /api/v1/ml/predict`` lane a model trained here rides.\n\nHonesty rails:\n\n* the training dataset itself is NOT transported \u2014 ``dataset_id``\n  stays ``None`` on the record and the answer says so (the\n  Evaluate lane pairs the imported model with a dataset the USER\n  selects);\n* the bundle must record its feature contract (``features``) \u2014\n  predict refuses without it, so import refuses first with the\n  same words;\n* a version-skewed bundle (sklearn trained-then vs runtime-now)\n  imports with an explicit warning in the answer (never silently);\n* ``n_train_rows``/``fit_seconds`` are 0 on the imported record \u2014\n  metrics were measured on the exporting machine and ride the\n  ``bundle`` block verbatim instead of being re-claimed here.",
+        "operationId": "import_model_bundle_api_v1_ml_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_model_bundle_api_v1_ml_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Model Bundle Api V1 Ml Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Model Bundle",
         "tags": [
           "ml"
         ]

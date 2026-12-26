@@ -25,6 +25,12 @@
  *   (§15.3: the trained estimator persisted through the REAL
  *   `save_model` as a digest-verified joblib artifact — the
  *   export is an independent copy that outlives the model).
+ * * `POST /api/v1/ml/import` (multipart `file` field) — the r762
+ *   import lane: a .joblib/.pkl PharmaML bundle loaded through the
+ *   REAL `load_model` engine and registered into the session's
+ *   trained-model store (dataset_id null — the pairing stays the
+ *   user's pick; a sklearn version-skew answers with an explicit
+ *   warning, never silently).
  * * `POST /api/v1/ml/train` — `TrainRequest` → `{mode: "job",
  *   job: JobView}` (the default lane here); the COMPLETED job's REST
  *   result payload is `{model: TrainedModelView}` — the page relays
@@ -231,6 +237,11 @@ export interface ModelCatalogEntry {
    * view's fitted-estimator ``capabilities`` block stays the
    * authoritative gate on the Evaluate lane. */
   readonly probability: "native" | "conditional" | "none";
+  /** r762 — the registry's own suggested-values block: the default
+   * search grid the tune lane searches, serialized per parameter
+   * (a single-value list reads as "the default"). Entries without
+   * the block keep working — the parser defaults to `{}`. */
+  readonly params: Readonly<Record<string, readonly (number | string)[]>>;
 }
 
 export interface ModelCatalogResponse {
@@ -276,6 +287,39 @@ export interface TrainedModelListResponse {
 /** `DELETE /api/v1/ml/trained/{model_id}` — the registry's evict answer. */
 export interface TrainedModelEvicted {
   readonly evicted: string;
+  readonly remaining: number;
+}
+
+/**
+ * The imported bundle's provenance block (r762) — the exporting
+ * machine's own answer, carried verbatim (never re-claimed here): the
+ * recorded identity + metrics measured where it was trained, the
+ * versions it was saved under, and the presence flags for the AD
+ * metadata (feature ranges / distributions ride the bundle's own
+ * sidecar, `true` when they were persisted).
+ */
+export interface ImportedBundleBlock {
+  readonly name: string;
+  readonly task: string;
+  readonly features: readonly string[];
+  readonly target: string | null;
+  readonly best_params: Readonly<Record<string, unknown>>;
+  readonly metrics: Readonly<Record<string, unknown>>;
+  readonly pharmaml_version: string | null;
+  readonly sklearn_version: string | null;
+  readonly trained_at: string | null;
+  readonly feature_ranges: boolean;
+  readonly feature_distributions: boolean;
+  readonly size_bytes: number;
+}
+
+/** `POST /api/v1/ml/import` — the r762 import answer. */
+export interface ImportBundleResponse {
+  readonly imported: boolean;
+  readonly model: TrainedModelView;
+  readonly bundle: ImportedBundleBlock;
+  /** The sklearn version-skew caution (null when the versions agree). */
+  readonly version_warning: string | null;
   readonly remaining: number;
 }
 
@@ -2768,6 +2812,30 @@ export const mlApi = {
   },
 
   /**
+   * `POST /api/v1/ml/import` (multipart, the `file` field) — the
+   * r762 import lane over the REAL `load_model` engine: a
+   * .joblib/.pkl PharmaML bundle (saved by the export lane, the CLI,
+   * or another session) loaded and registered into the session's
+   * trained-model store. The answer carries the imported model's view
+   * (with `dataset_id: null` — the training dataset is NOT
+   * transported, the pairing stays the user's pick), the bundle's
+   * provenance block verbatim, the sklearn version-skew warning
+   * (null when the versions agree — never silently dropped when they
+   * don't), and the store's remaining count. Wrong-suffix /
+   * non-PharmaML / featureless / bad-task bundles answer the route's
+   * own typed 422s — surfaced verbatim by the caller.
+   */
+  async importBundle(file: File): Promise<ImportBundleResponse> {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    const raw = await api.postForm<Record<string, unknown>>(
+      "/api/v1/ml/import",
+      form,
+    );
+    return parseImportBundleResponse(raw, `import of ${file.name}`);
+  },
+
+  /**
    * `POST /api/v1/ml/train` — one registry model trained by the REAL
    * train_model engine on a registered dataset. Job mode (the default)
    * answers `{mode: "job", job: JobView}`; the COMPLETED result
@@ -3943,6 +4011,95 @@ function parseModelCatalogEntry(
     requires: asString(r["requires"]),
     notes: asString(r["notes"]) ?? "",
     probability,
+    params: parseModelCatalogParams(r["params"]),
+  };
+}
+
+/**
+ * Narrow the r762 suggested-values block defensively: a missing or
+ * malformed block degrades to `{}` (the entries without it keep
+ * working), and rows whose values are not the wire contract's
+ * numbers/strings drop — the same tolerant-parse posture the rest of
+ * the catalog fields carry, never a throw over an additive field.
+ */
+function parseModelCatalogParams(
+  raw: unknown,
+): Readonly<Record<string, readonly (number | string)[]>> {
+  if (typeof raw !== "object" || raw === null) {
+    return {};
+  }
+  const out: Record<string, readonly (number | string)[]> = {};
+  for (const [key, values] of Object.entries(
+    raw as Record<string, unknown>,
+  )) {
+    if (!Array.isArray(values)) {
+      continue;
+    }
+    const row = values.filter(
+      (value): value is number | string =>
+        typeof value === "number" || typeof value === "string",
+    );
+    if (row.length > 0) {
+      out[key] = row;
+    }
+  }
+  return out;
+}
+
+/**
+ * Narrow the r762 import answer: the skeleton is strict (imported must
+ * be true, the model view parses through the shared trained-model
+ * parser, the remaining count is a number), the bundle's provenance
+ * block degrades tolerantly (the exporting machine's strings/numbers
+ * ride as their honest nulls when absent) — the same defensive posture
+ * the catalog carries.
+ */
+function parseImportBundleResponse(
+  raw: unknown,
+  what: string,
+): ImportBundleResponse {
+  const r = expectObject(raw, what);
+  if (r["imported"] !== true) {
+    throw new Error(`${what}: the imported flag is not true`);
+  }
+  const bundleRaw = r["bundle"];
+  if (typeof bundleRaw !== "object" || bundleRaw === null) {
+    throw new Error(`${what}: the bundle block is missing`);
+  }
+  const b = bundleRaw as Record<string, unknown>;
+  const remaining = r["remaining"];
+  if (typeof remaining !== "number") {
+    throw new Error(`${what}: remaining is not a number`);
+  }
+  return {
+    imported: true,
+    model: parseTrainedModelView(r["model"], `${what} model`),
+    bundle: {
+      name: asString(b["name"]) ?? "",
+      task: asString(b["task"]) ?? "",
+      features: Array.isArray(b["features"])
+        ? (b["features"] as unknown[]).map((f) =>
+            typeof f === "string" ? f : String(f),
+          )
+        : [],
+      target: asString(b["target"]),
+      best_params:
+        typeof b["best_params"] === "object" && b["best_params"] !== null
+          ? (b["best_params"] as Record<string, unknown>)
+          : {},
+      metrics:
+        typeof b["metrics"] === "object" && b["metrics"] !== null
+          ? (b["metrics"] as Record<string, unknown>)
+          : {},
+      pharmaml_version: asString(b["pharmaml_version"]),
+      sklearn_version: asString(b["sklearn_version"]),
+      trained_at: asString(b["trained_at"]),
+      feature_ranges: b["feature_ranges"] === true,
+      feature_distributions: b["feature_distributions"] === true,
+      size_bytes: asNumber(b["size_bytes"]) ?? 0,
+    },
+    version_warning: asString(r["version_warning"]),
+    remaining,
   };
 }
 

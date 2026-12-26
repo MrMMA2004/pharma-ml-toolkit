@@ -13,11 +13,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getMock = vi.hoisted(() => vi.fn());
 const postMock = vi.hoisted(() => vi.fn());
 const deleteMock = vi.hoisted(() => vi.fn());
+const postFormMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/api/client", () => ({
   api: {
     get: (path: string) => getMock(path),
     post: (path: string, body?: unknown) => postMock(path, body),
     delete: (path: string) => deleteMock(path),
+    postForm: (path: string, form: FormData) => postFormMock(path, form),
   },
 }));
 
@@ -66,6 +68,7 @@ beforeEach(() => {
   getMock.mockReset();
   postMock.mockReset();
   deleteMock.mockReset();
+  postFormMock.mockReset();
 });
 
 describe("mlApi.catalog — the §15.3 full listing (part16 Phase 12)", () => {
@@ -86,10 +89,17 @@ describe("mlApi.catalog — the §15.3 full listing (part16 Phase 12)", () => {
     );
   });
 
-  it("narrows the entries — the six catalog keys, the honest requires null", async () => {
+  it("narrows the entries — the seven catalog keys, the honest requires null, the r762 params default", async () => {
     getMock.mockResolvedValue({
       models: [
-        CATALOG_ENTRY,
+        // the r762 shape: the params block carries the registry's own
+        // default search grid per parameter
+        {
+          ...CATALOG_ENTRY,
+          params: { C: [0.01, 0.1, 1.0], penalty: ["l2", "l1"] },
+        },
+        // the pre-r762 shape: no params block at all — the entry keeps
+        // working through the {} default, never a thrown schema guard
         {
           name: "xgboost",
           task: "both",
@@ -101,7 +111,12 @@ describe("mlApi.catalog — the §15.3 full listing (part16 Phase 12)", () => {
       ],
     });
     const answer = await mlApi.catalog(undefined, false);
-    expect(answer.models[0]).toEqual(CATALOG_ENTRY);
+    expect(answer.models[0]).toEqual({
+      ...CATALOG_ENTRY,
+      params: { C: [0.01, 0.1, 1.0], penalty: ["l2", "l1"] },
+    });
+    // the entry without the block parses through the {} default
+    expect(answer.models[1]?.params).toEqual({});
     expect(answer.models[1]?.available).toBe(false);
     expect(answer.models[1]?.requires).toBe("xgboost");
   });
@@ -168,5 +183,77 @@ describe("mlApi.exportTrained — the registry's export lane (§15.3)", () => {
   it("refuses a drifted export answer (the artifact block missing)", async () => {
     postMock.mockResolvedValue({});
     await expect(mlApi.exportTrained("mdl-x")).rejects.toThrow();
+  });
+});
+
+describe("mlApi.importBundle — the r762 import lane", () => {
+  const BUNDLE_FILE = new File([new Uint8Array([1, 2, 3])], "ridge.joblib", {
+    type: "application/octet-stream",
+  });
+
+  /** The route's own answer shape (r762), verbatim. */
+  const IMPORT_ANSWER = {
+    imported: true,
+    model: { ...TRAINED_VIEW, dataset_id: null, n_train_rows: 0 },
+    bundle: {
+      name: "ridge",
+      task: "regression",
+      features: ["molwt", "logp"],
+      target: "y",
+      best_params: { alpha: 1.0 },
+      metrics: { rmse: 0.4 },
+      pharmaml_version: "1.2.240",
+      sklearn_version: "1.5.0",
+      trained_at: "2026-12-01T00:00:00Z",
+      feature_ranges: true,
+      feature_distributions: false,
+      size_bytes: 1837,
+    },
+    version_warning: null,
+    remaining: 2,
+  };
+
+  it("posts the multipart file to the import route and narrows the answer", async () => {
+    postFormMock.mockResolvedValue(IMPORT_ANSWER);
+    const answer = await mlApi.importBundle(BUNDLE_FILE);
+    expect(postFormMock).toHaveBeenCalledTimes(1);
+    const [path, form] = postFormMock.mock.calls[0]! as [
+      string,
+      FormData,
+    ];
+    expect(path).toBe("/api/v1/ml/import");
+    // the multipart lane: the browser owns the boundary — the file
+    // rides the `file` field under its own name
+    expect(form.get("file")).toBeInstanceOf(File);
+    expect((form.get("file") as File).name).toBe("ridge.joblib");
+    // the model view parses through the shared trained-model parser
+    expect(answer.model.model_id).toBe(TRAINED_VIEW.model_id);
+    expect(answer.model.dataset_id).toBe("");
+    // the bundle's provenance rides verbatim
+    expect(answer.bundle.sklearn_version).toBe("1.5.0");
+    expect(answer.bundle.feature_ranges).toBe(true);
+    expect(answer.remaining).toBe(2);
+    // the version warning stays the honest null
+    expect(answer.version_warning).toBeNull();
+  });
+
+  it("carries the version-skew warning through verbatim (never silently dropped)", async () => {
+    postFormMock.mockResolvedValue({
+      ...IMPORT_ANSWER,
+      version_warning:
+        "trained with sklearn 1.5.0, runtime is 1.4.2 — re-validate predictions before drawing conclusions",
+    });
+    const answer = await mlApi.importBundle(BUNDLE_FILE);
+    expect(answer.version_warning).toContain("trained with sklearn 1.5.0");
+  });
+
+  it("refuses a drifted answer (the imported flag not true)", async () => {
+    postFormMock.mockResolvedValue({ ...IMPORT_ANSWER, imported: false });
+    await expect(mlApi.importBundle(BUNDLE_FILE)).rejects.toThrow();
+  });
+
+  it("refuses an answer missing the bundle block", async () => {
+    postFormMock.mockResolvedValue({ imported: true, model: TRAINED_VIEW });
+    await expect(mlApi.importBundle(BUNDLE_FILE)).rejects.toThrow();
   });
 });

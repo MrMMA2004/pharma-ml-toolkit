@@ -300,7 +300,15 @@ export class EventStreamClient {
         console.error("event listener failed", error);
       }
     }
-    this.notifyState(); // lastSequence moved; status readers refresh
+    // r762 no-op re-render fix: the sequence cursor keeps advancing
+    // (the replay protection above reads it, and `status`
+    // reflects it for anyone who polls) but a sequence-only advance
+    // mints NO fresh status object and fires NO notification — the
+    // old per-envelope notifyState() re-rendered every
+    // useEventStreamState subscriber on every event, and worse, the
+    // JobTracker's "open" handler answered each envelope with a full
+    // refreshNonTerminal REST sweep. Only connection-state
+    // transitions (idle/connecting/open/reconnecting/closed) notify.
   }
 
   private startLiveness(): void {
@@ -363,7 +371,10 @@ export class EventStreamClient {
 
   private setState(state: WsState): void {
     if (this._state === state) {
-      this.notifyState();
+      // no transition, no notification: a same-state setState must
+      // not mint a fresh status object (the r762 re-render rule —
+      // every real transition path in this client alternates states,
+      // so this arm only guards the accidental no-op call)
       return;
     }
     this._state = state;

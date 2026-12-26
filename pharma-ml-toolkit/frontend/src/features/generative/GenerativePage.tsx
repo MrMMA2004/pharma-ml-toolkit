@@ -1271,7 +1271,11 @@ export function GenerativePage({
               envelope.payload,
               "iteration.update",
             );
-            setIterations((prev) => [...prev, payload]);
+            // r762 — capped to the last 200 envelopes: the lane's
+            // render reads only the latest payload, so the uncapped
+            // array was pure O(iterations) growth with a re-render per
+            // envelope — the freeze class
+            setIterations((prev) => [...prev, payload].slice(-200));
           } catch (error) {
             setOptimizeError(describeError(error));
           }

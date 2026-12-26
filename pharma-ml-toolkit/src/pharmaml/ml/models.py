@@ -1104,9 +1104,31 @@ def list_models(task: str | None = None, only_available: bool = True) -> list[di
                 "requires": spec.requires,
                 "notes": spec.notes,
                 "probability": _probability_hint(spec),
+                # r762 — the suggested-values block: the registry's own
+                # compact default grid serialized so the Configure
+                # Hyperparameters UI can show each parameter's suggested
+                # values (the tune lane searches this same grid; the
+                # single-value grids read as "the default") — additive,
+                # existing consumers keep their keys
+                "params": _param_grid_view(spec.param_grid),
             }
         )
     return entries
+
+
+def _param_grid_view(grid: dict[str, Any] | None) -> dict[str, list[Any]]:
+    """The JSON-safe suggested-values view of a registry param grid."""
+    view: dict[str, list[Any]] = {}
+    for key, values in (grid or {}).items():
+        if isinstance(values, (list, tuple)):
+            row = [v for v in values if isinstance(v, (int, float, str, bool))]
+        elif isinstance(values, (int, float, str, bool)):
+            row = [values]
+        else:
+            continue
+        if row:
+            view[str(key)] = row
+    return view
 
 
 def _accepted_param_names(estimator: Any) -> set[str]:

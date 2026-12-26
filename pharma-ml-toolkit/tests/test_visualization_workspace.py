@@ -450,8 +450,14 @@ def test_workspace_flipped_to_workflow() -> None:
         "the Visualization workspace is still a shell after the §11.8 build"
     )
     app = _read(APP / "App.tsx")
-    assert 'from "@/features/visualization/VisualizationPage"' in app, (
-        "the App stopped importing the Visualization page"
+    # trued r762: the part35 lazy-load lane moved the page imports into
+    # the @/app/workspacePages lazy barrel; the pin reads the barrel.
+    assert 'VisualizationPage' in app and 'from "@/app/workspacePages"' in app, (
+        "the App stopped importing the workspace-page barrel"
+    )
+    pages = _read(APP / "workspacePages.ts")
+    assert 'import("@/features/visualization/VisualizationPage")' in pages, (
+        "the lazy barrel stopped importing the Visualization page"
     )
     assert re.search(r'entry\.id === "visualization"', app) is not None, (
         "the App lost the visualization render branch"
