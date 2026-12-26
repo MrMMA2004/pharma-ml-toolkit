@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -11,12 +12,16 @@ import {
   Button,
 } from "@/components/ui/button";
 import {
+  fmt2,
   fmtN,
   useTranslation,
 } from "@/services/i18n";
 import {
   formatValue,
 } from "@/components/evaluation/EvaluationCharts";
+import { ApiError } from "@/services/api/client";
+import { jobsApi } from "@/services/jobs/client";
+import { useJob } from "@/hooks/useJobTracking";
 import {
   type ADAnalyzeResult,
   type ADFrameRow,
@@ -1258,6 +1263,92 @@ export function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) 
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+
+function describeError(error: unknown): string {
+  if (error instanceof ApiError) {
+    const detail =
+      typeof error.detail === "object" && error.detail !== null
+        ? JSON.stringify(error.detail)
+        : String(error.detail);
+    return `API ${error.status}: ${detail}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The §13 live job card: WS-driven state, progress, cancel, result relay. */
+export function JobRunCard({
+  jobId,
+  resultLabel,
+  onResult,
+}: {
+  jobId: string;
+  resultLabel: string;
+  onResult: (result: unknown) => void;
+}) {
+  const { t } = useTranslation();
+  const strings = t.datasetsImport;
+  const { snapshot, cancel } = useJob(jobId);
+  const relayed = useRef(false);
+  const [relayError, setRelayError] = useState<string | null>(null);
+  const view = snapshot?.view ?? null;
+
+  useEffect(() => {
+    if (
+      view !== null &&
+      view.state === "COMPLETED" &&
+      view.result_ready &&
+      !relayed.current
+    ) {
+      relayed.current = true;
+      jobsApi
+        .result(jobId)
+        .then((response) => onResult(response.result))
+        .catch((error) => setRelayError(describeError(error)));
+    }
+  }, [view, jobId, onResult]);
+
+  if (view === null) {
+    return <p className="text-sm text-[var(--color-muted-foreground)]">{strings.trackingJob}</p>;
+  }
+  const terminal = view.state === "COMPLETED" || view.state === "CANCELLED" || view.state === "FAILED";
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[var(--color-muted-foreground)]">
+          {view.state}
+        </span>
+        <span className="text-xs text-[var(--color-muted-foreground)]">
+          {view.operation} · {resultLabel}
+        </span>
+        {!terminal ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void cancel().catch((error) => setRelayError(describeError(error)))
+            }
+          >
+            {strings.cancelJob}
+          </Button>
+        ) : null}
+      </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-muted)]">
+        <div
+          className="h-full rounded-full bg-[var(--color-primary)] transition-[width]"
+          style={{ width: `${Math.min(100, Math.max(0, view.progress))}%` }}
+        />
+      </div>
+      <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+        {fmt2(strings.progressTemplate, String(view.progress), view.stage || strings.queuedStage)}
+      </p>
+      {view.error !== null ? (
+        <p className="mt-2 text-xs text-[var(--color-destructive)]">{view.error}</p>
+      ) : null}
+      {relayError !== null ? <ErrorBanner message={relayError} /> : null}
     </div>
   );
 }

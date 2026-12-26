@@ -3733,7 +3733,9 @@ def test_the_ml_train_lane_consumes_the_dictionary() -> None:
     off / the two split suffixes); the selection line's request-key
     lead itself stays machine, exactly the n_jobs precedent — a
     re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "TrainEvaluateLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlTrain" in src
@@ -3903,7 +3905,9 @@ def test_the_ml_evaluate_lane_consumes_the_dictionary() -> None:
     bare predict_proba checkbox token and the p(cls) column heads stay
     machine, page-local — a re-frozen English literal in the page is a
     red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "TrainEvaluateLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlEvaluate" in src

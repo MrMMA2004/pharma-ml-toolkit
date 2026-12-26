@@ -147,3 +147,26 @@ module-boundary overhead and the initial JS graph did not change. No runtime
 speedup is claimed; browser timing remains NOT-MEASURED. Focused lane tests
 and source-contract pins were re-run (see
 `docs/QA/PART35_IMPLEMENTATION_REPORT.md`).
+
+## Part 35 Phase 3 MLPage train/evaluate split (2026-12-26)
+
+The next self-contained group moved out of `MLPage.tsx`: the `train` and
+`evaluate-predictions` stage bodies (now in `TrainEvaluateLane.tsx` as
+`TrainStage` and `EvaluateStage`), following the earlier
+`PreprocessSplitLane`, `AlgorithmHyperparametersLane`, and
+`DatasetSelectionLane` extractions. Production build measured before and
+after with `npm run build` (exit 0 both runs):
+
+| Asset / graph | Before split | After split |
+| --- | ---: | ---: |
+| `MLPage-*.js` lazy chunk | 406.97 kB (gzip 83.59 kB) | **408.35 kB (gzip 84.02 kB)** |
+| `index-*.js` entry | 1,076.41 kB (gzip 318.62 kB) | 1,076.40 kB (gzip 318.62 kB) |
+| `plotly-*.js` / `three-*.js` lazy chunks | 4,840.90 / 532.81 kB | unchanged |
+| Initial JS graph (entry + preloaded `motion`) | 1,171.36 kB (gzip 349.99 kB) | 1,171.36 kB (gzip 349.99 kB) |
+| `MLPage.tsx` source | 417,265 bytes / 9,723 lines | **395,689 bytes / 9,307 lines** |
+
+The split changed source organization only: the ML chunk grew slightly from
+module-boundary overhead and the initial JS graph did not change. No runtime
+speedup is claimed; browser timing remains NOT-MEASURED. Focused lane tests
+and source-contract pins were re-run (see
+`docs/QA/PART35_IMPLEMENTATION_REPORT.md`).
