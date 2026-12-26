@@ -20793,7 +20793,11 @@ def test_the_ml_residual_aria_lane_consumes_the_dictionary() -> None:
     response names) stays machine — a re-frozen English literal in the
     page is a red test."""
     page = _read(ML_PAGE)
-    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx'))
+    # r766: the WorkflowSemiSupervisedLane extraction (d338a513) moved the
+    # workflow-builder drill-down aria out of MLPage.tsx -- the pin reads
+    # the lane module the content ships in (the r765 stale-source-pin
+    # precedent, the train/evaluate + compare/applicability follow-ons).
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx', 'WorkflowSemiSupervisedLane.tsx'))
     assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSelectDataset" in src

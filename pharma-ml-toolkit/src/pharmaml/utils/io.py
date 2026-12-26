@@ -716,9 +716,15 @@ def safe_filename(name: str, replacement: str = "_") -> str:
     """
     cleaned = _UNSAFE_CHARS.sub(replacement, name.strip())
     cleaned = replacement.join(part for part in cleaned.split(replacement) if part)
-    cleaned = cleaned[:200].rstrip(". ")
+    # r766: the '.:.' property find (hypothesis, the f-g leg) -- the
+    # two-stage rstrip could re-expose a trailing dot AFTER the
+    # replacement strip ('._.' -> rstrip('. ') -> '._' -> rstrip('_') ->
+    # '.'), leaving a Windows-invisible trailing dot in the export name;
+    # the single combined strip is order-proof.
     if len(replacement) == 1:
-        cleaned = cleaned.rstrip(replacement)
+        cleaned = cleaned[:200].rstrip(replacement + ". ")
+    else:
+        cleaned = cleaned[:200].rstrip(". ")
     stem = cleaned.split(".", 1)[0].upper()
     if stem in _RESERVED_WINDOWS:
         cleaned = f"_{cleaned}"

@@ -157,3 +157,9 @@ pharma-ml-toolkit/scratch/
 
 # r728: the sandbox-conditional renamed dev distDir (Next 16.5.1 rejects out-of-tree; this dodges the reaper path key)
 /nextdist/
+
+# r766: the retired playground's rollback ghosts, quarantined whole — the
+# pair stays disk-only (preserved via the sha-256 manifest that IS tracked);
+# the patterns keep any git add -A from sweeping the retired code back in
+scratch/quarantine_playground_r766/playground.py
+scratch/quarantine_playground_r766/test_playground.py
