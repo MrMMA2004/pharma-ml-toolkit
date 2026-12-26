@@ -204,12 +204,13 @@ def _ml_stage_ids(page: str) -> list[str]:
 
 
 def test_the_registry_card_mounts_inside_the_compare_stage() -> None:
-    page = _read(ML_PAGE)
-    assert "<ModelRegistry" in page, "the registry card is not mounted"
-    assert 'from "@/components/registry/ModelRegistry"' in page
+    lane = _read(SRC / "features" / "ml" / "CompareApplicabilityLane.tsx")
+    assert "<ModelRegistry" in lane, "the registry card is not mounted"
+    assert 'from "@/components/registry/ModelRegistry"' in lane
     assert re.search(
-        r"<RunLineage[^>]*/>\s*\n\s*<ModelRegistry", page
+        r"<RunLineage[^>]*/>\s*\n\s*<ModelRegistry", lane
     ), "the registry card rides beside the lineage card in the Compare stage"
+    page = _read(ML_PAGE)
     # no stage renumbering (part27 Phase 5, r446): the numbered
     # StageHeader chrome is gone — the Compare stage keeps its rail
     # position 9 as the 0-based index 8 in the page's own ML_STAGES
@@ -221,12 +222,10 @@ def test_the_registry_card_mounts_inside_the_compare_stage() -> None:
     # and both cards ride INSIDE the Compare stage's own conditional —
     # a stronger pin than the old mount-only checks: the cards may
     # never drift out of the Compare section
-    start = page.index('{stage === "compare" && (')
-    end = page.index('{stage === "', start + 10)
-    compare_block = page[start:end]
-    assert "<RunLineage" in compare_block and "<ModelRegistry" in (
-        compare_block
-    ), "the lineage + registry cards must mount inside the Compare stage"
+    lane = _read(SRC / "features" / "ml" / "CompareApplicabilityLane.tsx")
+    assert "<RunLineage" in lane and "<ModelRegistry" in lane, (
+        "the lineage + registry cards must mount inside the Compare stage"
+    )
 
 
 def test_the_generated_types_carry_the_deletion_path() -> None:

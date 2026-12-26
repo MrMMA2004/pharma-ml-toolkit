@@ -4068,7 +4068,9 @@ def test_the_ml_compare_lane_consumes_the_dictionary() -> None:
     CV scores, fit s, train rows stay machine page-local), the empty
     row, and the sort note — a re-frozen English literal in the page is
     a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "CompareApplicabilityLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlCompare" in src
@@ -4200,7 +4202,9 @@ def test_the_ml_applicability_domain_lane_consumes_the_dictionary() -> None:
     kNN frame's own column names, the drift table's payload headers, and
     the plot aria chrome stay machine, page-local — a re-frozen English
     literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "CompareApplicabilityLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlApplicabilityDomain" in src
@@ -19637,7 +19641,9 @@ def test_the_ml_ad_aria_lane_consumes_the_dictionary() -> None:
     bare request-key labels, the euclidean/manhattan/cosine option
     values, the dataset option names and counts) stays machine — a
     re-frozen English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "CompareApplicabilityLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlApplicabilityDomain" in src
     assert "adStrings" in src, "the lane var left the page top"

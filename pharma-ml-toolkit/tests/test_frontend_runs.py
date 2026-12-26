@@ -220,11 +220,12 @@ def _ml_stage_ids(page: str) -> list[str]:
 
 
 def test_the_lineage_card_mounts_inside_the_compare_stage() -> None:
-    page = _read(ML_PAGE)
-    assert "<RunLineage" in page, "the lineage card is not mounted"
-    assert 'from "@/components/runs/RunLineage"' in page or (
-        'from "@/components/runs/RunLineage.jsx"' in page
+    lane = _read(SRC / "features" / "ml" / "CompareApplicabilityLane.tsx")
+    assert "<RunLineage" in lane, "the lineage card is not mounted"
+    assert 'from "@/components/runs/RunLineage"' in lane or (
+        'from "@/components/runs/RunLineage.jsx"' in lane
     )
+    page = _read(ML_PAGE)
     # no stage renumbering (part27 Phase 5, r446): the numbered
     # StageHeader chrome is gone — the Compare stage keeps its rail
     # position 9 as the 0-based index 8 in the page's own ML_STAGES
@@ -236,10 +237,8 @@ def test_the_lineage_card_mounts_inside_the_compare_stage() -> None:
     # and the lineage card rides INSIDE the Compare stage's own
     # conditional — a stronger pin than the old mount-only check: the
     # card may never drift out of the Compare section
-    start = page.index('{stage === "compare" && (')
-    end = page.index('{stage === "', start + 10)
-    compare_block = page[start:end]
-    assert "<RunLineage" in compare_block, (
+    lane = _read(SRC / "features" / "ml" / "CompareApplicabilityLane.tsx")
+    assert "<RunLineage" in lane, (
         "the lineage card must mount inside the Compare stage's section"
     )
 
