@@ -2067,11 +2067,9 @@ export function DatasetsPage({
                  SELECTED immediately, so the Inspect stage's preview
                  and the stage block's CSV/TSV/XLSX export rows ride a
                  real selection instead of a bare registry refresh. */
-              if (payload.kind === "tabular") {
-                const id = payload.dataset["dataset_id"];
-                if (typeof id === "string") {
-                  void selectDataset(id);
-                }
+              const id = payload.dataset["dataset_id"];
+              if (typeof id === "string") {
+                void selectDataset(id);
               }
             }}
           />

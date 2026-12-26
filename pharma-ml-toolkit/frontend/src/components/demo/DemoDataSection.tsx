@@ -66,8 +66,10 @@ export interface DemoDataSectionProps {
   workflow?: string;
   /** A heading override (the default rides the locale's own heading). */
   heading?: string;
-  /** Fires after a tabular sample registers a dataset record. */
-  onDatasetLoaded?: () => void;
+  /** Fires after a tabular sample registers a dataset record (the
+   * tabular payload itself, so the host can select the fresh record --
+   * the part35 Phase-2 rule landed r763: the upload path's own rule). */
+  onDatasetLoaded?: (payload: Extract<SampleLoadResponse, { kind: "tabular" }>) => void;
   /** Fires with the series payload (times/conc arrays). */
   onSeriesLoaded?: (payload: Extract<SampleLoadResponse, { kind: "series" }>) => void;
   /** Fires with the library payload (name+SMILES columns). */
@@ -428,7 +430,7 @@ export function DemoDataSection({
   const handleLoaded = useCallback(
     (payload: SampleLoadResponse) => {
       if (payload.kind === "tabular") {
-        onDatasetLoaded?.();
+        onDatasetLoaded?.(payload);
       } else if (payload.kind === "series") {
         onSeriesLoaded?.(payload);
       } else if (payload.kind === "library") {
