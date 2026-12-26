@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
-import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { HelpTerm } from "@/components/help/HelpTerm";
 import {
   ReinforceLane,
@@ -42,8 +41,11 @@ import {
   TargetFeaturesStage,
 } from "@/features/ml/DatasetSelectionLane";
 import {
+  PreprocessStage,
+  SplitCvStage,
+} from "@/features/ml/PreprocessSplitLane";
+import {
   ErrorBanner,
-  FeatureChips,
   TrainedModelCard,
   buildMrResidualCustomdata,
   MrCorrelationHeatmap,
@@ -828,14 +830,12 @@ export function MLPage({
   // feature-chips title, and the loader-policy note. The chips' VALUE
   // slots (the target/task vocabulary, the n_features count, the
   // feature column names) stay machine — only the chrome localizes.
-  const targetStrings = t.mlTargetFeatures;
   // (part27 Phase 6, flight 19 — the second workspace of the standing
   // two-workspaces directive continuing) the ML page-body's Preprocess
   // lane rides the live locale through the ``mlPreprocess`` branch:
   // the preprocess toggle's label and the policy note. The machine
   // tokens (preprocess, train_model) stay Latin inside the Persian
   // prose; the toggle's VALUE stays machine.
-  const preprocessStrings = t.mlPreprocess;
   // (part27 Phase 6, flight 21 — the Machine Learning workspace
   // continuing, the second round of the four-rounds firing) the ML
   // page-body's Split/CV configure lane rides the live locale through
@@ -848,7 +848,6 @@ export function MLPage({
   // the n_jobs field label are backend vocabulary and stay machine
   // (page-local); every VALUE — folds, seed, fraction, strategy id —
   // stays machine.
-  const splitStrings = t.mlSplitCV;
   // (part27 Phase 6, flight 23 — the Machine Learning workspace
   // continuing, the fourth round of the four-rounds firing closing) the
   // ML page-body's Select Algorithm lane rides the live locale through
@@ -5112,208 +5111,34 @@ export function MLPage({
         <TargetFeaturesStage selected={selected} />
       )}
 
-      {stage === "target-features" && (
-        <>
-        <Card>
-          <CardContent>
-            {selected === null ? (
-              <p className="text-sm text-[var(--color-muted-foreground)]">
-                {targetStrings.emptyState}
-              </p>
-            ) : (
-              <div>
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {fmtN(targetStrings.targetChipTemplate, [
-                      selected.target ?? targetStrings.targetFallback,
-                    ])}
-                  </span>
-                  <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {fmtN(targetStrings.taskChipTemplate, [
-                      selected.task ?? targetStrings.taskFallback,
-                    ])}
-                  </span>
-                  <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {fmtN(targetStrings.numericFeaturesTemplate, [
-                      String(selected.n_features),
-                    ])}
-                  </span>
-                </div>
-                <FeatureChips title={targetStrings.featureChipsTitle} columns={selected.feature_names} />
-                <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  {targetStrings.loaderPolicyNote}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        </>
-      )}
 
       {stage === "preprocess" && (
-        <>
-        <Card>
-          <CardContent>
-            <label className="flex items-center gap-2 text-sm text-[var(--color-foreground)]">
-              <input
-                type="checkbox"
-                checked={preprocess}
-                onChange={(event) => setPreprocess(event.target.checked)}
-                className="h-4 w-4"
-              />
-              {preprocessStrings.checkboxLabel}
-            </label>
-            <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              {preprocessStrings.policyNote}
-            </p>
-          </CardContent>
-        </Card>
-        </>
+        <PreprocessStage
+          preprocess={preprocess}
+          setPreprocess={setPreprocess}
+        />
       )}
 
       {stage === "configure-split-cv" && (
-        <>
-        <Card>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              {/* part23 Stage D §6.3/§6.4 — the split/CV knobs ride the
-                  shared SuggestedValueInput: label + one-line scientific
-                  explanation + suggestions anchored on the backend's own
-                  schema + the real bounds mirrored. cv: routes/ml.py
-                  TrainRequest `cv: int = Field(default=5, ge=2, le=10)`.
-                  random_state: `int = 42` — the schema declares NO bound,
-                  so none is mirrored (never invented). test_size:
-                  TrainSplitSpec `gt=0.0, lt=1.0` — an OPEN interval, so no
-                  closed min/max is mirrored either; 0.2 is the schema's
-                  own default and 0.25 the workflow lane's held-out
-                  fallback. The form always sends a number, so a null (the
-                  field emptied) keeps the previous value — the payload
-                  contract is unchanged. */}
-              <SuggestedValueInput
-                label={splitStrings.cvFoldsLabel}
-                explanation={splitStrings.cvFoldsExplanation}
-                value={cv}
-                onChange={(value) => {
-                  if (value !== null) {
-                    setCv(value);
-                  }
-                }}
-                suggestions={[3, 5, 10]}
-                min={2}
-                max={10}
-                integer
-                defaultValue={5}
-              />
-              <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-                <input
-                  type="checkbox"
-                  checked={tune}
-                  onChange={(event) => setTune(event.target.checked)}
-                  className="h-4 w-4"
-                />
-                {splitStrings.tuneLabel}
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                n_jobs
-                <input
-                  type="number"
-                  min={-1}
-                  max={64}
-                  value={nJobs}
-                  onChange={(event) => setNJobs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <span className="basis-full text-[10px] leading-snug text-[var(--color-muted-foreground)]">
-                {splitStrings.nJobsNote}
-              </span>
-              <SuggestedValueInput
-                label={splitStrings.randomSeedLabel}
-                explanation={splitStrings.randomSeedExplanation}
-                value={randomState}
-                onChange={(value) => {
-                  if (value !== null) {
-                    setRandomState(value);
-                  }
-                }}
-                suggestions={[0, 42, 123, 2024]}
-                integer
-                defaultValue={42}
-              />
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                {splitStrings.splitStrategyLabel}
-                <select
-                  value={splitStrategy}
-                  onChange={(event) =>
-                    setSplitStrategy(event.target.value as "none" | SplitStrategy)}
-                  className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                >
-                  <option value="none">{splitStrings.strategyNone}</option>
-                  <option value="random">random</option>
-                  <option value="stratified">stratified</option>
-                  <option value="scaffold">scaffold</option>
-                  <option value="group">group</option>
-                  <option value="kennard_stone">kennard_stone</option>
-                  <option value="temporal">temporal</option>
-                </select>
-              </label>
-              {splitStrategy === "scaffold" ? (
-                <label className="text-xs text-[var(--color-muted-foreground)]">
-                  {splitStrings.smilesColumnLabel}
-                  <select
-                    value={splitSmilesColumn}
-                    onChange={(event) => setSplitSmilesColumn(event.target.value)}
-                    className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  >
-                    <option value="">{splitStrings.smilesAutoDetect}</option>
-                    {(selected?.columns ?? []).map((name) => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              {splitStrategy === "group" ? (
-                <label className="text-xs text-[var(--color-muted-foreground)]">
-                  {splitStrings.groupColumnLabel}
-                  <select
-                    value={splitGroupColumn}
-                    onChange={(event) => setSplitGroupColumn(event.target.value)}
-                    className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  >
-                    <option value="">{splitStrings.groupColumnSelect}</option>
-                    {(selected?.columns ?? []).map((name) => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              {splitStrategy !== "none" ? (
-                <SuggestedValueInput
-                  label={splitStrings.heldOutSizeLabel}
-                  explanation={splitStrings.heldOutSizeExplanation}
-                  value={splitTestSize}
-                  onChange={(value) => {
-                    if (value !== null) {
-                      setSplitTestSize(value);
-                    }
-                  }}
-                  suggestions={[0.2, 0.25, 0.3]}
-                  step={0.05}
-                  defaultValue={0.2}
-                />
-              ) : null}
-            </div>
-            {splitStrategy === "group" && splitGroupColumn === "" ? (
-              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                {splitStrings.groupColumnRequiredNote}
-              </p>
-            ) : null}
-            <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              {splitStrings.policyNote}
-            </p>
-          </CardContent>
-        </Card>
-        </>
+        <SplitCvStage
+          cv={cv}
+          setCv={setCv}
+          tune={tune}
+          setTune={setTune}
+          nJobs={nJobs}
+          setNJobs={setNJobs}
+          randomState={randomState}
+          setRandomState={setRandomState}
+          splitStrategy={splitStrategy}
+          setSplitStrategy={setSplitStrategy}
+          splitSmilesColumn={splitSmilesColumn}
+          setSplitSmilesColumn={setSplitSmilesColumn}
+          splitGroupColumn={splitGroupColumn}
+          setSplitGroupColumn={setSplitGroupColumn}
+          splitTestSize={splitTestSize}
+          setSplitTestSize={setSplitTestSize}
+          selected={selected}
+        />
       )}
 
       {stage === "select-algorithm" && (

@@ -2958,7 +2958,9 @@ def test_the_ml_preprocess_lane_consumes_the_dictionary() -> None:
     the toggle's VALUE (the checked state, the payload the route will
     receive) stays machine — a re-frozen English literal in the page is
     a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "PreprocessSplitLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlPreprocess" in src
@@ -3170,7 +3172,9 @@ def test_the_ml_split_cv_lane_consumes_the_dictionary() -> None:
     n_jobs field label are backend vocabulary and stay machine
     (page-local) — a re-frozen English literal in the page is a red
     test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "PreprocessSplitLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSplitCV" in src
