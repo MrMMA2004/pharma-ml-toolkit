@@ -3484,7 +3484,9 @@ def test_the_ml_algorithm_lane_consumes_the_dictionary() -> None:
     row, and the table note; the MEASURED compute note stays machine
     (the host's own report, rendered verbatim, never localized) — a
     re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "AlgorithmHyperparametersLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlAlgorithm" in src
@@ -3623,7 +3625,9 @@ def test_the_ml_hyperparameters_lane_consumes_the_dictionary() -> None:
     and the closing policy note; the textarea's own VALUE and the
     validation alert stay machine — a re-frozen English literal in the
     page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "AlgorithmHyperparametersLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlHyperparameters" in src
