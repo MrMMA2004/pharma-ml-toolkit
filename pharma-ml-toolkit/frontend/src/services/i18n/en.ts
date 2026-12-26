@@ -524,6 +524,7 @@ export const en = {
    */
   appShell: {
     tagline: "Offline computational pharmacy workbench",
+    loadingWorkspace: "Loading workspace…",
     jobToast: "Job {0} {1}",
     jobCompleted: "completed",
     jobFailed: "failed",

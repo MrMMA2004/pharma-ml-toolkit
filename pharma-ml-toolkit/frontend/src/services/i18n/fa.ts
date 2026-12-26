@@ -501,6 +501,7 @@ export const fa: Dictionary = {
    */
   appShell: {
     tagline: "میزکارِ محاسباتیِ برون‌خطِ داروسازی",
+    loadingWorkspace: "در حالِ بارگذاریِ فضای کاری…",
     jobToast: "کار {0} {1}",
     jobCompleted: "کامل شد",
     jobFailed: "ناموفق بود",

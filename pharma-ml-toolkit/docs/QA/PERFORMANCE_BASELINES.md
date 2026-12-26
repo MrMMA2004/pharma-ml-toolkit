@@ -85,3 +85,22 @@ tests/test_stress_performance.py -q -o addopts=""` -> **9 passed, 1 skipped**
 figures are not Windows/GPU guarantees; desktop and stability lanes remain
 NOT-MEASURED in this environment. Full architecture/resource notes are in
 `docs/QA/ARCHITECTURE_METRICS.md`.
+
+## Part 35 Phase 3 frontend bundle measurement (2026-12-26)
+
+Environment: same Linux sandbox, Node/Vite production build (`npx vite build`,
+exit 0 before and after). The workspace pages moved to lazy `React.lazy`
+chunks (`frontend/src/app/workspacePages.ts` + `Suspense` in `App.tsx`).
+
+| Initial JS graph | Before | After |
+| --- | ---: | ---: |
+| Entry `index-*.js` + statically loaded `plotly`/`three`/`motion` | 8,130.13 kB (gzip 2,312.75 kB) | **1,171.36 kB (gzip 349.99 kB)** |
+| Entry `index-*.js` alone | 2,661.47 kB (gzip 680.97 kB) | **1,076.41 kB (gzip 318.62 kB)** |
+| `plotly-*.js` / `three-*.js` | 4,840.90 / 532.81 kB, loaded with entry | same lazy chunks, fetched on page demand |
+
+This is a measured **bundle-size reduction only**. Browser startup,
+time-to-first-usable-UI, Plot rendering, and 3D scene timings remain
+NOT-MEASURED here (no browser runtime in the sandbox). Page-chunk details:
+Introduction 69.88 kB, Datasets 92.12, ML 400.95, DL 143.90, Generative 103.21,
+Docking 142.40, PK/PD 103.69, MD 106.50, Bacteriology 86.80, Visualization
+72.57 (minified kB).

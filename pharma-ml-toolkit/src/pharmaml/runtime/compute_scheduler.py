@@ -22,21 +22,24 @@ Phase 8 names.  This module is the missing central ledger:
   (default: the core count; the BLAS/OpenMP pools of every admitted
   job together may not exceed it);
 * :attr:`ram_budget_bytes` — the global RAM budget (default: 75% of
-  the available virtual memory, the same headroom rule the
-  per-job policy uses);
-* :meth:`admit` — the memory-aware admission: a job requests workers,
-  the scheduler answers with the CLAMPED budget (reduced, never
-  silently inflated; refused only when even one worker cannot fit
-  the remaining RAM — and then as a visible, honest refusal with the
-  reason, never a silent queue);
+  the available memory reported by the shared cross-platform probe,
+  the same headroom rule the per-job policy uses);
+* :meth:`admit` — the memory-aware admission: a job requests workers
+  and a conservative base-memory reserve for its workload class, the
+  scheduler answers with the CLAMPED budget (reduced, never silently
+  inflated; refused only when even one worker cannot fit the
+  remaining RAM — and then as a visible, honest refusal with the
+  reason, never a silent queue); GPU-capable jobs admit on CPU/RAM
+  only and record that GPU memory is not probed;
 * :meth:`release` — the reservation frees when the job ends (the
   JobManager's ``finally`` lane);
 * :meth:`state` — the live readout the API surface and the
   Performance Monitoring panel paint;
 * :meth:`telemetry` — the per-run records (requested vs admitted
-  workers, native threads, the RAM estimate, the advisory when a
-  clamp happened) — the "actual device and resource use are recorded
-  in run metadata" requirement.
+  workers, native threads, the RAM estimate including the workload's
+  base reserve, workload class, GPU capability + limitation note, and
+  the advisory when a clamp happened) — the "actual device and
+  resource use are recorded in run metadata" requirement.
 
 The discipline: the scheduler CLAMPS, it never inflates; every
 clamp carries its reason in the budget's ``advisory`` so the caller
@@ -44,6 +47,14 @@ can surface it (the "visible advisory" requirement); and the
 budget's numbers are the numbers the run actually uses — a
 sequential fallback is a budget of one worker, honestly recorded,
 never a false success from a different configuration.
+
+Available memory comes from :mod:`pharmaml.utils.resources`, the one
+shared cross-platform probe (cgroup/meminfo → sysconf → Windows
+``GlobalMemoryStatusEx`` → unknown), so the scheduler, the ML
+parallelism policy and the settings snapshot never disagree about free
+memory.  Automatic profile selection lives in
+:mod:`pharmaml.runtime.workloads`; this scheduler only admits the
+resolved request.
 """
 
 from __future__ import annotations
@@ -181,9 +192,15 @@ class ComputeScheduler:
         The estimate discipline (:mod:`pharmaml.ml.parallelism`'s own
         documented floor): the matrix is pickled once per worker plus
         the parent copy, and each fold fits a full pipeline — so
-        ``4 x matrix bytes per worker lane`` is the honest floor.  The
-        clamp reduces CONCURRENCY, never rows, folds, or the search
-        space.
+        ``4 x matrix bytes per worker lane`` is the honest floor, on
+        top of the caller's conservative ``base_memory_bytes`` reserve
+        for the workload class.  The clamp reduces CONCURRENCY, never
+        rows, folds, or the search space.
+
+        The budget records ``workload``, ``base_memory_bytes`` and
+        ``gpu_capable`` for run telemetry.  GPU memory is not probed:
+        GPU-capable jobs still admit on CPU workers and RAM only, and
+        their ``gpu_note`` states that limitation explicitly.
 
         Raises :class:`AdmissionRefused` only when even a single
         worker cannot fit the remaining RAM budget — the honest

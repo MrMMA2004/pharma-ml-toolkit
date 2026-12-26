@@ -30,7 +30,7 @@ No forbidden direction or hard cycle was introduced.
 | `ml/catalog_data.py` | Generated data table; size is content, not coupling | No split (existing ADR stance) |
 | `api/routes/ml.py` (1,948 lines), `dl.py` (1,842), `docking.py` (1,682), `system.py` (1,678), `md.py` (1,614), `generative.py` (1,488), `datasets.py` (1,461) | Route adapters already delegate use cases to `pharmaml.application.*` where required; remainder is request/DTO mapping and response projection. No measured boundary defect in this pass. | No route split; avoid contract churn. Splitting remains a future focused increment with OpenAPI drift checks. |
 | `chem/features.py`, `chem/feature_select.py`, `ml/tuner.py`, etc. | Previously split; current largest domain files are below the ~2,000-line threshold apart from the declared data catalog. | No change |
-| `runtime/jobs.py` / `runtime/compute_scheduler.py` | Job lifecycle and admission are separate responsibilities; adding workload classification as a third pure-policy module keeps both focused and removes the duplicated memory probe. | Implemented |
+| `runtime/jobs.py` / `runtime/compute_scheduler.py` | Job lifecycle and admission are separate responsibilities; adding workload classification as a third pure-policy module keeps both focused and removes the duplicated memory probe. The stale `JobManager`/`ComputeScheduler` docstrings were also aligned with automatic workload admission (no hint required; explicit hint overrides profile; base reserve, workload, GPU-limitation telemetry, shared probe). | Implemented |
 
 ## 3.6 Frontend architecture review
 
@@ -40,11 +40,42 @@ Largest frontend sources inspected (sizes from `frontend/src`):
 - `frontend/src/features/dl/DLPage.tsx` (246,798 bytes / 5,846 lines), `docking/DockingPage.tsx` (243,429 bytes / 6,049 lines), `generative/GenerativePage.tsx`, `pkpd/PKPDPage.tsx`, `md/MDPage.tsx`, `visualization/VisualizationPage.tsx`, `datasets/DatasetsPage.tsx`.
 - `frontend/src/services/ml/client.ts` 318,316 bytes, `dl/client.ts` 81,494 bytes; generated `types/api.d.ts` 562,389 bytes.
 
-No concrete stale-state, duplicate-request, or full-page rerender defect was
-identified in this pass without browser profiling. No frontend source or
-generated contract was changed; therefore `npx tsc --noEmit` / Vitest were not
-re-run for this increment. Browser startup/render/virtualization measurements
-were not possible in this sandbox and remain in `REMAINING_GAPS.md`.
+**Implemented frontend architecture/performance change (2026-12-26): lazy
+workspace page chunks.** `App.tsx` previously statically imported all ten
+workspace pages, so the entry graph carried every page plus Plotly and Three.js
+before any workspace was selected. `frontend/src/app/workspacePages.ts` now
+defines one `React.lazy` dynamic import per page, `App.tsx` renders the active
+page inside `Suspense` with a localized status fallback
+(`appShell.loadingWorkspace` in `en.ts` and `fa.ts`), and a source contract
+test in `App.test.tsx` keeps all ten pages out of the shell's static imports.
+No duplicate-page mount or state bug was changed; the existing conditional
+active-page render is preserved.
+
+Measured with `npx vite build` on the same sandbox (exit 0 both runs):
+
+| Asset / graph | Before | After |
+| --- | ---: | ---: |
+| Entry `index-*.js` | 2,661.47 kB (gzip 680.97 kB) | **1,076.41 kB (gzip 318.62 kB)** |
+| `plotly-*.js` | 4,840.90 kB (gzip 1,467.84 kB), statically imported by entry | 4,840.90 kB (gzip 1,467.84 kB), lazy chunk (not preloaded) |
+| `three-*.js` | 532.81 kB (gzip 132.57 kB), statically imported by entry | 532.81 kB (gzip 132.57 kB), lazy chunk (not preloaded) |
+| Preloaded `motion-*.js` | 94.95 kB (gzip 31.37 kB) | 94.95 kB (gzip 31.37 kB) |
+| Initial JS graph (entry + statically loaded dependencies) | **8,130.13 kB / gzip 2,312.75 kB** | **1,171.36 kB / gzip 349.99 kB** |
+| Per-page chunks | none (all inside entry) | Introduction 69.88 kB, Datasets 92.12, ML 400.95, DL 143.90, Generative 103.21, Docking 142.40, PK/PD 103.69, MD 106.50, Bacteriology 86.80, Visualization 72.57 (sizes in kB, minified) |
+
+The built `dist/index.html` now preloads only the entry and `motion`; Plotly and
+Three.js are fetched only when a page that imports them loads. This is a
+**measured bundle-size reduction, not a runtime-time claim**: browser
+startup/time-to-first-usable-UI/interaction profiling was not possible in this
+sandbox and remains in `REMAINING_GAPS.md`. The `MLPage.tsx` 14,254-line split
+remains a future focused candidate; no split was attempted without browser
+profiling.
+
+Focused verification after the frontend change: `npx tsc --noEmit` exit 0;
+`npx vitest run src/app/__tests__/App.test.tsx
+src/app/__tests__/workspaces.test.ts
+src/app/__tests__/stage_d_width_guard.test.tsx` passed 18 tests; focused
+Python source pins for the App shell / i18n keys passed 6 tests; no generated
+API contract or service changed.
 
 ## 3.8 Unified resource-aware Compute architecture
 
@@ -121,11 +152,14 @@ Stress lane: `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest
 tests/test_stress_performance.py -q -o addopts=""` → **9 passed, 1 skipped**
 (the skip is the legacy GUI-off-thread check without a desktop runtime).
 
-No performance optimization was made in this increment, so there is **no
+The backend benchmarks above made no code change, so there is **no backend
 speedup claim**. These are single-run sandbox measurements (Linux 4.19 gVisor,
 4 logical CPUs, 8 GiB RAM, no GPU); they are not Windows or GPU guarantees.
 CSV chunk concatenation and in-memory Excel import remain documented limits;
-no reader rewrite was justified by these fence-passing baselines.
+no reader rewrite was justified by these fence-passing baselines. The separate
+frontend lazy-page change reduced the initial production JS graph from
+8,130.13 kB (gzip 2,312.75 kB) to 1,171.36 kB (gzip 349.99 kB) in `vite build`;
+no runtime startup timing was measured (browser profiling was unavailable).
 
 ## OpenAPI / connection governance
 
