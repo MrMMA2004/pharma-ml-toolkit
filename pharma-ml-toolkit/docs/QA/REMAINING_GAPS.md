@@ -304,21 +304,28 @@ Windows Release verdicts (ride their own runs).
     engine binary, no trajectory read, no MDAnalysis); external connectors
     (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
 
-## Part 35 Phase 2 — residual demo-data limitation
+## Part 35 Phase 3 — residual architecture/performance gaps
 
-- **`qsar_classification.csv` scaffold diversity (P3).** 420 unique
-  RDKit-valid molecules span only 2 Bemis-Murcko scaffolds, so the file can
-  exercise scaffold-aware splits mechanically but does not demonstrate broad
-  scaffold generalisation. Widening the decorated core pool in
-  `tools/build_example_data.py` would change shipped bytes and require
-  re-executing the committed notebooks (and refreshing twins); defer to a
-  dedicated data+notebook refresh instead of a silent dataset edit. Other
-  molecule sets are healthier: walkthrough 7, descriptor library 20, docking
-  ligands 6 scaffolds.
-- **Full notebook re-execution not run in this Phase 2 pass.** Shipped CSV
-  bytes are unchanged and the source/provenance/version freshness tests pass;
-  the heavy `tools/reexec_notebooks.py` lane stays a separate verification
-  step.
+- **Windows native memory provider not executed on real Windows (P2).** The
+  `GlobalMemoryStatusEx` fallback in `pharmaml.utils.resources` is unit-tested
+  through the provider chain, but this Linux sandbox cannot call the Windows
+  API. Run the resource/provider tests on the Windows runner before treating
+  the cross-platform claim as device-verified.
+- **GPU memory is not probed by the admission lane (P2).** Workload profiles
+  mark GPU-capable jobs (`dl.*`, generative training) and record the honest
+  limitation; CPU worker and RAM reservations are enforced. No VRAM metric is
+  fabricated. Device compatibility remains with the existing DL device policy.
+- **Frontend startup/render performance not measured (P2).** No browser runtime
+  in this sandbox. The largest workflow pages were inspected for architecture
+  (`MLPage.tsx` 14,254 lines, `DLPage.tsx` 5,846, `DockingPage.tsx` 6,049);
+  `MLPage.tsx` is a genuine split candidate but no split was attempted without
+  a focused UI/perf lane. Run browser profiling and a dedicated page split
+  increment later.
+- **CSV/Excel large-file limits remain documented, not changed (P3).**
+  `read_table_with_progress` still collects chunks before concatenation and
+  Excel loads the workbook in memory. The bounded 150k-row CSV lane is well
+  inside its fence (0.03 s), so no dependency or reader rewrite was justified
+  in this pass; re-measure with realistic Windows files before changing them.
 
 ## Part 34 Phase 5 — docking-md UI wiring and molecule MPO (r769)
 

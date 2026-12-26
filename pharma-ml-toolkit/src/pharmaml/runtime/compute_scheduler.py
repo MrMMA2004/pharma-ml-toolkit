@@ -54,6 +54,8 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any
 
+from pharmaml.utils import resources
+
 __all__ = [
     "RAM_HEADROOM",
     "AdmissionRefused",
@@ -75,51 +77,19 @@ class AdmissionRefused(RuntimeError):
 
 
 def _filesystem_available_memory() -> int:
-    """Best stdlib memory probe when psutil is absent.
+    """The shared cross-platform memory probe (:mod:`pharmaml.utils.resources`).
 
-    Uses the tighter of the cgroup v2 limit and ``/proc/meminfo``
-    ``MemAvailable`` (the same evidence rule as
-    :mod:`pharmaml.utils.resources`), then POSIX ``sysconf`` as a
-    last resort. Returns 0 only when no probe is readable — the
-    honest fail-closed answer.
+    Using the one shared utility keeps the scheduler, the ML parallelism
+    policy and the settings snapshot from reporting contradictory available
+    memory.  Returns 0 only when no provider is readable — the honest
+    fail-closed answer (the admission then refuses heavy work rather than
+    pretending memory is free).
     """
-    limits: list[int] = []
-    try:
-        with open("/sys/fs/cgroup/memory.max", encoding="ascii") as fh:
-            raw = fh.read().strip()
-        if raw.isdigit() and int(raw) > 0:
-            limits.append(int(raw))
-    except (OSError, ValueError):
-        pass
-    try:
-        with open("/proc/meminfo", encoding="ascii") as fh:
-            for line in fh:
-                if line.startswith("MemAvailable:"):
-                    fields = line.split()
-                    if len(fields) >= 2:
-                        limits.append(int(fields[1]) * 1024)
-                    break
-    except (OSError, ValueError, IndexError):
-        pass
-    if limits:
-        return min(limits)
-    try:
-        pages = os.sysconf("SC_AVPHYS_PAGES")
-        page_size = os.sysconf("SC_PAGE_SIZE")
-    except (AttributeError, OSError, ValueError):
-        return 0
-    if pages > 0 and page_size > 0:
-        return int(pages * page_size)
-    return 0
+    return int(resources.available_memory_bytes() or 0)
 
 
 def _available_memory() -> int:
-    try:
-        import psutil  # type: ignore[import-not-found]
-
-        return int(psutil.virtual_memory().available)
-    except Exception:  # noqa: BLE001 — psutil is optional
-        return _filesystem_available_memory()
+    return _filesystem_available_memory()
 
 
 def _core_count() -> int:
@@ -143,6 +113,10 @@ class ComputeBudget:
     admitted_at: str = field(
         default_factory=lambda: _dt.datetime.now().isoformat()
     )
+    workload: str = "unspecified"
+    base_memory_bytes: int = 0
+    gpu_capable: bool = False
+    gpu_note: str | None = None
 
     def telemetry_dict(self) -> dict[str, Any]:
         return {
@@ -154,6 +128,10 @@ class ComputeBudget:
             "ram_estimate_bytes": self.ram_estimate_bytes,
             "advisory": self.advisory,
             "admitted_at": self.admitted_at,
+            "workload": self.workload,
+            "base_memory_bytes": self.base_memory_bytes,
+            "gpu_capable": self.gpu_capable,
+            "gpu_note": self.gpu_note,
         }
 
 
@@ -194,6 +172,9 @@ class ComputeScheduler:
         requested_workers: int,
         matrix_bytes: int = 0,
         per_worker_matrix_copies: int = 4,
+        base_memory_bytes: int = 0,
+        workload: str = "unspecified",
+        gpu_capable: bool = False,
     ) -> ComputeBudget:
         """Reserve the budget for one job.
 
@@ -232,19 +213,25 @@ class ComputeScheduler:
                     f"({workers_in_use}/{self.max_total_workers} in use)"
                 )
 
-            # (b) the RAM budget (the documented 4x floor per worker)
+            # (b) the RAM budget: the documented 4x matrix floor per
+            # worker plus the workload's conservative base reservation
+            base = max(0, int(base_memory_bytes))
             per_worker_bytes = per_worker_matrix_copies * max(1, matrix_bytes)
             ram_free = self.ram_budget_bytes - ram_in_use
-            while workers > 1 and workers * per_worker_bytes > max(0, ram_free):
+
+            def estimate(worker_count: int) -> int:
+                return base + worker_count * per_worker_bytes
+
+            while workers > 1 and estimate(workers) > max(0, ram_free):
                 workers -= 1
                 advisories.append(
                     "RAM budget clamp: the worker estimate exceeds the "
                     "remaining budget"
                 )
-            if workers * per_worker_bytes > max(0, ram_free) and workers == 1:
+            if workers == 1 and estimate(workers) > max(0, ram_free):
                 raise AdmissionRefused(
                     f"job {job_id}: even one worker's estimate "
-                    f"({per_worker_bytes} B) exceeds the remaining RAM "
+                    f"({estimate(1)} B) exceeds the remaining RAM "
                     f"budget ({max(0, ram_free)} B of "
                     f"{self.ram_budget_bytes} B); the heavy jobs must "
                     "drain first — refusing honestly rather than "
@@ -269,8 +256,17 @@ class ComputeScheduler:
                 workers=workers,
                 native_threads_per_worker=per_worker_threads,
                 total_native_threads=per_worker_threads * workers,
-                ram_estimate_bytes=workers * per_worker_bytes,
+                ram_estimate_bytes=estimate(workers),
                 advisory="; ".join(advisories) if advisories else None,
+                workload=workload,
+                base_memory_bytes=base,
+                gpu_capable=gpu_capable,
+                gpu_note=(
+                    "GPU memory is not probed; admission reserves CPU "
+                    "workers and RAM only."
+                    if gpu_capable
+                    else None
+                ),
             )
             self._live[job_id] = budget
             self._history.append(budget)

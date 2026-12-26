@@ -44,6 +44,7 @@ from enum import Enum
 from typing import Any
 
 from .events import EventBus, EventType
+from .workloads import profile_for_operation
 
 __all__ = ["JobManager", "JobRecord", "JobState"]
 
@@ -227,12 +228,21 @@ class JobManager:
             run_kwargs["job_id"] = job_id
         # the central-lane hint: the admission itself happens at job
         # START (inside _run, after the expensive slot) so the budget
-        # measures only what is actually running
+        # measures         only what is actually running
         scheduler_budget: dict[str, Any] = {}
-        if self._compute_scheduler is not None and requested_workers is not None:
+        profile = profile_for_operation(operation)
+        if self._compute_scheduler is not None:
+            resolved_workers = (
+                requested_workers
+                if requested_workers is not None
+                else profile.default_workers
+            )
             scheduler_budget = {
-                "requested_workers": requested_workers,
+                "requested_workers": resolved_workers,
                 "matrix_bytes": matrix_bytes,
+                "base_memory_bytes": profile.reserve_bytes,
+                "workload": profile.kind.value,
+                "gpu_capable": profile.gpu_capable,
             }
 
         def _run() -> Any:
@@ -247,6 +257,11 @@ class JobManager:
                         job_id,
                         scheduler_budget["requested_workers"],
                         matrix_bytes=scheduler_budget.get("matrix_bytes", 0),
+                        base_memory_bytes=scheduler_budget.get(
+                            "base_memory_bytes", 0
+                        ),
+                        workload=scheduler_budget.get("workload", "unspecified"),
+                        gpu_capable=scheduler_budget.get("gpu_capable", False),
                     )
                     if budget_aware:
                         run_kwargs["compute_budget"] = budget

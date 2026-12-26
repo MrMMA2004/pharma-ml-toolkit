@@ -127,8 +127,8 @@ class TestDemoDiversity:
         walk = _read("walkthrough_compounds.csv")
         library = _read("library_with_descriptors.csv")
         ligands = _read("docking_campaign/ligands.csv")
-        assert len(_scaffolds(qsar["SMILES"])) >= 2
-        assert len(_scaffolds(walk["SMILES"])) >= 7
+        assert len(_scaffolds(qsar["SMILES"])) >= 15
+        assert len(_scaffolds(walk["SMILES"])) >= 15
         assert len(_scaffolds(library["SMILES"])) >= 20
         assert len(_scaffolds(ligands["SMILES"])) >= 6
         assert qsar["SMILES"].nunique() == 420

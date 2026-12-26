@@ -29,6 +29,7 @@ never imports it).
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -92,15 +93,89 @@ def _mem_available() -> int | None:
     return None
 
 
+def _sysconf_memory() -> int | None:
+    """POSIX ``sysconf`` fallback when procfs/cgroup files are unavailable."""
+    try:
+        pages = os.sysconf("SC_AVPHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+    except (AttributeError, OSError, ValueError):
+        return None
+    if pages > 0 and page_size > 0:
+        return int(pages * page_size)
+    return None
+
+
+def _windows_available_memory() -> int | None:
+    """Windows ``GlobalMemoryStatusEx`` fallback without psutil.
+
+    ``ctypes`` is stdlib, so Windows hosts without the optional psutil
+    provider still report evidenced physical memory.  Returns None on
+    non-Windows platforms or on any provider failure (never a guess).
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _MemoryStatusEx(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", wintypes.DWORD),
+                ("dwMemoryLoad", wintypes.DWORD),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = _MemoryStatusEx()
+        status.dwLength = ctypes.sizeof(_MemoryStatusEx)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(
+            ctypes.byref(status)
+        ):
+            return None
+        available = int(status.ullAvailPhys)
+        return available if available > 0 else None
+    except Exception:  # noqa: BLE001 — provider failure is an honest None
+        return None
+
+
+def _memory_probe() -> tuple[int | None, str]:
+    """One ordered provider chain with its evidence source name."""
+    cgroup = _cgroup_limit()
+    meminfo = _mem_available()
+    if cgroup or meminfo:
+        limits = [value for value in (cgroup, meminfo) if value]
+        source = (
+            "cgroup+meminfo" if cgroup and meminfo
+            else ("cgroup" if cgroup else "meminfo")
+        )
+        return min(limits), source
+    # procfs/cgroup are absent (for example on Windows): fall through to
+    # the POSIX sysconf probe and then the Windows native API.
+    sysconf = _sysconf_memory()
+    if sysconf:
+        return sysconf, "sysconf"
+    windows = _windows_available_memory()
+    if windows:
+        return windows, "windows"
+    return None, "unknown"
+
+
 def available_memory_bytes() -> int | None:
     """The best evidenced memory ceiling, or None when unknowable.
 
-    Inside a container the cgroup limit governs; on a plain host
+    Inside a container the cgroup limit governs; on a plain POSIX host
     MemAvailable does. Both readable → the smaller (the truth is the
-    tighter bound); neither → None (§17 E: no claim without evidence).
+    tighter bound).  When neither is readable, ``sysconf`` and the
+    Windows ``GlobalMemoryStatusEx`` provider are tried in order; if all
+    fail → None (§17 E: no claim without evidence).
     """
-    limits = [v for v in (_cgroup_limit(), _mem_available()) if v]
-    return min(limits) if limits else None
+    value, _source = _memory_probe()
+    return value
 
 
 @dataclass(frozen=True)
@@ -118,21 +193,11 @@ class ResourceSnapshot:
 
 
 def snapshot() -> ResourceSnapshot:
-    """The live probe (cheap: two or three small file reads)."""
-    cgroup = _cgroup_limit()
-    meminfo = _mem_available()
-    if cgroup and meminfo:
-        source = "cgroup+meminfo"
-    elif cgroup:
-        source = "cgroup"
-    elif meminfo:
-        source = "meminfo"
-    else:
-        source = "unknown"
-    limits = [v for v in (cgroup, meminfo) if v]
+    """The live probe (cheap: small file reads or one native call)."""
+    memory_bytes, source = _memory_probe()
     return ResourceSnapshot(
         cpu_count=cpu_count(),
-        memory_bytes=min(limits) if limits else None,
+        memory_bytes=memory_bytes,
         memory_source=source,
     )
 

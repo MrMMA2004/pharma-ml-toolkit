@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 407,
-  "internal_modules": 407,
-  "internal_edges": 1085,
+  "measured_files": 408,
+  "internal_modules": 408,
+  "internal_edges": 1087,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -1006,7 +1006,7 @@
     },
     {
       "file": "pharmaml/api/routes/ml.py",
-      "lines": 1945
+      "lines": 1948
     },
     {
       "file": "pharmaml/chem/csv_standardize.py",
@@ -1076,7 +1076,7 @@
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 1945,
+      "lines": 1948,
       "endpoints": 11
     },
     {
@@ -1116,7 +1116,7 @@
     },
     {
       "file": "api/routes/visualization.py",
-      "lines": 1265,
+      "lines": 1281,
       "endpoints": 9
     },
     {
@@ -1131,7 +1131,7 @@
     },
     {
       "file": "api/routes/samples.py",
-      "lines": 930,
+      "lines": 951,
       "endpoints": 3
     },
     {
@@ -1141,7 +1141,7 @@
     },
     {
       "file": "api/routes/artifacts.py",
-      "lines": 798,
+      "lines": 796,
       "endpoints": 10
     },
     {
@@ -1296,9 +1296,9 @@
     },
     "application": {
       "application": 9,
-      "runtime": 5,
+      "cross-cutting": 5,
       "domain": 24,
-      "cross-cutting": 5
+      "runtime": 5
     },
     "cross-cutting": {
       "cross-cutting": 76,
@@ -1310,7 +1310,7 @@
     },
     "runtime": {
       "runtime": 6,
-      "cross-cutting": 3
+      "cross-cutting": 5
     }
   },
   "forbidden_direction_edges": [],

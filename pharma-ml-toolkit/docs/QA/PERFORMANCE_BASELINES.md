@@ -59,3 +59,29 @@ the r342 idle lane above is its first measured use in the baselines.
 
 — refreshed round 342 (the 134th recorded run); numbers only ever
 land with named evidence.
+
+## Part 35 Phase 3 bounded re-measurement (2026-12-25)
+
+Environment: Linux 4.19.0-gvisor x86_64, 4 logical CPUs, 8.0 GiB RAM
+(7.9 GiB available), no GPU, Python 3.12.3 (`/tmp/p35venv`). No performance
+optimization was made in this increment; these are single-run fence checks,
+not speedup claims. Command:
+`PYTHONPATH=src /tmp/p35venv/bin/python tools/performance_benchmark.py --fences --report /tmp/phase3_performance.md`
+(exit 0).
+
+| Lane | Workload | Wall-clock | Fence | Verdict |
+| --- | --- | ---: | ---: | --- |
+| `csv_150k` | pandas read_csv 150k rows x 4 cols | 0.03 s | 25.0 s | PASS |
+| `wide_profile_5kx512` | describe + 64-col corr + 128-col SVD | 0.69 s | 30.0 s | PASS |
+| `fit_cv_rf` | RandomForest(60) 5-fold CV, 4k x 64, n_jobs=1 | 28.67 s | 120.0 s | PASS |
+| `parallel_fit_njobs2` | same CV, n_jobs=2 (executed=2) | 15.00 s | 120.0 s | PASS |
+| `predict_150k` | 150k-row predict through fitted pipeline | 0.81 s | 60.0 s | PASS |
+| `scatter_150k` | 150k-point scatter -> PNG (Agg) | 0.40 s | 30.0 s | PASS |
+| `heatmap_64` | 64x64 heatmap -> PNG (Agg) | 0.08 s | 30.0 s | PASS |
+
+Stress lane: `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest
+tests/test_stress_performance.py -q -o addopts=""` -> **9 passed, 1 skipped**
+(legacy GUI-off-thread check without a desktop runtime). These sandbox
+figures are not Windows/GPU guarantees; desktop and stability lanes remain
+NOT-MEASURED in this environment. Full architecture/resource notes are in
+`docs/QA/ARCHITECTURE_METRICS.md`.

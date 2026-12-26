@@ -68,7 +68,9 @@ def test_snapshot_never_fabricates_memory() -> None:
         assert snap.memory_gib() == "unknown"
     else:
         assert snap.memory_bytes > 0
-        assert snap.memory_source in ("cgroup", "meminfo", "cgroup+meminfo")
+        assert snap.memory_source in (
+            "cgroup", "meminfo", "cgroup+meminfo", "sysconf", "windows"
+        )
 
 
 def test_available_memory_none_when_no_evidence(monkeypatch, tmp_path) -> None:
@@ -76,6 +78,8 @@ def test_available_memory_none_when_no_evidence(monkeypatch, tmp_path) -> None:
 
     monkeypatch.setattr(resources, "_cgroup_limit", lambda: None)
     monkeypatch.setattr(resources, "_mem_available", lambda: None)
+    monkeypatch.setattr(resources, "_sysconf_memory", lambda: None)
+    monkeypatch.setattr(resources, "_windows_available_memory", lambda: None)
     assert resources.available_memory_bytes() is None
 
 
