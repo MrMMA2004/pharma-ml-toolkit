@@ -56,6 +56,7 @@ ML_PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
 # c668151d) — the split-strategy selector and the gate-hint lookup live
 # there now; the pins read the module the content actually ships in.
 ML_SPLIT_LANE = REPO / "frontend" / "src" / "features" / "ml" / "PreprocessSplitLane.tsx"
+ML_TRAIN_EVAL = REPO / "frontend" / "src" / "features" / "ml" / "TrainEvaluateLane.tsx"
 ML_CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 
 
@@ -231,8 +232,13 @@ class TestPageAndParserContract:
 
     def test_ml_page_pins_the_leakage_verdict_and_the_group_gate(self):
         src = ML_PAGE.read_text(encoding="utf-8")
-        assert "mlTrainStrings.carveZeroSharedLead" in src  # the honest carve
-        assert "mlTrainStrings.sharedGroupsLeakageTemplate" in src  # the verdict
+        # r765 addendum-3 re-point: the TrainEvaluateLane extraction (d406b51a)
+        # moved the carve/verdict strings, the group-gate expression and the
+        # census readout out of MLPage.tsx -- the pins follow the lane module
+        # (the r765 stale-source-pin precedent, third of the class).
+        lane = ML_TRAIN_EVAL.read_text(encoding="utf-8")
+        assert "mlTrainStrings.carveZeroSharedLead" in lane  # the honest carve
+        assert "mlTrainStrings.sharedGroupsLeakageTemplate" in lane  # the verdict
         # (r501-530 lanes, the r498 truing class: the verdict templates moved
         # to the ``mlTrain`` branch -- the lookup pins, intent unchanged)
         # the r497 lane: the gate hint rides the live locale through the
@@ -243,10 +249,10 @@ class TestPageAndParserContract:
         assert "splitStrings.groupColumnRequiredNote" in ML_SPLIT_LANE.read_text(encoding="utf-8")  # the gate hint lookup
         # the train button stays gated without a group column
         assert (
-            'splitStrategy === "group" && splitGroupColumn === ""' in src
+            'splitStrategy === "group" && splitGroupColumn === ""' in lane
         )
         # the carve readout renders the census + per-side group counts
-        assert "group_census" in src and "n_groups" in src
+        assert "group_census" in lane and "n_groups" in lane
 
     def test_train_route_response_carries_the_census_fields(self):
         src = ML_ROUTES.read_text(encoding="utf-8")

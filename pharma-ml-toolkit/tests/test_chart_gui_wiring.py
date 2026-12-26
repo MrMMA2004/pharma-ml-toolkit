@@ -225,6 +225,11 @@ def test_new_figure_routes_have_gui_callsites() -> None:
         assert callsite in frontend, f"{callsite} has no feature/component callsite"
     dl_page = _read(FRONTEND / "features" / "dl" / "DLPage.tsx")
     ml_page = _read(FRONTEND / "features" / "ml" / "MLPage.tsx")
+    # r765 addendum-3: the TrainEvaluateLane extraction (d406b51a) moved the
+    # eval-family wiring out of MLPage.tsx -- this pin re-points at the lane
+    # module per the r765 stale-source-pin precedent (test_frontend_split_
+    # strategy.py was the first of the class).
+    ml_train_eval = _read(FRONTEND / "features" / "ml" / "TrainEvaluateLane.tsx")
     explain = _read(FRONTEND / "features" / "ml" / "ResultExplainabilityLane.tsx")
     unsup = _read(FRONTEND / "features" / "ml" / "UnsupervisedLearningLane.tsx")
     md_page = _read(FRONTEND / "features" / "md" / "MDPage.tsx")
@@ -240,7 +245,7 @@ def test_new_figure_routes_have_gui_callsites() -> None:
     ):
         assert family in dl_page, f"HPO family {family} has no DL callsite"
     for family in ('"decision-curve"', '"subgroup-performance"'):
-        assert family in ml_page, f"eval family {family} has no ML callsite"
+        assert family in ml_train_eval, f"eval family {family} has no ML callsite"
     for family in (
         '"feature-importance"',
         '"shap-waterfall"',
