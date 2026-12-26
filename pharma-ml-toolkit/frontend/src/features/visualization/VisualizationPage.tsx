@@ -1552,15 +1552,18 @@ export function VisualizationPage({
     setStatDatasetFieldErrors({});
     setStatSourceBusy(true);
     try {
+      const matrixKind = isMatrixStatKind(statKind);
+      const inputLimit = matrixKind ? STAT_MATRIX_MAX_ROWS : 5000;
       const batch: DatasetColumnsResult = await datasetsApi.columns(
         statDataset.dataset_id,
         requested,
-        { limit: 5000, sampling: "evenly" },
+        { limit: inputLimit, sampling: "evenly" },
       );
       const returned = batch.returned;
+      const inputBoundLabel = matrixKind ? "matrix rows" : "points";
       const samplingLabel = batch.truncated
-        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; the stat lane's own 5000-point input bound)`
-        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling)`;
+        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; bounded to ${inputLimit} ${inputBoundLabel})`
+        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling; ${inputLimit}-${inputBoundLabel} input cap)`;
       const cellNumber = (column: string, row: number): number | null => {
         const value = batch.values[column]?.[row];
         if (typeof value === "number" && Number.isFinite(value)) {
