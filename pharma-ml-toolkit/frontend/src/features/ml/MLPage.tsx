@@ -894,10 +894,9 @@ export function MLPage({
   const [datasets, setDatasets] = useState<readonly DatasetView[]>([]);
   const [registryError, setRegistryError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Keep the latest explicit dataset choice available to async model-selection
-  // work, so a late restore cannot overwrite a dataset picked by the user.
+  // Updated alongside every selectedId setter so async restoration cannot
+  // overwrite a dataset picked by the user while the model view loads.
   const selectedIdRef = useRef<string | null>(null);
-  selectedIdRef.current = selectedId;
   const [selected, setSelected] = useState<DatasetView | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
 
