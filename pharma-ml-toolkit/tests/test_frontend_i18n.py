@@ -2593,7 +2593,8 @@ def test_the_ml_target_features_featurechips_ride_is_pinned() -> None:
     the dictionary itself), and the vitest twin carries the
     template-slot, overflow, and none-fallback assertions so the ride
     cannot silently regress to component-local literals."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "MLPageHelperViews.tsx")
     twin = _read(
         FRONTEND / "src" / "features" / "ml" / "__tests__"
         / "MLTargetFeatures.i18n.test.tsx"
@@ -19879,7 +19880,7 @@ def test_the_ml_multiobjective_aria_lane_consumes_the_dictionary() -> None:
     request-key labels) stays machine — a re-frozen English aria
     literal in the page is a red test."""
     page = _read(ML_PAGE)
-    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx',))
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx'))
     assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlMultiobjective" in src
@@ -20760,7 +20761,7 @@ def test_the_ml_residual_aria_lane_consumes_the_dictionary() -> None:
     response names) stays machine — a re-frozen English literal in the
     page is a red test."""
     page = _read(ML_PAGE)
-    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx',))
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx'))
     assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSelectDataset" in src
