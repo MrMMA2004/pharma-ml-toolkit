@@ -36,7 +36,7 @@ No forbidden direction or hard cycle was introduced.
 
 Largest frontend sources inspected (sizes from `frontend/src`):
 
-- `frontend/src/features/ml/MLPage.tsx` — was 590,475 bytes / 14,254 lines; now **482,729 bytes / 11,281 lines** after six specialist lanes moved to focused modules (below). It already had feature-local lanes (`AdCatalogLane.tsx`, `CleaningSamplingLane.tsx`, `DistributionsLane.tsx`, `FeatureSelectionLane.tsx`, `UnsupervisedLearningLane.tsx`, etc.); the remaining inline stages/helpers are still a future split candidate.
+- `frontend/src/features/ml/MLPage.tsx` — was 590,475 bytes / 14,254 lines; now **430,985 bytes / 10,000 lines** after the specialist lanes, helper views, and dataset-selection stages moved to focused modules (below). It already had feature-local lanes (`AdCatalogLane.tsx`, `CleaningSamplingLane.tsx`, `DistributionsLane.tsx`, `FeatureSelectionLane.tsx`, `UnsupervisedLearningLane.tsx`, etc.); the remaining inline stages/helpers are still a future split candidate.
 - `frontend/src/features/dl/DLPage.tsx` (246,798 bytes / 5,846 lines), `docking/DockingPage.tsx` (243,429 bytes / 6,049 lines), `generative/GenerativePage.tsx`, `pkpd/PKPDPage.tsx`, `md/MDPage.tsx`, `visualization/VisualizationPage.tsx`, `datasets/DatasetsPage.tsx`.
 - `frontend/src/services/ml/client.ts` 318,316 bytes, `dl/client.ts` 81,494 bytes; generated `types/api.d.ts` 562,389 bytes.
 
@@ -95,12 +95,21 @@ multi-objective, param tables, i18n/ARIA) still render through `MLPage` and
 pass unchanged (see the verification table in
 `PART35_IMPLEMENTATION_REPORT.md`).
 
+Follow-up split (2026-12-26): the shared `ErrorBanner` moved into
+`MLPageHelperViews.tsx`, and the `select-dataset` and `target-features`
+stage bodies moved into `DatasetSelectionLane.tsx` as `DatasetSelectionStage`
+and `TargetFeaturesStage`. `MLPage.tsx` is now 430,985 bytes / 10,000 lines;
+`MLPageHelperViews.tsx` is 49,436 bytes / 1,263 lines and
+`DatasetSelectionLane.tsx` is 6,422 bytes / 150 lines. A new source-contract
+Vitest (`MLPageDatasetSelectionLaneSplit.test.tsx`) pins the imports and
+mounts.
+
 Measured production build (`npx vite build`, exit 0 before and after): the
 lazy ML page chunk went from 400.95 kB / gzip 83.11 kB to **405.63 kB / gzip
 83.24 kB** (minified chunk slightly larger from module-boundary overhead), while
 the initial JS graph stayed at **1,171.36 kB (gzip 349.99 kB)**. This split is
 source-structure improvement, not a bundle-size or runtime-time improvement.
-The remaining 11,281-line page still contains other inline lanes/helpers; a
+The remaining 10,000-line page still contains other inline lanes/helpers; a
 full split and browser profiling remain future work (tracked in
 `REMAINING_GAPS.md`).
 
