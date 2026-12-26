@@ -260,6 +260,27 @@ class TestTheDifferentiatedWmiFailureClasses:
         assert reading.error_code == "no-usable-reading"
 
 
+    def test_monitor_reports_the_wmi_failure_not_the_psutil_api_gap(
+        self, monkeypatch
+    ):
+        """The Windows monitor must preserve the fallback's typed failure."""
+        monkeypatch.setattr("sys.platform", "win32")
+        expected = ct._unavailable(
+            "wmi-thermal-zone",
+            "the wmi/pythoncom bridge is not importable; check the frozen Windows sidecar",
+            error_code="provider-import-failed",
+        )
+        monkeypatch.setattr(
+            ct, "_probe_wmi_thermal_zone", lambda _psutil: expected
+        )
+        monitor = ct.CpuTemperatureMonitor(object(), min_interval=0.0)
+        reading = monitor.probe(force=True)
+        assert reading.available is False
+        assert reading.provider == "wmi-thermal-zone"
+        assert reading.error_code == "provider-import-failed"
+        assert "wmi/pythoncom" in reading.reason.lower()
+
+
 class TestTheInstallerDependencySet:
 
     def test_the_installer_requirements_carry_the_wmi_bridge(self):
