@@ -180,7 +180,7 @@ describe("the application shell (§10)", () => {
     await screen.findByTestId("page-introduction");
 
     await userEvent.click(screen.getByRole("button", { name: "Datasets" }));
-    expect(screen.getByTestId("page-datasets")).toBeInTheDocument();
+    expect(await screen.findByTestId("page-datasets")).toBeInTheDocument();
     expect(screen.queryByTestId("page-introduction")).not.toBeInTheDocument();
     // the active state followed the selection
     expect(screen.getByRole("button", { name: "Datasets" })).toHaveAttribute(
@@ -193,7 +193,7 @@ describe("the application shell (§10)", () => {
 
     // and back — navigation is lossless in both directions
     await userEvent.click(screen.getByRole("button", { name: "Introduction" }));
-    expect(screen.getByTestId("page-introduction")).toBeInTheDocument();
+    expect(await screen.findByTestId("page-introduction")).toBeInTheDocument();
     expect(screen.queryByTestId("page-datasets")).not.toBeInTheDocument();
   });
 
@@ -204,7 +204,31 @@ describe("the application shell (§10)", () => {
     // the strip is horizontally scrollable, never truncating entries
     const visualization = screen.getByRole("button", { name: "Visualization" });
     await userEvent.click(visualization);
-    expect(screen.getByTestId("page-visualization")).toBeInTheDocument();
+    expect(await screen.findByTestId("page-visualization")).toBeInTheDocument();
+  });
+
+  it("keeps every workspace page in a lazy chunk outside the shell's static imports", () => {
+    const appSource = readSource("../App.tsx");
+    expect(appSource).not.toMatch(/from "@\/features\//);
+    expect(appSource).toContain("<Suspense fallback={<WorkspaceLoading />}>");
+
+    const pagesSource = readSource("../workspacePages.ts");
+    const pageExports = [
+      "IntroductionPage",
+      "DatasetsPage",
+      "MLPage",
+      "DLPage",
+      "GenerativePage",
+      "DockingPage",
+      "PKPDPage",
+      "MDPage",
+      "VisualizationPage",
+      "BacteriologyPage",
+    ];
+    for (const name of pageExports) {
+      expect(pagesSource).toContain(`export const ${name} = lazy(() =>`);
+    }
+    expect(pagesSource.match(/import\("@\/features\//g) ?? []).toHaveLength(10);
   });
 
   it("carries the part16 §10 settings entry in the header (every workspace's reach)", async () => {

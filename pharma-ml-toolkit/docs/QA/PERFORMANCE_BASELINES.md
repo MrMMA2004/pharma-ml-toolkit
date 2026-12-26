@@ -59,3 +59,69 @@ the r342 idle lane above is its first measured use in the baselines.
 
 — refreshed round 342 (the 134th recorded run); numbers only ever
 land with named evidence.
+
+## Part 35 Phase 3 bounded re-measurement (2026-12-25)
+
+Environment: Linux 4.19.0-gvisor x86_64, 4 logical CPUs, 8.0 GiB RAM
+(7.9 GiB available), no GPU, Python 3.12.3 (`/tmp/p35venv`). No performance
+optimization was made in this increment; these are single-run fence checks,
+not speedup claims. Command:
+`PYTHONPATH=src /tmp/p35venv/bin/python tools/performance_benchmark.py --fences --report /tmp/phase3_performance.md`
+(exit 0).
+
+| Lane | Workload | Wall-clock | Fence | Verdict |
+| --- | --- | ---: | ---: | --- |
+| `csv_150k` | pandas read_csv 150k rows x 4 cols | 0.03 s | 25.0 s | PASS |
+| `wide_profile_5kx512` | describe + 64-col corr + 128-col SVD | 0.69 s | 30.0 s | PASS |
+| `fit_cv_rf` | RandomForest(60) 5-fold CV, 4k x 64, n_jobs=1 | 28.67 s | 120.0 s | PASS |
+| `parallel_fit_njobs2` | same CV, n_jobs=2 (executed=2) | 15.00 s | 120.0 s | PASS |
+| `predict_150k` | 150k-row predict through fitted pipeline | 0.81 s | 60.0 s | PASS |
+| `scatter_150k` | 150k-point scatter -> PNG (Agg) | 0.40 s | 30.0 s | PASS |
+| `heatmap_64` | 64x64 heatmap -> PNG (Agg) | 0.08 s | 30.0 s | PASS |
+
+Stress lane: `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest
+tests/test_stress_performance.py -q -o addopts=""` -> **9 passed, 1 skipped**
+(legacy GUI-off-thread check without a desktop runtime). These sandbox
+figures are not Windows/GPU guarantees; desktop and stability lanes remain
+NOT-MEASURED in this environment. Full architecture/resource notes are in
+`docs/QA/ARCHITECTURE_METRICS.md`.
+
+## Part 35 Phase 3 frontend bundle measurement (2026-12-26)
+
+Environment: same Linux sandbox, Node/Vite production build (`npx vite build`,
+exit 0 before and after). The workspace pages moved to lazy `React.lazy`
+chunks (`frontend/src/app/workspacePages.ts` + `Suspense` in `App.tsx`).
+
+| Initial JS graph | Before | After |
+| --- | ---: | ---: |
+| Entry `index-*.js` + statically loaded `plotly`/`three`/`motion` | 8,130.13 kB (gzip 2,312.75 kB) | **1,171.36 kB (gzip 349.99 kB)** |
+| Entry `index-*.js` alone | 2,661.47 kB (gzip 680.97 kB) | **1,076.41 kB (gzip 318.62 kB)** |
+| `plotly-*.js` / `three-*.js` | 4,840.90 / 532.81 kB, loaded with entry | same lazy chunks, fetched on page demand |
+
+This is a measured **bundle-size reduction only**. Browser startup,
+time-to-first-usable-UI, Plot rendering, and 3D scene timings remain
+NOT-MEASURED here (no browser runtime in the sandbox). Page-chunk details:
+Introduction 69.88 kB, Datasets 92.12, ML 400.95, DL 143.90, Generative 103.21,
+Docking 142.40, PK/PD 103.69, MD 106.50, Bacteriology 86.80, Visualization
+72.57 (minified kB).
+
+## Part 35 Phase 3 MLPage lane-split bundle measurement (2026-12-26)
+
+Six self-contained specialist lanes (ADMET/MPO, DTA, repurposing, drug
+response, pharmacogenomics, multi-objective) moved from `MLPage.tsx` into
+focused modules under `frontend/src/features/ml/`. Production build measured
+before and after with `npx vite build` (exit 0 both runs):
+
+| Asset / graph | Before split | After split |
+| --- | ---: | ---: |
+| `MLPage-*.js` lazy chunk | 400.95 kB (gzip 83.11 kB) | **405.63 kB (gzip 83.24 kB)** |
+| `index-*.js` entry | 1,076.41 kB (gzip 318.62 kB) | 1,076.41 kB (gzip 318.62 kB) |
+| `plotly-*.js` / `three-*.js` lazy chunks | 4,840.90 / 532.81 kB | unchanged |
+| Initial JS graph (entry + preloaded `motion`) | 1,171.36 kB (gzip 349.99 kB) | 1,171.36 kB (gzip 349.99 kB) |
+| `MLPage.tsx` source | 590,475 bytes / 14,254 lines | **482,729 bytes / 11,281 lines** |
+
+The split changed source organization only: the ML chunk grew slightly from
+module-boundary overhead and the initial JS graph did not change. No runtime
+speedup is claimed; browser timing remains NOT-MEASURED. Focused lane tests
+and source-contract pins were re-run (see
+`docs/QA/PART35_IMPLEMENTATION_REPORT.md`).

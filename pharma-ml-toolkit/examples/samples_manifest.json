@@ -153,8 +153,8 @@
       "relative_path": "qsar_classification.csv",
       "file_type": "csv",
       "kind": "tabular",
-      "size_bytes": 31116,
-      "sha256": "3957ce7bcf3c69edf7eb9db150b6b43ce005152181d6f94d7b04f5e72bcf0e7a",
+      "size_bytes": 31254,
+      "sha256": "36cbeb6115162eef2f4f6b09585525878db590617d7883f8fbb16cfa130084eb",
       "workflows": [
         "datasets",
         "machine-learning",
@@ -229,8 +229,8 @@
       "relative_path": "walkthrough_compounds.csv",
       "file_type": "csv",
       "kind": "tabular",
-      "size_bytes": 9043,
-      "sha256": "376909a906551cb497a4b7b7da663dad02e1263fa2a7875d31e482fb54462148",
+      "size_bytes": 9418,
+      "sha256": "f812163d1625b30ef9e09d04997b653f10555e011bf17b9a4d8002b7f6f6ea57",
       "workflows": [
         "datasets",
         "machine-learning",

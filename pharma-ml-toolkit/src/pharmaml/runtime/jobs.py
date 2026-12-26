@@ -26,6 +26,15 @@ the limitation rather than pretend.
 Progress flows through the bus as ``job.progress`` /
 ``descriptor.progress`` events; results are stored in the job record
 and retrievable via REST (the authoritative recovery path).
+
+**Resource admission is automatic**: every job submitted with a
+ComputeScheduler wired draws its budget through the central lane at job
+START.  An explicit ``requested_workers`` hint wins; without a hint the
+operation's workload profile (:mod:`pharmaml.runtime.workloads`) supplies
+the default worker request and conservative base-memory reserve.  The
+admitted budget is shaped by the shared memory probe, records workload
+and GPU-limitation telemetry, and frees in the same ``finally`` block as
+the expensive slot on every outcome.
 """
 
 from __future__ import annotations
@@ -44,6 +53,7 @@ from enum import Enum
 from typing import Any
 
 from .events import EventBus, EventType
+from .workloads import profile_for_operation
 
 __all__ = ["JobManager", "JobRecord", "JobState"]
 
@@ -121,14 +131,16 @@ class JobManager:
     contract (the audit trail survives the process).
 
     When constructed with a :class:`ComputeScheduler` (part27
-    Phase 8, r601), every *expensive* job additionally draws its
-    worker budget through the central lane — the overcommit
-    prevention (two heavy jobs admitted together now share the
-    global worker/thread/RAM budgets instead of each resolving
-    their own) — and the budget frees in the same ``finally`` that
-    frees the expensive slot.  Jobs submitted without the
-    ``requested_workers`` hint ride the scheduler untouched (the
-    cheap lane stays cheap).
+    Phase 8, r601), every submitted job draws its budget through the
+    central lane at job START — the overcommit prevention (two heavy
+    jobs admitted together now share the global worker/thread/RAM
+    budgets instead of each resolving their own).  An explicit
+    ``requested_workers`` hint overrides the operation's workload
+    profile (:mod:`pharmaml.runtime.workloads`); without a hint the
+    profile supplies the default workers and a conservative
+    base-memory reserve.  The budget records workload/GPU-limitation
+    telemetry and frees in the same ``finally`` that frees the
+    expensive slot, on every outcome.
     """
 
     def __init__(
@@ -188,13 +200,16 @@ class JobManager:
         such a parameter; otherwise cancellation is honestly recorded
         as unsupported for this operation.
 
-        With the scheduler wired (part27 Phase 8, r601) and a
-        ``requested_workers`` hint, the job draws its worker budget
-        through the central lane: ``compute_budget`` is injected when
-        ``fn`` accepts such a parameter (the cooperative-injection
-        pattern); the admission is visible — a clamped budget carries
-        its advisory — and the reservation frees in the same
-        ``finally`` that frees the expensive slot, on every outcome.
+        With the scheduler wired (part27 Phase 8, r601), admission is
+        automatic at job START: an explicit ``requested_workers`` hint
+        wins, otherwise the workload profile for ``operation`` supplies
+        the default worker request plus its conservative base-memory
+        reserve.  ``compute_budget`` is injected when ``fn`` accepts
+        such a parameter (the cooperative-injection pattern); the
+        admission is visible — a clamped budget carries its advisory,
+        and GPU-capable work records that GPU memory is not probed —
+        and the reservation frees in the same ``finally`` that frees the
+        expensive slot, on every outcome.
         """
         if self._shutdown:
             raise RuntimeError("JobManager is shut down; new jobs rejected.")
@@ -225,14 +240,23 @@ class JobManager:
             run_kwargs["cancel_event"] = handle.cancel_event
         if self_aware:
             run_kwargs["job_id"] = job_id
-        # the central-lane hint: the admission itself happens at job
-        # START (inside _run, after the expensive slot) so the budget
-        # measures only what is actually running
+        # the central-lane resolution: the admission itself happens at
+        # job START (inside _run, after the expensive slot) so the
+        # budget measures only what is actually running
         scheduler_budget: dict[str, Any] = {}
-        if self._compute_scheduler is not None and requested_workers is not None:
+        profile = profile_for_operation(operation)
+        if self._compute_scheduler is not None:
+            resolved_workers = (
+                requested_workers
+                if requested_workers is not None
+                else profile.default_workers
+            )
             scheduler_budget = {
-                "requested_workers": requested_workers,
+                "requested_workers": resolved_workers,
                 "matrix_bytes": matrix_bytes,
+                "base_memory_bytes": profile.reserve_bytes,
+                "workload": profile.kind.value,
+                "gpu_capable": profile.gpu_capable,
             }
 
         def _run() -> Any:
@@ -247,6 +271,11 @@ class JobManager:
                         job_id,
                         scheduler_budget["requested_workers"],
                         matrix_bytes=scheduler_budget.get("matrix_bytes", 0),
+                        base_memory_bytes=scheduler_budget.get(
+                            "base_memory_bytes", 0
+                        ),
+                        workload=scheduler_budget.get("workload", "unspecified"),
+                        gpu_capable=scheduler_budget.get("gpu_capable", False),
                     )
                     if budget_aware:
                         run_kwargs["compute_budget"] = budget

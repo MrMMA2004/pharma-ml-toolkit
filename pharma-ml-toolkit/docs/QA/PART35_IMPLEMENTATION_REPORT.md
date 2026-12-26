@@ -188,7 +188,7 @@ over system FastAPI 0.168.4 / pandas 3.1.2 / numpy 2.5.5. Pin drift from
 `requirements.txt` (FastAPI/pandas/numpy/matplotlib versions) is a
 limitation of this verification run.
 
-## 3. Demo Data improvements (Phase 2 started)
+## 3. Demo Data improvements (Phase 2 complete)
 
 A fresh audit of the shipped demo data and catalog found no CSV byte drift:
 `tools/build_example_data.py --check` exits 0 (47 files byte-identical, 49
@@ -210,19 +210,34 @@ catalog honesty and discoverability gaps, fixed in
   series data, not only PDB/PDBQT text files.
 
 Pinned by `tests/test_part35_demo_data.py` (4 new tests). The manifest was
-regenerated with `tools/build_samples_manifest.py` (20 entries). The
-remaining Phase 2 items (if any) are not yet defined in this branch; no
-further Phase 2 claim is made.
+regenerated with `tools/build_samples_manifest.py` (20 entries). Phase 2 was
+completed with the full 48-file audit, negative-fixture guards, and the
+scaffold-diversity fix recorded in §8a, §8b, and
+`docs/QA/DEMO_DATA_SCIENTIFIC_QA.md`.
 
-## 4. Architecture improvements
+## 4. Architecture improvements (Phase 3 started and verified)
 
-Not started (Phase 3). Not measured in this run.
+Baseline fresh measurement before this increment: 407 modules / 1085 edges /
+0 cycles / 0 forbidden-direction edges; connection audit paths 249 / ops 256 /
+schemas 190 / sites 300 / connected 255 / backend_only 1 / unclassified 0 /
+contract_gap 0 / orphans 0 / parity True. After: **408 modules / 1087 edges /
+0 cycles / 0 forbidden-direction edges**, same connection-audit counts and
+parity. The one new module is `pharmaml.runtime.workloads` (stdlib workload
+profile table); `runtime.jobs` now resolves a profile for every manager
+submit, and `runtime.compute_scheduler` shares the unified memory probe in
+`utils.resources`. Full tables, large-module review, frontend review, and
+resource-provider notes are in `docs/QA/ARCHITECTURE_METRICS.md` and §8b.
 
-## 5. Performance improvements
+## 5. Performance improvements (Phase 3 measured, no speedup claimed)
 
-Not started (Phase 3). The matrix cap is an input-safety bound, not a
-measured speedup; the bounded benchmark above records one sandbox run and no
-before/after performance claim is made.
+The matrix cap is an input-safety bound, not a measured speedup. In this
+increment no performance optimization was made; the existing bounded
+benchmark battery was re-run at the 4-CPU / 8 GiB / no-GPU sandbox and all 7
+lanes pass their fences (`csv_150k` 0.03 s, `wide_profile_5kx512` 0.69 s,
+`fit_cv_rf` 28.67 s, `parallel_fit_njobs2` 15.00 s, `predict_150k` 0.81 s,
+`scatter_150k` 0.40 s, `heatmap_64` 0.08 s); stress suite 9 passed, 1
+skipped. No before/after speedup claim is made; details and limits are in
+`docs/QA/ARCHITECTURE_METRICS.md` and §8b.
 
 ## 6. Scientific capability improvements
 
@@ -291,11 +306,11 @@ Key findings and fixes in this phase:
   intentionally separate standalone generator (24 lines / 10 tissues; default
   planted run 193 rows), not a second conflicting generator of shipped data.
   Canonical shipped files are owned by `tools/build_example_data.py`.
-- Known limitation recorded: `qsar_classification.csv` has only 2 Bemis-Murcko
-  scaffolds for 420 unique molecules; scaffold-aware validation can be
-  exercised but broad scaffold generalisation cannot be claimed. Not changed
-  in this pass to avoid invalidating committed notebook outputs without a
-  re-execution lane; tracked in `REMAINING_GAPS.md`.
+- **Scaffold diversity limitation found in Phase 2, fixed in Phase 3**: `qsar_classification.csv`
+  had only 2 Bemis-Murcko scaffolds; the decorated generator now samples 18
+  aromatic cores round-robin, giving 18 scaffolds in both
+  `qsar_classification.csv` and `walkthrough_compounds.csv`. Shipped data,
+  manifest, and affected notebook outputs/twins were regenerated (§8b).
 
 Phase 2 verification commands (final run):
 
@@ -308,9 +323,104 @@ Phase 2 verification commands (final run):
 | `/tmp/p35venv/bin/python tools/build_samples_manifest.py --check` | 20 entries, exit 0 |
 | `ruff check tests/test_part35_demo_audit.py` | clean |
 
-Not executed here: full notebook re-execution (`tools/reexec_notebooks.py`);
-shipped CSV bytes are unchanged, and notebook source/provenance/version
-checks passed. The Phase 1 browser and Windows gaps below remain open.
+Not executed in the Phase 2 pass: full notebook re-execution; the three
+notebooks affected by the Phase 3 data change were re-executed in Phase 3
+(§8b). The Phase 1 browser and Windows gaps below remain open.
+
+## 8b. Phase 3 — Architecture and Performance (implemented in this increment)
+
+Status: **implemented and verified on this sandbox** (2026-12-25; frontend
+lazy-page increment, docstring alignment, and MLPage specialist lane split
+added 2026-12-26). Detailed baseline/after tables, submit-site
+classification, frontend/large-module review, and benchmark details are in
+`docs/QA/ARCHITECTURE_METRICS.md`.
+
+Changes:
+
+- **Scaffold diversity**: `tools/build_example_data.py` now uses 18 aromatic
+  cores and round-robin candidate streams (mono- then di-substituted), so
+  `qsar_classification.csv` and `walkthrough_compounds.csv` each span
+  **18 Bemis-Murcko scaffolds** (was 2 and 7). Builder verify pins >= 10
+  scaffolds; data + `samples_manifest.json` regenerated; `complete_ml_workflow`,
+  `complete_deep_learning_workflow`, and `pharmaml_walkthrough` re-executed
+  and their no-output twins re-synced; `tests/test_part35_demo_audit.py`
+  updated to require >= 15 scaffolds.
+- **Workload-aware resource admission**: new
+  `src/pharmaml/runtime/workloads.py` classifies all **43 `manager.submit` sites
+  (41 distinct operations)** into 7 workload classes with per-profile default
+  workers and conservative RAM reserves. `JobManager.submit` resolves the
+  profile when no explicit `requested_workers` hint is given (ML/DL explicit
+  hints still win and are clamped); `ComputeScheduler.admit` accepts
+  `base_memory_bytes`, `workload`, and `gpu_capable`, records honest GPU
+  limitations in telemetry, and keeps visible clamp/refusal behavior.
+- **Unified cross-platform memory probe**: `pharmaml.utils.resources` is now
+  the single provider chain (cgroup/meminfo → POSIX sysconf → Windows
+  `GlobalMemoryStatusEx` via stdlib ctypes → `unknown`/None).
+  `ComputeScheduler` delegates to it and no longer duplicates a Linux-only
+  probe; provider ordering and partial failures are tested.
+- **Architecture/connection checks**: 408 modules / 1087 internal edges /
+  0 cycles / 0 forbidden edges (was 407 / 1085 / 0 / 0); connection audit
+  unchanged and passing; `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json`
+  regenerated; runtime exact-graph boundary tests updated for
+  `runtime.workloads` and the shared probe dependency.
+- **Docstring alignment**: `runtime/jobs.py` (module, `JobManager`, `submit`)
+  and `runtime/compute_scheduler.py` (module, `admit`) now describe automatic
+  workload-profile admission, explicit hint override, conservative base-memory
+  reserve, workload/GPU-limitation telemetry, and the shared memory probe.
+- **Large modules/routes**: reviewed with responsibility evidence; no route
+  split was justified (adapters already delegate to application use cases).
+  `MLPage.tsx` was partially split in the follow-up lane increment below
+  (14,254 -> 11,281 lines; six specialist lanes extracted verbatim).
+- **Frontend lazy workspace pages (measured bundle reduction)**:
+  `frontend/src/app/workspacePages.ts` defines one `React.lazy` dynamic import
+  per workspace page and `App.tsx` wraps the active page in `Suspense` with a
+  localized loading status. `vite build` exit 0; initial production JS graph
+  fell from **8,130.13 kB (gzip 2,312.75 kB)** to **1,171.36 kB (gzip
+  349.99 kB)**; Plotly (4,840.90 kB) and Three.js (532.81 kB) are now lazy
+  chunks not preloaded by the shell. This is bundle size only; browser
+  startup/render profiling was not possible in this sandbox.
+- **MLPage specialist lane split (source structure, no behavior change)**:
+  `AdmetProfileLane.tsx`, `DtaLane.tsx`, `RepurposingLane.tsx`,
+  `DrugResponseLane.tsx`, `PharmacogenomicsLane.tsx`, and
+  `MultiobjectiveLane.tsx` now own their input/result state, handlers, and
+  stage-result rows; `mlLaneParams.ts` shares the `ParamSpec` type.
+  `MLPage.tsx` keeps stage gating, registry state/mount effects, and the
+  workflow shell, and passes each `onResult` callback with the existing
+  stage-result pattern. Production `vite build` (exit 0 before and after):
+  ML lazy chunk 400.95 kB (gzip 83.11 kB) -> **405.63 kB (gzip 83.24 kB)**;
+  initial JS graph unchanged at **1,171.36 kB (gzip 349.99 kB)**. The split
+  is not a bundle-size or speed claim. New `MLPageLaneSplit.test.tsx` pins
+  the imports/mounts; existing lane Vitest/i18n/ARIA tests and Python source
+  pins were updated where they read moved source text.
+
+Phase 3 verification commands (final run):
+
+| Command | Result |
+| --- | --- |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_phase3_admission.py tests/test_compute_scheduler.py tests/test_architecture_boundaries_r441.py tests/test_phase5_backends.py tests/test_phase4_performance.py tests/test_part35_demo_audit.py tests/test_database_audit.py tests/test_data_provenance.py tests/test_notebook_variants.py tests/api/test_contracts.py tests/api/test_compute_scheduler.py tests/test_connection_audit.py -q -o addopts=""` | 254 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_workflow_pipelines.py -q -o addopts=""` | 20 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_part35_phase3_admission.py tests/api/test_contracts.py tests/test_connection_audit.py -q -o addopts=""` | 29 passed |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_notebook_variants.py tests/test_data_provenance.py -q -o addopts=""` | 129 passed |
+| `/tmp/p35venv/bin/python tools/performance_benchmark.py --fences --report /tmp/phase3_performance.md` | exit 0, 7/7 lanes PASS |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_stress_performance.py -q -o addopts=""` | 9 passed, 1 skipped |
+| `/tmp/p35venv/bin/python tools/build_example_data.py --check` | exit 0 (verify pins pass) |
+| `/tmp/p35venv/bin/python tools/build_samples_manifest.py --check` | 20 entries, exit 0 |
+| `tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json` | 408 files, 408 modules, 1087 edges, 0 cycles, 0 forbidden |
+| `PYTHONPATH=src /tmp/p35venv/bin/python tools/connection_audit.py --check` | CHECK PASSED (parity True) |
+| `ruff check` on changed Python files/tests | clean |
+| `PYTHONPATH=src /tmp/p35venv/bin/python -m pytest tests/test_compute_scheduler.py tests/test_part35_phase3_admission.py -q -o addopts=""` | 23 passed |
+| Focused Python App-shell/i18n source pins (`test_frontend_i18n.py`, `test_frontend_startup.py`, `test_frontend_resource_monitor.py`, `test_frontend_settings.py` with `-k`) | 6 passed, 400 deselected |
+| `npx tsc --noEmit` (frontend) | exit 0 |
+| `npx vitest run src/app/__tests__/App.test.tsx src/app/__tests__/workspaces.test.ts src/app/__tests__/stage_d_width_guard.test.tsx` | 18 passed |
+| `npx vite build` (frontend) | exit 0; initial JS graph 1,171.36 kB (gzip 349.99 kB) vs 8,130.13 kB (gzip 2,312.75 kB) before; MLPage lane-split chunk 400.95 -> 405.63 kB (gzip 83.11 -> 83.24 kB), initial graph unchanged |
+| `npx tsc --noEmit` after lane split | exit 0 |
+| Focused MLPage lane Vitest suite (lanes, param tables, i18n/ARIA, `MLPageLaneSplit.test.tsx`, keyboard audit) | 20 files, 104 passed |
+| Focused Python source pins after lane split (`test_frontend_i18n.py`, `test_chart_gui_wiring.py`, `test_ml_workspace.py`, `test_phase10_consistency.py`, `test_frontend_registry.py`, `test_frontend_glossary.py`, `test_frontend_multiresponse.py`, `test_frontend_rsm.py`, `test_frontend_model_evaluation.py`, `test_frontend_runs.py`, `test_frontend_settings.py`, `test_frontend_ml_ad_lanes.py`, `test_frontend_ml_drift.py`, run with `--noconftest`) | 496 passed |
+
+Not executed here: real Windows memory-provider calls, GPU VRAM detection
+(not probed by design), browser/frontend startup/render profiling, and the
+full ten-chunk backend/frontend batteries. Residual items are tracked in
+`docs/QA/REMAINING_GAPS.md`.
 
 ## 9. Remaining gaps (Phase 1 incomplete)
 

@@ -277,9 +277,21 @@ _DECOR_CORES = [
     "c1ccccc1",            # benzene
     "c1ccc2ccccc2c1",      # naphthalene
     "c1ccncc1",            # pyridine
+    "c1cncnc1",            # pyrimidine
+    "c1nccnc1",            # pyrazine (open attachment carbon at the end)
     "c1ccsc1",             # thiophene
     "c1ccoc1",             # furan
-    "c1cncnc1",            # pyrimidine
+    "c1cc[nH]c1",          # pyrrole
+    "[nH]1ccnc1",          # imidazole (open attachment carbon at the end)
+    "n1ccsc1",             # thiazole (open attachment carbon at the end)
+    "c1ccc2[nH]ccc2c1",    # indole
+    "c1ccc2ncccc2c1",      # quinoline
+    "c1ccc2cnccc2c1",      # isoquinoline
+    "c1ccc2[nH]cnc2c1",    # benzimidazole
+    "c1ccc2scnc2c1",       # benzothiazole
+    "c1ccc2occc2c1",       # benzofuran
+    "c1ccc(-c2ccccc2)cc1", # biphenyl
+    "c1ccc2cc3ccccc3cc2c1", # anthracene
 ]
 _DECOR_SUBS = [
     "C", "CC", "CCC", "O", "N", "F", "Cl", "Br", "OC", "CO", "OCC",
@@ -296,21 +308,34 @@ QSAR_KEY_DESCRIPTORS = ["MolWt", "MolLogP", "TPSA", "NumHDonors", "NumHAcceptors
 def _decorated_smiles(limit: int, skip: set[str] | None = None) -> list[str]:
     """Deterministic, unique, RDKit-valid, drug-like decorated library.
 
-    Enumeration order is fixed (cores x subs, mono- then di-substituted), so
-    the same ``limit`` always yields the same molecules on every machine:
-    every candidate is parsed, sanitised and canonicalised by RDKit, then
-    kept only when it is UNIQUE, drug-like (120 <= MolWt <= 500,
-    -1.5 <= MolLogP <= 5.5) and not in ``skip``.
+    Candidates are generated round-robin across the aromatic core scaffolds
+    (mono- then di-substituted), so a limited library samples every scaffold
+    instead of filling up from the first benzene/naphthalene cores.  Every
+    candidate is parsed, sanitised and canonicalised by RDKit, then kept only
+    when it is UNIQUE, drug-like (120 <= MolWt <= 500, -1.5 <= MolLogP <=
+    5.5) and not in ``skip``.  The order is fixed, so the same ``limit``
+    always yields the same molecules on every machine.
     """
-    from rdkit import Chem
+    from rdkit import Chem, rdBase
     from rdkit.Chem import Descriptors
+
+    def candidates(core: str):
+        for sub in _DECOR_SUBS:
+            for sub2 in [""] + _DECOR_SUBS:
+                yield f"{core}{sub}{sub2}"
 
     seen: set[str] = set(skip or ())
     out: list[str] = []
-    for core in _DECOR_CORES:
-        for sub in _DECOR_SUBS:
-            for sub2 in [""] + _DECOR_SUBS:
-                candidate = f"{core}{sub}{sub2}"
+    streams = [candidates(core) for core in _DECOR_CORES]
+    active = list(range(len(streams)))
+    with rdBase.BlockLogs():
+        while active and len(out) < limit:
+            next_active: list[int] = []
+            for index in active:
+                candidate = next(streams[index], None)
+                if candidate is None:
+                    continue
+                next_active.append(index)
                 mol = Chem.MolFromSmiles(candidate)
                 if mol is None:
                     continue
@@ -324,10 +349,13 @@ def _decorated_smiles(limit: int, skip: set[str] | None = None) -> list[str]:
                 seen.add(smiles)
                 out.append(smiles)
                 if len(out) >= limit:
-                    return out
-    raise RuntimeError(
-        f"decorated library exhausted at {len(out)} molecules (limit {limit})"
-    )
+                    break
+            active = next_active
+    if len(out) < limit:
+        raise RuntimeError(
+            f"decorated library exhausted at {len(out)} molecules (limit {limit})"
+        )
+    return out
 
 
 def _descriptor_frame(smiles: list[str]) -> pd.DataFrame:
@@ -1003,8 +1031,15 @@ def verify() -> None:
     _check(cls["SMILES"].is_unique, "qsar_classification.csv SMILES must be UNIQUE (r734)")
     from rdkit import Chem
     from rdkit.Chem import Descriptors
+    from rdkit.Chem.Scaffolds import MurckoScaffold
     _check(all(Chem.MolFromSmiles(s) is not None for s in cls["SMILES"]),
            "qsar_classification.csv carries an invalid SMILES")
+    cls_scaffolds = {
+        MurckoScaffold.MurckoScaffoldSmiles(mol=Chem.MolFromSmiles(s))
+        for s in cls["SMILES"]
+    }
+    _check(len(cls_scaffolds) >= 10,
+           f"qsar_classification.csv has only {len(cls_scaffolds)} Murcko scaffolds (want >= 10)")
     for idx in (0, len(cls) // 2, len(cls) - 1):   # descriptor agreement spot rows
         row = cls.iloc[idx]
         mol = Chem.MolFromSmiles(str(row["SMILES"]))
@@ -1085,6 +1120,12 @@ def verify() -> None:
     # Walkthrough tables (walkthrough notebook pins; r734 -- unique molecules, binary).
     compounds = read("walkthrough_compounds.csv")
     _check(compounds.shape == (180, 8), f"walkthrough_compounds.csv shape {compounds.shape} != (180, 8)")
+    walk_scaffolds = {
+        MurckoScaffold.MurckoScaffoldSmiles(mol=Chem.MolFromSmiles(s))
+        for s in compounds["SMILES"]
+    }
+    _check(len(walk_scaffolds) >= 10,
+           f"walkthrough_compounds.csv has only {len(walk_scaffolds)} Murcko scaffolds (want >= 10)")
     wcensus = compounds["activity"].value_counts().to_dict()
     _check(set(wcensus) == {"active", "inactive"},
            f"walkthrough_compounds.csv must be BINARY, census {wcensus}")

@@ -22,21 +22,24 @@ Phase 8 names.  This module is the missing central ledger:
   (default: the core count; the BLAS/OpenMP pools of every admitted
   job together may not exceed it);
 * :attr:`ram_budget_bytes` — the global RAM budget (default: 75% of
-  the available virtual memory, the same headroom rule the
-  per-job policy uses);
-* :meth:`admit` — the memory-aware admission: a job requests workers,
-  the scheduler answers with the CLAMPED budget (reduced, never
-  silently inflated; refused only when even one worker cannot fit
-  the remaining RAM — and then as a visible, honest refusal with the
-  reason, never a silent queue);
+  the available memory reported by the shared cross-platform probe,
+  the same headroom rule the per-job policy uses);
+* :meth:`admit` — the memory-aware admission: a job requests workers
+  and a conservative base-memory reserve for its workload class, the
+  scheduler answers with the CLAMPED budget (reduced, never silently
+  inflated; refused only when even one worker cannot fit the
+  remaining RAM — and then as a visible, honest refusal with the
+  reason, never a silent queue); GPU-capable jobs admit on CPU/RAM
+  only and record that GPU memory is not probed;
 * :meth:`release` — the reservation frees when the job ends (the
   JobManager's ``finally`` lane);
 * :meth:`state` — the live readout the API surface and the
   Performance Monitoring panel paint;
 * :meth:`telemetry` — the per-run records (requested vs admitted
-  workers, native threads, the RAM estimate, the advisory when a
-  clamp happened) — the "actual device and resource use are recorded
-  in run metadata" requirement.
+  workers, native threads, the RAM estimate including the workload's
+  base reserve, workload class, GPU capability + limitation note, and
+  the advisory when a clamp happened) — the "actual device and
+  resource use are recorded in run metadata" requirement.
 
 The discipline: the scheduler CLAMPS, it never inflates; every
 clamp carries its reason in the budget's ``advisory`` so the caller
@@ -44,6 +47,14 @@ can surface it (the "visible advisory" requirement); and the
 budget's numbers are the numbers the run actually uses — a
 sequential fallback is a budget of one worker, honestly recorded,
 never a false success from a different configuration.
+
+Available memory comes from :mod:`pharmaml.utils.resources`, the one
+shared cross-platform probe (cgroup/meminfo → sysconf → Windows
+``GlobalMemoryStatusEx`` → unknown), so the scheduler, the ML
+parallelism policy and the settings snapshot never disagree about free
+memory.  Automatic profile selection lives in
+:mod:`pharmaml.runtime.workloads`; this scheduler only admits the
+resolved request.
 """
 
 from __future__ import annotations
@@ -53,6 +64,8 @@ import os
 import threading
 from dataclasses import dataclass, field
 from typing import Any
+
+from pharmaml.utils import resources
 
 __all__ = [
     "RAM_HEADROOM",
@@ -75,51 +88,19 @@ class AdmissionRefused(RuntimeError):
 
 
 def _filesystem_available_memory() -> int:
-    """Best stdlib memory probe when psutil is absent.
+    """The shared cross-platform memory probe (:mod:`pharmaml.utils.resources`).
 
-    Uses the tighter of the cgroup v2 limit and ``/proc/meminfo``
-    ``MemAvailable`` (the same evidence rule as
-    :mod:`pharmaml.utils.resources`), then POSIX ``sysconf`` as a
-    last resort. Returns 0 only when no probe is readable — the
-    honest fail-closed answer.
+    Using the one shared utility keeps the scheduler, the ML parallelism
+    policy and the settings snapshot from reporting contradictory available
+    memory.  Returns 0 only when no provider is readable — the honest
+    fail-closed answer (the admission then refuses heavy work rather than
+    pretending memory is free).
     """
-    limits: list[int] = []
-    try:
-        with open("/sys/fs/cgroup/memory.max", encoding="ascii") as fh:
-            raw = fh.read().strip()
-        if raw.isdigit() and int(raw) > 0:
-            limits.append(int(raw))
-    except (OSError, ValueError):
-        pass
-    try:
-        with open("/proc/meminfo", encoding="ascii") as fh:
-            for line in fh:
-                if line.startswith("MemAvailable:"):
-                    fields = line.split()
-                    if len(fields) >= 2:
-                        limits.append(int(fields[1]) * 1024)
-                    break
-    except (OSError, ValueError, IndexError):
-        pass
-    if limits:
-        return min(limits)
-    try:
-        pages = os.sysconf("SC_AVPHYS_PAGES")
-        page_size = os.sysconf("SC_PAGE_SIZE")
-    except (AttributeError, OSError, ValueError):
-        return 0
-    if pages > 0 and page_size > 0:
-        return int(pages * page_size)
-    return 0
+    return int(resources.available_memory_bytes() or 0)
 
 
 def _available_memory() -> int:
-    try:
-        import psutil  # type: ignore[import-not-found]
-
-        return int(psutil.virtual_memory().available)
-    except Exception:  # noqa: BLE001 — psutil is optional
-        return _filesystem_available_memory()
+    return _filesystem_available_memory()
 
 
 def _core_count() -> int:
@@ -143,6 +124,10 @@ class ComputeBudget:
     admitted_at: str = field(
         default_factory=lambda: _dt.datetime.now().isoformat()
     )
+    workload: str = "unspecified"
+    base_memory_bytes: int = 0
+    gpu_capable: bool = False
+    gpu_note: str | None = None
 
     def telemetry_dict(self) -> dict[str, Any]:
         return {
@@ -154,6 +139,10 @@ class ComputeBudget:
             "ram_estimate_bytes": self.ram_estimate_bytes,
             "advisory": self.advisory,
             "admitted_at": self.admitted_at,
+            "workload": self.workload,
+            "base_memory_bytes": self.base_memory_bytes,
+            "gpu_capable": self.gpu_capable,
+            "gpu_note": self.gpu_note,
         }
 
 
@@ -194,15 +183,24 @@ class ComputeScheduler:
         requested_workers: int,
         matrix_bytes: int = 0,
         per_worker_matrix_copies: int = 4,
+        base_memory_bytes: int = 0,
+        workload: str = "unspecified",
+        gpu_capable: bool = False,
     ) -> ComputeBudget:
         """Reserve the budget for one job.
 
         The estimate discipline (:mod:`pharmaml.ml.parallelism`'s own
         documented floor): the matrix is pickled once per worker plus
         the parent copy, and each fold fits a full pipeline — so
-        ``4 x matrix bytes per worker lane`` is the honest floor.  The
-        clamp reduces CONCURRENCY, never rows, folds, or the search
-        space.
+        ``4 x matrix bytes per worker lane`` is the honest floor, on
+        top of the caller's conservative ``base_memory_bytes`` reserve
+        for the workload class.  The clamp reduces CONCURRENCY, never
+        rows, folds, or the search space.
+
+        The budget records ``workload``, ``base_memory_bytes`` and
+        ``gpu_capable`` for run telemetry.  GPU memory is not probed:
+        GPU-capable jobs still admit on CPU workers and RAM only, and
+        their ``gpu_note`` states that limitation explicitly.
 
         Raises :class:`AdmissionRefused` only when even a single
         worker cannot fit the remaining RAM budget — the honest
@@ -232,19 +230,25 @@ class ComputeScheduler:
                     f"({workers_in_use}/{self.max_total_workers} in use)"
                 )
 
-            # (b) the RAM budget (the documented 4x floor per worker)
+            # (b) the RAM budget: the documented 4x matrix floor per
+            # worker plus the workload's conservative base reservation
+            base = max(0, int(base_memory_bytes))
             per_worker_bytes = per_worker_matrix_copies * max(1, matrix_bytes)
             ram_free = self.ram_budget_bytes - ram_in_use
-            while workers > 1 and workers * per_worker_bytes > max(0, ram_free):
+
+            def estimate(worker_count: int) -> int:
+                return base + worker_count * per_worker_bytes
+
+            while workers > 1 and estimate(workers) > max(0, ram_free):
                 workers -= 1
                 advisories.append(
                     "RAM budget clamp: the worker estimate exceeds the "
                     "remaining budget"
                 )
-            if workers * per_worker_bytes > max(0, ram_free) and workers == 1:
+            if workers == 1 and estimate(workers) > max(0, ram_free):
                 raise AdmissionRefused(
                     f"job {job_id}: even one worker's estimate "
-                    f"({per_worker_bytes} B) exceeds the remaining RAM "
+                    f"({estimate(1)} B) exceeds the remaining RAM "
                     f"budget ({max(0, ram_free)} B of "
                     f"{self.ram_budget_bytes} B); the heavy jobs must "
                     "drain first — refusing honestly rather than "
@@ -269,8 +273,17 @@ class ComputeScheduler:
                 workers=workers,
                 native_threads_per_worker=per_worker_threads,
                 total_native_threads=per_worker_threads * workers,
-                ram_estimate_bytes=workers * per_worker_bytes,
+                ram_estimate_bytes=estimate(workers),
                 advisory="; ".join(advisories) if advisories else None,
+                workload=workload,
+                base_memory_bytes=base,
+                gpu_capable=gpu_capable,
+                gpu_note=(
+                    "GPU memory is not probed; admission reserves CPU "
+                    "workers and RAM only."
+                    if gpu_capable
+                    else None
+                ),
             )
             self._live[job_id] = budget
             self._history.append(budget)

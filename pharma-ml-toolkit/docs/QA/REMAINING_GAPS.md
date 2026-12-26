@@ -304,21 +304,36 @@ Windows Release verdicts (ride their own runs).
     engine binary, no trajectory read, no MDAnalysis); external connectors
     (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
 
-## Part 35 Phase 2 — residual demo-data limitation
+## Part 35 Phase 3 — residual architecture/performance gaps
 
-- **`qsar_classification.csv` scaffold diversity (P3).** 420 unique
-  RDKit-valid molecules span only 2 Bemis-Murcko scaffolds, so the file can
-  exercise scaffold-aware splits mechanically but does not demonstrate broad
-  scaffold generalisation. Widening the decorated core pool in
-  `tools/build_example_data.py` would change shipped bytes and require
-  re-executing the committed notebooks (and refreshing twins); defer to a
-  dedicated data+notebook refresh instead of a silent dataset edit. Other
-  molecule sets are healthier: walkthrough 7, descriptor library 20, docking
-  ligands 6 scaffolds.
-- **Full notebook re-execution not run in this Phase 2 pass.** Shipped CSV
-  bytes are unchanged and the source/provenance/version freshness tests pass;
-  the heavy `tools/reexec_notebooks.py` lane stays a separate verification
-  step.
+- **Windows native memory provider not executed on real Windows (P2).** The
+  `GlobalMemoryStatusEx` fallback in `pharmaml.utils.resources` is unit-tested
+  through the provider chain, but this Linux sandbox cannot call the Windows
+  API. Run the resource/provider tests on the Windows runner before treating
+  the cross-platform claim as device-verified.
+- **GPU memory is not probed by the admission lane (P2).** Workload profiles
+  mark GPU-capable jobs (`dl.*`, generative training) and record the honest
+  limitation; CPU worker and RAM reservations are enforced. No VRAM metric is
+  fabricated. Device compatibility remains with the existing DL device policy.
+- **Frontend startup/render performance still not runtime-measured; MLPage split partly done (P2).**
+  No browser runtime in this sandbox. Workspace pages are lazy chunks
+  (`frontend/src/app/workspacePages.ts` + `Suspense` in `App.tsx`), and
+  `npx vite build` measured the initial production JS graph falling from
+  8,130.13 kB (gzip 2,312.75 kB) to 1,171.36 kB (gzip 349.99 kB), with Plotly
+  and Three.js no longer preloaded. Actual time-to-first-usable-UI, Plot/3D
+  rendering, and interaction latency are NOT-MEASURED. Six specialist lanes
+  moved verbatim out of `MLPage.tsx` into focused modules (ADMET/MPO, DTA,
+  repurposing, drug response, pharmacogenomics, multi-objective); the page is
+  now 11,281 lines / 482,729 bytes. The ML lazy chunk grew slightly from
+  400.95 to 405.63 kB (gzip 83.11 to 83.24 kB) with the initial graph
+  unchanged, so the split is source structure only. Remaining inline lanes
+  and helper views (and a full page split) stay open; pair them with browser
+  profiling in a later increment.
+- **CSV/Excel large-file limits remain documented, not changed (P3).**
+  `read_table_with_progress` still collects chunks before concatenation and
+  Excel loads the workbook in memory. The bounded 150k-row CSV lane is well
+  inside its fence (0.03 s), so no dependency or reader rewrite was justified
+  in this pass; re-measure with realistic Windows files before changing them.
 
 ## Part 34 Phase 5 — docking-md UI wiring and molecule MPO (r769)
 

@@ -144,12 +144,12 @@ The shipped tree holds 48 files under `examples/data/`.
 
 | Asset | Rows x cols (bytes) | Missing / dup rows | SMILES: valid / unique canonical / invalid / Murcko scaffolds | Target / labels / units | Generator, seed, provenance | Workflow usability | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `qsar_classification.csv` | 420 x 11 (31116) | 0 / 0 | 420 / 420 / 0 / **2** | binary: active 210, inactive 210; real RDKit descriptors | builder `build_qsar_classification`, deterministic decorated pool (no RNG); synthetic molecules, real descriptors; activity = `MolLogP + NumHDonors` above median | binary classification, descriptor/QSAR, visualization | `test_database_audit.py`, builder `verify()` |
+| `qsar_classification.csv` | 420 x 11 (31254) | 0 / 0 | 420 / 420 / 0 / **18** | binary: active 210, inactive 210; real RDKit descriptors | builder `build_qsar_classification`, deterministic round-robin decorated pool across 18 aromatic cores (no RNG); synthetic molecules, real descriptors; activity = `MolLogP + NumHDonors` above median | binary classification, descriptor/QSAR, scaffold-aware splits, visualization | `test_database_audit.py`, `test_part35_demo_audit.py`, builder `verify()` |
 | `qsar_multiclass.csv` | 360 x 21 (70692) | 0 / 0 | n/a (descriptor-only) | inactive 125, weak 102, moderate 79, strong 54; seeded `descr_*` features, arbitrary units | `examples/make_synthetic_qsar_data.py::make_classification_table(n=360, seed=11)`; **synthetic tabular benchmark**, not molecule-derived | multiclass demo, visualization | `test_database_audit.py`, `test_part35_demo_data.py` |
 | `qsar_regression.csv` | 260 x 21 (50945) | 0 / 0 | n/a (descriptor-only) | `pIC50` in [3, 11] (clipped, log units); seeded `descr_*` features | `make_regression_table(n=260, seed=21)`; **synthetic tabular benchmark** | regression demo, visualization | `test_database_audit.py`, `test_part35_demo_data.py` |
 | `walkthrough_classification.csv` | 300 x 9 (23079) | 0 / 0 | n/a | `Target` 0:151, 1:149; 8 synthetic `feature_*` features | `sklearn.make_classification(... random_state=42)` in builder; **synthetic tabular** | ML walkthrough, visualization | `test_database_audit.py`, `test_workflow_pipelines.py` |
 | `walkthrough_multiclass.csv` | 300 x 9 (23313) | 0 / 0 | n/a | `Target` 0:102, 1:101, 2:97; 8 synthetic `feature_*` features | `make_classification(n_classes=3, random_state=8)`; **synthetic tabular** | multiclass walkthrough | `test_database_audit.py` |
-| `walkthrough_compounds.csv` | 180 x 8 (9043) | 0 / 0 | 180 / 180 / 0 / 7 | activity inactive 90, active 90; real RDKit descriptors | builder; first 12 rows = `seed_molecules.csv` verbatim + 168 unique decorated derivatives (disjoint canonical forms); activity = `score > median` | ML walkthrough with molecules, scaffold splits | `test_database_audit.py` (first-12 pin), `test_part35_demo_audit.py` |
+| `walkthrough_compounds.csv` | 180 x 8 (9418) | 0 / 0 | 180 / 180 / 0 / **18** | activity inactive 90, active 90; real RDKit descriptors | builder; first 12 rows = `seed_molecules.csv` verbatim + 168 unique decorated derivatives (disjoint canonical forms) from the same 18-core round-robin pool; activity = `score > median` | ML walkthrough with molecules, scaffold splits | `test_database_audit.py` (first-12 pin), `test_part35_demo_audit.py` |
 | `screening_library.csv` | 79 x 2 (2185) | 0 / 0 | **77 / 77 / 2** (`not_a_smiles` row 78, `C1CC` row 79) / 20 | no label column | builder fixed `LIBRARY` list; two deliberately invalid rows **remain in this workflow-facing file** and are disclosed in catalog and QA; `compute_feature_frame` drops them | screening tutorial with a built-in quality demo (not a clean default) | `test_features.py`, `test_part35_demo_audit.py`, `test_database_audit.py` |
 | `library_with_descriptors.csv` | 77 x 10 (4406) | 0 / 0 | 77 / 77 / 0 / 20 | activity inactive 39, active 38; real RDKit descriptors | builder; valid subset of `screening_library.csv` with RDKit descriptors; synthetic molecules, real descriptors | descriptor modeling, visualization | `test_database_audit.py`, `test_data_provenance.py` |
 | `ligand_library.csv` | 8 x 2 (268) | 0 / 0 | 8 / 8 / 0 / 4 | name/SMILES only | builder fixed list; synthetic molecule collection | docking/ligand demos, visualization | `test_database_audit.py` |
@@ -184,18 +184,21 @@ The shipped tree holds 48 files under `examples/data/`.
 
 ### Diversity, units, and known limitations
 
-- **Molecule-backed sets**: 420/420 unique canonical molecules (2 Bemis-Murcko scaffolds),
-  180/180 walkthrough compounds (7 scaffolds), 77/77 descriptor library (20
-  scaffolds), 14/14 docking ligands (6 scaffolds), 12/12 seed molecules
-  (7 scaffolds). Scaffold-aware and group-aware validation APIs are pinned
-  in `tests/test_splits_integrity.py`, `tests/test_scaffold_coverage.py`,
+- **Molecule-backed sets**: 420/420 unique canonical molecules (18 Bemis-Murcko
+  scaffolds), 180/180 walkthrough compounds (18 scaffolds), 77/77 descriptor
+  library (20 scaffolds), 14/14 docking ligands (6 scaffolds), 12/12 seed
+  molecules (7 scaffolds). Scaffold-aware and group-aware validation APIs are
+  pinned in `tests/test_splits_integrity.py`, `tests/test_scaffold_coverage.py`,
   `tests/test_cv_results.py`, and the shared-block guards.
-  **Limitation**: `qsar_classification.csv` currently draws all 420
-  molecules from only 2 decorated scaffolds, so it can exercise scaffold
-  splitting but cannot show broad scaffold generalisation. It was not
-  regenerated in this pass because changing shipped bytes would also
-  require re-executing the committed notebooks; tracked in
-  `docs/QA/REMAINING_GAPS.md`.
+  **Scaffold diversity fixed (Part 35 Phase 3)**: the decorated generator now
+  enumerates 18 aromatic cores round-robin (mono- then di-substituted) instead
+  of filling the library from benzene/naphthalene first. Both
+  `qsar_classification.csv` (420 molecules) and `walkthrough_compounds.csv`
+  (180 molecules) now span 18 scaffolds (previously 2 and 7). The builder
+  pins >= 10 scaffolds and the regenerated notebook outputs
+  (`complete_ml_workflow`, `complete_deep_learning_workflow`,
+  `pharmaml_walkthrough`) and no-output twins were refreshed from the new
+  files.
 - **Cell-line group diversity**: canonical panel has 11 tissues across 23
   lines, each line maps to exactly one tissue, 8 compounds, 23 x 300
   aligned expression features; the auxiliary generator's 24-line/10-tissue

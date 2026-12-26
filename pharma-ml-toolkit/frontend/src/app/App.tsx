@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useRef, useState } from "react";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { WorkspaceNav } from "@/components/layout/WorkspaceNav";
 import { WorkflowSectionProvider } from "@/components/workflow/WorkflowSectionContext";
@@ -7,16 +7,18 @@ import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
 import { SettingsEntry } from "@/components/settings/SettingsEntry";
 import { JobCompletionToasts } from "@/components/settings/JobCompletionToasts";
-import { IntroductionPage } from "@/features/introduction/IntroductionPage";
-import { DatasetsPage } from "@/features/datasets/DatasetsPage";
-import { MLPage } from "@/features/ml/MLPage";
-import { DLPage } from "@/features/dl/DLPage";
-import { GenerativePage } from "@/features/generative/GenerativePage";
-import { DockingPage } from "@/features/docking/DockingPage";
-import { PKPDPage } from "@/features/pkpd/PKPDPage";
-import { MDPage } from "@/features/md/MDPage";
-import { VisualizationPage } from "@/features/visualization/VisualizationPage";
-import { BacteriologyPage } from "@/features/bacteriology/BacteriologyPage";
+import {
+  BacteriologyPage,
+  DLPage,
+  DatasetsPage,
+  DockingPage,
+  GenerativePage,
+  IntroductionPage,
+  MDPage,
+  MLPage,
+  PKPDPage,
+  VisualizationPage,
+} from "@/app/workspacePages";
 import { StartupGate } from "@/app/StartupGate";
 import { MineralMark } from "@/components/brand/MineralMark";
 import { INITIAL_WORKSPACE, WORKSPACES, type WorkspaceId } from "@/app/workspaces";
@@ -29,11 +31,13 @@ import { useTranslation } from "@/services/i18n";
  * renders before the backend handshake completes, health is
  * verified, and the event stream opens.
  *
- * One page instance per workspace (state preserved across switches;
- * no duplicate mounts), Introduction selected at startup, the exact
- * §10.1 navigation order. The connected workflow rows render their
- * real API-driven pages; the queued rows keep the honest shell (the
- * campaign ledger owns the queue). The part16 §10 settings entry
+ * Only the active workspace page mounts, and every workspace page is a
+ * lazy chunk loaded on first selection (workspacePages.ts), so the
+ * startup shell does not download the charting or 3D engines until a
+ * page that uses them opens.  Introduction is selected at startup, in
+ * the exact §10.1 navigation order. The connected workflow rows render
+ * their real API-driven pages; the queued rows keep the honest shell
+ * (the campaign ledger owns the queue). The part16 §10 settings entry
  * rides the header (present on every workspace) with the compact
  * popover panel, and the job-completion toast lane mounts once in
  * the shell (gated by the notifications preference). The part16 §8
@@ -54,6 +58,20 @@ import { useTranslation } from "@/services/i18n";
  * migration — the pilot-first rule), never a silent wrong-section
  * jump.
  */
+/** The Suspense fallback while a lazy workspace chunk loads. */
+function WorkspaceLoading() {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="px-4 py-8 text-sm text-[var(--color-muted-foreground)] sm:px-6 lg:px-8"
+    >
+      {t.appShell.loadingWorkspace}
+    </div>
+  );
+}
+
 export function App() {
   // part27 Phase 6 (flight 6 — the App-shell chrome): the header
   // tagline rides the live locale; the brand wordmark above it stays
@@ -149,6 +167,7 @@ export function App() {
         </header>
         <WorkspaceNav active={active} onSelect={handleSelect} />
         <main className="flex-1">
+          <Suspense fallback={<WorkspaceLoading />}>
           {entry.id === "introduction" ? (
             <IntroductionPage
               stageRequest={stageRequest}
@@ -203,6 +222,7 @@ export function App() {
           ) : (
             <WorkspaceShell entry={entry} />
           )}
+          </Suspense>
         </main>
         {/* part25 Phase 11 item 63 — the reusable back-to-top, mounted once for every workflow */}
         <BackToTop />

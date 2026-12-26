@@ -530,8 +530,11 @@ cancellation signal), AND the two runtime modules whose record types
         live outside this layer, the science below it."""
         expected = {
             "events": set(),
-            "jobs": {"pharmaml.runtime.events"},
-            "compute_scheduler": set(),  # r610: the stdlib leaf
+            "jobs": {"pharmaml.runtime.events", "pharmaml.runtime.workloads"},
+            # Part 35 Phase 3: the scheduler shares the one cross-cutting
+            # memory probe (utils.resources) instead of duplicating it.
+            "compute_scheduler": {"pharmaml.utils.resources"},
+            "workloads": set(),
             "stores": {"pharmaml.data", "pharmaml.runtime.persistence"},
             "persistence": {
                 "pharmaml.data",
@@ -1074,13 +1077,12 @@ class TestCommittedMeasurements:
 
 
 class TestComputeSchedulerBoundaryR610:
-    """part27 Phase 8 (r610) — the central compute lane's exact graph:
-    compute_scheduler is pure stdlib plumbing (datetime/os/threading/
-    dataclasses/typing), a leaf of the runtime layer with ZERO
-    internal dependencies — it can never smuggle an api, application
-    or domain edge in through a helper import."""
+    """part27 Phase 8 (r610) / Part 35 Phase 3 — the central compute lane's
+    exact graph: compute_scheduler uses stdlib plus the one cross-cutting
+    memory probe (utils.resources), so it can never smuggle an api,
+    application or domain edge in through a helper import."""
 
-    def test_the_scheduler_module_is_a_stdlib_leaf(self):
+    def test_the_scheduler_module_is_a_shared_probe_consumer(self):
         path = SRC / "runtime" / "compute_scheduler.py"
         tree = ast.parse(path.read_text(encoding="utf-8"))
         resolved = {
@@ -1089,9 +1091,9 @@ class TestComputeSchedulerBoundaryR610:
             if (resolved := _resolve(target)) is not None
         }
         internal = {r for r in resolved if r.startswith("pharmaml")}
-        assert internal == set(), (
-            "compute_scheduler grew internal dependencies — it is a "
-            f"stdlib leaf by design: {internal}"
+        assert internal == {"pharmaml.utils", "pharmaml.utils.resources"}, (
+            "compute_scheduler internal dependencies changed: "
+            f"{internal}"
         )
 
     def test_the_jobs_module_wiring_stays_runtime_local(self):

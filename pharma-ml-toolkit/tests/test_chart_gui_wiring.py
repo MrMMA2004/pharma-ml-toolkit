@@ -150,7 +150,7 @@ def test_visualization_endpoints_have_live_feature_callers() -> None:
 
 
 def test_multiobjective_pareto_chart_is_rendered_in_the_gui() -> None:
-    page = _read(FRONTEND / "features" / "ml" / "MLPage.tsx")
+    page = _read(FRONTEND / "features" / "ml" / "MultiobjectiveLane.tsx")
     assert "mooStrings.paretoChartTitleTemplate" in page
     assert "moResult.front.map(" in page
     # the backend engine remains the source study's own plot function

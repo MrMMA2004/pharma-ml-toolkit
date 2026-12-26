@@ -629,3 +629,17 @@ state.
   locale. The sr-only live-region status carries no aria-label — its
   accessible name computes empty by spec, so the test lane asserts the
   CONTENT (the text IS the announcement) rather than the name.
+
+* **Part 35 Phase 3 (2026-12-25)**: the runtime layer gained one pure-policy
+  module, `pharmaml.runtime.workloads` (operation → workload class, default
+  worker hint, conservative RAM reserve, GPU-capability disclosure), and
+  `JobManager.submit` now resolves it for the 43 manager submit sites
+  (41 distinct operations) instead of relying on the two explicit hints.
+  `ComputeScheduler` gained `base_memory_bytes`/`workload`/`gpu_capable`
+  admission fields and shares `pharmaml.utils.resources` as the single
+  cross-platform memory-provider chain (cgroup/meminfo → sysconf → Windows
+  GlobalMemoryStatusEx → honest unknown), removing its duplicated Linux-only
+  probe. The fresh measurement is 408 modules / 1087 edges / 0 cycles /
+  0 forbidden-direction edges; connection audit remains parity True with
+  zero gaps/orphans. No microservice, new process, new runtime dependency,
+  or public API contract change — the incremental monolith stays monolithic.
