@@ -581,7 +581,7 @@ describe("part33 Phase 3.1 — Imported dataset StatPlots source", () => {
       expect(datasetsMocks.columns).toHaveBeenCalledWith(
         "ds-ten",
         tenColumns.slice(0, 9),
-        { limit: 5000, sampling: "evenly" },
+        { limit: 200, sampling: "evenly" },
       );
     });
     expect(
