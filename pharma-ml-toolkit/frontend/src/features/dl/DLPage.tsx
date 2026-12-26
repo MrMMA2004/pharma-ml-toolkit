@@ -94,6 +94,7 @@ import {
 import type { components } from "@/types/api.d";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
