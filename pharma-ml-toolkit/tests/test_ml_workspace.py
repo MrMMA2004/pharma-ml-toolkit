@@ -306,8 +306,12 @@ def test_workspace_flipped_to_workflow() -> None:
         "the ML workspace is still a shell after the §11.2 build"
     )
     app = _read(APP / "App.tsx")
-    assert 'MLPage' in app and 'from "@/features/ml/MLPage"' in app, (
-        "the App stopped importing the ML page"
+    pages = _read(APP / "workspacePages.ts")
+    assert 'MLPage' in app and 'from "@/app/workspacePages"' in app, (
+        "the App stopped importing the lazy workspace page table"
+    )
+    assert 'import("@/features/ml/MLPage")' in pages, (
+        "the lazy workspace page table stopped importing the ML page"
     )
     assert re.search(
         r'entry\.id === "machine-learning"', app

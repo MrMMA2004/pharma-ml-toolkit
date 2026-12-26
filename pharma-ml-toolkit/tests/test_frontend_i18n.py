@@ -5406,7 +5406,9 @@ def test_the_ml_admet_lane_consumes_the_dictionary() -> None:
     registry's own counts, the provenance tokens, and the backend's own
     disclaimer stay machine — a re-frozen English literal in the page is
     a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "AdmetProfileLane.tsx")
+    assert "<AdmetProfileLane" in page, "the page stopped mounting the extracted lane"
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlAdmet" in src
@@ -5536,7 +5538,9 @@ def test_the_ml_dta_lane_consumes_the_dictionary() -> None:
     suffixes, the dropped-row line, and the provenance line; the pair
     payloads, the dipeptide flag, and the backend's own disclaimer stay
     machine — a re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "DtaLane.tsx")
+    assert "<DtaLane" in page, "the page stopped mounting the extracted lane"
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlDta" in src
@@ -5682,7 +5686,9 @@ def test_the_ml_repurposing_lane_consumes_the_dictionary() -> None:
     line; the request's parameter block, the screen telemetry, and the
     backend's own screen label + disclaimer stay machine — a re-frozen
     English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "RepurposingLane.tsx")
+    assert "<RepurposingLane" in page, "the page stopped mounting the extracted lane"
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlRepurposing" in src
@@ -5839,7 +5845,9 @@ def test_the_ml_drug_response_lane_consumes_the_dictionary() -> None:
     parameter block, the screen telemetry, and the backend's own
     screen label + disclaimer stay machine — a re-frozen English
     literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "DrugResponseLane.tsx")
+    assert "<DrugResponseLane" in page, "the page stopped mounting the extracted lane"
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlDrugResponse" in src
@@ -5995,7 +6003,9 @@ def test_the_ml_pharmacogenomics_lane_consumes_the_dictionary() -> None:
     ruler line, and the provenance line; the seed/top_k values, the
     association statistics, and the backend's own reports stay machine
     — a re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "PharmacogenomicsLane.tsx")
+    assert "<PharmacogenomicsLane" in page, "the page stopped mounting the extracted lane"
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlPharmacogenomics" in src
@@ -6161,7 +6171,9 @@ def test_the_ml_multiobjective_lane_consumes_the_dictionary() -> None:
     the option values, the trial params, and the backends' own reports
     stay machine — a re-frozen English literal in the page is a red
     test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + _read(SRC / "features" / "ml" / "MultiobjectiveLane.tsx")
+    assert "<MultiobjectiveLane" in page, "the page stopped mounting the extracted lane"
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlMultiobjective" in src
@@ -19751,7 +19763,9 @@ def test_the_ml_admet_dta_aria_lane_consumes_the_dictionary() -> None:
     seeded SMILES and SMILES,PROTEIN[,AFFINITY] textarea payloads, the
     registry counts and category names) stays machine — a re-frozen
     English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('AdmetProfileLane.tsx', 'DtaLane.tsx'))
+    assert "<AdmetProfileLane" in page and "<DtaLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlAdmet" in src
     assert "admetStrings" in src, "the admet lane var left the page top"
@@ -19864,7 +19878,9 @@ def test_the_ml_multiobjective_aria_lane_consumes_the_dictionary() -> None:
     values, the objective ids, the bare task/sampler/weights visible
     request-key labels) stays machine — a re-frozen English aria
     literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx',))
+    assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlMultiobjective" in src
     assert "mooStrings" in src, "the lane var left the page top"
@@ -20743,7 +20759,9 @@ def test_the_ml_residual_aria_lane_consumes_the_dictionary() -> None:
     records, the objective ids, the factor indices, the column and
     response names) stays machine — a re-frozen English literal in the
     page is a red test."""
-    src = _read(ML_PAGE)
+    page = _read(ML_PAGE)
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx',))
+    assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSelectDataset" in src
     assert "t.mlWorkflowBuilder" in src

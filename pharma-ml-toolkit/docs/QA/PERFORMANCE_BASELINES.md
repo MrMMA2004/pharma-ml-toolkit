@@ -104,3 +104,24 @@ NOT-MEASURED here (no browser runtime in the sandbox). Page-chunk details:
 Introduction 69.88 kB, Datasets 92.12, ML 400.95, DL 143.90, Generative 103.21,
 Docking 142.40, PK/PD 103.69, MD 106.50, Bacteriology 86.80, Visualization
 72.57 (minified kB).
+
+## Part 35 Phase 3 MLPage lane-split bundle measurement (2026-12-26)
+
+Six self-contained specialist lanes (ADMET/MPO, DTA, repurposing, drug
+response, pharmacogenomics, multi-objective) moved from `MLPage.tsx` into
+focused modules under `frontend/src/features/ml/`. Production build measured
+before and after with `npx vite build` (exit 0 both runs):
+
+| Asset / graph | Before split | After split |
+| --- | ---: | ---: |
+| `MLPage-*.js` lazy chunk | 400.95 kB (gzip 83.11 kB) | **405.63 kB (gzip 83.24 kB)** |
+| `index-*.js` entry | 1,076.41 kB (gzip 318.62 kB) | 1,076.41 kB (gzip 318.62 kB) |
+| `plotly-*.js` / `three-*.js` lazy chunks | 4,840.90 / 532.81 kB | unchanged |
+| Initial JS graph (entry + preloaded `motion`) | 1,171.36 kB (gzip 349.99 kB) | 1,171.36 kB (gzip 349.99 kB) |
+| `MLPage.tsx` source | 590,475 bytes / 14,254 lines | **482,729 bytes / 11,281 lines** |
+
+The split changed source organization only: the ML chunk grew slightly from
+module-boundary overhead and the initial JS graph did not change. No runtime
+speedup is claimed; browser timing remains NOT-MEASURED. Focused lane tests
+and source-contract pins were re-run (see
+`docs/QA/PART35_IMPLEMENTATION_REPORT.md`).

@@ -315,15 +315,20 @@ Windows Release verdicts (ride their own runs).
   mark GPU-capable jobs (`dl.*`, generative training) and record the honest
   limitation; CPU worker and RAM reservations are enforced. No VRAM metric is
   fabricated. Device compatibility remains with the existing DL device policy.
-- **Frontend startup/render performance still not runtime-measured; MLPage split remains (P2).**
-  No browser runtime in this sandbox. Workspace pages are now lazy chunks
+- **Frontend startup/render performance still not runtime-measured; MLPage split partly done (P2).**
+  No browser runtime in this sandbox. Workspace pages are lazy chunks
   (`frontend/src/app/workspacePages.ts` + `Suspense` in `App.tsx`), and
   `npx vite build` measured the initial production JS graph falling from
   8,130.13 kB (gzip 2,312.75 kB) to 1,171.36 kB (gzip 349.99 kB), with Plotly
   and Three.js no longer preloaded. Actual time-to-first-usable-UI, Plot/3D
-  rendering, and interaction latency are NOT-MEASURED. `MLPage.tsx`
-  (14,254 lines) remains a genuine split candidate; inspect it with browser
-  profiling in a dedicated page-split increment.
+  rendering, and interaction latency are NOT-MEASURED. Six specialist lanes
+  moved verbatim out of `MLPage.tsx` into focused modules (ADMET/MPO, DTA,
+  repurposing, drug response, pharmacogenomics, multi-objective); the page is
+  now 11,281 lines / 482,729 bytes. The ML lazy chunk grew slightly from
+  400.95 to 405.63 kB (gzip 83.11 to 83.24 kB) with the initial graph
+  unchanged, so the split is source structure only. Remaining inline lanes
+  and helper views (and a full page split) stay open; pair them with browser
+  profiling in a later increment.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**
   `read_table_with_progress` still collects chunks before concatenation and
   Excel loads the workbook in memory. The bounded 150k-row CSV lane is well

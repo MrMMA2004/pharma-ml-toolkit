@@ -36,7 +36,7 @@ No forbidden direction or hard cycle was introduced.
 
 Largest frontend sources inspected (sizes from `frontend/src`):
 
-- `frontend/src/features/ml/MLPage.tsx` — 590,475 bytes / 14,254 lines; contains the ML page plus many lane components and helper views (`MO`, AD, drug-response, pharmacogenomics, etc.). It is already partly split into feature-local lanes (`AdCatalogLane.tsx`, `CleaningSamplingLane.tsx`, `DistributionsLane.tsx`, `FeatureSelectionLane.tsx`, `UnsupervisedLearningLane.tsx`, etc.), but the remaining page is a real future split candidate.
+- `frontend/src/features/ml/MLPage.tsx` — was 590,475 bytes / 14,254 lines; now **482,729 bytes / 11,281 lines** after six specialist lanes moved to focused modules (below). It already had feature-local lanes (`AdCatalogLane.tsx`, `CleaningSamplingLane.tsx`, `DistributionsLane.tsx`, `FeatureSelectionLane.tsx`, `UnsupervisedLearningLane.tsx`, etc.); the remaining inline stages/helpers are still a future split candidate.
 - `frontend/src/features/dl/DLPage.tsx` (246,798 bytes / 5,846 lines), `docking/DockingPage.tsx` (243,429 bytes / 6,049 lines), `generative/GenerativePage.tsx`, `pkpd/PKPDPage.tsx`, `md/MDPage.tsx`, `visualization/VisualizationPage.tsx`, `datasets/DatasetsPage.tsx`.
 - `frontend/src/services/ml/client.ts` 318,316 bytes, `dl/client.ts` 81,494 bytes; generated `types/api.d.ts` 562,389 bytes.
 
@@ -66,9 +66,43 @@ The built `dist/index.html` now preloads only the entry and `motion`; Plotly and
 Three.js are fetched only when a page that imports them loads. This is a
 **measured bundle-size reduction, not a runtime-time claim**: browser
 startup/time-to-first-usable-UI/interaction profiling was not possible in this
-sandbox and remains in `REMAINING_GAPS.md`. The `MLPage.tsx` 14,254-line split
-remains a future focused candidate; no split was attempted without browser
-profiling.
+sandbox and remains in `REMAINING_GAPS.md`.
+
+### MLPage specialist lane split (2026-12-26)
+
+Six self-contained dataset-free specialist lanes moved verbatim out of
+`MLPage.tsx` into focused modules, without changing stage gating, registry
+fetch timing, request payloads, or rendered markup:
+
+| Module | Lines | Bytes | Contents |
+| --- | ---: | ---: | --- |
+| `AdmetProfileLane.tsx` | 854 | 33,020 | ADMET scorecard + molecule MPO card, helpers, fields |
+| `DtaLane.tsx` | 353 | 13,132 | Drug–target interaction featurization + pair card |
+| `RepurposingLane.tsx` | 495 | 15,891 | Repurposing screen + parameter spec |
+| `DrugResponseLane.tsx` | 581 | 18,806 | Drug-response analysis + parameter spec |
+| `PharmacogenomicsLane.tsx` | 357 | 13,302 | Pharmacogenomics ANOVA + parameter spec |
+| `MultiobjectiveLane.tsx` | 727 | 25,470 | Pareto study, trial table, Plotly front |
+| `mlLaneParams.ts` | 26 | 1,234 | Shared `ParamSpec` type |
+
+`MLPage.tsx` keeps the stage registry, stage gating, registry state/mount
+effects, and the workflow shell. Each lane owns its own input/result state,
+handlers, and stage-result rows, reporting them through the existing
+`onResult` callback pattern (same as `DistributionsLane`, `AlgorithmCatalogLane`,
+etc.). A source-contract Vitest (`MLPageLaneSplit.test.tsx`) pins the imports,
+mounts, absence of inline fragments, and the shared parameter type. Existing
+lane suites (ADMET, MPO, DTA, repurposing, drug response, pharmacogenomics,
+multi-objective, param tables, i18n/ARIA) still render through `MLPage` and
+pass unchanged (see the verification table in
+`PART35_IMPLEMENTATION_REPORT.md`).
+
+Measured production build (`npx vite build`, exit 0 before and after): the
+lazy ML page chunk went from 400.95 kB / gzip 83.11 kB to **405.63 kB / gzip
+83.24 kB** (minified chunk slightly larger from module-boundary overhead), while
+the initial JS graph stayed at **1,171.36 kB (gzip 349.99 kB)**. This split is
+source-structure improvement, not a bundle-size or runtime-time improvement.
+The remaining 11,281-line page still contains other inline lanes/helpers; a
+full split and browser profiling remain future work (tracked in
+`REMAINING_GAPS.md`).
 
 Focused verification after the frontend change: `npx tsc --noEmit` exit 0;
 `npx vitest run src/app/__tests__/App.test.tsx

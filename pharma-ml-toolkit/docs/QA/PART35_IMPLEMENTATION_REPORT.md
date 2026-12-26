@@ -330,9 +330,10 @@ notebooks affected by the Phase 3 data change were re-executed in Phase 3
 ## 8b. Phase 3 — Architecture and Performance (implemented in this increment)
 
 Status: **implemented and verified on this sandbox** (2026-12-25; frontend
-lazy-page increment and docstring alignment added 2026-12-26). Detailed
-baseline/after tables, submit-site classification, frontend/large-module
-review, and benchmark details are in `docs/QA/ARCHITECTURE_METRICS.md`.
+lazy-page increment, docstring alignment, and MLPage specialist lane split
+added 2026-12-26). Detailed baseline/after tables, submit-site
+classification, frontend/large-module review, and benchmark details are in
+`docs/QA/ARCHITECTURE_METRICS.md`.
 
 Changes:
 
@@ -368,7 +369,8 @@ Changes:
   reserve, workload/GPU-limitation telemetry, and the shared memory probe.
 - **Large modules/routes**: reviewed with responsibility evidence; no route
   split was justified (adapters already delegate to application use cases).
-  `MLPage.tsx` (14,254 lines) is recorded as a genuine future split candidate.
+  `MLPage.tsx` was partially split in the follow-up lane increment below
+  (14,254 -> 11,281 lines; six specialist lanes extracted verbatim).
 - **Frontend lazy workspace pages (measured bundle reduction)**:
   `frontend/src/app/workspacePages.ts` defines one `React.lazy` dynamic import
   per workspace page and `App.tsx` wraps the active page in `Suspense` with a
@@ -377,6 +379,19 @@ Changes:
   349.99 kB)**; Plotly (4,840.90 kB) and Three.js (532.81 kB) are now lazy
   chunks not preloaded by the shell. This is bundle size only; browser
   startup/render profiling was not possible in this sandbox.
+- **MLPage specialist lane split (source structure, no behavior change)**:
+  `AdmetProfileLane.tsx`, `DtaLane.tsx`, `RepurposingLane.tsx`,
+  `DrugResponseLane.tsx`, `PharmacogenomicsLane.tsx`, and
+  `MultiobjectiveLane.tsx` now own their input/result state, handlers, and
+  stage-result rows; `mlLaneParams.ts` shares the `ParamSpec` type.
+  `MLPage.tsx` keeps stage gating, registry state/mount effects, and the
+  workflow shell, and passes each `onResult` callback with the existing
+  stage-result pattern. Production `vite build` (exit 0 before and after):
+  ML lazy chunk 400.95 kB (gzip 83.11 kB) -> **405.63 kB (gzip 83.24 kB)**;
+  initial JS graph unchanged at **1,171.36 kB (gzip 349.99 kB)**. The split
+  is not a bundle-size or speed claim. New `MLPageLaneSplit.test.tsx` pins
+  the imports/mounts; existing lane Vitest/i18n/ARIA tests and Python source
+  pins were updated where they read moved source text.
 
 Phase 3 verification commands (final run):
 
@@ -397,7 +412,10 @@ Phase 3 verification commands (final run):
 | Focused Python App-shell/i18n source pins (`test_frontend_i18n.py`, `test_frontend_startup.py`, `test_frontend_resource_monitor.py`, `test_frontend_settings.py` with `-k`) | 6 passed, 400 deselected |
 | `npx tsc --noEmit` (frontend) | exit 0 |
 | `npx vitest run src/app/__tests__/App.test.tsx src/app/__tests__/workspaces.test.ts src/app/__tests__/stage_d_width_guard.test.tsx` | 18 passed |
-| `npx vite build` (frontend) | exit 0; initial JS graph 1,171.36 kB (gzip 349.99 kB) vs 8,130.13 kB (gzip 2,312.75 kB) before |
+| `npx vite build` (frontend) | exit 0; initial JS graph 1,171.36 kB (gzip 349.99 kB) vs 8,130.13 kB (gzip 2,312.75 kB) before; MLPage lane-split chunk 400.95 -> 405.63 kB (gzip 83.11 -> 83.24 kB), initial graph unchanged |
+| `npx tsc --noEmit` after lane split | exit 0 |
+| Focused MLPage lane Vitest suite (lanes, param tables, i18n/ARIA, `MLPageLaneSplit.test.tsx`, keyboard audit) | 20 files, 104 passed |
+| Focused Python source pins after lane split (`test_frontend_i18n.py`, `test_chart_gui_wiring.py`, `test_ml_workspace.py`, `test_phase10_consistency.py`, `test_frontend_registry.py`, `test_frontend_glossary.py`, `test_frontend_multiresponse.py`, `test_frontend_rsm.py`, `test_frontend_model_evaluation.py`, `test_frontend_runs.py`, `test_frontend_settings.py`, `test_frontend_ml_ad_lanes.py`, `test_frontend_ml_drift.py`, run with `--noconftest`) | 496 passed |
 
 Not executed here: real Windows memory-provider calls, GPU VRAM detection
 (not probed by design), browser/frontend startup/render profiling, and the
