@@ -342,10 +342,12 @@ Windows Release verdicts (ride their own runs).
   `ExperimentalDesignExportLane.tsx` as `ExperimentalDesignStage` and
   `ExportStage`; a further follow-up moved the stage-result builder (the
   `useMemo` switch that builds rows, figures, and artifacts) and its two
-  prediction helpers into `mlPageStageResult.ts` as `buildMlStageResult`; the
-  page is now 4,566 lines / 164,986 bytes and the module is 1,222 lines /
-  42,568 bytes. The ML lazy chunk moved from 420.10 to 422.02 kB (gzip 88.05
-  to 88.23 kB) with the initial graph unchanged, so the split is source
+  prediction helpers into `mlPageStageResult.ts` as `buildMlStageResult`; a
+  further follow-up moved the pure input parsers, validators, and editable
+  samples into `mlPageParsers.ts`; the page is now 4,372 lines / 158,835
+  bytes, `mlPageStageResult.ts` is 1,222 lines / 42,568 bytes, and
+  `mlPageParsers.ts` is 211 lines / 6,686 bytes. The ML lazy chunk is 422.01
+  kB (gzip 88.23 kB) with the initial graph unchanged, so the split is source
   structure only. Remaining inline lanes (and a full page split) stay open;
   pair them with browser profiling in a later increment.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**

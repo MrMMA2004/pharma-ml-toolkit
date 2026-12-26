@@ -36,6 +36,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
+PARSERS = REPO / "frontend" / "src" / "features" / "ml" / "mlPageParsers.ts"
+AD_LANE = (
+    REPO / "frontend" / "src" / "features" / "ml" / "CompareApplicabilityLane.tsx"
+)
 CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 VITEST_PAGE = (
     REPO / "frontend" / "src" / "features" / "ml" / "__tests__"
@@ -53,7 +57,13 @@ ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
 def _page() -> str:
-    return PAGE.read_text(encoding="utf-8")
+    return (
+        PAGE.read_text(encoding="utf-8")
+        + "\n"
+        + AD_LANE.read_text(encoding="utf-8")
+        + "\n"
+        + PARSERS.read_text(encoding="utf-8")
+    )
 
 
 def _client() -> str:
