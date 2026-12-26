@@ -51,6 +51,11 @@ CONTRACT = REPO / "contracts" / "openapi.json"
 PAGE = REPO / "frontend" / "src" / "features" / "datasets" / "DatasetsPage.tsx"
 CLIENT = REPO / "frontend" / "src" / "services" / "datasets" / "client.ts"
 ML_PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
+# r765: the preprocess/split-CV stage bodies moved into the extracted
+# PreprocessSplitLane module (the part35 Phase-3 continuation, TRUE merge
+# c668151d) — the split-strategy selector and the gate-hint lookup live
+# there now; the pins read the module the content actually ships in.
+ML_SPLIT_LANE = REPO / "frontend" / "src" / "features" / "ml" / "PreprocessSplitLane.tsx"
 ML_CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 
 
@@ -103,12 +108,14 @@ def _ml_client_train_literals() -> set[str]:
     return set(re.findall(r'"([a-z_]+)"', m.group(1)))
 
 
-def _ml_page_option_values() -> set[str]:
-    src = ML_PAGE.read_text(encoding="utf-8")
+def _ml_split_lane_option_values() -> set[str]:
+    # r765 re-point: the selector moved from MLPage.tsx into the
+    # PreprocessSplitLane module (the part35 split/CV extraction).
+    src = ML_SPLIT_LANE.read_text(encoding="utf-8")
     m = re.search(
         r"value=\{splitStrategy\}(.*?)</select>", src, re.DOTALL
     )
-    assert m, "the ML page's split strategy selector is gone"
+    assert m, "the ML split lane's strategy selector is gone"
     return set(re.findall(r'value="([a-z_]+)"', m.group(1)))
 
 
@@ -137,7 +144,7 @@ class TestTrainLaneVocabulary:
         assert _ml_client_train_literals() == set(SPLIT_STRATEGIES)
 
     def test_train_page_selector_offers_the_engine_set(self):
-        options = _ml_page_option_values()
+        options = _ml_split_lane_option_values()
         assert set(SPLIT_STRATEGIES) <= options
         assert "none" in options  # the legacy full-frame lane
 
@@ -231,7 +238,9 @@ class TestPageAndParserContract:
         # the r497 lane: the gate hint rides the live locale through the
         # mlSplitCV branch (the page renders the lookup; the i18n guard
         # freezes the English anchor verbatim)
-        assert "splitStrings.groupColumnRequiredNote" in src  # the gate hint lookup
+        # r765 re-point: the gate-hint lookup moved into the
+        # PreprocessSplitLane module (the part35 split/CV extraction).
+        assert "splitStrings.groupColumnRequiredNote" in ML_SPLIT_LANE.read_text(encoding="utf-8")  # the gate hint lookup
         # the train button stays gated without a group column
         assert (
             'splitStrategy === "group" && splitGroupColumn === ""' in src

@@ -75,4 +75,4 @@ tests/test_clustering.py::TestSpectral::test_blobs_nearest_neighbors
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=a-c files=68 rc=0 duration=95s log=/home/z/my-project/scratch/r765_gate_a-c.txt
+[gate] leg=a-c files=68 rc=0 duration=289s log=/home/z/my-project/scratch/r765_gate_a-c.txt
