@@ -7326,7 +7326,9 @@ def test_the_ml_workflow_builder_lane_consumes_the_dictionary() -> None:
     the spec/template/run payloads, the digests, the node ids and
     states, and the sync/job request tokens stay machine — a re-frozen
     English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlWorkflowBuilder" in src
@@ -7536,7 +7538,9 @@ def test_the_ml_semi_supervised_lane_consumes_the_dictionary() -> None:
     values, the JobRunCard labels, and the mask-fraction machine
     validations stay machine — a re-frozen English literal in the page
     is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSemiSupervised" in src
@@ -7763,7 +7767,9 @@ def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
     interval/label-set tables' headers; the conditional-mode vocabulary
     and the aria-labelled editor stay machine — a re-frozen English
     literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExplainability" in src
@@ -20018,7 +20024,9 @@ def test_the_ml_workflow_builder_aria_lane_consumes_the_dictionary() -> None:
     option VALUES, the bare ``mode`` visible request-key label) stays
     machine — a re-frozen English aria literal in the page is a red
     test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlWorkflowBuilder" in src
     assert "builderStrings" in src, "the lane var left the page top"
@@ -20139,7 +20147,9 @@ def test_the_ml_semi_supervised_regression_aria_lane_consumes_the_dictionary() -
     request-key visible labels, the marker-native PLACEHOLDER — a pure
     machine value, never a dictionary key) stays machine — a re-frozen
     English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSemiSupervised" in src
     assert "semiStrings" in src, "the lane var left the page top"
