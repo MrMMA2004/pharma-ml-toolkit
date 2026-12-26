@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
-import { api, ApiError } from "@/services/api/client";
+import { api, ApiError, formatApiErrorDetail } from "@/services/api/client";
 import {
   datasetsApi,
   type DatasetView,
