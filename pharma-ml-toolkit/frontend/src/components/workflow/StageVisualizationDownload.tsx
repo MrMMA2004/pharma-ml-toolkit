@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, BarChart3, Download, Image as ImageIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ApiError, formatApiErrorDetail } from "@/services/api/client";
 import {
   Card,
   CardContent,
