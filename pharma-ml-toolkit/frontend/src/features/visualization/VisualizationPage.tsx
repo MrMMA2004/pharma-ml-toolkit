@@ -213,19 +213,7 @@ function numericCell(
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
-    const detail = error.detail;
-    if (
-      typeof detail === "object" &&
-      detail !== null &&
-      "detail" in detail &&
-      typeof (detail as Record<string, unknown>)["detail"] === "string"
-    ) {
-      return (detail as Record<string, string>)["detail"] ?? `HTTP ${error.status}`;
-    }
-    if (typeof detail === "string") {
-      return detail;
-    }
-    return `HTTP ${error.status}`;
+    return `API ${error.status}: ${formatApiErrorDetail(error.detail, error.status)}`;
   }
   return error instanceof Error ? error.message : String(error);
 }
