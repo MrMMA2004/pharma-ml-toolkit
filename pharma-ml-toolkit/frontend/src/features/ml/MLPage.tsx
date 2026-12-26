@@ -38,6 +38,11 @@ import { DrugResponseLane } from "@/features/ml/DrugResponseLane";
 import { PharmacogenomicsLane } from "@/features/ml/PharmacogenomicsLane";
 import { MultiobjectiveLane } from "@/features/ml/MultiobjectiveLane";
 import {
+  DatasetSelectionStage,
+  TargetFeaturesStage,
+} from "@/features/ml/DatasetSelectionLane";
+import {
+  ErrorBanner,
   FeatureChips,
   TrainedModelCard,
   buildMrResidualCustomdata,
@@ -369,20 +374,6 @@ function describeError(error: unknown): string {
     return `API ${error.status}: ${detail}`;
   }
   return error instanceof Error ? error.message : String(error);
-}
-
-/** A dismissible error banner (§8.3: clear, actionable errors). */
-function ErrorBanner({ message }: { message: string }) {
-  const { t } = useTranslation();
-  return (
-    <div
-      role="alert"
-      className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
-    >
-      <span className="font-medium">{t.mlSelectDataset.requestFailedPrefix}</span>{" "}
-      <span className="text-[var(--color-muted-foreground)]">{message}</span>
-    </div>
-  );
 }
 
 /** The §13 live job card: WS-driven state, progress, cancel, result relay.
@@ -829,7 +820,6 @@ export function MLPage({
   // fallbacks) stays machine.
   const { t } = useTranslation();
   const mlStrings = t.mlSelectDataset;
-  const registryStrings = t.datasetsInspect;
   // (part27 Phase 6, flight 16 — the first workspace of the standing
   // two-workspaces directive continuing) the ML page-body's Target &
   // Features lane rides the live locale through the
@@ -5208,80 +5198,18 @@ export function MLPage({
       }
     >
       {stage === "select-dataset" && (
-        <>
-        {registryError !== null ? <ErrorBanner message={registryError} /> : null}
-        <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-          <div className="max-h-48 overflow-auto">
-            <table className="w-full border-collapse text-xs">
-              <thead className="sticky top-0 bg-[var(--color-muted)]">
-                <tr>
-                  {[
-                    registryStrings.headerName,
-                    registryStrings.headerRows,
-                    registryStrings.headerColumns,
-                    registryStrings.headerTarget,
-                    registryStrings.headerTask,
-                    registryStrings.headerCreated,
-                  ].map((header) => (
-                    <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                      {header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {datasets.map((entry) => (
-                  <tr
-                    key={entry.dataset_id}
-                    onClick={() => void selectDataset(entry.dataset_id)}
-                    className={`cursor-pointer border-t border-[var(--color-border)] ${
-                      entry.dataset_id === selectedId
-                        ? "bg-[var(--color-accent)]"
-                        : "bg-[var(--color-card)] hover:bg-[var(--color-accent)]/50"
-                    }`}
-                  >
-                    <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{entry.name}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.shape[0]}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.shape[1]}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.target ?? "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.task ?? "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.created_at}</td>
-                  </tr>
-                ))}
-                {datasets.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                      {mlStrings.emptyRegistry}
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        {selectionError !== null ? <div className="mt-3"><ErrorBanner message={selectionError} /></div> : null}
-        {selected !== null ? (
-          <Card className="mt-4">
-            <CardHeader>
-              <CardTitle className="text-base">{selected.name}</CardTitle>
-              <CardDescription>
-                {fmtN(registryStrings.selectedMetaTemplate, [
-                  String(selected.shape[0]),
-                  String(selected.shape[1]),
-                  String(selected.n_features),
-                  selected.target ?? registryStrings.noTarget,
-                  selected.task ?? registryStrings.inferredTask,
-                ])}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-[var(--color-muted-foreground)]">
-                {mlStrings.controlPlaneNote}
-              </p>
-            </CardContent>
-          </Card>
-        ) : null}
-        </>
+        <DatasetSelectionStage
+          registryError={registryError}
+          datasets={datasets}
+          selectedId={selectedId}
+          selectDataset={selectDataset}
+          selected={selected}
+          selectionError={selectionError}
+        />
+      )}
+
+      {stage === "target-features" && (
+        <TargetFeaturesStage selected={selected} />
       )}
 
       {stage === "target-features" && (

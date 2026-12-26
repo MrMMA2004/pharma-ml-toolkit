@@ -2347,7 +2347,9 @@ def test_the_ml_select_dataset_lane_consumes_the_dictionary() -> None:
     registry chrome through the SHARED ``datasetsInspect`` branch (the
     cross-page shared-vocabulary rule, the r490 precedent) — a
     re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "DatasetSelectionLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSelectDataset" in src
@@ -2498,7 +2500,9 @@ def test_the_ml_target_features_lane_consumes_the_dictionary() -> None:
     VALUE slots (the target/task vocabulary, the n_features count, the
     feature column names) staying machine — a re-frozen English literal
     in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "DatasetSelectionLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlTargetFeatures" in src
