@@ -323,11 +323,13 @@ Windows Release verdicts (ride their own runs).
   and Three.js no longer preloaded. Actual time-to-first-usable-UI, Plot/3D
   rendering, and interaction latency are NOT-MEASURED. Six specialist lanes
   moved verbatim out of `MLPage.tsx` into focused modules (ADMET/MPO, DTA,
-  repurposing, drug response, pharmacogenomics, multi-objective); the page is
-  now 11,281 lines / 482,729 bytes. The ML lazy chunk grew slightly from
-  400.95 to 405.63 kB (gzip 83.11 to 83.24 kB) with the initial graph
-  unchanged, so the split is source structure only. Remaining inline lanes
-  and helper views (and a full page split) stay open; pair them with browser
+  repurposing, drug response, pharmacogenomics, multi-objective). A follow-up
+  moved the shared `ErrorBanner` into `MLPageHelperViews.tsx` and the
+  `select-dataset` / `target-features` stages into `DatasetSelectionLane.tsx`;
+  the page is now 10,000 lines / 430,985 bytes. The ML lazy chunk grew
+  slightly from 400.95 to 406.98 kB (gzip 83.11 to 83.30 kB) with the
+  initial graph unchanged, so the split is source structure only. Remaining
+  inline lanes (and a full page split) stay open; pair them with browser
   profiling in a later increment.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**
   `read_table_with_progress` still collects chunks before concatenation and

@@ -369,8 +369,9 @@ Changes:
   reserve, workload/GPU-limitation telemetry, and the shared memory probe.
 - **Large modules/routes**: reviewed with responsibility evidence; no route
   split was justified (adapters already delegate to application use cases).
-  `MLPage.tsx` was partially split in the follow-up lane increment below
-  (14,254 -> 11,281 lines; six specialist lanes extracted verbatim).
+  `MLPage.tsx` was partially split in the follow-up lane increments below
+  (14,254 -> 10,000 lines; six specialist lanes, helper views, and the
+  select-dataset/target-features stages extracted verbatim).
 - **Frontend lazy workspace pages (measured bundle reduction)**:
   `frontend/src/app/workspacePages.ts` defines one `React.lazy` dynamic import
   per workspace page and `App.tsx` wraps the active page in `Suspense` with a
@@ -392,6 +393,24 @@ Changes:
   is not a bundle-size or speed claim. New `MLPageLaneSplit.test.tsx` pins
   the imports/mounts; existing lane Vitest/i18n/ARIA tests and Python source
   pins were updated where they read moved source text.
+
+- **MLPage helper-views and dataset-selection split (source structure, no
+  behavior change)**: the shared `ErrorBanner` moved from `MLPage.tsx` into
+  `MLPageHelperViews.tsx`; the `select-dataset` and `target-features` stage
+  bodies moved into `DatasetSelectionLane.tsx` as `DatasetSelectionStage` and
+  `TargetFeaturesStage`. `MLPage.tsx` keeps stage gating, registry state/mount
+  effects, and the workflow shell, and passes the existing props/state through.
+  Production `vite build` (exit 0 before and after): ML lazy chunk
+  405.63 kB (gzip 83.24 kB) -> **406.98 kB (gzip 83.30 kB)**; initial JS
+  graph unchanged at **1,171.36 kB (gzip 349.99 kB)**. Source size:
+  434,773 bytes / 10,072 lines -> **430,985 bytes / 10,000 lines**.
+  `MLPageHelperViews.tsx` is 49,436 bytes / 1,263 lines and
+  `DatasetSelectionLane.tsx` is 6,422 bytes / 150 lines. New
+  `MLPageDatasetSelectionLaneSplit.test.tsx` pins the imports and mounts;
+  existing lane suites and Python source pins were updated where they read
+  moved source text. Verification: `npx tsc --noEmit` exit 0; focused Vitest
+  21 files / 105 tests passed; focused Python source pins 496 passed;
+  `npx vite build` exit 0.
 
 Phase 3 verification commands (final run):
 

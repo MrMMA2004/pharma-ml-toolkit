@@ -125,3 +125,25 @@ module-boundary overhead and the initial JS graph did not change. No runtime
 speedup is claimed; browser timing remains NOT-MEASURED. Focused lane tests
 and source-contract pins were re-run (see
 `docs/QA/PART35_IMPLEMENTATION_REPORT.md`).
+
+## Part 35 Phase 3 MLPage helper-views and dataset-selection split (2026-12-26)
+
+The next self-contained group moved out of `MLPage.tsx`: the shared
+`ErrorBanner` (now in `MLPageHelperViews.tsx`) plus the `select-dataset`
+and `target-features` stage bodies (now in `DatasetSelectionLane.tsx` as
+`DatasetSelectionStage` and `TargetFeaturesStage`). Production build measured
+before and after with `npx vite build` (exit 0 both runs):
+
+| Asset / graph | Before split | After split |
+| --- | ---: | ---: |
+| `MLPage-*.js` lazy chunk | 405.63 kB (gzip 83.24 kB) | **406.98 kB (gzip 83.30 kB)** |
+| `index-*.js` entry | 1,076.41 kB (gzip 318.62 kB) | 1,076.41 kB (gzip 318.62 kB) |
+| `plotly-*.js` / `three-*.js` lazy chunks | 4,840.90 / 532.81 kB | unchanged |
+| Initial JS graph (entry + preloaded `motion`) | 1,171.36 kB (gzip 349.99 kB) | 1,171.36 kB (gzip 349.99 kB) |
+| `MLPage.tsx` source | 434,773 bytes / 10,072 lines | **430,985 bytes / 10,000 lines** |
+
+The split changed source organization only: the ML chunk grew slightly from
+module-boundary overhead and the initial JS graph did not change. No runtime
+speedup is claimed; browser timing remains NOT-MEASURED. Focused lane tests
+and source-contract pins were re-run (see
+`docs/QA/PART35_IMPLEMENTATION_REPORT.md`).
