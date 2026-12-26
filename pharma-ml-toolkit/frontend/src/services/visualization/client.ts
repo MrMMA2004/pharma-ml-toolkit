@@ -53,7 +53,7 @@
  * 422s — they are scientific verdicts, not transport errors.
  */
 
-import { api, ApiError } from "@/services/api/client";
+import { api, ApiError, formatApiErrorDetail } from "@/services/api/client";
 import { parseArtifactView, type ArtifactView } from "@/services/artifacts/client";
 import { type JobView, parseJobView } from "@/services/jobs/types";
 import type { components } from "@/types/api.d";
