@@ -8235,7 +8235,9 @@ def test_the_ml_experimental_design_lane_consumes_the_dictionary() -> None:
     design and run-type vocabulary, the run tables, the coefficient
     tables, and the rsm editor's aria-labelled chrome stay machine —
     a re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExperimentalDesignExportLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExperimentalDesign" in src
@@ -8560,9 +8562,10 @@ def test_the_ml_export_lane_consumes_the_dictionary() -> None:
     naming the table-artifact route, and the artifact line; the bare
     ``format`` request-key label (the n_jobs precedent), the CSV/TSV/
     XLSX option values, the machine filename, the table route, and
-    the export machine validations stay machine — a re-frozen English
-    literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    the export machine validations stay machine —     a re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExperimentalDesignExportLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExport" in src
@@ -20624,7 +20627,9 @@ def test_the_ml_rsm_aria_lane_consumes_the_dictionary() -> None:
     points placeholder — a pure VALUE, never a dictionary key, the bare
     ``design``/``mode`` visible request-key labels) stays machine — a
     re-frozen English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExperimentalDesignExportLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExperimentalDesign" in src
     assert "doeStrings" in src, "the lane var left the page top"
@@ -20799,7 +20804,7 @@ def test_the_ml_residual_aria_lane_consumes_the_dictionary() -> None:
     response names) stays machine — a re-frozen English literal in the
     page is a red test."""
     page = _read(ML_PAGE)
-    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx'))
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx', 'WorkflowSemiSupervisedLane.tsx', 'ExperimentalDesignExportLane.tsx'))
     assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSelectDataset" in src
