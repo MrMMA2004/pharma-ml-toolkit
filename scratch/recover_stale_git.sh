@@ -1,74 +1,94 @@
 #!/usr/bin/env bash
-# r749 — the stale-git recovery drill, codified (the third recycle fired this
-# class; the r748 window ran it inline, this script makes it one command).
+# scratch/recover_stale_git.sh — the r749-codified stale-git recovery, one command.
 #
-# The class: the sandbox recycle leaves the working tree at the December
-# state but rolls .git back to an old snapshot (HEAD on a stale commit, no
-# origin remote, no credential file, drifted/half-eaten venv).  This drill
-# walks the standing protocol:
-#   1. PAT lane: store upload/GitHub_token.txt into scratch/.pat_credential
-#      (mode 600, NEVER printed — the PDF splice source may itself be a
-#      recycle casualty, the token file is the standing lane; validity is
-#      probed against the live GitHub API in-memory, status code only).
-#   2. origin re-added token-free (the askpass helper carries the credential).
-#   3. fetch with ghost-pack discipline (timeout, leftover tmp_* sweep).
-#   4. rollback sentinel: local HEAD not on the origin/main ff-line =>
-#      this script refuses past AUDIT-ONLY and prints the manual steps.
-#   5. AUDIT: tree-level delta local-vs-origin/main saved to /tmp (the byte
-#      audit stays manual-judgment — the ghost classes (playground twins,
-#      toolkit .github, stale zips, dead scaffold) must NOT be restored,
-#      the user material (scratch/ml-codes-extract, .env, dev pid, the
-#      local askpass helper) MUST be preserved).
+# The class (observed r748–r762, nine recycles): the sandbox reclaim
+# rolls /home/z/my-project/.git back to the Nov-3 snapshot `2eb0ede`
+# (no remotes, no credential, no refspec) while origin/main has moved
+# far ahead; the working tree itself is usually ALREADY the modern
+# round's tree (only .git rolled back).  This script runs the whole
+# recovery FOREGROUND (the r712-r714 lesson: detached git/pip dies
+# mid-flight; foreground batches inside one window are the honest
+# shape):
+#   1. re-store the PAT (from upload/GitHub_token.txt — 93 chars,
+#      mode 600, NEVER printed, never in argv/URLs/logs)
+#   2. re-add origin token-free + the askpass helper
+#   3. fetch --prune
+#   4. the blob-level audit (temp-index read-tree + add -u): the TRUE
+#      on-disk vs origin/main delta — anything that genuinely differs
+#      backs up to /tmp/local-keep BEFORE the reset (never trust the
+#      stale-index `git diff` — it inflates the delta)
+#   5. the ff-only reset (local HEAD is an ancestor; the ref moves to
+#      origin/main, untracked evidence untouched)
+#   6. absorb any live non-main remote branch as a REAL merge, push,
+#      then delete the ref (origin/main the only branch again)
 #
-# Usage: bash scratch/recover_stale_git.sh           # full drill
-#        bash scratch/recover_stale_git.sh --audit   # fetch + audit only
+# Usage: bash scratch/recover_stale_git.sh          (from the repo root)
 set -uo pipefail
 ROOT=/home/z/my-project
-CRED=$ROOT/scratch/.pat_credential
-ASKPASS=$ROOT/scratch/shell/askpass.sh
-URL=https://github.com/MrMMA2004/pharma-ml-toolkit.git
-MODE="${1:-full}"
+TK=$ROOT/pharma-ml-toolkit
+cd "$ROOT" || exit 1
 
-echo "[recover] mode=$MODE local HEAD: $(git -C "$ROOT" rev-parse HEAD)"
+echo "[recover] 1/6 the PAT lane (never printed)"
+umask 077
+tr -d '\n\r' < upload/GitHub_token.txt > scratch/.pat_credential
+mkdir -p .credentials && chmod 700 .credentials
+cp scratch/.pat_credential .credentials/github_pat
+chmod 600 scratch/.pat_credential .credentials/github_pat
+cat > scratch/.git_askpass.sh <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  *"Username"*) echo "x-access-token" ;;
+  *"Password"*) cat /home/z/my-project/scratch/.pat_credential ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod 700 scratch/.git_askpass.sh
+echo "  credential bytes: $(wc -c < scratch/.pat_credential)"
 
-# 1. the PAT lane (never printed)
-if [ ! -s "$CRED" ] && [ -s "$ROOT/upload/GitHub_token.txt" ]; then
-  cp "$ROOT/upload/GitHub_token.txt" "$CRED"
-fi
-chmod 600 "$CRED" 2>/dev/null || echo "[recover] NOTE: chmod on $CRED failed (fs may force modes)"
-python3 - <<'PYEOF' || exit 1
-import urllib.request, pathlib
-tok = pathlib.Path('/home/z/my-project/scratch/.pat_credential').read_text().strip()
-if len(tok) < 60: raise SystemExit('credential too short — abort')
-req = urllib.request.Request('https://api.github.com/user', headers={'Authorization': f'Bearer {tok}', 'User-Agent': 'recover-probe'})
-print('[recover] PAT probe: HTTP', urllib.request.urlopen(req, timeout=20).status)
-PYEOF
+echo "[recover] 2/6 origin token-free + the askpass"
+git remote remove origin 2>/dev/null
+git remote add origin https://github.com/MrMMA2004/pharma-ml-toolkit.git
+git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+export GIT_ASKPASS=$ROOT/scratch/.git_askpass.sh GIT_TERMINAL_PROMPT=0
 
-# 2-3. origin token-free + fetch
-git -C "$ROOT" remote get-url origin >/dev/null 2>&1 || git -C "$ROOT" remote add origin "$URL"
-timeout 600 git -C "$ROOT" fetch origin main || { echo '[recover] fetch FAILED'; exit 1; }
-ls "$ROOT"/.git/objects/pack/tmp_* >/dev/null 2>&1 && { echo '[recover] ghost tmp packs present — removing'; rm -f "$ROOT"/.git/objects/pack/tmp_*; }
-REMOTE=$(git -C "$ROOT" rev-parse origin/main)
-echo "[recover] origin/main = $REMOTE"
+echo "[recover] 3/6 fetch"
+git fetch origin --prune --prune-tags || exit 1
 
-# 4. the sentinel
-if git -C "$ROOT" merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
-  echo '[recover] sentinel: HEAD is on the ff-line (behind or equal) — safe to continue'
+echo "[recover] 4/6 the blob-level audit (temp index)"
+export GIT_INDEX_FILE=/tmp/audit-index
+rm -f /tmp/audit-index
+git read-tree origin/main
+git add -u 2>/dev/null
+DIFF=$(git diff --cached --name-only origin/main)
+if [ -n "$DIFF" ]; then
+  echo "  genuinely differing on disk (backing up to /tmp/local-keep):"
+  mkdir -p /tmp/local-keep
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    mkdir -p "/tmp/local-keep/$(dirname "$f")"
+    cp "$f" "/tmp/local-keep/$f"
+    echo "    kept: $f"
+  done <<< "$DIFF"
 else
-  echo '[recover] sentinel: HEAD is DIVERGENT from origin/main — STOP. Manual judgment required'
-  echo '[recover] (divergent commits may be supervisor snapshots carrying ghosts/.env/dev.pid — never push them blindly)'
-  [ "$MODE" = "--audit" ] || exit 2
+  echo "  tree byte-identical to origin/main (the pure .git rollback class)"
 fi
+unset GIT_INDEX_FILE
 
-# 5. the audit artifacts
-git -C "$ROOT" -c core.quotepath=false ls-tree -r --name-only HEAD | sort > /tmp/recover-tree-local.txt
-git -C "$ROOT" -c core.quotepath=false ls-tree -r --name-only origin/main | sort > /tmp/recover-tree-remote.txt
-comm -23 /tmp/recover-tree-local.txt /tmp/recover-tree-remote.txt > /tmp/recover-local-only.txt
-comm -13 /tmp/recover-tree-local.txt /tmp/recover-tree-remote.txt > /tmp/recover-remote-only.txt
-echo "[recover] audit: local-only $(wc -l < /tmp/recover-local-only.txt) files, remote-only $(wc -l < /tmp/recover-remote-only.txt) files (see /tmp/recover-*.txt)"
-echo '[recover] AUDIT COMPLETE — human/agent judgment on the diff lists, then:'
-echo '[recover]   tar czf /tmp/local-keep.tar.gz -T /tmp/recover-local-only.txt   # backup ALL local-only first'
-echo '[recover]   git reset --hard origin/main && tar xzf /tmp/local-keep.tar.gz -T <(grep -v <ghost paths> /tmp/recover-local-only.txt)'
-echo '[recover]   standing ghost sweep set: playground twins, toolkit .github/, stale v1.2.10x zips, src/app/api/route.ts, retired pngs'
-[ "$MODE" = "--audit" ] && echo '[recover] (--audit: stopping here by request)'
-exit 0
+echo "[recover] 5/6 the ff-only reset"
+git merge-base --is-ancestor HEAD origin/main || { echo "  local HEAD NOT an ancestor — STOP for manual merge"; exit 1; }
+git reset --hard origin/main || exit 1
+git status --short | head -5
+
+echo "[recover] 6/6 absorb any non-main branch, then delete the ref"
+for REF in $(git ls-remote --heads origin | awk '{print $2}' | grep -v 'refs/heads/main$'); do
+  NAME=${REF#refs/heads/}
+  echo "  absorbing $NAME as a real merge..."
+  git fetch origin "$NAME" || continue
+  git merge --no-allow-single-branch "FETCH_HEAD" -m "merge: absorb the $NAME continuation into main (the r762 recovery script)" || { echo "  MERGE CONFLICT on $NAME — resolve manually"; exit 1; }
+  export GIT_ASKPASS=$ROOT/scratch/.git_askpass.sh
+  git push origin main || exit 1
+  git push origin --delete "$NAME" || exit 1
+done
+git ls-remote --heads origin | awk '{print "  remote head:", $2}'
+
+echo "RECOVER-DONE — venv next: bash scratch/venv_repair.sh FOREGROUND (the r762 pins include the notebook/legacy/freeze lanes)"
