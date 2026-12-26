@@ -304,6 +304,39 @@ Windows Release verdicts (ride their own runs).
     engine binary, no trajectory read, no MDAnalysis); external connectors
     (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
 
+## Part 35 Phase 4 — scientific capability and research workflow gaps
+
+Started 2026-12-26 with the §4.1 capability discovery audit; the full
+classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
+
+- **SAR analytics are engine-only (P1).** `pharmaml.ml.sar` (`matched_pairs`,
+  `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`)
+  has 33 tests in `tests/test_sar.py` and is registered as `ml.sar` in the
+  legacy workbench, but no FastAPI route and no React UI consume it. Next
+  action: vertical slice with `/api/v1/chemistry/sar/*` (MMP/cliffs pure
+  Python; R-group decomposition returns the typed RDKit refusal when RDKit is
+  absent), typed client, and a workflow panel. This is the first queued
+  Phase 4 slice and is not started yet.
+- **Scaffold network and similarity campaign are engine-only (P2).**
+  `ml/scaffold_network.py` (pinned by `tests/test_phase5_remaining.py`) and
+  `chem/similarity.py` (`similarity_scan`, `top_matches`,
+  `run_similarity_campaign`) have no API route or UI. Next action: same
+  vertical slice pattern after SAR.
+- **Active learning is engine-only (P2).** `ml/active_learning.py` is pinned
+  by `tests/test_active_learning.py` but has no route or React UI.
+- **Transporter prediction and interaction analysis are missing (P1, data
+  blocked).** `api/routes/admet.py` exposes only `/endpoints` and `/score`;
+  no transporter endpoint definition or labelled data policy exists. Do not
+  add a transporter predictor without a defensible endpoint and data source.
+- **Multi-task learning is missing (P3).** No engine module; add only with a
+  missing-label mask contract and per-task metrics.
+- **Cross-workspace research pipeline contract is partial (P2).** Workflow
+  steps, runs/lineage, reproducibility bundles, and report routes exist, but
+  there is no single typed compound -> docking -> MD -> PK/PD -> report chain
+  with explicit edge contracts.
+- **External connectors are not implemented (P3, offline-first).** No ChEMBL,
+  PubChem, DepMap, or GDSC connector exists in `src/pharmaml`.
+
 ## Part 35 Phase 3 — residual architecture/performance gaps
 
 - **Windows native memory provider not executed on real Windows (P2).** The

@@ -241,11 +241,24 @@ skipped. No before/after speedup claim is made; details and limits are in
 
 ## 6. Scientific capability improvements
 
-Not started (Phase 4).
+Phase 4 started (2026-12-26) with the §4.1 capability discovery audit;
+no new scientific capability is claimed as delivered yet. The audit is in
+`docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`: it classifies every 4.2-4.10
+area from actual source (engine, API, UI, tests) and finds the highest-value
+gaps are existing engine-only capabilities that lack API/UI wiring — SAR
+(`ml/sar.py`, 33 tests), scaffold network (`ml/scaffold_network.py`),
+similarity scan/campaign (`chem/similarity.py`), and active learning
+(`ml/active_learning.py`). Missing at source: transporter prediction,
+multi-task learning, chemosensitizer prioritisation, and external
+connectors. The implementation queue starts with the SAR vertical slice.
 
 ## 7. Integrated research workflows
 
-Not started (Phase 4).
+Phase 4 started (2026-12-26). The audit recorded in
+`docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md` classifies the workflow engine,
+templates (including `docking-md`), run/lineage records, and report exports
+as present, and records the remaining gap: there is no single typed
+cross-workspace compound -> docking -> MD -> PK/PD -> report contract yet.
 
 ## 8. Testing and verification
 
@@ -432,6 +445,22 @@ Changes:
   moved source text. Verification: `npx tsc --noEmit` exit 0; focused Vitest
   79 files / 384 tests passed; focused Python source pins 6 passed;
   `npm run build` exit 0.
+
+- **MLPage split completion (source structure, no behavior change)**: the
+  remaining stage bodies (`explainability` + `multiresponse-regression` ->
+  `ExplainabilityMultiresponseLane.tsx`; `experimental-design` + `export` ->
+  `ExperimentalDesignExportLane.tsx`), the stage-result builder
+  (`mlPageStageResult.ts`), the pure parsers/validators/samples
+  (`mlPageParsers.ts`), and the `ML_STAGES` registry + `MLStageId` type
+  (`mlStages.ts`) now live in focused modules. `MLPage.tsx` is 4,166 lines /
+  152,259 bytes (was 14,254 lines when Phase 3 started). All stage bodies,
+  the result builder, the parsers, and the stage registry are outside the
+  page; it keeps state, effects, handlers, the stage gates/mounts, and the
+  workflow shell. Each increment passed `npx tsc --noEmit`, focused Vitest and
+  Python source pins, and `npm run build`; the ML lazy chunk is 422.01 kB
+  (gzip 88.23 kB), so this is source structure only. Remaining Phase 3 gaps
+  (browser profiling, Windows memory provider, GPU probe, CSV/Excel limits)
+  stay open in `docs/QA/REMAINING_GAPS.md`.
 
 Phase 3 verification commands (final run):
 

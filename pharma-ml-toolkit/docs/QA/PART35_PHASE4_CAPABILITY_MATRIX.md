@@ -1,0 +1,131 @@
+# Part 35 Phase 4 — scientific capability discovery matrix
+
+- **Branch**: `feat/scientific-platform-modernization-part35`
+- **Started**: 2026-12-26 (Phase 4 step 4.1 — capability discovery before new implementation)
+- **Scope**: audit only for this start increment. No new capability is claimed
+  as delivered here; the matrix classifies what exists at source and sets the
+  implementation queue for the next increments.
+
+Part 35 §4.1 requires a capability discovery audit before new implementation.
+Each row below was checked against the actual engine modules, FastAPI routes,
+frontend feature files, tests, and demo data. Classifications:
+
+- **V** — implemented and wired end-to-end (engine + API + React UI + tests)
+- **E** — engine/library only (tests exist, but no API route or no React UI)
+- **P** — partial (some of engine / API / UI exists, a leg is missing)
+- **M** — missing at source
+
+## 4.2 Cheminformatics and drug discovery
+
+| Capability | Engine | API | UI | Tests / data | Class |
+| --- | --- | --- | --- | --- | --- |
+| Molecular standardization | `chem/standardize.py` | `POST /chemistry/standardize` | `frontend/src/services/chemistry/client.ts` | chemistry pins | V |
+| Descriptors / fingerprints | `chem/descriptors.py`, `chem/featurize.py` | `POST /chemistry/descriptors`, `/fingerprints` | Datasets descriptor catalog / generation | chemistry pins | V |
+| Molecular similarity | `chem/similarity.py` (`tanimoto_matrix`, `similarity_scan`, `top_matches`, `run_similarity_campaign`) | none found in `api/routes` | none found | `tests/test_similarity.py`, `tests/test_similarity_campaign_resumability.py` | E |
+| Diversity selection / generative diversity filters | `generative/diversity.py` | generative scoring lane | Generative workspace | generative pins | V (generative use); standalone representative selection M |
+| Scaffold network | `ml/scaffold_network.py` (`build_scaffold_network`, `scaffold_network_summary`) | none | none | `tests/test_phase5_remaining.py` | E |
+| Matched molecular pairs / activity cliffs / R-groups (SAR) | `ml/sar.py` (`matched_pairs`, `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`) | none | none | `tests/test_sar.py` (33 tests); capability `ml.sar` in `studio/capability_registry.py` still mapped to the legacy workbench | E |
+| Multi-parameter optimization | `ml/multiobjective.py` + `api/routes/mpo.py` | `GET /mpo/registry`, `POST /mpo/score` | `MultiobjectiveLane.tsx` | mpo pins | V |
+| ADMET endpoints | `ml/admet.py` | `GET /admet/endpoints`, `POST /admet/score` | `AdmetProfileLane.tsx` | ADMET pins | V (transporter endpoints absent; see 4.4) |
+
+## 4.3 Advanced machine learning and deep learning
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| Multi-response regression | `ml/multiresponse.py`, `api/routes/multiresponse.py`, `ExplainabilityMultiresponseLane.tsx`, `test_frontend_multiresponse.py` | V |
+| Probability calibration / conformal prediction | `ml/calibration.py`, `ml/conformal*.py`, `api/routes/model_evaluation.py`, `ExplainabilityStage` | V |
+| Applicability domain / uncertainty | `ml/applicability.py`, `ml/ad_space.py`, `api/routes/applicability_domain.py`, `CompareApplicabilityLane.tsx` | V |
+| Group / scaffold / time-aware splits | split registry + `ml/splits` surface, ML Configure Split/CV stage | V |
+| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `tests/test_active_learning.py`; no route, no React UI | E |
+| Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
+| Transfer learning / domain adaptation | `ml/metalearn.py` has transfer machinery (`transfer_gain`); no route or UI found | P |
+| Multi-task learning | no engine module found; only incidental mentions in `benchmetrics.py` / `dataset.py` | M |
+
+## 4.4 Drug transporter, cell-line response, pharmacogenomics
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| Transporter prediction (substrate / inhibitor) | no transporter endpoint in `api/routes/admet.py` (`/endpoints`, `/score` only); no transporter model in `ml/admet.py` | M |
+| Drug–transporter interaction analysis | no table / route / UI found | M |
+| Cell-line drug response | `ml/drugresponse.py`, `api/routes/drugresponse.py`, `DrugResponseLane.tsx` | V |
+| Pharmacogenomics | `ml/pharmacogenomics.py`, `api/routes/pharmacogenomics.py`, `PharmacogenomicsLane.tsx` | V |
+| Chemosensitizer prioritisation | no dedicated engine/route/UI found | M |
+| DTA (drug–target interaction) | `ml/dta.py`, `api/routes/dta.py`, `DtaLane.tsx`, `RepurposingLane.tsx` | V |
+
+## 4.5 Molecular docking
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| Docking campaign / pose parsing | `api/routes/docking.py`, docking workspace | V |
+| Consensus docking | `POST /docking/scoring/consensus` in `api/routes/docking.py` | V (API); UI coverage not audited in this increment |
+| Pose clustering / interaction fingerprints / contact analysis | `chem/interactions.py` + docking routes (`/docking/*`) | P (API surface exists; per-pose UI not audited here) |
+
+## 4.6 Molecular dynamics
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| Trajectory validation, RMSD/RMSF/Rg, H-bond occupancy, contact frequency, RDF, dihedrals | `md/` engine family, `api/routes/md.py`, MD workspace | V (route-by-route audit not repeated here) |
+
+## 4.7 Pharmacokinetics and pharmacodynamics
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| NCA / steady state / IV bolus / Bateman / superposition / ODE | `pkpd/` engine, `api/routes/pkpd.py` (`/nca`, `/steady-state`, `/iv-bolus`, `/bateman`, `/superposition`, `/ode`) | V |
+| PBPK | `POST /pkpd/pbpk`, `pkpd/physiology.py` + `_physiology_data.py` | V |
+| DDI / exposure-response | `POST /pkpd/ddi`; `pharma/exposure_response.py` | V (API); dose-optimisation scenario UI not audited here |
+
+## 4.8 Integrated research workflow
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| Workflow engine + templates | `workflow/templates.py`, `workflow/runners.py`, `api/routes/workflow.py` (`/run-batch`), Workflow Builder UI | V |
+| Docking + MD handoff template | `docking-md` template (r768): `docking.score` + `md.timeseries` → report | V |
+| Report export | `POST /ml/report`, `POST /visualization/report`, `POST /amr/export/report` | V |
+| Full compound → docking → MD → PK/PD → report as one typed chain | individual edges exist (workflow steps, artifacts); no single cross-workspace contract covers every edge | P |
+
+## 4.9 Experiment registry and comparison
+
+| Capability | Evidence | Class |
+| --- | --- | --- |
+| Run records / lineage / artifact ownership | `api/routes/runs.py`, `api/routes/artifacts.py`, `api/routes/workflow.py` | V |
+| Reproducibility bundle | artifacts route zips artifacts + reproducibility manifest | V |
+| Cross-workflow experiment comparison / reproducibility report | Compare stages + `compare` route exist per ML/DL; no unified cross-workflow comparison export | P |
+
+## 4.10 External scientific resources
+
+| Source | Evidence | Class |
+| --- | --- | --- |
+| ChEMBL / PubChem / DepMap / GDSC connectors | no connector client found in `src/pharmaml` (only a ChEMBL name mention in `chem/csv_standardize.py`); offline-first design | M |
+
+## Implementation queue (vertical slices)
+
+Ordered by existing domain strength and wiring cost. Each slice must ship
+engine + API contract + typed client + UI + tests + docs, without duplicating
+existing engines.
+
+1. **SAR (MMP / activity cliffs / R-groups)** — engine `ml/sar.py` and 33
+   engine tests already exist; it is missing an API contract and UI. Pure-Python
+   MMP/cliffs run without RDKit; R-group decomposition raises the typed
+   `DependencyError` and must surface as a typed refusal when RDKit is absent.
+2. **Scaffold network** — engine `ml/scaffold_network.py` exists (pinned by
+   `tests/test_phase5_remaining.py`); API + UI missing.
+3. **Similarity scan / campaign** — engine `chem/similarity.py` exists with
+   resumability tests; API + UI missing.
+4. **Active learning** — engine `ml/active_learning.py` exists with tests;
+   API + UI missing.
+5. **Transporter endpoints** — missing; requires a defensible endpoint
+   definition and labelled data policy before any model is added. Do not
+   fabricate a transporter predictor.
+6. **Multi-task learning** — missing engine; add only with an honest
+   missing-label mask contract and per-task metrics.
+7. **Transfer/domain adaptation** — wire the existing `ml/metalearn.py`
+   surface or document its limits; do not relabel plain refits as transfer.
+8. **External connectors** — offline-first cached import only; no mandatory
+   online calls and no restricted data bundled.
+
+## Not executed in this start increment
+
+- No new capability route, UI, or contract was added in this audit commit.
+- No browser or Windows verification (not part of this audit).
+- The per-route/per-capability deep audit for docking, MD, and PK/PD UI
+  coverage remains queued with the implementation slices.
