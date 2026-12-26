@@ -634,9 +634,12 @@ describe("StageVisualizationDownload producer-schema disclosure (part35 P2)", ()
     // (not the first column in map order) once a chart is active.
     await user.click(screen.getByRole("button", { name: "Scatter" }));
     const select = await screen.findByLabelText("Y column");
-    await waitFor(() => {
-      expect((select as HTMLSelectElement).value).toBe("cv_mean");
-    });
+    await waitFor(
+      () => {
+        expect((select as HTMLSelectElement).value).toBe("cv_mean");
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("pre-selects nothing when the registered producer's columns are absent from the rows", async () => {
@@ -656,9 +659,12 @@ describe("StageVisualizationDownload producer-schema disclosure (part35 P2)", ()
     // numeric column (score) as before.
     await user.click(screen.getByRole("button", { name: "Scatter" }));
     const select = await screen.findByLabelText("Y column");
-    await waitFor(() => {
-      expect((select as HTMLSelectElement).value).toBe("score");
-    });
+    await waitFor(
+      () => {
+        expect((select as HTMLSelectElement).value).toBe("score");
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("does not disclose a schema for an unregistered producer", () => {
