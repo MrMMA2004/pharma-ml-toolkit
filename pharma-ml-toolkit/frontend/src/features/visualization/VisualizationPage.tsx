@@ -1380,10 +1380,17 @@ export function VisualizationPage({
         }
       }
       const masks = batch.null_masks;
-      const keep = batch.row_index.filter(
-        (row) =>
-          masks[bridgeX]?.[row] === false && masks[bridgeY]?.[row] === false,
-      );
+      // values and null_masks are compact arrays aligned to the returned
+      // sample; row_index carries source identity and is not an array index.
+      const keep: number[] = [];
+      for (let offset = 0; offset < batch.row_index.length; offset += 1) {
+        if (
+          masks[bridgeX]?.[offset] === false &&
+          masks[bridgeY]?.[offset] === false
+        ) {
+          keep.push(offset);
+        }
+      }
       if (keep.length < 4) {
         throw new Error(
           `the aligned pair carries ${keep.length} complete row(s), at least 4 required by the regression lane`,
@@ -1391,12 +1398,13 @@ export function VisualizationPage({
       }
       const x: number[] = [];
       const y: number[] = [];
-      for (const row of keep) {
-        const cellX = batch.values[bridgeX]?.[row];
-        const cellY = batch.values[bridgeY]?.[row];
+      for (const offset of keep) {
+        const sourceRow = batch.row_index[offset];
+        const cellX = batch.values[bridgeX]?.[offset];
+        const cellY = batch.values[bridgeY]?.[offset];
         if (typeof cellX !== "number" || typeof cellY !== "number") {
           throw new Error(
-            `the aligned pair carries a non-numeric cell at dataset row ${row} — refusing instead of fabricating`,
+            `the aligned pair carries a non-numeric cell at dataset row ${sourceRow} — refusing instead of fabricating`,
           );
         }
         x.push(cellX);
