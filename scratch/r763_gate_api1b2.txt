@@ -1,0 +1,35 @@
+........................................................................ [ 43%]
+........................................................................ [ 86%]
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../../pml-venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/z/pml-venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle
+tests/api/test_md_load.py::test_session_source_feeds_the_hbond_lane
+tests/api/test_md_load.py::test_load_answer_carries_the_time_axis_and_units
+tests/api/test_md_load.py::test_load_preserves_the_sources_as_md_source_artifacts
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/md/readers.py:160: UserWarning: Reader has no dt information, set to 1.0 ps
+    times[i] = float(ts.time)
+
+tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle
+  /home/z/pml-venv/lib/python3.12/site-packages/_pytest/python.py:170: PytestReturnNotNoneWarning: Test functions should return None, but tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle returned <class 'dict'>.
+  Did you mean to use `assert` instead of `return`?
+  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for more information.
+    warnings.warn(
+
+tests/api/test_md_load.py::test_broken_pdb_content_is_the_readers_own_error
+  /home/z/pml-venv/lib/python3.12/site-packages/MDAnalysis/topology/PDBParser.py:409: UserWarning: Element information is missing, elements attribute will not be populated. If needed these can be guessed using universe.guess_TopologyAttrs(context='default', to_guess=['elements']).
+    warnings.warn(
+
+tests/api/test_ml_import.py::test_import_round_trip_then_predict_on_new_dataset
+  /home/z/pml-venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2823: UserWarning: X has feature names, but Ridge was fitted without feature names
+    warnings.warn(
+
+tests/api/test_ml_predict_capability_contract.py::TestCapabilityDerivation::test_svc_probability_disabled_has_no_predict_proba
+tests/api/test_ml_predict_capability_contract.py::TestCapabilityDerivation::test_svc_probability_enabled_has_predict_proba
+  /home/z/pml-venv/lib/python3.12/site-packages/sklearn/svm/_base.py:236: FutureWarning: The `probability` parameter was deprecated in 1.9 and will be removed in version 1.11. Use `CalibratedClassifierCV(SVC(), ensemble=False)` instead of `SVC(probability=True)`
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

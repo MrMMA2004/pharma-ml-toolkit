@@ -117,9 +117,9 @@ from pharmaml.docking.parsing import (
 from pharmaml.docking.pose_rmsd import best_pose_rmsd
 from pharmaml.docking.preparation import (
     receptor_atom_type_refusal,
+    smiles_to_pdbqt,
     unknown_receptor_atom_types,
 )
-from pharmaml.docking.preparation import smiles_to_pdbqt
 from pharmaml.docking.receptor import prepare_protein
 from pharmaml.docking.scoring import (
     consensus_breakdown,

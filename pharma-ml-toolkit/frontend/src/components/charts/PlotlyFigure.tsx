@@ -556,13 +556,20 @@ export function PlotlyFigure({
     draw();
 
     let disposed = false;
-    const observer = new ResizeObserver(() => {
-      if (disposed) return;
-      if (divRef.current !== null && moduleRef.current !== null) {
-        moduleRef.current.Plots.resize(divRef.current);
-      }
-    });
-    observer.observe(div);
+    /* r763 (the CI component-lane catch): jsdom carries no
+       ResizeObserver — the guard keeps the effect's contract (observe
+       + disconnect) intact in the test environment while the browser
+       keeps the live resize behavior. */
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            if (disposed) return;
+            if (divRef.current !== null && moduleRef.current !== null) {
+              moduleRef.current.Plots.resize(divRef.current);
+            }
+          });
+    observer?.observe(div);
 
     // re-theme when the `.dark` class flips (the tokens are CSS vars)
     let lastTheme = readTheme(div);
@@ -586,7 +593,7 @@ export function PlotlyFigure({
 
     return () => {
       disposed = true;
-      observer.disconnect();
+      observer?.disconnect();
       themeObserver.disconnect();
       void div.removeAllListeners?.("plotly_click");
       void div.removeAllListeners?.("plotly_hover");

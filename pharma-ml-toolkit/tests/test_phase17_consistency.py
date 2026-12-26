@@ -194,7 +194,14 @@ class TestTheLocaleCompleteness:
         fa = _read("services/i18n/fa.ts")
         for doc in (en, fa):
             assert "cpuTemperature:" in doc
-            assert "cpuTemperatureUnavailable:" in doc
+            # trued r763 (the Windows Release lane catch): the r762
+            # neutral-rendering lane renamed the plain unavailable key
+            # to the Host pair -- the component renders
+            # rows.cpuTemperatureUnavailableHost /
+            # .HostTemplate and the vitest suite pins both -- so the
+            # completeness contract carries the two shipped names.
+            assert "cpuTemperatureUnavailableHost:" in doc
+            assert "cpuTemperatureUnavailableHostTemplate:" in doc
 
     def test_the_settings_error_code_carries_both_messages(self):
         en = _read("services/i18n/en.ts")

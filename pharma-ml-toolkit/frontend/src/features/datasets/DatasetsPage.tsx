@@ -2059,7 +2059,21 @@ export function DatasetsPage({
           {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
           <DemoDataSection
             workflow="datasets"
-            onDatasetLoaded={() => void refreshRegistry()}
+            onDatasetLoaded={(payload) => {
+              void refreshRegistry();
+              /* part35 Phase 2 (r763, the CI Phase-1 lane catch): the
+                 demo load follows the manual-upload path's own rule
+                 (handleUploadResult) — the fresh tabular record is
+                 SELECTED immediately, so the Inspect stage's preview
+                 and the stage block's CSV/TSV/XLSX export rows ride a
+                 real selection instead of a bare registry refresh. */
+              if (payload.kind === "tabular") {
+                const id = payload.dataset["dataset_id"];
+                if (typeof id === "string") {
+                  void selectDataset(id);
+                }
+              }
+            }}
           />
           {/* the §11.1 orientation lane — the page's own orientation
               prose, verbatim from the pre-migration header (the shell
