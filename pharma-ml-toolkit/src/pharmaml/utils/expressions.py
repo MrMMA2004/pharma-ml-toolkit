@@ -74,6 +74,7 @@ def compile_numeric_expression(
             if (
                 isinstance(node.op, ast.Pow)
                 and isinstance(node.right, ast.Constant)
+                and type(node.right.value) in (int, float)
                 and abs(node.right.value) > 1000
             ):
                 raise ValueError("literal exponent magnitude is limited to 1000")
