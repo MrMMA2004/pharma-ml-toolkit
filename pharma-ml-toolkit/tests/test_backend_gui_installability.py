@@ -177,6 +177,7 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
     from pharmaml.studio.capability_registry import CAPABILITIES
 
     modules = set(audit_report["python_modules"])
+    api_reachable = set(audit_report["studio_import_reachable_modules"])
     from backend_gui_installability_audit import (
         _frontend_import_graph,
         _frontend_reachable_from,
@@ -204,6 +205,12 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
                 capability.capability_id,
                 "integrated capability has no Studio frontend source",
             )
+            if capability.backend_module is not None:
+                assert capability.backend_module in api_reachable, (
+                    capability.capability_id,
+                    "integrated backend module is not reachable from the FastAPI route/import graph",
+                    capability.backend_module,
+                )
         else:
             assert capability.frontend_module is None, (
                 capability.capability_id,
