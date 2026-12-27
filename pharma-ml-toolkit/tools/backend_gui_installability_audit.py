@@ -342,22 +342,6 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
     return calls
 
 
-def _resolve_openapi_ref(reference: str, components: dict[str, Any]) -> dict[str, Any]:
-    """Resolve a local OpenAPI component reference without losing its name."""
-    prefix = "#/components/schemas/"
-    if reference.startswith(prefix):
-        name = reference[len(prefix):]
-        value = components.get(name)
-        return {
-            "ref": name,
-            "resolved": value is not None,
-            "schema": _openapi_schema_shape(value, components, depth=0, seen={name})
-            if isinstance(value, dict)
-            else None,
-        }
-    return {"ref": reference, "resolved": False, "schema": None}
-
-
 def _openapi_schema_shape(
     schema: Any,
     components: dict[str, Any],
