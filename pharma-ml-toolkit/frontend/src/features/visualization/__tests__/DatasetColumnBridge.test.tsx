@@ -430,7 +430,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       dataset_id: "ds-ten",
       name: "ten.csv",
       source_filename: "ten.csv",
-      shape: [4, 10],
+      shape: [10, 10],
       columns: tenColumns,
       target: "a9",
       n_features: 10,
@@ -463,11 +463,12 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
           columns: columnsMeta,
           dtypes,
           kinds,
-          n_rows: 4,
+          n_rows: 10,
           returned: 4,
-          truncated: false,
-          sampling_method: "none",
-          row_index: [0, 1, 2, 3],
+          truncated: true,
+          sampling_method: "evenly",
+          // Source row labels are not offsets into the compact values arrays.
+          row_index: [2, 4, 6, 8],
           values,
           null_masks,
           null_counts: {},
@@ -478,7 +479,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
     await renderAtStage("Variables");
     await waitFor(() => {
       expect(
-        screen.getByRole("option", { name: /ten\.csv · 4 rows · 10 columns/ }),
+        screen.getByRole("option", { name: /ten\.csv · 10 rows · 10 columns/ }),
       ).toBeInTheDocument();
     });
     await userEvent.selectOptions(
@@ -504,7 +505,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       );
     });
     expect(
-      await screen.findByText(/9 columns × 4 of 4 rows/),
+      await screen.findByText(/9 columns × 4 of 10 rows/),
     ).toBeInTheDocument();
   });
 });

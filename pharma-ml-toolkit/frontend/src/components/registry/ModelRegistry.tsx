@@ -404,6 +404,10 @@ function TrainedDetail({ model }: { model: TrainedModelView }) {
 export interface ModelRegistryProps {
   /** Extra classes for the root card (the host stage positions it). */
   readonly className?: string;
+  /** "reuse" presents import + trained models without the ML algorithm catalog. */
+  readonly variant?: "full" | "reuse";
+  /** Optional workflow-specific description. */
+  readonly description?: string;
 }
 
 /** The download digest verdict — the machine half held in state. */
@@ -613,7 +617,12 @@ function ApplyLane({
   );
 }
 
-export function ModelRegistry({ className }: ModelRegistryProps) {
+export function ModelRegistry({
+  className,
+  variant = "full",
+  description,
+}: ModelRegistryProps) {
+  const showCatalog = variant !== "reuse";
   // part27 Phase 6 (r578) — the card's chrome rides the live locale
   // through the ``modelRegistry`` branch; every machine VALUE (the
   // model ids/names, the backend's task vocabulary, the requires
@@ -661,34 +670,34 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
   const [datasetsError, setDatasetsError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    setCatalogBusy(true);
+    setCatalogBusy(showCatalog);
     setTrainedBusy(true);
     setCatalogError(null);
     setTrainedError(null);
     try {
-      // the full §15.3 evaluation listing — availability stated per row;
-      // the dataset listing rides the same round (the apply lane's
-      // options), its own error state never failing the registry lanes
+      // The reuse view skips the unrelated ML algorithm catalog; both
+      // variants share the same trained-model and registered-dataset stores.
       const [catalogResponse, trainedResponse, datasetsResponse] =
         await Promise.all([
-          mlApi.catalog(undefined, false),
+          showCatalog ? mlApi.catalog(undefined, false) : Promise.resolve(null),
           mlApi.trained(),
           datasetsApi.list(),
         ]);
-      setCatalog(catalogResponse.models);
+      setCatalog(catalogResponse?.models ?? []);
       setTrained(trainedResponse.models);
       setDatasets(datasetsResponse.datasets);
       setDatasetsError(null);
     } catch (err) {
-      setCatalogError(describeError(err));
-      setTrainedError(describeError(err));
+      const message = describeError(err);
+      if (showCatalog) setCatalogError(message);
+      setTrainedError(message);
       setDatasets(null);
-      setDatasetsError(describeError(err));
+      setDatasetsError(message);
     } finally {
       setCatalogBusy(false);
       setTrainedBusy(false);
     }
-  }, []);
+  }, [showCatalog]);
 
   useEffect(() => {
     void refresh();
@@ -863,6 +872,26 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     () => (trained === null ? [] : [...trained].reverse()),
     [trained],
   );
+  const trainedHeaderKeys = showCatalog
+    ? ([
+        "headerVersion",
+        "headerModel",
+        "headerTask",
+        "headerDataset",
+        "headerCvMeanStd",
+        "headerTrainRows",
+        "headerCreated",
+        "headerActions",
+      ] as const)
+    : ([
+        "headerVersion",
+        "headerModel",
+        "headerTask",
+        "headerDataset",
+        "headerCvMeanStd",
+        "headerTrainRows",
+        "headerCreated",
+      ] as const);
 
   const detailCell = (modelId: string): ReactNode => {
     const detail = details[modelId];
@@ -909,7 +938,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
           </Button>
         </CardTitle>
         <CardDescription>
-          {strings.description}
+          {description ?? strings.description}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -925,6 +954,12 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
           </div>
           <p className="mb-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
             {strings.importNote}
+          </p>
+          <p
+            role="note"
+            className="mb-2 rounded-md border border-[var(--color-status-warning)] bg-[var(--color-status-warning-bg)] px-3 py-1.5 text-xs text-[var(--color-status-warning)]"
+          >
+            {strings.importSecurityWarning}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -978,15 +1013,17 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
           ) : null}
         </section>
 
-        <CatalogSection
-          entries={catalog}
-          busy={catalogBusy}
-          error={catalogError}
-          filter={filter}
-          onFilter={setFilter}
-          availableOnly={availableOnly}
-          onAvailableOnly={setAvailableOnly}
-        />
+        {showCatalog ? (
+          <CatalogSection
+            entries={catalog}
+            busy={catalogBusy}
+            error={catalogError}
+            filter={filter}
+            onFilter={setFilter}
+            availableOnly={availableOnly}
+            onAvailableOnly={setAvailableOnly}
+          />
+        ) : null}
 
         <section aria-label={strings.trainedSectionAria} className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -1034,18 +1071,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                 >
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      {(
-                        [
-                          "headerVersion",
-                          "headerModel",
-                          "headerTask",
-                          "headerDataset",
-                          "headerCvMeanStd",
-                          "headerTrainRows",
-                          "headerCreated",
-                          "headerActions",
-                        ] as const
-                      ).map((headerKey) => (
+                      {trainedHeaderKeys.map((headerKey) => (
                         <th
                           key={headerKey}
                           scope="col"
@@ -1115,73 +1141,75 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                             <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
                               {model.created_at}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-1.5">
-                              <span className="flex items-center gap-1">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={busy}
-                                  aria-label={fmt(
-                                    strings.reportAriaTemplate,
-                                    model.name,
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    void generateReport(model);
-                                  }}
-                                  className="h-6 px-2"
-                                >
-                                  <FileText aria-hidden className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={busy}
-                                  aria-label={fmt(
-                                    strings.exportAriaTemplate,
-                                    model.name,
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    void exportModel(model);
-                                  }}
-                                  className="h-6 px-2"
-                                >
-                                  <Download aria-hidden className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant={
-                                    confirmDeleteId === model.model_id
-                                      ? "destructive"
-                                      : "outline"
-                                  }
-                                  disabled={busy}
-                                  aria-label={fmt(
-                                    strings.deleteAriaTemplate,
-                                    model.name,
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    if (confirmDeleteId === model.model_id) {
-                                      void evictModel(model);
-                                    } else {
-                                      setConfirmDeleteId(model.model_id);
+                            {!showCatalog ? null : (
+                              <td className="whitespace-nowrap px-3 py-1.5">
+                                <span className="flex items-center gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    aria-label={fmt(
+                                      strings.reportAriaTemplate,
+                                      model.name,
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void generateReport(model);
+                                    }}
+                                    className="h-6 px-2"
+                                  >
+                                    <FileText aria-hidden className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    aria-label={fmt(
+                                      strings.exportAriaTemplate,
+                                      model.name,
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void exportModel(model);
+                                    }}
+                                    className="h-6 px-2"
+                                  >
+                                    <Download aria-hidden className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant={
+                                      confirmDeleteId === model.model_id
+                                        ? "destructive"
+                                        : "outline"
                                     }
-                                  }}
-                                  className="h-6 px-2"
-                                >
-                                  <Trash2 aria-hidden className="h-3.5 w-3.5" />
-                                  {confirmDeleteId === model.model_id
-                                    ? strings.confirmButton
-                                    : ""}
-                                </Button>
-                              </span>
-                            </td>
+                                    disabled={busy}
+                                    aria-label={fmt(
+                                      strings.deleteAriaTemplate,
+                                      model.name,
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      if (confirmDeleteId === model.model_id) {
+                                        void evictModel(model);
+                                      } else {
+                                        setConfirmDeleteId(model.model_id);
+                                      }
+                                    }}
+                                    className="h-6 px-2"
+                                  >
+                                    <Trash2 aria-hidden className="h-3.5 w-3.5" />
+                                    {confirmDeleteId === model.model_id
+                                      ? strings.confirmButton
+                                      : ""}
+                                  </Button>
+                                </span>
+                              </td>
+                            )}
                           </tr>
                           {openModelId === model.model_id ? (
                             <tr className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
-                              <td colSpan={8} className="px-3 py-3">
+                              <td colSpan={showCatalog ? 8 : 7} className="px-3 py-3">
                                 {detailCell(model.model_id)}
                                 {/* r762 — the per-model apply lane rides the
                                     expanded record row: the dataset select +

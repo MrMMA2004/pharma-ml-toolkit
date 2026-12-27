@@ -14,7 +14,7 @@
 | Provider | License | Maintenance | Footprint | Security | Packaging impact | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | `psutil` (the in-process provider) | BSD-3 | actively maintained, already a packaged dependency (`requirements.txt`, the installer spec, the frozen PyInstaller hooks) | zero (already shipped) | none | none | **Primary** (Linux/macOS hwmon); on Windows it raises its own `NotImplementedError` for CPU sensors — surfaced verbatim as the reason |
-| Windows WMI `MSAcpi_ThermalZoneTemperature` (via the optional `wmi` bridge) | the OS's own WMI (no third-party code; the `wmi` pypi bridge is MIT) | OS-level (the ACPI table is firmware-dependent) | zero driver, zero elevation, offline | no driver, no elevation | optional import — NOT added to requirements (structurally optional; absent → honest unavailable) | **Windows fallback, best-effort** — the zone is a motherboard ACPI thermal zone, NOT guaranteed to be the CPU package; the `sensor_label` always names the zone so the GUI never implies more than it is |
+| Windows WMI `MSAcpi_ThermalZoneTemperature` (via the `wmi` bridge) | the OS's own WMI (no third-party code; the `wmi` PyPI bridge is MIT) | OS-level (the ACPI table is firmware-dependent) | zero driver, zero elevation, offline | no driver, no elevation | Windows installer pins `WMI==1.5.1` + `pywin32==311`; PyInstaller declares `wmi`, `pythoncom`, `win32com`; required Windows-only frozen feature probe | **Packaged Windows fallback, best-effort** — an ACPI zone is NOT guaranteed to be the CPU package; the `sensor_label` names it precisely so the GUI never implies more than it is |
 | LibreHardwareMonitor (https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | MPL-2.0 (the app) — but it loads the WinRing0-class kernel driver to read MSR/super-IO | active | a .NET runtime + a resident process + a kernel driver | the driver class is unsigned/blocked by Windows core isolation (the documented CVE-abuse vector); requires elevation | would add an external app + driver to the installer — part29 §6 explicitly forbids "unsigned drivers or requiring another app without explicit product approval" | **EXCLUDED** (pending explicit owner approval, recorded) |
 | Open Hardware Monitor (https://github.com/openhardwaremonitor/openhardwaremonitor) | MPL-2.0, effectively unmaintained (its own readme recommends LibreHardwareMonitor) | stale — no releases since 2010-era line | same driver class as LHM | same unsigned-driver exposure, worse maintenance | same as LHM | **EXCLUDED** (unmaintained + the same driver class) |
 
@@ -37,8 +37,8 @@ system route's `cpu_temperature` block:
 - `reason` — the provider's own words for an unavailable answer (psutil's
   `NotImplementedError` statement surfaced verbatim on Windows).
 - `error_code` — the typed lane: `provider-api-missing`, `platform-unsupported`,
-  `sensor-table-empty`, `no-usable-reading`, `provider-crash`, `wmi-zone-unavailable`,
-  `lane-not-applicable`.
+  `sensor-table-empty`, `no-usable-reading`, `provider-crash`,
+  `provider-import-failed`, `provider-timeout`, `lane-not-applicable`.
 - `last_updated` — the epoch seconds of the last VALID reading (the stale value's
   own timestamp).
 - `stale` — `true` only when a probe failed after a valid reading and the LAST
@@ -107,20 +107,29 @@ and the calm localized unavailable line with the provider's reason otherwise —
 | Provider crash | `test_provider_crash_is_typed_never_fatal` (`provider-crash`) |
 | Bounded polling | `test_bounded_polling_probes_once_per_interval` |
 | Stale value | `test_failure_after_valid_serves_last_valid_labelled_stale` |
-| Timeout | the in-process psutil probe cannot hang (no subprocess); the WMI lane is import-guarded and best-effort-only — a hanging zone query is caught by the broad `except` and answers `wmi-zone-unavailable` (honestly; the strict wall-clock timeout belongs to the Windows lane below) |
+| Timeout | the in-process psutil probe cannot hang; the Windows WMI query runs on a daemon worker with a bounded join and answers `provider-timeout` when the configured time limit is exceeded (covered by `tests/api/test_cpu_temperature_wmi.py`) |
 | Permission denied | the psutil lane surfaces it as `provider-crash` (typed, never fatal to the route); the Windows elevation lane is the outstanding acceptance below |
 | The wire contract | `test_the_route_serves_the_full_adapter_fields` (9-field set at `/api/v1/system/resources`) |
 
-## 6. The Windows acceptance — outstanding, stated plainly
+## 6. The Windows acceptance — packaging verified; physical sensor acceptance outstanding
 
-On Windows: psutil answers its own `NotImplementedError` for CPU sensors; the WMI
-zone lane engages (best-effort). The REAL Windows acceptance — a physical machine
-confirming (a) the calm unavailable state when no zone exists, (b) the zone's number
-with its honest `sensor_label` when it does, (c) the LHM-class approval decision if
-the owner wants the true CPU-package number — is `Not Verifiable in Current
-Environment` (the sandbox is Linux; no Windows host here). No number is fabricated
-in the meantime: the Windows shape answers the honest unavailable lane with
-psutil's own statement until a real machine verifies otherwise.
+The Windows installer dependency set pins `WMI==1.5.1` and `pywin32==311`;
+`pharmaml_backend.spec` declares the `wmi`, `pythoncom` and `win32com`
+hidden imports. The feature matrix contains the required Windows-only
+`cpu-temperature-wmi-bridge` row, whose probe imports both bridges and invokes
+the thermal-zone adapter inside the frozen executable. The Windows Studio CI
+job freezes the real FastAPI sidecar, runs the feature probe on the built and
+Tauri-staged sidecars, and performs runtime checks. This verifies that the
+bridge is packaged and the probe reaches a typed outcome in the frozen process.
+
+It does NOT prove that a particular laptop's firmware exposes a usable ACPI
+thermal-zone reading, nor that the zone is the CPU package sensor. That final
+acceptance remains `Not Verifiable in Current Environment` until the installed
+Studio is exercised on the owner's physical Windows machine. A missing zone,
+firmware sentinel, timeout or provider failure must remain an honest unavailable
+state; no value is estimated. LibreHardwareMonitor remains excluded pending
+explicit approval because it introduces an external service and kernel-driver
+risk.
 
 ## 7. What the GUI shows (this round's frontend delta)
 
@@ -129,3 +138,14 @@ psutil's own statement until a real machine verifies otherwise.
 localized stale line, the tolerant parser (older backend → old shape parses fine),
 and the new vitest case `labels a stale last-valid reading and names the sensor
 family` (the panel suite 26/26 green).
+
+
+## Verification addendum — 2026-12-27 (PR #89)
+
+The active improvement branch supersedes the original audit-freeze statement
+that WMI was absent from the installer. The Windows package carries the pinned
+bridge and its frozen feature probe; the physical-hardware caveat above remains.
+The dedicated API suite covers WMI probe behavior. The Windows Tauri CI lane
+has completed the real sidecar freeze, frozen feature probe, staged-sidecar
+probe and Tauri compile successfully. Physical sensor readings on the owner's
+laptop remain unverified.

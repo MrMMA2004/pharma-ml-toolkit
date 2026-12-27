@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
-import { api, ApiError } from "@/services/api/client";
+import { api, ApiError, formatApiErrorDetail } from "@/services/api/client";
 import {
   datasetsApi,
   type DatasetView,
@@ -94,6 +94,7 @@ import {
 import type { components } from "@/types/api.d";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
@@ -133,19 +134,7 @@ const TABLE_EXPORT_MAX_ROWS = 5000;
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
-    const detail = error.detail;
-    if (
-      typeof detail === "object" &&
-      detail !== null &&
-      "detail" in detail &&
-      typeof (detail as Record<string, unknown>)["detail"] === "string"
-    ) {
-      return (detail as Record<string, string>)["detail"] ?? `HTTP ${error.status}`;
-    }
-    if (typeof detail === "string") {
-      return detail;
-    }
-    return `HTTP ${error.status}`;
+    return formatApiErrorDetail(error.detail, error.status);
   }
   return error instanceof Error ? error.message : String(error);
 }
@@ -1161,7 +1150,7 @@ const DL_STAGES: readonly WorkflowStageDef[] = [
   {
     id: "save-checkpoint",
     label: "Save Checkpoint / Export",
-    description: "The joblib bundle with the metadata sidecar + the digest-verified table export.",
+    description: "Save or import a portable tabular-model bundle, apply a compatible imported model to a registered dataset, and export the stage's digest-verified results.",
   },
   {
     id: "graph-neural-network",
@@ -3588,6 +3577,7 @@ export function DLPage({
                   }
                 }}
                 suggestions={[20, 40, 60, 100, 200]}
+                suggestedRange={{ min: 20, max: 200 }}
                 min={1}
                 step={10}
                 integer
@@ -3603,6 +3593,7 @@ export function DLPage({
                   }
                 }}
                 suggestions={[16, 32, 64, 128]}
+                suggestedRange={{ min: 16, max: 128 }}
                 min={batchnorm ? 2 : 1}
                 step={8}
                 integer
@@ -3618,6 +3609,7 @@ export function DLPage({
                   }
                 }}
                 suggestions={[0.001, 0.003, 0.01, 0.03, 0.1]}
+                suggestedRange={{ min: 0.001, max: 0.1 }}
                 step={0.001}
                 defaultValue={0.001}
               />
@@ -4433,6 +4425,11 @@ export function DLPage({
             </div>
           </CardContent>
         </Card>
+        <ModelRegistry
+          className="mt-4"
+          variant="reuse"
+          description="Import a compatible tabular model bundle, then apply it to a new registered tabular dataset. Tabular MLP and Transformer models share the ML prediction route; graph, sequence CNN and autoencoder models keep their dedicated inference stages."
+        />
         </>
       )}
 

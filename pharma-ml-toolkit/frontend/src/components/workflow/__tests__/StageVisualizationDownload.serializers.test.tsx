@@ -526,7 +526,10 @@ describe("StageVisualizationDownload applicability guards", () => {
         rows={registryRows}
       />,
     );
-    expect(screen.getByRole("button", { name: "Bar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Table" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Bar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Line" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Scatter" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Histogram" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Regression" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pair grid" })).not.toBeInTheDocument();

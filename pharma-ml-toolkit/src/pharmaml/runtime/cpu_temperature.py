@@ -534,9 +534,11 @@ class CpuTemperatureMonitor:
             if not reading.available and sys.platform == "win32":
                 # the psutil lane is structurally unavailable on
                 # Windows — the WMI zone lane is the designed fallback
-                wmi_reading = _probe_wmi_thermal_zone(self._psutil)
-                if wmi_reading.available:
-                    reading = wmi_reading
+                # Preserve the WMI result even when it is unavailable:
+                # its typed reason (missing bridge, empty firmware table,
+                # timeout, etc.) is more actionable than the psutil API
+                # absence that triggered this fallback.
+                reading = _probe_wmi_thermal_zone(self._psutil)
             if reading.available or last_valid is None:
                 self._cached = reading
                 return reading

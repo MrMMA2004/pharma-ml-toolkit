@@ -44,6 +44,53 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Render FastAPI string and Pydantic validation details without hiding
+ * 422 causes behind the generic status message. Do not echo submitted
+ * values from Pydantic's input field into the UI or diagnostic logs.
+ */
+export function formatApiErrorDetail(detail: unknown, status: number): string {
+  const payload =
+    typeof detail === "object" && detail !== null && "detail" in detail
+      ? (detail as Record<string, unknown>)["detail"]
+      : detail;
+  if (typeof payload === "string" && payload.trim() !== "") {
+    return payload;
+  }
+  if (Array.isArray(payload)) {
+    const issues = payload.slice(0, 6).map((item) => {
+      if (typeof item !== "object" || item === null) return String(item);
+      const row = item as Record<string, unknown>;
+      const location = Array.isArray(row["loc"])
+        ? row["loc"]
+            .filter((part): part is string | number =>
+              typeof part === "string" || typeof part === "number",
+            )
+            .filter((part) =>
+              typeof part !== "string" ||
+              !["body", "query", "path", "header", "cookie"].includes(part),
+            )
+            .map(String)
+            .join(".")
+        : "";
+      const message =
+        typeof row["msg"] === "string" ? row["msg"] : "Invalid request field";
+      return location ? `${location}: ${message}` : message;
+    });
+    const remaining = payload.length - issues.length;
+    if (remaining > 0) issues.push(`and ${remaining} more validation issue(s)`);
+    return issues.join("; ") || `HTTP ${status}`;
+  }
+  if (payload !== null && typeof payload === "object") {
+    try {
+      return JSON.stringify(payload).slice(0, 1000);
+    } catch {
+      // fall through to the stable HTTP status below
+    }
+  }
+  return `HTTP ${status}`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (endpoint === null) {
     throw new Error(

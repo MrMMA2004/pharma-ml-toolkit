@@ -42,6 +42,7 @@ import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
 import { useWorkflowSectionContext } from "@/components/workflow/WorkflowSectionContext";
 import {
   StageVisualizationDownload,
+  stageResultPanelsAllowedForProducer,
   type StageResultPayload,
 } from "@/components/workflow/StageVisualizationDownload";
 import {
@@ -100,9 +101,9 @@ export interface WorkflowShellProps {
   /** The active stage's content — the shell never owns domain logic. */
   readonly children: ReactNode;
   /**
-   * The active stage's own result data for the automatic
-   * Visualization + Download section. Omit to fall back to the
-   * workflow's registered artifacts; pass null to hide the section.
+   * The active stage's actual computed/changed result. The Visualization
+   * + Download section is hidden when absent, empty, or produced by a
+   * setup-only stage; it is never a generic block on every stage.
    */
   readonly stageResult?: StageResultPayload | null;
   /**
@@ -399,7 +400,11 @@ export function WorkflowShell({
             {activeStageStrings?.description ?? activeStageDef.description}
           </p>
           <div className="mt-3">{children}</div>
-          {stageResult === null ? null : (
+          {stageResult == null ||
+          !stageResultPanelsAllowedForProducer(`${workflowId}:${activeStage}`) ||
+          ((stageResult.rows?.length ?? 0) === 0 &&
+            (stageResult.figures?.length ?? 0) === 0 &&
+            (stageResult.artifacts?.length ?? 0) === 0) ? null : (
             <StageVisualizationDownload
               key={activeStage}
               title={stageResult?.title}

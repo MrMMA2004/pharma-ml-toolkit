@@ -260,6 +260,27 @@ class TestTheDifferentiatedWmiFailureClasses:
         assert reading.error_code == "no-usable-reading"
 
 
+    def test_monitor_reports_the_wmi_failure_not_the_psutil_api_gap(
+        self, monkeypatch
+    ):
+        """The Windows monitor must preserve the fallback's typed failure."""
+        monkeypatch.setattr("sys.platform", "win32")
+        expected = ct._unavailable(
+            "wmi-thermal-zone",
+            "the wmi/pythoncom bridge is not importable; check the frozen Windows sidecar",
+            error_code="provider-import-failed",
+        )
+        monkeypatch.setattr(
+            ct, "_probe_wmi_thermal_zone", lambda _psutil: expected
+        )
+        monitor = ct.CpuTemperatureMonitor(object(), min_interval=0.0)
+        reading = monitor.probe(force=True)
+        assert reading.available is False
+        assert reading.provider == "wmi-thermal-zone"
+        assert reading.error_code == "provider-import-failed"
+        assert "wmi/pythoncom" in reading.reason.lower()
+
+
 class TestTheInstallerDependencySet:
 
     def test_the_installer_requirements_carry_the_wmi_bridge(self):
@@ -293,3 +314,25 @@ class TestTheInstallerDependencySet:
         # the marker-gated pin (the Linux QA chain never installs it)
         assert "wmi" in text
         assert "win32" in text
+
+    def test_the_frozen_feature_matrix_requires_the_wmi_bridge_on_windows(self):
+        matrix = __import__("json").loads(
+            __import__("pathlib")
+            .Path("packaging/windows/frozen_backend_feature_matrix.json")
+            .read_text(encoding="utf-8")
+        )
+        rows = [
+            row for row in matrix["features"]
+            if row.get("feature") == "cpu-temperature-wmi-bridge"
+        ]
+        assert len(rows) == 1
+        row = rows[0]
+        assert row["status"] == "required"
+        assert row["platforms"] == ["win32"]
+        assert row["sourceModule"] == "pharmaml.runtime.cpu_temperature"
+        assert {"wmi==1.5.1", "pywin32==311"} <= set(row["pinnedPackages"])
+        probe = row["importProbe"]
+        assert "import wmi" in probe
+        assert "import pythoncom" in probe
+        assert "_wmi_thermal_zone_probe" in probe
+        assert "provider-import-failed" in probe

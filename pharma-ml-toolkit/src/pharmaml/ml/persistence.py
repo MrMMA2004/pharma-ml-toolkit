@@ -257,6 +257,13 @@ def load_model(path: str | Path) -> tuple[Any, dict[str, Any]]:
     tuple
         ``(model, metadata)``.
 
+    Security
+    --------
+    `.joblib` and `.pkl` use pickle-based deserialization. Loading an
+    untrusted file can execute arbitrary code in this process. Only load
+    bundles from a source you trust. The bundle/type/metadata checks below
+    run AFTER deserialization and are not a sandbox or security boundary.
+
     Raises
     ------
     PersistenceError

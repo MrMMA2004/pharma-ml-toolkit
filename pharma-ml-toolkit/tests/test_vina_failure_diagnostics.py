@@ -229,7 +229,12 @@ class TestAutodock4StageFailureLogs:
     ) -> None:
         work = tmp_path / "lig1"
         work.mkdir()
-        (work / "r.gpf").write_text("# stub gpf\n")
+        (work / "r.gpf").write_text(
+            "ligand_types C\nreceptor r.pdbqt\n", encoding="utf-8"
+        )
+        (work / "r.pdbqt").write_text(
+            _PDBQT_RECEPTOR, encoding="utf-8"
+        )
         (work / "r.dpf").write_text("# stub dpf\n")
         monkeypatch.setattr(
             workflow, "engine_argv", lambda *a, **kw: ["fake-autogrid4"]

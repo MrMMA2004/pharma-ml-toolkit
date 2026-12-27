@@ -11,10 +11,10 @@
     "dev:portable": "next dev -p 3000",
     "build:portable": "next build && node scripts/copy-standalone.mjs",
     "start:portable": "node scripts/start-standalone.mjs",
-    "db:push": "prisma db push --accept-data-loss",
+    "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "node scripts/guarded-db-reset.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

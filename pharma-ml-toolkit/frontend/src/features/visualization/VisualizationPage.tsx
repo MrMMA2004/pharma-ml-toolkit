@@ -25,7 +25,7 @@ import {
   type DatasetColumnsResult,
   type DatasetView,
 } from "@/services/datasets/client";
-import { ApiError } from "@/services/api/client";
+import { ApiError, formatApiErrorDetail } from "@/services/api/client";
 import {
   artifactsApi,
   type ArtifactView,
@@ -213,19 +213,7 @@ function numericCell(
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
-    const detail = error.detail;
-    if (
-      typeof detail === "object" &&
-      detail !== null &&
-      "detail" in detail &&
-      typeof (detail as Record<string, unknown>)["detail"] === "string"
-    ) {
-      return (detail as Record<string, string>)["detail"] ?? `HTTP ${error.status}`;
-    }
-    if (typeof detail === "string") {
-      return detail;
-    }
-    return `HTTP ${error.status}`;
+    return formatApiErrorDetail(error.detail, error.status);
   }
   return error instanceof Error ? error.message : String(error);
 }
@@ -1392,10 +1380,17 @@ export function VisualizationPage({
         }
       }
       const masks = batch.null_masks;
-      const keep = batch.row_index.filter(
-        (row) =>
-          masks[bridgeX]?.[row] === false && masks[bridgeY]?.[row] === false,
-      );
+      // values and null_masks are compact arrays aligned to the returned
+      // sample; row_index carries source identity and is not an array index.
+      const keep: number[] = [];
+      for (let offset = 0; offset < batch.row_index.length; offset += 1) {
+        if (
+          masks[bridgeX]?.[offset] === false &&
+          masks[bridgeY]?.[offset] === false
+        ) {
+          keep.push(offset);
+        }
+      }
       if (keep.length < 4) {
         throw new Error(
           `the aligned pair carries ${keep.length} complete row(s), at least 4 required by the regression lane`,
@@ -1403,12 +1398,13 @@ export function VisualizationPage({
       }
       const x: number[] = [];
       const y: number[] = [];
-      for (const row of keep) {
-        const cellX = batch.values[bridgeX]?.[row];
-        const cellY = batch.values[bridgeY]?.[row];
+      for (const offset of keep) {
+        const sourceRow = batch.row_index[offset];
+        const cellX = batch.values[bridgeX]?.[offset];
+        const cellY = batch.values[bridgeY]?.[offset];
         if (typeof cellX !== "number" || typeof cellY !== "number") {
           throw new Error(
-            `the aligned pair carries a non-numeric cell at dataset row ${row} — refusing instead of fabricating`,
+            `the aligned pair carries a non-numeric cell at dataset row ${sourceRow} — refusing instead of fabricating`,
           );
         }
         x.push(cellX);
@@ -1461,9 +1457,14 @@ export function VisualizationPage({
         }
       }
       const masks = batch.null_masks;
-      const keep = batch.row_index.filter((row) =>
-        selected.every((column) => masks[column]?.[row] === false),
-      );
+      // Returned values/null masks are packed by sample offset. The
+      // row_index array maps that offset back to the original source row.
+      const keep: number[] = [];
+      for (let offset = 0; offset < batch.row_index.length; offset += 1) {
+        if (selected.every((column) => masks[column]?.[offset] === false)) {
+          keep.push(offset);
+        }
+      }
       if (keep.length < 2) {
         throw new Error(
           `the aligned matrix carries ${keep.length} complete row(s), at least 2 required by the matrix lanes`,
@@ -1471,13 +1472,14 @@ export function VisualizationPage({
       }
       const boundedKeep = keep.slice(0, STAT_MATRIX_MAX_ROWS);
       const matrix: number[][] = [];
-      for (const row of boundedKeep) {
+      for (const offset of boundedKeep) {
+        const sourceRow = batch.row_index[offset];
         const cells: number[] = [];
         for (const column of selected) {
-          const cell = batch.values[column]?.[row];
+          const cell = batch.values[column]?.[offset];
           if (typeof cell !== "number") {
             throw new Error(
-              `the aligned matrix carries a non-numeric cell at dataset row ${row}, column ${column} — refusing instead of fabricating`,
+              `the aligned matrix carries a non-numeric cell at dataset row ${sourceRow}, column ${column} — refusing instead of fabricating`,
             );
           }
           cells.push(cell);
@@ -1550,15 +1552,18 @@ export function VisualizationPage({
     setStatDatasetFieldErrors({});
     setStatSourceBusy(true);
     try {
+      const matrixKind = isMatrixStatKind(statKind);
+      const inputLimit = matrixKind ? STAT_MATRIX_MAX_ROWS : 5000;
       const batch: DatasetColumnsResult = await datasetsApi.columns(
         statDataset.dataset_id,
         requested,
-        { limit: 5000, sampling: "evenly" },
+        { limit: inputLimit, sampling: "evenly" },
       );
       const returned = batch.returned;
+      const inputBoundLabel = matrixKind ? "matrix rows" : "points";
       const samplingLabel = batch.truncated
-        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; the stat lane's own 5000-point input bound)`
-        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling)`;
+        ? `${batch.sampling_method} sample of ${returned} of ${batch.n_rows} dataset rows (chart preview; bounded to ${inputLimit} ${inputBoundLabel})`
+        : `all ${returned} of ${batch.n_rows} dataset rows (no sampling; ${inputLimit}-${inputBoundLabel} input cap)`;
       const cellNumber = (column: string, row: number): number | null => {
         const value = batch.values[column]?.[row];
         if (typeof value === "number" && Number.isFinite(value)) {

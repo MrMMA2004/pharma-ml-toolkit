@@ -110,6 +110,20 @@ function overlayFromEvent(
   }
 }
 
+function jobStatusChanged(
+  previous: JobStatusView,
+  next: JobStatusView,
+): boolean {
+  return (
+    previous.state !== next.state ||
+    previous.progress !== next.progress ||
+    previous.stage !== next.stage ||
+    previous.result_ready !== next.result_ready ||
+    previous.error !== next.error ||
+    previous.cancellation !== next.cancellation
+  );
+}
+
 interface Entry {
   readonly jobId: string;
   snapshot: TrackedJob;
@@ -288,18 +302,27 @@ export class JobTracker {
     if (entry === undefined) {
       return; // not tracked: the REST ledger remains the source
     }
+    const previousView = entry.snapshot.view;
+    const nextView =
+      previousView !== null && !isTerminalJobState(previousView.state)
+        ? overlayFromEvent(previousView, envelope)
+        : previousView;
+    // Keep every accepted envelope for diagnostics, but notify React only
+    // when the user-visible job status changes. High-volume telemetry such
+    // as training.metrics, iteration.update, logs and warnings is consumed
+    // by its owning workflow and must not re-render every tracked job card.
     entry.snapshot = {
       ...entry.snapshot,
       lastEvent: envelope,
+      view: nextView,
     };
-    const view = entry.snapshot.view;
-    if (view !== null && !isTerminalJobState(view.state)) {
-      entry.snapshot = {
-        ...entry.snapshot,
-        view: overlayFromEvent(view, envelope),
-      };
+    if (
+      previousView !== null &&
+      nextView !== null &&
+      jobStatusChanged(previousView, nextView)
+    ) {
+      this.notify(entry);
     }
-    this.notify(entry);
   }
 
   private async pollTick(): Promise<void> {

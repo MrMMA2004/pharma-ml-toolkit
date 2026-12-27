@@ -34,9 +34,11 @@ export interface SuggestedValueInputProps {
   readonly onChange: (value: number | null) => void;
   /** Suggested starting values (each scientifically justified by the caller). */
   readonly suggestions: readonly number[];
-  /** The backend-validated inclusive range, mirrored as the hint. */
+  /** The backend-validated inclusive range; only these bounds constrain input. */
   readonly min?: number;
   readonly max?: number;
+  /** A descriptive span of suggested values; it never constrains custom input. */
+  readonly suggestedRange?: Readonly<{ min: number; max: number }>;
   /** Step for the up/down arrow keys (defaults to 1). */
   readonly step?: number;
   /** Unit label where applicable (e.g. "Å", "epochs" is the label's job). */
@@ -51,15 +53,19 @@ export interface SuggestedValueInputProps {
 function describeRange(props: {
   min?: number;
   max?: number;
+  suggestedRange?: Readonly<{ min: number; max: number }>;
   unit?: string;
 }): string | null {
-  const { min, max, unit } = props;
+  const { min, max, suggestedRange, unit } = props;
   const tail = unit ? ` ${unit}` : "";
   if (min !== undefined && max !== undefined) {
     return `valid range ${min}–${max}${tail}`;
   }
   if (min !== undefined) return `minimum ${min}${tail}`;
   if (max !== undefined) return `maximum ${max}${tail}`;
+  if (suggestedRange !== undefined) {
+    return `suggested range ${suggestedRange.min}–${suggestedRange.max}${tail}`;
+  }
   return null;
 }
 

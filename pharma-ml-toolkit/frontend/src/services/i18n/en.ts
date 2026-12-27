@@ -5071,6 +5071,7 @@ export const en = {
     importSectionAria: "Import model bundle",
     importHeading: "Import a model bundle",
     importNote: "POST /api/v1/ml/import — a .joblib/.pkl bundle saved by the toolkit's own save_model, loaded through the same engine and registered in the session's trained registry. The imported model carries no dataset pairing (the training dataset is not transported — the dataset stays your pick in the Apply lane), and a version-skewed bundle imports with an explicit caution, never silently.",
+    importSecurityWarning: "Only import model bundles you created or fully trust. .joblib/.pkl uses pickle-based deserialization; a malicious file can execute code in the backend process.",
     importFileAria: "choose the .joblib/.pkl model bundle file",
     importButton: "Import",
     importBusyLabel: "Importing…",

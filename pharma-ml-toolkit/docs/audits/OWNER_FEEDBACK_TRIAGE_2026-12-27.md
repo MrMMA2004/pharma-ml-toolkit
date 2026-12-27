@@ -19,56 +19,67 @@ Item numbering follows the file's own line order.
 > ارور: CPU temperature not available from this provider — no value is estimated
 > this psutil build does not expose sensors_temperatures (provider-api-missing)
 
-**State: by-design honest refusal.** The exact string is the provider
-contract's honest `provider-api-missing` verdict — the dev sandbox's
-psutil carries no `sensors_temperatures`. Owner lane:
-`docs/audits/HARDWARE_TELEMETRY.md` (the Windows WMI thermal-zone
-fallback is the production answer); the telemetry gate pins the
-honest-refusal contract. No value is ever *estimated* — that is the
-point.
+**State: Windows fallback packaged and freeze-probed on PR #89; physical sensor acceptance remains open.** The reported
+`provider-api-missing` remains the honest psutil result wherever psutil
+does not expose sensors. On Windows, the fallback attempts
+`MSAcpi_ThermalZoneTemperature` through the WMI/`pythoncom` bridge.
+The installer pins `WMI==1.5.1` and `pywin32==311`, the PyInstaller
+spec declares the hidden imports, and the 26-row feature matrix has a
+required Windows-only probe that exercises the bridge inside the frozen
+sidecar. WMI tests cover COM initialization, Kelvin conversion, the ACPI
+sentinel, timeouts, empty tables and typed failures. This verifies
+packaging and the probe boundary, not that this laptop's firmware exposes
+a usable thermal zone. Physical sensor acceptance remains pending.
+No value is estimated and a motherboard ACPI zone is never mislabeled
+as the CPU package.
 
 ## Item 2 — API 422 on Visualization → Imported dataset (six figure kinds)
 
 > در بخش Visualization — Imported dataset برای موارد Histogram,Box,ECDF,Regression,Pair grid,Clustermap این ارور رو میده: API 422
 
-**State: owed investigation (the visualization 422 class).** The
-imported-dataset visualization contract rejects these requests with
-422 for some datasets. Owner lane: `docs/audits/EXPORT_FAILURE_ANALYSIS.md`
-(the 422 family) — a dedicated repro pass over an imported tabular
-dataset is owed: which contract (target column? numeric coercion?
-figure-kind parameter shape) refuses, and whether the refusal message
-the panel surfaces is the honest contract text or an opaque 422.
-Recorded as the standing 422-class debt.
+**State: six-kind imported-dataset fix and regression coverage added on PR #89; Windows GUI acceptance pending.** The
+Visualization page fetches aligned column vectors and matrix data
+before posting the StatPlots request, rather than assembling a
+misaligned payload from independently fetched columns. API regression
+tests exercise Histogram, Box, ECDF, Regression, Pair grid and
+Clustermap against registered imported data, including gapped/null
+rows and rectangular matrix constraints. Frontend bridge tests cover
+the dataset-column handoff. Malformed inputs, too few finite
+observations, invalid matrix dimensions and over-limit requests should
+still return typed 422 responses. Confirm the live Windows GUI against
+a fresh CSV before closing the owner report.
 
 ## Item 3 — Visualization/export placement directive
 
 > بخش های visualization و export که در ادامه ی بخش های محاسباتی میان رو فقط جاهایی بذار که واقعا لازمه(تغییری روی داده داده شده,چیز جدیدی محاسبه شده و غیره) همچنین این بخش در هرجایی که آورده میشه برای اونجا شخصی سازی بشه(نه اینکه یکسری موارد تکراری و بی کاربرد همه جا تکرار بشن)
 
-**State: standing design directive (partially shipped).** Read:
-visualization and export sections that follow computational sections
-should appear only where they are truly needed (something changed on
-the data / something new was computed), and each placement must be
-personalized for its location — not the same repeated boilerplate
-everywhere. This is the stage-level Visualization/Download contract
-the stage views already implement (visualization group rendered
-immediately after its producer operation, then its own Download
-section, honest coverage statuses); the personalization pass (per-stage
-figure menus instead of the generic six) rides the same lane. The
-directive is recorded here as the arbiter for future stage work.
+**State: partially implemented on PR #89; workflow-specific UX review remains.** The
+WorkflowShell omits result panels for selection/configuration stages
+and only renders them when a producer returned rows, figures or
+artifacts. StageVisualizationDownload gates backend figure kinds by
+producer and data shape, and restricts local chart choices for
+catalog/configuration or one-row results. Regression tests pin
+placement and applicability. This removes several meaningless panels,
+but does not prove every workflow has a bespoke figure menu; the
+remaining stages still need a user-facing review for domain-specific
+choices and useful export formats.
 
 ## Item 4 — Line-by-line backend review for the installable Windows GUI
 
 > تمامی کدهای backend به صورت خط به خط بررسی بشن و وجودشون در installable windows gui تایید بشه(این بخش باید بدون توجه به گزارشات قبلی و از صفر انجام بشه)
 
-**State: owed (a full fresh pass).** Read: every backend line
-reviewed from scratch — ignoring prior reports — and its presence
-confirmed in the installable Windows GUI. This is the full-scope
-backend↔GUI parity audit directive: the lane owner is
-`docs/audits/WINDOWS_INTEGRATION_2026-12-21.md` + the capability
-matrix (`docs/CAPABILITY_INTEGRATION_MATRIX.md`, the studio-nav /
-card-directory pins). The owner's own wording sets the bar: *from
-zero, without relying on prior reports*. Recorded as the owed
-directive with its scope statement.
+**State: partially implemented; the full line-by-line directive remains open.** PR #89
+adds a 26-row frozen-backend feature matrix. Each row declares a user
+feature, route, source module, pinned packages, import probe, required
+assets and platform. The source probe runs in CI; the Windows Studio
+job freezes the real FastAPI sidecar, runs feature probes inside the
+frozen executable, checks declared assets, stages the sidecar for
+Tauri and performs runtime smoke checks. This is stronger than a
+source-only import test, but it is not a line-by-line review of every
+backend file or proof of every route and UI control. The requested
+fresh audit still requires a complete module → route → frontend
+workflow → frozen dependency/native asset mapping and representative
+behavior tests for every feature family.
 
 ## Item 5 — Configure Hyperparameters: suggested values + ranges
 
@@ -87,28 +98,32 @@ defect report against that stage.
 
 > بعد از انجام چند محاسبه برنامه یهویی به کلیک جواب نمیده و نیازمند refresh میشه
 
-**State: owed investigation (the UI-freeze class).** Read: after
-several calculations the app suddenly stops responding to clicks and
-needs a refresh. In the dev sandbox the analogous class is documented
-(the OOM/SIGKILL wars on the shared host); in the owner's Windows
-Studio this is a real client-side freeze report — candidates: the
-job-relay thread blocking the UI event loop, runaway accumulation of
-figure/job state without disposal, or worker-pool starvation under
-sustained load. Owed: a repro + the freeze attribution pass on the
-Studio build. The r764+ job-center/relay lanes are the entry point.
+**State: mitigation added on PR #89; sustained-load reproduction and attribution remain open.** The
+JobTracker suppresses React subscriber notifications when events do
+not change user-visible job status, avoiding re-renders for
+high-volume telemetry such as per-epoch metrics. It polls non-terminal
+jobs only while active subscribers exist, refcounts track owners and
+removes entries after the last owner untracks. Regression coverage
+checks that telemetry does not notify subscribers but meaningful
+progress and terminal transitions do. This reduces one credible source
+of UI churn; it does not prove the reported desktop freeze is fully
+fixed. A repeated-calculation Windows stress run, heap/resource
+sampling and long-session responsiveness check remain required.
 
 ## Item 7 — Inspect Predictions dead after refresh (previously trained model)
 
 > بعد از این که برنامه رو refresh میکنم و مدلی که قبلا trian کرده بودم رو در بخش Evaluate — Inspect Predictions انتخاب میکنم دکمه Inspect Predictions کار نمیکنه
 
-**State: owed investigation (the cross-session model lane).** Read:
-after refreshing the app and selecting a previously trained model in
-Evaluate → Inspect Predictions, the Inspect Predictions button does
-nothing. The model registry persists across sessions (the runs/
-registry lanes); the inspect-predictions route for a *restored* model
-selection is the suspect surface (the route may expect the in-session
-model handle instead of the registry id). Owed: the repro + the
-restored-model inspect pass.
+**State: refresh-pairing recovery implemented and regression-covered on PR #89; Windows acceptance pending.** The
+Evaluate page resolves one prediction dataset ID: an explicit user
+selection wins, otherwise the selected trained model's stored
+`dataset_id` is used. That ID drives the Predict button, request and
+result figures. Selecting a model clears stale results and restores
+its dataset pairing; an imported model without a pairing stays
+disabled until the user chooses a dataset, with explicit guidance.
+Refresh-recovery tests cover a restored pairing, a failed dataset-view
+refresh fallback and an unpaired imported model. Confirm on the
+installed Windows build before closing.
 
 ## Item 8 — torch.cuda.is_available() is False
 
@@ -126,9 +141,15 @@ request would fail loudly, and `auto` resolves to CPU. Owner lane:
 
 > در بعضی از موارد موقع ایجاد figure این ارور رو میگیرم: API 422
 
-**State: owed (same class as Item 2).** The figure-creation 422 family
-— same lane as Item 2; one repro pass covers both surfaces (the
-imported-dataset visualization and the ad-hoc figure creation).
+**State: partially addressed; broader figure-family repro remains open.** The
+StatPlots client checks route bounds before sending, classifies
+validation details to the values/x/y/matrix/label input lane, and
+preserves HTTP status plus structured response for diagnostics. The
+six imported-dataset chart kinds have dedicated API coverage. This
+does not establish that every ad-hoc figure family (SHAP, docking,
+PK/PD, MD, generative or other result panels) is free of 422s. Capture
+the route, family, exact request and raw detail for each remaining
+report rather than treating all figure errors as one class.
 
 ## Item 10 — autogrid4: receptor file contains unknown type 'O'
 
@@ -136,35 +157,34 @@ imported-dataset visualization and the ad-hoc figure creation).
 > stderr: autogrid4.exe: ERROR: receptor file contains unknown type: 'O'
 > add parameters for it to the parameter library first
 
-**State: owed fix (the docking receptor-type class).** The engine
-returned rc=1 in 0.06 s with AutoGrid's own guidance — the receptor
-file carries an atom-type token the default AD4 parameter library
-does not resolve (the classic cause: a receptor PDB/PDBQT whose atom
-typing drifted from the library the engine was built against — non-
-standard element columns, or a prepare step that emitted types the
-grid engine's library does not carry). Owed: the receptor-prep lane
-should pre-flight the receptor's atom types against the parameter
-library and either translate them to library-known types or surface
-the exact unknown-type list with the fix guidance *before* the engine
-invocation (the current pass-through leaves the owner reading raw
-engine stderr). The preserved failure diagnostics block from the
-report (engine path, command, returncode, elapsed, empty stdout)
-documents the invocation shape honestly.
+**State: pre-flight guard implemented and regression-covered on PR #89.** The
+AD4 preparation module validates receptor PDBQT atom-type tokens
+against the supported parameter vocabulary, applying only the
+explicit Meeko general-type mapping. Unknown tokens such as raw
+`O` are refused with a typed 422 that lists the token and explains
+that the receptor must be re-prepared through the Meeko receptor
+preparation lane. Route and batch-work tests verify the refusal occurs
+before the AD4 engine starts. Vina's receptor typing remains a
+separate path. Validate with the owner's actual receptor on Windows
+before closing the report.
 
 ## Item 11 — ML/DL: save the trained model + reload it on a new dataset
 
 > در ml و dl بخشی قرار بده که مدل train شده رو ذخیره کنه و بخش دیگری که بشه مدل train شده رو وارد کرد و ازش روی یک dataset جدید استفاده کرد
 
-**State: partially present; the explicit two-card UI is owed.** The
-backend lanes exist — the model registry / checkpoint schema
-(`docs/CHECKPOINT_SCHEMA.md`, `tools/checkpoint.py`), the ml
-import/export API family, and predict-on-new-data (the calibration
-bundle flow: fit → save → reload → predict). What the owner is asking
-for is the *visible* pair of controls in the ML and DL workspaces: a
-"save trained model" action on the trained result and a "load a
-trained model + apply to a new dataset" entry — surfaced as cards,
-not CLI knowledge. Recorded as the owed UI lane riding the registry
-lanes that already ship.
+**State: import/export/apply workflow paths present on PR #89; portability scope and security remain explicit.** ML
+training results expose the model-export artifact path, while the
+registry import lane accepts a PharmaML `.joblib/.pkl` bundle and
+applies it to a user-selected new dataset through the shared predict
+route. The backend round-trip test covers save → import → new dataset
+→ prediction. DL has a dedicated checkpoint/export stage and a focused
+registry view for compatible tabular model imports; graph, sequence
+CNN and autoencoder families retain their dedicated inference paths.
+Important security boundary: `.joblib/.pkl` is pickle-based
+deserialization. Import only bundles created locally or received from
+a fully trusted source; the format is not safe for untrusted files.
+The Studio importer now displays this warning. Installed Windows
+acceptance remains pending.
 
 ---
 
@@ -172,17 +192,17 @@ lanes that already ship.
 
 | # | Surface | State | Lane |
 |---|---------|-------|------|
-| 1 | CPU temperature | by-design honest refusal | HARDWARE_TELEMETRY |
-| 2 | visualization 422 (imported dataset) | owed repro | EXPORT_FAILURE_ANALYSIS |
-| 3 | viz/export placement + personalization | directive (partially shipped) | stage-level viz contract |
-| 4 | line-by-line backend ↔ Windows GUI | owed full pass | WINDOWS_INTEGRATION |
+| 1 | CPU temperature | WMI fallback packaged/probed; physical sensor unverified | HARDWARE_TELEMETRY |
+| 2 | imported-dataset stat plots | six-kind bridge + API tests; Windows acceptance pending | VisualizationPage / StatPlots |
+| 3 | viz/export placement + personalization | partially implemented; workflow review remains | stage-level viz contract |
+| 4 | backend ↔ Windows GUI parity | 26-row frozen feature gate; line-by-line audit remains | WINDOWS_INTEGRATION |
 | 5 | hyperparameter suggested values + ranges | shipped (r762/r765) | ConfigureHyperparametersStage |
-| 6 | UI freeze after sustained calculation | owed repro | job-center/relay |
-| 7 | Inspect Predictions after refresh | owed repro | runs/registry |
+| 6 | UI freeze after sustained calculation | notification-churn mitigation; desktop stress test remains | JobTracker |
+| 7 | Inspect Predictions after refresh | pairing recovery + regression coverage; Windows acceptance pending | ML Evaluate |
 | 8 | CUDA not offered (CPU-only build) | by-design | CUDA_PYTORCH_DISTRIBUTION |
-| 9 | figure-creation 422 | owed (same class as 2) | EXPORT_FAILURE_ANALYSIS |
-| 10 | autogrid4 unknown type 'O' | owed fix | docking receptor-prep |
-| 11 | save/load trained model UI | partially present, UI owed | checkpoint/registry |
+| 9 | figure-creation 422 | StatPlots diagnostics improved; other families need repro | visualization figure lanes |
+| 10 | autogrid4 unknown type 'O' | AD4 pre-flight guard + regression coverage | docking receptor-prep |
+| 11 | save/load trained model | import/export/apply paths + trusted-file warning | model registry / DL checkpoint |
 
 The intake file itself stays in `upload/` (disk-only, untracked by
 the upload hygiene rules); this ledger is its durable record.

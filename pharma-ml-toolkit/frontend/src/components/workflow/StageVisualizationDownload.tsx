@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, BarChart3, Download, Image as ImageIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ApiError, formatApiErrorDetail } from "@/services/api/client";
 import {
   Card,
   CardContent,
@@ -159,6 +160,43 @@ export const NON_OBSERVATIONAL_STAGE_SUFFIXES: readonly string[] = [
   "constraints-objectives",
 ];
 
+/**
+ * Setup-only stages must not show the generic result/export block. Their
+ * selection and configuration values are not computed observations or
+ * transformed data, and exporting them as CSV/plots adds no scientific value.
+ */
+export const NON_RESULT_STAGE_SUFFIXES: readonly string[] = [
+  "select-dataset",
+  "select-algorithm",
+  "select-architecture",
+  "select-method",
+  "select-analysis",
+  "select-model",
+  "select-source",
+  "choose-visualization",
+  "target-features",
+  "configure-model",
+  "configure-training",
+  "configure-hyperparameters",
+  "configure-split-cv",
+  "algorithm-catalog",
+  "ad-method-catalog",
+  "engine",
+  "binding-site-grid",
+  "starting-molecules",
+  "constraints-objectives",
+];
+
+export function stageResultPanelsAllowedForProducer(producerId?: string): boolean {
+  if (producerId === undefined || producerId === "") {
+    return true;
+  }
+  const stage = producerId.includes(":")
+    ? producerId.slice(producerId.lastIndexOf(":") + 1)
+    : producerId;
+  return !NON_RESULT_STAGE_SUFFIXES.includes(stage);
+}
+
 export function backendChartsAllowedForProducer(producerId?: string): boolean {
   if (producerId === undefined || producerId === "") {
     return true;
@@ -215,6 +253,9 @@ function slugify(value: string): string {
 }
 
 function describeError(error: unknown): string {
+  if (error instanceof ApiError) {
+    return formatApiErrorDetail(error.detail, error.status);
+  }
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -578,6 +619,48 @@ export function StageVisualizationDownload({
     [backendChartsAllowed, selectedValues, pairedValues, matrixData],
   );
 
+  // Local chart choices are also producer-aware. A one-row model/config
+  // record or a catalog is still downloadable and inspectable as a table,
+  // but must not be presented as a distribution or trend to be plotted.
+  const localChartOptions = useMemo(() => {
+    const shapeAllowsCharts =
+      producerSchema === null ||
+      producerSchema.shape === "dataset-preview" ||
+      producerSchema.shape === "predictions" ||
+      producerSchema.shape === "metric-list" ||
+      producerSchema.shape === "per-model";
+    if (!shapeAllowsCharts || suppliedRows.length < 2) {
+      return LOCAL_CHARTS.filter((entry) => entry.kind === "table");
+    }
+    return LOCAL_CHARTS.filter((entry) => {
+      if (entry.kind === "table") return true;
+      if (entry.kind === "bar" || entry.kind === "line") {
+        return numericColumns.length >= 1;
+      }
+      if (entry.kind === "scatter") {
+        return numericColumns.length >= 2 && pairedValues.x.length >= 2;
+      }
+      return false;
+    });
+  }, [producerSchema, suppliedRows.length, numericColumns.length, pairedValues.x.length]);
+
+  const backendChartOptions = useMemo(
+    () => BACKEND_CHARTS.filter((entry) => canUseBackendKind(entry.kind)),
+    [canUseBackendKind],
+  );
+  useEffect(() => {
+    // Keep an unavailable backend selection long enough to show its
+    // specific data requirement; reset only local views that no longer
+    // have enough numeric columns to render.
+    const isLocalView = LOCAL_CHARTS.some((entry) => entry.kind === chartKind);
+    if (
+      isLocalView &&
+      !localChartOptions.some((entry) => entry.kind === chartKind)
+    ) {
+      setChartKind("table");
+    }
+  }, [localChartOptions, chartKind]);
+
   const statUnavailableReason = useCallback(
     (kind: ChartKind): string => {
       if (!backendChartsAllowed) {
@@ -894,7 +977,7 @@ export function StageVisualizationDownload({
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
-                {LOCAL_CHARTS.map((entry) => (
+                {localChartOptions.map((entry) => (
                   <Button
                     key={entry.kind}
                     size="sm"
@@ -904,7 +987,7 @@ export function StageVisualizationDownload({
                     {entry.label}
                   </Button>
                 ))}
-                {BACKEND_CHARTS.filter((entry) => canUseBackendKind(entry.kind)).map(
+                {backendChartOptions.map(
                   (entry) => (
                     <Button
                       key={entry.kind}

@@ -43,6 +43,7 @@
     "scratch",
     "skills",
     "examples",
+    "scripts/_theirs_*.tsx",
     "pharma-ml-toolkit"
   ]
 }

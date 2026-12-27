@@ -1511,7 +1511,13 @@ class TestEngineFolderRuns:
         (engines / "autodock4.exe").write_bytes(b"")
         work = tmp_path / "01_lig"
         work.mkdir()
-        (work / "r.gpf").write_text("ligand_types C\n", encoding="utf-8")
+        (work / "r.gpf").write_text(
+            "ligand_types C\nreceptor r.pdbqt\n", encoding="utf-8"
+        )
+        (work / "r.pdbqt").write_text(
+            "ATOM      1  N   ALA A   1       1.000   2.000   3.000  1.00  0.00    -0.300 N\n",
+            encoding="utf-8",
+        )
         (work / "r.dpf").write_text("ligand_types C\n", encoding="utf-8")
         commands: list[list[str]] = []
 

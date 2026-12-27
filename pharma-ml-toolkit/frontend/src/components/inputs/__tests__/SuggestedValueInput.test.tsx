@@ -18,6 +18,7 @@ function Harness(props: {
   suggestions?: readonly number[];
   unit?: string;
   defaultValue?: number;
+  suggestedRange?: Readonly<{ min: number; max: number }>;
 }) {
   const [v, setV] = useState<number | null>(0.001);
   return (
@@ -29,6 +30,7 @@ function Harness(props: {
       suggestions={props.suggestions ?? [0.001, 0.003, 0.01, 0.03, 0.1]}
       min={props.min}
       max={props.max}
+      suggestedRange={props.suggestedRange}
       integer={props.integer}
       unit={props.unit}
       defaultValue={props.defaultValue}
@@ -149,6 +151,28 @@ describe("SuggestedValueInput", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       /never silently discarded/,
     );
+  });
+
+  it("shows a suggested span without constraining custom values", () => {
+    const onChange = vi.fn();
+    render(
+      <SuggestedValueInput
+        label="max_depth"
+        explanation="Suggested values from the selected estimator's search grid."
+        value={10}
+        onChange={onChange}
+        suggestions={[4, 8, 12]}
+        suggestedRange={{ min: 4, max: 12 }}
+        integer
+      />,
+    );
+    expect(screen.getByText(/suggested range 4–12/)).toBeInTheDocument();
+    const input = screen.getByDisplayValue("10") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "35" } });
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(35);
   });
 
   it("rejects non-numeric input honestly", () => {
