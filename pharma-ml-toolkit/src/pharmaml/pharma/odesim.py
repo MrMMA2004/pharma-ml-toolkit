@@ -74,6 +74,7 @@ import numpy as np
 import pandas as pd
 
 from pharmaml.utils.expressions import (
+    NumericExpression,
     compile_numeric_expression,
     evaluate_numeric_expression,
 )
@@ -716,7 +717,7 @@ class ODEModel:
         ]
 
         def rhs(t: float, y: np.ndarray, rates: np.ndarray) -> np.ndarray:
-            env: dict[str, object] = dict(merged)
+            env: dict[str, Any] = dict(merged)
             env["t"] = float(t)
             env.update(dict(zip(self.states, (float(value) for value in y))))
             for name, expression in compiled_outputs:
