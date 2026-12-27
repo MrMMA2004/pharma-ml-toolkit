@@ -627,7 +627,8 @@ export function StageVisualizationDownload({
       producerSchema === null ||
       producerSchema.shape === "dataset-preview" ||
       producerSchema.shape === "predictions" ||
-      producerSchema.shape === "metric-list";
+      producerSchema.shape === "metric-list" ||
+      producerSchema.shape === "per-model";
     if (!shapeAllowsCharts || suppliedRows.length < 2) {
       return LOCAL_CHARTS.filter((entry) => entry.kind === "table");
     }
