@@ -773,7 +773,7 @@ class ODEModel:
         ]
 
         def outputs(t: float, y: np.ndarray) -> list[float]:
-            env: dict[str, object] = dict(merged)
+            env: dict[str, Any] = dict(merged)
             env["t"] = float(t)
             env.update(dict(zip(self.states, (float(v) for v in y))))
             for name, expression in compiled:
