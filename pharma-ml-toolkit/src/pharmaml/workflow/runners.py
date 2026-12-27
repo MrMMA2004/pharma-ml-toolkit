@@ -1148,7 +1148,9 @@ def _run_pkpd_scenario(
             continue
         cmax = float(np.nanmax(profile))
         tmax = float(times[int(np.nanargmax(profile))])
-        auc = float(np.trapezoid(profile, times))
+        # Equivalent composite trapezoidal rule without depending on the
+        # NumPy stub exposing a version-specific trapezoid alias.
+        auc = float(np.sum((profile[:-1] + profile[1:]) * np.diff(times)) / 2.0)
         trough = float(profile[-1]) if math.isfinite(float(profile[-1])) else None
         scenario_reports.append({
             "scenario": name,
