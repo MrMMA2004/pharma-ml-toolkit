@@ -1159,6 +1159,517 @@ def _run_pkpd_scenario(
     }}
 
 
+def _run_docking_vina(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+    import uuid
+
+    from pharmaml.docking.parsing import parse_vina_output
+    from pharmaml.docking.workflow import run_vina
+
+    receptor = str(params.get("receptor", "")).strip()
+    ligand = str(params.get("ligand", "")).strip()
+    if not receptor or not ligand:
+        raise ValueError(
+            "docking.vina: receptor and ligand PDBQT paths are required"
+        )
+    out_path = str(params.get("out_path", "")).strip()
+    if not out_path:
+        out_dir = Path(tempfile.gettempdir()) / "pharmaml-workflow-vina"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = str(out_dir / f"vina-{uuid.uuid4().hex[:12]}.pdbqt")
+    center = (
+        float(params.get("center_x", 0.0)),
+        float(params.get("center_y", 0.0)),
+        float(params.get("center_z", 0.0)),
+    )
+    size = (
+        float(params.get("size_x", 20.0)),
+        float(params.get("size_y", 20.0)),
+        float(params.get("size_z", 20.0)),
+    )
+    if any(not math.isfinite(v) for v in (*center, *size)):
+        raise ValueError("docking.vina: the search box values must be finite")
+    if any(v <= 0 for v in size):
+        raise ValueError("docking.vina: the search box sizes must be positive")
+    exhaustiveness = int(params.get("exhaustiveness", 8))
+    num_modes = int(params.get("num_modes", 9))
+    timeout_s = float(params.get("timeout_s", 3600.0))
+    if exhaustiveness < 1:
+        raise ValueError("docking.vina: exhaustiveness must be >= 1")
+    if num_modes < 1:
+        raise ValueError("docking.vina: num_modes must be >= 1")
+    if timeout_s <= 0:
+        raise ValueError("docking.vina: timeout_s must be positive")
+    seed = int(params.get("seed", 42))
+    vina_bin = str(params.get("vina_bin", "vina")).strip() or "vina"
+    engine_dir = str(params.get("engine_dir", "")).strip() or None
+
+    result = run_vina(
+        receptor,
+        ligand,
+        out_path,
+        center=center,
+        size=size,
+        exhaustiveness=exhaustiveness,
+        num_modes=num_modes,
+        seed=seed,
+        vina_bin=vina_bin,
+        timeout_s=timeout_s,
+        engine_dir=engine_dir,
+    )
+    if not result.ok:
+        raise ValueError(
+            f"docking.vina: {result.error or 'the Vina run failed'}"
+        )
+    poses = parse_vina_output(Path(result.log_file))
+    ordered = sorted(poses, key=lambda p: (p.affinity, p.mode))
+    best = ordered[0]
+    return {"vina_report": {
+        "schema": "pharmaml-workflow-vina/1",
+        "backend": (
+            "pharmaml.docking.workflow.run_vina, "
+            "pharmaml.docking.parsing.parse_vina_output"
+        ),
+        "receptor": receptor,
+        "ligand": ligand,
+        "out_path": str(result.log_file),
+        "n_poses": len(poses),
+        "best_affinity": float(best.affinity),
+        "poses": [
+            {
+                "mode": int(p.mode),
+                "affinity": float(p.affinity),
+                "rmsd_lb": float(p.rmsd_lb),
+                "rmsd_ub": float(p.rmsd_ub),
+            }
+            for p in ordered[:_MAX_REPORT_ROWS]
+        ],
+        "seconds": float(result.seconds),
+        "box": {"center": list(center), "size": list(size)},
+        "settings": {
+            "exhaustiveness": exhaustiveness,
+            "num_modes": num_modes,
+            "seed": seed,
+        },
+        "notes": [
+            ("the real Vina executable was launched; the pose table is "
+             "Vina's own output parsed verbatim"),
+            ("affinities are Vina's predicted estimates in kcal/mol, never "
+             "experimental facts; no pose validity or docking accuracy is "
+             "claimed"),
+        ],
+    }}
+
+
+def _run_md_trajectory(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+
+    from pharmaml.md.metrics import (
+        radius_of_gyration_trajectory,
+        rmsd_trajectory,
+    )
+    from pharmaml.md.readers import load_trajectory
+    from pharmaml.md.study import metric_correlations
+    from pharmaml.md.xvg import XvgSeries
+
+    topology_path = str(params.get("topology_path", "")).strip()
+    if not topology_path:
+        raise ValueError("md.trajectory: topology_path is required")
+    trajectory_path = str(params.get("trajectory_path", "")).strip() or None
+    max_frames = int(params.get("max_frames", 1000))
+    if max_frames < 1:
+        raise ValueError("md.trajectory: max_frames must be >= 1")
+    traj = load_trajectory(
+        topology_path, trajectory_path, max_frames=max_frames
+    )
+    times = np.asarray(traj.time, dtype=float)
+    n_frames = int(traj.coords.shape[0])
+    n_atoms = int(traj.coords.shape[1])
+    arrays = {
+        "rmsd": np.asarray(rmsd_trajectory(traj), dtype=float),
+        "rg": np.asarray(radius_of_gyration_trajectory(traj), dtype=float),
+    }
+    series_entries: list[dict[str, Any]] = []
+    series_map: dict[str, XvgSeries] = {}
+    for name, values in arrays.items():
+        finite = np.isfinite(values)
+        n_finite = int(finite.sum())
+        if n_finite == 0:
+            series_entries.append({
+                "name": name,
+                "n_finite": 0,
+                "n_missing": int(values.size),
+                "mean": None,
+                "std": None,
+                "min": None,
+                "max": None,
+                "final": None,
+            })
+            continue
+        finite_values = values[finite]
+        series_entries.append({
+            "name": name,
+            "n_finite": n_finite,
+            "n_missing": int(values.size - n_finite),
+            "mean": float(np.mean(finite_values)),
+            "std": float(np.std(finite_values)),
+            "min": float(np.min(finite_values)),
+            "max": float(np.max(finite_values)),
+            "final": float(finite_values[-1]),
+        })
+        if values.size == times.size:
+            series_map[name] = XvgSeries(
+                time=times,
+                values=np.where(finite, values, np.nan),
+                source="all",
+                label=name,
+            )
+    correlation = None
+    correlation_note = (
+        "guarded Pearson correlation across the trajectory's frames; "
+        "null entries are constant or NaN-bearing series (undefined, "
+        "not zero)"
+    )
+    if len(series_map) < 2 or n_frames < 2:
+        correlation_note = (
+            "no correlation block: fewer than two metrics with finite "
+            "values or fewer than two frames"
+        )
+    else:
+        result = metric_correlations(series_map)
+        if result is None:
+            correlation_note = (
+                "no correlation block: fewer than two metrics with finite "
+                "values"
+            )
+        else:
+            labels_out, matrix = result
+            correlation = {
+                "labels": [str(label) for label in labels_out],
+                "matrix": [
+                    [
+                        None if not math.isfinite(float(v)) else float(v)
+                        for v in row
+                    ]
+                    for row in np.asarray(matrix, dtype=float)
+                ],
+            }
+    return {"md_report": {
+        "schema": "pharmaml-md-trajectory/1",
+        "backend": "pharmaml.md.readers.load_trajectory",
+        "topology_path": topology_path,
+        "trajectory_path": trajectory_path,
+        "n_atoms": n_atoms,
+        "n_frames": n_frames,
+        "n_rows": n_frames,
+        "n_groups_total": 1,
+        "groups_analyzed": ["all"],
+        "groups_truncated": False,
+        "metrics": ["rmsd", "rg"],
+        "groups": [{
+            "group": "all",
+            "n_frames": n_frames,
+            "series": series_entries,
+            "correlations": correlation,
+            "correlation_note": correlation_note,
+        }],
+        "notes": [
+            ("the trajectory files are read by the MD readers over "
+             "MDAnalysis; no synthetic positions are substituted"),
+            ("RMSD is measured against the first frame after optimal "
+             "superposition; Rg is the unweighted geometric radius of "
+             "gyration"),
+            ("guarded Pearson correlations across frames; constant or "
+             "NaN-bearing series yield null, never zero"),
+        ],
+    }}
+
+
+def _run_pkpd_ode(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import numpy as np
+
+    from pharmaml.pkpd.ode import DosingEvent, solve_ode
+
+    route = str(params.get("route", "iv")).strip().lower()
+    if route not in ("iv", "oral"):
+        raise ValueError("pkpd.ode: route must be 'iv' or 'oral'")
+    cl = float(params.get("cl", 3.0))
+    volume = float(params.get("volume", 20.0))
+    ka = float(params.get("ka", 1.0))
+    dose = float(params.get("dose", 100.0))
+    tau = float(params.get("tau", 12.0))
+    n_doses = int(params.get("n_doses", 3))
+    t_end = float(params.get("t_end", 48.0))
+    dt = float(params.get("dt", 0.5))
+    if cl <= 0 or volume <= 0:
+        raise ValueError("pkpd.ode: cl and volume must be positive")
+    if route == "oral" and ka <= 0:
+        raise ValueError(
+            "pkpd.ode: ka must be positive for the oral route"
+        )
+    if dose <= 0 or tau <= 0:
+        raise ValueError("pkpd.ode: dose and tau must be positive")
+    if n_doses < 1:
+        raise ValueError("pkpd.ode: n_doses must be >= 1")
+    if t_end <= 0 or dt <= 0:
+        raise ValueError("pkpd.ode: t_end and dt must be positive")
+    last_dose_time = (n_doses - 1) * tau
+    if last_dose_time > t_end + 1e-12:
+        raise ValueError(
+            f"pkpd.ode: the last dose at t={last_dose_time:g} h lies "
+            f"after t_end={t_end:g} h"
+        )
+    n_points = int(np.floor(t_end / dt + 1e-9)) + 1
+    if n_points > 2000:
+        raise ValueError(
+            f"pkpd.ode: the output grid has {n_points} points -- the cap "
+            "is 2000 (raise dt or lower t_end)"
+        )
+    times = np.arange(n_points, dtype=float) * dt
+    ke = cl / volume
+    events = [
+        DosingEvent(time=float(i * tau), amount=dose, compartment=0)
+        for i in range(n_doses)
+    ]
+    if route == "iv":
+        y0: list[float] = [0.0]
+
+        def rhs(t: float, y: Any) -> list[float]:
+            return [-ke * y[0]]
+
+        model = "one_compartment_iv"
+        parameters: dict[str, float] = {
+            "cl": cl, "volume": volume, "ke": ke,
+        }
+        state_index = 0
+    else:
+        y0 = [0.0, 0.0]
+
+        def rhs(t: float, y: Any) -> list[float]:
+            return [-ka * y[0], ka * y[0] - ke * y[1]]
+
+        model = "one_compartment_oral"
+        parameters = {"cl": cl, "volume": volume, "ke": ke, "ka": ka}
+        state_index = 1
+    solution = solve_ode(rhs, times, y0, events)
+    conc = np.asarray(solution.states[:, state_index], dtype=float) / volume
+    c_max = float(np.max(conc))
+    t_max = float(times[int(np.argmax(conc))])
+    auc = float(np.trapezoid(conc, times))
+    trough = float(conc[-1])
+    return {"ode_report": {
+        "schema": "pharmaml-workflow-ode/1",
+        "backend": "pharmaml.pkpd.ode.solve_ode",
+        "model": model,
+        "route": route,
+        "parameters": parameters,
+        "regimen": {"dose": dose, "tau": tau, "n_doses": n_doses},
+        "t_end": t_end,
+        "dt": dt,
+        "n_points": int(times.size),
+        "n_steps": int(solution.n_steps),
+        "n_rejected": int(solution.n_rejected),
+        "method": solution.method,
+        "c_max": c_max,
+        "t_max": t_max,
+        "auc": auc,
+        "trough": trough,
+        "series": [
+            {"time": float(t), "conc": float(c)}
+            for t, c in zip(times, conc, strict=False)
+        ],
+        "notes": [
+            ("the PK/PD backend's own ODE integrator runs with real "
+             "dosing events (bolus doses on the output grid)"),
+            ("linear one-compartment model; exposure numbers are model "
+             "outputs, never measured patient data"),
+            ("AUC is the trapezoidal integral over the output grid and "
+             "trough is the last grid concentration"),
+        ],
+    }}
+
+
+def _run_pkpd_nlme(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+    import pandas as pd
+
+    from pharmaml.pkpd.population import SubjectObservations, fit_nlme
+
+    frame: pd.DataFrame = inputs["dataset"]
+    time_col = str(params.get("time_column", "time"))
+    conc_col = str(params.get("conc_column", "conc"))
+    subject_col = str(params.get("subject_column", "ligand"))
+    for col, name in (
+        (time_col, "time"), (conc_col, "concentration"),
+        (subject_col, "subject"),
+    ):
+        if col not in frame.columns:
+            raise ValueError(
+                f"pkpd.nlme: missing {name} column {col!r} "
+                f"(found {list(frame.columns)})"
+            )
+    route = str(params.get("route", "iv")).strip().lower()
+    if route not in ("iv", "oral"):
+        raise ValueError("pkpd.nlme: route must be 'iv' or 'oral'")
+    dose = float(params.get("dose", 20.0))
+    volume = float(params.get("volume", 20.0))
+    if dose <= 0 or volume <= 0:
+        raise ValueError("pkpd.nlme: dose and volume must be positive")
+    error_model = str(params.get("error_model", "additive")).strip().lower()
+    if error_model not in ("additive", "proportional", "combined"):
+        raise ValueError(
+            "pkpd.nlme: error_model must be 'additive', 'proportional' "
+            "or 'combined'"
+        )
+    outer_maxiter = int(params.get("outer_maxiter", 200))
+    if outer_maxiter < 1:
+        raise ValueError("pkpd.nlme: outer_maxiter must be >= 1")
+
+    def _floats(raw: Any) -> list[float]:
+        if isinstance(raw, (list, tuple)):
+            return [float(v) for v in raw]
+        text = str(raw).strip()
+        if not text:
+            return []
+        return [float(v) for v in text.split(",")]
+
+    if route == "iv":
+        default_theta = [math.log(2.0)]
+        default_omega = [0.05]
+    else:
+        default_theta = [math.log(1.0), math.log(3.0)]
+        default_omega = [0.05, 0.05]
+    default_sigma = [0.05, 0.05] if error_model == "combined" else [0.05]
+    theta0 = _floats(params.get("theta0", "")) or default_theta
+    omega0 = _floats(params.get("omega0", "")) or default_omega
+    sigma0 = _floats(params.get("sigma0", "")) or default_sigma
+    if len(theta0) != len(default_theta) or len(omega0) != len(default_omega):
+        raise ValueError(
+            f"pkpd.nlme: the {route} route needs {len(default_theta)} "
+            f"theta0 value(s) and {len(default_omega)} omega0 value(s)"
+        )
+
+    raw_times = pd.to_numeric(frame[time_col], errors="coerce").to_numpy(
+        dtype=float
+    )
+    raw_concs = pd.to_numeric(frame[conc_col], errors="coerce").to_numpy(
+        dtype=float
+    )
+    raw_subjects = [str(v) for v in frame[subject_col]]
+    order: list[str] = []
+    rows_by_subject: dict[str, list[int]] = {}
+    for i, subj in enumerate(raw_subjects):
+        if subj not in rows_by_subject:
+            order.append(subj)
+            rows_by_subject[subj] = []
+        rows_by_subject[subj].append(i)
+    subjects: list[SubjectObservations] = []
+    skipped_subjects: list[str] = []
+    n_invalid_rows = 0
+    for subj in order:
+        idx = [
+            i for i in rows_by_subject[subj]
+            if math.isfinite(raw_times[i]) and math.isfinite(raw_concs[i])
+        ]
+        n_invalid_rows += len(rows_by_subject[subj]) - len(idx)
+        if len(idx) < 2:
+            skipped_subjects.append(subj)
+            continue
+        ordered = sorted(idx, key=lambda i: raw_times[i])
+        subjects.append(SubjectObservations(
+            times=raw_times[ordered].copy(),
+            values=raw_concs[ordered].copy(),
+        ))
+    if not subjects:
+        raise ValueError(
+            "pkpd.nlme: no subject has at least two finite samples "
+            f"(subjects seen: {order})"
+        )
+
+    if route == "iv":
+        def predict(theta: Any, eta: Any, times: Any) -> Any:
+            t = np.asarray(times, dtype=float)
+            ke = np.exp(theta[0] + eta[0]) / volume
+            return dose / volume * np.exp(-ke * t)
+    else:
+        def predict(theta: Any, eta: Any, times: Any) -> Any:
+            t = np.asarray(times, dtype=float)
+            ka = np.exp(theta[0] + eta[0])
+            cl = np.exp(theta[1] + eta[1])
+            ke = cl / volume
+            gap = ka - ke
+            if abs(gap) < 1e-9:
+                return dose * ka * t * np.exp(-ke * t) / volume
+            return (
+                dose * ka / (volume * gap)
+                * (np.exp(-ke * t) - np.exp(-ka * t))
+            )
+
+    fit = fit_nlme(
+        predict,
+        subjects,
+        theta0,
+        omega0,
+        error_model=error_model,
+        sigma0=sigma0,
+        outer_maxiter=outer_maxiter,
+    )
+    if route == "iv":
+        estimates = {"cl": float(np.exp(fit.theta[0]))}
+    else:
+        estimates = {
+            "ka": float(np.exp(fit.theta[0])),
+            "cl": float(np.exp(fit.theta[1])),
+        }
+    return {"nlme_report": {
+        "schema": "pharmaml-workflow-nlme/1",
+        "backend": "pharmaml.pkpd.population.fit_nlme",
+        "route": route,
+        "model": (
+            "one_compartment_iv" if route == "iv"
+            else "one_compartment_oral"
+        ),
+        "error_model": error_model,
+        "n_subjects": int(fit.n_subjects),
+        "n_obs": int(fit.n_obs),
+        "n_subjects_skipped": len(skipped_subjects),
+        "n_invalid_rows": int(n_invalid_rows),
+        "estimates": estimates,
+        "theta": [float(v) for v in fit.theta],
+        "omega_diag": [float(v) for v in fit.omega_diag],
+        "sigma": [float(v) for v in fit.sigma],
+        "objf": float(fit.objf),
+        "log_lik": float(fit.log_lik),
+        "aic": float(fit.aic),
+        "bic": float(fit.bic),
+        "standard_errors": (
+            None if fit.standard_errors is None
+            else [float(v) for v in fit.standard_errors]
+        ),
+        "notes": [
+            ("the fit is the PK/PD backend's own FOCEi-lite population "
+             "engine over the rows present in the table"),
+            ("diagonal IIV only, finite-difference eta gradients, no "
+             "censoring: the backend's documented honest boundary"),
+            ("estimates are model estimates over the supplied data, "
+             "never experimental facts; rows with non-finite time or "
+             "concentration are dropped per subject and counted"),
+        ],
+    }}
+
+
 def _clean_records(frame: Any) -> list[dict[str, Any]]:
     """JSON-safe records: numpy scalars to Python, NaN/inf to None."""
     import math
@@ -1771,6 +2282,51 @@ def _run_report_generate(
                 }
                 for row in top[:_MAX_REPORT_ROWS]
             ])
+    vina = inputs.get("vina_report")
+    if isinstance(vina, dict):
+        tables["vina_summary"] = pd.DataFrame(
+            [
+                ("n_poses", vina.get("n_poses")),
+                ("best_affinity", vina.get("best_affinity")),
+                ("seconds", vina.get("seconds")),
+            ],
+            columns=["field", "value"],
+        )
+        poses = vina.get("poses") or []
+        if poses:
+            tables["vina_poses"] = pd.DataFrame(poses[:_MAX_REPORT_ROWS])
+    ode = inputs.get("ode_report")
+    if isinstance(ode, dict):
+        tables["ode_summary"] = pd.DataFrame(
+            [
+                ("model", ode.get("model")),
+                ("route", ode.get("route")),
+                ("c_max", ode.get("c_max")),
+                ("t_max", ode.get("t_max")),
+                ("auc", ode.get("auc")),
+                ("trough", ode.get("trough")),
+                ("n_steps", ode.get("n_steps")),
+            ],
+            columns=["field", "value"],
+        )
+        series = ode.get("series") or []
+        if series:
+            tables["ode_series"] = pd.DataFrame(series[:_MAX_REPORT_ROWS])
+    nlme = inputs.get("nlme_report")
+    if isinstance(nlme, dict):
+        rows = [
+            ("n_subjects", nlme.get("n_subjects")),
+            ("n_obs", nlme.get("n_obs")),
+            ("error_model", nlme.get("error_model")),
+            ("objf", nlme.get("objf")),
+            ("aic", nlme.get("aic")),
+            ("bic", nlme.get("bic")),
+        ]
+        estimates = nlme.get("estimates") or {}
+        rows.extend((f"estimate_{k}", v) for k, v in estimates.items())
+        tables["nlme_summary"] = pd.DataFrame(
+            rows, columns=["field", "value"]
+        )
     active = inputs.get("active_learning_report")
     if isinstance(active, dict):
         counts = active.get("counts") or {}
@@ -1848,6 +2404,10 @@ STEP_RUNNERS: dict[
     "md.timeseries": _run_md_timeseries,
     "pkpd.nca": _run_pkpd_nca,
     "pkpd.scenario": _run_pkpd_scenario,
+    "docking.vina": _run_docking_vina,
+    "md.trajectory": _run_md_trajectory,
+    "pkpd.ode": _run_pkpd_ode,
+    "pkpd.nlme": _run_pkpd_nlme,
     "chem.similarity": _run_chem_similarity,
     "chem.scaffold_network": _run_chem_scaffold_network,
     "chem.sar": _run_chem_sar,

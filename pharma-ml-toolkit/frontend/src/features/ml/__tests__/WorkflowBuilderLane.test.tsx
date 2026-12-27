@@ -167,6 +167,9 @@ const WF_PORT_KINDS = [
   "md_report",
   "pkpd_report",
   "scenario_report",
+  "vina_report",
+  "ode_report",
+  "nlme_report",
   "similarity_report",
   "scaffold_report",
   "sar_report",
@@ -416,6 +419,38 @@ const WF_STEPS = {
       "machine-learning",
       [{ name: "dataset", kind: "dataframe" }],
       [{ name: "active_learning_report", kind: "active_learning_report" }],
+    ),
+    stepStub(
+      "docking.vina",
+      "Vina Docking Run",
+      "pharmaml.docking.workflow.run_vina, pharmaml.docking.parsing.parse_vina_output",
+      "molecular-docking",
+      [],
+      [{ name: "vina_report", kind: "vina_report" }],
+    ),
+    stepStub(
+      "md.trajectory",
+      "MD Trajectory File Analysis",
+      "pharmaml.md.readers.load_trajectory, pharmaml.md.metrics.rmsd_trajectory",
+      "molecular-dynamics-analysis",
+      [],
+      [{ name: "md_report", kind: "md_report" }],
+    ),
+    stepStub(
+      "pkpd.ode",
+      "PK/PD ODE Simulation",
+      "pharmaml.pkpd.ode.solve_ode",
+      "pkpd",
+      [],
+      [{ name: "ode_report", kind: "ode_report" }],
+    ),
+    stepStub(
+      "pkpd.nlme",
+      "PK/PD Population NLME Fit",
+      "pharmaml.pkpd.population.fit_nlme",
+      "pkpd",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "nlme_report", kind: "nlme_report" }],
     ),
     stepStub(
       "report.generate",
@@ -1161,12 +1196,12 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     // the registry's own numbers, never re-declared
     await waitFor(() => {
       expect(
-        screen.getByText(/The registry: 20 steps · 18 port kinds/),
+        screen.getByText(/The registry: 24 steps · 21 port kinds/),
       ).toBeInTheDocument();
     });
     // the closed port-kind vocabulary renders verbatim
     expect(
-      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · pkpd_report · scenario_report · similarity_report · scaffold_report · sar_report · mpo_report · active_learning_report · report/),
+      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · pkpd_report · scenario_report · vina_report · ode_report · nlme_report · similarity_report · scaffold_report · sar_report · mpo_report · active_learning_report · report/),
     ).toBeInTheDocument();
     // the §8 assessment's own decision text rides the line
     expect(
@@ -1730,6 +1765,116 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     ).toBeInTheDocument();
     expect(
       screen.getByText(/ml\.mpo → pharmaml\.ml\.mpo\.score_mpo/),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the real-engine Result Inspector tables through the readable summaries", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowRuns.mockResolvedValue({
+      runs: [
+        {
+          run_id: "wf-run-abc123def456",
+          workflow_name: "research-pipeline",
+          state: "COMPLETED",
+          seed: 7,
+          started_at: "2026-12-27T00:00:00Z",
+          completed_at: "2026-12-27T00:00:05Z",
+          node_counts: { COMPLETED: 10, FAILED: 0, SKIPPED: 0, CANCELLED: 0 },
+        },
+      ],
+      note:
+        "the in-session ledger lives as long as the process; job-mode " +
+        "runs persist through the JobManager's own SQLite history",
+    });
+    mlMocks.workflowRunDetail.mockResolvedValue(runRecord());
+    mlMocks.workflowRunInspect.mockResolvedValue({
+      schema: "pharmaml-workflow-inspect/1",
+      producer: {
+        run_id: "wf-run-abc123def456",
+        workflow_name: "research-pipeline",
+        spec_digest: "6b7c".repeat(16),
+        state: "COMPLETED",
+        seed: 7,
+        started_at: "2026-12-27T00:00:00Z",
+        completed_at: "2026-12-27T00:00:05Z",
+        node_counts: { COMPLETED: 10 },
+        toolkit_version: "1.2.307",
+        artifact_schema: "pharmaml-artifact/1",
+      },
+      inputs: { records: { kind: "records", rows: 8, columns: [] } },
+      nodes: [],
+      tables: {
+        docking_vina: {
+          vina_report: { n_poses: 2, best_affinity: -7.5 },
+        },
+        pkpd_ode: {
+          ode_report: {
+            n_points: 97,
+            route: "oral",
+            c_max: 4.4,
+            t_max: 26,
+            auc: 98.41,
+            n_steps: 123,
+          },
+        },
+        pkpd_nlme: {
+          nlme_report: {
+            n_subjects: 3,
+            n_obs: 15,
+            estimates: { cl: 2.039 },
+            objf: -94.08,
+          },
+        },
+      },
+      step_provenance: [
+        {
+          node: "pkpd_ode",
+          step_id: "pkpd.ode",
+          title: "PK/PD ODE Simulation",
+          backend: "pharmaml.pkpd.ode.solve_ode",
+        },
+      ],
+      limitations: [],
+      notice: "the inspector reads the run's own record",
+    });
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Refresh the runs ledger" }),
+    );
+    const row = await screen.findByRole("row", {
+      name: "workflow run wf-run-abc123def456",
+    });
+    await user.click(row);
+    await waitFor(() => {
+      expect(mlMocks.workflowRunDetail).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Inspect result" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowRunInspect).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    expect(
+      await screen.findByText(
+        /docking_vina\.vina_report: poses 2 · best affinity -7\.5000 kcal\/mol/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /pkpd_ode\.ode_report: route oral · Cmax 4\.4000 · Tmax 26\.0000 · AUC 98\.4100 · steps 123/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /pkpd_nlme\.nlme_report: subjects 3 · obs 15 · cl=2\.0390 · objf -94\.0800/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/pkpd\.ode → pharmaml\.pkpd\.ode\.solve_ode/),
     ).toBeInTheDocument();
   });
 

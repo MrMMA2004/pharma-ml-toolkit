@@ -489,6 +489,45 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             ],
             "backend": value.get("backend"),
         }
+    if kind == "vina_report":
+        return {
+            "receptor": value.get("receptor"),
+            "ligand": value.get("ligand"),
+            "n_poses": value.get("n_poses"),
+            "best_affinity": value.get("best_affinity"),
+            "poses": (value.get("poses") or [])[:5],
+            "seconds": value.get("seconds"),
+            "backend": value.get("backend"),
+        }
+    if kind == "ode_report":
+        return {
+            "model": value.get("model"),
+            "route": value.get("route"),
+            "parameters": value.get("parameters"),
+            "regimen": value.get("regimen"),
+            "n_points": value.get("n_points"),
+            "n_steps": value.get("n_steps"),
+            "c_max": value.get("c_max"),
+            "t_max": value.get("t_max"),
+            "auc": value.get("auc"),
+            "trough": value.get("trough"),
+            "backend": value.get("backend"),
+        }
+    if kind == "nlme_report":
+        return {
+            "route": value.get("route"),
+            "model": value.get("model"),
+            "error_model": value.get("error_model"),
+            "n_subjects": value.get("n_subjects"),
+            "n_obs": value.get("n_obs"),
+            "n_subjects_skipped": value.get("n_subjects_skipped"),
+            "n_invalid_rows": value.get("n_invalid_rows"),
+            "estimates": value.get("estimates"),
+            "objf": value.get("objf"),
+            "aic": value.get("aic"),
+            "bic": value.get("bic"),
+            "backend": value.get("backend"),
+        }
     if kind == "similarity_report":
         return {
             "counts": value.get("counts"),
@@ -929,6 +968,7 @@ def inspect_run(record: RunRecord) -> dict[str, Any]:
             if artifact.kind in (
                 "metrics", "admet_report", "ad_report", "shap_summary",
                 "docking_report", "md_report", "pkpd_report", "scenario_report",
+                "vina_report", "ode_report", "nlme_report",
                 "similarity_report", "scaffold_report", "sar_report",
                 "mpo_report", "active_learning_report",
                 "report",

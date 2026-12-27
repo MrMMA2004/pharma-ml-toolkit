@@ -80,8 +80,9 @@ frontend feature files, tests, and demo data. Classifications:
 | --- | --- | --- |
 | Workflow engine + templates | `workflow/templates.py`, `workflow/runners.py`, `api/routes/workflow.py` (`/run-batch`), Workflow Builder UI | V |
 | Docking + MD handoff template | `docking-md` template (r768): `docking.score` + `md.timeseries` → report | V |
+| Real engine workflow steps | `docking.vina` (real Vina run), `md.trajectory` (real file read over MDAnalysis), `pkpd.ode` (real ODE solver), `pkpd.nlme` (real population NLME fit) — `tests/test_phase5_real_engines.py` | V (engine steps); Vina binary path verified with a stub executable, not the real binary in this sandbox |
 | Report export | `POST /ml/report`, `POST /visualization/report`, `POST /amr/export/report` | V |
-| Full compound → docking → MD → PK/PD → report as one typed chain | individual edges exist (workflow steps, artifacts); no single cross-workspace contract covers every edge | P |
+| Full compound → docking → MD → PK/PD → report as one typed chain | `research-pipeline` template (import → standardize → docking.score + md.timeseries + pkpd.nca + pkpd.scenario + pkpd.ode + pkpd.nlme + admet.scorecard → report, typed edge contracts); the real Vina/trajectory file steps are separate steps, not wired into the table-only chain | V (table chain + real ODE/NLME); real docking binary / trajectory read are separate steps |
 
 ## 4.9 Experiment registry and comparison
 

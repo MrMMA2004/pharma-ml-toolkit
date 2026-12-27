@@ -61,7 +61,7 @@ class TestAdmetStepAndTemplate:
         for port in (*step.inputs, *step.outputs):
             assert port.kind in PORT_KINDS
         assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
-        assert len(STEP_REGISTRY) == 20  # r768: +2 docking.score, md.timeseries; Phase 5: +1 pkpd.nca, +1 pkpd.scenario; Phase 4 follow-up: +5 chem/ml analytics steps
+        assert len(STEP_REGISTRY) == 24  # r768: +2 docking.score, md.timeseries; Phase 5: +1 pkpd.nca, +1 pkpd.scenario; Phase 4 follow-up: +5 chem/ml analytics steps; item 2: +4 real engine steps
 
     def test_admet_triage_template_validates_and_runs_over_real_backends(self) -> None:
         spec = TEMPLATE_REGISTRY["admet-triage"]

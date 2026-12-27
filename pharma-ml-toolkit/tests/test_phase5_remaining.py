@@ -420,8 +420,8 @@ def _handoff_records():
 
 class TestDockingMdWorkflow:
     def test_registries_carry_the_two_new_steps_and_template(self):
-        assert len(STEP_REGISTRY) == 20
-        assert len(PORT_KINDS) == 18
+        assert len(STEP_REGISTRY) == 24
+        assert len(PORT_KINDS) == 21
         assert {"docking_report", "md_report", "pkpd_report"} <= set(PORT_KINDS)
         assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
         assert STEP_REGISTRY["docking.score"].backend.startswith(
@@ -441,6 +441,7 @@ class TestDockingMdWorkflow:
             "metrics", "ad_report", "shap_summary", "admet_report",
             "docking_report", "md_report", "pkpd_report",
             "scenario_report",
+            "vina_report", "ode_report", "nlme_report",
             "similarity_report", "scaffold_report", "sar_report",
             "mpo_report", "active_learning_report",
         }
@@ -673,8 +674,8 @@ def _pkpd_records():
 
 class TestPkpdNcaWorkflow:
     def test_registries_carry_the_pkpd_step_and_template(self):
-        assert len(STEP_REGISTRY) == 20
-        assert len(PORT_KINDS) == 18
+        assert len(STEP_REGISTRY) == 24
+        assert len(PORT_KINDS) == 21
         assert "pkpd_report" in PORT_KINDS
         assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
         assert STEP_REGISTRY["pkpd.nca"].backend == (

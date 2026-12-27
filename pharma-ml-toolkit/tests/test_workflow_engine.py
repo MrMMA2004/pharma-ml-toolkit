@@ -60,7 +60,9 @@ class TestStepRegistry:
         # r768 (part34 Phase 5): +2 the docking.score + md.timeseries steps
         # Part 35 Phase 4 follow-up: +5 chem.similarity, chem.scaffold_network,
         # chem.sar, ml.mpo, ml.active_learning
-        assert len(STEP_REGISTRY) == 20
+        # Part 35 follow-up item 2: +4 docking.vina, md.trajectory,
+        # pkpd.ode, pkpd.nlme
+        assert len(STEP_REGISTRY) == 24
         assert set(STEP_REGISTRY) == set(STEP_RUNNERS)
 
     def test_ports_use_the_closed_kind_vocabulary(self) -> None:

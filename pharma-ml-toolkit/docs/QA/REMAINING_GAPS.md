@@ -555,6 +555,43 @@ walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
   focused check record). Still open and NOT done in this Linux sandbox:
   Windows native memory provider, GPU memory probe, browser runtime
   performance, CSV/Excel large-file limits, on-device walk.
+- **Research-pipeline honest-scope limits — real engine steps (item 2).**
+  Four new steps over real engines (STEP_REGISTRY 20 -> 24, PORT_KINDS
+  18 -> 21):
+  - `docking.vina` launches the real Vina executable through
+    `docking.workflow.run_vina` (explicit path, `engine_dir`, PATH or a
+    verified bundled binary) and parses Vina's own output PDBQT with
+    `parse_vina_output` into a ranked pose table (`vina_report` kind).
+    When no executable resolves, the backend's typed `DockingError`
+    fails the node verbatim -- no pose is invented. The pre-launch
+    PDBQT preflight still refuses a missing or PDB-content input first.
+  - `md.trajectory` reads a real topology/trajectory file pair with
+    `md.readers.load_trajectory` (MDAnalysis wheel; typed
+    `DependencyError` when absent) and computes per-frame RMSD to the
+    first frame and radius of gyration (`md_report` kind, same
+    inspector/report lane as `md.timeseries`).
+  - `pkpd.ode` integrates a one-compartment IV or oral model with real
+    bolus dosing events through `pkpd.ode.solve_ode` (`ode_report`
+    kind: Cmax, Tmax, trapezoidal AUC, trough, grid series).
+  - `pkpd.nlme` fits the FOCEi-lite population model
+    (`pkpd.population.fit_nlme`) to a concentration-time table with one
+    group per subject (`nlme_report` kind: fixed-effect estimates,
+    omega/sigma, objective, AIC/BIC).
+  The `research-pipeline` template now includes the two real PK/PD
+  engines (`pkpd_ode` + `pkpd_nlme` nodes, 10 nodes total) and wires
+  their reports into the PDF report and Result Inspector. Honest scope
+  still recorded in the template metadata: the docking score and MD
+  timeseries nodes score exported tables; `docking.vina` and
+  `md.trajectory` are separate steps that need a Vina executable or
+  trajectory files. Evidence: `tests/test_phase5_real_engines.py` (17
+  pins: stub-executable Vina invocation + missing-binary refusal +
+  preflight refusal, real multi-model PDB read over MDAnalysis, ODE
+  analytic check + refusals, NLME fit + refusals, pipeline end-to-end
+  with ODE/NLME lineage and inspector tables). The Vina step was NOT
+  run against the real Vina binary here (none is installed in this
+  Linux sandbox): the test uses a stub executable to verify the
+  invocation argument path and output parsing; the Windows release
+  lane must exercise the real binary.
 - **Workflow Builder inspector polish — delivered (item 5).**
   `MLPage.tsx` `wfTableSummaryText` now formats the five new report
   kinds (`similarity_report`, `scaffold_report`, `sar_report`,

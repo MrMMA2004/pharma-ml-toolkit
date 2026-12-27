@@ -2964,6 +2964,31 @@ export function MLPage({
           : {};
       return `strategy ${summary["strategy"]} · candidates ${String(summary["n_candidates"])} · labeled ${String(counts["n_labeled"] ?? "—")} · pool ${String(counts["n_pool"] ?? "—")}`;
     }
+    if (
+      typeof summary["n_poses"] === "number" &&
+      typeof summary["best_affinity"] === "number"
+    ) {
+      return `poses ${String(summary["n_poses"])} · best affinity ${num(summary["best_affinity"])} kcal/mol`;
+    }
+    if (
+      typeof summary["n_points"] === "number" &&
+      typeof summary["c_max"] === "number" &&
+      typeof summary["route"] === "string"
+    ) {
+      return `route ${summary["route"]} · Cmax ${num(summary["c_max"])} · Tmax ${num(summary["t_max"])} · AUC ${num(summary["auc"])} · steps ${String(summary["n_steps"] ?? "—")}`;
+    }
+    if (
+      typeof summary["n_subjects"] === "number" &&
+      typeof summary["objf"] === "number"
+    ) {
+      const estimates =
+        typeof summary["estimates"] === "object" && summary["estimates"] !== null
+          ? Object.entries(summary["estimates"] as Record<string, unknown>)
+              .map(([k, v]) => `${k}=${num(v)}`)
+              .join(", ")
+          : "—";
+      return `subjects ${String(summary["n_subjects"])} · obs ${String(summary["n_obs"] ?? "—")} · ${estimates} · objf ${num(summary["objf"])}`;
+    }
     return JSON.stringify(summary);
   };
 
