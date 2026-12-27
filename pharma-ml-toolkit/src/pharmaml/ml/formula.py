@@ -72,11 +72,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from pharmaml.exceptions import DataValidationError
 from pharmaml.utils.expressions import (
     compile_numeric_expression,
     evaluate_numeric_expression,
 )
-from pharmaml.exceptions import DataValidationError
 
 __all__ = [
     "ANOVARow",
