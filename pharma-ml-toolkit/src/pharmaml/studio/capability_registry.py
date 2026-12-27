@@ -1,11 +1,10 @@
 """The complete capability registry (part6 §6, Phase 2).
 
-The single source of truth for feature registration: card definitions,
-capability definitions, backend references, routes, dependency and
-engine requirements, status and test references.  Pure Python, no Qt
-imports anywhere — the GUI consumes this registry (``ui/nine_cards.py``
-re-exports the card tuples) and never the other way around, so there
-is no Backend ↔ UI circularity.
+The single source of truth for capability metadata: backend references,
+frontend references, routes, dependency and engine requirements, status
+and test references. Pure Python and UI-framework independent. The
+supported React/Tauri Studio consumes this registry through the local
+FastAPI capabilities endpoint; the archived Qt UI is not the desktop host.
 
 §6.1 unique ownership: every user-facing capability has exactly one
 primary card.  A backend service may be reused by several cards (e.g.
@@ -65,7 +64,7 @@ class Capability:
 
     capability_id: str
     name: str
-    backend_module: str
+    backend_module: str | None
     public_api: str
     card: str
     route: str
@@ -77,6 +76,7 @@ class Capability:
     # §6.2 rule 11: every registered feature has tests or an explicit
     # test-gap record — ``test_gap`` names what is missing and why.
     test_gap: str = ""
+    frontend_module: str | None = None
 
 
 @dataclass(frozen=True)
@@ -103,16 +103,16 @@ class RegistrySummary:
 
 CAPABILITIES: tuple[Capability, ...] = (
     # -- Card 01 · Introduction --------------------------------------------
-    Capability("intro.census", "Live toolkit census", "legacy.ui.pages.dashboard", "DashboardPage", "introduction", "dashboard", "integrated", tests=("legacy/tests_ui/test_pages_smoke.py::test_dashboard_shows_live_census",)),
-    Capability("intro.datasets", "Example-dataset index", "legacy.ui.pages.dashboard", "DashboardPage", "introduction", "dashboard", "integrated", tests=("legacy/tests_ui/test_pages_smoke.py::test_dashboard_shows_live_census",)),
+    Capability("intro.census", "Live toolkit census", "pharmaml.studio.capability_registry", "CAPABILITIES, summary", "introduction", "dashboard", "integrated", tests=("tests/test_frontend_capability_census.py", "frontend/src/components/system/__tests__/CapabilityCensusCard.test.tsx"), frontend_module="frontend/src/components/system/CapabilityCensusCard.tsx"),
+    Capability("intro.datasets", "Example-dataset index", "pharmaml.api.routes.samples", "list_samples, sample_preview, load_sample", "introduction", "dashboard", "integrated", tests=("tests/api/test_samples.py", "frontend/src/components/demo/__tests__/DemoDataSection.test.tsx"), frontend_module="frontend/src/components/demo/DemoDataSection.tsx"),
     # -- Phase 4 (part6 §7-10): global search, shared workspace, job center ----
-    Capability("intro.search", "Global capability search / command palette", "legacy.ui.search_index", "build_search_index, search", "introduction", "dashboard", "integrated", tests=("legacy/tests_ui/test_phase4.py",)),
+    Capability("intro.search", "Global capability search / command palette", None, "searchWorkflows", "introduction", "dashboard", "integrated", tests=("frontend/src/features/workflows/__tests__/search.test.ts", "frontend/src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx"), frontend_module="frontend/src/components/workflow/WorkflowSectionSearch.tsx"),
     Capability("intro.workspace", "Shared session workspace (recents + registries)", "pharmaml.studio.workspace", "note, entries, summary_counts", "introduction", "dashboard", "integrated", tests=("legacy/tests_ui/test_phase4.py",)),
-    Capability("intro.job_center", "Unified job center (live job + run history)", "legacy.ui.widgets.job_center", "JobCenterDialog", "introduction", "dashboard", "integrated", tests=("legacy/tests_ui/test_phase4.py",)),
+    Capability("intro.job_center", "Unified job center (live job + run history)", "pharmaml.api.routes.jobs", "list_jobs, job_result, cancel_job", "introduction", "dashboard", "integrated", tests=("frontend/src/components/system/__tests__/JobCenterCard.test.tsx",), frontend_module="frontend/src/components/system/JobCenterCard.tsx"),
     # -- Phase 5 (part6 §16/§17 E-F): contextual help, presets, diagnostics ----
     Capability("intro.glossary", "Contextual scientific help (glossary tooltips)", "pharmaml.studio.glossary", "GLOSSARY, apply_help", "introduction", "settings", "integrated", tests=("tests/test_phase5_backends.py", "legacy/tests_ui/test_phase5.py")),
     Capability("intro.presets", "Memory-aware execution presets + resource probe", "pharmaml.utils.resources", "snapshot, PRESETS, preset_for_low_memory", "introduction", "settings", "integrated", tests=("tests/test_phase5_backends.py", "legacy/tests_ui/test_phase5.py")),
-    Capability("intro.doctor_panel", "Dependency diagnostics panel (GUI doctor)", "legacy.ui.pages.settings_page", "SettingsPage", "introduction", "settings", "integrated", tests=("legacy/tests_ui/test_phase5.py",)),
+    Capability("intro.doctor_panel", "Dependency diagnostics panel (GUI doctor)", "pharmaml.api.routes.system", "resources, system_diagnostics, cache_cleanup", "introduction", "settings", "integrated", tests=("tests/api/test_system_diagnostics.py", "frontend/src/components/system/__tests__/DiagnosticsCard.test.tsx"), frontend_module="frontend/src/components/system/DiagnosticsCard.tsx"),
     # -- Card 02 · Datasets --------------------------------------------------
     Capability("data.ingest", "CSV/TSV/Excel ingestion", "pharmaml.utils.io", "read_table, write_table", "datasets", "data", "integrated", tests=("legacy/tests_ui/test_pages_smoke.py::test_data_explorer_loads_real_csv", "legacy/tests_ui/test_pages_smoke.py::test_data_explorer_reads_excel_too")),
     Capability("data.profile", "Profiling + quality reports", "pharmaml.data_profiling", "profile_frame, profile_alerts", "datasets", "data", "integrated", tests=("tests/test_csv_standardize.py",)),
