@@ -391,6 +391,9 @@ describe("ModelRegistry (part16 §15.3)", () => {
         "Import a compatible tabular model and apply it to a new dataset.",
       ),
     ).toBeTruthy();
+    expect(
+      screen.getByText(/Only import model bundles you created or fully trust/),
+    ).toBeTruthy();
     expect(mlMocks.catalog).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("Model registry catalog")).toBeNull();
 

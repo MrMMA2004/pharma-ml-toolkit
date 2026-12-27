@@ -955,6 +955,12 @@ export function ModelRegistry({
           <p className="mb-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
             {strings.importNote}
           </p>
+          <p
+            role="note"
+            className="mb-2 rounded-md border border-[var(--color-status-warning)] bg-[var(--color-status-warning-bg)] px-3 py-1.5 text-xs text-[var(--color-status-warning)]"
+          >
+            {strings.importSecurityWarning}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs text-[var(--color-muted-foreground)]">
               <input
