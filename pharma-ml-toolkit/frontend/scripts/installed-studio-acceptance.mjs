@@ -10,9 +10,10 @@
  *   PHARMAML_STUDIO_DATA=<isolated-directory>
  *
  * The smoke covers all ten workspace navigation targets, then performs the
- * real Datasets demo-import -> Inspect -> result/visualization/download-surface
- * path. A configurable soak loop repeatedly navigates the installed UI and
- * samples the actual host/sidecar process metrics from Windows PowerShell.
+ * real Datasets demo-import -> Inspect -> visualization/download-surface,
+ * RDKit descriptor/fingerprint, native export, and PK/PD ODE simulation paths.
+ * A configurable soak loop repeats scientific work and samples actual
+ * host/sidecar process metrics from Windows PowerShell.
  */
 import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
@@ -125,6 +126,45 @@ function windowsProcessSnapshot(hostPid) {
   };
 }
 
+
+async function runOdeSmoke(page) {
+  const pkpd = page.getByRole("button", { name: workspacePattern("PK/PD") }).first();
+  await pkpd.waitFor({ state: "visible", timeout: 30_000 });
+  await pkpd.click({ timeout: 15_000 });
+  const fitStage = page.getByRole("button", { name: /^Fit\/Simulate$/i }).first();
+  await fitStage.waitFor({ state: "visible", timeout: 30_000 });
+  await fitStage.click({ timeout: 15_000 });
+
+  await page.getByLabel("the ODE model source").fill([
+    "d/dt(depot) = -KA * depot",
+    "d/dt(centr) = KA * depot - KE * centr",
+    "C2 = centr / V",
+    "KA = 1.0; KE = 0.3; V = 10.0",
+  ].join("\n"));
+  await page.getByLabel("the ODE dosing event list").fill([
+    "# one dosing record per line: time amt [rate= cmt= ii= addl=]",
+    "0 100 cmt=depot ii=12 addl=2",
+  ].join("\n"));
+  await page.getByLabel("the ODE NCA column").fill("C2");
+  await page.getByRole("button", { name: "Simulate ODE", exact: true })
+    .click({ timeout: 180_000 });
+  await page.getByText(/states depot · centr/i).waitFor({
+    state: "visible",
+    timeout: 180_000,
+  });
+  await page.getByText(/outputs C2/i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+  await page.getByText(/NCA over C2/i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+  await page.getByText(/AUC/i).first().waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+}
 
 function startNativeSaveDialogAutomation(targetPath) {
   const scriptPath = path.resolve("frontend/scripts/windows-native-save-dialog.ps1");
@@ -383,6 +423,20 @@ async function main() {
       ui_automation: dialogEvidence,
     };
 
+    // Exercise the real installed PK/PD ODE engine through the visible
+    // workflow controls, including model parsing, dosing events, RK4 output,
+    // declared concentration output, and NCA-on-top.
+    await runOdeSmoke(page);
+    report.checks.installedPkpdOdeSimulation = true;
+    report.checks.pkpdOdeReference = {
+      model: "two-compartment oral depot -> central",
+      event: "100 mg at t=0; q12h; 2 additional doses",
+      time_grid_points: 49,
+      output: "C2 = centr / V",
+      nca_column: "C2",
+      engine: "ODEModel + solve_ode (RK4)",
+    };
+
     const initialSnapshot = windowsProcessSnapshot(hostPid);
     report.resourceSamples.push({
       at: new Date().toISOString(),
@@ -394,8 +448,10 @@ async function main() {
     const deadline = Date.now() + durationMs;
     let navigationIndex = 0;
     let scientificRunCount = 0;
+    let odeRunCount = 0;
     let nextNavigation = Date.now() + 30_000;
     let nextScientificRun = Date.now() + 5 * 60_000;
+    let nextOdeRun = Date.now() + 10 * 60_000;
     let nextSample = Date.now() + intervalSeconds * 1000;
     while (Date.now() < deadline) {
       if (page.isClosed()) throw new Error("Installed WebView2 page closed during soak.");
@@ -430,6 +486,11 @@ async function main() {
         scientificRunCount += 1;
         nextScientificRun = Date.now() + 5 * 60_000;
       }
+      if (now >= nextOdeRun) {
+        await runOdeSmoke(page);
+        odeRunCount += 1;
+        nextOdeRun = Date.now() + 10 * 60_000;
+      }
       if (now >= nextSample) {
         const snapshot = windowsProcessSnapshot(hostPid);
         const heap = await page.evaluate(() => {
@@ -451,8 +512,12 @@ async function main() {
     report.checks.soakCompleted = true;
     report.checks.soakNavigationCycles = navigationIndex;
     report.checks.soakScientificRuns = scientificRunCount;
+    report.checks.soakOdeRuns = odeRunCount;
     if (soakMinutes >= 5 && scientificRunCount === 0) {
       throw new Error("The resource soak completed without a repeated scientific workload.");
+    }
+    if (soakMinutes >= 10 && odeRunCount === 0) {
+      throw new Error("The resource soak completed without a repeated PK/PD ODE workload.");
     }
 
     const grouped = new Map();
