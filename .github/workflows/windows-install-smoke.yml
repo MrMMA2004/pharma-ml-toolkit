@@ -403,6 +403,20 @@ jobs:
           }
           Write-Host "INSTALLED SIDECAR VERIFIED (the §10 launch leg's backend half)"
 
+      # ---- 7b. full source inventory against the INSTALLED sidecar ----
+      # This is deliberately after MSI installation: it checks the exact
+      # executable tree an end user receives, not the pre-freeze build folder.
+      - name: "7b. Audit every backend module and package resource in the installed MSI"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python tools/backend_gui_installability_audit.py --source --installed "$env:MSI_SIDECAR_DIR" --report "$env:EVIDENCE_DIR/backend-gui-installability.json"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the installed MSI is missing one or more source backend modules or package resources"
+            exit 1
+          }
+          Write-Host "INSTALLED BACKEND INVENTORY VERIFIED (source modules + package resources + API/UI mapping report)"
+
       # ---- 8. the app host launch + lifecycle (§10 legs 2 + 5) ----
       - name: "8. Launch the installed host + the lifecycle legs"
         shell: pwsh
