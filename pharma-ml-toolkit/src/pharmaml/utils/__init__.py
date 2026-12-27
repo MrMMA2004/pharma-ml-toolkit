@@ -18,6 +18,10 @@ from pharmaml.utils.io import (
     safe_filename,
     write_table,
 )
+from pharmaml.utils.scalars import (
+    to_python_list,
+    to_python_scalar,
+)
 from pharmaml.utils.reshape import (
     SUPPORTED_AGGREGATIONS,
     ReshapeReport,
@@ -61,6 +65,8 @@ __all__ = [
     "resample_timeseries",
     "rolling_window",
     "safe_filename",
+    "to_python_list",
+    "to_python_scalar",
     "validate_checkpoint",
     "validate_concentration_series",
     "validate_positive",
