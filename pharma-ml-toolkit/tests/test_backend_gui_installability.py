@@ -67,6 +67,27 @@ def test_every_openapi_operation_has_an_explicit_ui_mapping_state(audit_report):
             assert operation["frontend_callers"]
 
 
+def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_report):
+    expected_callers = {
+        ("get", "/api/v1/amr/antibiotics"): "services/amr/client.ts",
+        ("get", "/api/v1/amr/organisms"): "services/amr/client.ts",
+        ("get", "/api/v1/artifacts"): "services/artifacts/client.ts",
+        ("get", "/api/v1/runs"): "services/runs/client.ts",
+        ("get", "/api/v1/samples"): "services/samples/client.ts",
+    }
+    by_operation = {
+        (item["method"], item["path"]): item
+        for item in audit_report["api_operations"]
+    }
+    for key, caller in expected_callers.items():
+        operation = by_operation[key]
+        assert operation["frontend_covered"], f"frontend caller missing for {key}"
+        assert caller in operation["frontend_callers"], (
+            f"{key} was not attributed to the expected API client: "
+            f"{operation['frontend_callers']}"
+        )
+
+
 def test_frozen_feature_matrix_points_to_real_backend_modules():
     matrix = json.loads(
         (ROOT / "packaging" / "windows" / "frozen_backend_feature_matrix.json").read_text(
