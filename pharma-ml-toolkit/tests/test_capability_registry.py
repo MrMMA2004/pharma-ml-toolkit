@@ -59,6 +59,11 @@ NON_STUDIO_API_ASSIGNMENTS: dict[str, str] = {
     "pharmaml.studio.workspace": "introduction",
     "pharmaml.biology": "datasets",
     "pharmaml.ml.catalog": "machine-learning",
+    "pharmaml.ml.calibration": "machine-learning",
+    "pharmaml.ml.comparison": "machine-learning",
+    "pharmaml.ml.model_card": "machine-learning",
+    "pharmaml.ml.multiplicity": "machine-learning",
+    "pharmaml.ml.power": "machine-learning",
 }
 
 
