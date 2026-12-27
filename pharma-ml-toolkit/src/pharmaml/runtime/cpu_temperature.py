@@ -531,9 +531,22 @@ class CpuTemperatureMonitor:
                 else None
             )
             reading = probe_psutil(self._psutil)
-            if not reading.available and sys.platform == "win32":
-                # the psutil lane is structurally unavailable on
-                # Windows — the WMI zone lane is the designed fallback
+            # The WMI fallback fires only on the psutil lane's STRUCTURAL
+            # absence (the Windows class: the API missing from the build,
+            # or the platform's own NotImplementedError). A provider that
+            # RAN and answered an honest runtime state (an empty sensor
+            # table, a crash, no usable reading) is answered as-is: the
+            # injected provider's own typed reason is the actionable
+            # truth, never the WMI lane's failure to re-probe it (the
+            # r772 Windows catch: the sandbox-shaped tests drive fake
+            # providers whose honest states must survive on win32 too).
+            if (
+                not reading.available
+                and reading.error_code in {
+                    "provider-api-missing", "platform-unsupported",
+                }
+                and sys.platform == "win32"
+            ):
                 # Preserve the WMI result even when it is unavailable:
                 # its typed reason (missing bridge, empty firmware table,
                 # timeout, etc.) is more actionable than the psutil API
