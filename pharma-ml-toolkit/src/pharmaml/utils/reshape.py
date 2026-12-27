@@ -579,7 +579,7 @@ def _filter_boolean_pair(left: object, right: object, *, conjunction: bool) -> o
     """Combine boolean scalars/Series without Python truthiness on a Series."""
     if isinstance(left, pd.Series):
         if not pd.api.types.is_bool_dtype(left.dtype):
-            raise ValueError("boolean operators require boolean comparisons")
+            raise TypeError("boolean operators require boolean comparisons")
         if isinstance(right, pd.Series):
             if not pd.api.types.is_bool_dtype(right.dtype):
                 raise ValueError("boolean operators require boolean comparisons")
@@ -618,8 +618,8 @@ def _evaluate_filter_node(
         values = []
         for element in node.elts:
             value = _evaluate_filter_node(element, frame, aliases, columns)
-            if isinstance(value, pd.Series) or isinstance(value, (list, tuple, set)):
-                raise ValueError("membership lists may contain scalar literals only")
+            if isinstance(value, (pd.Series, list, tuple, set)):
+                raise TypeError("membership lists may contain scalar literals only")
             values.append(value)
         return values
 
@@ -641,7 +641,7 @@ def _evaluate_filter_node(
 
     if isinstance(node, ast.BoolOp):
         if not isinstance(node.op, (ast.And, ast.Or)):
-            raise ValueError("unsupported boolean operator")
+            raise TypeError("unsupported boolean operator")
         if not node.values:
             raise ValueError("empty boolean expression")
         result = _evaluate_filter_node(node.values[0], frame, aliases, columns)
@@ -659,7 +659,7 @@ def _evaluate_filter_node(
             right = _evaluate_filter_node(comparator, frame, aliases, columns)
             if isinstance(operator, (ast.In, ast.NotIn)):
                 if not isinstance(right, (list, tuple, set)):
-                    raise ValueError("'in' requires a literal list, tuple, or set")
+                    raise TypeError("'in' requires a literal list, tuple, or set")
                 current = left.isin(list(right)) if isinstance(left, pd.Series) else left in right
                 if isinstance(operator, ast.NotIn):
                     current = ~current if isinstance(current, pd.Series) else not current
