@@ -1,16 +1,16 @@
 ........................................................................ [ 16%]
 ........................................................................ [ 32%]
-........................................................................ [ 49%]
-........................................................................ [ 65%]
-.................s..........s........................................... [ 82%]
-........................................................................ [ 98%]
-......                                                                   [100%]
+........................................................................ [ 48%]
+........................................................................ [ 64%]
+.......................s..........s..................................... [ 81%]
+........................................................................ [ 97%]
+............                                                             [100%]
 =============================== warnings summary ===============================
 ../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
   /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     self.loader.exec_module(module)
 
-tests/api/test_active_learning_api.py: 30 warnings
+tests/api/test_active_learning_api.py: 40 warnings
   /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2830: UserWarning: X does not have valid feature names, but RandomForestClassifier was fitted with feature names
     warnings.warn(
 
@@ -40,4 +40,4 @@ tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api1a files=29 rc=0 duration=68s log=/home/z/my-project/scratch/r769_gate_api1a.txt
+[gate] leg=api1a files=29 rc=0 duration=70s log=/home/z/my-project/scratch/r769_gate_api1a.txt

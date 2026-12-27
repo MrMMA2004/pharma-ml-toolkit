@@ -377,10 +377,13 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
     // (the r538 lane's label — the vehicle, not this lane's chrome)
     // r769: the four panels carry their own SMILES-column labels in
     // the same stage card -- the workbench's own select is the first.
-    const columnSelect = screen.getAllByLabelText(
+    const [workbenchSelect] = screen.getAllByLabelText(
       en.datasetsClean.smilesColumnLabel,
-    )[0];
-    await userEvent.selectOptions(columnSelect, "smiles");
+    );
+    if (workbenchSelect === undefined) {
+      throw new Error("the workbench's SMILES-column select never rendered");
+    }
+    await userEvent.selectOptions(workbenchSelect, "smiles");
     const button = screen.getByRole("button", {
       name: en.datasetsClean.standardizeButton,
     });
