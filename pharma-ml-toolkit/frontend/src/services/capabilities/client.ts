@@ -40,7 +40,8 @@ export interface CapabilityRow {
  * the FULL registry record incl. the backend module, the public API
  * surface and the engines (fields the census projection omits). */
 export interface CapabilityDetailView extends CapabilityRow {
-  readonly backend_module: string;
+  readonly backend_module: string | null;
+  readonly frontend_module: string | null;
   readonly public_api: readonly string[];
   readonly engines: readonly string[];
 }
@@ -189,17 +190,35 @@ function parseCapabilityDetail(
       `${what}: the registry returned no record for this capability_id`,
     );
   }
-  for (const field of ["capability_id", "name", "backend_module"] as const) {
+  for (const field of ["capability_id", "name"] as const) {
     const value = raw[field];
     if (typeof value !== "string" || value.length === 0) {
       throw new ApiSchemaError(`${what}: row field ${field} is malformed`);
     }
   }
+  const backendModule = raw["backend_module"];
+  if (
+    backendModule !== null &&
+    (typeof backendModule !== "string" || backendModule.length === 0)
+  ) {
+    throw new ApiSchemaError(`${what}: backend_module must be a non-empty string or null`);
+  }
+  const frontendModule = raw["frontend_module"];
+  if (
+    frontendModule !== null &&
+    (typeof frontendModule !== "string" || frontendModule.length === 0)
+  ) {
+    throw new ApiSchemaError(`${what}: frontend_module must be a non-empty string or null`);
+  }
+  if (backendModule === null && frontendModule === null) {
+    throw new ApiSchemaError(`${what}: a capability needs a backend or frontend implementation reference`);
+  }
   const id = raw["capability_id"] as string;
   return {
     capability_id: id,
     name: raw["name"] as string,
-    backend_module: raw["backend_module"] as string,
+    backend_module: backendModule as string | null,
+    frontend_module: frontendModule as string | null,
     public_api: parseStringList(raw["public_api"], `${what} ${id} public_api`),
     card: raw["card"] as string,
     workspace: raw["workspace"] as string,
