@@ -445,6 +445,8 @@ def test_installed_acceptance_runs_all_six_imported_dataset_statplots():
         "installedImportedDatasetStatPlots",
     ):
         assert token in runner
+    assert 'new RegExp("^" + kind + " stats — [0-9]+ points$")' in runner
+    assert "if (index > 0)" in runner
     for kind in ("box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"):
         assert f'"{kind}"' in runner
 
