@@ -42,6 +42,7 @@ import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
 import { useWorkflowSectionContext } from "@/components/workflow/WorkflowSectionContext";
 import {
   StageVisualizationDownload,
+  stageResultPanelsAllowedForProducer,
   type StageResultPayload,
 } from "@/components/workflow/StageVisualizationDownload";
 import {
