@@ -705,12 +705,11 @@ class ODEModel:
         scope: dict[str, object] = {"__builtins__": {}, **_SAFE_NAMESPACE}
         scope.update(merged)
         ode_list = ", ".join(self._odes[s] for s in self.states)
-        if ordered:
-            out_names = ", ".join(name for name, _ in ordered)
-            out_exprs = ", ".join(expr for _, expr in ordered)
-            body = f"(lambda {out_names}: [{ode_list}])({out_exprs})"
-        else:
-            body = f"[{ode_list}]"
+        body = f"[{ode_list}]"
+        # Nest in reverse so each dependency is bound before the next
+        # output expression is evaluated (A before B when B references A).
+        for output_name, output_expression in reversed(ordered):
+            body = f"(lambda {output_name}: {body})({output_expression})"
         src = f"lambda t, {', '.join(self.states)}: {body}"
         fn = eval(src, scope)
 
@@ -728,9 +727,7 @@ class ODEModel:
         if not ordered:
             return None
         merged = self._merged_params(params)
-        scope = dict(_SAFE_NAMESPACE)
-        scope.update(merged)
-        # evaluate layer by layer: each output may use the previous ones
+        # Evaluate layer by layer: each output may use the previous ones.
         layers: list[list[tuple[str, str]]] = []
         pending = list(ordered)
         while pending:
