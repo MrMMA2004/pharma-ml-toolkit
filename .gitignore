@@ -169,3 +169,9 @@ scratch/quarantine_playground_r766/test_playground.py
 # sha-256 manifest beside it IS the tracked receipt); the spec awaits
 # its implementation round and never rides a commit until then
 scratch/quarantine_datasets_table_only_r767/test_datasets_table_only.py
+
+# r770: the playground rollback ghosts AGAIN (the third recycle), quarantined whole --
+# disk-only per the r766 precedent, preserved, never tracked
+scratch/quarantine_playground_r770/playground.py
+scratch/quarantine_playground_r770/test_playground.py
+scratch/quarantine_playground_r770/MANIFEST-sha256.txt

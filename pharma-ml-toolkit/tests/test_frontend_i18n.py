@@ -10468,7 +10468,7 @@ def test_the_datasets_feature_selection_ride_is_pinned() -> None:
         "load_dataset",
         "molwt",
         "compound_id",
-        'getByText("molwt", { selector: "span" })',
+        'getAllByText("molwt", { selector: "span" })',  # r770 truing: the twin's chip-span pins evolved to the all-matches form (r769's 40d2c15e), the intent unchanged
         'getAllByText("none")',
         'datasetsMocks.preview).toHaveBeenCalledWith("ds-1", 10)',
         "chemistryMocks.standardize",

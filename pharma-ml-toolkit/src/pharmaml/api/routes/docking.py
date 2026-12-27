@@ -1361,8 +1361,11 @@ def dock(req: DockRequest, request: Request) -> dict:
     # r762 — the pre-launch AD4 receptor atom-type verification (the
     # raw-PDB-element leak class): refused up front in BOTH modes with
     # the typed remediation, before any engine check or job dispatch —
-    # the observed Windows autogrid4 "receptor file contains unknown
-    # type: 'O'" class never reaches an engine on this tree
+    # the observed Windows autogrid4 "receptor file contains
+    # unknown type: 'O'" class never reaches an engine on this tree
+    # (r770 note: the line break moved — a line-initial "# type:" tail
+    # is a PEP 484 type comment to ast.parse(type_comments=True), the
+    # backend installability audit's parse-error catch)
     if req.engine == "autodock4":
         _unknown = unknown_receptor_atom_types(req.receptor_pdbqt)
         if _unknown:
