@@ -204,7 +204,7 @@ async function runImportedStatPlotsSmoke(page, report) {
   const results = [];
   for (const [index, kind] of kinds.entries()) {
     if (index > 0) {
-      await page.getByRole("button", { name: /^[0-9]+ · Variables$/i 
+      await page.getByRole("button", { name: /^[0-9]+ · Variables$/i })
         .click({ timeout: 15_000 });
     }
     await page.getByRole("button", { name: kind, exact: true })
