@@ -18,6 +18,12 @@ def test_identity_expression_supports_arithmetic_and_whitelisted_functions() -> 
     assert np.allclose(info.design.iloc[:, 1].to_numpy(), expected)
 
 
+
+def test_identity_expression_supports_safe_comparisons_inside_where() -> None:
+    data = {"y": [1.0, 2.0, 3.0], "x": np.asarray([-1.0, 0.0, 2.0])}
+    info = design_matrices("y ~ I(where(x > 0, x, 0))", data)
+    assert np.allclose(info.design.iloc[:, 1].to_numpy(), [0.0, 0.0, 2.0])
+
 def test_identity_expression_rejects_unlisted_calls_without_execution(monkeypatch) -> None:
     calls = []
     monkeypatch.setattr(os, "system", lambda command: calls.append(command) or 0)
