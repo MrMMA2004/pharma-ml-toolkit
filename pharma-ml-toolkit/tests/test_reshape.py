@@ -397,6 +397,14 @@ class TestFilter:
         out, _ = filter_frame(frame, "1 < x < 5")
         assert out["x"].tolist() == [3]
 
+    def test_filter_does_not_delegate_to_pandas_query(self, long_frame, monkeypatch):
+        def forbidden(*args, **kwargs):
+            raise AssertionError("DataFrame.query must not be used by filter_frame")
+
+        monkeypatch.setattr(pd.DataFrame, "query", forbidden)
+        out, _ = filter_frame(long_frame, "yield > 665")
+        assert not out.empty
+
     def test_attribute_calls_are_rejected_without_execution(self, long_frame, monkeypatch):
         import os
 
