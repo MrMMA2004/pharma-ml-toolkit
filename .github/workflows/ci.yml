@@ -949,7 +949,7 @@ jobs:
   studio-tauri-windows:
     name: Studio Tauri (Windows compile)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: pharma-ml-toolkit
@@ -961,6 +961,15 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Set up Python for the real Windows sidecar
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/packaging/windows/installer-requirements.txt
+
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -970,15 +979,81 @@ jobs:
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 
-      # The compile-only lane has no frozen sidecar to stage, but the Tauri
-      # build script still requires the configured resource source path to
-      # exist (tauri.conf.json maps "resources/backend": "backend/"). The
-      # release lane swaps in the real backend at its step 14.
-      - name: Stage the Tauri resources placeholder
-        working-directory: pharma-ml-toolkit
+      # Match the supported Windows release freeze stack. Torch is installed
+      # from the CPU wheel index first; the rest of the installer set carries
+      # WMI/pywin32, RDKit, Meeko, MDAnalysis and the optional API engines.
+      - name: Install the pinned Windows backend stack
         shell: pwsh
-        run: New-Item -ItemType Directory -Force src-tauri/resources/backend | Out-Null
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r packaging/windows/installer-requirements.txt
+          python -m pip install --no-deps shap==0.54.1
+          python -m pip install pyinstaller==6.22.3 pytest
+          python -m pip install --no-deps -e .
+          python -c "import pharmaml, fastapi, uvicorn, psutil, wmi, pythoncom; print('Windows freeze inputs OK', pharmaml.__version__)"
 
-      - name: Compile the Tauri host
+      - name: Freeze the actual FastAPI backend sidecar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m PyInstaller packaging/windows/pharmaml_backend.spec --noconfirm --clean --distpath build/windows-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::PyInstaller failed to build the Windows backend sidecar"
+            exit 1
+          }
+          $sidecar = "build/windows-backend/pharmaml-backend"
+          if (-not (Test-Path "$sidecar/pharmaml-backend.exe")) {
+            Write-Host "::error::the frozen backend executable is missing"
+            exit 1
+          }
+
+      - name: Verify the frozen sidecar at runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/verify_sidecar.py build/windows-backend/pharmaml-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the frozen sidecar failed its handshake/health/auth/shutdown verification"
+            exit 1
+          }
+
+      - name: Probe every declared backend feature inside the frozen sidecar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/frozen_feature_probe.py --dist build/windows-backend/pharmaml-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::a required backend feature or declared asset is missing from the frozen sidecar"
+            exit 1
+          }
+
+      # Stage the REAL frozen executable tree, not an empty placeholder.
+      # tauri.conf.json maps src-tauri/resources/backend to backend/ in the
+      # packaged GUI; the second frozen probe verifies this exact tree.
+      - name: Stage the verified sidecar into Tauri resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $destination = "src-tauri/resources/backend/pharmaml-backend"
+          New-Item -ItemType Directory -Force "src-tauri/resources/backend" | Out-Null
+          Copy-Item -Recurse -Force "build/windows-backend/pharmaml-backend" $destination
+          if (-not (Test-Path "$destination/pharmaml-backend.exe")) {
+            Write-Host "::error::the real backend sidecar was not staged into Tauri resources"
+            exit 1
+          }
+          python packaging/windows/verify_sidecar.py $destination
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri-staged sidecar failed runtime verification"
+            exit 1
+          }
+          python packaging/windows/frozen_feature_probe.py --dist $destination
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri-staged sidecar lost a declared feature or asset"
+            exit 1
+          }
+
+      - name: Compile the Tauri host with the real sidecar resources
         working-directory: pharma-ml-toolkit/src-tauri
         run: cargo build
