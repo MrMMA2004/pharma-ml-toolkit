@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
 from pharmaml.pharma.eventtable import find_steady_state
+from pharmaml.pharma.odesim import ODEModel
 
 TEST_TOKEN = "test-session-token-0123456789"
 
@@ -141,6 +142,12 @@ class TestOdeLane:
         assert max(centr) > 0.0 and centr.index(max(centr)) < len(centr) - 1
         # the output is the engine's own arithmetic
         assert payload["outputs"]["C2"][1] == pytest.approx(centr[1] / 10.0, rel=1e-6)
+
+    def test_rhs_preserves_eta_random_effect_parameter_overrides(self):
+        model = ODEModel("d/dt(centr) = -ETA1 * centr")
+        rhs = model.rhs_function({"ETA1": 0.25})
+        derivative = rhs(0.0, np.asarray([4.0]), np.zeros(1))
+        assert derivative[0] == pytest.approx(-1.0)
 
     def test_rhs_resolves_dependent_outputs_in_dependency_order(self, client):
         model = (
