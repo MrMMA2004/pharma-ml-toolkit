@@ -386,6 +386,28 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
   over the real backends, inspector tables/lineage, verbatim failure,
   missing-column handling). The chain still scores exported tables only:
   no docking binary, no trajectory read, no ODE/NLME engine.
+- **Chemistry-analytics workflow steps + template — delivered (2026-12-27).**
+  Five steps now wrap the existing Phase-4 engines in the Scientific Workflow
+  Engine: `chem.similarity` (`pharmaml.chem.similarity.similarity_scan`),
+  `chem.scaffold_network` (`pharmaml.ml.scaffold_network.build_scaffold_network`),
+  `chem.sar` (`pharmaml.ml.sar.matched_pairs`, `activity_cliffs`,
+  `mmp_deltas`), `ml.mpo` (`pharmaml.ml.mpo.score_mpo`) and
+  `ml.active_learning` (`pharmaml.ml.active_learning.ActiveLearningLoop.query`).
+  The `chem-analytics` template chains them: import -> standardize ->
+  similarity + scaffold network + SAR + MPO + active-learning query -> PDF
+  report, with explicit typed edge contracts in
+  `metadata["edge_contracts"]`. `PORT_KINDS` gains five report kinds
+  (`similarity_report`, `scaffold_report`, `sar_report`, `mpo_report`,
+  `active_learning_report`) and the report step/inspector render them.
+  Evidence: `tests/test_phase5_chem_analytics.py` (contract, end-to-end over
+  the real backends with RDKit, invalid-activity failure, single-row
+  active-learning refusal, malformed MPO constraint payload). Honest scope:
+  the similarity scan and scaffold network need RDKit and fail their nodes
+  verbatim when absent; the active-learning step is a one-shot query, not a
+  retrain loop; no docking binary, trajectory read, or assay label is
+  fabricated. Also hardened `_edge_contracts` to raise an explicit
+  `ValueError` on a kind mismatch instead of an `assert` (which `python -O`
+  strips).
 - **External connectors are not implemented (P3, offline-first).** No ChEMBL,
   PubChem, DepMap, or GDSC connector exists in `src/pharmaml`.
 

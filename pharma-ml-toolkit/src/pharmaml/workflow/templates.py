@@ -518,7 +518,12 @@ def _edge_contracts(nodes: dict[str, NodeSpec]) -> list[dict[str, str]]:
                 "to_port": port,
                 "kind": inputs[port].kind,
             })
-            assert source_port.kind == inputs[port].kind
+            if source_port.kind != inputs[port].kind:
+                raise ValueError(
+                    f"edge contract kind mismatch: {source.node_id}."
+                    f"{edge['port']} is {source_port.kind!r} but "
+                    f"{node.node_id}.{port} needs {inputs[port].kind!r}"
+                )
     return edges
 
 
@@ -642,6 +647,140 @@ def _research_pipeline() -> WorkflowSpec:
     )
 
 
+def _chem_analytics() -> WorkflowSpec:
+    """Chemistry-analytics chain over the existing Phase-4 engines.
+
+    One standardized compound table fans out to the similarity scan,
+    scaffold network, SAR matched pairs, molecule MPO and the
+    active-learning query; every answer lands in one PDF report.
+    """
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["standardize"] = NodeSpec(
+        node_id="standardize",
+        step_id="chem.standardize",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["similarity"] = NodeSpec(
+        node_id="similarity",
+        step_id="chem.similarity",
+        params={
+            "smiles_column": "smiles",
+            "reference_smiles": "c1ccccc1O",
+            "threshold": 0.5,
+            "fingerprint": "rdkit",
+            "n_bits": 2048,
+            "radius": 2,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["scaffold_network"] = NodeSpec(
+        node_id="scaffold_network",
+        step_id="chem.scaffold_network",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["sar"] = NodeSpec(
+        node_id="sar",
+        step_id="chem.sar",
+        params={
+            "smiles_column": "smiles",
+            "activity_column": "pIC50",
+            "min_shared": 0,
+            "min_delta": 1.0,
+            "min_pairs": 1,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["mpo"] = NodeSpec(
+        node_id="mpo",
+        step_id="ml.mpo",
+        params={
+            "smiles_column": "smiles",
+            "constraints": (
+                '[{"property": "pIC50", "goal": "maximize", '
+                '"low": 3.0, "high": 9.0}]'
+            ),
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["active_learning"] = NodeSpec(
+        node_id="active_learning",
+        step_id="ml.active_learning",
+        params={
+            "smiles_column": "smiles",
+            "target_column": "active_class",
+            "id_column": "ligand",
+            "feature_columns": "feat_a,feat_b",
+            "n_query": 3,
+            "strategy": "uncertainty",
+            "pool_fraction": 0.4,
+            "random_state": 42,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "Chemistry analytics workflow report"},
+        wiring={
+            "similarity_report": {
+                "node": "similarity", "port": "similarity_report",
+            },
+            "scaffold_report": {
+                "node": "scaffold_network", "port": "scaffold_report",
+            },
+            "sar_report": {"node": "sar", "port": "sar_report"},
+            "mpo_report": {"node": "mpo", "port": "mpo_report"},
+            "active_learning_report": {
+                "node": "active_learning",
+                "port": "active_learning_report",
+            },
+        },
+    )
+    return WorkflowSpec(
+        name="chem-analytics",
+        description=(
+            "Chemistry-analytics chain: compound intake (import + "
+            "standardization) -> similarity scan + scaffold network + "
+            "SAR matched pairs + molecule MPO + active-learning query "
+            "-> one PDF report, with every edge's port kind declared."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> standardize -> chem.similarity + "
+                "chem.scaffold_network + chem.sar + ml.mpo + "
+                "ml.active_learning -> report"
+            ),
+            "edge_contracts": _edge_contracts(nodes),
+            "handoff_note": (
+                "one records table carries every stage's columns: the "
+                "generic import columns (smiles, numeric pIC50), a binary "
+                "class-label column (active_class) and numeric feature "
+                "columns (feat_a, feat_b); the similarity reference list "
+                "(reference_smiles) is the caller's seed compound and the "
+                "template default is the first example ligand; "
+                "standardization drops invalid SMILES rows and preserves "
+                "every other column"
+            ),
+            "honest_scope": (
+                "the chain scores exported tables: no docking binary is "
+                "launched, no trajectory is read, and no assay label is "
+                "fabricated; the similarity scan and scaffold network need "
+                "RDKit and fail their nodes verbatim when it is absent; "
+                "the active-learning step is a one-shot query, not a "
+                "retrain loop"
+            ),
+        },
+    )
+
+
 TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "guided-qsar": _guided_qsar(),
     "minimal-regression": _minimal_regression(),
@@ -650,6 +789,7 @@ TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "docking-md-pkpd": _docking_md_pkpd(),
     "pkpd-scenario": _pkpd_scenario(),
     "research-pipeline": _research_pipeline(),
+    "chem-analytics": _chem_analytics(),
 }
 
 

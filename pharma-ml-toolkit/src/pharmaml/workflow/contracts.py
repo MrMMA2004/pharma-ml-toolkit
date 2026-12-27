@@ -49,6 +49,11 @@ PORT_KINDS: tuple[str, ...] = (
     "md_report",   # dict — the MD timeseries summary + correlations
     "pkpd_report", # dict — the PK/PD NCA summary (AUC, MRT, tmax, half-life)
     "scenario_report",  # dict — the dose-scenario comparison (per-scenario Cmax/AUC/trough)
+    "similarity_report",  # dict — the similarity scan pairs + counts
+    "scaffold_report",  # dict — the scaffold network summary
+    "sar_report",   # dict — the SAR matched pairs / cliffs / transformation deltas
+    "mpo_report",   # dict — the molecule-level MPO ranking + constraints
+    "active_learning_report",  # dict — the active-learning query batch + rationale
     "report",      # dict — a generated report artifact record
 )
 
@@ -362,6 +367,207 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="chem.similarity",
+        title="Similarity Scan",
+        description=(
+            "Scan reference SMILES against the dataset's SMILES column "
+            "with the similarity backend's Tanimoto fingerprint scan: "
+            "the pairs at or above the threshold, sorted by descending "
+            "similarity."
+        ),
+        backend="pharmaml.chem.similarity.similarity_scan",
+        workspace="datasets",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description="the target library frame (a SMILES column)",
+        ),),
+        outputs=(PortSpec(
+            "similarity_report", "similarity_report",
+            description="the scan pairs + counts block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles",
+                      "the target SMILES column"),
+            ParamSpec("reference_smiles", "",
+                      "comma-separated reference SMILES to scan for"),
+            ParamSpec("threshold", 0.9,
+                      "minimum Tanimoto similarity to keep"),
+            ParamSpec("fingerprint", "rdkit", "rdkit | morgan"),
+            ParamSpec("n_bits", 2048, "fingerprint bit length"),
+            ParamSpec("radius", 2, "Morgan radius (morgan only)"),
+        ),
+        notes=(
+            "Honest scope: the scan needs RDKit and raises the backend's "
+            "typed DependencyError when it is absent (a FAILED node, "
+            "never an empty result); the report carries the pair count "
+            "and a bounded preview of the top pairs, not the whole matrix."
+        ),
+    ))
+    add(StepSpec(
+        step_id="chem.scaffold_network",
+        title="Scaffold Network",
+        description=(
+            "Build the two-tier Bemis-Murcko scaffold network for the "
+            "dataset's SMILES column: exact and generic scaffold nodes, "
+            "the edges between them, and the input accounting."
+        ),
+        backend="pharmaml.ml.scaffold_network.build_scaffold_network",
+        workspace="datasets",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description="a frame with a SMILES column",
+        ),),
+        outputs=(PortSpec(
+            "scaffold_report", "scaffold_report",
+            description="the scaffold network summary block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles",
+                      "the column holding the molecules"),
+        ),
+        notes=(
+            "Honest scope: the network needs RDKit and raises the "
+            "backend's typed DependencyError when it is absent (a FAILED "
+            "node, never an empty network); acyclic molecules and invalid "
+            "rows are counted separately and the first 12 invalid rows "
+            "are reported verbatim."
+        ),
+    ))
+    add(StepSpec(
+        step_id="chem.sar",
+        title="SAR Matched Pairs",
+        description=(
+            "Matched molecular pairs, activity cliffs and transformation "
+            "deltas over the dataset's SMILES and activity columns with "
+            "the SAR backend (pure-Python fragmentation, no RDKit)."
+        ),
+        backend=(
+            "pharmaml.ml.sar.matched_pairs, activity_cliffs, mmp_deltas"
+        ),
+        workspace="datasets",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "a frame with a SMILES column and a numeric activity "
+                "column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "sar_report", "sar_report",
+            description="the pairs / cliffs / deltas summary block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles", "the SMILES column"),
+            ParamSpec("activity_column", "pIC50",
+                      "the numeric activity column"),
+            ParamSpec("min_shared", 0,
+                      "minimum distinct molecules sharing a context"),
+            ParamSpec("min_delta", 1.0,
+                      "activity-cliff activity-delta threshold"),
+            ParamSpec("min_pairs", 1,
+                      "minimum pairs supporting a transformation"),
+        ),
+        notes=(
+            "Honest scope: the backend's fragmentation runs on the "
+            "toolkit's own molecular graph and needs no RDKit; non-finite "
+            "activity values and unparsable or empty SMILES are dropped "
+            "by the backend's documented contract and the report counts "
+            "those rows separately, never hiding them."
+        ),
+    ))
+    add(StepSpec(
+        step_id="ml.mpo",
+        title="Molecule MPO",
+        description=(
+            "Rank the dataset's molecules against the declared property "
+            "goals with the molecule-level multi-parameter optimisation "
+            "backend (Derringer-Suich desirabilities, weighted geometric "
+            "mean, optional acceptance gates)."
+        ),
+        backend="pharmaml.ml.mpo.score_mpo",
+        workspace="machine-learning",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "a frame with a SMILES column and any property columns "
+                "the constraints name"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "mpo_report", "mpo_report",
+            description="the MPO ranking + constraint block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles",
+                      "the column holding the molecules"),
+            ParamSpec(
+                "constraints", "",
+                "JSON list of property-constraint objects (property, "
+                "goal, low, high, target, weight, exponent, required)",
+            ),
+        ),
+        notes=(
+            "Honest scope: a property present as a frame column is used "
+            "verbatim; otherwise it is computed from SMILES through the "
+            "RDKit physchem panel (computed estimates, never experimental "
+            "facts).  Invalid rows are counted and listed verbatim by "
+            "the backend; the report carries a bounded preview of the "
+            "ranked rows."
+        ),
+    ))
+    add(StepSpec(
+        step_id="ml.active_learning",
+        title="Active-Learning Query",
+        description=(
+            "Split the dataset into a labeled set and an unlabeled pool "
+            "and rank the pool's next assay candidates with the "
+            "active-learning backend under the chosen strategy."
+        ),
+        backend=(
+            "pharmaml.ml.active_learning.ActiveLearningLoop.query"
+        ),
+        workspace="machine-learning",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "a frame with numeric features, the class-label column "
+                "and (optionally) a SMILES column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "active_learning_report", "active_learning_report",
+            description="the query batch + rationale block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles", "the SMILES column"),
+            ParamSpec("target_column", "pIC50",
+                      "the class-label column"),
+            ParamSpec("id_column", "ligand",
+                      "the stable sample-ID column (empty = row index)"),
+            ParamSpec("feature_columns", "",
+                      "comma-separated numeric feature columns (empty = "
+                      "every other numeric column)"),
+            ParamSpec("n_query", 5,
+                      "how many pool molecules to select"),
+            ParamSpec("strategy", "uncertainty",
+                      "uncertainty | margin | entropy | committee | "
+                      "diversity | representative"),
+            ParamSpec("pool_fraction", 0.5,
+                      "fraction of rows held out as the unlabeled pool"),
+            ParamSpec("random_state", 42,
+                      "the deterministic split seed"),
+        ),
+        notes=(
+            "Honest scope: labels come only from the labeled rows; the "
+            "pool's target column is ignored and no experimental label "
+            "is fabricated.  Importing assay labels and retraining is "
+            "the engine's separate interactive loop "
+            "(import_experimental_labels + retrain), not run by this "
+            "one-shot query step; the pool split is a deterministic "
+            "seeded holdout."
+        ),
+    ))
+    add(StepSpec(
         step_id="docking.score",
         title="Docking Score Summary",
         description=(
@@ -565,6 +771,21 @@ def _steps() -> dict[str, StepSpec]:
                      required=False),
             PortSpec("scenario_report", "scenario_report",
                      description="the dose-scenario comparison block",
+                     required=False),
+            PortSpec("similarity_report", "similarity_report",
+                     description="the similarity scan block",
+                     required=False),
+            PortSpec("scaffold_report", "scaffold_report",
+                     description="the scaffold network block",
+                     required=False),
+            PortSpec("sar_report", "sar_report",
+                     description="the SAR matched-pairs block",
+                     required=False),
+            PortSpec("mpo_report", "mpo_report",
+                     description="the molecule MPO block",
+                     required=False),
+            PortSpec("active_learning_report", "active_learning_report",
+                     description="the active-learning query block",
                      required=False),
         ),
         outputs=(PortSpec("report", "report",
