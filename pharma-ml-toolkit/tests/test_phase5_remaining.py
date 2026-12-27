@@ -420,9 +420,9 @@ def _handoff_records():
 
 class TestDockingMdWorkflow:
     def test_registries_carry_the_two_new_steps_and_template(self):
-        assert len(STEP_REGISTRY) == 13
-        assert len(PORT_KINDS) == 11
-        assert {"docking_report", "md_report"} <= set(PORT_KINDS)
+        assert len(STEP_REGISTRY) == 14
+        assert len(PORT_KINDS) == 12
+        assert {"docking_report", "md_report", "pkpd_report"} <= set(PORT_KINDS)
         assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
         assert STEP_REGISTRY["docking.score"].backend.startswith(
             "pharmaml.docking.scoring"
@@ -432,13 +432,13 @@ class TestDockingMdWorkflow:
         )
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
-            "docking-md",
+            "docking-md", "docking-md-pkpd",
         }
         report = STEP_REGISTRY["report.generate"]
         optional = {p.name for p in report.inputs if not p.required}
         assert optional == {
             "metrics", "ad_report", "shap_summary", "admet_report",
-            "docking_report", "md_report",
+            "docking_report", "md_report", "pkpd_report",
         }
         for spec in TEMPLATE_REGISTRY.values():
             assert spec.validate() == []

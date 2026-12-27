@@ -349,11 +349,78 @@ def _docking_md() -> WorkflowSpec:
 
 
 #: The built-in template registry (§8's "saved workflow templates").
+def _docking_md_pkpd() -> WorkflowSpec:
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["docking_score"] = NodeSpec(
+        node_id="docking_score",
+        step_id="docking.score",
+        params={
+            "label_column": "ligand",
+            "affinity_column": "best_lowest_energy",
+            "atoms_column": "num_heavy_atoms",
+            "evidence_columns": "",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["md_timeseries"] = NodeSpec(
+        node_id="md_timeseries",
+        step_id="md.timeseries",
+        params={
+            "time_column": "time",
+            "group_column": "ligand",
+            "metric_columns": "rmsd,rg",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["pkpd_nca"] = NodeSpec(
+        node_id="pkpd_nca",
+        step_id="pkpd.nca",
+        params={
+            "time_column": "time",
+            "conc_column": "conc",
+            "group_column": "ligand",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "Docking-MD-PK/PD workflow report"},
+        wiring={
+            "docking_report": {
+                "node": "docking_score", "port": "docking_report",
+            },
+            "md_report": {"node": "md_timeseries", "port": "md_report"},
+            "pkpd_report": {"node": "pkpd_nca", "port": "pkpd_report"},
+        },
+    )
+    return WorkflowSpec(
+        name="docking-md-pkpd",
+        description=(
+            "Docking-to-MD-to-PK/PD handoff: per-ligand docking scores, "
+            "per-frame MD metrics, and per-profile NCA (AUC, MRT, Cmax, "
+            "Tmax, terminal half-life) written into one PDF report."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> docking.score + md.timeseries + pkpd.nca -> report"
+            ),
+        },
+    )
+
+
 TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "guided-qsar": _guided_qsar(),
     "minimal-regression": _minimal_regression(),
     "admet-triage": _admet_triage(),
     "docking-md": _docking_md(),
+    "docking-md-pkpd": _docking_md_pkpd(),
 }
 
 

@@ -914,6 +914,124 @@ def _run_md_timeseries(
     }}
 
 
+def _run_pkpd_nca(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+    import pandas as pd
+
+    from pharmaml.pharma.pk import nca_summary
+
+    frame: pd.DataFrame = inputs["dataset"]
+    time_column = str(params.get("time_column", "time"))
+    conc_column = str(params.get("conc_column", "conc"))
+    group_column = str(params.get("group_column", ""))
+    if time_column not in frame.columns:
+        raise ValueError(
+            f"pkpd.nca: missing time column {time_column!r} "
+            f"(found {list(frame.columns)})"
+        )
+    if conc_column not in frame.columns:
+        raise ValueError(
+            f"pkpd.nca: missing concentration column {conc_column!r} "
+            f"(found {list(frame.columns)})"
+        )
+    if frame.shape[0] < 2:
+        raise ValueError("pkpd.nca: at least two rows are needed")
+    has_group = bool(group_column) and group_column in frame.columns
+    time_values = pd.to_numeric(
+        frame[time_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    conc_values = pd.to_numeric(
+        frame[conc_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    if has_group:
+        group_keys = [str(v) for v in frame[group_column]]
+        groups: list[str] = []
+        for key in group_keys:
+            if key not in groups:
+                groups.append(key)
+        n_groups_total = len(groups)
+        analysed = groups[:_MAX_MD_GROUPS]
+    else:
+        n_groups_total = 1
+        analysed = ["all"]
+        group_keys = ["all"] * len(frame)
+    group_reports: list[dict[str, Any]] = []
+    for group in analysed:
+        mask = np.asarray(
+            [key == group for key in group_keys], dtype=bool
+        )
+        times = time_values[mask]
+        concs = conc_values[mask]
+        finite = np.isfinite(times) & np.isfinite(concs)
+        n_samples = int(finite.sum())
+        if n_samples < 2:
+            group_reports.append({
+                "group": group,
+                "n_samples": n_samples,
+                "auc": None,
+                "aucm": None,
+                "mrt": None,
+                "c_max": None,
+                "t_max": None,
+                "half_life_terminal": None,
+                "note": "fewer than two finite (time, conc) samples",
+            })
+            continue
+        try:
+            summary = nca_summary(
+                times[finite].tolist(), concs[finite].tolist()
+            )
+        except Exception as exc:  # noqa: BLE001
+            group_reports.append({
+                "group": group,
+                "n_samples": n_samples,
+                "error": f"{type(exc).__name__}: {exc}",
+            })
+            continue
+        group_reports.append({
+            "group": group,
+            "n_samples": n_samples,
+            "auc": float(summary.auc),
+            "aucm": float(summary.aucm),
+            "mrt": (
+                float(summary.mrt)
+                if math.isfinite(float(summary.mrt)) else None
+            ),
+            "c_max": float(summary.c_max),
+            "t_max": float(summary.t_max),
+            "half_life_terminal": (
+                float(summary.half_life_terminal)
+                if math.isfinite(float(summary.half_life_terminal))
+                else None
+            ),
+        })
+    return {"pkpd_report": {
+        "schema": "pharmaml-pkpd-nca/1",
+        "backend": "pharmaml.pharma.pk.nca_summary",
+        "time_column": time_column,
+        "conc_column": conc_column,
+        "group_column": group_column if has_group else None,
+        "n_rows": int(frame.shape[0]),
+        "n_groups_total": n_groups_total,
+        "groups_analyzed": list(analysed),
+        "groups_truncated": n_groups_total > len(analysed),
+        "groups": group_reports,
+        "notes": [
+            ("NCA uses the backend's own trapezoidal AUC (linear) and "
+            "the terminal-phase secant through the last two positive "
+            "samples"),
+            ("groups with fewer than two finite samples are reported, "
+            "never silently dropped"),
+            ("no ODE or NLME engine runs here: the table is the "
+            "exported concentration-time data"),
+        ],
+    }}
+
+
 def _run_report_generate(
     inputs: dict[str, Any], params: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1010,6 +1128,23 @@ def _run_report_generate(
             tables["md_timeseries"] = pd.DataFrame(
                 md_rows[:_MAX_REPORT_ROWS]
             )
+    pkpd = inputs.get("pkpd_report")
+    if isinstance(pkpd, dict):
+        pkpd_rows: list[dict[str, Any]] = []
+        for group in pkpd.get("groups") or []:
+            pkpd_rows.append({
+                "group": group.get("group"),
+                "n_samples": group.get("n_samples"),
+                "auc": group.get("auc"),
+                "mrt": group.get("mrt"),
+                "c_max": group.get("c_max"),
+                "t_max": group.get("t_max"),
+                "half_life_terminal": group.get("half_life_terminal"),
+            })
+        if pkpd_rows:
+            tables["pkpd_nca"] = pd.DataFrame(
+                pkpd_rows[:_MAX_REPORT_ROWS]
+            )
     out_dir = Path(tempfile.gettempdir()) / "pharmaml-workflow-reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     scratch = out_dir / f"build-{uuid.uuid4().hex}.pdf"
@@ -1061,6 +1196,7 @@ STEP_RUNNERS: dict[
     "admet.scorecard": _run_admet_scorecard,
     "docking.score": _run_docking_score,
     "md.timeseries": _run_md_timeseries,
+    "pkpd.nca": _run_pkpd_nca,
     "report.generate": _run_report_generate,
 }
 

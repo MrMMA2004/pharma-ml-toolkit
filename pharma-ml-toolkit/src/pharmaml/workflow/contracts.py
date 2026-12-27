@@ -47,6 +47,7 @@ PORT_KINDS: tuple[str, ...] = (
     "admet_report",  # dict — the ADMET physchem/radial scorecard block
     "docking_report",  # dict — the docking score summary (LE + consensus)
     "md_report",   # dict — the MD timeseries summary + correlations
+    "pkpd_report", # dict — the PK/PD NCA summary (AUC, MRT, tmax, half-life)
     "report",      # dict — a generated report artifact record
 )
 
@@ -447,6 +448,44 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="pkpd.nca",
+        title="PK/PD NCA Summary",
+        description=(
+            "Summarize an inline concentration-time table with the PK/PD "
+            "backend's non-compartmental analysis: per-group AUC, MRT, "
+            "Cmax, Tmax and terminal half-life."
+        ),
+        backend="pharmaml.pharma.pk.nca_summary",
+        workspace="pkpd",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "the concentration-time table: a time column, a "
+                "concentration column, and an optional group column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "pkpd_report", "pkpd_report",
+            description="the per-group NCA summary block",
+        ),),
+        parameters=(
+            ParamSpec("time_column", "time",
+                      "the frame time column"),
+            ParamSpec("conc_column", "conc",
+                      "the concentration column"),
+            ParamSpec("group_column", "",
+                      "the group column (one profile per value); empty "
+                      "summarises the whole table as one profile"),
+        ),
+        notes=(
+            "Honest scope: the table is the exported concentration-time "
+            "data (one row per sample); no ODE or NLME engine runs "
+            "here.  NCA uses the backend's own trapezoidal AUC and "
+            "terminal-phase rule; groups with fewer than two finite "
+            "samples are reported, never silently dropped."
+        ),
+    ))
+    add(StepSpec(
         step_id="report.generate",
         title="Report Generation",
         description=(
@@ -470,6 +509,9 @@ def _steps() -> dict[str, StepSpec]:
                      required=False),
             PortSpec("md_report", "md_report",
                      description="the MD timeseries summary block",
+                     required=False),
+            PortSpec("pkpd_report", "pkpd_report",
+                     description="the PK/PD NCA summary block",
                      required=False),
         ),
         outputs=(PortSpec("report", "report",
