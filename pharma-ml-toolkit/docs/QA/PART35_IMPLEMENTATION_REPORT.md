@@ -597,3 +597,23 @@ full ten-chunk backend/frontend batteries. Residual items are tracked in
 - Pull Request: not opened in this session (only commit + push requested).
 - Release recommendation: do not treat Phase 1 as fully accepted until the
   Windows frozen-runtime and browser verifications above are executed.
+
+## 3. Phase 4 closure note (2026-12-27)
+
+Phase 4 vertical slices 2–6 are delivered and pushed (SAR, scaffold
+network, similarity scan/campaign, active learning query/import/retrain).
+The remaining queue items were re-audited against the actual engines:
+
+- Transporter endpoints: no transporter model or labelled data policy
+  exists; not fabricated.
+- Multi-task learning: no engine module exists; not fabricated.
+- Transfer/domain adaptation: `ml/metalearn.py` is an honest but
+  synthetic seeded task-family engine (TCRP-style few-shot transfer);
+  it has no dataset-backed route, client, panel, or tests. Classified
+  as engine-only (E), not wired as a dataset vertical slice.
+- External connectors: no connector client exists; offline-first cached
+  import only, no mandatory online calls and no restricted data.
+
+No further Phase 4 candidate has a real engine available in this
+repository, so Phase 4 stops here rather than relabelling an existing
+refit or fabricating a predictor.
