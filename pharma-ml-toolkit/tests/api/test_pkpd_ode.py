@@ -159,7 +159,7 @@ class TestOdeLane:
         response = _ode(
             client,
             model=model,
-            events=[{"time": 0.0, "amt": 100.0}],
+            events=[{"time": 0.0, "amt": 100.0, "cmt": "centr"}],
             times=[0.0, 0.01],
         )
         assert response.status_code == 200, response.text
