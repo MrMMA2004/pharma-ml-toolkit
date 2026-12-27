@@ -40,15 +40,19 @@ import sys
 
 def _run_module_inventory_probe(inventory_path: str) -> int:
     """Verify every backend module and package asset from the frozen runtime."""
+    import hashlib
     import importlib.resources
     import importlib.util
     import json
-    from pathlib import PurePosixPath
+    from pathlib import Path, PurePosixPath
 
     try:
         inventory = json.loads(open(inventory_path, encoding="utf-8").read())
+        if inventory.get("schema") != "pharmaml-frozen-module-inventory/2":
+            raise ValueError("unsupported frozen module inventory schema")
         modules = inventory["modules"]
         assets = inventory.get("assets", [])
+        bundle_assets = inventory.get("bundle_assets", [])
     except Exception as exc:  # noqa: BLE001 — malformed evidence is a hard failure
         print(f"MODULE-INVENTORY-FAIL invalid inventory: {type(exc).__name__}: {exc}")
         return 1
@@ -81,9 +85,60 @@ def _run_module_inventory_probe(inventory_path: str) -> int:
             )
             failures += 1
 
+    runtime_root_value = getattr(sys, "_MEIPASS", None)
+    if bundle_assets and not runtime_root_value:
+        print("BUNDLE-ASSET-FAIL sys._MEIPASS is unavailable in the frozen runtime")
+        failures += len(bundle_assets)
+    elif runtime_root_value:
+        runtime_root = Path(runtime_root_value).resolve()
+        for asset in bundle_assets:
+            relative = PurePosixPath(str(asset.get("target_path", "")))
+            try:
+                if (
+                    not relative.parts
+                    or relative.is_absolute()
+                    or any(part in {"", ".", ".."} for part in relative.parts)
+                ):
+                    raise ValueError("unsafe bundle asset destination")
+                candidate = (runtime_root / Path(*relative.parts)).resolve()
+                if candidate != runtime_root and runtime_root not in candidate.parents:
+                    raise ValueError("bundle asset escaped the frozen runtime root")
+                if not candidate.is_file():
+                    raise FileNotFoundError(str(relative))
+                expected_size = asset.get("bytes")
+                expected_sha256 = asset.get("sha256")
+                if not isinstance(expected_size, int) or isinstance(expected_size, bool):
+                    raise ValueError("bundle asset byte count is invalid")
+                if (
+                    not isinstance(expected_sha256, str)
+                    or len(expected_sha256) != 64
+                    or any(char not in "0123456789abcdef" for char in expected_sha256)
+                ):
+                    raise ValueError("bundle asset SHA-256 is invalid")
+                actual_size = candidate.stat().st_size
+                digest = hashlib.sha256()
+                with candidate.open("rb") as handle:
+                    for block in iter(lambda: handle.read(1024 * 1024), b""):
+                        digest.update(block)
+                actual_sha256 = digest.hexdigest()
+                if actual_size != expected_size:
+                    raise ValueError(
+                        f"size mismatch: expected {expected_size}, found {actual_size}"
+                    )
+                if actual_sha256 != expected_sha256:
+                    raise ValueError("SHA-256 mismatch")
+                print(f"BUNDLE-ASSET-OK {relative.as_posix()}")
+            except Exception as exc:  # noqa: BLE001 — any mismatch blocks the frozen bundle
+                print(
+                    f"BUNDLE-ASSET-FAIL {relative.as_posix()}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+                failures += 1
+
     print(
         f"MODULE-INVENTORY-SUMMARY modules={len(modules)} "
-        f"assets={len(assets)} failures={failures}"
+        f"package_assets={len(assets)} bundle_assets={len(bundle_assets)} "
+        f"failures={failures}"
     )
     return 1 if failures else 0
 

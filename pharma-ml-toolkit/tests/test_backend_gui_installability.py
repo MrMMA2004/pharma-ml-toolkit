@@ -86,3 +86,31 @@ def test_frozen_feature_matrix_points_to_real_backend_modules():
         and row.get("sourceModule") not in modules
     ]
     assert not missing, f"feature matrix points outside source inventory: {missing}"
+
+
+def test_all_non_package_studio_bundle_assets_are_inventoried_and_hash_pinned():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "packaging" / "windows"))
+    from backend_inventory import discover_studio_bundle_assets
+
+    assets = discover_studio_bundle_assets(ROOT)
+    by_target = {asset["target_path"]: asset for asset in assets}
+
+    assert len(assets) >= 50, "the external Studio bundle inventory unexpectedly shrank"
+    for engine in ("vina.exe", "autodock4.exe", "autogrid4.exe"):
+        assert f"pharmaml/engines/{engine}" in by_target
+    for required in ("LICENSE", "VERSION", "examples/samples_manifest.json"):
+        assert required in by_target
+
+    manifest = json.loads(
+        (ROOT / "examples" / "samples_manifest.json").read_text(encoding="utf-8")
+    )
+    for sample in manifest["entries"]:
+        target = f"examples/data/{sample['relative_path']}"
+        assert target in by_target, f"sample file is not bundled: {target}"
+        asset = by_target[target]
+        assert asset["bytes"] == sample["size_bytes"]
+        assert asset["sha256"] == sample["sha256"]
+
+
