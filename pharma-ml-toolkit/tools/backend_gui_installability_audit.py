@@ -210,7 +210,7 @@ def build_report() -> dict[str, Any]:
         for key, value in metrics.items():
             totals[key] += value
         try:
-            tree = ast.parse(source, filename=str(path), type_comments=True)
+            tree = ast.parse(source, filename=str(path))  # ignore prose comments that happen to start with "type:"
         except SyntaxError as exc:
             parse_errors.append(
                 {"path": path.relative_to(ROOT).as_posix(), "error": f"{exc.msg} at line {exc.lineno}"}

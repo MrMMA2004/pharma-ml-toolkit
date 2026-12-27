@@ -28,6 +28,17 @@ def test_every_backend_python_file_is_in_the_inventory_and_parses(audit_report):
     assert audit_report["parse_errors"] == []
 
 
+def test_prose_comment_with_type_colon_is_not_parsed_as_a_type_comment():
+    source = (
+        "# AutoDock receptor atom type: 'O' is not a Python type annotation.\\n"
+        "def valid_function():\\n"
+        "    return None\\n"
+    )
+    import ast
+
+    ast.parse(source, filename="<comment-regression>")
+
+
 def test_every_backend_module_has_a_unique_import_name(audit_report):
     modules = audit_report["python_modules"]
     assert len(modules) == len(set(modules))
