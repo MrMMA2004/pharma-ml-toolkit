@@ -13,9 +13,11 @@ $EvidenceDirectory = (Resolve-Path $EvidenceDirectory).Path
 
 function Invoke-PythonCheck {
     param([string[]]$PythonArguments, [string]$Description)
-    & python @PythonArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "$Description failed with exit code $LASTEXITCODE"
+    $output = & python @PythonArguments 2>&1
+    $exitCode = $LASTEXITCODE
+    foreach ($line in $output) { Write-Host $line }
+    if ($exitCode -ne 0) {
+        throw "$Description failed with exit code $exitCode"
     }
 }
 
