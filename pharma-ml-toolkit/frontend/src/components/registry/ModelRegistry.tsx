@@ -872,6 +872,26 @@ export function ModelRegistry({
     () => (trained === null ? [] : [...trained].reverse()),
     [trained],
   );
+  const trainedHeaderKeys = showCatalog
+    ? ([
+        "headerVersion",
+        "headerModel",
+        "headerTask",
+        "headerDataset",
+        "headerCvMeanStd",
+        "headerTrainRows",
+        "headerCreated",
+        "headerActions",
+      ] as const)
+    : ([
+        "headerVersion",
+        "headerModel",
+        "headerTask",
+        "headerDataset",
+        "headerCvMeanStd",
+        "headerTrainRows",
+        "headerCreated",
+      ] as const);
 
   const detailCell = (modelId: string): ReactNode => {
     const detail = details[modelId];
@@ -1045,18 +1065,7 @@ export function ModelRegistry({
                 >
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      {(
-                        [
-                          "headerVersion",
-                          "headerModel",
-                          "headerTask",
-                          "headerDataset",
-                          "headerCvMeanStd",
-                          "headerTrainRows",
-                          "headerCreated",
-                          "headerActions",
-                        ] as const
-                      ).map((headerKey) => (
+                      {trainedHeaderKeys.map((headerKey) => (
                         <th
                           key={headerKey}
                           scope="col"
@@ -1126,73 +1135,75 @@ export function ModelRegistry({
                             <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
                               {model.created_at}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-1.5">
-                              <span className="flex items-center gap-1">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={busy}
-                                  aria-label={fmt(
-                                    strings.reportAriaTemplate,
-                                    model.name,
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    void generateReport(model);
-                                  }}
-                                  className="h-6 px-2"
-                                >
-                                  <FileText aria-hidden className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={busy}
-                                  aria-label={fmt(
-                                    strings.exportAriaTemplate,
-                                    model.name,
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    void exportModel(model);
-                                  }}
-                                  className="h-6 px-2"
-                                >
-                                  <Download aria-hidden className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant={
-                                    confirmDeleteId === model.model_id
-                                      ? "destructive"
-                                      : "outline"
-                                  }
-                                  disabled={busy}
-                                  aria-label={fmt(
-                                    strings.deleteAriaTemplate,
-                                    model.name,
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    if (confirmDeleteId === model.model_id) {
-                                      void evictModel(model);
-                                    } else {
-                                      setConfirmDeleteId(model.model_id);
+                            {!showCatalog ? null : (
+                              <td className="whitespace-nowrap px-3 py-1.5">
+                                <span className="flex items-center gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    aria-label={fmt(
+                                      strings.reportAriaTemplate,
+                                      model.name,
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void generateReport(model);
+                                    }}
+                                    className="h-6 px-2"
+                                  >
+                                    <FileText aria-hidden className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    aria-label={fmt(
+                                      strings.exportAriaTemplate,
+                                      model.name,
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void exportModel(model);
+                                    }}
+                                    className="h-6 px-2"
+                                  >
+                                    <Download aria-hidden className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant={
+                                      confirmDeleteId === model.model_id
+                                        ? "destructive"
+                                        : "outline"
                                     }
-                                  }}
-                                  className="h-6 px-2"
-                                >
-                                  <Trash2 aria-hidden className="h-3.5 w-3.5" />
-                                  {confirmDeleteId === model.model_id
-                                    ? strings.confirmButton
-                                    : ""}
-                                </Button>
-                              </span>
-                            </td>
+                                    disabled={busy}
+                                    aria-label={fmt(
+                                      strings.deleteAriaTemplate,
+                                      model.name,
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      if (confirmDeleteId === model.model_id) {
+                                        void evictModel(model);
+                                      } else {
+                                        setConfirmDeleteId(model.model_id);
+                                      }
+                                    }}
+                                    className="h-6 px-2"
+                                  >
+                                    <Trash2 aria-hidden className="h-3.5 w-3.5" />
+                                    {confirmDeleteId === model.model_id
+                                      ? strings.confirmButton
+                                      : ""}
+                                  </Button>
+                                </span>
+                              </td>
+                            )}
                           </tr>
                           {openModelId === model.model_id ? (
                             <tr className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
-                              <td colSpan={8} className="px-3 py-3">
+                              <td colSpan={showCatalog ? 8 : 7} className="px-3 py-3">
                                 {detailCell(model.model_id)}
                                 {/* r762 — the per-model apply lane rides the
                                     expanded record row: the dataset select +
