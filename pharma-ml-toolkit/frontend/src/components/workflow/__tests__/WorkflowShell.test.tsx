@@ -231,6 +231,20 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     expect(container.querySelector("[data-stage-visualization-download]")).toBeNull();
   });
 
+  it("hides Visualization and Export for constraints setup even when choices are present", () => {
+    const { container } = renderShell({
+      stages: [
+        { id: "constraints-objectives", label: "Constraints & objectives", description: "Configure search goals" },
+      ],
+      activeStage: "constraints-objectives",
+      stageResult: {
+        title: "Search configuration",
+        rows: [{ objective: "maximize activity", weight: 1 }],
+      },
+    });
+    expect(container.querySelector("[data-stage-visualization-download]")).toBeNull();
+  });
+
   it("hides result panels when a result payload contains only empty collections", () => {
     const { container } = renderShell({
       activeStage: "second",
