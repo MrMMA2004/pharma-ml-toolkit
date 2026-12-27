@@ -342,14 +342,198 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
     return calls
 
 
+def _resolve_openapi_ref(reference: str, components: dict[str, Any]) -> dict[str, Any]:
+    """Resolve a local OpenAPI component reference without losing its name."""
+    prefix = "#/components/schemas/"
+    if reference.startswith(prefix):
+        name = reference[len(prefix):]
+        value = components.get(name)
+        return {
+            "ref": name,
+            "resolved": value is not None,
+            "schema": _openapi_schema_shape(value, components, depth=0, seen={name})
+            if isinstance(value, dict)
+            else None,
+        }
+    return {"ref": reference, "resolved": False, "schema": None}
+
+
+def _openapi_schema_shape(
+    schema: Any,
+    components: dict[str, Any],
+    *,
+    depth: int,
+    seen: set[str],
+) -> dict[str, Any] | None:
+    """Retain the structural parts of a JSON schema used by API consumers.
+
+    The report intentionally records a bounded shape rather than duplicating
+    the entire OpenAPI document. Component refs are named and resolved, and
+    recursive/deep schemas fail closed as an explicit truncation marker.
+    """
+    if not isinstance(schema, dict):
+        return None
+    if "$ref" in schema:
+        reference = schema.get("$ref")
+        if not isinstance(reference, str):
+            return {"invalid_ref": True}
+        prefix = "#/components/schemas/"
+        if not reference.startswith(prefix):
+            return {"ref": reference, "resolved": False}
+        name = reference[len(prefix):]
+        if name in seen:
+            return {"ref": name, "resolved": name in components, "recursive": True}
+        target = components.get(name)
+        if not isinstance(target, dict):
+            return {"ref": name, "resolved": False}
+        nested_seen = set(seen)
+        nested_seen.add(name)
+        return {
+            "ref": name,
+            "resolved": True,
+            "schema": _openapi_schema_shape(
+                target, components, depth=depth + 1, seen=nested_seen
+            ) if depth < 4 else {"truncated": True},
+        }
+
+    shape: dict[str, Any] = {}
+    for key in (
+        "title", "type", "format", "description", "default",
+        "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+        "minLength", "maxLength", "minItems", "maxItems", "uniqueItems",
+        "pattern", "additionalProperties",
+    ):
+        if key in schema and isinstance(schema[key], (str, int, float, bool, type(None))):
+            shape[key] = schema[key]
+    if "enum" in schema and isinstance(schema["enum"], list):
+        shape["enum"] = schema["enum"][:50]
+        if len(schema["enum"]) > 50:
+            shape["enum_truncated"] = True
+    if "required" in schema and isinstance(schema["required"], list):
+        shape["required"] = [name for name in schema["required"] if isinstance(name, str)]
+    if depth >= 4:
+        if any(key in schema for key in ("properties", "items", "anyOf", "oneOf", "allOf")):
+            shape["truncated"] = True
+        return shape
+
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        ordered_names = sorted(name for name in properties if isinstance(name, str))
+        shape["properties"] = {
+            name: _openapi_schema_shape(
+                properties[name], components, depth=depth + 1, seen=seen
+            )
+            for name in ordered_names[:80]
+        }
+        if len(ordered_names) > 80:
+            shape["properties_truncated"] = len(ordered_names) - 80
+    if isinstance(schema.get("items"), dict):
+        shape["items"] = _openapi_schema_shape(
+            schema["items"], components, depth=depth + 1, seen=seen
+        )
+    for composition in ("anyOf", "oneOf", "allOf"):
+        entries = schema.get(composition)
+        if isinstance(entries, list):
+            shape[composition] = [
+                _openapi_schema_shape(item, components, depth=depth + 1, seen=seen)
+                for item in entries[:12]
+            ]
+            if len(entries) > 12:
+                shape[f"{composition}_truncated"] = len(entries) - 12
+    return shape
+
+
+def _openapi_request_contract(
+    path_item: dict[str, Any],
+    operation: dict[str, Any],
+    components: dict[str, Any],
+) -> dict[str, Any]:
+    parameters: list[dict[str, Any]] = []
+    for parameter in list(path_item.get("parameters") or []) + list(operation.get("parameters") or []):
+        if not isinstance(parameter, dict):
+            continue
+        if "$ref" in parameter:
+            parameters.append({"ref": parameter.get("$ref"), "resolved": False})
+            continue
+        schema = _openapi_schema_shape(
+            parameter.get("schema"), components, depth=0, seen=set()
+        )
+        parameters.append({
+            "name": parameter.get("name"),
+            "in": parameter.get("in"),
+            "required": bool(parameter.get("required", False)),
+            "schema": schema,
+        })
+
+    body = operation.get("requestBody")
+    if not isinstance(body, dict):
+        body_contract = None
+    else:
+        body_ref = body.get("$ref")
+        body_schema = body
+        body_ref_name = None
+        if isinstance(body_ref, str) and body_ref.startswith("#/components/requestBodies/"):
+            body_ref_name = body_ref.rsplit("/", 1)[-1]
+            body_schema = components.get("requestBodies", {}).get(body_ref_name, {})
+        content: dict[str, Any] = {}
+        for media_type, media in (body_schema.get("content") or {}).items():
+            if not isinstance(media, dict):
+                continue
+            content[media_type] = _openapi_schema_shape(
+                media.get("schema"), components, depth=0, seen=set()
+            )
+        body_contract = {
+            "ref": body_ref_name,
+            "resolved": body_ref_name is None or bool(body_schema),
+            "required": bool(body_schema.get("required", False)),
+            "content": content,
+        }
+    return {"parameters": parameters, "body": body_contract}
+
+
+def _openapi_response_contracts(
+    operation: dict[str, Any], components: dict[str, Any]
+) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    responses = operation.get("responses")
+    if not isinstance(responses, dict):
+        return result
+    for status, response in sorted(responses.items(), key=lambda item: str(item[0])):
+        if not isinstance(response, dict):
+            continue
+        if "$ref" in response:
+            result.append({"status": str(status), "ref": response.get("$ref"), "resolved": False})
+            continue
+        content: dict[str, Any] = {}
+        for media_type, media in (response.get("content") or {}).items():
+            if not isinstance(media, dict):
+                continue
+            content[media_type] = _openapi_schema_shape(
+                media.get("schema"), components, depth=0, seen=set()
+            )
+        result.append({
+            "status": str(status),
+            "description": response.get("description"),
+            "content": content,
+        })
+    return result
+
+
 def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not OPENAPI_PATH.is_file():
         return []
-    schema = json.loads(OPENAPI_PATH.read_text(encoding="utf-8"))
+    document = json.loads(OPENAPI_PATH.read_text(encoding="utf-8"))
+    schema = document.get("paths", {})
+    components = document.get("components", {})
+    schema_components = components.get("schemas", {}) if isinstance(components, dict) else {}
+    if not isinstance(schema_components, dict):
+        schema_components = {}
     operations: list[dict[str, Any]] = []
-    for route, methods in sorted(schema.get("paths", {}).items()):
+    for route, path_item in sorted(schema.items()):
+        if not isinstance(path_item, dict):
+            continue
         path_matcher = _path_regex(route)
-        for method, operation in sorted(methods.items()):
+        for method, operation in sorted(path_item.items()):
             if method.lower() not in HTTP_METHODS or not isinstance(operation, dict):
                 continue
             hits = [
@@ -359,6 +543,20 @@ def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ]
             callers = sorted({hit["source"] for hit in hits})
             pages = sorted({page for hit in hits for page in hit["pages"]})
+            request_contract = _openapi_request_contract(
+                path_item, operation, components if isinstance(components, dict) else {}
+            )
+            responses = _openapi_response_contracts(
+                operation, components if isinstance(components, dict) else {}
+            )
+            success_responses = [
+                item for item in responses
+                if item["status"].startswith("2")
+            ]
+            declared_error_responses = [
+                item["status"] for item in responses
+                if item["status"].startswith(("4", "5"))
+            ]
             operations.append(
                 {
                     "method": method.upper(),
@@ -367,6 +565,10 @@ def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "frontend_covered": bool(hits),
                     "frontend_callers": callers,
                     "workspace_pages": pages,
+                    "request_contract": request_contract,
+                    "success_responses": success_responses,
+                    "declared_error_responses": declared_error_responses,
+                    "security": operation.get("security", document.get("security", [])),
                 }
             )
     return operations
