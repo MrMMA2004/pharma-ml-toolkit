@@ -65,7 +65,7 @@ def compile_numeric_expression(
     except SyntaxError as exc:
         raise ValueError(f"invalid numeric expression: {exc.msg}") from exc
     if not isinstance(tree, ast.Expression):
-        raise ValueError("numeric expression must parse as a single expression")
+        raise TypeError("numeric expression must parse as a single expression")
 
     nodes = list(ast.walk(tree))
     if len(nodes) > max_nodes:
