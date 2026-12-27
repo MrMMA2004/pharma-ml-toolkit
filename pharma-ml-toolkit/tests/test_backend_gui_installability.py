@@ -192,6 +192,8 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
     app_shell = ROOT / "frontend" / "src" / "app" / "App.tsx"
     assert app_shell.is_file(), "the installable Studio App shell is missing"
     reachable_by_any_page.update(_frontend_reachable_from(app_shell.resolve(), graph))
+    api_unreachable: list[tuple[str, str]] = []
+    frontend_unreachable: list[tuple[str, str]] = []
 
     for capability in CAPABILITIES:
         assert capability.backend_module or capability.frontend_module, capability.capability_id
@@ -205,12 +207,12 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
                 capability.capability_id,
                 "integrated capability has no Studio frontend source",
             )
-            if capability.backend_module is not None:
-                assert capability.backend_module in api_reachable, (
-                    capability.capability_id,
-                    "integrated backend module is not reachable from the FastAPI route/import graph",
-                    capability.backend_module,
-                )
+            if (
+                capability.status == "integrated"
+                and capability.backend_module is not None
+                and capability.backend_module not in api_reachable
+            ):
+                api_unreachable.append((capability.capability_id, capability.backend_module))
         else:
             assert capability.frontend_module is None, (
                 capability.capability_id,
@@ -222,16 +224,22 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
                 capability.capability_id,
                 capability.frontend_module,
             )
-            assert frontend_path in reachable_by_any_page, (
-                capability.capability_id,
-                "frontend source is not reachable from any installed Studio workspace page",
-                capability.frontend_module,
-            )
+            if frontend_path not in reachable_by_any_page:
+                frontend_unreachable.append((capability.capability_id, capability.frontend_module))
         if capability.status in {"api", "cli", "blocked"}:
             assert capability.status_detail, (
                 capability.capability_id,
                 "non-integrated status needs an explicit limitation",
             )
+
+    assert not api_unreachable, (
+        "integrated backend modules are not reachable from any FastAPI route: "
+        f"{api_unreachable}"
+    )
+    assert not frontend_unreachable, (
+        "integrated frontend sources are not reachable from any Studio page: "
+        f"{frontend_unreachable}"
+    )
 
 
 def test_frozen_inventory_performs_real_module_imports_not_only_spec_lookup():
