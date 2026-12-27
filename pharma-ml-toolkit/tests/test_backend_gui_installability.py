@@ -177,6 +177,18 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
     from pharmaml.studio.capability_registry import CAPABILITIES
 
     modules = set(audit_report["python_modules"])
+    from backend_gui_installability_audit import (
+        _frontend_import_graph,
+        _frontend_reachable_from,
+    )
+
+    graph, pages = _frontend_import_graph()
+    page_reachability = {
+        page: _frontend_reachable_from(page, graph)
+        for page in pages
+    }
+    reachable_by_any_page = set().union(*page_reachability.values()) if page_reachability else set()
+
     for capability in CAPABILITIES:
         assert capability.backend_module or capability.frontend_module, capability.capability_id
         if capability.backend_module is not None:
@@ -184,10 +196,31 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
                 capability.capability_id,
                 capability.backend_module,
             )
+        if capability.status == "integrated":
+            assert capability.frontend_module, (
+                capability.capability_id,
+                "integrated capability has no Studio frontend source",
+            )
+        else:
+            assert capability.frontend_module is None, (
+                capability.capability_id,
+                "a non-integrated capability must not claim a Studio frontend source",
+            )
         if capability.frontend_module is not None:
-            assert (ROOT.parent / capability.frontend_module).is_file(), (
+            frontend_path = (ROOT.parent / capability.frontend_module).resolve()
+            assert frontend_path.is_file(), (
                 capability.capability_id,
                 capability.frontend_module,
+            )
+            assert frontend_path in reachable_by_any_page, (
+                capability.capability_id,
+                "frontend source is not reachable from any installed Studio workspace page",
+                capability.frontend_module,
+            )
+        if capability.status in {"api", "cli", "blocked"}:
+            assert capability.status_detail, (
+                capability.capability_id,
+                "non-integrated status needs an explicit limitation",
             )
 
 
