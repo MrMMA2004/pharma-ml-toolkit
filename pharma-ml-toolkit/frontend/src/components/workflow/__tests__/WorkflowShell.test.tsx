@@ -211,6 +211,48 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     renderShell({ activeStage: "overview" });
     expect(screen.queryByText("stage content marker")).toBeNull();
   });
+  it("does not render generic Visualization and Download panels without a stage result", () => {
+    const { container } = renderShell({ activeStage: "second" });
+    expect(container.querySelector("[data-stage-visualization-download]")).toBeNull();
+    expect(screen.queryByText("No result data yet. Run this stage to see its visualization.")).toBeNull();
+  });
+
+  it("hides result panels for setup/configuration stages even when they have catalog rows", () => {
+    const { container } = renderShell({
+      stages: [
+        { id: "configure-hyperparameters", label: "Configure Hyperparameters", description: "Choose model parameters" },
+      ],
+      activeStage: "configure-hyperparameters",
+      stageResult: {
+        title: "Suggested search parameters",
+        rows: [{ parameter: "max_depth", range: "2–12" }],
+      },
+    });
+    expect(container.querySelector("[data-stage-visualization-download]")).toBeNull();
+  });
+
+  it("hides result panels when a result payload contains only empty collections", () => {
+    const { container } = renderShell({
+      activeStage: "second",
+      stageResult: { title: "Empty result", rows: [], figures: [], artifacts: [] },
+    });
+    expect(container.querySelector("[data-stage-visualization-download]")).toBeNull();
+  });
+
+  it("renders stage-specific Visualization and Download after real computed output", () => {
+    const { container } = renderShell({
+      activeStage: "second",
+      stageResult: {
+        title: "Prediction inspection",
+        rows: [{ molecule: "CCO", prediction: 0.82 }],
+      },
+    });
+    const section = container.querySelector("[data-stage-visualization-download]");
+    expect(section).not.toBeNull();
+    expect(section?.querySelector("[data-stage-visualization]")).not.toBeNull();
+    expect(section?.querySelector("[data-stage-download]")).not.toBeNull();
+    expect(section?.getAttribute("data-producer-id")).toBe("pkpd:second");
+  });
 
   // r444 — the overview's caller-owned domain slot: Bacteriology & AMR's
   // live module-status board is the first consumer; the slot rides UNDER
