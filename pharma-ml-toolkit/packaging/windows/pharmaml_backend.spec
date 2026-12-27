@@ -38,7 +38,14 @@ from PyInstaller.utils.hooks import (
 SPEC_DIR = Path(SPECPATH).resolve()
 TOOLKIT = SPEC_DIR.parents[1]  # packaging/windows -> toolkit root
 
+# part35 from-scratch backend-presence audit: collect EVERY pharmaml
+# submodule up front so the hiddenimports list (below) can reference it.
+sys.path.insert(0, str(TOOLKIT / "src"))
+_pharmaml_submodules = collect_submodules("pharmaml")
 
+# the r-wave inventory lane: the dynamic-import backend census (its
+# discover_backend_modules extends hiddenimports below) and the asset
+# catalog both resolve through the packaging/windows directory.
 sys.path.insert(0, str(SPEC_DIR))
 from backend_inventory import discover_backend_assets, discover_backend_modules  # noqa: E402
 
@@ -54,6 +61,10 @@ ICON_FILE = str(SPEC_DIR / "assets" / "pharmaml.ico")
 # freeze (run 44512065289, the spec's authored-era latent bug: the file
 # had never executed anywhere before the Windows runner unblocked).
 hiddenimports = [
+    # part35 from-scratch backend-presence audit: ship EVERY pharmaml
+    # backend submodule, so lazy/dynamically-loaded code is present in
+    # the installable Windows GUI.
+    *_pharmaml_submodules,
     # part23 §1.3 / RC-3: the resource monitor's rich source. The route
     # imports psutil lazily inside functions — collected explicitly so
     # the onedir tree always resolves it (the installer dependency set
@@ -150,6 +161,15 @@ sys.path.insert(0, str(TOOLKIT / "src"))
 from pharmaml.chem.sa_score_data import build_guard  # noqa: E402
 
 _sa_score_datas = build_guard()
+
+# part35 from-scratch backend-presence audit: PyInstaller's static scan
+# cannot see modules reached only through PEP 562 lazy ``__getattr__``
+# (importlib.import_module on a string) or other dynamic dispatch, so
+# they would silently be absent from the onedir tree.  Collecting every
+# pharmaml submodule guarantees the WHOLE backend ships in the
+# installable Windows GUI (409 modules), matching the "do not omit
+# modules simply because they are loaded dynamically" rule (part9 §3.1).
+_pharmaml_submodules = collect_submodules("pharmaml")
 
 datas = [
     # the engines' pinned AutoDock trio (docking routes locate them
