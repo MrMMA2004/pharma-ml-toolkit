@@ -258,7 +258,13 @@ def test_package_resource_lookup_does_not_guess_site_packages_sibling(tmp_path, 
 
 
 def test_autodock_launch_oserror_returns_failure(tmp_path, monkeypatch):
-    (tmp_path / "r.gpf").write_text("grid")
+    (tmp_path / "r.gpf").write_text(
+        "ligand_types C\nreceptor r.pdbqt\n", encoding="utf-8"
+    )
+    (tmp_path / "r.pdbqt").write_text(
+        "ATOM      1  N   ALA A   1       1.000   2.000   3.000  1.00  0.00    -0.300 N\n",
+        encoding="utf-8",
+    )
     monkeypatch.setattr(workflow, "_require_executable", lambda _: "/fake/autogrid4")
     def fail(*args, **kwargs):
         raise PermissionError("denied")
