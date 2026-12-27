@@ -303,7 +303,7 @@ def test_run_autodock4_refuses_gpf_receptor_path_traversal(tmp_path: Path):
     )
     result = run_autodock4(work)
     assert result.ok is False
-    assert "relative path contained in the docking run directory" in str(result.error)
+    assert "single safe filename inside the docking run directory" in str(result.error)
     assert not (work / "r.glg").exists()
     assert not (work / "autogrid4.failure.log").exists()
 
