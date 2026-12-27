@@ -8,6 +8,7 @@ imports, and arbitrary calls before any expression can be evaluated.
 from __future__ import annotations
 
 import ast
+import math
 from collections.abc import Collection, Mapping
 from types import CodeType
 from typing import Any
@@ -56,6 +57,10 @@ def compile_numeric_expression(
         if isinstance(node, ast.Constant):
             if type(node.value) not in (int, float):
                 raise ValueError("only integer and floating-point literals are allowed")
+            if type(node.value) is int and node.value.bit_length() > 256:
+                raise ValueError("integer literals are limited to 256 bits")
+            if type(node.value) is float and not math.isfinite(node.value):
+                raise ValueError("non-finite floating-point literals are not allowed")
             continue
         if isinstance(node, ast.Name):
             if node.id.startswith("__"):
@@ -66,6 +71,12 @@ def compile_numeric_expression(
         if isinstance(node, ast.BinOp):
             if not isinstance(node.op, _BINARY_OPERATORS):
                 raise ValueError("unsupported arithmetic operator")
+            if (
+                isinstance(node.op, ast.Pow)
+                and isinstance(node.right, ast.Constant)
+                and abs(node.right.value) > 1000
+            ):
+                raise ValueError("literal exponent magnitude is limited to 1000")
             continue
         if isinstance(node, ast.UnaryOp):
             if not isinstance(node.op, _UNARY_OPERATORS):
@@ -80,6 +91,8 @@ def compile_numeric_expression(
                 raise ValueError("only explicitly whitelisted function calls are allowed")
             if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
                 raise ValueError("keyword and star arguments are not allowed")
+            if len(node.args) > 32:
+                raise ValueError("numeric functions are limited to 32 positional arguments")
             continue
         if isinstance(node, (*_BINARY_OPERATORS, *_UNARY_OPERATORS, *_COMPARE_OPERATORS)):
             continue
