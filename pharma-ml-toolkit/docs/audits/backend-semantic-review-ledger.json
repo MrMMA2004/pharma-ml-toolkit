@@ -2,8 +2,8 @@
   "schema": "pharmaml-backend-semantic-review-ledger/1",
   "repository": "MrMMA2004/pharma-ml-toolkit",
   "branch": "audit/backend-windows-gui-parity-2026-12-27",
-  "source_commit": "a53dc6a85a067344b2721159f3468eef960bf3e0",
-  "source_tree_sha": "a53dc6a85a067344b2721159f3468eef960bf3e0",
+  "source_commit": "9c5ce974d63c20ae495d5a1afd688cd829ab8bb4",
+  "source_tree_sha": "9c5ce974d63c20ae495d5a1afd688cd829ab8bb4",
   "scope": "All Python files under pharma-ml-toolkit/src/pharmaml/",
   "expected_file_count": 408,
   "file_count": 408,
@@ -250,13 +250,18 @@
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/__main__.py",
       "git_blob_sha": "6f7dbeedba0f1146c0072059dabca5ee72ec03e3",
-      "semantic_status": "not_reviewed",
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "reviewed_line_ranges": [],
+      "semantic_status": "reviewed_no_findings",
+      "reviewed_by": "GPT-6 semantic review",
+      "reviewed_at": "2026-12-27",
+      "reviewed_line_ranges": [
+        {
+          "start_line": 1,
+          "end_line": 21
+        }
+      ],
       "findings": [],
       "linked_tests": [],
-      "review_note": "AST parsing/importability is not semantic line-by-line review."
+      "review_note": "Manual review covered all 21 physical lines: guarded module entry, lazy server import, freeze_support ordering, and Windows multiprocessing re-entry protection."
     },
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/audit.py",
@@ -833,24 +838,33 @@
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/security.py",
       "git_blob_sha": "d7c5f238d964da3a9d3bca1ab1f7c0aef5f7956e",
-      "semantic_status": "not_reviewed",
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "reviewed_line_ranges": [],
+      "semantic_status": "reviewed_no_findings",
+      "reviewed_by": "GPT-6 semantic review",
+      "reviewed_at": "2026-12-27",
+      "reviewed_line_ranges": [
+        {
+          "start_line": 1,
+          "end_line": 203
+        }
+      ],
       "findings": [],
-      "linked_tests": [],
-      "review_note": "AST parsing/importability is not semantic line-by-line review."
+      "linked_tests": [
+        "pharma-ml-toolkit/tests/api/test_penetration_security.py"
+      ],
+      "review_note": "Manual review covered every physical line: token generation/storage, constant-time token comparison, exact Host/Origin checks, Bearer/X-Session-Token handling, and process-wide session lifecycle. No unresolved semantic defect identified in this file. This is a source review record, not a claim that the linked tests were rerun in this turn."
     },
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/server.py",
-      "git_blob_sha": "4051f63fd75aebae6ce838ea70b9a11f4434ad35",
+      "git_blob_sha": "4d5fa408712ffcca1c9abc480a9d869e7621a153",
       "semantic_status": "not_reviewed",
       "reviewed_by": null,
       "reviewed_at": null,
       "reviewed_line_ranges": [],
       "findings": [],
-      "linked_tests": [],
-      "review_note": "AST parsing/importability is not semantic line-by-line review."
+      "linked_tests": [
+        "pharma-ml-toolkit/tests/api/test_server_loopback.py"
+      ],
+      "review_note": "Source changed to enforce numeric IPv4 loopback-only binding. Manual review identified and fixed an earlier non-loopback binding path; the complete post-fix file still requires line-by-line re-review and Windows execution of the new regression test."
     },
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/stores.py",
