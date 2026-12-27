@@ -306,7 +306,7 @@ def test_checkpoint_rides_the_model_artifact_lane() -> None:
     checkpoint_stage = page.split('{stage === "save-checkpoint" && (', 1)[1].split(
         '{stage === "graph-neural-network" && (', 1
     )[0]
-    assert '<ModelRegistry className="mt-4" />' in checkpoint_stage, (
+    assert 'variant="reuse"' in checkpoint_stage, (
         "the DL checkpoint stage lost trained-model import/export/reuse"
     )
     # the persistence engine the lane rides is the backend's own
