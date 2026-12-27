@@ -153,6 +153,28 @@ describe("SuggestedValueInput", () => {
     );
   });
 
+  it("shows a suggested span without constraining custom values", () => {
+    const onChange = vi.fn();
+    render(
+      <SuggestedValueInput
+        label="max_depth"
+        explanation="Suggested values from the selected estimator's search grid."
+        value={10}
+        onChange={onChange}
+        suggestions={[4, 8, 12]}
+        suggestedRange={{ min: 4, max: 12 }}
+        integer
+      />,
+    );
+    expect(screen.getByText(/suggested range 4–12/)).toBeInTheDocument();
+    const input = screen.getByDisplayValue("10") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "35" } });
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(35);
+  });
+
   it("rejects non-numeric input honestly", () => {
     render(<Harness />);
     const input = screen.getByDisplayValue("0.001") as HTMLInputElement;
