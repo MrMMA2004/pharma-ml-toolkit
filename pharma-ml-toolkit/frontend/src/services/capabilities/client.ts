@@ -37,8 +37,8 @@ export interface CapabilityRow {
 }
 
 /** The parsed `GET /api/v1/capabilities/{capability_id}` answer —
- * the FULL registry record incl. the backend module, the public API
- * surface and the engines (fields the census projection omits). */
+ * the full registry record including backend/frontend implementation
+ * references, public API symbols and engines. */
 export interface CapabilityDetailView extends CapabilityRow {
   readonly backend_module: string | null;
   readonly frontend_module: string | null;
@@ -190,7 +190,7 @@ function parseCapabilityDetail(
       `${what}: the registry returned no record for this capability_id`,
     );
   }
-  for (const field of ["capability_id", "name"] as const) {
+  for (const field of ["capability_id", "name", "card", "workspace"] as const) {
     const value = raw[field];
     if (typeof value !== "string" || value.length === 0) {
       throw new ApiSchemaError(`${what}: row field ${field} is malformed`);
