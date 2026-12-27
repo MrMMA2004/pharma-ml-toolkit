@@ -229,6 +229,17 @@ class TestRule10StatusHonesty:
         for cap in CAPABILITIES:
             assert cap.status in ("integrated", "cli", "api", "blocked"), cap.status
 
+    def test_integrated_means_an_actual_react_tauri_source_and_api_only_is_explicit(self) -> None:
+        integrated = [cap for cap in CAPABILITIES if cap.status == "integrated"]
+        api_only = [cap for cap in CAPABILITIES if cap.status == "api"]
+        assert integrated
+        assert all(cap.frontend_module for cap in integrated)
+        assert {
+            cap.backend_module for cap in api_only
+        } == set(NON_STUDIO_API_ASSIGNMENTS)
+        assert all(cap.frontend_module is None for cap in api_only)
+        assert all(cap.status_detail for cap in api_only)
+
     def test_api_rows_carry_a_phase3_target_detail(self) -> None:
         for cap in CAPABILITIES:
             if cap.status == "api":
