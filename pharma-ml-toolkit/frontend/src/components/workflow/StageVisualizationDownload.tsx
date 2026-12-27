@@ -253,7 +253,7 @@ function slugify(value: string): string {
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
-    return `API ${error.status}: ${formatApiErrorDetail(error.detail, error.status)}`;
+    return formatApiErrorDetail(error.detail, error.status);
   }
   return error instanceof Error ? error.message : String(error);
 }
