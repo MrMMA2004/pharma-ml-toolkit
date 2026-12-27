@@ -154,6 +154,9 @@ class JobManager:
         self._bus = bus
         self._jobs: dict[str, _JobHandle] = {}
         self._lock = threading.RLock()
+        # Serializes submit() against shutdown() so the shutdown snapshot
+        # cannot miss a job that was accepted but not yet scheduled.
+        self._admission_lock = threading.Lock()
         self._persistence = persistence
         self._compute_scheduler = compute_scheduler
         self._executor = ThreadPoolExecutor(
@@ -182,6 +185,7 @@ class JobManager:
 
     # -- submission ---------------------------------------------------
 
+
     def submit(
         self,
         operation: str,
@@ -196,23 +200,11 @@ class JobManager:
     ) -> JobRecord:
         """Queue a callable as a managed job and return its record.
 
-        ``cancel_event`` is injected automatically when ``fn`` accepts
-        such a parameter; otherwise cancellation is honestly recorded
-        as unsupported for this operation.
-
-        With the scheduler wired (part27 Phase 8, r601), admission is
-        automatic at job START: an explicit ``requested_workers`` hint
-        wins, otherwise the workload profile for ``operation`` supplies
-        the default worker request plus its conservative base-memory
-        reserve.  ``compute_budget`` is injected when ``fn`` accepts
-        such a parameter (the cooperative-injection pattern); the
-        admission is visible — a clamped budget carries its advisory,
-        and GPU-capable work records that GPU memory is not probed —
-        and the reservation frees in the same ``finally`` that frees the
-        expensive slot, on every outcome.
+        cancel_event is injected when fn accepts it; otherwise
+        cancellation is honestly recorded as unsupported. Admission and
+        executor submission are serialized against shutdown so no
+        accepted job can be omitted from the shutdown drain.
         """
-        if self._shutdown:
-            raise RuntimeError("JobManager is shut down; new jobs rejected.")
         job_id = f"job-{uuid.uuid4().hex[:12]}"
         params = inspect.signature(fn).parameters
         cooperative = "cancel_event" in params
@@ -227,22 +219,12 @@ class JobManager:
             cancellation="cooperative" if cooperative else "unsupported",
         )
         handle = _JobHandle(record=record)
-        with self._lock:
-            self._jobs[job_id] = handle
-        self._persist(record)
-        self._bus.publish(
-            EventType.JOB_QUEUED,
-            {"operation": operation, "workspace": workspace},
-            job_id=job_id,
-        )
         run_kwargs = dict(kwargs)
         if cooperative:
             run_kwargs["cancel_event"] = handle.cancel_event
         if self_aware:
             run_kwargs["job_id"] = job_id
-        # the central-lane resolution: the admission itself happens at
-        # job START (inside _run, after the expensive slot) so the
-        # budget measures only what is actually running
+
         scheduler_budget: dict[str, Any] = {}
         profile = profile_for_operation(operation)
         if self._compute_scheduler is not None:
@@ -260,12 +242,21 @@ class JobManager:
             }
 
         def _run() -> Any:
-            if expensive:
-                self._expensive_slots.acquire()
+            slot_acquired = False
             budget = None
             try:
-                # the central admission (r601): the budget draws at job
-                # START, never at submit — a queued job reserves nothing
+                # A worker waiting for an expensive slot must remain
+                # cancellable; blocking acquire() can strand pool threads.
+                if expensive:
+                    while not self._expensive_slots.acquire(timeout=0.1):
+                        if handle.cancel_event.is_set():
+                            raise CancelledJob("Cancelled before start.")
+                    slot_acquired = True
+
+                if handle.cancel_event.is_set():
+                    raise CancelledJob("Cancelled before start.")
+
+                # Admission happens only when execution can begin.
                 if scheduler_budget:
                     budget = self._compute_scheduler.admit(
                         job_id,
@@ -279,9 +270,11 @@ class JobManager:
                     )
                     if budget_aware:
                         run_kwargs["compute_budget"] = budget
-                if handle.cancel_event.is_set():
-                    raise CancelledJob("Cancelled before start.")
+
                 with self._lock:
+                    # Check and transition atomically with cancel().
+                    if handle.cancel_event.is_set():
+                        raise CancelledJob("Cancelled before start.")
                     record.state = JobState.RUNNING
                     record.started_at = _now_iso()
                     record.stage = "running"
@@ -289,19 +282,8 @@ class JobManager:
                 self._bus.publish(
                     EventType.JOB_STARTED, {"operation": operation}, job_id=job_id
                 )
-                try:
-                    result = fn(**run_kwargs)
-                except CancelledJob as exc:
-                    with self._lock:
-                        record.state = JobState.CANCELLED
-                        record.completed_at = _now_iso()
-                        record.stage = "cancelled"
-                        record.error = str(exc) or "Cancelled."
-                    self._persist(record)
-                    self._bus.publish(
-                        EventType.JOB_CANCELLED, {}, job_id=job_id
-                    )
-                    return None
+
+                result = fn(**run_kwargs)
                 with self._lock:
                     record.state = JobState.COMPLETED
                     record.completed_at = _now_iso()
@@ -314,10 +296,22 @@ class JobManager:
                     {"progress": 100},
                     job_id=job_id,
                 )
-                self._bus.publish(
-                    EventType.RESULT_READY, {}, job_id=job_id
-                )
+                self._bus.publish(EventType.RESULT_READY, {}, job_id=job_id)
                 return result
+            except CancelledJob as exc:
+                with self._lock:
+                    already_cancelled = record.state is JobState.CANCELLED
+                    if not already_cancelled:
+                        record.state = JobState.CANCELLED
+                        record.completed_at = _now_iso()
+                        record.stage = "cancelled"
+                        record.error = str(exc) or "Cancelled."
+                if not already_cancelled:
+                    self._persist(record)
+                self._bus.publish(
+                    EventType.JOB_CANCELLED, {}, job_id=job_id
+                )
+                return None
             except BaseException as exc:  # real failure path
                 with self._lock:
                     record.state = JobState.FAILED
@@ -332,12 +326,26 @@ class JobManager:
                 )
                 raise
             finally:
-                if expensive:
+                if slot_acquired:
                     self._expensive_slots.release()
                 if budget is not None:
                     self._compute_scheduler.release(job_id)
 
-        handle.future = self._executor.submit(_run)
+        # Holding the admission lock through executor.submit() means
+        # shutdown cannot snapshot the registry between admission and
+        # scheduling this callable.
+        with self._admission_lock:
+            if self._shutdown:
+                raise RuntimeError("JobManager is shut down; new jobs rejected.")
+            with self._lock:
+                self._jobs[job_id] = handle
+            self._persist(record)
+            self._bus.publish(
+                EventType.JOB_QUEUED,
+                {"operation": operation, "workspace": workspace},
+                job_id=job_id,
+            )
+            handle.future = self._executor.submit(_run)
         return record
 
     # -- queries ------------------------------------------------------
@@ -357,26 +365,40 @@ class JobManager:
 
     # -- control ------------------------------------------------------
 
+
     def cancel(self, job_id: str) -> JobRecord | None:
-        """Cooperative cancel: set the flag, publish the request."""
+        """Request cooperative cancellation for an active job."""
+        publish_cancelled = False
         with self._lock:
             handle = self._jobs.get(job_id)
             if handle is None:
                 return None
             record = handle.record
-            if record.state in (JobState.RUNNING, JobState.QUEUED):
-                handle.cancel_event.set()  # the real cooperative flag
-            if record.state is JobState.RUNNING:
-                record.state = JobState.CANCELLATION_REQUESTED
-            elif record.state is JobState.QUEUED:
+            if record.state is JobState.QUEUED:
+                handle.cancel_event.set()
                 record.state = JobState.CANCELLED
                 record.completed_at = _now_iso()
                 record.stage = "cancelled"
                 record.error = "Cancelled before start."
+                # If the executor has not started the callable, remove it
+                # from the queue. No worker will publish its final event.
+                publish_cancelled = (
+                    handle.future.cancel() if handle.future is not None else False
+                )
+            elif record.state is JobState.RUNNING:
+                handle.cancel_event.set()
+                record.state = JobState.CANCELLATION_REQUESTED
+            else:
+                # Repeated cancellation and terminal-job cancellation are
+                # idempotent and do not emit misleading request events.
+                return record
+
         self._persist(record)
         self._bus.publish(
             EventType.JOB_CANCEL_REQUESTED, {}, job_id=job_id
         )
+        if publish_cancelled:
+            self._bus.publish(EventType.JOB_CANCELLED, {}, job_id=job_id)
         return record
 
     def report_progress(
@@ -399,42 +421,68 @@ class JobManager:
 
     # -- shutdown -----------------------------------------------------
 
+
     @property
     def is_shutdown(self) -> bool:
-        """True once :meth:`shutdown` has run.
-
-        The r438 revival lane's probe: an ASGI host that restarts the
-        lifespan on an already-built app (the zap_target seeding
-        pattern, part27 Phase 2's decode of the r437b ride-23 500s)
-        reads this to decide whether a fresh manager must replace the
-        shut-down one before the socket serves again.
-        """
-        return self._shutdown
+        """True once shutdown() has run."""
+        with self._admission_lock:
+            return self._shutdown
 
     def shutdown(self, drain_timeout: float = 5.0) -> dict:
-        """Graceful stop (part10 §10.3): no new jobs, drain, cancel."""
-        self._shutdown = True
-        deadline = time.monotonic() + drain_timeout
-        with self._lock:
-            handles = list(self._jobs.values())
+        """Stop admission, cancel queued/running jobs, and drain boundedly."""
+        deadline = time.monotonic() + max(0.0, drain_timeout)
+        # submit() holds this lock through executor.submit(), so the
+        # registry snapshot includes every job accepted before shutdown.
+        with self._admission_lock:
+            self._shutdown = True
+            with self._lock:
+                handles = list(self._jobs.values())
+
+        cancelled_before_start: list[str] = []
+        changed_records: list[JobRecord] = []
         for handle in handles:
-            if handle.record.state in (
-                JobState.QUEUED, JobState.RUNNING,
-                JobState.CANCELLATION_REQUESTED,
-            ):
-                handle.cancel_event.set()
+            with self._lock:
+                record = handle.record
+                if record.state is JobState.QUEUED:
+                    handle.cancel_event.set()
+                    record.state = JobState.CANCELLED
+                    record.completed_at = _now_iso()
+                    record.stage = "cancelled"
+                    record.error = "Cancelled during shutdown before start."
+                    future_cancelled = (
+                        handle.future.cancel() if handle.future is not None else False
+                    )
+                    if future_cancelled:
+                        cancelled_before_start.append(record.job_id)
+                    changed_records.append(record)
+                elif record.state is JobState.RUNNING:
+                    handle.cancel_event.set()
+                    record.state = JobState.CANCELLATION_REQUESTED
+                    changed_records.append(record)
+                elif record.state is JobState.CANCELLATION_REQUESTED:
+                    handle.cancel_event.set()
+
+        for record in changed_records:
+            self._persist(record)
+        for job_id in cancelled_before_start:
+            self._bus.publish(EventType.JOB_CANCELLED, {}, job_id=job_id)
+
         self._bus.publish(EventType.SHUTDOWN, {})
         remaining: list[str] = []
         for handle in handles:
-            if handle.future is not None:
-                try:
-                    handle.future.result(
-                        timeout=max(0.0, deadline - time.monotonic())
-                    )
-                except Exception:  # noqa: BLE001 — the drain must
-                    # not raise: an already-dead job is recorded as
-                    # remaining, nothing more (§10.3's declared policy)
+            future = handle.future
+            if future is None:
+                continue
+            try:
+                future.result(timeout=max(0.0, deadline - time.monotonic()))
+            except Exception:  # noqa: BLE001 — drain is bounded and non-throwing
+                # A Future cancelled while still queued is a completed
+                # cancellation, not an undrained worker.
+                if handle.record.state is not JobState.CANCELLED:
                     remaining.append(handle.record.job_id)
         self._executor.shutdown(wait=False, cancel_futures=True)
-        return {"drained": len(handles) - len(remaining),
-                "remaining": remaining}
+        return {
+            "drained": len(handles) - len(remaining),
+            "remaining": remaining,
+        }
+
