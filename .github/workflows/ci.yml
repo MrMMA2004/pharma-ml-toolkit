@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
-      - audit/backend-windows-gui-parity-2026-12-27
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -1093,6 +1091,15 @@ jobs:
             Write-Host "::error::the Tauri-staged sidecar is missing a source module or package resource"
             exit 1
           }
+
+      - name: Resolve Rust dependencies against the supported Windows toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed" }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { throw "cargo-platform compatibility pin failed" }
 
       - name: Compile the Tauri host with the real sidecar resources
         working-directory: pharma-ml-toolkit/src-tauri
