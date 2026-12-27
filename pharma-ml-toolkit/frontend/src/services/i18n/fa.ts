@@ -736,7 +736,7 @@ export const fa: Dictionary = {
     backendWord: "پس‌زمینه",
     frontendOnly: "پیاده‌سازی فقط در رابط کاربری",
     frontendModulePrefix: "منبع رابط کاربری: ",
-    publicApiPrefix: "API عمومی: "
+    publicApiPrefix: "API عمومی: ",
     enginesPrefix: "موتورها: ",
     testsPrefix: "آزمون‌ها: ",
     optionalDepsPrefix: "وابستگی‌های اختیاری: ",
