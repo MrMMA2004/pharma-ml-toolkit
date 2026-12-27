@@ -470,3 +470,20 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
     over `pharmaml.ml.mpo.score_mpo`, with a constraint-editor card in the
     ADMET Profile stage; §3 row moves from Partial to Existing. External
     connectors remain NOT implemented (offline-first).
+
+## Part 35 Phase 6 — release acceptance (r769+)
+
+Phase 6 applied the Part 34 Phase 6 security/observability/durability/docs/
+release audit to the Part 35 surfaces. No new code was required; the
+`pkpd.nca` and `pkpd.scenario` workflow steps inherit the existing
+observability (X-Request-ID, diagnostics bundle), durability (restore_bundle
+bounds), trust boundary (loopback + token + CORS), and docs governance
+controls. Full record: `docs/QA/PART35_PHASE6_RELEASE_AUDIT.md`.
+
+Verified here: connection audit 257 paths / 264 ops / 199 schemas, parity
+True, 0 gaps, 0 orphans; architecture metrics 408 files / 408 modules /
+1094 edges / 0 cycles / 0 forbidden; Phase 6 durability pins 27 passed;
+threat-model and CORS pins passed. NOT run: full ten-chunk backend gate,
+full frontend battery, browser E2E, Tauri/Rust build, Windows
+EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence, on-device
+walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).

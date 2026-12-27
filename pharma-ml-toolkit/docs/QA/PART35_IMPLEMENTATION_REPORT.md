@@ -621,3 +621,18 @@ The remaining queue items were re-audited against the actual engines:
 No further Phase 4 candidate has a real engine available in this
 repository, so Phase 4 stops here rather than relabelling an existing
 refit or fabricating a predictor.
+
+## 11. Phase 5/6 close-out (2026-12-27)
+
+Phase 5 (integrated research workflows) delivered on this branch:
+`pkpd.nca` step + `pkpd.nca`-aware `docking-md-pkpd` template,
+`pkpd.scenario` step + `pkpd-scenario` template, and
+`ScenarioSummary`/`scenario_summary` in `pharmaml.pkpd.compartments`.
+Phase 6 (security/observability/durability/docs/release) applied the Part 34
+Phase 6 controls to those surfaces with no new code required; the full
+record is in `docs/QA/PART35_PHASE6_RELEASE_AUDIT.md`. Verification:
+connection audit 257 paths / 264 ops / 199 schemas, parity True, 0 gaps,
+0 orphans; architecture metrics 408 files / 408 modules / 1094 edges /
+0 cycles / 0 forbidden; Phase 6 durability pins 27 passed; threat-model and
+CORS pins passed. RDKit/psutil-dependent pins remain environment-blocked
+in this venv and are not treated as regressions.
