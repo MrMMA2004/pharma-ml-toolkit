@@ -1092,6 +1092,15 @@ jobs:
             exit 1
           }
 
+      - name: Resolve Rust dependencies against the supported Windows toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed" }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { throw "cargo-platform compatibility pin failed" }
+
       - name: Compile the Tauri host with the real sidecar resources
         working-directory: pharma-ml-toolkit/src-tauri
         run: cargo build

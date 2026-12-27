@@ -18,10 +18,6 @@ from pharmaml.utils.io import (
     safe_filename,
     write_table,
 )
-from pharmaml.utils.scalars import (
-    to_python_list,
-    to_python_scalar,
-)
 from pharmaml.utils.reshape import (
     SUPPORTED_AGGREGATIONS,
     ReshapeReport,
@@ -33,6 +29,11 @@ from pharmaml.utils.reshape import (
     pivot_table,
     resample_timeseries,
     rolling_window,
+)
+
+from pharmaml.utils.scalars import (
+    to_python_list,
+    to_python_scalar,
 )
 from pharmaml.utils.validation import (
     looks_continuous,
