@@ -1054,6 +1054,103 @@ jobs:
             exit 1
           }
 
-      - name: Compile the Tauri host with the real sidecar resources
-        working-directory: pharma-ml-toolkit/src-tauri
-        run: cargo build
+      - name: Build the installable Windows GUI (NSIS + MSI)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo install tauri-cli --version 2.12.6 --locked
+          if ($LASTEXITCODE -ne 0) { throw "Tauri CLI installation failed" }
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed" }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { throw "cargo-platform compatibility pin failed" }
+          cargo tauri build --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "Tauri installer build failed" }
+
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          if (-not (Test-Path $msi)) { throw "The generated MSI is missing: $msi" }
+          New-Item -ItemType Directory -Force logs | Out-Null
+          "MSI: $msi" | Set-Content logs/windows-backend-gui-installability.txt
+          "SHA256: $((Get-FileHash $msi -Algorithm SHA256).Hash)" |
+            Add-Content logs/windows-backend-gui-installability.txt
+
+      - name: Install the generated MSI and audit the installed backend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          $installLog = Join-Path $env:RUNNER_TEMP "pharmaml-msi-install.log"
+          $install = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$installLog`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0 -and $install.ExitCode -ne 3010) {
+            Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
+            throw "Generated MSI installation failed (exit $($install.ExitCode))"
+          }
+
+          $root = Join-Path $env:ProgramFiles "PharmaML Studio"
+          $deadline = (Get-Date).AddSeconds(120)
+          while (-not (Test-Path $root) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
+          if (-not (Test-Path $root)) { throw "Installed GUI directory not found: $root" }
+
+          $hostExe = Join-Path $root "pharmaml-studio.exe"
+          if (-not (Test-Path $hostExe)) {
+            $hostExe = Get-ChildItem $root -Filter "*.exe" |
+              Where-Object { $_.Name -ne "pharmaml-backend.exe" } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $hostExe -or -not (Test-Path $hostExe)) { throw "Installed Tauri host executable not found" }
+
+          $sidecar = Get-ChildItem $root -Recurse -Filter "pharmaml-backend.exe" |
+            Select-Object -First 1
+          if (-not $sidecar) { throw "Installed pharmaml-backend.exe not found under $root" }
+          "Installed root: $root" | Add-Content logs/windows-backend-gui-installability.txt
+          "Installed host: $hostExe" | Add-Content logs/windows-backend-gui-installability.txt
+          "Installed sidecar: $($sidecar.FullName)" | Add-Content logs/windows-backend-gui-installability.txt
+
+          python packaging/windows/verify_sidecar.py "$($sidecar.DirectoryName)"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar handshake/health/security/shutdown verification failed" }
+
+          python tools/backend_gui_installability_audit.py --source --installed "$($sidecar.DirectoryName)" --report logs/backend-gui-installability.json
+          if ($LASTEXITCODE -ne 0) { throw "Installed backend module/resource inventory failed" }
+
+          $proc = Start-Process -FilePath $hostExe -WorkingDirectory $root -PassThru
+          $deadline = (Get-Date).AddSeconds(150)
+          $backendSeen = $false
+          while ((Get-Date) -lt $deadline) {
+            if ($proc.HasExited) { throw "Installed GUI host exited early (code $($proc.ExitCode))" }
+            if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+              $backendSeen = $true
+              break
+            }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $backendSeen) { throw "Installed GUI did not spawn its backend sidecar within 150 seconds" }
+
+          $null = $proc.CloseMainWindow()
+          $exitDeadline = (Get-Date).AddSeconds(45)
+          while (-not $proc.HasExited -and (Get-Date) -lt $exitDeadline) { Start-Sleep -Seconds 2 }
+          if (-not $proc.HasExited) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw "Installed GUI did not close gracefully within 45 seconds"
+          }
+          $orphanDeadline = (Get-Date).AddSeconds(60)
+          while ((Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) -and (Get-Date) -lt $orphanDeadline) {
+            Start-Sleep -Seconds 3
+          }
+          if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+            throw "Installed GUI left an orphaned backend process"
+          }
+          "Installed MSI audit: PASS" | Add-Content logs/windows-backend-gui-installability.txt
+
+      - name: Upload installed Windows GUI audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-gui-installability-windows
+          path: |
+            pharma-ml-toolkit/logs/backend-gui-installability.json
+            pharma-ml-toolkit/logs/windows-backend-gui-installability.txt
+          if-no-files-found: ignore
+          retention-days: 30
