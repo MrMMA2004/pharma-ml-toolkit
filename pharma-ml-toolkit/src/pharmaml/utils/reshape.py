@@ -30,8 +30,11 @@ independently (``tests/test_reshape.py``).
 
 from __future__ import annotations
 
+import ast
+import io
 import keyword
 import re
+import tokenize
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -516,48 +519,216 @@ def rolling_window(
 # -- 03.12 filter -------------------------------------------------------------
 
 
+def _filter_column_aliases(
+    expression: str, frame: pd.DataFrame
+) -> tuple[str, dict[str, str], dict[str, object]]:
+    """Replace backtick/keyword column names with safe AST identifiers."""
+    columns: dict[str, object] = {}
+    ambiguous: set[str] = set()
+    for original in frame.columns:
+        name = str(original)
+        if name in columns:
+            ambiguous.add(name)
+        else:
+            columns[name] = original
+
+    aliases: dict[str, str] = {}
+    used = set(columns)
+
+    def alias_for(name: str) -> str:
+        if name not in columns:
+            raise ValueError(f"unknown column {name!r}")
+        if name in ambiguous:
+            raise ValueError(f"ambiguous duplicate column name {name!r}")
+        for index in range(len(aliases) + 1):
+            alias = f"__pharmaml_filter_column_{index}__"
+            if alias not in used and alias not in aliases:
+                aliases[alias] = name
+                return alias
+        raise ValueError("could not allocate a safe filter-column alias")
+
+    # The \x60 delimiter supports names with spaces and punctuation.
+    prepared = re.sub(
+        r"\x60([^\x60]+)\x60",
+        lambda match: alias_for(match.group(1).strip()),
+        expression,
+    )
+
+    # Python keywords that are actual columns (pharma tables commonly use
+    # "yield") cannot appear as bare ast.Name nodes. Tokenization avoids
+    # rewriting matching text inside string literals.
+    reserved_operators = {"and", "or", "not", "in", "is"}
+    tokens = []
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(prepared).readline):
+            if (
+                token.type == tokenize.NAME
+                and keyword.iskeyword(token.string)
+                and token.string not in reserved_operators
+                and token.string in columns
+            ):
+                token = token._replace(string=alias_for(token.string))
+            tokens.append(token)
+    except (tokenize.TokenError, IndentationError) as exc:
+        raise ValueError(f"invalid filter expression: {exc}") from exc
+    return tokenize.untokenize(tokens), aliases, columns
+
+
+def _filter_boolean_pair(left: object, right: object, *, conjunction: bool) -> object:
+    """Combine boolean scalars/Series without Python truthiness on a Series."""
+    if isinstance(left, pd.Series):
+        if not pd.api.types.is_bool_dtype(left.dtype):
+            raise ValueError("boolean operators require boolean comparisons")
+        if isinstance(right, pd.Series):
+            if not pd.api.types.is_bool_dtype(right.dtype):
+                raise ValueError("boolean operators require boolean comparisons")
+            return left & right if conjunction else left | right
+        if isinstance(right, bool):
+            return left & right if conjunction else left | right
+        raise ValueError("boolean operators require boolean comparisons")
+    if isinstance(right, pd.Series):
+        if not pd.api.types.is_bool_dtype(right.dtype) or not isinstance(left, bool):
+            raise ValueError("boolean operators require boolean comparisons")
+        return left & right if conjunction else left | right
+    if not isinstance(left, bool) or not isinstance(right, bool):
+        raise ValueError("boolean operators require boolean comparisons")
+    return (left and right) if conjunction else (left or right)
+
+
+def _evaluate_filter_node(
+    node: ast.AST,
+    frame: pd.DataFrame,
+    aliases: dict[str, str],
+    columns: dict[str, object],
+) -> object:
+    """Evaluate the allowlisted filter AST; never call eval/exec or pandas.query."""
+    if isinstance(node, ast.Name):
+        name = aliases.get(node.id, node.id)
+        if name not in columns:
+            raise ValueError(f"unknown column {name!r}")
+        return frame[columns[name]]
+
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, (str, int, float, bool)) or node.value is None:
+            return node.value
+        raise ValueError(f"unsupported literal {node.value!r}")
+
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        values = []
+        for element in node.elts:
+            value = _evaluate_filter_node(element, frame, aliases, columns)
+            if isinstance(value, pd.Series) or isinstance(value, (list, tuple, set)):
+                raise ValueError("membership lists may contain scalar literals only")
+            values.append(value)
+        return values
+
+    if isinstance(node, ast.UnaryOp):
+        value = _evaluate_filter_node(node.operand, frame, aliases, columns)
+        if isinstance(node.op, ast.Not):
+            if isinstance(value, pd.Series):
+                if not pd.api.types.is_bool_dtype(value.dtype):
+                    raise ValueError("'not' requires a boolean comparison")
+                return ~value
+            if isinstance(value, bool):
+                return not value
+            raise ValueError("'not' requires a boolean comparison")
+        if isinstance(node.op, ast.USub) and isinstance(value, (int, float)):
+            return -value
+        if isinstance(node.op, ast.UAdd) and isinstance(value, (int, float)):
+            return +value
+        raise ValueError("unsupported unary operator")
+
+    if isinstance(node, ast.BoolOp):
+        if not isinstance(node.op, (ast.And, ast.Or)):
+            raise ValueError("unsupported boolean operator")
+        if not node.values:
+            raise ValueError("empty boolean expression")
+        result = _evaluate_filter_node(node.values[0], frame, aliases, columns)
+        for child in node.values[1:]:
+            right = _evaluate_filter_node(child, frame, aliases, columns)
+            result = _filter_boolean_pair(
+                result, right, conjunction=isinstance(node.op, ast.And)
+            )
+        return result
+
+    if isinstance(node, ast.Compare):
+        left = _evaluate_filter_node(node.left, frame, aliases, columns)
+        combined: object | None = None
+        for operator, comparator in zip(node.ops, node.comparators):
+            right = _evaluate_filter_node(comparator, frame, aliases, columns)
+            if isinstance(operator, (ast.In, ast.NotIn)):
+                if not isinstance(right, (list, tuple, set)):
+                    raise ValueError("'in' requires a literal list, tuple, or set")
+                current = left.isin(list(right)) if isinstance(left, pd.Series) else left in right
+                if isinstance(operator, ast.NotIn):
+                    current = ~current if isinstance(current, pd.Series) else not current
+            elif isinstance(operator, (ast.Is, ast.IsNot)) and right is None:
+                if isinstance(left, pd.Series):
+                    current = left.isna() if isinstance(operator, ast.Is) else left.notna()
+                else:
+                    current = left is None
+                    if isinstance(operator, ast.IsNot):
+                        current = not current
+            else:
+                comparisons = {
+                    ast.Eq: lambda a, b: a == b,
+                    ast.NotEq: lambda a, b: a != b,
+                    ast.Lt: lambda a, b: a < b,
+                    ast.LtE: lambda a, b: a <= b,
+                    ast.Gt: lambda a, b: a > b,
+                    ast.GtE: lambda a, b: a >= b,
+                }
+                operation = comparisons.get(type(operator))
+                if operation is None:
+                    raise ValueError(
+                        f"unsupported comparison operator {type(operator).__name__}"
+                    )
+                current = operation(left, right)
+            if combined is not None:
+                combined = _filter_boolean_pair(combined, current, conjunction=True)
+            else:
+                combined = current
+            left = right
+        return combined
+
+    raise ValueError(f"unsupported expression element: {type(node).__name__}")
+
+
 def filter_frame(
     frame: pd.DataFrame,
     expression: str,
     *,
     _sentinel: None = None,
 ) -> tuple[pd.DataFrame, ReshapeReport]:
-    """Keep the rows matching a pandas ``query`` expression.
+    """Filter rows using a safe, allowlisted expression language.
 
-    The expression runs through ``DataFrame.query`` with the python
-    engine only -- it is pandas' own expression grammar (column names,
-    comparisons, ``and``/``or``/``in``), never arbitrary Python
-    ``eval``.  A syntax error surfaces pandas' message verbatim so the
-    user can fix the expression; an expression naming an unknown
-    column is caught by the same parser.
+    Supported syntax: column comparisons, membership against literal
+    collections, boolean and/or/not, parentheses, numeric unary signs,
+    and scalar string/numeric/boolean/None literals. Column names with
+    spaces or Python keywords may be wrapped in backticks. Attribute
+    access, function calls, subscripting, comprehensions, arithmetic
+    expressions and arbitrary Python are rejected before execution.
     """
     _require_frame(frame, "frame")
-    if not expression.strip():
+    if not isinstance(expression, str) or not expression.strip():
         raise ValueError("empty filter expression")
-
-    # Columns named after Python keywords (pharma frames do carry a
-    # ``yield`` column) are pandas' documented backtick-escape case:
-    # rewrite bare keyword tokens into ```name``` before the query
-    # parser sees them.  Only tokens that are BOTH keywords and actual
-    # column names are escaped -- ``in``/``and``/``or`` in operator
-    # position are grammar, never columns, and mangling them breaks
-    # the parse.  Already-backticked names are left alone.
-    columns = {str(c) for c in frame.columns}
-    keyword_tokens = sorted(
-        {
-            t
-            for t in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", expression)
-            if keyword.iskeyword(t) and t in columns
-        }
-    )
-    prepared = expression
-    for token in keyword_tokens:
-        prepared = re.sub(rf"(?<!`)\b{re.escape(token)}\b(?!`)", f"`{token}`", prepared)
+    if len(expression) > 4096:
+        raise ValueError("filter expression exceeds the 4096-character limit")
 
     try:
-        out = frame.query(prepared, engine="python").reset_index(drop=True)
-    except Exception as exc:  # pandas raises several syntax-error types
+        prepared, aliases, columns = _filter_column_aliases(expression, frame)
+        tree = ast.parse(prepared, mode="eval")
+        if sum(1 for _ in ast.walk(tree)) > 128:
+            raise ValueError("filter expression exceeds the 128-node limit")
+        mask = _evaluate_filter_node(tree.body, frame, aliases, columns)
+        if isinstance(mask, bool):
+            mask = pd.Series(mask, index=frame.index)
+        if not isinstance(mask, pd.Series) or not pd.api.types.is_bool_dtype(mask.dtype):
+            raise ValueError("filter expression must produce a boolean row mask")
+        out = frame.loc[mask.fillna(False)].reset_index(drop=True)
+    except Exception as exc:
         raise ValueError(f"invalid filter expression {expression!r}: {exc}") from exc
+
     if len(out) == len(frame):
         detail = "expression matched every row (no rows removed)"
     elif len(out) == 0:
