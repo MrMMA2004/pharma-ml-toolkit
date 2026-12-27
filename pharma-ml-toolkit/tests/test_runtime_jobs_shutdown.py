@@ -122,3 +122,107 @@ def test_shutdown_cancels_running_and_slot_queued_jobs_without_stuck_queue() -> 
     }
     assert {first.job_id, second.job_id} <= cancelled_ids
     assert manager.is_shutdown
+
+
+def test_job_configuration_is_a_nested_submission_snapshot() -> None:
+    manager = JobManager(EventBus())
+    started = threading.Event()
+    release = threading.Event()
+
+    def wait_for_release() -> str:
+        started.set()
+        if not release.wait(5.0):
+            raise TimeoutError("test did not release the job")
+        return "done"
+
+    original = {"split": {"ratios": [0.7, 0.15, 0.15]}}
+    try:
+        record = manager.submit(
+            "test.snapshot",
+            "datasets",
+            wait_for_release,
+            configuration=original,
+            expensive=False,
+        )
+        assert started.wait(2.0)
+        original["split"]["ratios"][0] = 0.99
+        original["split"]["ratios"].append(0.01)
+        assert record.configuration["split"]["ratios"] == [0.7, 0.15, 0.15]
+        release.set()
+        assert _wait_for(lambda: record.state is JobState.COMPLETED)
+    finally:
+        release.set()
+        manager.shutdown(drain_timeout=3.0)
+
+
+def test_persistence_writes_cannot_overwrite_a_newer_job_state() -> None:
+    from pharmaml.runtime.jobs import JobRecord
+
+    first_write_started = threading.Event()
+    allow_first_write = threading.Event()
+    second_call_started = threading.Event()
+    second_write_started = threading.Event()
+    recorded_states: list[str] = []
+    recorded_lock = threading.Lock()
+
+    class DelayedPersistence:
+        def record_job(self, view: dict) -> None:
+            state = view["state"]
+            if state == JobState.CANCELLATION_REQUESTED.value:
+                first_write_started.set()
+                if not allow_first_write.wait(3.0):
+                    raise TimeoutError("test did not release the first persistence write")
+            else:
+                second_write_started.set()
+            with recorded_lock:
+                recorded_states.append(state)
+
+    manager = JobManager(EventBus(), persistence=DelayedPersistence())
+    record = JobRecord(
+        job_id="job-persist-race",
+        operation="test.persist",
+        workspace="datasets",
+        created_at="2026-12-28T00:00:00Z",
+        configuration={},
+        state=JobState.CANCELLATION_REQUESTED,
+    )
+
+    def persist_initial_state() -> None:
+        manager._persist(record)
+
+    def persist_terminal_state() -> None:
+        second_call_started.set()
+        manager._persist(record)
+
+    first = threading.Thread(target=persist_initial_state, daemon=True)
+    second = threading.Thread(target=persist_terminal_state, daemon=True)
+    try:
+        first.start()
+        assert first_write_started.wait(2.0)
+
+        with manager._lock:
+            record.state = JobState.COMPLETED
+            record.completed_at = "2026-12-28T00:00:01Z"
+            record.stage = "completed"
+
+        second.start()
+        assert second_call_started.wait(2.0)
+        # With serialized persistence, the second write cannot reach the
+        # storage adapter until the first write is released.
+        assert not second_write_started.wait(0.1)
+
+        allow_first_write.set()
+        first.join(timeout=2.0)
+        second.join(timeout=2.0)
+        assert not first.is_alive()
+        assert not second.is_alive()
+        assert second_write_started.is_set()
+        assert recorded_states == [
+            JobState.CANCELLATION_REQUESTED.value,
+            JobState.COMPLETED.value,
+        ]
+    finally:
+        allow_first_write.set()
+        first.join(timeout=2.0)
+        second.join(timeout=2.0)
+        manager.shutdown(drain_timeout=1.0)
