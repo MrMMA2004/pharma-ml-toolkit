@@ -948,8 +948,8 @@ jobs:
 
   studio-tauri-windows:
     name: Studio Tauri (Windows compile)
-    runs-on: windows-latest
-    timeout-minutes: 90
+    runs-on: windows-2022
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: pharma-ml-toolkit
@@ -971,7 +971,9 @@ jobs:
             pharma-ml-toolkit/packaging/windows/installer-requirements.txt
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.92.0
+        with:
+          targets: x86_64-pc-windows-msvc
 
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
