@@ -575,11 +575,16 @@ def main(fail_on_5xx: bool = False, sidecar_executable: Path | None = None):
     print("rows:", len(rows), "->", out, "+", md)
 
     server_errors = [row for row in rows if (row.get("status") or 0) >= 500]
+    request_errors = [row for row in rows if row.get("status") is None]
     if server_errors:
         print(f"\n{len(server_errors)} route(s) answered 5xx:")
         for row in server_errors:
             print(f"  {row['status']} {row['method']} {row['path']}")
-    if fail_on_5xx and server_errors:
+    if request_errors:
+        print(f"\n{len(request_errors)} route(s) did not return an HTTP response:")
+        for row in request_errors:
+            print(f"  EXC {row['method']} {row['path']}: {row.get('error', '')}")
+    if fail_on_5xx and (server_errors or request_errors):
         raise SystemExit(1)
 
 
@@ -653,7 +658,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--fail-on-5xx",
         action="store_true",
-        help="exit 1 when any route answers 5xx (the CI gate)",
+        help="exit 1 when any route answers 5xx or fails to return an HTTP response (CI gate)",
     )
     parser.add_argument(
         "--sidecar",
