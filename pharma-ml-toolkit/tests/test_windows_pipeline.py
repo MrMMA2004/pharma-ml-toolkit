@@ -432,6 +432,11 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "nativeArtifactSave",
         "startNativeSaveDialogAutomation",
         "windows-native-save-dialog.ps1",
+        "table → dataset",
+        "registered dataset ",
+        "soakScientificRuns",
+        "cpuSampleCount",
+        "Get-Counter",
         "46.0700",
         "2 × 2048 matrix",
         "windowsProcessSnapshot",
@@ -453,5 +458,23 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "ValuePattern",
         "InvokePattern",
         "Get-FileHash",
+        "[System.Windows.Automation.PropertyCondition]::new",
     ):
         assert token in native_source, f"native save-dialog automation is missing {token!r}"
+
+    workspaces_source = _read(FRONTEND / "src" / "app" / "workspaces.ts")
+    workspace_labels = re.findall(
+        r'^\\s*label:\\s*"([^"]+)"',
+        workspaces_source,
+        flags=re.MULTILINE,
+    )
+    runner_workspaces = re.search(
+        r"const WORKSPACES = \\[(.*?)\\];",
+        source,
+        flags=re.DOTALL,
+    )
+    assert runner_workspaces is not None, "installed GUI runner has no workspace inventory"
+    runner_labels = re.findall(r'"([^"]+)"', runner_workspaces.group(1))
+    assert runner_labels == workspace_labels, (
+        "installed GUI navigation inventory must match the shipped workspace registry"
+    )
