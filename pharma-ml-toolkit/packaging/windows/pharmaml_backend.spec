@@ -38,6 +38,10 @@ from PyInstaller.utils.hooks import (
 SPEC_DIR = Path(SPECPATH).resolve()
 TOOLKIT = SPEC_DIR.parents[1]  # packaging/windows -> toolkit root
 
+
+sys.path.insert(0, str(SPEC_DIR))
+from backend_inventory import discover_backend_assets, discover_backend_modules  # noqa: E402
+
 APP_NAME = "pharmaml-backend"
 ICON_FILE = str(SPEC_DIR / "assets" / "pharmaml.ico")
 
@@ -129,6 +133,11 @@ hiddenimports = [
     "uvicorn.lifespan.on",
 ]
 
+# Full-source inventory: every Python module under src/pharmaml is frozen,
+# including modules reached only through lazy/dynamic imports.
+hiddenimports.extend(discover_backend_modules(TOOLKIT / "src" / "pharmaml"))
+hiddenimports = list(dict.fromkeys(hiddenimports))
+
 # part25 Phase 4 -- the official RDKit Contrib SA_Score fragment database
 # (fpscores.pkl.gz).  PyInstaller ships NO rdkit hook that collects
 # Contrib/, so without this row the frozen app's SA scoring dies with
@@ -158,6 +167,7 @@ datas = [
     (str(TOOLKIT / "LICENSE"), "."),
     (str(TOOLKIT / "VERSION"), "."),
     # meeko's forcefield/verification data (docking preparation).
+    *collect_data_files("pharmaml"),
     *collect_data_files("meeko"),
     # part33 MD-01: MDAnalysis package data (topology tables and the
     # bundled tests-data the readers' own loaders reference) + the

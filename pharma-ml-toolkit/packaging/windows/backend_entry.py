@@ -37,6 +37,57 @@ import multiprocessing
 import sys
 
 
+
+def _run_module_inventory_probe(inventory_path: str) -> int:
+    """Verify every backend module and package asset from the frozen runtime."""
+    import importlib.resources
+    import importlib.util
+    import json
+    from pathlib import PurePosixPath
+
+    try:
+        inventory = json.loads(open(inventory_path, encoding="utf-8").read())
+        modules = inventory["modules"]
+        assets = inventory.get("assets", [])
+    except Exception as exc:  # noqa: BLE001 — malformed evidence is a hard failure
+        print(f"MODULE-INVENTORY-FAIL invalid inventory: {type(exc).__name__}: {exc}")
+        return 1
+
+    failures = 0
+    for name in modules:
+        try:
+            spec = importlib.util.find_spec(name)
+            if spec is None:
+                raise ModuleNotFoundError(name)
+            print(f"MODULE-INVENTORY-OK {name}")
+        except Exception as exc:  # noqa: BLE001 — a missing frozen module is the verdict
+            print(f"MODULE-INVENTORY-FAIL {name}: {type(exc).__name__}: {exc}")
+            failures += 1
+
+    for asset in assets:
+        package = asset.get("package", "")
+        relative = asset.get("path", "")
+        try:
+            resource = importlib.resources.files(package).joinpath(
+                *PurePosixPath(relative).parts
+            )
+            if not resource.is_file():
+                raise FileNotFoundError(relative)
+            print(f"PACKAGE-ASSET-OK {package}/{relative}")
+        except Exception as exc:  # noqa: BLE001 — missing bundled data is the verdict
+            print(
+                f"PACKAGE-ASSET-FAIL {package}/{relative}: "
+                f"{type(exc).__name__}: {exc}"
+            )
+            failures += 1
+
+    print(
+        f"MODULE-INVENTORY-SUMMARY modules={len(modules)} "
+        f"assets={len(assets)} failures={failures}"
+    )
+    return 1 if failures else 0
+
+
 def _run_feature_probe(matrix_path: str) -> int:
     """Execute the feature matrix's declared probes inside THIS frozen
     runtime (stdout stays machine-clean: one verdict line per feature)."""
@@ -87,6 +138,8 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
     if len(sys.argv) == 3 and sys.argv[1] == "--feature-probe":
         sys.exit(_run_feature_probe(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] == "--module-inventory-probe":
+        sys.exit(_run_module_inventory_probe(sys.argv[2]))
     from pharmaml.api.server import main
 
     main()
