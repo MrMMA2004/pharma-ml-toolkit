@@ -313,7 +313,7 @@
       "route": "/api/v1/system/resources",
       "sourceModule": "pharmaml.runtime.cpu_temperature",
       "pinnedPackages": ["wmi==1.5.1", "pywin32==311"],
-      "importProbe": "import wmi; import pythoncom; import pharmaml.runtime.cpu_temperature",
+      "importProbe": "import wmi; import pythoncom; from pharmaml.runtime.cpu_temperature import _wmi_thermal_zone_probe; _result = _wmi_thermal_zone_probe(); assert _result.failure_code != 'provider-import-failed', 'WMI bridge imports but the frozen runtime cannot execute the thermal-zone probe'",
       "assets": [],
       "platforms": ["win32"],
       "status": "required",
