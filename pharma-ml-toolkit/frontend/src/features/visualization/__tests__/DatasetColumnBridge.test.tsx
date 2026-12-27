@@ -505,7 +505,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       );
     });
     expect(
-      await screen.findByText(/9 columns × 4 of 4 rows/),
+      await screen.findByText(/9 columns × 4 of 10 rows/),
     ).toBeInTheDocument();
   });
 });
