@@ -82,6 +82,8 @@ function windowsProcessSnapshot(hostPid) {
     "$rows += [pscustomobject]@{Name='studio-host';Id=$hostProcess.Id;CpuSeconds=$hostProcess.CPU;WorkingSetBytes=$hostProcess.WorkingSet64;PrivateBytes=$hostProcess.PrivateMemorySize64;Handles=$hostProcess.HandleCount;Threads=$hostProcess.Threads.Count}",
     "$backend=Get-Process -Name 'pharmaml-backend' -ErrorAction SilentlyContinue",
     "foreach($p in $backend){$rows += [pscustomobject]@{Name='backend-sidecar';Id=$p.Id;CpuSeconds=$p.CPU;WorkingSetBytes=$p.WorkingSet64;PrivateBytes=$p.PrivateMemorySize64;Handles=$p.HandleCount;Threads=$p.Threads.Count}}",
+    "$webview=Get-Process -Name 'msedgewebview2' -ErrorAction SilentlyContinue",
+    "foreach($p in $webview){$rows += [pscustomobject]@{Name='webview2-runtime';Id=$p.Id;CpuSeconds=$p.CPU;WorkingSetBytes=$p.WorkingSet64;PrivateBytes=$p.PrivateMemorySize64;Handles=$p.HandleCount;Threads=$p.Threads.Count}}",
     "$os=Get-CimInstance Win32_OperatingSystem",
     "$cpu=$null",
     "try{$cpuSample=Get-Counter -Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop;if($cpuSample.CounterSamples.Count -gt 0){$cpu=[double]$cpuSample.CounterSamples[0].CookedValue}}catch{}",
@@ -100,6 +102,9 @@ function windowsProcessSnapshot(hostPid) {
   }
   if (!rows.some((row) => row.Name === "backend-sidecar")) {
     throw new Error("The installed backend sidecar is no longer present.");
+  }
+  if (!rows.some((row) => row.Name === "webview2-runtime")) {
+    throw new Error("The installed WebView2 renderer/browser process is no longer present.");
   }
   return {
     processes: rows.map((row) => ({
@@ -345,7 +350,7 @@ async function main() {
     }
     report.systemResourceSummary = {
       sampleCount: report.resourceSamples.length,
-      cpuAveragePercent: median(report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
+      cpuMedianPercent: median(report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
       cpuPeakPercent: Math.max(0, ...report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
       freeRamMinimumBytes: Math.min(...report.resourceSamples.map((sample) => sample.system?.freeRamBytes).filter((value) => Number.isFinite(value) && value > 0)),
       totalRamBytes: median(report.resourceSamples.map((sample) => sample.system?.totalRamBytes).filter((value) => Number.isFinite(value) && value > 0)),
@@ -371,6 +376,9 @@ async function main() {
       }
       if (name === "studio-host" && peak > 2 * 1024 * MB) {
         throw new Error("Studio host private memory exceeded the 2 GiB CI acceptance limit.");
+      }
+      if (name === "webview2-runtime" && peak > 4 * 1024 * MB) {
+        throw new Error("WebView2 browser/renderer private memory exceeded the 4 GiB CI acceptance limit.");
       }
       if (values.length >= 20 && ending - baseline > 512 * MB) {
         throw new Error(name + " private memory grew by more than 512 MiB between baseline and final windows.");
