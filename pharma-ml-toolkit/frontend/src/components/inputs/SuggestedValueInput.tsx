@@ -34,9 +34,11 @@ export interface SuggestedValueInputProps {
   readonly onChange: (value: number | null) => void;
   /** Suggested starting values (each scientifically justified by the caller). */
   readonly suggestions: readonly number[];
-  /** The backend-validated inclusive range, mirrored as the hint. */
+  /** The backend-validated inclusive range; only these bounds constrain input. */
   readonly min?: number;
   readonly max?: number;
+  /** A descriptive span of suggested values; it never constrains custom input. */
+  readonly suggestedRange?: Readonly<{ min: number; max: number }>;
   /** Step for the up/down arrow keys (defaults to 1). */
   readonly step?: number;
   /** Unit label where applicable (e.g. "Å", "epochs" is the label's job). */
