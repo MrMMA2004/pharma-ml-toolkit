@@ -86,3 +86,26 @@ def test_frozen_feature_matrix_points_to_real_backend_modules():
         and row.get("sourceModule") not in modules
     ]
     assert not missing, f"feature matrix points outside source inventory: {missing}"
+
+
+
+def test_pull_request_ci_builds_installs_and_audits_the_real_windows_gui():
+    workflow = (ROOT.parent / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "cargo tauri build --target x86_64-pc-windows-msvc" in workflow
+    assert "msiexec.exe" in workflow
+    assert "tools/backend_gui_installability_audit.py --source --installed" in workflow
+    assert "packaging/windows/verify_sidecar.py" in workflow
+    assert "Get-Process -Name \"pharmaml-backend\"" in workflow
+    assert "Upload installed Windows GUI audit evidence" in workflow
+
+
+def test_published_installer_smoke_audits_the_installed_backend_tree():
+    workflow = (
+        ROOT.parent / ".github" / "workflows" / "windows-install-smoke.yml"
+    ).read_text(encoding="utf-8")
+    assert "7b. Audit every backend module and package resource" in workflow
+    assert "tools/backend_gui_installability_audit.py --source --installed" in workflow
+    assert "MSI_SIDECAR_DIR" in workflow
+    assert "backend-gui-installability.json" in workflow
