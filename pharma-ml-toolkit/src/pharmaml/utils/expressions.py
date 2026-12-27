@@ -16,6 +16,7 @@ _BINARY_OPERATORS = (
     ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
 )
 _UNARY_OPERATORS = (ast.UAdd, ast.USub)
+_COMPARE_OPERATORS = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
 
 
 def compile_numeric_expression(
@@ -31,7 +32,7 @@ def compile_numeric_expression(
     Names must be declared variables or explicitly whitelisted functions.
     Calls are allowed only to a bare whitelisted function name and cannot
     use keyword or star arguments. All attribute access, subscripting,
-    comprehensions, lambdas, containers, comparisons, and statements fail
+    comprehensions, lambdas, containers, and statements fail
     closed.
     """
     if not isinstance(expression, str) or not expression.strip():
@@ -70,13 +71,17 @@ def compile_numeric_expression(
             if not isinstance(node.op, _UNARY_OPERATORS):
                 raise ValueError("unsupported unary operator")
             continue
+        if isinstance(node, ast.Compare):
+            if not all(isinstance(operator, _COMPARE_OPERATORS) for operator in node.ops):
+                raise ValueError("unsupported comparison operator")
+            continue
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in functions:
                 raise ValueError("only explicitly whitelisted function calls are allowed")
             if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
                 raise ValueError("keyword and star arguments are not allowed")
             continue
-        if isinstance(node, (*_BINARY_OPERATORS, *_UNARY_OPERATORS)):
+        if isinstance(node, (*_BINARY_OPERATORS, *_UNARY_OPERATORS, *_COMPARE_OPERATORS)):
             continue
         raise ValueError(f"unsupported numeric-expression syntax: {type(node).__name__}")
 
