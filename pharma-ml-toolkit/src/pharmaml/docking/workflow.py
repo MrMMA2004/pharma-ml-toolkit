@@ -87,6 +87,7 @@ pharmaml.exceptions.DockingError: ligands directory not found: /tmp/pharmaml_doc
 from __future__ import annotations
 
 import hashlib
+import ntpath
 import os
 import platform
 import shlex
@@ -773,13 +774,34 @@ def run_autodock4(
     """
     import time
 
+    # This is the local library caller's selected work directory, not an
+    # HTTP path. The Studio API creates a private TemporaryDirectory in
+    # application.docking.dock_smiles_batch and never accepts this path from
+    # the request body. Filenames read from GPF content are validated below.
     work = Path(directory)
     if not work.is_dir():
         raise DockingError(f"docking directory not found: {work}")
 
-    # the parameter names become paths below: keep them single components
-    grid_field = safe_path_component(str(grid_field), "r.gpf")
-    dock_param = safe_path_component(str(dock_param), "r.dpf")
+    def _workspace_filename(value: str, fallback: str, label: str) -> str:
+        raw = str(value)
+        if not raw:
+            return fallback
+        basename = os.path.basename(raw)
+        if (
+            not basename
+            or basename != raw
+            or ntpath.basename(raw) != raw
+            or safe_path_component(raw, "") != raw
+        ):
+            raise DockingError(
+                f"{label} must be a single safe filename inside the docking run directory"
+            )
+        return basename
+
+    # Reject path-shaped parameters instead of silently turning them into a
+    # different basename. The POSIX + Windows basename checks are portable.
+    grid_field = _workspace_filename(grid_field, "r.gpf", "grid field")
+    dock_param = _workspace_filename(dock_param, "r.dpf", "docking parameter")
 
     glg = work / "r.glg"
     dlg = work / "r.dlg"
@@ -812,25 +834,47 @@ def run_autodock4(
             return _failure(
                 f"receptor preflight: {grid_field} does not declare a receptor file"
             )
-        # The GPF parser tokenizes receptor as one filename. Require that
-        # exact token to already be one safe component; do not normalize an
-        # attacker-controlled path and then accidentally read its basename.
-        receptor_name = safe_path_component(receptor_reference, "")
-        if not receptor_name or receptor_name != receptor_reference:
+        # Require a basename on BOTH the host platform and Windows. This
+        # rejects POSIX separators, Windows separators/drive prefixes,
+        # device names and invalid/truncated components rather than
+        # sanitizing an attacker-controlled value into a different filename.
+        receptor_name = os.path.basename(receptor_reference)
+        if (
+            not receptor_name
+            or receptor_name != receptor_reference
+            or ntpath.basename(receptor_reference) != receptor_reference
+            or safe_path_component(receptor_reference, "") != receptor_reference
+        ):
             return _failure(
                 "receptor preflight: the GPF receptor must be a single safe "
                 "filename inside the docking run directory"
             )
         try:
-            work_root = work.resolve(strict=True)
-            receptor_path = (work_root / receptor_name).resolve(strict=True)
+            # realpath follows symlinks before the containment check. The
+            # commonpath check plus a separator-terminated prefix protects
+            # sibling-prefix paths (e.g. /work-other) as well as traversal.
+            work_root = os.path.realpath(os.fspath(work))
+            receptor_candidate = os.path.realpath(
+                os.path.join(work_root, receptor_name)
+            )
             try:
-                receptor_path.relative_to(work_root)
+                common_root = os.path.commonpath((work_root, receptor_candidate))
             except ValueError:
+                return _failure(
+                    "receptor preflight: the GPF receptor resolves outside "
+                    "the docking run directory (symlink or drive escape)"
+                )
+            root_prefix = os.path.normcase(os.path.join(work_root, ""))
+            candidate_normalized = os.path.normcase(receptor_candidate)
+            if (
+                os.path.normcase(common_root) != os.path.normcase(work_root)
+                or not candidate_normalized.startswith(root_prefix)
+            ):
                 return _failure(
                     "receptor preflight: the GPF receptor resolves outside "
                     "the docking run directory (symlink escape)"
                 )
+            receptor_path = Path(receptor_candidate)
             if not receptor_path.is_file():
                 return _failure(
                     f"receptor preflight: GPF receptor {receptor_reference!r} is not a file"

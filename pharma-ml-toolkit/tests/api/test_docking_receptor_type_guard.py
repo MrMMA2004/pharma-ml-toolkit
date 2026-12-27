@@ -289,23 +289,56 @@ def test_run_autodock4_refuses_the_gpf_referenced_leaked_receptor(tmp_path: Path
 
 
 
-def test_run_autodock4_refuses_gpf_receptor_path_traversal(tmp_path: Path):
-    """A GPF cannot make the preflight read outside its run directory."""
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "../outside_receptor.pdbqt",
+        r"..\outside_receptor.pdbqt",
+        r"C:\outside_receptor.pdbqt",
+        r"\\server\share\outside_receptor.pdbqt",
+        "/tmp/outside_receptor.pdbqt",
+    ],
+)
+def test_run_autodock4_refuses_posix_and_windows_gpf_paths(
+    tmp_path: Path, reference: str
+):
+    """GPF paths are a single component on both supported host families."""
     from pharmaml.docking.workflow import run_autodock4
 
     work = tmp_path / "ligand_escape"
     work.mkdir()
-    outside = tmp_path / "outside_receptor.pdbqt"
-    outside.write_text(BAD_RECEPTOR_PDBQT, encoding="utf-8")
     (work / "r.gpf").write_text(
-        "ligand_types C\nreceptor ../outside_receptor.pdbqt\n",
-        encoding="utf-8",
+        f"ligand_types C\nreceptor {reference}\n", encoding="utf-8"
     )
     result = run_autodock4(work)
     assert result.ok is False
     assert "single safe filename inside the docking run directory" in str(result.error)
     assert not (work / "r.glg").exists()
-    assert not (work / "autogrid4.failure.log").exists()
+    assert not (work / "autodock4.failure.log").exists()
+
+
+def test_run_autodock4_refuses_a_gpf_receptor_symlink_escape(tmp_path: Path):
+    """Resolving the GPF reference must not follow a symlink outside work."""
+    from pharmaml.docking.workflow import run_autodock4
+
+    work = tmp_path / "ligand_symlink"
+    work.mkdir()
+    outside = tmp_path / "outside_receptor.pdbqt"
+    outside.write_text(BAD_RECEPTOR_PDBQT, encoding="utf-8")
+    linked = work / "linked_receptor.pdbqt"
+    try:
+        linked.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not permitted on this host")
+    (work / "r.gpf").write_text(
+        "ligand_types C\nreceptor linked_receptor.pdbqt\n", encoding="utf-8"
+    )
+    result = run_autodock4(work)
+    assert result.ok is False
+    assert "symlink escape" in str(result.error)
+    assert not (work / "r.glg").exists()
+    assert not (work / "autodock4.failure.log").exists()
+
 
 def test_run_autodock4_refuses_a_missing_gpf_receptor(tmp_path: Path):
     """An unresolved GPF reference must never be deferred to AutoGrid."""
