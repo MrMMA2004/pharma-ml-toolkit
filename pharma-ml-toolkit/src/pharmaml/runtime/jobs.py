@@ -40,8 +40,8 @@ the expensive slot on every outcome.
 
 from __future__ import annotations
 
+import copy
 import inspect
-from copy import deepcopy
 import logging
 import threading
 import time
@@ -228,7 +228,7 @@ class JobManager:
             operation=operation,
             workspace=workspace,
             created_at=_now_iso(),
-            configuration=deepcopy(configuration) if configuration is not None else {},
+            configuration=copy.deepcopy(configuration) if configuration is not None else {},
             cancellation="cooperative" if cooperative else "unsupported",
         )
         handle = _JobHandle(record=record)
