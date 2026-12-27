@@ -14,7 +14,7 @@
  * path. A configurable soak loop repeatedly navigates the installed UI and
  * samples the actual host/sidecar process metrics from Windows PowerShell.
  */
-import { chromium, expect } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -82,7 +82,11 @@ function windowsProcessSnapshot(hostPid) {
     "$rows += [pscustomobject]@{Name='studio-host';Id=$hostProcess.Id;CpuSeconds=$hostProcess.CPU;WorkingSetBytes=$hostProcess.WorkingSet64;PrivateBytes=$hostProcess.PrivateMemorySize64;Handles=$hostProcess.HandleCount;Threads=$hostProcess.Threads.Count}",
     "$backend=Get-Process -Name 'pharmaml-backend' -ErrorAction SilentlyContinue",
     "foreach($p in $backend){$rows += [pscustomobject]@{Name='backend-sidecar';Id=$p.Id;CpuSeconds=$p.CPU;WorkingSetBytes=$p.WorkingSet64;PrivateBytes=$p.PrivateMemorySize64;Handles=$p.HandleCount;Threads=$p.Threads.Count}}",
-    "ConvertTo-Json -InputObject $rows -Compress",
+    "$os=Get-CimInstance Win32_OperatingSystem",
+    "$cpu=$null",
+    "try{$cpuSample=Get-Counter -Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop;if($cpuSample.CounterSamples.Count -gt 0){$cpu=[double]$cpuSample.CounterSamples[0].CookedValue}}catch{}",
+    "$snapshot=[pscustomobject]@{Processes=$rows;System=[pscustomobject]@{CpuPercent=$cpu;TotalRamBytes=[int64]$os.TotalVisibleMemorySize*1024;FreeRamBytes=[int64]$os.FreePhysicalMemory*1024}}",
+    "ConvertTo-Json -InputObject $snapshot -Compress",
   ].join("; ");
   const output = execFileSync(
     "powershell.exe",
@@ -90,22 +94,29 @@ function windowsProcessSnapshot(hostPid) {
     { encoding: "utf8", timeout: 20_000, windowsHide: true },
   ).trim();
   const parsed = JSON.parse(output);
-  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  const rows = Array.isArray(parsed.Processes) ? parsed.Processes : [parsed.Processes];
   if (!rows.some((row) => row.Name === "studio-host" && Number(row.Id) === Number(hostPid))) {
     throw new Error("The installed Studio host process is no longer present.");
   }
   if (!rows.some((row) => row.Name === "backend-sidecar")) {
     throw new Error("The installed backend sidecar is no longer present.");
   }
-  return rows.map((row) => ({
-    name: String(row.Name),
-    pid: Number(row.Id),
-    cpuSeconds: Number(row.CpuSeconds ?? 0),
-    workingSetBytes: Number(row.WorkingSetBytes ?? 0),
-    privateBytes: Number(row.PrivateBytes ?? 0),
-    handles: Number(row.Handles ?? 0),
-    threads: Number(row.Threads ?? 0),
-  }));
+  return {
+    processes: rows.map((row) => ({
+      name: String(row.Name),
+      pid: Number(row.Id),
+      cpuSeconds: Number(row.CpuSeconds ?? 0),
+      workingSetBytes: Number(row.WorkingSetBytes ?? 0),
+      privateBytes: Number(row.PrivateBytes ?? 0),
+      handles: Number(row.Handles ?? 0),
+      threads: Number(row.Threads ?? 0),
+    })),
+    system: {
+      cpuPercent: parsed.System?.CpuPercent == null ? null : Number(parsed.System.CpuPercent),
+      totalRamBytes: Number(parsed.System?.TotalRamBytes ?? 0),
+      freeRamBytes: Number(parsed.System?.FreeRamBytes ?? 0),
+    },
+  };
 }
 
 async function main() {
@@ -221,9 +232,11 @@ async function main() {
     report.checks.nativeSaveDialogNote =
       "Export controls were verified in the installed UI; native Windows save-dialog automation is a separate acceptance lane.";
 
+    const initialSnapshot = windowsProcessSnapshot(hostPid);
     report.resourceSamples.push({
       at: new Date().toISOString(),
-      processes: windowsProcessSnapshot(hostPid),
+      processes: initialSnapshot.processes,
+      system: initialSnapshot.system,
     });
 
     const durationMs = soakMinutes * 60_000;
@@ -244,7 +257,7 @@ async function main() {
         nextNavigation = Date.now() + 30_000;
       }
       if (now >= nextSample) {
-        const processes = windowsProcessSnapshot(hostPid);
+        const snapshot = windowsProcessSnapshot(hostPid);
         const heap = await page.evaluate(() => {
           const memory = performance.memory;
           return memory && Number.isFinite(memory.usedJSHeapSize)
@@ -253,7 +266,8 @@ async function main() {
         });
         report.resourceSamples.push({
           at: new Date().toISOString(),
-          processes,
+          processes: snapshot.processes,
+          system: snapshot.system,
         });
         if (heap !== null) report.javascriptHeapSamples.push({ at: new Date().toISOString(), usedBytes: heap });
         nextSample = Date.now() + intervalSeconds * 1000;
@@ -270,6 +284,17 @@ async function main() {
         if (!grouped.has(key)) grouped.set(key, []);
         grouped.get(key).push(proc.privateBytes);
       }
+    }
+    report.systemResourceSummary = {
+      sampleCount: report.resourceSamples.length,
+      cpuAveragePercent: median(report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
+      cpuPeakPercent: Math.max(0, ...report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
+      freeRamMinimumBytes: Math.min(...report.resourceSamples.map((sample) => sample.system?.freeRamBytes).filter((value) => Number.isFinite(value) && value > 0)),
+      totalRamBytes: median(report.resourceSamples.map((sample) => sample.system?.totalRamBytes).filter((value) => Number.isFinite(value) && value > 0)),
+    };
+    if (Number.isFinite(report.systemResourceSummary.freeRamMinimumBytes)
+        && report.systemResourceSummary.freeRamMinimumBytes < 512 * MB) {
+      throw new Error("System free physical memory fell below the 512 MiB CI acceptance floor.");
     }
     report.resourceSummary = {};
     for (const [name, values] of grouped.entries()) {
