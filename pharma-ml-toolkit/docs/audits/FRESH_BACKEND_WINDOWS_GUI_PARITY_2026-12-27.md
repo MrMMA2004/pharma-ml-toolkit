@@ -100,3 +100,48 @@ The file backend-semantic-review-ledger.json now pins all 408 Python backend sou
 The follow-up CI changes are committed, and the audit branch has a push trigger so that a new Windows run can be created from the current revision. Do not mark the MSI, installed WebView2, or 45-minute soak acceptance as passed until the Windows workflow finishes successfully on the exact current commit and its JSON evidence artifact is inspected.
 
 Remaining work includes semantic review of every ledger entry, full API/request/response-to-Studio contract mapping, real scientific input/output tests in every relevant workflow, native save-dialog verification, GPU-capable hardware behavior, and soak testing on representative end-user hardware.
+
+## Extended semantic and installed-application acceptance update
+
+### Source-level findings addressed
+
+The current semantic ledger is refreshed to the current source baseline and pins all 408 backend Python files by Git blob SHA. Four complete files are currently recorded as semantically reviewed (all physical source lines covered):
+
+- `api/security.py`: reviewed with no unresolved finding.
+- `api/__main__.py`: reviewed with no unresolved finding.
+- `api/server.py`: reviewed; a non-loopback bind exposure was found and fixed by requiring numeric IPv4 loopback addresses and closing the socket on bind/listen failure.
+- `runtime/jobs.py`: reviewed; queued-cancellation, shutdown-drain, and submit/shutdown admission races were found and fixed. The worker now polls cancellably while waiting for an expensive slot; shutdown serializes with admission and emits terminal cancellation state for queued jobs.
+
+Regression tests added and wired into the Windows MSI job:
+
+- `tests/api/test_server_loopback.py`
+- `tests/test_runtime_jobs_shutdown.py`
+
+These tests are part of the CI gate, but they must not be described as passed until the latest Windows job completes.
+
+### Installed WebView2 acceptance
+
+The MSI job now launches the installed Tauri host using a CI-scoped WebView2 CDP port and isolated user-data/data directories. Playwright attaches to the installed WebView2 instance, not the Vite development server.
+
+The acceptance script:
+
+- compares the ten navigation labels to the actual workspace registry;
+- navigates all ten workspaces;
+- loads a real shipped tabular demo sample through the explicit confirmation step and verifies the registered dataset;
+- opens Datasets → Inspect and checks preview, visualization and download panels;
+- calculates RDKit descriptors from `CCO`, `not-a-smiles`, and `CCC`, checking two valid molecules, one explicitly rejected molecule, and ethanol MolWt displayed as `46.0700`;
+- calculates Morgan fingerprints with radius 2 and 2048 bits and checks a `2 × 2048` result plus one invalid SMILES;
+- exports the computed fingerprint matrix through the application artifact API and the real native Windows Save As dialog, then reads the written CSV back from disk and verifies the SHA-256 digest;
+- runs a 45-minute soak with 10-second process/system resource samples and a repeat fingerprint calculation every five minutes;
+- records host, backend and WebView2 private memory/working set, CPU, handles, threads, JS heap where exposed, system CPU and RAM; missing CPU/RAM samples fail the gate;
+- checks page errors, API 422/5xx responses, memory ceilings/growth, free RAM floor, host/sidecar/WebView2 presence, and graceful shutdown/orphan cleanup.
+
+The PowerShell Save As automation is syntax-checked on Windows before the acceptance job. The JSON report, MSI install log, module/resource inventory evidence and export file are uploaded for review.
+
+### Coverage boundaries and acceptance status
+
+This is an expanded acceptance harness, not a passed acceptance result. Until the latest commit's Windows Actions run is green and its uploaded evidence is inspected, MSI installation, installed Module/Resource zero-error status, actual installed WebView2 workflow execution, native Save As, and the 45-minute soak remain **pending**.
+
+The semantic ledger currently records 4/408 backend files as completely reviewed; the other 404 are explicitly `not_reviewed`. The current Backend→API→Studio census is a static traceability aid; it does not yet prove semantic request/response equivalence for all endpoints and all 63 capability rows. That full mapping remains outstanding.
+
+Scientific installed-GUI coverage currently proves the Datasets cheminformatics lane only. It does not yet constitute independent input/output validation of every ML, DL, Generative AI, Docking, PK/PD, Molecular Dynamics, Bacteriology & AMR, and Visualization workflow. GPU/resource behavior on representative end-user hardware (including the Quadro T2000 system) also remains a separate hardware acceptance requirement.
