@@ -978,6 +978,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
 
+      - name: Syntax-check installed WebView2 acceptance runner
+        run: node --check frontend/scripts/installed-studio-acceptance.mjs
+
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 
@@ -1241,5 +1244,6 @@ jobs:
             pharma-ml-toolkit/logs/backend-gui-installability.json
             pharma-ml-toolkit/logs/windows-backend-gui-installability.txt
             pharma-ml-toolkit/logs/pharmaml-msi-install.log
+            pharma-ml-toolkit/logs/installed-studio-acceptance.json
           if-no-files-found: ignore
           retention-days: 30
