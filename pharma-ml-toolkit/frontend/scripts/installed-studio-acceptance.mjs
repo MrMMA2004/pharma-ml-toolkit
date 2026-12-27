@@ -202,7 +202,11 @@ async function runImportedStatPlotsSmoke(page, report) {
 
   const kinds = ["box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"];
   const results = [];
-  for (const kind of kinds) {
+  for (const [index, kind] of kinds.entries()) {
+    if (index > 0) {
+      await page.getByRole("button", { name: /^\\d+ · Variables$/i })
+        .click({ timeout: 15_000 });
+    }
     await page.getByRole("button", { name: kind, exact: true })
       .click({ timeout: 15_000 });
 
@@ -229,7 +233,7 @@ async function runImportedStatPlotsSmoke(page, report) {
       .click({ timeout: 15_000 });
     await page.getByRole("button", { name: "Generate", exact: true })
       .click({ timeout: 180_000 });
-    const summary = page.getByText(new RegExp("^" + kind + " stats — \d+ points$"));
+    const summary = page.getByText(new RegExp("^" + kind + " stats — [0-9]+ points$"));
     await page.getByRole("button", { name: /^\d+ · Inspect$/i })
       .click({ timeout: 15_000 });
     await summary.waitFor({ state: "visible", timeout: 120_000 });
