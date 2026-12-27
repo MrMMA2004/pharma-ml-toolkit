@@ -167,3 +167,25 @@ def test_every_backend_router_module_is_mounted_by_the_studio_api():
         f"unknown mounted routers: {sorted(mounted - router_modules)}"
     )
     assert router_modules <= imported
+
+
+
+def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(audit_report):
+    import sys
+
+    sys.path.insert(0, str(ROOT / "src"))
+    from pharmaml.studio.capability_registry import CAPABILITIES
+
+    modules = set(audit_report["python_modules"])
+    for capability in CAPABILITIES:
+        assert capability.backend_module or capability.frontend_module, capability.capability_id
+        if capability.backend_module is not None:
+            assert capability.backend_module in modules, (
+                capability.capability_id,
+                capability.backend_module,
+            )
+        if capability.frontend_module is not None:
+            assert (ROOT.parent / capability.frontend_module).is_file(), (
+                capability.capability_id,
+                capability.frontend_module,
+            )
