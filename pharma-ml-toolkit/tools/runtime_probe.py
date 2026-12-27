@@ -494,11 +494,14 @@ def main(fail_on_5xx: bool = False, sidecar_executable: Path | None = None):
                 else:
                     print(f"seed {label} failed", seeded.status_code, seeded.text[:200])
 
+            # The shutdown operation is verified separately by verify_sidecar.py.
+            # Calling it inside this session would stop the server before later routes run.
             operations = [
                 (method.upper(), path, op)
                 for path, methods in SPEC["paths"].items()
                 for method, op in methods.items()
                 if method.lower() != "delete"
+                and path != "/api/v1/system/shutdown"
                 and not any(token in path for token in DEFERRED_TOKENS)
             ]
             deletes = [
