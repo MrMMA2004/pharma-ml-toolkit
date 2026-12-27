@@ -124,6 +124,7 @@ describe("the capability DETAIL lane (the r426 connect-up)", () => {
     capability_id: "ml.scaffold-split",
     name: "Scaffold-aware splitting",
     backend_module: "pharmaml.ml.splits",
+    frontend_module: null,
     public_api: ["scaffold_split", "ScaffoldSplitter"],
     card: "machine-learning",
     workspace: "machine-learning",
@@ -154,6 +155,22 @@ describe("the capability DETAIL lane (the r426 connect-up)", () => {
     expect(api.get).toHaveBeenCalledWith(
       "/api/v1/capabilities/ml%20odd%20id",
     );
+  });
+
+
+
+  it("accepts a frontend-only capability with an explicit UI source", async () => {
+    const frontendOnly = {
+      ...DETAIL,
+      backend_module: null,
+      frontend_module: "frontend/src/features/workflows/search.ts",
+      public_api: ["searchWorkflows"],
+    };
+    vi.mocked(api.get).mockResolvedValueOnce(frontendOnly);
+    const detail = await capabilitiesApi.capability("intro.search");
+    expect(detail.backend_module).toBeNull();
+    expect(detail.frontend_module).toBe("frontend/src/features/workflows/search.ts");
+    expect(detail.public_api).toEqual(["searchWorkflows"]);
   });
 
   it("refuses the route's null body (an unknown id) as the typed refusal", async () => {
