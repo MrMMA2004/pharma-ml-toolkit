@@ -1230,9 +1230,9 @@ def sar_mmp(req: SarMmpRequest, request: Request) -> dict:
         },
         "counts": {
             "n_rows": int(frame.shape[0]),
-            "n_pairs": int(len(pairs)),
-            "n_cliffs": int(len(cliffs.pairs)),
-            "n_transformations": int(len(deltas)),
+            "n_pairs": len(pairs),
+            "n_cliffs": len(cliffs.pairs),
+            "n_transformations": len(deltas),
         },
         "pairs": _sar_records(pairs),
         "cliffs": _sar_records(cliffs.pairs),
@@ -1530,7 +1530,7 @@ def similarity_scan_route(req: SimilarityScanRequest, request: Request) -> dict:
         "counts": {
             "n_reference": len(req.reference_smiles),
             "n_target": len(target_smiles),
-            "n_pairs": int(len(pairs)),
+            "n_pairs": len(pairs),
         },
         "pairs": _sar_records(pairs),
         "engine": "pharmaml.chem.similarity",
