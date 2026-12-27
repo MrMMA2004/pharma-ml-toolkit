@@ -72,13 +72,12 @@ def test_the_registrys_own_status_vocabulary_is_the_four_literals() -> None:
 
     statuses = {cap.status for cap in CAPABILITIES}
     assert statuses <= {"integrated", "cli", "api", "blocked"}, statuses
-    # the registry is the 62-row single source the roadmap names
+    # the registry is the 63-row single source as checked in this source revision
     assert len(CAPABILITIES) >= 60
     total = summary().total
     assert total == len(CAPABILITIES)
-    # the by_status block is a complete partition of the rows (the
-    # card's summary renders it verbatim; today's registry is
-    # all-integrated -- the card's "every row is integrated" state)
+    # the by_status block is a complete partition of all rows, including
+    # the explicit API-only capabilities that have no React/Tauri consumer.
     by_status = summary().by_status
     assert set(by_status) <= {"integrated", "cli", "api", "blocked"}
     assert sum(by_status.values()) == total
