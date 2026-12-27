@@ -36,7 +36,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Probability calibration / conformal prediction | `ml/calibration.py`, `ml/conformal*.py`, `api/routes/model_evaluation.py`, `ExplainabilityStage` | V |
 | Applicability domain / uncertainty | `ml/applicability.py`, `ml/ad_space.py`, `api/routes/applicability_domain.py`, `CompareApplicabilityLane.tsx` | V |
 | Group / scaffold / time-aware splits | split registry + `ml/splits` surface, ML Configure Split/CV stage | V |
-| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–5; real query and label-import paths run without RDKit) |
+| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels`, `POST /ml/active-learning/retrain` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`, `mlApi.retrainActiveLearning`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–6; real query, label-import, and retrain paths run without RDKit) |
 | Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
 | Transfer learning / domain adaptation | `ml/metalearn.py` has transfer machinery (`transfer_gain`); no route or UI found | P |
 | Multi-task learning | no engine module found; only incidental mentions in `benchmetrics.py` / `dataset.py` | M |
@@ -162,6 +162,16 @@ existing engines.
    `ActiveLearningPanel.test.tsx`, `tests/api/test_contracts.py`, and
    `tools/connection_audit.py --check`, plus a manual dev-server browser view
    of the Datasets Clean stage (query + import + refusal alert).
+   Slice 6 (2026-12-27) adds `POST /api/v1/ml/active-learning/retrain`:
+   the route calls `loop.retrain()` on the stored run loop and returns the new
+   round, model class, and labeled/pool counts. A run with no imported labels
+   yet, or no new labels since the last retrain, is a typed 422 refusal so a
+   plain refit is never labeled as a new round. The typed client gained
+   `mlApi.retrainActiveLearning`, and the panel gained the retrain button with
+   its summary/refusal. Verified by API tests (real engine path, incl. a
+   follow-up query in round 1 that sees the imported class),
+   `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx`,
+   contract/services/ML workspace tests, and `tools/connection_audit.py --check`.
 5. **Transporter endpoints** — missing; requires a defensible endpoint
    definition and labelled data policy before any model is added. Do not
    fabricate a transporter predictor.
@@ -171,6 +181,24 @@ existing engines.
    surface or document its limits; do not relabel plain refits as transfer.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
+
+## Slice 6 delivery notes (2026-12-27)
+
+- Added `POST /api/v1/ml/active-learning/retrain` (`run_id` body). The route
+  calls the engine's own `loop.retrain()` on the live loop in
+  `ActiveLearningRunStore`, and the store records `retrained_import_count`
+  and `retrained_round` (`mark_retrained`). Refusals: unknown run 404;
+  no imported labels yet 422; no new imported labels since the last retrain
+  422; engine validation errors 422.
+- Refreshed `contracts/openapi.json` (256 paths, 198 schemas) and
+  `frontend/src/types/api.d.ts`; added typed `mlApi.retrainActiveLearning`
+  and its parser, plus the panel's "Retrain model" button, note, summary, and
+  refusal alert (44 dictionary keys per locale).
+- API tests exercise the real engine path (no skips): retrain refusal before
+  import, retrain after import with a third class visible in a follow-up
+  query, no-new-labels refusal then second round after a new import, unknown
+  run 404, missing `run_id` validation.
+- No browser or Windows run was done for this slice.
 
 ## Slice 5 delivery notes (2026-12-27)
 
@@ -195,8 +223,8 @@ existing engines.
   plus one blank value reported "1 label(s) imported · 1 skipped · 25 labeled
   row(s) · 19 pool row(s)"; an unexported ID showed the API 422 refusal.
   No automated Playwright spec was added; Windows was not checked.
-- Retrain after import (`ActiveLearningLoop.retrain`) is still a library API;
-  the run store is in-memory and session-scoped (oldest run evicts at 32).
+- At slice 5 retraining was not yet exposed; slice 6 added the retrain route.
+  The run store is in-memory and session-scoped (oldest run evicts at 32).
 
 ## Slice 4 delivery notes (2026-12-27)
 

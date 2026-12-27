@@ -3325,6 +3325,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/active-learning/retrain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Active Learning Retrain
+         * @description Refit the stored loop on its imported labels (the §14.1 final step).
+         *
+         *     The run must carry at least one imported label, and at least one
+         *     new label since the last retrain — a plain refit with no new data
+         *     is refused instead of relabeled as an active-learning round. The
+         *     route calls the engine's own ``loop.retrain()`` on the live loop
+         *     held by the server-side run store.
+         */
+        post: operations["active_learning_retrain_api_v1_ml_active_learning_retrain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/drift": {
         parameters: {
             query?: never;
@@ -5393,6 +5419,14 @@ export interface components {
             strategy: "uncertainty" | "margin" | "entropy" | "committee" | "diversity" | "representative";
             /** Target Column */
             target_column: string;
+        };
+        /**
+         * ActiveLearningRetrainRequest
+         * @description ``POST /ml/active-learning/retrain`` body.
+         */
+        ActiveLearningRetrainRequest: {
+            /** Run Id */
+            run_id: string;
         };
         /**
          * AdSpaceSpecModel
@@ -16391,6 +16425,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ActiveLearningQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    active_learning_retrain_api_v1_ml_active_learning_retrain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveLearningRetrainRequest"];
             };
         };
         responses: {

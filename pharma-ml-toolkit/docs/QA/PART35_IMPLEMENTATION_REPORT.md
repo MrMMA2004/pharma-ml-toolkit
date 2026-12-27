@@ -327,6 +327,21 @@ measured label plus one blank value (reporting 25 labeled / 19 pool rows),
 and showed the API 422 refusal for an unexported ID. Retrain after import
 remains a library API; no automated Playwright spec was added.
 
+Slice 6 (2026-12-27) closed the active-learning loop with
+`POST /api/v1/ml/active-learning/retrain`. The route calls the engine's own
+`loop.retrain()` on the live loop stored in `ActiveLearningRunStore`; the
+store records the retrained round and the imported-label count at that
+retrain. A run with no imported labels yet, or with no new labels since the
+last retrain, gets a typed 422 refusal. The contract was refreshed (256
+paths, 198 schemas), `mlApi.retrainActiveLearning` and the panel's retrain
+button/summary/refusal were added, and the docs updated. Verified: API tests
+(28 passed, no skips; includes a follow-up query in round 1 that sees the
+imported class), `ActiveLearningPanel.test.tsx` (7 passed),
+`tests/test_frontend_active_learning.py`, contract/services/ML workspace
+tests, `npx tsc --noEmit`, `npm run build`, focused Vitest suites, and
+`tools/connection_audit.py --check` (zero gaps, zero orphans). No browser or
+Windows run was done for this slice.
+
 ## 7. Integrated research workflows
 
 Phase 4 started (2026-12-26). The audit recorded in

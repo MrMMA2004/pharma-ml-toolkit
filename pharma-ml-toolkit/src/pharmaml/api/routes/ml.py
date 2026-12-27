@@ -2185,3 +2185,64 @@ def active_learning_import_labels(
         "exported_ids": list(run.exported_ids),
         "engine": "pharmaml.ml.active_learning",
     }
+
+
+class ActiveLearningRetrainRequest(BaseModel):
+    """``POST /ml/active-learning/retrain`` body."""
+
+    run_id: str = Field(min_length=1)
+
+
+@router.post("/active-learning/retrain")
+def active_learning_retrain(
+    req: ActiveLearningRetrainRequest, request: Request
+) -> dict:
+    """Refit the stored loop on its imported labels (the §14.1 final step).
+
+    The run must carry at least one imported label, and at least one
+    new label since the last retrain — a plain refit with no new data
+    is refused instead of relabeled as an active-learning round. The
+    route calls the engine's own ``loop.retrain()`` on the live loop
+    held by the server-side run store.
+    """
+    runs = request.app.state.active_learning_runs
+    run = runs.get(req.run_id)
+    if run is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown active-learning run_id {req.run_id!r}.",
+        )
+    if not run.imported_ids:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"run {req.run_id!r} has no imported labels yet — "
+                "import labels before retraining"
+            ),
+        )
+    if run.retrained_import_count == len(run.imported_ids):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"run {req.run_id!r} has no new imported labels since the "
+                "last retrain — import labels before retraining"
+            ),
+        )
+    next_round = run.retrained_round + 1
+    try:
+        model = run.loop.retrain()
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    runs.mark_retrained(run.run_id, len(run.imported_ids), next_round)
+    return {
+        "run_id": run.run_id,
+        "round": next_round,
+        "model_class": type(model).__name__,
+        "counts": {
+            "n_labeled": int(len(run.loop.labeled)),
+            "n_pool": int(len(run.loop.pool)),
+            "n_exported": len(run.exported_ids),
+            "n_imported_total": len(run.imported_ids),
+        },
+        "engine": "pharmaml.ml.active_learning",
+    }

@@ -206,6 +206,8 @@ type ActiveLearningQueryRequestDto =
   components["schemas"]["ActiveLearningQueryRequest"];
 type ActiveLearningImportLabelsRequestDto =
   components["schemas"]["ActiveLearningImportLabelsRequest"];
+type ActiveLearningRetrainRequestDto =
+  components["schemas"]["ActiveLearningRetrainRequest"];
 
 /**
  * The AD analyze engine's own feature cap (applicability_domain.py's
@@ -3950,6 +3952,25 @@ export const mlApi = {
     )) as unknown;
     return parseActiveLearningLabelImportResult(raw);
   },
+
+  /**
+   * `POST /api/v1/ml/active-learning/retrain` — part35 Phase 4
+   * (slice 6): refit the stored query run's loop on its imported
+   * labels (the §14.1 final step). A run with no imported labels, or
+   * no new labels since the last retrain, is a typed 422 refusal.
+   */
+  async retrainActiveLearning(
+    options: ActiveLearningRetrainOptions,
+  ): Promise<ActiveLearningRetrainResult> {
+    const request: ActiveLearningRetrainRequestDto = {
+      run_id: options.runId,
+    };
+    const raw = (await api.post(
+      "/api/v1/ml/active-learning/retrain",
+      request,
+    )) as unknown;
+    return parseActiveLearningRetrainResult(raw);
+  },
 };
 
 export type ActiveLearningStrategy =
@@ -4043,6 +4064,25 @@ export interface ActiveLearningLabelImportResult {
   readonly engine: string;
 }
 
+/** `POST /api/v1/ml/active-learning/retrain` options. */
+export interface ActiveLearningRetrainOptions {
+  readonly runId: string;
+}
+
+/** `POST /api/v1/ml/active-learning/retrain` answer. */
+export interface ActiveLearningRetrainResult {
+  readonly runId: string;
+  readonly round: number;
+  readonly modelClass: string;
+  readonly counts: {
+    readonly nLabeled: number;
+    readonly nPool: number;
+    readonly nExported: number;
+    readonly nImportedTotal: number;
+  };
+  readonly engine: string;
+}
+
 /** Narrow an untrusted active-learning answer (part35 Phase 4). */
 export function parseActiveLearningQueryResult(
   raw: unknown,
@@ -4131,6 +4171,29 @@ export function parseActiveLearningLabelImportResult(
     importedIds: asStringList(r["imported_ids"]),
     skippedIds: asStringList(r["skipped_ids"]),
     exportedIds: asStringList(r["exported_ids"]),
+    engine: asString(r["engine"]) ?? "",
+  };
+}
+
+/** Narrow an untrusted active-learning retrain answer (slice 6). */
+export function parseActiveLearningRetrainResult(
+  raw: unknown,
+): ActiveLearningRetrainResult {
+  const what = "ml/active-learning/retrain";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const num = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return {
+    runId: asString(r["run_id"]) ?? "",
+    round: num(r["round"]),
+    modelClass: asString(r["model_class"]) ?? "",
+    counts: {
+      nLabeled: num(counts["n_labeled"]),
+      nPool: num(counts["n_pool"]),
+      nExported: num(counts["n_exported"]),
+      nImportedTotal: num(counts["n_imported_total"]),
+    },
     engine: asString(r["engine"]) ?? "",
   };
 }

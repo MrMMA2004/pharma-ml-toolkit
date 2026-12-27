@@ -105,6 +105,14 @@ const IMPORT_ANSWER = {
   engine: "pharmaml.ml.active_learning",
 };
 
+const RETRAIN_ANSWER = {
+  run_id: "al-run-1",
+  round: 1,
+  model_class: "RandomForestClassifier",
+  counts: { n_labeled: 25, n_pool: 19, n_exported: 5, n_imported_total: 1 },
+  engine: "pharmaml.ml.active_learning",
+};
+
 function fillForm() {
   fireEvent.change(
     screen.getByLabelText(en.datasetsActiveLearning.poolDatasetLabel),
@@ -277,6 +285,98 @@ describe("ActiveLearningPanel (part35 Phase 4)", () => {
     expect(alert.textContent).toContain(
       "id 'row-99' was never exported by query() — refusing",
     );
+  });
+
+  it("retrains the stored run after labels are imported", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce(ANSWER)
+      .mockResolvedValueOnce(IMPORT_ANSWER)
+      .mockResolvedValueOnce(RETRAIN_ANSWER);
+    render(
+      <ActiveLearningPanel
+        datasets={[LABELED, POOL]}
+        selectedId="ds-lab"
+      />,
+    );
+    fillForm();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.runButton,
+      }),
+    );
+    await screen.findByText("al-run-1");
+    fireEvent.change(
+      screen.getByLabelText(en.datasetsActiveLearning.importLabelsLabel),
+      { target: { value: "pool-01,1" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.importButton,
+      }),
+    );
+    await screen.findByText(
+      fmtN(en.datasetsActiveLearning.importSummaryTemplate, [
+        "1",
+        "1",
+        "25",
+        "19",
+      ]),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.retrainButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/ml/active-learning/retrain",
+        { run_id: "al-run-1" },
+      );
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          fmtN(en.datasetsActiveLearning.retrainSummaryTemplate, [
+            "1",
+            "25",
+            "19",
+            "RandomForestClassifier",
+          ]),
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  it("shows the server's typed refusal for a retrain without imported labels", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce(ANSWER)
+      .mockRejectedValueOnce(
+        new ApiError(
+          422,
+          "run 'al-run-1' has no imported labels yet — import labels before retraining",
+        ),
+      );
+    render(
+      <ActiveLearningPanel
+        datasets={[LABELED, POOL]}
+        selectedId="ds-lab"
+      />,
+    );
+    fillForm();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.runButton,
+      }),
+    );
+    await screen.findByText("al-run-1");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.retrainButton,
+      }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("API 422");
+    expect(alert.textContent).toContain("has no imported labels yet");
   });
 
   it("shows the empty-registry note when no dataset exists", () => {

@@ -261,6 +261,21 @@
         "title": "ActiveLearningQueryRequest",
         "type": "object"
       },
+      "ActiveLearningRetrainRequest": {
+        "description": "``POST /ml/active-learning/retrain`` body.",
+        "properties": {
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "ActiveLearningRetrainRequest",
+        "type": "object"
+      },
       "AdSpaceSpecModel": {
         "description": "part30 Phase 4 \u2014 the requested AD representation.\n\n``auto`` (the default) resolves at fit time: the full space within\nthe method cap, else a PCA projection fitted on training rows\nonly. ``full``/``subset``/``pca`` name the representation\nexplicitly; the subset lane's 50-feature selection bound is an\nexplicit METHOD-level constraint (the raw-matrix paste lane keeps\nits own request guard \u2014 a model's own width is never blocked).",
         "properties": {
@@ -19505,6 +19520,50 @@
           }
         },
         "summary": "Active Learning Query",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/active-learning/retrain": {
+      "post": {
+        "description": "Refit the stored loop on its imported labels (the \u00a714.1 final step).\n\nThe run must carry at least one imported label, and at least one\nnew label since the last retrain \u2014 a plain refit with no new data\nis refused instead of relabeled as an active-learning round. The\nroute calls the engine's own ``loop.retrain()`` on the live loop\nheld by the server-side run store.",
+        "operationId": "active_learning_retrain_api_v1_ml_active_learning_retrain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveLearningRetrainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Active Learning Retrain Api V1 Ml Active Learning Retrain Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active Learning Retrain",
         "tags": [
           "ml"
         ]
