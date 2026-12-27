@@ -626,8 +626,8 @@ class ODEModel:
         )
 
         def _is_eta(name: str) -> bool:
-            # mrgsolve's ETA(n)/EPS(n) convention lands as ETA1 … at
-            # compile time (simulate_subjects injects the draws)
+            # mrgsolve's ETA(n)/EPS(n) convention lands as ETA1/EPS1 at
+            # compile time (simulate_subjects injects ETA draws)
             return re.fullmatch(r"ET[AP]\d+", name) is not None
 
         for state, rhs in self._odes.items():
