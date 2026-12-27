@@ -611,7 +611,7 @@ class ODEModel:
         for expression in expressions:
             expression_names = {
                 name for name in _IDENT.findall(expression)
-                if re.fullmatch(r"ET[AP]\d+", name)
+                if re.fullmatch(r"(?:ETA|EPS)\d+", name)
             }
             _compile_ode_expression(expression, allowed_names | expression_names)
 
@@ -628,7 +628,7 @@ class ODEModel:
         def _is_eta(name: str) -> bool:
             # mrgsolve's ETA(n)/EPS(n) convention lands as ETA1/EPS1 at
             # compile time (simulate_subjects injects ETA draws)
-            return re.fullmatch(r"ET[AP]\d+", name) is not None
+            return re.fullmatch(r"(?:ETA|EPS)\d+", name) is not None
 
         for state, rhs in self._odes.items():
             for ident in set(_IDENT.findall(rhs)):
