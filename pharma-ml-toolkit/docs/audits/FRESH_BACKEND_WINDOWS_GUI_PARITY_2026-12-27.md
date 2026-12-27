@@ -81,18 +81,19 @@ The Windows MSI job now launches the installed Tauri host with an isolated WebVi
 The installed-GUI runner now performs these real UI and scientific checks:
 
 - navigates all ten installed Studio workspaces;
-- loads a repository-provided dataset sample through the visible confirmation step;
-- opens Datasets Inspect and verifies the returned preview, visualization panel, and CSV download surface;
+- loads a repository-provided Datasets sample through the visible confirmation step, then opens Inspect and verifies its preview, visualization panel, and CSV download surface;
+- selects the repository's `qsar-regression` sample through Demo Data and drives the Imported dataset StatPlots lane in the installed Visualization workspace;
+- executes all six imported-dataset StatPlots kinds — Box, Histogram, ECDF, Regression, Pair Grid, and Clustermap — through the visible selectors, the aligned `/datasets/{id}/columns` data path, the Generate action, and the Inspect result; it asserts a positive result point/cell count for every kind;
 - computes RDKit descriptors for valid and invalid SMILES, checks the ethanol MolWt reference (46.0700 g/mol), and verifies invalid-row reporting;
 - generates a 2 × 2048 Morgan fingerprint matrix and checks the rejected-SMILES count;
-- exports the computed frame through the native Windows Save As dialog, then reads the saved CSV back and compares its size and SHA-256 with both the automation evidence and Studio's displayed digest;
+- exports the computed fingerprint frame through the native Windows Save As dialog, then reads the saved CSV back and compares its size and SHA-256 with both the automation evidence and Studio's displayed digest;
 - runs the installed PK/PD two-compartment ODE workflow through its visible model/event controls, verifies the declared C2 concentration output and NCA summary, and repeats this ODE calculation every ten minutes during the soak;
 - runs a 45-minute soak with navigation every 30 seconds, descriptor/fingerprint work every five minutes, and ODE work every ten minutes, sampling every 10 seconds;
 - records host, backend and WebView2 private bytes, working set, CPU time, handles, threads, JavaScript heap, system CPU percentage, total RAM, and free RAM;
 - fails on missing host/sidecar/WebView2 processes, page errors, API 422/5xx responses, configured memory limits, or excessive private-memory growth;
 - uploads the machine-readable acceptance report with the MSI installation log and frozen backend inventory.
 
-The native save-dialog automation and PK/PD ODE acceptance path are implemented, but they are not accepted as passed until the corrected latest-head Windows job completes and the evidence artifact is inspected. The runner still does not execute an independent scientific calculation in every specialized workspace: ML, Deep Learning, Generative AI, Molecular Docking, Molecular Dynamics, Bacteriology & AMR, and standalone Visualization remain explicit GUI-coverage gaps.
+The native save-dialog automation, six-kind imported-dataset StatPlots path, and PK/PD ODE acceptance path are implemented, but are not accepted as passed until the corrected latest-head Windows job completes and the evidence artifact is inspected. Remaining specialized GUI execution gaps include Machine Learning, Deep Learning, Generative AI, Molecular Docking, Molecular Dynamics, and Bacteriology & AMR, plus Visualization's interactive, table-export, and HTML-report families.
 
 ### Semantic line-by-line review ledger
 
