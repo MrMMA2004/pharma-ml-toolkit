@@ -4747,6 +4747,13 @@ export const fa: Dictionary = {
     uncertaintyColumn: "عدم‌قطعیت",
     rationaleColumn: "دلیل",
     noRows: "ردیفی برای نمایش نیست.",
+    runIdLabel: "شناسهٔ اجرای پرسش",
+    importLabelsLabel: "برچسب‌های آزمایشی (در هر خط یک id,value)",
+    importLabelsPlaceholder: "pool-01,1",
+    importButton: "ورود برچسب‌های آزمایشی",
+    importingLabel: "در حال ورود…",
+    importNote: "فقط شناسه‌هایی که این اجرای پرسش صادر کرده پذیرفته می‌شوند. مقدارِ خالی نادیده گرفته می‌شود و هرگز حدس زده نمی‌شود.",
+    importSummaryTemplate: "{0} برچسب وارد شد · {1} نادیده گرفته شد · {2} ردیفِ برچسب‌دار · {3} ردیفِ استخر",
   },
 
 };

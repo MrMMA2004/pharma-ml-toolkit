@@ -308,6 +308,25 @@ also with `tests/test_frontend_active_learning.py`,
 (zero gaps, zero orphans). No browser run was done; label import and retrain
 remain a library API.
 
+Slice 5 (2026-12-27) added the active-learning label-import vertical over a
+server-side run store. `POST /api/v1/ml/active-learning/import-labels` takes
+`run_id` from a real query answer plus measured labels for that run's
+exported IDs; `ActiveLearningRunStore` (`runtime/stores.py`,
+`app.state.active_learning_runs`) keeps the live loop and the exported-ID
+ledger, and the route checks every ID before calling the engine's
+`import_experimental_labels`. Unexported, cross-run, duplicate, and
+already-imported IDs are typed 422 refusals with no row moved; a null label
+is skipped. The contract was refreshed (255 paths, 197 schemas), the typed
+`mlApi.importActiveLearningLabels` parser and the panel's run-ID + label
+import UI were added, and API tests cover the real engine path with no
+skips. `npx tsc --noEmit`, `npm run build`, focused Vitest suites, contract
+and source-pin tests, and `tools/connection_audit.py --check` passed. A
+manual dev-server view in the preview browser showed all four Datasets Clean
+stage panels, returned 10 real candidates with a run ID, imported one
+measured label plus one blank value (reporting 25 labeled / 19 pool rows),
+and showed the API 422 refusal for an unexported ID. Retrain after import
+remains a library API; no automated Playwright spec was added.
+
 ## 7. Integrated research workflows
 
 Phase 4 started (2026-12-26). The audit recorded in

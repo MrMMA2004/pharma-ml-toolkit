@@ -290,3 +290,182 @@ class TestActiveLearningQueryRoute:
         detail = r.json()["detail"]
         assert "missing_smiles" in detail
         assert "pool dataset" in detail
+
+    def test_query_answer_carries_a_run_id_and_exported_ids(self, client, datasets):
+        body = _query(client, datasets)
+        assert body["run_id"].startswith("al-")
+        assert body["exported_ids"] == [row["id"] for row in body["candidates"]]
+        assert len(body["exported_ids"]) == 5
+
+    def test_query_runs_are_registered_in_the_server_side_store(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record is not None
+        assert record.exported_ids == body["exported_ids"]
+        assert record.imported_ids == []
+        assert record.labeled_dataset_id == body["labeled_dataset_id"]
+        assert record.pool_dataset_id == body["pool_dataset_id"]
+
+
+def _query(client, datasets, **overrides) -> dict:
+    labeled_id, pool_id = datasets
+    r = client.post(
+        "/api/v1/ml/active-learning/query",
+        headers=auth_headers(),
+        json=_body(labeled_id, pool_id, **overrides),
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _import_labels(client, run_id: str, labels: list[dict]):
+    return client.post(
+        "/api/v1/ml/active-learning/import-labels",
+        headers=auth_headers(),
+        json={"run_id": run_id, "labels": labels},
+    )
+
+
+class TestActiveLearningImportLabelsRoute:
+    def test_import_moves_measured_rows_and_skips_missing_values(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        r = _import_labels(
+            client,
+            body["run_id"],
+            [
+                {"id": ids[0], "experimental_label": 1},
+                {"id": ids[1], "experimental_label": None},
+            ],
+        )
+        assert r.status_code == 200, r.text
+        answer = r.json()
+        assert answer["run_id"] == body["run_id"]
+        assert answer["labeled_dataset_id"] == body["labeled_dataset_id"]
+        assert answer["pool_dataset_id"] == body["pool_dataset_id"]
+        assert answer["engine"] == "pharmaml.ml.active_learning"
+        assert answer["imported"] == 1
+        assert answer["skipped"] == 1
+        assert answer["imported_ids"] == [ids[0]]
+        assert answer["skipped_ids"] == [ids[1]]
+        assert answer["exported_ids"] == ids
+        assert answer["counts"] == {
+            "n_labeled": 25,
+            "n_pool": 19,
+            "n_exported": 5,
+            "n_imported_total": 1,
+        }
+        # The live loop really moved the measured row from pool to labeled.
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.imported_ids == [ids[0]]
+        assert len(record.loop.labeled) == 25
+        assert len(record.loop.pool) == 19
+        moved = record.loop.labeled[record.loop.labeled["cid"] == ids[0]]
+        assert len(moved) == 1
+        assert int(moved["y"].iloc[0]) == 1
+
+    def test_import_accepts_string_labels_without_coercion(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        r = _import_labels(
+            client, body["run_id"], [{"id": ids[0], "experimental_label": "active"}]
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["imported"] == 1
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        moved = record.loop.labeled[record.loop.labeled["cid"] == ids[0]]
+        assert moved["y"].iloc[0] == "active"
+
+    def test_unexported_id_is_a_typed_422_refusal_and_no_row_moves(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        r = _import_labels(
+            client,
+            body["run_id"],
+            [
+                {"id": ids[0], "experimental_label": 1},
+                {"id": "row-99", "experimental_label": 1},
+            ],
+        )
+        assert r.status_code == 422
+        assert (
+            "id 'row-99' was never exported by query() — refusing"
+            in r.json()["detail"]
+        )
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.imported_ids == []
+        assert len(record.loop.labeled) == 24
+        assert len(record.loop.pool) == 20
+
+    def test_id_from_a_different_run_is_refused(self, client, datasets):
+        first = _query(client, datasets)
+        second = _query(client, datasets, strategy="diversity", n_query=3)
+        only_in_second = [
+            i for i in second["exported_ids"] if i not in set(first["exported_ids"])
+        ]
+        assert only_in_second, "fixture runs must export at least one different id"
+        r = _import_labels(
+            client,
+            first["run_id"],
+            [{"id": only_in_second[0], "experimental_label": 1}],
+        )
+        assert r.status_code == 422
+        assert "was never exported by query() — refusing" in r.json()["detail"]
+
+    def test_reimporting_the_same_id_is_a_typed_422(self, client, datasets):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        first = _import_labels(
+            client, body["run_id"], [{"id": ids[0], "experimental_label": 1}]
+        )
+        assert first.status_code == 200, first.text
+        again = _import_labels(
+            client, body["run_id"], [{"id": ids[0], "experimental_label": 0}]
+        )
+        assert again.status_code == 422
+        detail = again.json()["detail"]
+        assert "was already imported for run" in detail
+        assert "refusing" in detail
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.imported_ids == [ids[0]]
+
+    def test_duplicate_ids_in_one_batch_are_refused(self, client, datasets):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        r = _import_labels(
+            client,
+            body["run_id"],
+            [
+                {"id": ids[0], "experimental_label": 1},
+                {"id": ids[0], "experimental_label": 0},
+            ],
+        )
+        assert r.status_code == 422
+        assert "more than once in the labels batch" in r.json()["detail"]
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.imported_ids == []
+
+    def test_unknown_run_id_is_404(self, client, datasets):
+        r = _import_labels(
+            client,
+            "al-does-not-exist",
+            [{"id": "pool-01", "experimental_label": 1}],
+        )
+        assert r.status_code == 404
+        assert "Unknown active-learning run_id" in r.json()["detail"]
+
+    def test_empty_labels_list_is_a_request_validation_error(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        r = _import_labels(client, body["run_id"], [])
+        assert r.status_code == 422
+        assert isinstance(r.json()["detail"], list)

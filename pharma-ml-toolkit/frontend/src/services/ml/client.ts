@@ -204,6 +204,8 @@ type SemiSupervisedEvaluateRequest =
   components["schemas"]["SemiSupervisedEvaluateRequest"];
 type ActiveLearningQueryRequestDto =
   components["schemas"]["ActiveLearningQueryRequest"];
+type ActiveLearningImportLabelsRequestDto =
+  components["schemas"]["ActiveLearningImportLabelsRequest"];
 
 /**
  * The AD analyze engine's own feature cap (applicability_domain.py's
@@ -3924,6 +3926,30 @@ export const mlApi = {
     )) as unknown;
     return parseActiveLearningQueryResult(raw);
   },
+
+  /**
+   * `POST /api/v1/ml/active-learning/import-labels` — part35 Phase 4
+   * (slice 5): import measured experimental labels for a query run's
+   * exported IDs. The server-side run store verifies each ID against
+   * the run's exported ledger; an unexported or already-imported ID is
+   * a typed 422 refusal and a null label is skipped, never guessed.
+   */
+  async importActiveLearningLabels(
+    options: ActiveLearningImportLabelsOptions,
+  ): Promise<ActiveLearningLabelImportResult> {
+    const request: ActiveLearningImportLabelsRequestDto = {
+      run_id: options.runId,
+      labels: options.labels.map((row) => ({
+        id: row.id,
+        experimental_label: row.experimentalLabel,
+      })),
+    };
+    const raw = (await api.post(
+      "/api/v1/ml/active-learning/import-labels",
+      request,
+    )) as unknown;
+    return parseActiveLearningLabelImportResult(raw);
+  },
 };
 
 export type ActiveLearningStrategy =
@@ -3962,6 +3988,7 @@ export interface ActiveLearningCandidateRow {
 
 /** `POST /api/v1/ml/active-learning/query` answer (part35 Phase 4). */
 export interface ActiveLearningQueryResult {
+  readonly runId: string;
   readonly labeledDatasetId: string;
   readonly poolDatasetId: string;
   readonly featureColumns: readonly string[];
@@ -3980,7 +4007,39 @@ export interface ActiveLearningQueryResult {
   };
   readonly columns: readonly string[];
   readonly candidates: readonly ActiveLearningCandidateRow[];
+  readonly exportedIds: readonly string[];
   readonly strategies: readonly string[];
+  readonly engine: string;
+}
+
+/** One measured experimental label for an exported candidate ID. */
+export interface ActiveLearningLabelInput {
+  readonly id: string;
+  readonly experimentalLabel: number | string | null;
+}
+
+/** `POST /api/v1/ml/active-learning/import-labels` options. */
+export interface ActiveLearningImportLabelsOptions {
+  readonly runId: string;
+  readonly labels: readonly ActiveLearningLabelInput[];
+}
+
+/** `POST /api/v1/ml/active-learning/import-labels` answer. */
+export interface ActiveLearningLabelImportResult {
+  readonly runId: string;
+  readonly labeledDatasetId: string;
+  readonly poolDatasetId: string;
+  readonly imported: number;
+  readonly skipped: number;
+  readonly counts: {
+    readonly nLabeled: number;
+    readonly nPool: number;
+    readonly nExported: number;
+    readonly nImportedTotal: number;
+  };
+  readonly importedIds: readonly string[];
+  readonly skippedIds: readonly string[];
+  readonly exportedIds: readonly string[];
   readonly engine: string;
 }
 
@@ -4019,6 +4078,7 @@ export function parseActiveLearningQueryResult(
       })
     : [];
   return {
+    runId: asString(r["run_id"]) ?? "",
     labeledDatasetId: asString(r["labeled_dataset_id"]) ?? "",
     poolDatasetId: asString(r["pool_dataset_id"]) ?? "",
     featureColumns: asStringList(r["feature_columns"]),
@@ -4037,7 +4097,40 @@ export function parseActiveLearningQueryResult(
     },
     columns: asStringList(r["columns"]),
     candidates,
+    exportedIds: asStringList(r["exported_ids"]),
     strategies: asStringList(r["strategies"]),
+    engine: asString(r["engine"]) ?? "",
+  };
+}
+
+/** Narrow an untrusted active-learning label-import answer (slice 5). */
+export function parseActiveLearningLabelImportResult(
+  raw: unknown,
+): ActiveLearningLabelImportResult {
+  const what = "ml/active-learning/import-labels";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const asStringList = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+  const num = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return {
+    runId: asString(r["run_id"]) ?? "",
+    labeledDatasetId: asString(r["labeled_dataset_id"]) ?? "",
+    poolDatasetId: asString(r["pool_dataset_id"]) ?? "",
+    imported: num(r["imported"]),
+    skipped: num(r["skipped"]),
+    counts: {
+      nLabeled: num(counts["n_labeled"]),
+      nPool: num(counts["n_pool"]),
+      nExported: num(counts["n_exported"]),
+      nImportedTotal: num(counts["n_imported_total"]),
+    },
+    importedIds: asStringList(r["imported_ids"]),
+    skippedIds: asStringList(r["skipped_ids"]),
+    exportedIds: asStringList(r["exported_ids"]),
     engine: asString(r["engine"]) ?? "",
   };
 }

@@ -36,7 +36,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Probability calibration / conformal prediction | `ml/calibration.py`, `ml/conformal*.py`, `api/routes/model_evaluation.py`, `ExplainabilityStage` | V |
 | Applicability domain / uncertainty | `ml/applicability.py`, `ml/ad_space.py`, `api/routes/applicability_domain.py`, `CompareApplicabilityLane.tsx` | V |
 | Group / scaffold / time-aware splits | split registry + `ml/splits` surface, ML Configure Split/CV stage | V |
-| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`) | `POST /ml/active-learning/query` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slice 4; real query path runs without RDKit) |
+| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–5; real query and label-import paths run without RDKit) |
 | Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
 | Transfer learning / domain adaptation | `ml/metalearn.py` has transfer machinery (`transfer_gain`); no route or UI found | P |
 | Multi-task learning | no engine module found; only incidental mentions in `benchmetrics.py` / `dataset.py` | M |
@@ -148,6 +148,20 @@ existing engines.
    `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`,
    `ActiveLearningPanel.test.tsx`, `tests/test_ml_workspace.py`, and
    `tools/connection_audit.py --check`.
+   Slice 5 (2026-12-27) adds `POST /api/v1/ml/active-learning/import-labels`
+   over a server-side active-learning run store (`ActiveLearningRunStore`,
+   `app.state.active_learning_runs`): the query answer now carries `run_id`
+   and `exported_ids`, and an import must reference that run's exported IDs
+   and an unused ID. Unexported, cross-run, duplicate, and already-imported
+   IDs are typed 422 refusals; null labels are skipped, never guessed; the
+   route calls the engine's own `import_experimental_labels`, which moves
+   pool rows to the labeled set. The panel gained the run-ID display and the
+   label-import box; the typed client gained
+   `mlApi.importActiveLearningLabels`. Verified by the API tests (real engine
+   path), `tests/test_frontend_active_learning.py`,
+   `ActiveLearningPanel.test.tsx`, `tests/api/test_contracts.py`, and
+   `tools/connection_audit.py --check`, plus a manual dev-server browser view
+   of the Datasets Clean stage (query + import + refusal alert).
 5. **Transporter endpoints** — missing; requires a defensible endpoint
    definition and labelled data policy before any model is added. Do not
    fabricate a transporter predictor.
@@ -157,6 +171,32 @@ existing engines.
    surface or document its limits; do not relabel plain refits as transfer.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
+
+## Slice 5 delivery notes (2026-12-27)
+
+- Added `POST /api/v1/ml/active-learning/import-labels` and the session-scoped
+  `ActiveLearningRunStore` (`runtime/stores.py`, exported through the
+  `api/stores.py` facade, registered as `app.state.active_learning_runs`).
+  The query route now registers each real `ActiveLearningLoop` run and returns
+  `run_id` + `exported_ids`; the import route verifies every ID against the
+  stored exported ledger before calling the engine's own
+  `import_experimental_labels` (pool row moves to the labeled set; a null
+  value is skipped, never guessed).
+- Refreshed `contracts/openapi.json` (255 paths, 197 schemas) and
+  `frontend/src/types/api.d.ts`; added the typed
+  `mlApi.importActiveLearningLabels` method and parser plus the run-ID and
+  label-import UI in `ActiveLearningPanel.tsx` (40 dictionary keys per locale).
+- API tests exercise the real engine path (no skips): measured import, string
+  labels, unexported ID refusal with no row moved, cross-run ID refusal,
+  re-import refusal, duplicate IDs, unknown run 404, empty labels validation.
+- Manual browser view (dev server in the preview browser): the Datasets Clean
+  stage shows the SAR, scaffold, similarity, and active-learning panels; a
+  real query returned 10 candidates and a run ID; importing one measured label
+  plus one blank value reported "1 label(s) imported · 1 skipped · 25 labeled
+  row(s) · 19 pool row(s)"; an unexported ID showed the API 422 refusal.
+  No automated Playwright spec was added; Windows was not checked.
+- Retrain after import (`ActiveLearningLoop.retrain`) is still a library API;
+  the run store is in-memory and session-scoped (oldest run evicts at 32).
 
 ## Slice 4 delivery notes (2026-12-27)
 
@@ -170,9 +210,9 @@ existing engines.
   labeled/pool upload split, uncertainty and diversity strategies,
   deterministic seed, pool-size cap, and the typed validation gates.
 - No browser or Windows verification was run for this slice.
-- The route is query-only: importing experimental labels and retraining the
-  loop remain a library API (`ActiveLearningLoop.import_experimental_labels`),
-  and no labels are fabricated by the GUI.
+- At slice 4 the route was query-only; slice 5 added the label-import route
+  over the run store. Retraining the loop remains a library API
+  (`ActiveLearningLoop.retrain`), and no labels are fabricated by the GUI.
 
 ## Slice 3 delivery notes (2026-12-27)
 

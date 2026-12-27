@@ -3270,6 +3270,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/active-learning/import-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Active Learning Import Labels
+         * @description Import measured labels for one query run's exported candidates.
+         *
+         *     The server-side run store holds the live
+         *     :class:`~pharmaml.ml.active_learning.ActiveLearningLoop` whose
+         *     history exported the candidate IDs. The route verifies every ID
+         *     against that run's exported ledger (an unexported or already
+         *     imported ID is a typed 422 refusal), skips null labels instead of
+         *     guessing, then calls the engine's own
+         *     :func:`~pharmaml.ml.active_learning.import_experimental_labels` so
+         *     the pool rows move to the labeled set through the real loop.
+         */
+        post: operations["active_learning_import_labels_api_v1_ml_active_learning_import_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/active-learning/query": {
         parameters: {
             query?: never;
@@ -5300,6 +5329,31 @@ export interface components {
          * @enum {string}
          */
         ASTValueUnit: "mg/L" | "mm";
+        /**
+         * ActiveLearningImportLabelsRequest
+         * @description ``POST /ml/active-learning/import-labels`` body.
+         *
+         *     The labels ride a real query run (``run_id`` from the query
+         *     answer).  Every ID must be in that run's exported set and must not
+         *     have been imported before; a missing label (``null``) is skipped,
+         *     never guessed.
+         */
+        ActiveLearningImportLabelsRequest: {
+            /** Labels */
+            labels: components["schemas"]["ActiveLearningLabelRow"][];
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * ActiveLearningLabelRow
+         * @description One measured experimental label returned for an exported ID.
+         */
+        ActiveLearningLabelRow: {
+            /** Experimental Label */
+            experimental_label?: number | string | null;
+            /** Id */
+            id: string;
+        };
         /**
          * ActiveLearningQueryRequest
          * @description ``POST /ml/active-learning/query`` body.
@@ -16267,6 +16321,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["XvgRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    active_learning_import_labels_api_v1_ml_active_learning_import_labels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveLearningImportLabelsRequest"];
             };
         };
         responses: {

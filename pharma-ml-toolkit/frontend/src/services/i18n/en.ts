@@ -5666,6 +5666,13 @@ export const en = {
     uncertaintyColumn: "Uncertainty",
     rationaleColumn: "Rationale",
     noRows: "No rows to show.",
+    runIdLabel: "Query run ID",
+    importLabelsLabel: "Experimental labels (one id,value per line)",
+    importLabelsPlaceholder: "pool-01,1",
+    importButton: "Import experimental labels",
+    importingLabel: "Importing…",
+    importNote: "Only IDs exported by this query run are accepted. A missing value is skipped, never guessed.",
+    importSummaryTemplate: "{0} label(s) imported · {1} skipped · {2} labeled row(s) · {3} pool row(s)",
   },
 
 } as const;

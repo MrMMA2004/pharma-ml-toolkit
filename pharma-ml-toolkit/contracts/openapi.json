@@ -122,6 +122,63 @@
         "title": "ASTValueUnit",
         "type": "string"
       },
+      "ActiveLearningImportLabelsRequest": {
+        "description": "``POST /ml/active-learning/import-labels`` body.\n\nThe labels ride a real query run (``run_id`` from the query\nanswer).  Every ID must be in that run's exported set and must not\nhave been imported before; a missing label (``null``) is skipped,\nnever guessed.",
+        "properties": {
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveLearningLabelRow"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "labels"
+        ],
+        "title": "ActiveLearningImportLabelsRequest",
+        "type": "object"
+      },
+      "ActiveLearningLabelRow": {
+        "description": "One measured experimental label returned for an exported ID.",
+        "properties": {
+          "experimental_label": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experimental Label"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ActiveLearningLabelRow",
+        "type": "object"
+      },
       "ActiveLearningQueryRequest": {
         "description": "``POST /ml/active-learning/query`` body.\n\nA thin contract over :mod:`pharmaml.ml.active_learning`: labeled\ndataset rows train the default model, pool dataset rows are ranked\nby the chosen query strategy, and the selected batch carries the\nfull \u00a714.1 retention set (id, smiles, predicted, uncertainty,\nrationale). The pool dataset's own target column is ignored.",
         "properties": {
@@ -19362,6 +19419,50 @@
         "summary": "Xvg",
         "tags": [
           "md"
+        ]
+      }
+    },
+    "/api/v1/ml/active-learning/import-labels": {
+      "post": {
+        "description": "Import measured labels for one query run's exported candidates.\n\nThe server-side run store holds the live\n:class:`~pharmaml.ml.active_learning.ActiveLearningLoop` whose\nhistory exported the candidate IDs. The route verifies every ID\nagainst that run's exported ledger (an unexported or already\nimported ID is a typed 422 refusal), skips null labels instead of\nguessing, then calls the engine's own\n:func:`~pharmaml.ml.active_learning.import_experimental_labels` so\nthe pool rows move to the labeled set through the real loop.",
+        "operationId": "active_learning_import_labels_api_v1_ml_active_learning_import_labels_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveLearningImportLabelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Active Learning Import Labels Api V1 Ml Active Learning Import Labels Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active Learning Import Labels",
+        "tags": [
+          "ml"
         ]
       }
     },

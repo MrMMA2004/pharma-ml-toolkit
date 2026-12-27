@@ -343,20 +343,26 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
   `tools/connection_audit.py --check`. Residual: the real RDKit scan path
   skips where RDKit is absent (local environment); checkpoint persistence is
   not exposed by the synchronous route; no browser run was done.
-- **Active learning — slice delivered (2026-12-27).**
-  `pharmaml.ml.active_learning` is now wired end to end:
+- **Active learning — slices delivered (2026-12-27).**
+  `pharmaml.ml.active_learning` is wired end to end:
   `POST /api/v1/ml/active-learning/query` (thin route over one labeled
-  dataset + one pool dataset; real query path, no RDKit),
+  dataset + one pool dataset; real query path, no RDKit) and
+  `POST /api/v1/ml/active-learning/import-labels` (verifies exported IDs
+  through the server-side `ActiveLearningRunStore`, then calls the engine's
+  `import_experimental_labels`; null labels are skipped, never guessed).
   `contracts/openapi.json` + `api.d.ts` refreshed, typed
-  `mlApi.activeLearningQuery` parser, and `ActiveLearningPanel.tsx` mounted
-  in the Datasets Clean stage. Evidence:
+  `mlApi.activeLearningQuery` / `mlApi.importActiveLearningLabels` parsers,
+  and `ActiveLearningPanel.tsx` in the Datasets Clean stage with query results,
+  run ID, and the label-import box. Evidence:
   `tests/api/test_active_learning_api.py` (real engine path, no skips),
   `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx`,
-  `tests/test_ml_workspace.py`, `tools/connection_audit.py --check`.
-  Residual: the route is query-only — importing experimental labels and
-  retraining stay in the library API; the pool dataset must be uploaded
-  through the dataset loader (its own target column is ignored); no browser
-  run was done.
+  `tests/test_ml_workspace.py`, `tools/connection_audit.py --check`; manual
+  dev-server browser view of the Datasets Clean stage exercised query, import,
+  and the unexported-ID refusal alert. Residual: retrain after import
+  (`ActiveLearningLoop.retrain`) stays a library API; the run store is
+  in-memory and session-scoped (evicts oldest at 32); the pool dataset must be
+  uploaded through the dataset loader (its own target column is ignored); no
+  automated Playwright spec and no Windows run.
 - **Transporter prediction and interaction analysis are missing (P1, data
   blocked).** `api/routes/admet.py` exposes only `/endpoints` and `/score`;
   no transporter endpoint definition or labelled data policy exists. Do not

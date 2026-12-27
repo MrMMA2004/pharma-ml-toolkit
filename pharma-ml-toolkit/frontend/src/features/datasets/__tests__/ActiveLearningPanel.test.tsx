@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveLearningPanel } from "@/features/datasets/ActiveLearningPanel";
 import { ApiError, api } from "@/services/api/client";
 import type { DatasetView } from "@/services/datasets/client";
-import { en, fmt3 } from "@/services/i18n";
+import { en, fmt3, fmtN } from "@/services/i18n";
 
 /**
  * part35 Phase 4 — the active-learning panel contract: the real
@@ -47,6 +47,7 @@ const POOL: DatasetView = {
 };
 
 const ANSWER = {
+  run_id: "al-run-1",
   labeled_dataset_id: "ds-lab",
   pool_dataset_id: "ds-pool",
   feature_columns: ["x1", "x2"],
@@ -79,6 +80,7 @@ const ANSWER = {
       round: 0,
     },
   ],
+  exported_ids: ["pool-01"],
   strategies: [
     "uncertainty",
     "margin",
@@ -87,6 +89,19 @@ const ANSWER = {
     "diversity",
     "representative",
   ],
+  engine: "pharmaml.ml.active_learning",
+};
+
+const IMPORT_ANSWER = {
+  run_id: "al-run-1",
+  labeled_dataset_id: "ds-lab",
+  pool_dataset_id: "ds-pool",
+  imported: 1,
+  skipped: 1,
+  counts: { n_labeled: 25, n_pool: 19, n_exported: 5, n_imported_total: 1 },
+  imported_ids: ["pool-01"],
+  skipped_ids: ["pool-02"],
+  exported_ids: ["pool-01", "pool-02", "pool-03", "pool-04", "pool-05"],
   engine: "pharmaml.ml.active_learning",
 };
 
@@ -172,6 +187,96 @@ describe("ActiveLearningPanel (part35 Phase 4)", () => {
     expect(alert.textContent).toContain("API 422");
     expect(alert.textContent).toContain("target column 'y' not in labeled");
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("imports measured labels for the exported IDs through the import route", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce(ANSWER)
+      .mockResolvedValueOnce(IMPORT_ANSWER);
+    render(
+      <ActiveLearningPanel
+        datasets={[LABELED, POOL]}
+        selectedId="ds-lab"
+      />,
+    );
+    fillForm();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.runButton,
+      }),
+    );
+    await screen.findByText("al-run-1");
+    fireEvent.change(
+      screen.getByLabelText(en.datasetsActiveLearning.importLabelsLabel),
+      { target: { value: "pool-01,1\npool-02,\n" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.importButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/ml/active-learning/import-labels",
+        {
+          run_id: "al-run-1",
+          labels: [
+            { id: "pool-01", experimental_label: 1 },
+            { id: "pool-02", experimental_label: null },
+          ],
+        },
+      );
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          fmtN(en.datasetsActiveLearning.importSummaryTemplate, [
+            "1",
+            "1",
+            "25",
+            "19",
+          ]),
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  it("shows the server's typed refusal for an unexported label ID", async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce(ANSWER)
+      .mockRejectedValueOnce(
+        new ApiError(
+          422,
+          "id 'row-99' was never exported by query() — refusing",
+        ),
+      );
+    render(
+      <ActiveLearningPanel
+        datasets={[LABELED, POOL]}
+        selectedId="ds-lab"
+      />,
+    );
+    fillForm();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.runButton,
+      }),
+    );
+    await screen.findByText("al-run-1");
+    fireEvent.change(
+      screen.getByLabelText(en.datasetsActiveLearning.importLabelsLabel),
+      { target: { value: "row-99,1" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsActiveLearning.importButton,
+      }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("API 422");
+    expect(alert.textContent).toContain(
+      "id 'row-99' was never exported by query() — refusing",
+    );
   });
 
   it("shows the empty-registry note when no dataset exists", () => {

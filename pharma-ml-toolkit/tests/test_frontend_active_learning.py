@@ -15,6 +15,8 @@ REPO = Path(__file__).resolve().parent.parent
 SRC = REPO / "src" / "pharmaml"
 FRONTEND = REPO / "frontend" / "src"
 ROUTES = SRC / "api" / "routes" / "ml.py"
+API_INIT = SRC / "api" / "__init__.py"
+RUNTIME_STORES = SRC / "runtime" / "stores.py"
 CLIENT = FRONTEND / "services" / "ml" / "client.ts"
 PANEL = FRONTEND / "features" / "datasets" / "ActiveLearningPanel.tsx"
 PAGE = FRONTEND / "features" / "datasets" / "DatasetsPage.tsx"
@@ -67,6 +69,38 @@ class TestActiveLearningRoutePins:
         assert "QUERY_STRATEGIES" in api_tests
 
 
+class TestActiveLearningImportPins:
+    def test_import_route_exists_and_uses_the_run_store(self) -> None:
+        src = _read(ROUTES)
+        assert '@router.post("/active-learning/import-labels")' in src
+        assert "request.app.state.active_learning_runs" in src
+        assert "import_experimental_labels" in src
+        # the exported-ID ledger is verified before the engine is called
+        assert "was never exported by query() — refusing" in src
+        assert "was already imported for run" in src
+        api_tests = _read(REPO / "tests" / "api" / "test_active_learning_api.py")
+        assert "/api/v1/ml/active-learning/import-labels" in api_tests
+        assert "test_import_moves_measured_rows_and_skips_missing_values" in api_tests
+        assert "test_unexported_id_is_a_typed_422_refusal_and_no_row_moves" in api_tests
+        types = _read(TYPES)
+        assert (
+            "active_learning_import_labels_api_v1_ml_active_learning_import_labels_post"
+            in types
+        )
+        assert '"ActiveLearningImportLabelsRequest"' in types
+
+    def test_run_store_is_registered_on_the_app_state(self) -> None:
+        init = _read(API_INIT)
+        assert "from .stores import (" in init
+        assert "ActiveLearningRunStore," in init
+        assert "app.state.active_learning_runs = ActiveLearningRunStore()" in init
+        stores = _read(RUNTIME_STORES)
+        assert "class ActiveLearningRunStore:" in stores
+        assert "class ActiveLearningRunRecord:" in stores
+        assert "MAX_ACTIVE_LEARNING_RUNS" in stores
+        assert "def mark_imported(" in stores
+
+
 class TestActiveLearningFrontendPins:
     def test_client_mirrors_the_route_with_generated_request_types(self) -> None:
         client = _read(CLIENT)
@@ -78,10 +112,20 @@ class TestActiveLearningFrontendPins:
         )
         assert "async activeLearningQuery(" in client
         assert "export function parseActiveLearningQueryResult(" in client
+        assert "/api/v1/ml/active-learning/import-labels" in client
+        assert (
+            'type ActiveLearningImportLabelsRequestDto =\n'
+            '  components["schemas"]["ActiveLearningImportLabelsRequest"]'
+            in client
+        )
+        assert "async importActiveLearningLabels(" in client
+        assert "export function parseActiveLearningLabelImportResult(" in client
 
     def test_panel_calls_the_verb_and_renders_refusals(self) -> None:
         panel = _read(PANEL)
         assert "mlApi.activeLearningQuery(" in panel
+        assert "mlApi.importActiveLearningLabels(" in panel
+        assert "fmtN(s.importSummaryTemplate" in panel
         assert 'role="alert"' in panel
         assert "describeError" in panel and "instanceof ApiError" in panel
         # panel strings ride the dictionary branch, not frozen literals
@@ -108,8 +152,12 @@ class TestActiveLearningFrontendPins:
         en_branch = _ts_branch(EN, "datasetsActiveLearning")
         fa_branch = _ts_branch(FA, "datasetsActiveLearning")
         assert sorted(en_branch) == sorted(fa_branch)
-        assert len(en_branch) >= 33
+        assert len(en_branch) >= 40
         assert en_branch["runButton"] == "Rank candidates"
+        assert en_branch["importButton"] == "Import experimental labels"
+        for slot in ("{0}", "{1}", "{2}", "{3}"):
+            assert slot in en_branch["importSummaryTemplate"]
+            assert slot in fa_branch["importSummaryTemplate"]
         assert "{0}" in en_branch["summaryTemplate"]
         assert "{1}" in en_branch["summaryTemplate"]
         assert "{2}" in en_branch["summaryTemplate"]

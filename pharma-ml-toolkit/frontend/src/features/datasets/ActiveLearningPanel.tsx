@@ -2,14 +2,16 @@
  * part35 Phase 4 — the active-learning panel in the Datasets Clean
  * stage.
  *
- * One lane over the existing `pharmaml.ml.active_learning` engine:
+ * Two lanes over the existing `pharmaml.ml.active_learning` engine:
  * `POST /api/v1/ml/active-learning/query` ranks unlabeled pool
- * candidates by a query strategy over a labeled dataset. The route
- * only ranks candidates and returns the per-molecule rationale; it
- * never fabricates experimental labels. The engine runs without
- * RDKit, and validation errors arrive as typed 422s.
+ * candidates by a query strategy over a labeled dataset;
+ * `POST /api/v1/ml/active-learning/import-labels` folds measured
+ * experimental labels for a query run's exported IDs into the loop.
+ * The routes never fabricate labels: an unexported or already-imported
+ * ID is a typed 422 refusal and a missing value is skipped. The engine
+ * runs without RDKit, and validation errors arrive as typed 422s.
  *
- * The component keeps only form state and the last answer; every
+ * The component keeps only form state and the last answers; every
  * scientific value comes from the backend response.
  */
 
@@ -20,10 +22,12 @@ import { ApiError } from "@/services/api/client";
 import type { DatasetView } from "@/services/datasets/client";
 import {
   mlApi,
+  type ActiveLearningLabelImportResult,
+  type ActiveLearningLabelInput,
   type ActiveLearningQueryResult,
   type ActiveLearningStrategy,
 } from "@/services/ml/client";
-import { fmt3, useTranslation } from "@/services/i18n";
+import { fmt3, fmtN, useTranslation } from "@/services/i18n";
 
 export interface ActiveLearningPanelProps {
   /** The live dataset registry (labeled + pool selectors). */
@@ -41,6 +45,30 @@ function describeError(error: unknown): string {
     return `API ${error.status}: ${detail}`;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Parse `id,value` lines into measured labels; a blank value is null. */
+function parseLabelLines(text: string): ActiveLearningLabelInput[] {
+  const rows: ActiveLearningLabelInput[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed === "") continue;
+    const comma = trimmed.indexOf(",");
+    const id = (comma === -1 ? trimmed : trimmed.slice(0, comma)).trim();
+    const rawValue = comma === -1 ? "" : trimmed.slice(comma + 1).trim();
+    if (id === "") continue;
+    let experimentalLabel: number | string | null = null;
+    if (
+      rawValue !== "" &&
+      rawValue.toLowerCase() !== "nan" &&
+      rawValue.toLowerCase() !== "null"
+    ) {
+      const numeric = Number(rawValue);
+      experimentalLabel = Number.isFinite(numeric) ? numeric : rawValue;
+    }
+    rows.push({ id, experimentalLabel });
+  }
+  return rows;
 }
 
 function Cell({ value }: { readonly value: unknown }) {
@@ -69,6 +97,11 @@ export function ActiveLearningPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ActiveLearningQueryResult | null>(null);
+  const [labelsText, setLabelsText] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importResult, setImportResult] =
+    useState<ActiveLearningLabelImportResult | null>(null);
 
   const labeledId =
     labeledChoice || selectedId || datasets[0]?.dataset_id || "";
@@ -102,6 +135,8 @@ export function ActiveLearningPanel({
     if (labeledDataset === null || poolDataset === null) return;
     setBusy(true);
     setError(null);
+    setImportError(null);
+    setImportResult(null);
     const nQueryNumber = Number(nQuery);
     const seedNumber = Number(randomState);
     try {
@@ -126,6 +161,26 @@ export function ActiveLearningPanel({
       setResult(null);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleImport(): Promise<void> {
+    if (result === null || result.runId === "") return;
+    const labels = parseLabelLines(labelsText);
+    if (labels.length === 0) return;
+    setImporting(true);
+    setImportError(null);
+    try {
+      const answer = await mlApi.importActiveLearningLabels({
+        runId: result.runId,
+        labels,
+      });
+      setImportResult(answer);
+    } catch (caught: unknown) {
+      setImportError(describeError(caught));
+      setImportResult(null);
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -387,6 +442,58 @@ export function ActiveLearningPanel({
               </div>
             </div>
           )}
+        </div>
+      ) : null}
+
+      {result !== null && result.runId !== "" ? (
+        <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            {s.runIdLabel}{" "}
+            <span className="font-mono">{result.runId}</span>
+          </p>
+          <label className="mt-2 block text-xs text-[var(--color-muted-foreground)]">
+            {s.importLabelsLabel}
+            <textarea
+              rows={3}
+              value={labelsText}
+              onChange={(event) => setLabelsText(event.target.value)}
+              placeholder={s.importLabelsPlaceholder}
+              className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+            />
+          </label>
+          <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+            {s.importNote}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <Button
+              size="sm"
+              disabled={importing || parseLabelLines(labelsText).length === 0}
+              onClick={() => void handleImport()}
+            >
+              {importing ? s.importingLabel : s.importButton}
+            </Button>
+          </div>
+          {importError !== null ? (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-[var(--color-destructive)]"
+            >
+              {importError}
+            </p>
+          ) : null}
+          {importResult !== null ? (
+            <p
+              role="status"
+              className="mt-2 text-xs text-[var(--color-muted-foreground)]"
+            >
+              {fmtN(s.importSummaryTemplate, [
+                String(importResult.imported),
+                String(importResult.skipped),
+                String(importResult.counts.nLabeled),
+                String(importResult.counts.nPool),
+              ])}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </section>
