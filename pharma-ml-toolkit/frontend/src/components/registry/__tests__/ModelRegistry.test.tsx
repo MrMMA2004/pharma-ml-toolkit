@@ -372,6 +372,54 @@ describe("ModelRegistry (part16 §15.3)", () => {
     expect(screen.getByText("2 / 16")).toBeTruthy();
   });
 
+  it("renders a focused reuse view without the ML catalog or management actions", async () => {
+    mlMocks.trained.mockResolvedValue({ models: [...TRAINED] });
+    mlMocks.trainedView.mockResolvedValue(TRAINED[0]);
+
+    render(
+      <ModelRegistry
+        variant="reuse"
+        description="Import a compatible tabular model and apply it to a new dataset."
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("2 / 16")).toBeTruthy();
+    });
+    expect(
+      screen.getByText(
+        "Import a compatible tabular model and apply it to a new dataset.",
+      ),
+    ).toBeTruthy();
+    expect(mlMocks.catalog).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Model registry catalog")).toBeNull();
+
+    const trainedTable = screen.getByLabelText("Trained models");
+    expect(
+      within(trainedTable).getByLabelText("trained model mdl-20250601-0001"),
+    ).toBeTruthy();
+    expect(
+      within(trainedTable).queryByRole("columnheader", { name: /Actions/ }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "export logistic_regression as a joblib artifact",
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "delete logistic_regression from the session registry",
+      }),
+    ).toBeNull();
+
+    await userEvent.click(
+      within(trainedTable).getByLabelText("trained model mdl-20250601-0001"),
+    );
+    await waitFor(() => {
+      expect(mlMocks.trainedView).toHaveBeenCalledWith("mdl-20250601-0001");
+    });
+  });
+
   it("surfaces a rejected listing through the error banner, never a fabricated table", async () => {
     mlMocks.catalog.mockRejectedValue(new Error("backend not booted"));
     mlMocks.trained.mockRejectedValue(new Error("backend not booted"));
