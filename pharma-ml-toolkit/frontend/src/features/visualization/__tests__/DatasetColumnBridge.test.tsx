@@ -467,7 +467,8 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
           returned: 4,
           truncated: false,
           sampling_method: "none",
-          row_index: [0, 1, 2, 3],
+          // Source row labels are not offsets into the compact values arrays.
+          row_index: [2, 4, 6, 8],
           values,
           null_masks,
           null_counts: {},
