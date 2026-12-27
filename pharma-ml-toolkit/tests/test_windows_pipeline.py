@@ -428,9 +428,14 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "invalidSmilesReportedForDescriptors",
         "installedMorganFingerprints",
         "fingerprintDimensions",
+        "nativeSaveDialogInvoked",
+        "nativeArtifactSave",
+        "startNativeSaveDialogAutomation",
+        "windows-native-save-dialog.ps1",
         "46.0700",
         "2 × 2048 matrix",
         "windowsProcessSnapshot",
+        "webview2-runtime",
         "resourceSamples",
         "systemResourceSummary",
         "soakCompleted",
@@ -439,3 +444,14 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     assert "playwright.fullstack.config" not in source, (
         "the installed GUI acceptance runner must not silently fall back to Vite"
     )
+    native_save = FRONTEND / "scripts" / "windows-native-save-dialog.ps1"
+    assert native_save.is_file(), "native Windows save-dialog automation is missing"
+    native_source = _read(native_save)
+    for token in (
+        "UIAutomationClient",
+        "AutomationElement",
+        "ValuePattern",
+        "InvokePattern",
+        "Get-FileHash",
+    ):
+        assert token in native_source, f"native save-dialog automation is missing {token!r}"
