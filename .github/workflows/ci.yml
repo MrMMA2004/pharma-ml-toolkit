@@ -641,6 +641,13 @@ jobs:
       - name: Frozen feature probe (source lane)
         run: python packaging/windows/frozen_feature_probe.py --source
 
+      - name: Complete backend source inventory and API/UI cross-reference
+        shell: bash
+        run: |
+          mkdir -p build/backend-gui-installability
+          python -m pytest tests/test_backend_gui_installability.py -o addopts="-q --tb=short"
+          python tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source.json
+
       - name: Show the installed stack
         run: |
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
@@ -994,6 +1001,22 @@ jobs:
           python -m pip install --no-deps -e .
           python -c "import pharmaml, fastapi, uvicorn, psutil, wmi, pythoncom; print('Windows freeze inputs OK', pharmaml.__version__)"
 
+      - name: Verify the full backend source inventory on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force "build/backend-gui-installability" | Out-Null
+          python -m pytest tests/test_backend_gui_installability.py -o addopts="-q --tb=short"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the complete backend inventory tests failed on Windows"
+            exit 1
+          }
+          python tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source-windows.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the complete backend source audit failed on Windows"
+            exit 1
+          }
+
       - name: Freeze the actual FastAPI backend sidecar
         shell: pwsh
         run: |
@@ -1028,6 +1051,11 @@ jobs:
             Write-Host "::error::a required backend feature or declared asset is missing from the frozen sidecar"
             exit 1
           }
+          python tools/backend_gui_installability_audit.py --dist build/windows-backend/pharmaml-backend --report build/backend-gui-installability/frozen.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::a source Python module or package resource is missing from the frozen sidecar"
+            exit 1
+          }
 
       # Stage the REAL frozen executable tree, not an empty placeholder.
       # tauri.conf.json maps src-tauri/resources/backend to backend/ in the
@@ -1053,7 +1081,21 @@ jobs:
             Write-Host "::error::the Tauri-staged sidecar lost a declared feature or asset"
             exit 1
           }
+          python tools/backend_gui_installability_audit.py --dist $destination --report build/backend-gui-installability/tauri-staged.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri-staged sidecar is missing a source module or package resource"
+            exit 1
+          }
 
       - name: Compile the Tauri host with the real sidecar resources
         working-directory: pharma-ml-toolkit/src-tauri
         run: cargo build
+
+      - name: Upload full backend module and resource audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-gui-installability-${{ github.sha }}
+          path: pharma-ml-toolkit/build/backend-gui-installability/
+          if-no-files-found: warn
+          retention-days: 30

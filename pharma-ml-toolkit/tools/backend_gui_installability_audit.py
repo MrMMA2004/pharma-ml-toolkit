@@ -37,7 +37,11 @@ SPEC_PATH = ROOT / "packaging" / "windows" / "pharmaml_backend.spec"
 ENTRY_PATH = ROOT / "packaging" / "windows" / "backend_entry.py"
 
 sys.path.insert(0, str(ROOT / "packaging" / "windows"))
-from backend_inventory import discover_backend_assets, discover_backend_modules  # noqa: E402
+from backend_inventory import (  # noqa: E402
+    discover_backend_assets,
+    discover_backend_modules,
+    discover_studio_bundle_assets,
+)
 
 HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head", "options"}
 API_CALL = re.compile(
@@ -193,6 +197,7 @@ def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def build_report() -> dict[str, Any]:
     module_names = discover_backend_modules(PACKAGE_ROOT)
     assets = discover_backend_assets(PACKAGE_ROOT)
+    bundle_assets = discover_studio_bundle_assets(ROOT)
     known = set(module_names)
     file_by_module: dict[str, Path] = {}
     rows: list[dict[str, Any]] = []
@@ -261,6 +266,8 @@ def build_report() -> dict[str, Any]:
             "python_files": len(rows),
             "python_modules": len(module_names),
             "package_assets": len(assets),
+            "studio_bundle_assets": len(bundle_assets),
+            "studio_bundle_asset_bytes": sum(int(asset["bytes"]) for asset in bundle_assets),
             "physical_python_lines": totals["physical"],
             "non_empty_python_lines": totals["non_empty"],
             "comment_lines": totals["comment"],
@@ -278,6 +285,7 @@ def build_report() -> dict[str, Any]:
         "studio_import_reachable_modules": sorted(reachable),
         "not_statically_reachable_from_api": sorted(known - reachable),
         "package_assets": assets,
+        "studio_bundle_assets": bundle_assets,
         "api_operations": operations,
         "frontend_api_calls": calls,
         "workspace_pages": pages,
@@ -304,9 +312,10 @@ def _resolve_executable(sidecar: Path) -> Path:
 def probe_frozen_sidecar(sidecar: Path, report: dict[str, Any]) -> int:
     executable = _resolve_executable(sidecar)
     inventory = {
-        "schema": "pharmaml-frozen-module-inventory/1",
+        "schema": "pharmaml-frozen-module-inventory/2",
         "modules": report["python_modules"],
         "assets": report["package_assets"],
+        "bundle_assets": report["studio_bundle_assets"],
     }
     with tempfile.TemporaryDirectory(prefix="pharmaml-installability-") as tmp:
         inventory_path = Path(tmp) / "backend-module-inventory.json"
@@ -327,7 +336,8 @@ def probe_frozen_sidecar(sidecar: Path, report: dict[str, Any]) -> int:
     print(
         f"FROZEN MODULE INVENTORY: returncode={completed.returncode}; "
         f"source modules={len(report['python_modules'])}; "
-        f"package assets={len(report['package_assets'])}"
+        f"package assets={len(report['package_assets'])}; "
+        f"external Studio bundle assets={len(report['studio_bundle_assets'])}"
     )
     return completed.returncode
 
@@ -357,7 +367,9 @@ def main() -> int:
         "SOURCE INVENTORY: "
         f"{summary['python_files']} Python files / {summary['python_modules']} modules; "
         f"{summary['physical_python_lines']} physical lines; "
-        f"{summary['package_assets']} package assets"
+        f"{summary['package_assets']} package assets; "
+        f"{summary['studio_bundle_assets']} external Studio bundle assets "
+        f"({summary['studio_bundle_asset_bytes']} bytes)"
     )
     print(
         "API/UI CROSS-REFERENCE: "

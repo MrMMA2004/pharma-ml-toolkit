@@ -86,3 +86,64 @@ def test_frozen_feature_matrix_points_to_real_backend_modules():
         and row.get("sourceModule") not in modules
     ]
     assert not missing, f"feature matrix points outside source inventory: {missing}"
+
+
+def test_all_non_package_studio_bundle_assets_are_inventoried_and_hash_pinned():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "packaging" / "windows"))
+    from backend_inventory import discover_studio_bundle_assets
+
+    assets = discover_studio_bundle_assets(ROOT)
+    by_target = {asset["target_path"]: asset for asset in assets}
+
+    assert len(assets) >= 50, "the external Studio bundle inventory unexpectedly shrank"
+    for engine in ("vina.exe", "autodock4.exe", "autogrid4.exe"):
+        assert f"pharmaml/engines/{engine}" in by_target
+    for required in ("LICENSE", "VERSION", "examples/samples_manifest.json"):
+        assert required in by_target
+
+    manifest = json.loads(
+        (ROOT / "examples" / "samples_manifest.json").read_text(encoding="utf-8")
+    )
+    for sample in manifest["entries"]:
+        target = f"examples/data/{sample['relative_path']}"
+        assert target in by_target, f"sample file is not bundled: {target}"
+        asset = by_target[target]
+        assert asset["bytes"] == sample["size_bytes"]
+        assert asset["sha256"] == sample["sha256"]
+
+
+def test_bundled_docking_engines_match_the_docking_provenance_hashes():
+    import ast
+    import sys
+
+    sys.path.insert(0, str(ROOT / "packaging" / "windows"))
+    from backend_inventory import discover_studio_bundle_assets
+
+    source = (ROOT / "src" / "pharmaml" / "docking" / "workflow.py").read_text(
+        encoding="utf-8"
+    )
+    module = ast.parse(source, filename="pharmaml/docking/workflow.py")
+    pinned = None
+    for node in module.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "_BUNDLED_ENGINE_SHA256"
+            for target in node.targets
+        ):
+            pinned = ast.literal_eval(node.value)
+            break
+    assert isinstance(pinned, dict) and len(pinned) == 3
+
+    assets = {
+        asset["target_path"]: asset
+        for asset in discover_studio_bundle_assets(ROOT)
+    }
+    for engine_name, expected_sha256 in pinned.items():
+        target = f"pharmaml/engines/{engine_name}"
+        assert target in assets, f"pinned engine is missing from the Studio bundle: {engine_name}"
+        assert assets[target]["sha256"] == expected_sha256, (
+            f"the bundled {engine_name} binary differs from its reviewed docking provenance hash"
+        )
+
+
