@@ -94,7 +94,9 @@ def test_pull_request_ci_builds_installs_and_audits_the_real_windows_gui():
         encoding="utf-8"
     )
     assert "cargo tauri build --target x86_64-pc-windows-msvc" in workflow
-    assert "msiexec.exe" in workflow
+    assert "msiexec.exe /i $msi /qn /norestart /l*v $installLog" in workflow
+    assert "$msi = (Resolve-Path $msiRelative).Path" in workflow
+    assert "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall" in workflow
     assert "tools/backend_gui_installability_audit.py --source --installed" in workflow
     assert "packaging/windows/verify_sidecar.py" in workflow
     assert "frozen_feature_probe.py --dist \"$($sidecar.DirectoryName)\"" in workflow
