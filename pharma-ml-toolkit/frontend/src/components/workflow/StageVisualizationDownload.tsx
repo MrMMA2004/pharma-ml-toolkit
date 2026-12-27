@@ -618,6 +618,48 @@ export function StageVisualizationDownload({
     [backendChartsAllowed, selectedValues, pairedValues, matrixData],
   );
 
+  // Local chart choices are also producer-aware. A one-row model/config
+  // record or a catalog is still downloadable and inspectable as a table,
+  // but must not be presented as a distribution or trend to be plotted.
+  const localChartOptions = useMemo(() => {
+    const shapeAllowsCharts =
+      producerSchema === null ||
+      producerSchema.shape === "dataset-preview" ||
+      producerSchema.shape === "predictions" ||
+      producerSchema.shape === "metric-list";
+    if (!shapeAllowsCharts || suppliedRows.length < 2) {
+      return LOCAL_CHARTS.filter((entry) => entry.kind === "table");
+    }
+    return LOCAL_CHARTS.filter((entry) => {
+      if (entry.kind === "table") return true;
+      if (entry.kind === "bar" || entry.kind === "line") {
+        return numericColumns.length >= 1;
+      }
+      if (entry.kind === "scatter") {
+        return numericColumns.length >= 2 && pairedValues.x.length >= 2;
+      }
+      return false;
+    });
+  }, [producerSchema, suppliedRows.length, numericColumns.length, pairedValues.x.length]);
+
+  const backendChartOptions = useMemo(
+    () => BACKEND_CHARTS.filter((entry) => canUseBackendKind(entry.kind)),
+    [canUseBackendKind],
+  );
+  const availableChartKinds = useMemo(
+    () => [
+      ...localChartOptions.map((entry) => entry.kind),
+      ...backendChartOptions.map((entry) => entry.kind),
+    ],
+    [localChartOptions, backendChartOptions],
+  );
+
+  useEffect(() => {
+    if (!availableChartKinds.includes(chartKind)) {
+      setChartKind("table");
+    }
+  }, [availableChartKinds, chartKind]);
+
   const statUnavailableReason = useCallback(
     (kind: ChartKind): string => {
       if (!backendChartsAllowed) {
@@ -934,7 +976,7 @@ export function StageVisualizationDownload({
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
-                {LOCAL_CHARTS.map((entry) => (
+                {localChartOptions.map((entry) => (
                   <Button
                     key={entry.kind}
                     size="sm"
@@ -944,7 +986,7 @@ export function StageVisualizationDownload({
                     {entry.label}
                   </Button>
                 ))}
-                {BACKEND_CHARTS.filter((entry) => canUseBackendKind(entry.kind)).map(
+                {backendChartOptions.map(
                   (entry) => (
                     <Button
                       key={entry.kind}
