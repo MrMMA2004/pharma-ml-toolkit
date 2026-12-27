@@ -2,7 +2,7 @@
 
 The single source of truth is the existing
 ``pharmaml.studio.capability_registry`` (62 rows, test-referenced);
-the API layer projects it — never re-declares it.  The WinUI host
+the API layer projects it — never re-declares it.  The Tauri host
 uses this to build its workspace menus from *live* data.
 """
 
