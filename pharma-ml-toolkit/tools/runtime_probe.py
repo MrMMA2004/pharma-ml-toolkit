@@ -373,20 +373,40 @@ def normalise(path: str) -> str:
 
 
 # ---------------------------------------------------------------- server ---
-def start_server():
+def start_server(sidecar_executable: Path | None = None):
+    """Start the source backend or an exact frozen Windows sidecar."""
     env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), PYTHONDONTWRITEBYTECODE="1")
     env["PHARMAML_STUDIO_DATA"] = tempfile.mkdtemp(prefix="pmprobe-")
-    # the handle must outlive this function (the child writes to it)
-    log = open("/tmp/probe-server.err", "wb")  # noqa: SIM115
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "pharmaml.api"],
-        cwd=str(ROOT), env=env, stdout=subprocess.PIPE, stderr=log,
-    )
-    line = proc.stdout.readline().decode().strip()
-    if not line.startswith("PHARMAML-READY"):
-        proc.kill()
-        raise SystemExit("no handshake: " + line[:300] + "\nsee /tmp/probe-server.err")
-    return proc, json.loads(line.split(" ", 1)[1])
+    log_path = Path(tempfile.gettempdir()) / f"pharmaml-runtime-probe-{os.getpid()}.err"
+    log = log_path.open("wb")
+    if sidecar_executable is None:
+        command = [sys.executable, "-m", "pharmaml.api"]
+        working_directory = ROOT
+    else:
+        sidecar_executable = sidecar_executable.resolve()
+        if not sidecar_executable.is_file():
+            log.close()
+            raise FileNotFoundError(f"frozen sidecar not found: {sidecar_executable}")
+        command = [str(sidecar_executable)]
+        working_directory = sidecar_executable.parent
+    try:
+        proc = subprocess.Popen(
+            command,
+            cwd=str(working_directory), env=env,
+            stdout=subprocess.PIPE, stderr=log,
+        )
+        line = proc.stdout.readline().decode("utf-8", "replace").strip()
+        if not line.startswith("PHARMAML-READY"):
+            proc.kill()
+            proc.wait(timeout=10)
+            log.close()
+            raise SystemExit(
+                "no handshake: " + line[:300] + f"\\nsee {log_path}"
+            )
+        return proc, json.loads(line.split(" ", 1)[1]), log
+    except Exception:
+        log.close()
+        raise
 
 
 def harvest(payload, into):
@@ -401,8 +421,8 @@ def harvest(payload, into):
             harvest(item, into)
 
 
-def main(fail_on_5xx: bool = False):
-    proc, hs = start_server()
+def main(fail_on_5xx: bool = False, sidecar_executable: Path | None = None):
+    proc, hs, log = start_server(sidecar_executable)
     base = f"http://127.0.0.1:{hs['port']}"
     headers = {"X-Session-Token": hs["token"]}
     reads = frontend_reads()
@@ -525,11 +545,14 @@ def main(fail_on_5xx: bool = False):
             if kept:
                 IDS["dataset_id"] = kept
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=10)
+        log.close()
 
     report = {"handshake": hs, "ids": ids, "rows": rows}
     out_dir = ROOT / "scratch"
@@ -627,5 +650,10 @@ if __name__ == "__main__":
         action="store_true",
         help="exit 1 when any route answers 5xx (the CI gate)",
     )
+    parser.add_argument(
+        "--sidecar",
+        type=Path,
+        help="probe this frozen pharmaml-backend executable instead of python -m pharmaml.api",
+    )
     args = parser.parse_args()
-    main(args.fail_on_5xx)
+    main(args.fail_on_5xx, args.sidecar)

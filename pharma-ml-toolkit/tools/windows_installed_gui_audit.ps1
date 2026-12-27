@@ -39,6 +39,18 @@ function Test-InstalledPackage {
     Invoke-PythonCheck @("packaging/windows/verify_sidecar.py", $sidecarDir) "$Label live sidecar contract"
     Invoke-PythonCheck @("packaging/windows/frozen_feature_probe.py", "--dist", $sidecarDir) "$Label frozen feature matrix"
 
+    $sidecarExe = Join-Path $sidecarDir "pharmaml-backend.exe"
+    Invoke-PythonCheck @(
+        "tools/runtime_probe.py",
+        "--fail-on-5xx",
+        "--sidecar",
+        $sidecarExe
+    ) "$Label full OpenAPI runtime probe (all declared operations)"
+    $runtimeReport = Join-Path (Get-Location) "scratch/runtime_probe_report.json"
+    if (Test-Path $runtimeReport) {
+        Copy-Item -LiteralPath $runtimeReport -Destination (Join-Path $EvidenceDirectory ($Label + "-runtime-probe.json")) -Force
+    }
+
     $hostExe = Get-ChildItem -LiteralPath $Root -Recurse -Filter "*.exe" -File |
         Where-Object {
             $_.Name -ne "pharmaml-backend.exe" -and
