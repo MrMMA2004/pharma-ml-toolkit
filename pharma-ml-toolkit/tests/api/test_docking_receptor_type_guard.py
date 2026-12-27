@@ -337,7 +337,7 @@ def test_run_autodock4_refuses_a_gpf_receptor_symlink_escape(tmp_path: Path):
     assert result.ok is False
     assert "symlink escape" in str(result.error)
     assert not (work / "r.glg").exists()
-    assert not (work / "autodock4.failure.log").exists()
+    assert not (work / "autogrid4.failure.log").exists()
 
 
 def test_run_autodock4_refuses_a_missing_gpf_receptor(tmp_path: Path):
