@@ -554,7 +554,9 @@ def main(fail_on_5xx: bool = False, sidecar_executable: Path | None = None):
                 proc.wait(timeout=10)
         log.close()
 
-    report = {"handshake": hs, "ids": ids, "rows": rows}
+    safe_handshake = {key: value for key, value in hs.items() if key != "token"}
+    safe_handshake["token"] = "<redacted>"
+    report = {"handshake": safe_handshake, "ids": ids, "rows": rows}
     out_dir = ROOT / "scratch"
     out_dir.mkdir(exist_ok=True)
     out = out_dir / "runtime_probe_report.json"
