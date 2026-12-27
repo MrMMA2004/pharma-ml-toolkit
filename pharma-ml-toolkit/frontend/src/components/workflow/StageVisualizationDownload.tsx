@@ -160,6 +160,42 @@ export const NON_OBSERVATIONAL_STAGE_SUFFIXES: readonly string[] = [
   "constraints-objectives",
 ];
 
+/**
+ * Setup-only stages must not show the generic result/export block. Their
+ * selection and configuration values are not computed observations or
+ * transformed data, and exporting them as CSV/plots adds no scientific value.
+ */
+export const NON_RESULT_STAGE_SUFFIXES: readonly string[] = [
+  "select-dataset",
+  "select-algorithm",
+  "select-architecture",
+  "select-method",
+  "select-analysis",
+  "select-model",
+  "select-source",
+  "choose-visualization",
+  "target-features",
+  "configure-model",
+  "configure-training",
+  "configure-hyperparameters",
+  "configure-split-cv",
+  "algorithm-catalog",
+  "ad-method-catalog",
+  "engine",
+  "binding-site-grid",
+  "starting-molecules",
+];
+
+export function stageResultPanelsAllowedForProducer(producerId?: string): boolean {
+  if (producerId === undefined || producerId === "") {
+    return true;
+  }
+  const stage = producerId.includes(":")
+    ? producerId.slice(producerId.lastIndexOf(":") + 1)
+    : producerId;
+  return !NON_RESULT_STAGE_SUFFIXES.includes(stage);
+}
+
 export function backendChartsAllowedForProducer(producerId?: string): boolean {
   if (producerId === undefined || producerId === "") {
     return true;
