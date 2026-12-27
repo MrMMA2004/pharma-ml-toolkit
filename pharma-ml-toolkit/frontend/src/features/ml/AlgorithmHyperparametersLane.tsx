@@ -190,12 +190,14 @@ export function ConfigureHyperparametersStage({
                               writeSuggestedParam(name, value)
                             }
                             suggestions={numbers}
-                            // the bounds mirror the grid's own data
-                            // (min/max of the suggested values) — the
-                            // §6.3 rule: no suggestion without its
-                            // justification
-                            min={Math.min(...numbers)}
-                            max={Math.max(...numbers)}
+                            // This is the catalog search-grid span, not
+                            // the estimator's legal domain. It is descriptive
+                            // only; custom values remain editable and the
+                            // backend owns final parameter validation.
+                            suggestedRange={{
+                              min: Math.min(...numbers),
+                              max: Math.max(...numbers),
+                            }}
                             integer={allIntegers}
                           />
                         );
