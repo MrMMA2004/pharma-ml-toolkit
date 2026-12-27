@@ -448,6 +448,9 @@ def test_chemistry_rest_surface_covered() -> None:
         # part27 Phase 10 (r631): the RDKit MolDraw2DSVG depiction
         # lane — the point-detail inspector's structure source.
         "/api/v1/chemistry/structure/svg": {"POST"},
+        # part35 Phase 4: the SAR analytics contract over pharmaml.ml.sar.
+        "/api/v1/chemistry/sar/mmp": {"POST"},
+        "/api/v1/chemistry/sar/rgroups": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

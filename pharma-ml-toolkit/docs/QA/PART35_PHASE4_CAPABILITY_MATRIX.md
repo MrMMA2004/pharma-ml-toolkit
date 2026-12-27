@@ -24,7 +24,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Molecular similarity | `chem/similarity.py` (`tanimoto_matrix`, `similarity_scan`, `top_matches`, `run_similarity_campaign`) | none found in `api/routes` | none found | `tests/test_similarity.py`, `tests/test_similarity_campaign_resumability.py` | E |
 | Diversity selection / generative diversity filters | `generative/diversity.py` | generative scoring lane | Generative workspace | generative pins | V (generative use); standalone representative selection M |
 | Scaffold network | `ml/scaffold_network.py` (`build_scaffold_network`, `scaffold_network_summary`) | none | none | `tests/test_phase5_remaining.py` | E |
-| Matched molecular pairs / activity cliffs / R-groups (SAR) | `ml/sar.py` (`matched_pairs`, `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`) | none | none | `tests/test_sar.py` (33 tests); capability `ml.sar` in `studio/capability_registry.py` still mapped to the legacy workbench | E |
+| Matched molecular pairs / activity cliffs / R-groups (SAR) | `ml/sar.py` (`matched_pairs`, `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`) | `POST /chemistry/sar/mmp`, `POST /chemistry/sar/rgroups` | `SarPanel.tsx` in Datasets Clean stage (`chemistryApi.sarMmp/sarRgroups`) | `tests/test_sar.py` (33), `tests/api/test_chemistry_sar.py`, `tests/test_frontend_sar.py`, `SarPanel.test.tsx` | V (Phase 4 slice delivered; R-groups needs RDKit and refusal is a typed 422) |
 | Multi-parameter optimization | `ml/multiobjective.py` + `api/routes/mpo.py` | `GET /mpo/registry`, `POST /mpo/score` | `MultiobjectiveLane.tsx` | mpo pins | V |
 | ADMET endpoints | `ml/admet.py` | `GET /admet/endpoints`, `POST /admet/score` | `AdmetProfileLane.tsx` | ADMET pins | V (transporter endpoints absent; see 4.4) |
 
@@ -103,10 +103,16 @@ Ordered by existing domain strength and wiring cost. Each slice must ship
 engine + API contract + typed client + UI + tests + docs, without duplicating
 existing engines.
 
-1. **SAR (MMP / activity cliffs / R-groups)** — engine `ml/sar.py` and 33
-   engine tests already exist; it is missing an API contract and UI. Pure-Python
-   MMP/cliffs run without RDKit; R-group decomposition raises the typed
-   `DependencyError` and must surface as a typed refusal when RDKit is absent.
+1. **SAR (MMP / activity cliffs / R-groups)** — DELIVERED (2026-12-26).
+   `POST /api/v1/chemistry/sar/mmp` and `POST /api/v1/chemistry/sar/rgroups`
+   are thin contracts over `ml/sar.py`; the generated contract and types are
+   refreshed, `chemistryApi.sarMmp`/`sarRgroups` parse the answers, and
+   `SarPanel.tsx` is mounted in the Datasets Clean stage. Pure-Python
+   MMP/cliffs run without RDKit; R-group decomposition maps the engine's
+   typed `DependencyError` to a 422 carrying the engine's own refusal text.
+   Verified by `tests/api/test_chemistry_sar.py`, `tests/test_frontend_sar.py`,
+   `SarPanel.test.tsx`, `test_frontend_services.py`, and
+   `tools/connection_audit.py --check`.
 2. **Scaffold network** — engine `ml/scaffold_network.py` exists (pinned by
    `tests/test_phase5_remaining.py`); API + UI missing.
 3. **Similarity scan / campaign** — engine `chem/similarity.py` exists with
@@ -123,9 +129,13 @@ existing engines.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
 
-## Not executed in this start increment
+## Slice 1 delivery notes (2026-12-26)
 
-- No new capability route, UI, or contract was added in this audit commit.
-- No browser or Windows verification (not part of this audit).
+- Added two chemistry routes, refreshed `contracts/openapi.json` and
+  `frontend/src/types/api.d.ts`, added typed client methods and parsers,
+  added the Datasets Clean-stage panel, and added API, source-pin, and
+  component tests. `tools/connection_audit.py --check` passes with zero
+  contract gaps and zero orphans.
+- No browser or Windows verification was run for this slice.
 - The per-route/per-capability deep audit for docking, MD, and PK/PD UI
-  coverage remains queued with the implementation slices.
+  coverage remains queued with the later slices.

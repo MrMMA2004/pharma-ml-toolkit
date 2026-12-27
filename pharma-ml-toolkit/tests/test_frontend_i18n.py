@@ -699,6 +699,9 @@ def _page_stages(rel: str) -> list[tuple[str, str, str]]:
     import re
 
     src = _read(SRC / "features" / rel)
+    if rel == "ml/MLPage.tsx":
+        # part35 Phase 3: the ML stage registry moved to mlStages.ts
+        src += "\n" + _read(SRC / "features" / "ml" / "mlStages.ts")
     m = re.search(
         r"const [A-Z_]+_STAGES: readonly WorkflowStageDef\[\] = \[(.*?)^\];",
         src,
@@ -20305,6 +20308,11 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
     prediction sets, the split/label option VALUES) stays machine — a
     re-frozen English aria literal in the page is a red test."""
     src = _read(ML_PAGE)
+    # part35 Phase 3: the Explainability & Uncertainty lane moved into
+    # ExplainabilityMultiresponseLane.tsx; the render sites ride there
+    render_src = src + "\n" + _read(
+        SRC / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExplainability" in src
     assert "xaiStrings" in src, "the lane var left the page top"
@@ -20321,7 +20329,7 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         "xaiStrings.labelSetRowsAria",
         "xaiStrings.perClassCoverageTableAria",
     ):
-        assert pin in src, f"the aria lookup left the page: {pin}"
+        assert pin in render_src, f"the aria lookup left the page: {pin}"
 
     # the re-frozen-literal refusals (the pre-flight aria literals that
     # moved into the dictionary — each was unique to the conformal
@@ -20337,7 +20345,7 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         'aria-label="conformal label-set rows"',
         'aria-label="conformal per-class coverage table"',
     ):
-        assert refusal not in src, f"the aria literal re-froze: {refusal}"
+        assert refusal not in render_src, f"the aria literal re-froze: {refusal}"
 
     # the machine VALUE stays machine — the conditional-mode options'
     # display names ride the branch while the split/label option VALUES
@@ -20350,7 +20358,7 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         "xaiStrings.headerRow",
         "xaiStrings.headerPrediction",
     ):
-        assert machine_pin in src, f"the machine pin left: {machine_pin}"
+        assert machine_pin in render_src, f"the machine pin left: {machine_pin}"
 
 
 def test_the_ml_conformal_aria_branch_is_bilingual() -> None:

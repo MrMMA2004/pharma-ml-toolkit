@@ -241,9 +241,20 @@ skipped. No before/after speedup claim is made; details and limits are in
 
 ## 6. Scientific capability improvements
 
-Phase 4 started (2026-12-26) with the §4.1 capability discovery audit;
-no new scientific capability is claimed as delivered yet. The audit is in
-`docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`: it classifies every 4.2-4.10
+Phase 4 started (2026-12-26) with the §4.1 capability discovery audit, then
+slice 1 delivered the SAR vertical. `pharmaml.ml.sar` (matched molecular
+pairs, activity cliffs, transformation deltas, R-group decomposition) is
+now wired through `POST /api/v1/chemistry/sar/mmp` and
+`POST /api/v1/chemistry/sar/rgroups`, the refreshed OpenAPI contract and
+generated TypeScript types, typed `chemistryApi.sarMmp`/`sarRgroups` parsers,
+and `SarPanel.tsx` mounted in the Datasets Clean stage. R-group decomposition
+returns the engine's typed RDKit refusal as a 422 when RDKit is absent — the
+route never returns an empty table on refusal. Verified with
+`tests/api/test_chemistry_sar.py` (9 passed, 1 RDKit-only skipped),
+`tests/test_frontend_sar.py`, `tests/test_frontend_services.py`,
+`SarPanel.test.tsx` (3 passed), `npx tsc --noEmit`, `npm run build`, and
+`tools/connection_audit.py --check` (zero gaps, zero orphans). No browser run
+was done. The audit is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`: it classifies every 4.2-4.10
 area from actual source (engine, API, UI, tests) and finds the highest-value
 gaps are existing engine-only capabilities that lack API/UI wiring — SAR
 (`ml/sar.py`, 33 tests), scaffold network (`ml/scaffold_network.py`),

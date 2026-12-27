@@ -1,8 +1,9 @@
 /**
  * The chemistry client — part11 §11.1's Descriptor/Fingerprint
  * Generation stage (the Chemistry Lab featurization surface), plus
- * DS-2's Clean-stage standardization verb (roadmap row 6) and DS-3's
- * frames-register verb (roadmap row 7).
+ * DS-2's Clean-stage standardization verb (roadmap row 6), DS-3's
+ * frames-register verb (roadmap row 7), and part35 Phase 4's SAR
+ * analytics verbs (`/chemistry/sar/mmp`, `/chemistry/sar/rgroups`).
  *
  * The backend contract (mirrored field-for-field; the Python drift
  * guards in `tests/test_frontend_services.py`,
@@ -51,6 +52,8 @@ type FeatureFrameEstimateRequestDto =
   components["schemas"]["FeatureFrameEstimateRequest"];
 type StructureSvgRequestDto = components["schemas"]["StructureSvgRequest"];
 type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
+type SarMmpRequestDto = components["schemas"]["SarMmpRequest"];
+type SarRgroupsRequestDto = components["schemas"]["SarRgroupsRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
 export const CHEMISTRY_MAX_SMILES = 500;
@@ -524,6 +527,52 @@ export const chemistryApi = {
       request,
     )) as Record<string, unknown>;
     return parseStructureSvg(raw);
+  },
+
+  /**
+   * `POST /api/v1/chemistry/sar/mmp` — part35 Phase 4: the REAL
+   * `pharmaml.ml.sar` matched-molecular-pair / activity-cliff /
+   * transformation-delta lanes over one dataset's activity table.
+   * Pure-Python fragmentation over the toolkit molecular graph: no
+   * RDKit needed. Engine validation errors arrive as typed 422s.
+   */
+  async sarMmp(options: SarMmpOptions): Promise<SarMmpResult> {
+    const request: SarMmpRequestDto = {
+      dataset_id: options.datasetId,
+      smiles_column: options.smilesColumn,
+      activity_column: options.activityColumn,
+      min_shared: options.minShared ?? 0,
+      min_delta: options.minDelta ?? 1.0,
+      min_pairs: options.minPairs ?? 1,
+    };
+    const raw = (await api.post(
+      "/api/v1/chemistry/sar/mmp",
+      request,
+    )) as unknown;
+    return parseSarMmpResult(raw);
+  },
+
+  /**
+   * `POST /api/v1/chemistry/sar/rgroups` — part35 Phase 4: R-group
+   * decomposition over one dataset column against a marked core
+   * (`pharmaml.ml.sar.rgroup_table`). The engine needs RDKit; its
+   * typed refusal arrives as a 422 whose detail carries the engine's
+   * own message (never an empty table that looks like success).
+   */
+  async sarRgroups(options: SarRgroupsOptions): Promise<SarRgroupResult> {
+    const request: SarRgroupsRequestDto = {
+      dataset_id: options.datasetId,
+      smiles_column: options.smilesColumn,
+      core: options.core,
+      ...(options.activityColumn !== undefined && options.activityColumn !== null
+        ? { activity_column: options.activityColumn }
+        : {}),
+    };
+    const raw = (await api.post(
+      "/api/v1/chemistry/sar/rgroups",
+      request,
+    )) as unknown;
+    return parseSarRgroupResult(raw);
   },
 };
 
@@ -1004,6 +1053,187 @@ export function parseFeatureFrameEstimate(
     estimatedBytes:
       typeof r["estimated_bytes"] === "number" ? r["estimated_bytes"] : 0,
     note: typeof r["note"] === "string" ? r["note"] : "",
+  };
+}
+
+/** `POST /api/v1/chemistry/sar/mmp` options (part35 Phase 4). */
+export interface SarMmpOptions {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly activityColumn: string;
+  readonly minShared?: number;
+  readonly minDelta?: number;
+  readonly minPairs?: number;
+}
+
+/** `POST /api/v1/chemistry/sar/rgroups` options (part35 Phase 4). */
+export interface SarRgroupsOptions {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly core: string;
+  readonly activityColumn?: string | null;
+}
+
+/** One matched molecular pair (the engine's MatchedPair row). */
+export interface SarMatchedPairRow {
+  readonly context: string;
+  readonly leftSub: string;
+  readonly rightSub: string;
+  readonly leftSmiles: string;
+  readonly rightSmiles: string;
+  readonly leftActivity: number;
+  readonly rightActivity: number;
+  readonly delta: number;
+}
+
+/** One aggregated substituent-swap transformation (mmp_deltas row). */
+export interface SarDeltaRow {
+  readonly context: string;
+  readonly leftSub: string;
+  readonly rightSub: string;
+  readonly nPairs: number;
+  readonly meanDelta: number;
+  readonly stdDelta: number;
+  readonly meanActivity: number;
+}
+
+/** `POST /api/v1/chemistry/sar/mmp` answer (part35 Phase 4). */
+export interface SarMmpResult {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly activityColumn: string;
+  readonly settings: {
+    readonly minShared: number;
+    readonly minDelta: number;
+    readonly minPairs: number;
+  };
+  readonly counts: {
+    readonly nRows: number;
+    readonly nPairs: number;
+    readonly nCliffs: number;
+    readonly nTransformations: number;
+  };
+  readonly pairs: readonly SarMatchedPairRow[];
+  readonly cliffs: readonly SarMatchedPairRow[];
+  readonly deltas: readonly SarDeltaRow[];
+  readonly summary: string;
+  readonly engine: string;
+}
+
+/** `POST /api/v1/chemistry/sar/rgroups` answer (part35 Phase 4). */
+export interface SarRgroupResult {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly activityColumn: string | null;
+  readonly core: string;
+  readonly columns: readonly string[];
+  readonly counts: {
+    readonly nRows: number;
+    readonly nValid: number;
+  };
+  readonly rows: readonly Readonly<Record<string, unknown>>[];
+  readonly engine: string;
+}
+
+function asFiniteNumber(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function parseSarPairRow(raw: unknown, what: string): SarMatchedPairRow {
+  const r = expectObject(raw, what);
+  return {
+    context: typeof r["context"] === "string" ? r["context"] : "",
+    leftSub: typeof r["left_sub"] === "string" ? r["left_sub"] : "",
+    rightSub: typeof r["right_sub"] === "string" ? r["right_sub"] : "",
+    leftSmiles: typeof r["left_smiles"] === "string" ? r["left_smiles"] : "",
+    rightSmiles:
+      typeof r["right_smiles"] === "string" ? r["right_smiles"] : "",
+    leftActivity: asFiniteNumber(r["left_activity"]),
+    rightActivity: asFiniteNumber(r["right_activity"]),
+    delta: asFiniteNumber(r["delta"]),
+  };
+}
+
+function parseSarDeltaRow(raw: unknown, what: string): SarDeltaRow {
+  const r = expectObject(raw, what);
+  return {
+    context: typeof r["context"] === "string" ? r["context"] : "",
+    leftSub: typeof r["left_sub"] === "string" ? r["left_sub"] : "",
+    rightSub: typeof r["right_sub"] === "string" ? r["right_sub"] : "",
+    nPairs: asFiniteNumber(r["n_pairs"]),
+    meanDelta: asFiniteNumber(r["mean_delta"]),
+    stdDelta: asFiniteNumber(r["std_delta"]),
+    meanActivity: asFiniteNumber(r["mean_activity"]),
+  };
+}
+
+/** Narrow an untrusted SAR MMP answer (part35 Phase 4). */
+export function parseSarMmpResult(raw: unknown): SarMmpResult {
+  const what = "chemistry/sar/mmp";
+  const r = expectObject(raw, what);
+  const settings = expectObject(r["settings"], `${what}: settings`);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const list = (key: string): unknown[] =>
+    Array.isArray(r[key]) ? (r[key] as unknown[]) : [];
+  return {
+    datasetId: typeof r["dataset_id"] === "string" ? r["dataset_id"] : "",
+    smilesColumn:
+      typeof r["smiles_column"] === "string" ? r["smiles_column"] : "",
+    activityColumn:
+      typeof r["activity_column"] === "string" ? r["activity_column"] : "",
+    settings: {
+      minShared: asFiniteNumber(settings["min_shared"]),
+      minDelta: asFiniteNumber(settings["min_delta"]),
+      minPairs: asFiniteNumber(settings["min_pairs"]),
+    },
+    counts: {
+      nRows: asFiniteNumber(counts["n_rows"]),
+      nPairs: asFiniteNumber(counts["n_pairs"]),
+      nCliffs: asFiniteNumber(counts["n_cliffs"]),
+      nTransformations: asFiniteNumber(counts["n_transformations"]),
+    },
+    pairs: list("pairs").map((row, i) =>
+      parseSarPairRow(row, `${what}: pair ${i}`),
+    ),
+    cliffs: list("cliffs").map((row, i) =>
+      parseSarPairRow(row, `${what}: cliff ${i}`),
+    ),
+    deltas: list("deltas").map((row, i) =>
+      parseSarDeltaRow(row, `${what}: delta ${i}`),
+    ),
+    summary: typeof r["summary"] === "string" ? r["summary"] : "",
+    engine: typeof r["engine"] === "string" ? r["engine"] : "",
+  };
+}
+
+/** Narrow an untrusted SAR R-group answer (part35 Phase 4). */
+export function parseSarRgroupResult(raw: unknown): SarRgroupResult {
+  const what = "chemistry/sar/rgroups";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const rows = Array.isArray(r["rows"])
+    ? (r["rows"] as unknown[]).map((row, i) =>
+        expectObject(row, `${what}: row ${i}`),
+      )
+    : [];
+  return {
+    datasetId: typeof r["dataset_id"] === "string" ? r["dataset_id"] : "",
+    smilesColumn:
+      typeof r["smiles_column"] === "string" ? r["smiles_column"] : "",
+    activityColumn:
+      typeof r["activity_column"] === "string" ? r["activity_column"] : null,
+    core: typeof r["core"] === "string" ? r["core"] : "",
+    columns: Array.isArray(r["columns"])
+      ? (r["columns"] as unknown[]).filter(
+          (c): c is string => typeof c === "string",
+        )
+      : [],
+    counts: {
+      nRows: asFiniteNumber(counts["n_rows"]),
+      nValid: asFiniteNumber(counts["n_valid"]),
+    },
+    rows,
+    engine: typeof r["engine"] === "string" ? r["engine"] : "",
   };
 }
 

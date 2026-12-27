@@ -10072,6 +10072,85 @@
         "title": "SamplingDrawRequest",
         "type": "object"
       },
+      "SarMmpRequest": {
+        "description": "``POST /chemistry/sar/mmp`` body over one dataset's activity table.\n\nA thin contract over :mod:`pharmaml.ml.sar` (``matched_pairs``,\n``activity_cliffs``, ``mmp_deltas``): the engine owns the chemistry,\nthe route only resolves the dataset frame and serialises the tables.\n``min_shared=0`` is the engine's own default (no context filter);\n``min_delta`` is the activity-cliff threshold (the engine requires\na value >= 0); ``min_pairs`` filters the aggregated transformations.",
+        "properties": {
+          "activity_column": {
+            "title": "Activity Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "min_delta": {
+            "default": 1.0,
+            "minimum": 0.0,
+            "title": "Min Delta",
+            "type": "number"
+          },
+          "min_pairs": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Min Pairs",
+            "type": "integer"
+          },
+          "min_shared": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Min Shared",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "title": "Smiles Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column",
+          "activity_column"
+        ],
+        "title": "SarMmpRequest",
+        "type": "object"
+      },
+      "SarRgroupsRequest": {
+        "description": "``POST /chemistry/sar/rgroups`` body (R-group decomposition).\n\n``core`` is the marked core (SMARTS or SMILES with ``[*:n]``\nattachments) that :func:`pharmaml.ml.sar.rgroup_table` reads the\nsubstituents against. The engine needs RDKit; without it the route\nreturns the engine's typed refusal as a 422, never a fake table.",
+        "properties": {
+          "activity_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Column"
+          },
+          "core": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Core",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "smiles_column": {
+            "title": "Smiles Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column",
+          "core"
+        ],
+        "title": "SarRgroupsRequest",
+        "type": "object"
+      },
       "SemiSupervisedEvaluateRequest": {
         "properties": {
           "dataset_id": {
@@ -14585,6 +14664,94 @@
           }
         },
         "summary": "Sa Score Route",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/sar/mmp": {
+      "post": {
+        "description": "Matched molecular pairs, activity cliffs and transformation deltas.\n\nThe REAL :mod:`pharmaml.ml.sar` engines over one dataset column pair\n(pure Python fragmentation over the toolkit's molecular graph; no\nRDKit needed). Missing columns or a non-numeric activity column are\nthe engine's typed ``DataValidationError`` surfaced as a 422.",
+        "operationId": "sar_mmp_api_v1_chemistry_sar_mmp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SarMmpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sar Mmp Api V1 Chemistry Sar Mmp Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sar Mmp",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/sar/rgroups": {
+      "post": {
+        "description": "R-group decomposition of one dataset column against a marked core.\n\nThin contract over :func:`pharmaml.ml.sar.rgroup_table`. The engine\nrequires RDKit; when RDKit is absent its typed ``DependencyError``\nis returned as a 422 carrying the engine's own message \u2014 never an\nempty table that looks like a clean result.",
+        "operationId": "sar_rgroups_api_v1_chemistry_sar_rgroups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SarRgroupsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sar Rgroups Api V1 Chemistry Sar Rgroups Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sar Rgroups",
         "tags": [
           "chemistry"
         ]

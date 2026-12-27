@@ -1108,6 +1108,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/sar/mmp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sar Mmp
+         * @description Matched molecular pairs, activity cliffs and transformation deltas.
+         *
+         *     The REAL :mod:`pharmaml.ml.sar` engines over one dataset column pair
+         *     (pure Python fragmentation over the toolkit's molecular graph; no
+         *     RDKit needed). Missing columns or a non-numeric activity column are
+         *     the engine's typed ``DataValidationError`` surfaced as a 422.
+         */
+        post: operations["sar_mmp_api_v1_chemistry_sar_mmp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chemistry/sar/rgroups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sar Rgroups
+         * @description R-group decomposition of one dataset column against a marked core.
+         *
+         *     Thin contract over :func:`pharmaml.ml.sar.rgroup_table`. The engine
+         *     requires RDKit; when RDKit is absent its typed ``DependencyError``
+         *     is returned as a 422 carrying the engine's own message — never an
+         *     empty table that looks like a clean result.
+         */
+        post: operations["sar_rgroups_api_v1_chemistry_sar_rgroups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/standardize": {
         parameters: {
             query?: never;
@@ -9647,6 +9697,59 @@ export interface components {
              */
             waves: number;
         };
+        /**
+         * SarMmpRequest
+         * @description ``POST /chemistry/sar/mmp`` body over one dataset's activity table.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.sar` (``matched_pairs``,
+         *     ``activity_cliffs``, ``mmp_deltas``): the engine owns the chemistry,
+         *     the route only resolves the dataset frame and serialises the tables.
+         *     ``min_shared=0`` is the engine's own default (no context filter);
+         *     ``min_delta`` is the activity-cliff threshold (the engine requires
+         *     a value >= 0); ``min_pairs`` filters the aggregated transformations.
+         */
+        SarMmpRequest: {
+            /** Activity Column */
+            activity_column: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Min Delta
+             * @default 1
+             */
+            min_delta: number;
+            /**
+             * Min Pairs
+             * @default 1
+             */
+            min_pairs: number;
+            /**
+             * Min Shared
+             * @default 0
+             */
+            min_shared: number;
+            /** Smiles Column */
+            smiles_column: string;
+        };
+        /**
+         * SarRgroupsRequest
+         * @description ``POST /chemistry/sar/rgroups`` body (R-group decomposition).
+         *
+         *     ``core`` is the marked core (SMARTS or SMILES with ``[*:n]``
+         *     attachments) that :func:`pharmaml.ml.sar.rgroup_table` reads the
+         *     substituents against. The engine needs RDKit; without it the route
+         *     returns the engine's typed refusal as a 422, never a fake table.
+         */
+        SarRgroupsRequest: {
+            /** Activity Column */
+            activity_column?: string | null;
+            /** Core */
+            core: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Smiles Column */
+            smiles_column: string;
+        };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
             /** Dataset Id */
@@ -12428,6 +12531,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SAScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sar_mmp_api_v1_chemistry_sar_mmp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SarMmpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sar_rgroups_api_v1_chemistry_sar_rgroups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SarRgroupsRequest"];
             };
         };
         responses: {

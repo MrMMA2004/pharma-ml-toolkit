@@ -309,14 +309,17 @@ Windows Release verdicts (ride their own runs).
 Started 2026-12-26 with the §4.1 capability discovery audit; the full
 classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
 
-- **SAR analytics are engine-only (P1).** `pharmaml.ml.sar` (`matched_pairs`,
-  `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`)
-  has 33 tests in `tests/test_sar.py` and is registered as `ml.sar` in the
-  legacy workbench, but no FastAPI route and no React UI consume it. Next
-  action: vertical slice with `/api/v1/chemistry/sar/*` (MMP/cliffs pure
-  Python; R-group decomposition returns the typed RDKit refusal when RDKit is
-  absent), typed client, and a workflow panel. This is the first queued
-  Phase 4 slice and is not started yet.
+- **SAR analytics — slice delivered (2026-12-26).** `pharmaml.ml.sar` is
+  now wired end to end: `POST /api/v1/chemistry/sar/mmp` and
+  `POST /api/v1/chemistry/sar/rgroups` (thin routes; R-groups returns the
+  engine's typed RDKit refusal as a 422 when RDKit is absent),
+  `contracts/openapi.json` + `api.d.ts` refreshed, typed
+  `chemistryApi.sarMmp`/`sarRgroups` parsers, and `SarPanel.tsx` mounted in
+  the Datasets Clean stage. Evidence: `tests/api/test_chemistry_sar.py`,
+  `tests/test_frontend_sar.py`, `SarPanel.test.tsx`,
+  `tests/test_frontend_services.py`, `tools/connection_audit.py --check`.
+  Residual: R-group success path needs RDKit, so the no-RDKit test
+  environment skips the real decomposition test; no browser run was done.
 - **Scaffold network and similarity campaign are engine-only (P2).**
   `ml/scaffold_network.py` (pinned by `tests/test_phase5_remaining.py`) and
   `chem/similarity.py` (`similarity_scan`, `top_matches`,

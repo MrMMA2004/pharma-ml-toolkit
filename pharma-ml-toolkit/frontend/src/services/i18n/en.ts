@@ -5551,6 +5551,36 @@ export const en = {
     },
   },
 
+  datasetsSar: {
+    title: "Structure-activity relationships (SAR)",
+    note: "Matched molecular pairs, activity cliffs and R-group decomposition over one dataset — the local SAR engine, no external service.",
+    needColumns: "Select a dataset in the Import or Inspect stage to run SAR analytics.",
+    smilesColumnLabel: "SMILES column",
+    activityColumnLabel: "Activity column",
+    selectColumnOption: "select…",
+    minDeltaLabel: "Activity-cliff threshold (delta)",
+    minSharedLabel: "Minimum shared molecules per context",
+    minPairsLabel: "Minimum pairs per transformation",
+    runMmpButton: "Run matched pairs",
+    runRgroupsButton: "Decompose R-groups",
+    runningLabel: "Running…",
+    mmpNote: "Pure-Python matched molecular pairs, activity cliffs and transformation deltas; no RDKit needed.",
+    rgroupsNote: "Matches the marked core to each molecule; requires RDKit on the backend (an absent RDKit returns a typed refusal).",
+    coreLabel: "Core (SMARTS with marked attachments)",
+    corePlaceholder: "c1ccccc1[*:1]",
+    mmpSummaryTemplate: "{0} matched pair(s) · {1} activity cliff(s) · {2} transformation(s)",
+    rgroupsSummaryTemplate: "{0} row(s) · {1} matched the core",
+    cliffsTitle: "Activity cliffs (delta >= threshold)",
+    deltasTitle: "Substituent-swap transformations",
+    noRows: "No rows to show.",
+    contextColumn: "Context",
+    leftSubColumn: "Left substituent",
+    rightSubColumn: "Right substituent",
+    deltaColumn: "Delta",
+    nPairsColumn: "Pairs",
+    meanDeltaColumn: "Mean delta",
+  },
+
 } as const;
 
 /**

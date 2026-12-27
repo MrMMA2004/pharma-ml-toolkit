@@ -29,7 +29,7 @@ takes.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -1118,4 +1118,180 @@ def sa_score_route(req: SAScoreRequest) -> dict:
         "limitations": SA_SCORE_LIMITATIONS,
         "provenance": provenance,
         "elapsed_seconds": batch.elapsed_seconds,
+    }
+
+
+# -- part35 Phase 4: SAR analytics (MMP / activity cliffs / R-groups) -------
+
+
+class SarMmpRequest(BaseModel):
+    """``POST /chemistry/sar/mmp`` body over one dataset's activity table.
+
+    A thin contract over :mod:`pharmaml.ml.sar` (``matched_pairs``,
+    ``activity_cliffs``, ``mmp_deltas``): the engine owns the chemistry,
+    the route only resolves the dataset frame and serialises the tables.
+    ``min_shared=0`` is the engine's own default (no context filter);
+    ``min_delta`` is the activity-cliff threshold (the engine requires
+    a value >= 0); ``min_pairs`` filters the aggregated transformations.
+    """
+
+    dataset_id: str
+    smiles_column: str
+    activity_column: str
+    min_shared: StrictInt = Field(default=0, ge=0)
+    min_delta: float = Field(default=1.0, ge=0.0)
+    min_pairs: StrictInt = Field(default=1, ge=1)
+
+
+class SarRgroupsRequest(BaseModel):
+    """``POST /chemistry/sar/rgroups`` body (R-group decomposition).
+
+    ``core`` is the marked core (SMARTS or SMILES with ``[*:n]``
+    attachments) that :func:`pharmaml.ml.sar.rgroup_table` reads the
+    substituents against. The engine needs RDKit; without it the route
+    returns the engine's typed refusal as a 422, never a fake table.
+    """
+
+    dataset_id: str
+    smiles_column: str
+    core: str = Field(min_length=1, max_length=500)
+    activity_column: str | None = None
+
+
+def _sar_record(request: Request, dataset_id: str) -> Any:
+    """Resolve one live dataset record or raise the route's 404."""
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(dataset_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {dataset_id!r}.",
+        )
+    return record
+
+
+def _sar_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    """JSON-safe records: numpy scalars to Python, NaN/inf to ``None``."""
+    out: list[dict[str, Any]] = []
+    for row in frame.to_dict("records"):
+        clean: dict[str, Any] = {}
+        for key, value in row.items():
+            if isinstance(value, float) and not np.isfinite(value):
+                value = None
+            elif hasattr(value, "item"):
+                value = value.item()
+            clean[str(key)] = value
+        out.append(clean)
+    return out
+
+
+@router.post("/sar/mmp")
+def sar_mmp(req: SarMmpRequest, request: Request) -> dict:
+    """Matched molecular pairs, activity cliffs and transformation deltas.
+
+    The REAL :mod:`pharmaml.ml.sar` engines over one dataset column pair
+    (pure Python fragmentation over the toolkit's molecular graph; no
+    RDKit needed). Missing columns or a non-numeric activity column are
+    the engine's typed ``DataValidationError`` surfaced as a 422.
+    """
+    from pharmaml.ml.sar import activity_cliffs, matched_pairs, mmp_deltas
+
+    record = _sar_record(request, req.dataset_id)
+    frame = record.frame
+    try:
+        pairs = matched_pairs(
+            frame,
+            req.smiles_column,
+            req.activity_column,
+            min_shared=req.min_shared,
+        )
+        cliffs = activity_cliffs(
+            frame,
+            req.smiles_column,
+            req.activity_column,
+            min_delta=req.min_delta,
+        )
+        deltas = mmp_deltas(
+            frame,
+            req.smiles_column,
+            req.activity_column,
+            min_pairs=req.min_pairs,
+        )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "activity_column": req.activity_column,
+        "settings": {
+            "min_shared": req.min_shared,
+            "min_delta": req.min_delta,
+            "min_pairs": req.min_pairs,
+        },
+        "counts": {
+            "n_rows": int(frame.shape[0]),
+            "n_pairs": int(len(pairs)),
+            "n_cliffs": int(len(cliffs.pairs)),
+            "n_transformations": int(len(deltas)),
+        },
+        "pairs": _sar_records(pairs),
+        "cliffs": _sar_records(cliffs.pairs),
+        "deltas": _sar_records(deltas),
+        "summary": cliffs.summary(),
+        "engine": "pharmaml.ml.sar",
+    }
+
+
+@router.post("/sar/rgroups")
+def sar_rgroups(req: SarRgroupsRequest, request: Request) -> dict:
+    """R-group decomposition of one dataset column against a marked core.
+
+    Thin contract over :func:`pharmaml.ml.sar.rgroup_table`. The engine
+    requires RDKit; when RDKit is absent its typed ``DependencyError``
+    is returned as a 422 carrying the engine's own message — never an
+    empty table that looks like a clean result.
+    """
+    from pharmaml.ml.sar import rgroup_table
+
+    record = _sar_record(request, req.dataset_id)
+    frame = record.frame
+    available = [str(c) for c in frame.columns]
+    if req.smiles_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.smiles_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+    if req.activity_column is not None and req.activity_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.activity_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+    try:
+        table = rgroup_table(
+            frame,
+            req.smiles_column,
+            req.core,
+            activity_col=req.activity_column,
+        )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    rows = _sar_records(table)
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "activity_column": req.activity_column,
+        "core": req.core,
+        "columns": [str(c) for c in table.columns],
+        "counts": {
+            "n_rows": len(rows),
+            "n_valid": sum(1 for row in rows if bool(row.get("valid"))),
+        },
+        "rows": rows,
+        "engine": "pharmaml.ml.sar",
     }
