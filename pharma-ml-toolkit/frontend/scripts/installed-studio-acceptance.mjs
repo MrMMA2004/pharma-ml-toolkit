@@ -228,6 +228,64 @@ async function main() {
     report.checks.installedDatasetDemoImport = true;
     report.checks.installedDatasetInspectAndPreview = true;
     report.checks.installedVisualizationAndDownloadSurfaces = true;
+
+    // Exercise a real cheminformatics calculation in the installed GUI.
+    // The test intentionally includes one malformed structure: valid
+    // molecules must remain row-aligned and the rejected input must be
+    // reported rather than silently dropped.
+    const descriptorStage = page.getByRole("button", {
+      name: /^Descriptor \/ Fingerprint Generation$/i,
+    }).first();
+    await descriptorStage.waitFor({ state: "visible", timeout: 30_000 });
+    await descriptorStage.click();
+    await page.getByLabel("SMILES source").selectOption("direct");
+    const directSmiles = page.getByLabel(/Direct SMILES input/i);
+    await directSmiles.fill("CCO\\nnot-a-smiles\\nCCC");
+    await page.getByRole("button", { name: /^Compute descriptors$/i }).click();
+    await page.getByText(/2 molecules × .* descriptor columns/).waitFor({
+      state: "visible",
+      timeout: 180_000,
+    });
+    await page.getByText("46.0700", { exact: true }).waitFor({
+      state: "visible",
+      timeout: 30_000,
+    });
+    await page.getByText("not-a-smiles", { exact: false }).first().waitFor({
+      state: "visible",
+      timeout: 30_000,
+    });
+    await page.getByText("unparseable", { exact: false }).first().waitFor({
+      state: "visible",
+      timeout: 30_000,
+    });
+    report.checks.installedRdkitDescriptors = true;
+    report.checks.descriptorMolecularWeightReference = {
+      molecule: "CCO",
+      descriptor: "MolWt",
+      expected_g_mol: 46.07,
+      displayed: "46.0700",
+      tolerance_g_mol: 0.0001,
+    };
+    report.checks.invalidSmilesReportedForDescriptors = true;
+
+    await page.getByRole("button", { name: /^Generate fingerprints$/i }).click();
+    await page.getByText(/2 × 2048 matrix/).waitFor({
+      state: "visible",
+      timeout: 180_000,
+    });
+    await page.getByText(/1 invalid SMILES/).waitFor({
+      state: "visible",
+      timeout: 30_000,
+    });
+    report.checks.installedMorganFingerprints = true;
+    report.checks.fingerprintDimensions = {
+      valid_molecules: 2,
+      bits: 2048,
+      rejected_smiles: 1,
+      kind: "morgan",
+      radius: 2,
+    };
+
     report.checks.nativeSaveDialogInvoked = false;
     report.checks.nativeSaveDialogNote =
       "Export controls were verified in the installed UI; native Windows save-dialog automation is a separate acceptance lane.";
