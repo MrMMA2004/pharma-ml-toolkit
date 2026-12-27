@@ -555,6 +555,8 @@ class ODEModel:
                             f"{lhs!r} is a compartment — set its start via "
                             f"{lhs}(0) = …"
                         )
+                    if lhs in _SAFE_NAMESPACE or lhs == "t":
+                        raise ValueError(f"assignment name {lhs!r} is reserved by the ODE DSL")
                     assignments.append((lhs, rhs))
                     continue
                 raise ValueError(f"unparsable model line: {line!r}")
