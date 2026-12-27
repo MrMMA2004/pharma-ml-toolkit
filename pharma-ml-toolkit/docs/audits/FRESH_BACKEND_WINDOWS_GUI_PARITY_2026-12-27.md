@@ -89,7 +89,7 @@ The runner currently performs these checks:
 - fails on missing host/sidecar, page errors, API 422/5xx responses, configured memory limits, or excessive private-memory growth;
 - uploads the machine-readable acceptance report with the MSI installation log and frozen backend inventory.
 
-The test verifies that the installed UI exposes the native export control, but it does not yet operate the native Windows save dialog. It also does not execute a distinct scientific calculation in each specialized workspace. Those remain explicit gaps.
+The test verifies that the installed UI exposes the native export control and now drives a real native Windows Save As dialog with disk read-back SHA-256 verification. It exercises RDKit descriptors and Morgan fingerprints in the installed Datasets workspace; independent calculations in every specialized workspace remain a gap.
 
 ### Semantic line-by-line review ledger
 
@@ -129,10 +129,10 @@ The acceptance script:
 - navigates all ten workspaces;
 - loads a real shipped tabular demo sample through the explicit confirmation step and verifies the registered dataset;
 - opens Datasets → Inspect and checks preview, visualization and download panels;
-- calculates RDKit descriptors from `CCO`, `not-a-smiles`, and `CCC`, checking two valid molecules, one explicitly rejected molecule, and ethanol MolWt displayed as `46.0700`;
+- calculates RDKit descriptors from `CCO`, `not-a-smiles`, and `CCC`, checking two valid molecules, one explicitly rejected molecule, and ethanol MolWt `46.069 g/mol` in the raw installed Job API result;
 - calculates Morgan fingerprints with radius 2 and 2048 bits and checks a `2 × 2048` result plus one invalid SMILES;
 - exports the computed fingerprint matrix through the application artifact API and the real native Windows Save As dialog, then reads the written CSV back from disk and verifies the SHA-256 digest;
-- runs a 45-minute soak with 10-second process/system resource samples and a repeat fingerprint calculation every five minutes;
+- runs a 45-minute soak with 10-second process/system resource samples and a repeat Morgan fingerprint calculation every five minutes, validating each new 2 × 2048 response and invalid-index accounting;
 - records host, backend and WebView2 private memory/working set, CPU, handles, threads, JS heap where exposed, system CPU and RAM; missing CPU/RAM samples fail the gate;
 - checks page errors, API 422/5xx responses, memory ceilings/growth, free RAM floor, host/sidecar/WebView2 presence, and graceful shutdown/orphan cleanup.
 
