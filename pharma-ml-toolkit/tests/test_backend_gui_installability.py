@@ -121,3 +121,49 @@ def test_backend_runtime_documentation_names_the_supported_tauri_host():
         if "WinUI" in path.read_text(encoding="utf-8")
     ]
     assert not stale, f"backend runtime documentation still describes a retired WinUI host: {stale}"
+
+
+def test_every_backend_router_module_is_mounted_by_the_studio_api():
+    import ast
+
+    route_dir = ROOT / "src" / "pharmaml" / "api" / "routes"
+    router_modules = set()
+    for path in route_dir.glob("*.py"):
+        if path.name == "__init__.py" or path.name.startswith("_"):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        declares_router = any(
+            isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "router" for target in node.targets)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name)
+            and node.value.func.id == "APIRouter"
+            for node in ast.walk(tree)
+        )
+        if declares_router:
+            router_modules.add(path.stem)
+
+    init_path = route_dir / "__init__.py"
+    init_tree = ast.parse(init_path.read_text(encoding="utf-8"), filename=str(init_path))
+    imported = {
+        alias.name
+        for node in init_tree.body
+        if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module is None
+        for alias in node.names
+    }
+    mounted = {
+        node.args[0].value.id
+        for node in ast.walk(init_tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "include_router"
+        and node.args
+        and isinstance(node.args[0], ast.Attribute)
+        and node.args[0].attr == "router"
+        and isinstance(node.args[0].value, ast.Name)
+    }
+    assert router_modules == mounted, (
+        f"unmounted API router modules: {sorted(router_modules - mounted)}; "
+        f"unknown mounted routers: {sorted(mounted - router_modules)}"
+    )
+    assert router_modules <= imported
