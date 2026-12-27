@@ -23,9 +23,8 @@ export class ApiSchemaError extends Error {
 }
 
 /** One registry row as the route projects it — the census narrows to
- * the fields the card renders (the full row keeps backend_module /
- * public_api / engines server-side; the DETAIL lane carries them —
- * the r426 drill-down's own read). */
+ * the fields the card renders (the detail lane carries backend and
+ * frontend source references, public API symbols and engines). */
 export interface CapabilityRow {
   readonly capability_id: string;
   readonly name: string;
