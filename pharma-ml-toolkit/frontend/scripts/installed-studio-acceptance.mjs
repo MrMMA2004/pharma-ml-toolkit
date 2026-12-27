@@ -342,10 +342,13 @@ async function main() {
 
     const grouped = new Map();
     for (const sample of report.resourceSamples) {
+      const byName = new Map();
       for (const proc of sample.processes) {
-        const key = proc.name;
-        if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key).push(proc.privateBytes);
+        byName.set(proc.name, (byName.get(proc.name) ?? 0) + proc.privateBytes);
+      }
+      for (const [name, totalPrivateBytes] of byName.entries()) {
+        if (!grouped.has(name)) grouped.set(name, []);
+        grouped.get(name).push(totalPrivateBytes);
       }
     }
     report.systemResourceSummary = {
@@ -358,6 +361,21 @@ async function main() {
     if (Number.isFinite(report.systemResourceSummary.freeRamMinimumBytes)
         && report.systemResourceSummary.freeRamMinimumBytes < 512 * MB) {
       throw new Error("System free physical memory fell below the 512 MiB CI acceptance floor.");
+    }
+    report.javascriptHeapSummary = null;
+    if (report.javascriptHeapSamples.length >= 20) {
+      const heapValues = report.javascriptHeapSamples.map((sample) => sample.usedBytes);
+      const heapBaseline = median(heapValues.slice(0, 10));
+      const heapEnding = median(heapValues.slice(-10));
+      report.javascriptHeapSummary = {
+        sampleCount: heapValues.length,
+        baselineMedianBytes: heapBaseline,
+        endingMedianBytes: heapEnding,
+        deltaBytes: heapEnding - heapBaseline,
+      };
+      if (heapEnding - heapBaseline > 256 * MB) {
+        throw new Error("WebView2 JavaScript heap grew by more than 256 MiB between baseline and final windows.");
+      }
     }
     report.resourceSummary = {};
     for (const [name, values] of grouped.entries()) {
