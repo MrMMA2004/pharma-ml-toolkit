@@ -1,6 +1,6 @@
 """SQLite persistence for the local backend (part11 Phase Eleven).
 
-The part10 stores were session-scoped by design — the WinUI host
+The part10 stores were session-scoped by design — the Tauri host
 re-uploaded everything after a restart.  part11 replaces that contract:
 
 * SQLite is the persistent local application database (the Python
