@@ -262,20 +262,43 @@ def test_dock_smiles_array_prepared_receptor_passes_the_guard(tmp_path: Path):
 # the campaign lane's run_autodock4 preflight (typed not-ok, no spawn)
 # ---------------------------------------------------------------------------
 
-def test_run_autodock4_refuses_the_leaked_receptor(tmp_path: Path):
-    """The per-folder campaign lane: r.pdbqt with the leaked element
-    symbols answers a typed not-ok result BEFORE autogrid4 spawns —
-    the failure-diagnostic class the user hit never burns the engine."""
+def test_run_autodock4_refuses_the_gpf_referenced_leaked_receptor(tmp_path: Path):
+    """The GPF's own receptor directive is checked before AutoGrid spawns."""
     from pharmaml.docking.workflow import run_autodock4
 
     work = tmp_path / "ligand01"
     work.mkdir()
-    (work / "r.gpf").write_text("npts 40 40 40\n", encoding="utf-8")
-    (work / "r.pdbqt").write_text(BAD_RECEPTOR_PDBQT, encoding="utf-8")
+    (work / "r.gpf").write_text(
+        "ligand_types C\nreceptor alternate_receptor.pdbqt\nnpts 40 40 40\n",
+        encoding="utf-8",
+    )
+    # Deliberately do not create the conventional r.pdbqt. The engine reads
+    # alternate_receptor.pdbqt because that is what the GPF actually names.
+    (work / "alternate_receptor.pdbqt").write_text(
+        BAD_RECEPTOR_PDBQT, encoding="utf-8"
+    )
     result = run_autodock4(work)
     assert result.ok is False
     assert "preflight" in str(result.error)
     assert "'O'" in str(result.error)
+    assert "alternate_receptor.pdbqt" in str(result.error)
     # the engine never spawned: no glg, no failure log
+    assert not (work / "r.glg").exists()
+    assert not (work / "autogrid4.failure.log").exists()
+
+
+def test_run_autodock4_refuses_a_missing_gpf_receptor(tmp_path: Path):
+    """An unresolved GPF reference must never be deferred to AutoGrid."""
+    from pharmaml.docking.workflow import run_autodock4
+
+    work = tmp_path / "ligand_missing"
+    work.mkdir()
+    (work / "r.gpf").write_text(
+        "ligand_types C\nreceptor not_present.pdbqt\n", encoding="utf-8"
+    )
+    result = run_autodock4(work)
+    assert result.ok is False
+    assert "receptor preflight" in str(result.error)
+    assert "missing or unreadable" in str(result.error)
     assert not (work / "r.glg").exists()
     assert not (work / "autogrid4.failure.log").exists()
