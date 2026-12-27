@@ -14,7 +14,7 @@ Startup contract (machine-readable, **separate from diagnostic logs**):
       PHARMAML-READY {"port": 43551, "token": "<session-token>",
                       "pid": 1234, "version": "1.2.218"}
 
-  The WinUI host parses it, validates the handshake, then
+  The Tauri host parses it, validates the handshake, then
   authenticates every REST/WS call with the token.  Diagnostics go
   to stderr only — stdout stays machine-clean.
 * ``SIGTERM``/``SIGINT`` run FastAPI's shutdown handlers (the
@@ -196,7 +196,7 @@ def _version() -> str:
     return pharmaml.__version__
 
 
-def main() -> None:  # pragma: no cover - the WinUI-hosted entry
+def main() -> None:  # pragma: no cover - the Tauri-hosted entry
     """Console entry: ``python -m pharmaml.api``."""
     asyncio.run(serve())
 
