@@ -52,7 +52,13 @@ Examples
 
 from __future__ import annotations
 
-from pharmaml.pkpd.compartments import TwoCompartment, bateman, superposition
+from pharmaml.pkpd.compartments import (
+    ScenarioSummary,
+    TwoCompartment,
+    bateman,
+    scenario_summary,
+    superposition,
+)
 from pharmaml.pkpd.compounds import (
     ATP1A2_PROFILE,
     CYP3A4_PROFILE,
@@ -286,4 +292,6 @@ __all__ = [
     "well_stirred_clearance",
     "within_guest",
     "within_twofold",
+    "ScenarioSummary",
+    "scenario_summary",
 ]

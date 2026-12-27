@@ -144,7 +144,7 @@ class TestStepsRegistry:
         body = client.get(STEPS_URL, headers=auth_headers()).json()
         assert "records" in body["engine"]["port_kinds"]
         assert "dataframe" in body["engine"]["port_kinds"]
-        assert len(body["steps"]) == 14  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca
+        assert len(body["steps"]) == 15  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca, +1 pkpd.scenario
 
     def test_every_step_carries_typed_ports_and_its_real_backend(
         self, client,
@@ -176,7 +176,7 @@ class TestTemplates:
         templates = {t["template_id"]: t for t in body["templates"]}
         assert set(templates) == {
             "guided-qsar", "minimal-regression", "admet-triage",
-            "docking-md", "docking-md-pkpd",
+            "docking-md", "docking-md-pkpd", "pkpd-scenario",
         }  # r764: +1 admet-triage; r768: +1 docking-md; Phase5: +docking-md-pkpd
         assert templates["admet-triage"]["node_count"] == 9
         guided = templates["guided-qsar"]

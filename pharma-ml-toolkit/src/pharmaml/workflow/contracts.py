@@ -494,7 +494,7 @@ def _steps() -> dict[str, StepSpec]:
             "one-compartment oral (Bateman) model and superposition: "
             "per-scenario Cmax, Tmax, AUC and trough."
         ),
-        backend="pharmaml.pharma.pk.scenario_summary",
+        backend="pharmaml.pkpd.compartments.scenario_summary",
         workspace="pkpd",
         inputs=(PortSpec(
             "dataset", "dataframe",

@@ -86,7 +86,7 @@ class TestTemplates:
         # r768 (part34 Phase 5): +1 the docking-md template
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
-            "docking-md", "docking-md-pkpd",
+            "docking-md", "docking-md-pkpd", "pkpd-scenario",
         }
         for spec in TEMPLATE_REGISTRY.values():
             assert spec.validate() == []

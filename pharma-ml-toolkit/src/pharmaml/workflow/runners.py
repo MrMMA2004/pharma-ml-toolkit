@@ -1037,10 +1037,9 @@ def _run_pkpd_scenario(
 ) -> dict[str, Any]:
     import math
 
-    import numpy as np
     import pandas as pd
 
-    from pharmaml.pkpd.compartments import bateman, superposition
+    from pharmaml.pkpd.compartments import scenario_summary
 
     frame: pd.DataFrame = inputs["dataset"]
     scenario_column = str(params.get("scenario_column", "scenario"))
@@ -1069,7 +1068,6 @@ def _run_pkpd_scenario(
             )
     if frame.shape[0] < 1:
         raise ValueError("pkpd.scenario: at least one scenario row is needed")
-    times = np.arange(0.0, t_end + dt / 2.0, dt, dtype=float)
     has_scenario = (
         scenario_column in frame.columns and bool(scenario_column)
     )
@@ -1113,22 +1111,12 @@ def _run_pkpd_scenario(
                 "error": "n_doses must be >= 1",
             })
             continue
-        dose_per_volume = dose / volume
-
-        def single(t_arr):
-            arr = np.asarray(t_arr, dtype=float).reshape(-1)
-            out = np.zeros_like(arr, dtype=float)
-            mask = arr >= 0
-            if mask.any():
-                out[mask] = np.asarray(
-                    bateman(dose_per_volume, ka, ke, arr[mask]), dtype=float
-                ).reshape(-1)
-            return out
-
         try:
-            profile = np.asarray(
-                superposition(times, single, tau, n_doses), dtype=float
-            ).reshape(-1)
+            summary = scenario_summary(
+                dose, tau, n_doses,
+                ka=ka, ke=ke, volume=volume,
+                t_end=t_end, dt=dt,
+            )
         except Exception as exc:  # noqa: BLE001
             scenario_reports.append({
                 "scenario": name,
@@ -1137,36 +1125,23 @@ def _run_pkpd_scenario(
                 "error": f"{type(exc).__name__}: {exc}",
             })
             continue
-        finite_profile = np.isfinite(profile)
-        if not finite_profile.any():
-            scenario_reports.append({
-                "scenario": name,
-                "tau": tau,
-                "n_doses": n_doses,
-                "error": "non-finite profile",
-            })
-            continue
-        cmax = float(np.nanmax(profile))
-        tmax = float(times[int(np.nanargmax(profile))])
-        auc = float(np.trapezoid(profile, times))
-        trough = float(profile[-1]) if math.isfinite(float(profile[-1])) else None
         scenario_reports.append({
             "scenario": name,
-            "dose": dose,
-            "tau": tau,
-            "n_doses": n_doses,
-            "ka": ka,
-            "ke": ke,
-            "volume": volume,
-            "t_end": t_end,
-            "c_max": cmax,
-            "t_max": tmax,
-            "auc": auc,
-            "trough": trough,
+            "dose": summary.dose,
+            "tau": summary.tau,
+            "n_doses": summary.n_doses,
+            "ka": summary.ka,
+            "ke": summary.ke,
+            "volume": summary.volume,
+            "t_end": summary.t_end,
+            "c_max": summary.c_max,
+            "t_max": summary.t_max,
+            "auc": summary.auc,
+            "trough": summary.trough,
         })
     return {"scenario_report": {
         "schema": "pharmaml-pkpd-scenario/1",
-        "backend": "pharmaml.pharma.pk.scenario_summary",
+        "backend": "pharmaml.pkpd.compartments.scenario_summary",
         "ka": ka,
         "ke": ke,
         "volume": volume,

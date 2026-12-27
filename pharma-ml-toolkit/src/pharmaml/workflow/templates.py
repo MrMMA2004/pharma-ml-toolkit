@@ -430,12 +430,70 @@ def _docking_md_pkpd() -> WorkflowSpec:
     )
 
 
+def _pkpd_scenario() -> WorkflowSpec:
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["pkpd_scenario"] = NodeSpec(
+        node_id="pkpd_scenario",
+        step_id="pkpd.scenario",
+        params={
+            "scenario_column": "scenario",
+            "dose_column": "dose",
+            "tau_column": "tau",
+            "n_doses_column": "n_doses",
+        },
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "PK/PD dose-scenario workflow report"},
+        wiring={
+            "scenario_report": {
+                "node": "pkpd_scenario", "port": "scenario_report",
+            },
+        },
+    )
+    return WorkflowSpec(
+        name="pkpd-scenario",
+        description=(
+            "Dose-scenario comparison: several dosing regimens are "
+            "simulated with the PK/PD backend's one-compartment oral "
+            "(Bateman) model and superposition, reporting per-scenario "
+            "Cmax, Tmax, AUC and trough in one PDF report."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> pkpd.scenario -> report"
+            ),
+            "handoff_note": (
+                "the imported records table must carry the scenario "
+                "columns (scenario, dose, tau, n_doses) plus the generic "
+                "import columns (smiles, numeric pIC50); the scenario "
+                "step reads dose/tau/n_doses per row and reports every "
+                "scenario, never silently dropping one"
+            ),
+            "pkpd_note": (
+                "the comparison uses the backend's own one-compartment "
+                "oral (Bateman) model with superposition; no ODE solver "
+                "or NLME engine runs here"
+            ),
+        },
+    )
+
+
 TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "guided-qsar": _guided_qsar(),
     "minimal-regression": _minimal_regression(),
     "admet-triage": _admet_triage(),
     "docking-md": _docking_md(),
     "docking-md-pkpd": _docking_md_pkpd(),
+    "pkpd-scenario": _pkpd_scenario(),
 }
 
 
