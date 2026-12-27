@@ -142,6 +142,25 @@ class TestOdeLane:
         # the output is the engine's own arithmetic
         assert payload["outputs"]["C2"][1] == pytest.approx(centr[1] / 10.0, rel=1e-6)
 
+    def test_rhs_resolves_dependent_outputs_in_dependency_order(self, client):
+        model = (
+            "d/dt(centr) = -k * B; "
+            "A = centr / V; "
+            "B = A * 2; "
+            "k = 0.1; V = 2.0"
+        )
+        response = _ode(
+            client,
+            model=model,
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[0.0, 0.01],
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["outputs"]["A"][0] == pytest.approx(50.0)
+        assert payload["outputs"]["B"][0] == pytest.approx(100.0)
+        assert payload["profiles"]["centr"][1] < payload["profiles"]["centr"][0]
+
     def test_infusion_event(self, client):
         """rate > 0 rides the mrgsolve duration rule (amt / rate)."""
         r = _ode(
