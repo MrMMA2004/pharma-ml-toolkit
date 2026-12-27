@@ -582,17 +582,17 @@ def _filter_boolean_pair(left: object, right: object, *, conjunction: bool) -> o
             raise TypeError("boolean operators require boolean comparisons")
         if isinstance(right, pd.Series):
             if not pd.api.types.is_bool_dtype(right.dtype):
-                raise ValueError("boolean operators require boolean comparisons")
+                raise TypeError("boolean operators require boolean comparisons")
             return left & right if conjunction else left | right
         if isinstance(right, bool):
             return left & right if conjunction else left | right
-        raise ValueError("boolean operators require boolean comparisons")
+        raise TypeError("boolean operators require boolean comparisons")
     if isinstance(right, pd.Series):
         if not pd.api.types.is_bool_dtype(right.dtype) or not isinstance(left, bool):
-            raise ValueError("boolean operators require boolean comparisons")
+            raise TypeError("boolean operators require boolean comparisons")
         return left & right if conjunction else left | right
     if not isinstance(left, bool) or not isinstance(right, bool):
-        raise ValueError("boolean operators require boolean comparisons")
+        raise TypeError("boolean operators require boolean comparisons")
     return (left and right) if conjunction else (left or right)
 
 
