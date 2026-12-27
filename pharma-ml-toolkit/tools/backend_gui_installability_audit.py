@@ -44,12 +44,12 @@ from backend_inventory import (  # noqa: E402
 )
 
 HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head", "options"}
-API_CALL = re.compile(
-    r"\bapi\.(?P<method>get|post|put|delete|patch|postForm|raw)\b"
-    r"\s*(?:<[^;()]*>)?\s*\(\s*(?P<quote>[\x27\x22\x60])"
-    r"(?P<path>/api/v1/[^'\x22\x60]+)(?P=quote)",
-    re.S,
+API_METHOD_CALL = re.compile(
+    r"\bapi\.(?P<method>get|post|put|delete|patch|head|postForm|raw)\b"
+    r"\s*(?:<[^;()]*>)?\s*\(",
+    re.IGNORECASE | re.S,
 )
+JS_IDENTIFIER = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 PAGE_NAME = re.compile(r"Page\.tsx$")
 
 
@@ -111,6 +111,114 @@ def _static_internal_imports(tree: ast.AST, module: str, is_package: bool, known
                 if isinstance(target, str) and target in known:
                     imports.add(target)
     return imports
+
+
+def _skip_js_string(source: str, start: int) -> int:
+    quote = source[start]
+    index = start + 1
+    while index < len(source):
+        if source[index] == "\\":
+            index += 2
+        elif source[index] == quote:
+            return index + 1
+        else:
+            index += 1
+    return len(source)
+
+
+def _skip_template_expression(source: str, start: int) -> int:
+    depth = 1
+    index = start
+    while index < len(source) and depth:
+        char = source[index]
+        if char in {"'", '"', chr(96)}:
+            index = _skip_js_string(source, index)
+        elif char == "{":
+            depth += 1
+            index += 1
+        elif char == "}":
+            depth -= 1
+            index += 1
+        else:
+            index += 1
+    return index
+
+
+def _read_js_path_literal(source: str, start: int) -> tuple[str | None, int]:
+    """Read a JS string/template and retain dynamic path segments only."""
+    quote = source[start]
+    if quote != chr(96):
+        end = _skip_js_string(source, start)
+        value = source[start + 1 : max(start + 1, end - 1)]
+        return (value if value.startswith("/api/v1/") else None), end
+
+    parts: list[str] = []
+    index = start + 1
+    while index < len(source):
+        char = source[index]
+        if char == "\\":
+            if index + 1 < len(source):
+                parts.append(source[index + 1])
+            index += 2
+        elif char == chr(96):
+            value = "".join(parts)
+            return (value if value.startswith("/api/v1/") else None), index + 1
+        elif source.startswith("$" + "{", index):
+            expression_end = _skip_template_expression(source, index + 2)
+            # API route parameters follow a slash. Interpolations appended
+            # to a resource path without a slash are query-string builders.
+            if "".join(parts).endswith("/"):
+                parts.append("{dynamic}")
+            index = expression_end
+        else:
+            parts.append(char)
+            index += 1
+    value = "".join(parts)
+    return (value if value.startswith("/api/v1/") else None), len(source)
+
+
+def _paths_in_expression(expression: str) -> list[str]:
+    paths: list[str] = []
+    index = 0
+    while index < len(expression):
+        if expression[index] in {"'", '"', chr(96)}:
+            value, end = _read_js_path_literal(expression, index)
+            if value:
+                normalized = _normalise_frontend_path(value)
+                if normalized not in paths:
+                    paths.append(normalized)
+            index = max(end, index + 1)
+        else:
+            index += 1
+    return paths
+
+
+def _resolve_path_variable(source: str, name: str, before: int) -> list[str]:
+    assignment = re.compile(
+        rf"\b(?:const|let|var)\s+{re.escape(name)}\s*="
+    )
+    matches = list(assignment.finditer(source, 0, before))
+    if not matches:
+        return []
+    start = matches[-1].end()
+    end = source.find(";", start, before)
+    expression = source[start : end if end >= 0 else before]
+    return _paths_in_expression(expression)
+
+
+def _read_api_path_argument(source: str, start: int, call_start: int) -> list[str]:
+    index = start
+    while index < len(source) and source[index].isspace():
+        index += 1
+    if index >= len(source):
+        return []
+    if source[index] in {"'", '"', chr(96)}:
+        value, _ = _read_js_path_literal(source, index)
+        return [_normalise_frontend_path(value)] if value else []
+    identifier = JS_IDENTIFIER.match(source, index)
+    if identifier:
+        return _resolve_path_variable(source, identifier.group(0), call_start)
+    return []
 
 
 def _normalise_frontend_path(path: str) -> str:
@@ -216,19 +324,21 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
         if path.suffix not in {".ts", ".tsx"} or "__tests__" in path.parts:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
-        for match in API_CALL.finditer(source):
+        for match in API_METHOD_CALL.finditer(source):
             raw_method = match.group("method").lower()
             method = {"postform": "post", "raw": "get"}.get(raw_method, raw_method)
-            calls.append(
-                {
-                    "method": method,
-                    "path": _normalise_frontend_path(match.group("path")),
-                    "source": path.relative_to(FRONTEND_ROOT).as_posix(),
-                    "line": source.count("\n", 0, match.start()) + 1,
-                    "pages": _workspace_pages_for_file(path, pages, page_reachability)
-                    + (["app/App.tsx"] if path.resolve() in app_shell_reachability else []),
-                }
-            )
+            frontend_paths = _read_api_path_argument(source, match.end(), match.start())
+            for frontend_path in frontend_paths:
+                calls.append(
+                    {
+                        "method": method,
+                        "path": frontend_path,
+                        "source": path.relative_to(FRONTEND_ROOT).as_posix(),
+                        "line": source.count("\n", 0, match.start()) + 1,
+                        "pages": _workspace_pages_for_file(path, pages, page_reachability)
+                        + (["app/App.tsx"] if path.resolve() in app_shell_reachability else []),
+                    }
+                )
     return calls
 
 
