@@ -400,7 +400,11 @@ export function WorkflowShell({
             {activeStageStrings?.description ?? activeStageDef.description}
           </p>
           <div className="mt-3">{children}</div>
-          {stageResult === null ? null : (
+          {stageResult == null ||
+          !stageResultPanelsAllowedForProducer(`${workflowId}:${activeStage}`) ||
+          ((stageResult.rows?.length ?? 0) === 0 &&
+            (stageResult.figures?.length ?? 0) === 0 &&
+            (stageResult.artifacts?.length ?? 0) === 0) ? null : (
             <StageVisualizationDownload
               key={activeStage}
               title={stageResult?.title}
