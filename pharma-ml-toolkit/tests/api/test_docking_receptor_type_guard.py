@@ -352,6 +352,10 @@ def test_run_autodock4_refuses_a_missing_gpf_receptor(tmp_path: Path):
     result = run_autodock4(work)
     assert result.ok is False
     assert "receptor preflight" in str(result.error)
-    assert "missing or unreadable" in str(result.error)
+    # r769 (the db-safety wave): the explicit is_file() refusal now
+    # fires ahead of the OSError class -- the message names the missing
+    # reference instead of the generic "missing or unreadable" wording
+    # (which stays the OSError-catch path's own message).
+    assert "is not a file" in str(result.error)
     assert not (work / "r.glg").exists()
     assert not (work / "autogrid4.failure.log").exists()

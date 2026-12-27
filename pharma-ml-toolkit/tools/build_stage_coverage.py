@@ -522,6 +522,18 @@ def _stage_rows() -> tuple[list[dict], list[dict]]:
         text = page.read_text(encoding="utf-8")
         match = STAGE_ARRAY.search(text)
         if match is None:
+            # r769 (the part35 Phase 3 split): the stage registry moved
+            # out of the page into the sibling *Stages.ts module
+            # (MLPage.tsx -> mlStages.ts) -- read the array from there;
+            # the page text below still owns the wired/routes evidence.
+            for stages_mod in sorted(page.parent.glob("*Stages.ts")):
+                mod_match = STAGE_ARRAY.search(
+                    stages_mod.read_text(encoding="utf-8")
+                )
+                if mod_match is not None:
+                    match = mod_match
+                    break
+        if match is None:
             raise SystemExit(f"stage registry not found in {page}")
         body = match.group(1)
         stages = STAGE_OBJECT.findall(body)

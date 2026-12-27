@@ -335,7 +335,7 @@ export const fa: Dictionary = {
       "monitor": { label: "پایش", description: "نمودارهای زندهٔ خطا و اعتبارسنجی — دورسنجیِ واقعیِ به‌ازایِ هر دوره." },
       "evaluate-predictions": { label: "ارزیابی — بررسیِ پیش‌بینی‌ها", description: "مسیرِ واحدِ پیش‌بینیِ نشست، حالتِ مجموعه‌داده، هم‌گام." },
       "visualize": { label: "تجسم", description: "مصنوعِ نمودارِ منحنیِ خطا از مسیرِ برون‌بریِ واقعی." },
-      "save-checkpoint": { label: "ذخیرهٔ نقطهٔ بازگشت / برون‌ریزی", description: "بستهٔ joblib با فرادادهٔ همراه + برون‌بریِ جدولِ تأییدشده با digest." },
+      "save-checkpoint": { label: "ذخیرهٔ نقطهٔ بازگشت / برون‌ریزی", description: "ذخیره یا درون‌ریزیِ بستهٔ بومیِ مدلِ جدولی، اعمالِ مدلِ درون‌ریزی‌شدهٔ سازگار بر یک مجموعه‌دادهٔ ثبت‌شده، و برون‌ریزیِ نتایجِ تأییدشده با digestِ همین مرحله." },
       "graph-neural-network": { label: "GNN / MPNN — مسیرِ گراف", description: "GraphClassifierِ واقعی (پشتهٔ conv → pool → سرِ خطی) بر گراف‌های درجا یا آزمونهٔ الگوی مصنوعی." },
       "directed-mpnn": { label: "D-MPNN — مسیرِ مولکولی", description: "گذرِ پیامِ جهت‌دارِ واقعیِ به سبکِ chemprop با numpy — SMILES وارد، خاصیت خارج." },
       "sequence-cnn": { label: "CNNِ دنباله‌ای — مسیرِ کانولوشنی", description: "کانولوشنِ زمانیِ یک‌بعدیِ واقعی (هسته → batch-norm → ReLU، میانگین+بیشینه pool) بر دنباله‌های سه‌بُعدی یا آزمونهٔ الگو." },

@@ -58,6 +58,12 @@ ML_PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
 ML_SPLIT_LANE = REPO / "frontend" / "src" / "features" / "ml" / "PreprocessSplitLane.tsx"
 ML_TRAIN_EVAL = REPO / "frontend" / "src" / "features" / "ml" / "TrainEvaluateLane.tsx"
 ML_CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
+# r769: the part35 Phase 3 split moved the stage-result builder (and its
+# honest-sides readout) out of MLPage.tsx into mlPageStageResult.ts -- the
+# readout pins read the module the content actually ships in.
+ML_STAGE_RESULT = (
+    REPO / "frontend" / "src" / "features" / "ml" / "mlPageStageResult.ts"
+)
 
 
 def _route_strategy_literals() -> set[str]:
@@ -265,5 +271,6 @@ class TestPageAndParserContract:
         assert "parseTrainSplitBlock" in src
         assert "shared_groups" in src
         assert "top_groups" in src
-        # the honest sides readout: the fit saw the train side only
-        assert "n_train_rows" in ML_PAGE.read_text(encoding="utf-8")
+        # the honest sides readout: the fit saw the train side only (the
+        # readout builder rides the extracted stage-result module)
+        assert "n_train_rows" in ML_STAGE_RESULT.read_text(encoding="utf-8")

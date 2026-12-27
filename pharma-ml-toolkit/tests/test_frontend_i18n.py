@@ -22609,7 +22609,7 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "modelRegistry")
     fa_branch = _ts_branch(I18N / "fa.ts", "modelRegistry")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 88  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 89  # trued r769: +1 the focused model-reuse view key (the db-safety wave's DL checkpoint-stage registry lane; both branches carry it; parity holds)  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the component's pre-flight literals verbatim)

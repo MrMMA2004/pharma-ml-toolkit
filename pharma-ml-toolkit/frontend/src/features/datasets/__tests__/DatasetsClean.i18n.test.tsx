@@ -329,9 +329,13 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     expect(
       screen.getByText(en.datasetsClean.standardizeTitle),
     ).toBeInTheDocument();
+    // r769 (the part35 Phase 4 union): the SAR/similarity/scaffold/
+    // active-learning panels ride the same Clean stage card and each
+    // carries its own SMILES-column label -- the workbench's own label
+    // asserts over all matches now (at least the Standardize one).
     expect(
-      screen.getByText(en.datasetsClean.smilesColumnLabel),
-    ).toBeInTheDocument();
+      screen.getAllByText(en.datasetsClean.smilesColumnLabel).length,
+    ).toBeGreaterThanOrEqual(1);
     const tautomerBox = screen.getByLabelText(en.datasetsClean.tautomerCheck);
     const chainBox = screen.getByLabelText(en.datasetsClean.chainCheck);
     const unchargeBox = screen.getByLabelText(en.datasetsClean.unchargeCheck);
@@ -377,9 +381,16 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     // both column selects, the placeholder stays, the engine's unit
     // vocabulary and the duplicate-aggregate vocabulary render
     // verbatim, and no busy label stands at idle
-    expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(2);
-    expect(screen.getAllByRole("option", { name: "solubility" })).toHaveLength(2);
-    expect(screen.getByRole("option", { name: "select…" })).toBeInTheDocument();
+    // r769 (the part35 Phase 4 union): the Standardize + Endpoint pair
+    // kept their two, and the four cheminformatics panels' own
+    // SMILES-column selects add five more -- measured 7 on the union
+    // tree (the machine VALUE stays machine, now in seven options).
+    expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(7);
+    // r769 (the part35 Phase 4 union): the same five added column
+    // selects list every dataset column -- solubility rides them all
+    // (measured 7 beside the workbench's own pair).
+    expect(screen.getAllByRole("option", { name: "solubility" })).toHaveLength(7);
+    expect(screen.getAllByRole("option", { name: "select…" }).length).toBeGreaterThanOrEqual(1);
     for (const unit of ["nM", "uM", "µM", "mM", "M", "pM"]) {
       expect(screen.getByRole("option", { name: unit })).toBeInTheDocument();
     }
@@ -634,7 +645,11 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     // and the backend's own column names render verbatim
     expect(screen.getByRole("option", { name: "nM" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "keep" })).toBeInTheDocument();
-    expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(2);
+    // r769 (the part35 Phase 4 union): the Standardize + Endpoint pair
+    // kept their two, and the four cheminformatics panels' own
+    // SMILES-column selects add five more -- measured 7 on the union
+    // tree (the machine VALUE stays machine, now in seven options).
+    expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(7);
 
     datasetsMocks.endpoint.mockResolvedValueOnce(EP_RESPONSE);
     await userEvent.click(

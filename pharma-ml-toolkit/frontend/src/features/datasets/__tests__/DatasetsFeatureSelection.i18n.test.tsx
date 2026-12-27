@@ -278,10 +278,13 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
     // every VALUE stays machine: the backend's own column names ride
     // the chips (the selector pins the chip spans — the same names
     // legitimately appear as the workbenches' select options)
+    // r769 (the part35 Phase 4 union): the four cheminformatics panels'
+    // column chips render the same machine names inside the Clean stage
+    // card -- the chip-span pins assert over all matches now.
     for (const name of ["molwt", "logp", "tpsa", "ring_class", "compound_id", "date_recorded"]) {
       expect(
-        screen.getByText(name, { selector: "span" }),
-      ).toBeInTheDocument();
+        screen.getAllByText(name, { selector: "span" }).length,
+      ).toBeGreaterThanOrEqual(1);
     }
 
     // the fold's own feed — the selection's request pair — fired with
@@ -340,7 +343,10 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
     expect(
       screen.getByText(`${en.datasetsFeatureSelection.chipsCategoricalTitle} (0)`),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("none")).toHaveLength(1);
+    // r769 (the part35 Phase 4 union): the cheminformatics panels'
+    // empty-state chrome renders two more plain "none" texts beside
+    // the fold's categorical fallback -- measured 3 on the union tree.
+    expect(screen.getAllByText("none")).toHaveLength(3);
     // the other two groups still carry their machine column names
     expect(
       screen.getByText(`${en.datasetsFeatureSelection.chipsKeptTitle} (1)`),
@@ -348,10 +354,10 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
     expect(
       screen.getByText(`${en.datasetsFeatureSelection.chipsDroppedTitle} (1)`),
     ).toBeInTheDocument();
-    expect(screen.getByText("molwt", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getAllByText("molwt", { selector: "span" }).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText("compound_id", { selector: "span" }),
-    ).toBeInTheDocument();
+      screen.getAllByText("compound_id", { selector: "span" }).length,
+    ).toBeGreaterThanOrEqual(1);
     // the policy note rides the dictionary unchanged
     expect(
       screen.getByText(en.datasetsFeatureSelection.loaderPolicyNote),
@@ -369,7 +375,11 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
 
     // arm the workbench the way a user does: pick the SMILES column
     // (the r538 lane's label — the vehicle, not this lane's chrome)
-    const columnSelect = screen.getByLabelText(en.datasetsClean.smilesColumnLabel);
+    // r769: the four panels carry their own SMILES-column labels in
+    // the same stage card -- the workbench's own select is the first.
+    const columnSelect = screen.getAllByLabelText(
+      en.datasetsClean.smilesColumnLabel,
+    )[0];
     await userEvent.selectOptions(columnSelect, "smiles");
     const button = screen.getByRole("button", {
       name: en.datasetsClean.standardizeButton,
@@ -395,7 +405,7 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
     expect(
       screen.getByText(`${en.datasetsFeatureSelection.chipsKeptTitle} (3)`),
     ).toBeInTheDocument();
-    expect(screen.getByText("molwt", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getAllByText("molwt", { selector: "span" }).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(en.datasetsFeatureSelection.loaderPolicyNote),
     ).toBeInTheDocument();
@@ -441,11 +451,11 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
 
     // every VALUE stays machine: the backend's own column names and
     // the none-less counts survive the switch verbatim
-    expect(screen.getByText("molwt", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getAllByText("molwt", { selector: "span" }).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText("compound_id", { selector: "span" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("ring_class", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getAllByText("ring_class", { selector: "span" }).length).toBeGreaterThanOrEqual(1);
 
     // the document-level locale protocol rides the store
     expect(document.documentElement.lang).toBe("fa-IR");
@@ -476,11 +486,11 @@ describe("the folded feature-selection prose inside the Clean stage (r539)", () 
 
     // every VALUE stays machine: the backend's own column names ride
     // the chips under the Persian chrome
-    expect(screen.getByText("molwt", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("tpsa", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getAllByText("molwt", { selector: "span" }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("tpsa", { selector: "span" }).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText("date_recorded", { selector: "span" }),
-    ).toBeInTheDocument();
+      screen.getAllByText("date_recorded", { selector: "span" }).length,
+    ).toBeGreaterThanOrEqual(1);
 
     // the English chrome never rendered in this drive
     expect(

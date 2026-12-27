@@ -349,7 +349,7 @@ export const en = {
       "monitor": { label: "Monitor", description: "The live loss and validation curves — the REAL per-epoch telemetry." },
       "evaluate-predictions": { label: "Evaluate — Inspect Predictions", description: "The SINGLE session prediction path, dataset mode, sync." },
       "visualize": { label: "Visualize", description: "The loss-curve figure artifact through the real export stack." },
-      "save-checkpoint": { label: "Save Checkpoint / Export", description: "The joblib bundle with the metadata sidecar + the digest-verified table export." },
+      "save-checkpoint": { label: "Save Checkpoint / Export", description: "Save or import a portable tabular-model bundle, apply a compatible imported model to a registered dataset, and export the stage's digest-verified results." },
       "graph-neural-network": { label: "GNN / MPNN — the graph lane", description: "The REAL GraphClassifier (conv stack → pool → linear head) over inline graphs or the synthetic motif fixture." },
       "directed-mpnn": { label: "D-MPNN — the molecular lane", description: "The REAL numpy chemprop-style directed message passing — SMILES in, property out." },
       "sequence-cnn": { label: "Sequence CNN — the convolutional lane", description: "The REAL 1-D temporal conv (kernel → batch-norm → ReLU, avg+max pool) over 3-D sequences or the motif fixture." },
