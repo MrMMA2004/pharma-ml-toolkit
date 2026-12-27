@@ -58,7 +58,7 @@ class TestStepRegistry:
     def test_eleven_steps_each_with_one_real_runner(self) -> None:
         # r764 (part34 Phase 5): +1 the admet.scorecard step
         # r768 (part34 Phase 5): +2 the docking.score + md.timeseries steps
-        assert len(STEP_REGISTRY) == 14
+        assert len(STEP_REGISTRY) == 15
         assert set(STEP_REGISTRY) == set(STEP_RUNNERS)
 
     def test_ports_use_the_closed_kind_vocabulary(self) -> None:

@@ -2927,6 +2927,12 @@ export function MLPage({
         })
         .join(" · ");
     }
+    if (typeof summary["n_scenarios"] === "number") {
+      const scenarios = Array.isArray(summary["scenarios"])
+        ? (summary["scenarios"] as unknown[]).length
+        : 0;
+      return `scenarios ${String(summary["n_scenarios"])} · ka ${num(summary["ka"])} · ke ${num(summary["ke"])} · profiles ${scenarios}`;
+    }
     return JSON.stringify(summary);
   };
 

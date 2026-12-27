@@ -1032,6 +1032,158 @@ def _run_pkpd_nca(
     }}
 
 
+def _run_pkpd_scenario(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+    import pandas as pd
+
+    from pharmaml.pkpd.compartments import bateman, superposition
+
+    frame: pd.DataFrame = inputs["dataset"]
+    scenario_column = str(params.get("scenario_column", "scenario"))
+    dose_column = str(params.get("dose_column", "dose"))
+    tau_column = str(params.get("tau_column", "tau"))
+    n_doses_column = str(params.get("n_doses_column", "n_doses"))
+    ka = float(params.get("ka", 1.0))
+    ke = float(params.get("ke", 0.1))
+    volume = float(params.get("volume", 1.0))
+    t_end = float(params.get("t_end", 48.0))
+    dt = float(params.get("dt", 0.5))
+    if t_end <= 0:
+        raise ValueError("pkpd.scenario: t_end must be positive")
+    if dt <= 0:
+        raise ValueError("pkpd.scenario: dt must be positive")
+    if volume <= 0:
+        raise ValueError("pkpd.scenario: volume must be positive")
+    for col, name in (
+        (dose_column, "dose"), (tau_column, "tau"),
+        (n_doses_column, "n_doses"),
+    ):
+        if col not in frame.columns:
+            raise ValueError(
+                f"pkpd.scenario: missing {name} column {col!r} "
+                f"(found {list(frame.columns)})"
+            )
+    if frame.shape[0] < 1:
+        raise ValueError("pkpd.scenario: at least one scenario row is needed")
+    times = np.arange(0.0, t_end + dt / 2.0, dt, dtype=float)
+    has_scenario = (
+        scenario_column in frame.columns and bool(scenario_column)
+    )
+    doses = pd.to_numeric(
+        frame[dose_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    taus = pd.to_numeric(
+        frame[tau_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    n_dosess = pd.to_numeric(
+        frame[n_doses_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    scenario_reports: list[dict[str, Any]] = []
+    for i in range(len(frame)):
+        if has_scenario:
+            name = str(frame[scenario_column].iloc[i])
+        else:
+            name = f"scenario-{i + 1}"
+        dose = float(doses[i])
+        tau = float(taus[i])
+        n_doses = int(round(n_dosess[i])) if math.isfinite(n_dosess[i]) else 0
+        if not math.isfinite(dose) or dose <= 0:
+            scenario_reports.append({
+                "scenario": name,
+                "n_doses": n_doses,
+                "error": "dose must be a finite positive number",
+            })
+            continue
+        if not math.isfinite(tau) or tau <= 0:
+            scenario_reports.append({
+                "scenario": name,
+                "n_doses": n_doses,
+                "error": "tau must be a finite positive number",
+            })
+            continue
+        if n_doses < 1:
+            scenario_reports.append({
+                "scenario": name,
+                "tau": tau,
+                "n_doses": n_doses,
+                "error": "n_doses must be >= 1",
+            })
+            continue
+        dose_per_volume = dose / volume
+
+        def single(t_arr):
+            arr = np.asarray(t_arr, dtype=float).reshape(-1)
+            out = np.zeros_like(arr, dtype=float)
+            mask = arr >= 0
+            if mask.any():
+                out[mask] = np.asarray(
+                    bateman(dose_per_volume, ka, ke, arr[mask]), dtype=float
+                ).reshape(-1)
+            return out
+
+        try:
+            profile = np.asarray(
+                superposition(times, single, tau, n_doses), dtype=float
+            ).reshape(-1)
+        except Exception as exc:  # noqa: BLE001
+            scenario_reports.append({
+                "scenario": name,
+                "tau": tau,
+                "n_doses": n_doses,
+                "error": f"{type(exc).__name__}: {exc}",
+            })
+            continue
+        finite_profile = np.isfinite(profile)
+        if not finite_profile.any():
+            scenario_reports.append({
+                "scenario": name,
+                "tau": tau,
+                "n_doses": n_doses,
+                "error": "non-finite profile",
+            })
+            continue
+        cmax = float(np.nanmax(profile))
+        tmax = float(times[int(np.nanargmax(profile))])
+        auc = float(np.trapezoid(profile, times))
+        trough = float(profile[-1]) if math.isfinite(float(profile[-1])) else None
+        scenario_reports.append({
+            "scenario": name,
+            "dose": dose,
+            "tau": tau,
+            "n_doses": n_doses,
+            "ka": ka,
+            "ke": ke,
+            "volume": volume,
+            "t_end": t_end,
+            "c_max": cmax,
+            "t_max": tmax,
+            "auc": auc,
+            "trough": trough,
+        })
+    return {"scenario_report": {
+        "schema": "pharmaml-pkpd-scenario/1",
+        "backend": "pharmaml.pharma.pk.scenario_summary",
+        "ka": ka,
+        "ke": ke,
+        "volume": volume,
+        "t_end": t_end,
+        "dt": dt,
+        "n_scenarios": int(len(frame)),
+        "scenarios": scenario_reports,
+        "notes": [
+            ("comparison uses the backend's own one-compartment oral "
+            "(Bateman) model with superposition"),
+            ("scenarios with non-positive tau or n_doses < 1 are "
+            "reported, never silently dropped"),
+            ("no ODE solver or NLME engine runs here"),
+        ],
+    }}
+
+
 def _run_report_generate(
     inputs: dict[str, Any], params: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1145,6 +1297,24 @@ def _run_report_generate(
             tables["pkpd_nca"] = pd.DataFrame(
                 pkpd_rows[:_MAX_REPORT_ROWS]
             )
+    scenario = inputs.get("scenario_report")
+    if isinstance(scenario, dict):
+        scenario_rows: list[dict[str, Any]] = []
+        for row in scenario.get("scenarios") or []:
+            scenario_rows.append({
+                "scenario": row.get("scenario"),
+                "dose": row.get("dose"),
+                "tau": row.get("tau"),
+                "n_doses": row.get("n_doses"),
+                "c_max": row.get("c_max"),
+                "t_max": row.get("t_max"),
+                "auc": row.get("auc"),
+                "trough": row.get("trough"),
+            })
+        if scenario_rows:
+            tables["pkpd_scenario"] = pd.DataFrame(
+                scenario_rows[:_MAX_REPORT_ROWS]
+            )
     out_dir = Path(tempfile.gettempdir()) / "pharmaml-workflow-reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     scratch = out_dir / f"build-{uuid.uuid4().hex}.pdf"
@@ -1197,6 +1367,7 @@ STEP_RUNNERS: dict[
     "docking.score": _run_docking_score,
     "md.timeseries": _run_md_timeseries,
     "pkpd.nca": _run_pkpd_nca,
+    "pkpd.scenario": _run_pkpd_scenario,
     "report.generate": _run_report_generate,
 }
 

@@ -166,7 +166,8 @@ class TestStepsRegistry:
         assert optional == {
             "metrics", "ad_report", "shap_summary", "admet_report",
             "docking_report", "md_report", "pkpd_report",
-        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs; Phase5: +pkpd_report
+            "scenario_report",
+        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs; Phase5: +pkpd_report +scenario_report
 
 
 class TestTemplates:

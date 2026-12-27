@@ -467,6 +467,28 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             ],
             "backend": value.get("backend"),
         }
+    if kind == "scenario_report":
+        scenarios = value.get("scenarios") or []
+        return {
+            "n_scenarios": value.get("n_scenarios"),
+            "ka": value.get("ka"),
+            "ke": value.get("ke"),
+            "volume": value.get("volume"),
+            "scenarios": [
+                {
+                    "scenario": s.get("scenario"),
+                    "dose": s.get("dose"),
+                    "tau": s.get("tau"),
+                    "n_doses": s.get("n_doses"),
+                    "c_max": s.get("c_max"),
+                    "t_max": s.get("t_max"),
+                    "auc": s.get("auc"),
+                    "trough": s.get("trough"),
+                }
+                for s in scenarios
+            ],
+            "backend": value.get("backend"),
+        }
     if kind == "report":
         return {
             "sha256": value.get("sha256"),
@@ -858,7 +880,8 @@ def inspect_run(record: RunRecord) -> dict[str, Any]:
         for artifact in node.artifacts:
             if artifact.kind in (
                 "metrics", "admet_report", "ad_report", "shap_summary",
-                "docking_report", "md_report", "pkpd_report", "report",
+                "docking_report", "md_report", "pkpd_report", "scenario_report",
+                "report",
             ):
                 tables.setdefault(node.node_id, {})[artifact.port] = dict(
                     artifact.summary

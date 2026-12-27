@@ -48,6 +48,7 @@ PORT_KINDS: tuple[str, ...] = (
     "docking_report",  # dict — the docking score summary (LE + consensus)
     "md_report",   # dict — the MD timeseries summary + correlations
     "pkpd_report", # dict — the PK/PD NCA summary (AUC, MRT, tmax, half-life)
+    "scenario_report",  # dict — the dose-scenario comparison (per-scenario Cmax/AUC/trough)
     "report",      # dict — a generated report artifact record
 )
 
@@ -486,6 +487,55 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="pkpd.scenario",
+        title="PK/PD Dose-Scenario Simulation",
+        description=(
+            "Compare several dosing scenarios with the PK/PD backend's "
+            "one-compartment oral (Bateman) model and superposition: "
+            "per-scenario Cmax, Tmax, AUC and trough."
+        ),
+        backend="pharmaml.pharma.pk.scenario_summary",
+        workspace="pkpd",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "one row per scenario: scenario name, dose, dosing "
+                "interval (tau) and number of doses"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "scenario_report", "scenario_report",
+            description="the per-scenario comparison block",
+        ),),
+        parameters=(
+            ParamSpec("scenario_column", "scenario",
+                      "the scenario-name column (empty = auto names)"),
+            ParamSpec("dose_column", "dose",
+                      "the per-dose amount column"),
+            ParamSpec("tau_column", "tau",
+                      "the dosing-interval (hours) column"),
+            ParamSpec("n_doses_column", "n_doses",
+                      "the number-of-doses column"),
+            ParamSpec("ka", 1.0,
+                      "absorption rate constant (1/h)"),
+            ParamSpec("ke", 0.1,
+                      "elimination rate constant (1/h)"),
+            ParamSpec("volume", 1.0,
+                      "volume of distribution (L)"),
+            ParamSpec("t_end", 48.0,
+                      "simulation horizon (hours)"),
+            ParamSpec("dt", 0.5,
+                      "output time step (hours)"),
+        ),
+        notes=(
+            "Honest scope: the comparison uses the backend's own "
+            "one-compartment oral (Bateman) model with superposition; "
+            "no ODE solver or NLME engine runs here.  Scenarios with "
+            "non-positive tau or n_doses < 1 are reported, never "
+            "silently dropped."
+        ),
+    ))
+    add(StepSpec(
         step_id="report.generate",
         title="Report Generation",
         description=(
@@ -512,6 +562,9 @@ def _steps() -> dict[str, StepSpec]:
                      required=False),
             PortSpec("pkpd_report", "pkpd_report",
                      description="the PK/PD NCA summary block",
+                     required=False),
+            PortSpec("scenario_report", "scenario_report",
+                     description="the dose-scenario comparison block",
                      required=False),
         ),
         outputs=(PortSpec("report", "report",
