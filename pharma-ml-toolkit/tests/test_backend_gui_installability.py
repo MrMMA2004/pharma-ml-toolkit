@@ -188,6 +188,9 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
         for page in pages
     }
     reachable_by_any_page = set().union(*page_reachability.values()) if page_reachability else set()
+    app_shell = ROOT / "frontend" / "src" / "app" / "App.tsx"
+    assert app_shell.is_file(), "the installable Studio App shell is missing"
+    reachable_by_any_page.update(_frontend_reachable_from(app_shell.resolve(), graph))
 
     for capability in CAPABILITIES:
         assert capability.backend_module or capability.frontend_module, capability.capability_id
