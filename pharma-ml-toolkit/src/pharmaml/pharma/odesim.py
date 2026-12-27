@@ -608,6 +608,13 @@ class ODEModel:
             | {name for name, _ in self.outputs}
             | {"t"}
         )
+        output_names = [name for name, _ in self.outputs]
+        if len(output_names) != len(set(output_names)):
+            raise ValueError("duplicate ODE output definitions are not allowed")
+        # Validate graph topology at model construction, not only on the
+        # first numerical evaluation.
+        self._ordered_outputs()
+
         expressions = list(self._odes.values()) + [rhs for _, rhs in self.outputs]
         for expression in expressions:
             expression_names = {
@@ -661,7 +668,7 @@ class ODEModel:
         while remaining:
             ready: list[tuple[str, str]] = []
             for name, expression in remaining:
-                dependencies = (set(_IDENT.findall(expression)) & names) - {name}
+                dependencies = set(_IDENT.findall(expression)) & names
                 if dependencies.issubset(placed_names):
                     ready.append((name, expression))
 
