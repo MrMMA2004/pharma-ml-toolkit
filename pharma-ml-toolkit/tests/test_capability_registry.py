@@ -47,11 +47,10 @@ from pharmaml.studio.capability_registry import (
 
 _TK = Path(__file__).resolve().parents[1]
 
-#: The class-C backend-only modules still awaiting their GUI workflow.
-#: EMPTY since v1.2.190 (part6 Phase 3, batch 4 — the closer): the
-#: classification-set sibling, SAR matched pairs and the split-overlap
-#: audit landed (ML Workbench Statistical tools + the Data Explorer's
-#: two new panels), so every backend module now has a GUI workflow.
+#: The class-C backend-only assignment list. It is empty because no
+#: unassigned class-C modules remain. This is NOT a claim that every
+#: registry capability is exposed by the React/Tauri Studio: the two
+#: library-only exceptions are tracked separately below as API-only.
 C_LIST_ASSIGNMENTS: dict[str, str] = {}
 
 # These are valid Python/library capabilities but are NOT exposed by the
