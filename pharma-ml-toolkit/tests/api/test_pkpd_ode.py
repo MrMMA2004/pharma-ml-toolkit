@@ -194,6 +194,31 @@ class TestOdeLane:
         detail = r.json()["detail"]
         assert "bogus" in detail and "centr" in detail
 
+    def test_model_rejects_python_object_graph_expression_without_execution(
+        self, client, monkeypatch
+    ):
+        import os
+        import warnings
+
+        # The old constant-expression eval could reach __import__ through
+        # object.__subclasses__ even with __builtins__ removed.
+        _ = warnings.catch_warnings
+        calls = []
+        monkeypatch.setattr(os, "system", lambda command: calls.append(command) or 0)
+        payload = (
+            "[candidate for candidate in ().__class__.__base__.__subclasses__() "
+            "if candidate.__name__ == 'catch_warnings'][0].__init__.__globals__"
+            "['__builtins__']['__import__']('os').system('probe')"
+        )
+        response = _ode(
+            client,
+            model=f"cmt(centr); d/dt(centr) = -k * centr; k = {payload}",
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[0.0, 1.0],
+        )
+        assert response.status_code == 422
+        assert calls == []
+
     def test_model_without_odes_422(self, client):
         r = _ode(
             client,
