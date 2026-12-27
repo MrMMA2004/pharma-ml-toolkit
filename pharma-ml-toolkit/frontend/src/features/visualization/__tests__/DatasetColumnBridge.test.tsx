@@ -463,10 +463,10 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
           columns: columnsMeta,
           dtypes,
           kinds,
-          n_rows: 4,
+          n_rows: 10,
           returned: 4,
-          truncated: false,
-          sampling_method: "none",
+          truncated: true,
+          sampling_method: "evenly",
           // Source row labels are not offsets into the compact values arrays.
           row_index: [2, 4, 6, 8],
           values,
