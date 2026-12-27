@@ -100,7 +100,7 @@ class TestRule4RoutesResolve:
 class TestRule5BackendReferences:
     def test_every_feature_has_a_backend_reference_or_blocked_status(self) -> None:
         for cap in CAPABILITIES:
-            assert cap.backend_module, cap.capability_id
+            assert cap.backend_module or cap.frontend_module, cap.capability_id
             assert cap.public_api, cap.capability_id
             if cap.status == "blocked":
                 assert cap.status_detail, "blocked rows must name the blocker"
@@ -109,15 +109,20 @@ class TestRule5BackendReferences:
         import importlib
 
         for cap in CAPABILITIES:
-            if cap.backend_module.startswith("pharmaml."):
+            if cap.backend_module is not None:
                 importlib.import_module(cap.backend_module)  # raises if fake
+            if cap.frontend_module is not None:
+                assert (_TK / cap.frontend_module).is_file(), (
+                    cap.capability_id,
+                    cap.frontend_module,
+                )
 
     def test_public_api_symbols_really_exist(self) -> None:
         import importlib
         import re
 
         for cap in CAPABILITIES:
-            if not cap.backend_module.startswith("pharmaml."):
+            if cap.backend_module is None:
                 continue
             module = importlib.import_module(cap.backend_module)
             for symbol in re.split(r",\s*", cap.public_api):
