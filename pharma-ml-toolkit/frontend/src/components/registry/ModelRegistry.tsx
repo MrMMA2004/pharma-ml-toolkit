@@ -404,6 +404,10 @@ function TrainedDetail({ model }: { model: TrainedModelView }) {
 export interface ModelRegistryProps {
   /** Extra classes for the root card (the host stage positions it). */
   readonly className?: string;
+  /** "reuse" presents import + trained models without the ML algorithm catalog. */
+  readonly variant?: "full" | "reuse";
+  /** Optional workflow-specific description. */
+  readonly description?: string;
 }
 
 /** The download digest verdict — the machine half held in state. */
@@ -613,7 +617,12 @@ function ApplyLane({
   );
 }
 
-export function ModelRegistry({ className }: ModelRegistryProps) {
+export function ModelRegistry({
+  className,
+  variant = "full",
+  description,
+}: ModelRegistryProps) {
+  const showCatalog = variant !== "reuse";
   // part27 Phase 6 (r578) — the card's chrome rides the live locale
   // through the ``modelRegistry`` branch; every machine VALUE (the
   // model ids/names, the backend's task vocabulary, the requires
@@ -661,34 +670,34 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
   const [datasetsError, setDatasetsError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    setCatalogBusy(true);
+    setCatalogBusy(showCatalog);
     setTrainedBusy(true);
     setCatalogError(null);
     setTrainedError(null);
     try {
-      // the full §15.3 evaluation listing — availability stated per row;
-      // the dataset listing rides the same round (the apply lane's
-      // options), its own error state never failing the registry lanes
+      // The reuse view skips the unrelated ML algorithm catalog; both
+      // variants share the same trained-model and registered-dataset stores.
       const [catalogResponse, trainedResponse, datasetsResponse] =
         await Promise.all([
-          mlApi.catalog(undefined, false),
+          showCatalog ? mlApi.catalog(undefined, false) : Promise.resolve(null),
           mlApi.trained(),
           datasetsApi.list(),
         ]);
-      setCatalog(catalogResponse.models);
+      setCatalog(catalogResponse?.models ?? []);
       setTrained(trainedResponse.models);
       setDatasets(datasetsResponse.datasets);
       setDatasetsError(null);
     } catch (err) {
-      setCatalogError(describeError(err));
-      setTrainedError(describeError(err));
+      const message = describeError(err);
+      if (showCatalog) setCatalogError(message);
+      setTrainedError(message);
       setDatasets(null);
-      setDatasetsError(describeError(err));
+      setDatasetsError(message);
     } finally {
       setCatalogBusy(false);
       setTrainedBusy(false);
     }
-  }, []);
+  }, [showCatalog]);
 
   useEffect(() => {
     void refresh();
@@ -909,7 +918,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
           </Button>
         </CardTitle>
         <CardDescription>
-          {strings.description}
+          {description ?? strings.description}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -978,15 +987,17 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
           ) : null}
         </section>
 
-        <CatalogSection
-          entries={catalog}
-          busy={catalogBusy}
-          error={catalogError}
-          filter={filter}
-          onFilter={setFilter}
-          availableOnly={availableOnly}
-          onAvailableOnly={setAvailableOnly}
-        />
+        {showCatalog ? (
+          <CatalogSection
+            entries={catalog}
+            busy={catalogBusy}
+            error={catalogError}
+            filter={filter}
+            onFilter={setFilter}
+            availableOnly={availableOnly}
+            onAvailableOnly={setAvailableOnly}
+          />
+        ) : null}
 
         <section aria-label={strings.trainedSectionAria} className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
