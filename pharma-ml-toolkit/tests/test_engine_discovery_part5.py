@@ -132,7 +132,7 @@ def test_autodock_relative_engine_directory_survives_changed_subprocess_cwd(tmp_
     work = tmp_path / "work"
     work.mkdir()
     (work / "r.gpf").write_text(
-        "ligand_types C\\nreceptor r.pdbqt\\n", encoding="utf-8"
+        "ligand_types C\nreceptor r.pdbqt\n", encoding="utf-8"
     )
     (work / "r.pdbqt").write_text(
         "ATOM      1  N   ALA A   1       1.000   2.000   3.000  1.00  0.00    -0.300 N\n", encoding="utf-8"
