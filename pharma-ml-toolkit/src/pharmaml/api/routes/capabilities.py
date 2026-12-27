@@ -15,6 +15,11 @@ from pharmaml.studio import capability_registry as registry
 router = APIRouter(prefix="/capabilities", tags=["capabilities"])
 
 
+def _public_api_symbols(value: str) -> list[str]:
+    """Project the registry's comma-delimited API symbols to the wire DTO."""
+    return [symbol.strip() for symbol in value.split(",") if symbol.strip()]
+
+
 @router.get("")
 def capabilities() -> dict:
     return {
@@ -27,7 +32,7 @@ def capabilities() -> dict:
                 "name": c.name,
                 "backend_module": c.backend_module,
                 "frontend_module": c.frontend_module,
-                "public_api": c.public_api,
+                "public_api": _public_api_symbols(c.public_api),
                 "card": c.card,
                 "workspace": c.route,
                 "status": c.status,
@@ -50,7 +55,7 @@ def capability(capability_id: str) -> dict | None:
         "name": found.name,
         "backend_module": found.backend_module,
         "frontend_module": found.frontend_module,
-        "public_api": found.public_api,
+        "public_api": _public_api_symbols(found.public_api),
         "card": found.card,
         "workspace": found.route,
         "status": found.status,
