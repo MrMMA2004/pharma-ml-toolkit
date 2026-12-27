@@ -165,6 +165,90 @@ async function runOdeSmoke(page) {
   });
 }
 
+async function runImportedStatPlotsSmoke(page, report) {
+  // Load a real repository-provided QSAR regression sample so all six
+  // StatPlots kinds have several continuous, varying numeric columns.
+  const datasets = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
+  await datasets.click({ timeout: 15_000 });
+  const sampleRow = page.getByText(/qsar_regression\.csv/i).first().locator("xpath=ancestor::li");
+  const loadDemo = sampleRow.getByRole("button", { name: /^Load demo$/i });
+  await loadDemo.waitFor({ state: "visible", timeout: 30_000 });
+  await loadDemo.click();
+  const confirmLoad = sampleRow.getByRole("button", { name: /^Confirm load$/i });
+  await confirmLoad.waitFor({ state: "visible", timeout: 15_000 });
+  await confirmLoad.click();
+  await confirmLoad.waitFor({ state: "detached", timeout: 90_000 });
+  await sampleRow.getByText(/registered dataset /i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: workspacePattern("Visualization") }).first()
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^\d+ · Choose Visualization$/i })
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^Statplots \(/i })
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^\d+ · Variables$/i })
+    .click({ timeout: 15_000 });
+
+  const datasetSelect = page.getByLabel("Imported dataset for StatPlots");
+  await datasetSelect.waitFor({ state: "visible", timeout: 30_000 });
+  const option = datasetSelect.locator("option").filter({ hasText: "qsar_regression.csv" }).first();
+  await option.waitFor({ state: "attached", timeout: 30_000 });
+  const datasetId = await option.getAttribute("value");
+  if (!datasetId) throw new Error("The imported QSAR regression dataset has no registered id.");
+  await datasetSelect.selectOption(datasetId);
+
+  const kinds = ["box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"];
+  const results = [];
+  for (const kind of kinds) {
+    await page.getByRole("button", { name: kind, exact: true })
+      .click({ timeout: 15_000 });
+
+    if (kind === "regression") {
+      await page.getByLabel("StatPlots x column").selectOption("descr_000");
+      await page.getByLabel("StatPlots y column").selectOption("pIC50");
+    } else if (kind === "pairgrid" || kind === "clustermap") {
+      for (const column of ["descr_000", "descr_001", "descr_002"]) {
+        const checkbox = page.getByRole("checkbox", { name: column, exact: true });
+        if (!(await checkbox.isChecked())) await checkbox.check();
+      }
+    } else {
+      await page.getByLabel("StatPlots values column").selectOption("descr_000");
+    }
+
+    await page.getByRole("button", { name: "Load aligned columns", exact: true })
+      .click({ timeout: 30_000 });
+    await page.getByText(new RegExp(kind + " from dataset", "i")).waitFor({
+      state: "visible",
+      timeout: 60_000,
+    });
+
+    await page.getByRole("button", { name: /^\d+ · Generate$/i })
+      .click({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Generate", exact: true })
+      .click({ timeout: 180_000 });
+    const summary = page.getByText(new RegExp("^" + kind + " stats — \d+ points$"));
+    await page.getByRole("button", { name: /^\d+ · Inspect$/i })
+      .click({ timeout: 15_000 });
+    await summary.waitFor({ state: "visible", timeout: 120_000 });
+    const summaryText = await summary.textContent();
+    const points = Number(summaryText?.match(/(\d+) points$/)?.[1]);
+    if (!Number.isInteger(points) || points < (kind === "pairgrid" || kind === "clustermap" ? 6 : 4)) {
+      throw new Error(kind + " returned an invalid point/cell count: " + summaryText);
+    }
+    results.push({ kind, points, dataset_id: datasetId });
+  }
+
+  report.checks.installedImportedDatasetStatPlots = {
+    dataset_id: datasetId,
+    sample_id: "qsar-regression",
+    sample_origin: "repository examples/data/qsar_regression.csv (synthetic benchmark fixture)",
+    results,
+  };
+}
+
 function startNativeSaveDialogAutomation(targetPath) {
   const scriptPath = path.resolve("frontend/scripts/windows-native-save-dialog.ps1");
   const child = spawn(
@@ -322,6 +406,11 @@ async function main() {
     report.checks.installedDatasetDemoImport = true;
     report.checks.installedDatasetInspectAndPreview = true;
     report.checks.installedVisualizationAndDownloadSurfaces = true;
+
+    await runImportedStatPlotsSmoke(page, report);
+    await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
+      .click({ timeout: 15_000 });
+    report.checks.importedDatasetStatPlotsPassed = true;
 
     // Exercise a real cheminformatics calculation in the installed GUI.
     // The test intentionally includes one malformed structure: valid
