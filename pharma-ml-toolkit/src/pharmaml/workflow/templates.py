@@ -411,6 +411,21 @@ def _docking_md_pkpd() -> WorkflowSpec:
             "lineage": (
                 "import -> docking.score + md.timeseries + pkpd.nca -> report"
             ),
+            "handoff_note": (
+                "one records table carries the per-frame MD rows joined "
+                "with each ligand's docking columns (ligand, "
+                "best_lowest_energy, num_heavy_atoms) plus the generic "
+                "import columns (smiles, numeric pIC50). The PK/PD NCA "
+                "step additionally requires a concentration column "
+                "('conc' by default) holding concentration-time samples "
+                "for each ligand/profile; rows without a finite "
+                "concentration are reported, never silently dropped."
+            ),
+            "pkpd_note": (
+                "NCA uses the backend's own trapezoidal AUC and terminal-"
+                "phase rule; groups with fewer than two finite (time, conc) "
+                "samples are reported, never silently dropped."
+            ),
         },
     )
 
