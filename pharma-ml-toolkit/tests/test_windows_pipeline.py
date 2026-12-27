@@ -432,6 +432,12 @@ def test_windows_ci_probes_every_backend_module_in_frozen_and_staged_sidecar() -
 
 
 @pytest.mark.checkout_only
+def test_pkpd_ode_acceptance_uses_unanchored_numbered_stage_locator():
+    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
+    assert "name: /Fit" in runner
+    assert "Simulate/i" in runner
+    assert "name: /^Fit" not in runner
+
 def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     """The MSI gate must automate the installed WebView2 host, not Vite."""
     workflow = _read(WORKFLOWS / "ci.yml")
