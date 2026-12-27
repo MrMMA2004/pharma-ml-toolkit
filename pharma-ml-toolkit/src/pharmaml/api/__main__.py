@@ -1,4 +1,4 @@
-"""``python -m pharmaml.api`` — the WinUI-hostable backend entry."""
+"""``python -m pharmaml.api`` — the Tauri-hostable backend entry."""
 
 from __future__ import annotations
 

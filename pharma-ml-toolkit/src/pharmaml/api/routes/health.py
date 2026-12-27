@@ -1,6 +1,6 @@
 """``/api/v1/health`` — liveness + identity (part10 §10.1 step 9).
 
-The health probe validates the *whole* dependency chain the WinUI host
+The health probe validates the *whole* dependency chain the Tauri host
 relies on before enabling the scientific workspaces: the session
 security module, the event bus, and the job manager — plus the
 scientific core (RDKit import check) so a broken runtime is visible

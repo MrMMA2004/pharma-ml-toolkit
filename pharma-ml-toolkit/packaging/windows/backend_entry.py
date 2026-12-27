@@ -39,10 +39,10 @@ import sys
 
 
 def _run_module_inventory_probe(inventory_path: str) -> int:
-    """Verify every backend module and package asset from the frozen runtime."""
+    """Import every backend module and resolve every package asset in the frozen runtime."""
     import hashlib
+    import importlib
     import importlib.resources
-    import importlib.util
     import json
     from pathlib import Path, PurePosixPath
 
@@ -60,9 +60,9 @@ def _run_module_inventory_probe(inventory_path: str) -> int:
     failures = 0
     for name in modules:
         try:
-            spec = importlib.util.find_spec(name)
-            if spec is None:
-                raise ModuleNotFoundError(name)
+            imported = importlib.import_module(name)
+            if imported is None:
+                raise ImportError(f"{name} resolved to None")
             print(f"MODULE-INVENTORY-OK {name}")
         except Exception as exc:  # noqa: BLE001 — a missing frozen module is the verdict
             print(f"MODULE-INVENTORY-FAIL {name}: {type(exc).__name__}: {exc}")

@@ -62,6 +62,7 @@ const DETAIL = {
   capability_id: "ml.scaffold-split",
   name: "Scaffold-aware splitting",
   backend_module: "pharmaml.ml.splits",
+  frontend_module: null,
   public_api: ["scaffold_split", "ScaffoldSplitter"],
   card: "machine-learning",
   workspace: "machine-learning",

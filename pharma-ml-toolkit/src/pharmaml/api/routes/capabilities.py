@@ -1,8 +1,8 @@
 """``/api/v1/capabilities`` — capability discovery (part10 §9.1).
 
 The single source of truth is the existing
-``pharmaml.studio.capability_registry`` (62 rows, test-referenced);
-the API layer projects it — never re-declares it.  The WinUI host
+``pharmaml.studio.capability_registry`` (63 rows, test-referenced);
+the API layer projects it — never re-declares it.  The Tauri host
 uses this to build its workspace menus from *live* data.
 """
 
@@ -13,6 +13,11 @@ from fastapi import APIRouter
 from pharmaml.studio import capability_registry as registry
 
 router = APIRouter(prefix="/capabilities", tags=["capabilities"])
+
+
+def _public_api_symbols(value: str) -> list[str]:
+    """Project the registry's comma-delimited API symbols to the wire DTO."""
+    return [symbol.strip() for symbol in value.split(",") if symbol.strip()]
 
 
 @router.get("")
@@ -26,7 +31,8 @@ def capabilities() -> dict:
                 "capability_id": c.capability_id,
                 "name": c.name,
                 "backend_module": c.backend_module,
-                "public_api": c.public_api,
+                "frontend_module": c.frontend_module,
+                "public_api": _public_api_symbols(c.public_api),
                 "card": c.card,
                 "workspace": c.route,
                 "status": c.status,
@@ -48,7 +54,8 @@ def capability(capability_id: str) -> dict | None:
         "capability_id": found.capability_id,
         "name": found.name,
         "backend_module": found.backend_module,
-        "public_api": found.public_api,
+        "frontend_module": found.frontend_module,
+        "public_api": _public_api_symbols(found.public_api),
         "card": found.card,
         "workspace": found.route,
         "status": found.status,

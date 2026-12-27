@@ -126,24 +126,91 @@ def _path_regex(openapi_path: str) -> re.Pattern[str]:
     return re.compile("^" + expression + "$")
 
 
-def _workspace_pages_for_file(path: Path, pages: list[tuple[Path, str]]) -> list[str]:
-    if not path.is_relative_to(FRONTEND_ROOT):
-        return []
-    alias = "@/" + path.relative_to(FRONTEND_ROOT).with_suffix("").as_posix()
-    directory_alias = alias.rsplit("/client", 1)[0] if alias.endswith("/client") else alias
-    result: list[str] = []
-    for page_path, page_source in pages:
-        if alias in page_source or directory_alias in page_source:
-            result.append(page_path.relative_to(FRONTEND_ROOT).as_posix())
-    return result
+FRONTEND_IMPORT = re.compile(
+    r"(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)['\"]([^'\"]+)['\"]"
+)
+
+
+def _resolve_frontend_import(source_path: Path, specifier: str) -> Path | None:
+    if specifier.startswith("@/"):
+        base = FRONTEND_ROOT / specifier[2:]
+    elif specifier.startswith("."):
+        base = source_path.parent / specifier
+    else:
+        return None
+
+    base = base.resolve()
+    candidates = [base]
+    if not base.suffix:
+        candidates.extend(base.with_suffix(ext) for ext in (".ts", ".tsx", ".js", ".jsx"))
+        candidates.extend(
+            base / f"index{ext}" for ext in (".ts", ".tsx", ".js", ".jsx")
+        )
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved.is_file() and resolved.is_relative_to(FRONTEND_ROOT):
+            return resolved
+    return None
+
+
+def _frontend_import_graph() -> tuple[dict[Path, set[Path]], list[Path]]:
+    files = [
+        path.resolve()
+        for path in sorted(FRONTEND_ROOT.rglob("*"))
+        if path.is_file() and path.suffix in {".ts", ".tsx", ".js", ".jsx"}
+        and "__tests__" not in path.parts
+    ]
+    graph: dict[Path, set[Path]] = defaultdict(set)
+    for path in files:
+        source = path.read_text(encoding="utf-8", errors="replace")
+        for specifier in FRONTEND_IMPORT.findall(source):
+            target = _resolve_frontend_import(path, specifier)
+            if target is not None:
+                graph[path].add(target)
+    pages = [
+        path for path in files
+        if PAGE_NAME.search(path.name)
+    ]
+    return graph, pages
+
+
+def _frontend_reachable_from(page: Path, graph: dict[Path, set[Path]]) -> set[Path]:
+    reachable = {page}
+    queue = deque([page])
+    while queue:
+        current = queue.popleft()
+        for target in graph.get(current, set()):
+            if target not in reachable:
+                reachable.add(target)
+                queue.append(target)
+    return reachable
+
+
+def _workspace_pages_for_file(
+    path: Path,
+    pages: list[Path],
+    page_reachability: dict[Path, set[Path]],
+) -> list[str]:
+    resolved = path.resolve()
+    return sorted(
+        page.relative_to(FRONTEND_ROOT).as_posix()
+        for page in pages
+        if resolved in page_reachability.get(page, set())
+    )
 
 
 def _scan_frontend_calls() -> list[dict[str, Any]]:
-    pages = [
-        (path, path.read_text(encoding="utf-8"))
-        for path in sorted(FRONTEND_ROOT.rglob("*.tsx"))
-        if PAGE_NAME.search(path.name)
-    ]
+    graph, pages = _frontend_import_graph()
+    app_shell = FRONTEND_ROOT / "app" / "App.tsx"
+    page_reachability = {
+        page: _frontend_reachable_from(page, graph)
+        for page in pages
+    }
+    app_shell_reachability = (
+        _frontend_reachable_from(app_shell.resolve(), graph)
+        if app_shell.is_file()
+        else set()
+    )
     calls: list[dict[str, Any]] = []
     for path in sorted(FRONTEND_ROOT.rglob("*")):
         if path.suffix not in {".ts", ".tsx"} or "__tests__" in path.parts:
@@ -158,7 +225,8 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
                     "path": _normalise_frontend_path(match.group("path")),
                     "source": path.relative_to(FRONTEND_ROOT).as_posix(),
                     "line": source.count("\n", 0, match.start()) + 1,
-                    "pages": _workspace_pages_for_file(path, pages),
+                    "pages": _workspace_pages_for_file(path, pages, page_reachability)
+                    + (["app/App.tsx"] if path.resolve() in app_shell_reachability else []),
                 }
             )
     return calls

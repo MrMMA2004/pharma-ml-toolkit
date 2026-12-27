@@ -810,3 +810,26 @@ class TestPkpdNcaWorkflow:
         limit_text = "\n".join(inspection["limitations"])
         assert "node pkpd_nca failed" in limit_text
         assert "missing concentration column" in limit_text
+
+
+
+class TestPkpdScenarioWorkflow:
+    def test_scenario_rows_keep_independent_doses_and_integer_dose_counts(self):
+        frame = pd.DataFrame(
+            [
+                {"scenario": "low-dose", "dose": 100.0, "tau": 12.0, "n_doses": 2.0},
+                {"scenario": "high-dose", "dose": 200.0, "tau": 12.0, "n_doses": 2.0},
+            ]
+        )
+        report = STEP_RUNNERS["pkpd.scenario"](
+            {"dataset": frame},
+            {"ka": 1.0, "ke": 0.1, "volume": 1.0, "t_end": 48.0, "dt": 0.5},
+        )["scenario_report"]
+
+        assert report["n_scenarios"] == 2
+        low, high = report["scenarios"]
+        assert low["scenario"] == "low-dose"
+        assert high["scenario"] == "high-dose"
+        assert low["n_doses"] == high["n_doses"] == 2
+        assert high["c_max"] == pytest.approx(2.0 * low["c_max"], rel=1e-10)
+        assert high["auc"] == pytest.approx(2.0 * low["auc"], rel=1e-10)

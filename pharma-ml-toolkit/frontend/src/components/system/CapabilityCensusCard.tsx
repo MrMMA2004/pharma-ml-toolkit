@@ -296,9 +296,16 @@ export function CapabilityCensusCard() {
                   </span>
                 </p>
                 <p className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                  {detail.capability_id} · {detail.workspace} · {strings.backendWord}{" "}
-                  {detail.backend_module}
+                  {detail.capability_id} · {detail.workspace} ·{" "}
+                  {detail.backend_module
+                    ? `${strings.backendWord} ${detail.backend_module}`
+                    : strings.frontendOnly}
                 </p>
+                {detail.frontend_module ? (
+                  <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                    {strings.frontendModulePrefix}{detail.frontend_module}
+                  </p>
+                ) : null}
                 {detail.public_api.length > 0 ? (
                   <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
                     {strings.publicApiPrefix}{detail.public_api.join(" · ")}

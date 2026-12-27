@@ -505,7 +505,7 @@ class PriorRecord:
 
     The model object stays in memory only (never JSON'd, like the
     trained estimators); the view carries the training telemetry so
-    the WinUI page can plot the loss curve without the weights.
+    the Studio page can plot the loss curve without the weights.
     """
 
     def __init__(

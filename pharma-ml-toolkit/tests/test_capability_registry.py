@@ -47,12 +47,24 @@ from pharmaml.studio.capability_registry import (
 
 _TK = Path(__file__).resolve().parents[1]
 
-#: The class-C backend-only modules still awaiting their GUI workflow.
-#: EMPTY since v1.2.190 (part6 Phase 3, batch 4 — the closer): the
-#: classification-set sibling, SAR matched pairs and the split-overlap
-#: audit landed (ML Workbench Statistical tools + the Data Explorer's
-#: two new panels), so every backend module now has a GUI workflow.
+#: The class-C backend-only assignment list. It is empty because no
+#: unassigned class-C modules remain. This is NOT a claim that every
+#: registry capability is exposed by the React/Tauri Studio: the two
+#: library-only exceptions are tracked separately below as API-only.
 C_LIST_ASSIGNMENTS: dict[str, str] = {}
+
+# These are valid Python/library capabilities but are NOT exposed by the
+# React/Tauri Studio. They must remain visible as API-only exceptions.
+NON_STUDIO_API_ASSIGNMENTS: dict[str, str] = {
+    "pharmaml.studio.workspace": "introduction",
+    "pharmaml.biology": "datasets",
+    "pharmaml.ml.catalog": "machine-learning",
+    "pharmaml.ml.calibration": "machine-learning",
+    "pharmaml.ml.comparison": "machine-learning",
+    "pharmaml.ml.model_card": "machine-learning",
+    "pharmaml.ml.multiplicity": "machine-learning",
+    "pharmaml.ml.power": "machine-learning",
+}
 
 
 class TestRule1ValidIdentifiers:
@@ -100,7 +112,7 @@ class TestRule4RoutesResolve:
 class TestRule5BackendReferences:
     def test_every_feature_has_a_backend_reference_or_blocked_status(self) -> None:
         for cap in CAPABILITIES:
-            assert cap.backend_module, cap.capability_id
+            assert cap.backend_module or cap.frontend_module, cap.capability_id
             assert cap.public_api, cap.capability_id
             if cap.status == "blocked":
                 assert cap.status_detail, "blocked rows must name the blocker"
@@ -109,15 +121,20 @@ class TestRule5BackendReferences:
         import importlib
 
         for cap in CAPABILITIES:
-            if cap.backend_module.startswith("pharmaml."):
+            if cap.backend_module is not None:
                 importlib.import_module(cap.backend_module)  # raises if fake
+            if cap.frontend_module is not None:
+                assert (_TK / cap.frontend_module).is_file(), (
+                    cap.capability_id,
+                    cap.frontend_module,
+                )
 
     def test_public_api_symbols_really_exist(self) -> None:
         import importlib
         import re
 
         for cap in CAPABILITIES:
-            if not cap.backend_module.startswith("pharmaml."):
+            if cap.backend_module is None:
                 continue
             module = importlib.import_module(cap.backend_module)
             for symbol in re.split(r",\s*", cap.public_api):
@@ -154,9 +171,10 @@ class TestRule7UniqueOwnership:
             assert rows, f"{module} missing from the registry"
             for row in rows:
                 assert row.card == card, (module, row.card, card)
-        # and the reverse: nothing else claims to be class-C api status
+        # API-only capabilities are separately and explicitly listed.
+        # They must not be presented as integrated in the installable GUI.
         api_rows = {c.backend_module for c in CAPABILITIES if c.status == "api"}
-        assert api_rows == set(C_LIST_ASSIGNMENTS)
+        assert api_rows == set(NON_STUDIO_API_ASSIGNMENTS)
 
 
 class TestRule8SpecializedPagesReachable:
@@ -215,6 +233,17 @@ class TestRule10StatusHonesty:
     def test_statuses_are_the_allowed_vocabulary(self) -> None:
         for cap in CAPABILITIES:
             assert cap.status in ("integrated", "cli", "api", "blocked"), cap.status
+
+    def test_integrated_means_an_actual_react_tauri_source_and_api_only_is_explicit(self) -> None:
+        integrated = [cap for cap in CAPABILITIES if cap.status == "integrated"]
+        api_only = [cap for cap in CAPABILITIES if cap.status == "api"]
+        assert integrated
+        assert all(cap.frontend_module for cap in integrated)
+        assert {
+            cap.backend_module for cap in api_only
+        } == set(NON_STUDIO_API_ASSIGNMENTS)
+        assert all(cap.frontend_module is None for cap in api_only)
+        assert all(cap.status_detail for cap in api_only)
 
     def test_api_rows_carry_a_phase3_target_detail(self) -> None:
         for cap in CAPABILITIES:
