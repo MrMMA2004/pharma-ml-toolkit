@@ -1,9 +1,8 @@
 """Restricted compiler for numeric expressions used by scientific DSLs.
 
-This module deliberately supports arithmetic and explicitly supplied
-functions only. It is not a Python sandbox: the safety boundary is the
-AST allowlist, which rejects attribute access, indexing, comprehensions,
-lambdas, imports, and arbitrary calls before code is compiled.
+Only arithmetic and explicitly supplied functions are accepted. The AST
+allowlist rejects attribute access, indexing, comprehensions, lambdas,
+imports, and arbitrary calls before any expression can be evaluated.
 """
 
 from __future__ import annotations
