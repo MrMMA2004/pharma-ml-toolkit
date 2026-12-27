@@ -368,7 +368,7 @@ def test_pr_ci_freezes_and_stages_the_real_windows_sidecar() -> None:
         job = job[: match.start()]
 
     required = (
-        "runs-on: windows-latest",
+        "runs-on: windows-2022",
         "packaging/windows/installer-requirements.txt",
         "WMI/pywin32",
         "python -m PyInstaller packaging/windows/pharmaml_backend.spec",
@@ -377,7 +377,7 @@ def test_pr_ci_freezes_and_stages_the_real_windows_sidecar() -> None:
         "packaging/windows/frozen_feature_probe.py --dist",
         "src-tauri/resources/backend/pharmaml-backend",
         "Copy-Item -Recurse -Force",
-        "cargo build",
+        "cargo tauri build --target x86_64-pc-windows-msvc --bundles msi",
     )
     for token in required:
         assert token in job, (
