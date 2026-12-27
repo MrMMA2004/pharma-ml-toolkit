@@ -345,3 +345,46 @@ def test_the_version_carriers_stay_in_lockstep() -> None:
         "version_info.txt ProductVersion string drifted from VERSION — "
         "the EXE properties dialog paints it; keep it in lockstep"
     )
+
+
+@pytest.mark.checkout_only
+def test_pr_ci_freezes_and_stages_the_real_windows_sidecar() -> None:
+    """A Tauri compile must carry the actual frozen backend, never an empty placeholder.
+
+    The PR CI lane independently proves that PyInstaller builds the
+    production FastAPI sidecar, its runtime handshake succeeds, every
+    declared frozen feature/asset is present, and that exact tree is
+    staged into Tauri's configured resource directory before cargo build.
+    """
+    src = _read(WORKFLOWS / "ci.yml")
+    marker = "  studio-tauri-windows:\n"
+    assert marker in src, "the Windows Tauri PR gate is missing"
+    job = src.split(marker, 1)[1]
+    # The next top-level job begins with exactly two leading spaces.
+    import re
+
+    match = re.search(r"(?m)^  [a-z0-9_-]+:\s*$", job)
+    if match is not None:
+        job = job[: match.start()]
+
+    required = (
+        "runs-on: windows-latest",
+        "packaging/windows/installer-requirements.txt",
+        "WMI/pywin32",
+        "python -m PyInstaller packaging/windows/pharmaml_backend.spec",
+        "build/windows-backend/pharmaml-backend",
+        "packaging/windows/verify_sidecar.py",
+        "packaging/windows/frozen_feature_probe.py --dist",
+        "src-tauri/resources/backend/pharmaml-backend",
+        "Copy-Item -Recurse -Force",
+        "cargo build",
+    )
+    for token in required:
+        assert token in job, (
+            "the PR's Windows Tauri job must build and verify the actual "
+            f"sidecar before compiling the host; missing: {token}"
+        )
+    assert "Stage the Tauri resources placeholder" not in job, (
+        "an empty resource placeholder is not evidence that the installable "
+        "GUI contains the backend"
+    )
