@@ -31,7 +31,7 @@ stay in their C/Fortran homes — this module integrates with its own
 fixed-step **RK4** (plus Euler for the teaching comparison), the event
 mesh clamping every step at dose/infusion boundaries so no
 discontinuity is ever stepped over; there is no C++ code generation —
-the DSL compiles to one Python lambda per model; steady-state
+the DSL uses prevalidated numeric-expression ASTs; steady-state
 advancing (``ss=1`` superposition iteration) and per-observation EPS
 residuals are left to the caller on the solved frames (ETAs per
 subject *are* implemented, mrgsolve-style).
@@ -647,27 +647,38 @@ class ODEModel:
 
     # -- compilation ---------------------------------------------------------
     def _ordered_outputs(self) -> list[tuple[str, str]]:
-        """Outputs topologically sorted so dependents follow dependencies."""
+        """Return outputs in a stable topological dependency order.
+
+        An output may refer to another output declared later in the source.
+        Only outputs whose output-dependencies are already placed can be
+        emitted in each pass; a pass with no ready node is a dependency cycle.
+        """
         names = {name for name, _ in self.outputs}
-        placed: list[tuple[str, str]] = []
+        placed_names: set[str] = set()
         remaining = list(self.outputs)
+        ordered: list[tuple[str, str]] = []
+
         while remaining:
-            progressed = False
-            rest: list[tuple[str, str]] = []
-            for name, rhs in remaining:
-                refs = set(_IDENT.findall(rhs))
-                if refs & ({placed_name for placed_name, _ in placed} - {name}) and (
-                    refs & names - {name} - {p for p, _ in placed}
-                ):
-                    rest.append((name, rhs))
-                    continue
-                placed.append((name, rhs))
-                progressed = True
-            remaining = rest
-            if remaining and not progressed:
+            ready: list[tuple[str, str]] = []
+            for name, expression in remaining:
+                dependencies = (set(_IDENT.findall(expression)) & names) - {name}
+                if dependencies.issubset(placed_names):
+                    ready.append((name, expression))
+
+            if not ready:
                 cycle = ", ".join(name for name, _ in remaining)
                 raise ValueError(f"output definitions form a cycle: {cycle}")
-        return placed
+
+            ordered.extend(ready)
+            placed_names.update(name for name, _ in ready)
+            ready_names = {name for name, _ in ready}
+            remaining = [
+                (name, expression)
+                for name, expression in remaining
+                if name not in ready_names
+            ]
+
+        return ordered
 
     def _merged_params(self, params: dict[str, float] | None) -> dict[str, float]:
         """Validate parameter overrides as finite numeric values."""
