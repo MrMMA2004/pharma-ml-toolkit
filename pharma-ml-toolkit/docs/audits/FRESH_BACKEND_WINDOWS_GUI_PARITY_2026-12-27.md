@@ -71,3 +71,32 @@ Those corrections require a fresh CI execution before they can be marked passed.
 ## Acceptance rule
 
 Do not mark backend-to-installed-GUI parity complete, merge this PR, or publish a release solely because the source inventory passes. Completion requires a green latest-head Windows MSI job, a zero-failure installed module/resource inventory, a passing frozen feature probe, successful sidecar protocol checks, and successful GUI/sidecar lifecycle verification.
+
+## Follow-up acceptance work (2026-12-27)
+
+### Installed WebView2 GUI path
+
+The Windows MSI job now launches the installed Tauri host with an isolated WebView2 user-data directory and a temporary loopback-only CDP port. The acceptance runner uses Playwright connectOverCDP to attach to that installed WebView2 instance; it does not start Vite or substitute the source-tree frontend.
+
+The runner currently performs these checks:
+
+- navigates all ten installed Studio workspaces;
+- loads a repository-provided dataset sample through the visible confirmation step;
+- opens the Datasets Inspect stage and verifies the returned preview, visualization panel, and CSV download surface;
+- records JavaScript page errors and API 422/5xx responses;
+- runs a 45-minute navigation soak, sampling every 10 seconds;
+- records host and backend private bytes, working set, CPU time, handles, threads, JavaScript heap, system CPU percentage, total RAM, and free RAM;
+- fails on missing host/sidecar, page errors, API 422/5xx responses, configured memory limits, or excessive private-memory growth;
+- uploads the machine-readable acceptance report with the MSI installation log and frozen backend inventory.
+
+The test verifies that the installed UI exposes the native export control, but it does not yet operate the native Windows save dialog. It also does not execute a distinct scientific calculation in each specialized workspace. Those remain explicit gaps.
+
+### Semantic line-by-line review ledger
+
+The file backend-semantic-review-ledger.json now pins all 408 Python backend source files by Git blob SHA. Every entry starts as not_reviewed. The protocol file BACKEND_SEMANTIC_REVIEW_PROTOCOL.md defines line-range coverage, semantic dimensions, finding evidence, review invalidation on source changes, and the completion gate. This is a tracking mechanism only; it is not evidence that the 408 files have been semantically reviewed.
+
+### Current acceptance status
+
+The follow-up CI changes are committed, and the audit branch has a push trigger so that a new Windows run can be created from the current revision. Do not mark the MSI, installed WebView2, or 45-minute soak acceptance as passed until the Windows workflow finishes successfully on the exact current commit and its JSON evidence artifact is inspected.
+
+Remaining work includes semantic review of every ledger entry, full API/request/response-to-Studio contract mapping, real scientific input/output tests in every relevant workflow, native save-dialog verification, GPU-capable hardware behavior, and soak testing on representative end-user hardware.

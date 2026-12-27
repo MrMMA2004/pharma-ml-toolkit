@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - audit/backend-windows-gui-parity-2026-12-27
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -985,6 +987,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
 
+      - name: Syntax-check installed WebView2 acceptance runner
+        run: node --check frontend/scripts/installed-studio-acceptance.mjs
+
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 
@@ -1201,13 +1206,27 @@ jobs:
           python tools/backend_gui_installability_audit.py --source --installed "$($sidecar.DirectoryName)" --report logs/backend-gui-installability.json
           if ($LASTEXITCODE -ne 0) { throw "Installed backend module/resource inventory failed" }
 
-          python -m pytest tests/test_backend_gui_installability.py tests/test_capability_registry.py tests/test_frontend_capability_census.py tests/test_phase5_remaining.py::TestPkpdScenarioWorkflow -o addopts="-q --tb=short"
+          python -m pytest tests/test_backend_gui_installability.py tests/test_capability_registry.py tests/test_frontend_capability_census.py tests/api/test_chemistry_compute_rejects.py tests/api/test_chemistry_catalog.py tests/api/test_server_loopback.py tests/test_runtime_jobs_shutdown.py tests/test_phase5_remaining.py::TestPkpdScenarioWorkflow -o addopts="-q --tb=short"
           if ($LASTEXITCODE -ne 0) { throw "Installed Windows GUI source/API/frontend parity regression suite failed" }
+
+          # Isolate both WebView2 profile and backend persistence for this runner.
+          # CDP is enabled only in this CI-launched process; it is not shipped
+          # as a persistent application or user-machine setting.
+          $cdpPortListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $cdpPortListener.Start()
+          $cdpPort = $cdpPortListener.LocalEndpoint.Port
+          $cdpPortListener.Stop()
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP "pharmaml-webview2-$($env:GITHUB_RUN_ID)"
+          $env:PHARMAML_STUDIO_DATA = Join-Path $env:RUNNER_TEMP "pharmaml-studio-data-$($env:GITHUB_RUN_ID)"
+          New-Item -ItemType Directory -Force $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
+          New-Item -ItemType Directory -Force $env:PHARMAML_STUDIO_DATA | Out-Null
 
           $proc = Start-Process -FilePath $hostExe -WorkingDirectory $root -PassThru
           $deadline = (Get-Date).AddSeconds(150)
           $backendSeen = $false
           while ((Get-Date) -lt $deadline) {
+            $proc.Refresh()
             if ($proc.HasExited) { throw "Installed GUI host exited early (code $($proc.ExitCode))" }
             if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
               $backendSeen = $true
@@ -1217,9 +1236,37 @@ jobs:
           }
           if (-not $backendSeen) { throw "Installed GUI did not spawn its backend sidecar within 150 seconds" }
 
+          $cdpDeadline = (Get-Date).AddSeconds(180)
+          $cdpReady = $false
+          while ((Get-Date) -lt $cdpDeadline) {
+            try {
+              $null = Invoke-RestMethod -Uri "http://127.0.0.1:$cdpPort/json/version" -TimeoutSec 3
+              $cdpReady = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $cdpReady) {
+            throw "Installed WebView2 did not expose the isolated local CDP endpoint"
+          }
+
+          node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 45 --sample-interval-seconds 10 --report logs/installed-studio-acceptance.json
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installed Studio WebView2 workflow smoke or 45-minute resource soak failed"
+          }
+          $acceptance = Get-Content logs/installed-studio-acceptance.json -Raw | ConvertFrom-Json
+          if ($acceptance.verdict -ne "pass" -or -not $acceptance.checks.soakCompleted) {
+            throw "Installed Studio acceptance report does not contain a complete passing soak"
+          }
+
           $null = $proc.CloseMainWindow()
           $exitDeadline = (Get-Date).AddSeconds(45)
-          while (-not $proc.HasExited -and (Get-Date) -lt $exitDeadline) { Start-Sleep -Seconds 2 }
+          while (-not $proc.HasExited -and (Get-Date) -lt $exitDeadline) {
+            $proc.Refresh()
+            Start-Sleep -Seconds 2
+          }
+          $proc.Refresh()
           if (-not $proc.HasExited) {
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
             throw "Installed GUI did not close gracefully within 45 seconds"
@@ -1232,7 +1279,8 @@ jobs:
             Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
             throw "Installed GUI left an orphaned backend process"
           }
-          "Installed MSI audit: PASS" | Add-Content logs/windows-backend-gui-installability.txt
+          "Installed MSI + WebView2 GUI + 45-minute resource soak: PASS" |
+            Add-Content logs/windows-backend-gui-installability.txt
 
       - name: Upload installed Windows GUI audit evidence
         if: always()
@@ -1243,5 +1291,7 @@ jobs:
             pharma-ml-toolkit/logs/backend-gui-installability.json
             pharma-ml-toolkit/logs/windows-backend-gui-installability.txt
             pharma-ml-toolkit/logs/pharmaml-msi-install.log
+            pharma-ml-toolkit/logs/installed-studio-acceptance.json
+            ${{ runner.temp }}/pharmaml-installed-smoke-export.csv
           if-no-files-found: ignore
           retention-days: 30

@@ -430,3 +430,70 @@ def test_windows_ci_probes_every_backend_module_in_frozen_and_staged_sidecar() -
             f"resource in the frozen and staged sidecars; missing: {token}"
         )
 
+
+@pytest.mark.checkout_only
+def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
+    """The MSI gate must automate the installed WebView2 host, not Vite."""
+    workflow = _read(WORKFLOWS / "ci.yml")
+    marker = "  studio-tauri-windows:\n"
+    assert marker in workflow
+    job = workflow.split(marker, 1)[1]
+    import re
+
+    match = re.search(r"(?m)^  [a-z0-9_-]+:\s*$", job)
+    if match is not None:
+        job = job[: match.start()]
+
+    for token in (
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "PHARMAML_STUDIO_DATA",
+        "node frontend/scripts/installed-studio-acceptance.mjs",
+        "--soak-minutes 45",
+        "--sample-interval-seconds 10",
+        "logs/installed-studio-acceptance.json",
+        "Installed MSI + WebView2 GUI + 45-minute resource soak: PASS",
+    ):
+        assert token in job, f"installed WebView2 acceptance gate is missing {token!r}"
+
+    runner = FRONTEND / "scripts" / "installed-studio-acceptance.mjs"
+    assert runner.is_file(), "the installed WebView2 acceptance runner is missing"
+    source = _read(runner)
+    for token in (
+        "chromium.connectOverCDP",
+        "WORKSPACES",
+        "installedDatasetDemoImport",
+        "installedVisualizationAndDownloadSurfaces",
+        "installedRdkitDescriptors",
+        "descriptorMolecularWeightReference",
+        "invalidSmilesReportedForDescriptors",
+        "installedMorganFingerprints",
+        "fingerprintDimensions",
+        "nativeSaveDialogInvoked",
+        "nativeArtifactSave",
+        "startNativeSaveDialogAutomation",
+        "windows-native-save-dialog.ps1",
+        "46.0700",
+        "2 × 2048 matrix",
+        "windowsProcessSnapshot",
+        "webview2-runtime",
+        "resourceSamples",
+        "systemResourceSummary",
+        "soakCompleted",
+    ):
+        assert token in source, f"installed GUI acceptance runner is missing {token!r}"
+    assert "playwright.fullstack.config" not in source, (
+        "the installed GUI acceptance runner must not silently fall back to Vite"
+    )
+    native_save = FRONTEND / "scripts" / "windows-native-save-dialog.ps1"
+    assert native_save.is_file(), "native Windows save-dialog automation is missing"
+    native_source = _read(native_save)
+    for token in (
+        "UIAutomationClient",
+        "AutomationElement",
+        "ValuePattern",
+        "InvokePattern",
+        "Get-FileHash",
+    ):
+        assert token in native_source, f"native save-dialog automation is missing {token!r}"
+
