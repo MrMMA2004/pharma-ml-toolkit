@@ -1146,18 +1146,12 @@ jobs:
           if (-not (Test-Path $msiexec)) { throw "Windows Installer executable not found: $msiexec" }
           if (Test-Path $installLog) { Remove-Item $installLog -Force }
 
-          # Wait for the Windows Installer client process and read its
-          # ExitCode from the Process object. The prior invocation returned
-          # a null LASTEXITCODE while the service-side transaction was still
-          # writing the verbose log.
+          # Wait for the Windows Installer process tree and read its explicit
+          # ExitCode. The prior invocation returned a null LASTEXITCODE
+          # while the service-side transaction was still writing the log.
           $installProcess = Start-Process -FilePath $msiexec -ArgumentList @(
             "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$installLog`""
-          ) -PassThru -WindowStyle Hidden
-          if (-not $installProcess.WaitForExit(1200000)) {
-            Stop-Process -Id $installProcess.Id -Force -ErrorAction SilentlyContinue
-            throw "Windows Installer did not finish within 20 minutes; inspect $installLog"
-          }
-          $installProcess.Refresh()
+          ) -PassThru -Wait -WindowStyle Hidden
           $installExit = [int]$installProcess.ExitCode
           if ($installExit -ne 0 -and $installExit -ne 3010) {
             Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
