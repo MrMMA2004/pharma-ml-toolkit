@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - audit/backend-windows-gui-parity-2026-12-27
   pull_request:
     branches: [main]
   workflow_dispatch:
