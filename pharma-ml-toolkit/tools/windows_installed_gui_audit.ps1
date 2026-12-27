@@ -47,27 +47,27 @@ function Test-InstalledPackage {
     if (-not $hostExe) { throw "$Label installed Tauri host executable was not found" }
 
     $oldPids = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-    $host = Start-Process -FilePath $hostExe.FullName -WorkingDirectory $Root -PassThru
+    $studioProcess = Start-Process -FilePath $hostExe.FullName -WorkingDirectory $Root -PassThru
     $deadline = (Get-Date).AddSeconds(180)
     $backend = $null
     while ((Get-Date) -lt $deadline) {
-        $host.Refresh()
-        if ($host.HasExited) { throw "$Label host exited before backend startup: $($host.ExitCode)" }
+        $studioProcess.Refresh()
+        if ($studioProcess.HasExited) { throw "$Label host exited before backend startup: $($studioProcess.ExitCode)" }
         $backend = Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue |
             Where-Object { $_.Id -notin $oldPids } | Select-Object -First 1
         if ($backend) { break }
         Start-Sleep -Seconds 2
     }
     if (-not $backend) {
-        Stop-Process -Id $host.Id -Force -ErrorAction SilentlyContinue
+        Stop-Process -Id $studioProcess.Id -Force -ErrorAction SilentlyContinue
         throw "$Label host did not spawn a new pharmaml-backend process"
     }
 
-    Add-Content (Join-Path $EvidenceDirectory "installed-gui-lifecycle.txt") "$Label host=$($host.Id) sidecar=$($backend.Id) root=$Root"
-    Write-Host "$Label installed GUI launched: host PID $($host.Id), backend PID $($backend.Id)"
+    Add-Content (Join-Path $EvidenceDirectory "installed-gui-lifecycle.txt") "$Label host=$($studioProcess.Id) sidecar=$($backend.Id) root=$Root"
+    Write-Host "$Label installed GUI launched: host PID $($studioProcess.Id), backend PID $($backend.Id)"
 
-    if (-not $host.CloseMainWindow() -or -not $host.WaitForExit(45000)) {
-        Stop-Process -Id $host.Id -Force -ErrorAction SilentlyContinue
+    if (-not $studioProcess.CloseMainWindow() -or -not $studioProcess.WaitForExit(45000)) {
+        Stop-Process -Id $studioProcess.Id -Force -ErrorAction SilentlyContinue
         Stop-Process -Id $backend.Id -Force -ErrorAction SilentlyContinue
         throw "$Label GUI did not close gracefully within 45 seconds"
     }
