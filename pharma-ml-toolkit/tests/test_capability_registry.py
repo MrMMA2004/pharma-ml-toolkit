@@ -54,6 +54,13 @@ _TK = Path(__file__).resolve().parents[1]
 #: two new panels), so every backend module now has a GUI workflow.
 C_LIST_ASSIGNMENTS: dict[str, str] = {}
 
+# These are valid Python/library capabilities but are NOT exposed by the
+# React/Tauri Studio. They must remain visible as API-only exceptions.
+NON_STUDIO_API_ASSIGNMENTS: dict[str, str] = {
+    "pharmaml.studio.workspace": "introduction",
+    "pharmaml.biology": "datasets",
+}
+
 
 class TestRule1ValidIdentifiers:
     def test_every_card_id_is_a_valid_identifier(self) -> None:
@@ -159,9 +166,10 @@ class TestRule7UniqueOwnership:
             assert rows, f"{module} missing from the registry"
             for row in rows:
                 assert row.card == card, (module, row.card, card)
-        # and the reverse: nothing else claims to be class-C api status
+        # API-only capabilities are separately and explicitly listed.
+        # They must not be presented as integrated in the installable GUI.
         api_rows = {c.backend_module for c in CAPABILITIES if c.status == "api"}
-        assert api_rows == set(C_LIST_ASSIGNMENTS)
+        assert api_rows == set(NON_STUDIO_API_ASSIGNMENTS)
 
 
 class TestRule8SpecializedPagesReachable:
