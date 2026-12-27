@@ -517,3 +517,49 @@ threat-model and CORS pins passed. NOT run: full ten-chunk backend gate,
 full frontend battery, browser E2E, Tauri/Rust build, Windows
 EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence, on-device
 walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
+
+## Part 35 follow-up — brainstorm items 3–5 (2026-12-27)
+
+- **Multi-task learning engine — delivered (item 3; engine module only).**
+  New `pharmaml.ml.multitask` (no API route, no UI):
+  `label_mask` / `label_mask_summary` define the missing-label mask
+  contract (a label is present only when the cell parses to a finite
+  number; `None`, blank or non-numeric text, NaN and infinity are
+  missing and are never imputed or guessed; per-task and complete/any/
+  none row counts are reported). `train_multitask` fits one cloned
+  pipeline per task (Ridge / LogisticRegression by default, or a
+  caller-supplied `base_estimator`) on that task's own labelled
+  training rows only, so missing labels in one task never drop rows
+  from another task; per-task test metrics are R2/RMSE/MAE for
+  regression and ROC-AUC/accuracy/F1 for classification, and a task
+  with no labelled test row reports `None`, never a number. The
+  per-task fits are independent — no shared trunk or cross-task label
+  transfer is claimed. Exported through the lazy `pharmaml.ml` surface;
+  evidence `tests/test_multitask.py` (18 pins) + module doctest.
+  Transporter prediction stays data-blocked and external connectors
+  stay not implemented (offline-first): no predictor, label or connector
+  was invented for this item.
+- **Evidence and verification gaps — partly closed (item 4).** The
+  Windows Release run `52155531982` verdict is collected: completed
+  **failure** on branch `feat/scientific-platform-modernization-part35-phase6`,
+  job `Build the Windows installer (NSIS EXE + MSI)`, failed step
+  `10. Backend unit tests`. Its five failures are stale pins on that
+  branch (architecture measurement 408 vs 409 files; `App` no longer
+  imports `DLPage`/`DockingPage` directly after the lazy
+  `workspacePages` split; `HelpTerm` import pin; `adStrings.driftHeader`
+  pin), not runtime defects. This branch re-runs
+  `tools/architecture_metrics.py` and `tools/build_docs_index.py` so the
+  committed measurements match the tree. The current branch is pushed
+  and a PR to `main` is opened. The local venv carries RDKit 2026.09.3,
+  so the RDKit-dependent workflow/chemistry tests run here (see the
+  focused check record). Still open and NOT done in this Linux sandbox:
+  Windows native memory provider, GPU memory probe, browser runtime
+  performance, CSV/Excel large-file limits, on-device walk.
+- **Workflow Builder inspector polish — delivered (item 5).**
+  `MLPage.tsx` `wfTableSummaryText` now formats the five new report
+  kinds (`similarity_report`, `scaffold_report`, `sar_report`,
+  `mpo_report`, `active_learning_report`) as readable one-line
+  summaries instead of raw JSON; the WorkflowBuilderLane Vitest stub
+  was trued to the real 20-step / 18-port-kind registry and a new test
+  covers the chem-analytics inspector tables. Not browser-verified
+  here (no browser run on the new tables).

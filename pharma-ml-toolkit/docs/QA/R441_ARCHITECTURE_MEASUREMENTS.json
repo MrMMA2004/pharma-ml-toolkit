@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 408,
-  "internal_modules": 408,
-  "internal_edges": 1087,
+  "measured_files": 410,
+  "internal_modules": 410,
+  "internal_edges": 1101,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -75,6 +75,18 @@
       "to": "pharmaml.chem.features"
     },
     {
+      "from": "pharmaml.api.routes.chemistry",
+      "to": "pharmaml.chem.similarity"
+    },
+    {
+      "from": "pharmaml.api.routes.chemistry",
+      "to": "pharmaml.ml.sar"
+    },
+    {
+      "from": "pharmaml.api.routes.chemistry",
+      "to": "pharmaml.ml.scaffold_network"
+    },
+    {
       "from": "pharmaml.api.routes.datasets",
       "to": "pharmaml.ml.splits"
     },
@@ -116,6 +128,10 @@
     },
     {
       "from": "pharmaml.api.routes.ml",
+      "to": "pharmaml.ml.active_learning"
+    },
+    {
+      "from": "pharmaml.api.routes.ml",
       "to": "pharmaml.ml.decision"
     },
     {
@@ -125,6 +141,10 @@
     {
       "from": "pharmaml.api.routes.ml",
       "to": "pharmaml.ml.explain"
+    },
+    {
+      "from": "pharmaml.api.routes.ml",
+      "to": "pharmaml.ml.metalearn"
     },
     {
       "from": "pharmaml.api.routes.ml",
@@ -952,6 +972,10 @@
     },
     {
       "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.chem.similarity"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
       "to": "pharmaml.docking.scoring"
     },
     {
@@ -961,6 +985,10 @@
     {
       "from": "pharmaml.workflow.runners",
       "to": "pharmaml.md.xvg"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.ml.active_learning"
     },
     {
       "from": "pharmaml.workflow.runners",
@@ -984,7 +1012,27 @@
     },
     {
       "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.ml.mpo"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
       "to": "pharmaml.ml.preprocessing"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.ml.sar"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.ml.scaffold_network"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.pharma.pk"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.pkpd.compartments"
     },
     {
       "from": "pharmaml.workflow.runners",
@@ -997,6 +1045,10 @@
       "lines": 8513
     },
     {
+      "file": "pharmaml/api/routes/ml.py",
+      "lines": 2486
+    },
+    {
       "file": "pharmaml/ml/hpo_presets.py",
       "lines": 1996
     },
@@ -1005,12 +1057,12 @@
       "lines": 1994
     },
     {
-      "file": "pharmaml/api/routes/ml.py",
-      "lines": 1948
-    },
-    {
       "file": "pharmaml/chem/csv_standardize.py",
       "lines": 1893
+    },
+    {
+      "file": "pharmaml/workflow/runners.py",
+      "lines": 1862
     },
     {
       "file": "pharmaml/api/routes/dl.py",
@@ -1057,27 +1109,23 @@
       "lines": 1557
     },
     {
+      "file": "pharmaml/api/routes/chemistry.py",
+      "lines": 1537
+    },
+    {
       "file": "pharmaml/generative/_genetic_optimizer.py",
       "lines": 1533
     },
     {
       "file": "pharmaml/viz/interactive.py",
       "lines": 1524
-    },
-    {
-      "file": "pharmaml/ml/_tuner_engine.py",
-      "lines": 1504
-    },
-    {
-      "file": "pharmaml/cli.py",
-      "lines": 1493
     }
   ],
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 1948,
-      "endpoints": 11
+      "lines": 2486,
+      "endpoints": 15
     },
     {
       "file": "api/routes/dl.py",
@@ -1098,6 +1146,11 @@
       "file": "api/routes/md.py",
       "lines": 1614,
       "endpoints": 12
+    },
+    {
+      "file": "api/routes/chemistry.py",
+      "lines": 1537,
+      "endpoints": 14
     },
     {
       "file": "api/routes/generative.py",
@@ -1123,11 +1176,6 @@
       "file": "api/routes/amr.py",
       "lines": 1177,
       "endpoints": 23
-    },
-    {
-      "file": "api/routes/chemistry.py",
-      "lines": 1121,
-      "endpoints": 10
     },
     {
       "file": "api/routes/samples.py",
@@ -1290,23 +1338,23 @@
     "api": {
       "cross-cutting": 44,
       "runtime": 6,
-      "domain": 159,
+      "domain": 164,
       "api": 8,
       "application": 10
     },
     "application": {
       "application": 9,
-      "cross-cutting": 5,
       "domain": 24,
-      "runtime": 5
+      "runtime": 5,
+      "cross-cutting": 5
     },
     "cross-cutting": {
-      "cross-cutting": 76,
+      "cross-cutting": 77,
       "domain": 62
     },
     "domain": {
-      "domain": 275,
-      "cross-cutting": 393
+      "domain": 282,
+      "cross-cutting": 394
     },
     "runtime": {
       "runtime": 6,

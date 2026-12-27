@@ -39,7 +39,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels`, `POST /ml/active-learning/retrain` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`, `mlApi.retrainActiveLearning`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–6; real query, label-import, and retrain paths run without RDKit) |
 | Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
 | Transfer learning / domain adaptation | `ml/metalearn.py` (`TaskFamily`, `fomaml_train`, `adapt`, `few_shot_report`), `POST /api/v1/ml/transfer/evaluate`, `TransferPanel.tsx` in Datasets Clean stage (`mlApi.transferEvaluate`), `tests/api/test_transfer_api.py`, `tests/test_frontend_transfer.py` | V (Phase 4 slice: dataset-backed task family, real engine path, typed refusals) |
-| Multi-task learning | no engine module found; only incidental mentions in `benchmetrics.py` / `dataset.py` | M |
+| Multi-task learning | `ml/multitask.py` (`label_mask`, `label_mask_summary`, `train_multitask`), lazy `pharmaml.ml` exports; `tests/test_multitask.py` | E (engine/library only; no API route or UI) |
 
 ## 4.4 Drug transporter, cell-line response, pharmacogenomics
 
@@ -175,8 +175,10 @@ existing engines.
 5. **Transporter endpoints** — missing; requires a defensible endpoint
    definition and labelled data policy before any model is added. Do not
    fabricate a transporter predictor.
-6. **Multi-task learning** — missing engine; add only with an honest
-   missing-label mask contract and per-task metrics.
+6. **Multi-task learning** — DELIVERED as an engine module (2026-12-27,
+   engine only): `ml/multitask.py` carries the missing-label mask contract
+   (`label_mask`, `label_mask_summary`) and per-task metrics
+   (`train_multitask`); no API route or UI is added.
 7. **Transfer/domain adaptation** — delivered as a dataset vertical
    slice (Phase 4 follow-up). `POST /api/v1/ml/transfer/evaluate` wraps
    `ml/metalearn.py` over a family of >=2 registered datasets sharing
