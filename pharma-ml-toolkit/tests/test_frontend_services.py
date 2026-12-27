@@ -207,6 +207,14 @@ def test_tracker_reconciles_through_rest() -> None:
     # the periodic authoritative reconciliation
     assert "pollMs" in tracker
     assert "jobsApi.status" in tracker
+    # Telemetry envelopes are retained but must not notify every job-card
+    # subscriber unless a user-visible status field actually changes.
+    assert "jobStatusChanged" in tracker
+    on_envelope = tracker.split("private onEnvelope", 1)[1].split(
+        "private async pollTick", 1
+    )[0]
+    assert "jobStatusChanged(previousView, nextView)" in on_envelope
+    assert "this.notify(entry)" in on_envelope
 
 
 # -- the job surface ------------------------------------------------------
