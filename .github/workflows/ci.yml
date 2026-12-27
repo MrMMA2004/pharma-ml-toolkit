@@ -1064,7 +1064,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed" }
           cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
           if ($LASTEXITCODE -ne 0) { throw "cargo-platform compatibility pin failed" }
-          cargo tauri build --target x86_64-pc-windows-msvc
+          cargo tauri build --target x86_64-pc-windows-msvc --bundles msi
           if ($LASTEXITCODE -ne 0) { throw "Tauri installer build failed" }
 
           $version = (Get-Content VERSION -Raw).Trim()
