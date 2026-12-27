@@ -430,7 +430,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       dataset_id: "ds-ten",
       name: "ten.csv",
       source_filename: "ten.csv",
-      shape: [4, 10],
+      shape: [10, 10],
       columns: tenColumns,
       target: "a9",
       n_features: 10,
