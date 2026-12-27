@@ -458,9 +458,12 @@ class ODEModel:
     over the declared parameters is a *parameter*; one that references
     a state, ``t`` or an unknown name (an ETA) becomes an *output*
     evaluated at every observation — exactly how RxODE separates LHS
-    variables from ``theta``.  Outputs feed the ODEs they are used in
-    (dependency-ordered at compile time).  The right-hand sides
-    compile into a single Python lambda over the state vector, so a
+    variables from ``theta``. Outputs feed the ODEs they are used in
+    (dependency-ordered at compile time). Expressions accept numeric
+    literals, declared names, arithmetic operators and whitelisted
+    numeric functions only; attributes, indexing, comprehensions,
+    lambdas, imports and arbitrary Python calls are rejected. The
+    right-hand sides compile into a single Python lambda over the state vector, so a
     4,800-step simulation costs one ``eval`` in total, not one per
     step.
 
