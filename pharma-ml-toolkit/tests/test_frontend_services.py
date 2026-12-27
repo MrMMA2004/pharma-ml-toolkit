@@ -451,6 +451,9 @@ def test_chemistry_rest_surface_covered() -> None:
         # part35 Phase 4: the SAR analytics contract over pharmaml.ml.sar.
         "/api/v1/chemistry/sar/mmp": {"POST"},
         "/api/v1/chemistry/sar/rgroups": {"POST"},
+        # part35 Phase 4: the scaffold-network contract over
+        # pharmaml.ml.scaffold_network.
+        "/api/v1/chemistry/scaffold-network": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

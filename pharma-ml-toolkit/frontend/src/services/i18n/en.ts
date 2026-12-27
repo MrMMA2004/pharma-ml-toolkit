@@ -5581,6 +5581,29 @@ export const en = {
     meanDeltaColumn: "Mean delta",
   },
 
+  datasetsScaffold: {
+    title: "Scaffold network",
+    methodNote: "Bemis–Murcko scaffold network over one dataset: exact scaffolds and generic topologies with molecule counts, plus honest invalid and acyclic accounting.",
+    needColumns: "Select a dataset in the Import or Inspect stage to build a scaffold network.",
+    smilesColumnLabel: "SMILES column",
+    selectColumnOption: "select…",
+    runButton: "Build scaffold network",
+    runningLabel: "Running…",
+    rdkitNote: "Extracts scaffolds with RDKit; an absent RDKit returns a typed refusal.",
+    summaryTemplate: "{0} valid · {1} acyclic · {2} invalid",
+    nodesTemplate: "{0} scaffold node(s) · {1} edge(s)",
+    nodesTitle: "Scaffolds",
+    edgesTitle: "Scaffold edges (generic → exact)",
+    invalidTitle: "Invalid rows",
+    invalidNote: "Rows are not silently dropped; the first twelve are listed with their reason.",
+    nodeColumn: "Scaffold",
+    tierColumn: "Tier",
+    moleculesColumn: "Molecules",
+    parentColumn: "Parent (generic)",
+    childColumn: "Child (exact)",
+    noRows: "No rows to show.",
+  },
+
 } as const;
 
 /**

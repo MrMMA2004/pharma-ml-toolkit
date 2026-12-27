@@ -54,6 +54,7 @@ type StructureSvgRequestDto = components["schemas"]["StructureSvgRequest"];
 type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
 type SarMmpRequestDto = components["schemas"]["SarMmpRequest"];
 type SarRgroupsRequestDto = components["schemas"]["SarRgroupsRequest"];
+type ScaffoldNetworkRequestDto = components["schemas"]["ScaffoldNetworkRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
 export const CHEMISTRY_MAX_SMILES = 500;
@@ -573,6 +574,27 @@ export const chemistryApi = {
       request,
     )) as unknown;
     return parseSarRgroupResult(raw);
+  },
+
+  /**
+   * `POST /api/v1/chemistry/scaffold-network` — part35 Phase 4: the
+   * Bemis–Murcko scaffold network over one dataset's SMILES column
+   * (`pharmaml.ml.scaffold_network`). The engine needs RDKit; its
+   * typed refusal arrives as a 422 whose detail carries the engine's
+   * own message (never an empty network that looks like success).
+   */
+  async scaffoldNetwork(
+    options: ScaffoldNetworkOptions,
+  ): Promise<ScaffoldNetworkResult> {
+    const request: ScaffoldNetworkRequestDto = {
+      dataset_id: options.datasetId,
+      smiles_column: options.smilesColumn,
+    };
+    const raw = (await api.post(
+      "/api/v1/chemistry/scaffold-network",
+      request,
+    )) as unknown;
+    return parseScaffoldNetworkResult(raw);
   },
 };
 
@@ -1233,6 +1255,148 @@ export function parseSarRgroupResult(raw: unknown): SarRgroupResult {
       nValid: asFiniteNumber(counts["n_valid"]),
     },
     rows,
+    engine: typeof r["engine"] === "string" ? r["engine"] : "",
+  };
+}
+
+/** `POST /api/v1/chemistry/scaffold-network` options (part35 Phase 4). */
+export interface ScaffoldNetworkOptions {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+}
+
+/** One scaffold node row (node_id, tier, molecule count). */
+export interface ScaffoldNetworkNode {
+  readonly nodeId: string;
+  readonly tier: string;
+  readonly nMolecules: number;
+}
+
+/** One generic -> exact scaffold edge row. */
+export interface ScaffoldNetworkEdge {
+  readonly parent: string;
+  readonly child: string;
+  readonly nMolecules: number;
+}
+
+/** One invalid input row, reported verbatim. */
+export interface ScaffoldInvalidRow {
+  readonly row: number;
+  readonly smiles: string;
+  readonly reason: string;
+}
+
+/** The engine's bounded JSON-safe summary (pharmaml-scaffold-network/1). */
+export interface ScaffoldNetworkSummary {
+  readonly schema: string;
+  readonly nInput: number;
+  readonly nValid: number;
+  readonly nAcyclic: number;
+  readonly nInvalid: number;
+  readonly nMurckoNodes: number;
+  readonly nGenericNodes: number;
+  readonly nEdges: number;
+  readonly topScaffolds: readonly ScaffoldNetworkNode[];
+  readonly topEdges: readonly ScaffoldNetworkEdge[];
+  readonly invalidRows: readonly ScaffoldInvalidRow[];
+  readonly note: string;
+}
+
+/** `POST /api/v1/chemistry/scaffold-network` answer (part35 Phase 4). */
+export interface ScaffoldNetworkResult {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly counts: {
+    readonly nInput: number;
+    readonly nValid: number;
+    readonly nAcyclic: number;
+    readonly nInvalid: number;
+    readonly nMurckoNodes: number;
+    readonly nGenericNodes: number;
+    readonly nEdges: number;
+  };
+  readonly nodes: readonly ScaffoldNetworkNode[];
+  readonly edges: readonly ScaffoldNetworkEdge[];
+  readonly invalidRows: readonly ScaffoldInvalidRow[];
+  readonly summary: ScaffoldNetworkSummary;
+  readonly engine: string;
+}
+
+function parseScaffoldNode(raw: unknown, what: string): ScaffoldNetworkNode {
+  const r = expectObject(raw, what);
+  return {
+    nodeId: typeof r["node_id"] === "string" ? r["node_id"] : "",
+    tier: typeof r["tier"] === "string" ? r["tier"] : "",
+    nMolecules: asFiniteNumber(r["n_molecules"]),
+  };
+}
+
+function parseScaffoldEdge(raw: unknown, what: string): ScaffoldNetworkEdge {
+  const r = expectObject(raw, what);
+  return {
+    parent: typeof r["parent"] === "string" ? r["parent"] : "",
+    child: typeof r["child"] === "string" ? r["child"] : "",
+    nMolecules: asFiniteNumber(r["n_molecules"]),
+  };
+}
+
+function parseScaffoldInvalidRow(raw: unknown, what: string): ScaffoldInvalidRow {
+  const r = expectObject(raw, what);
+  return {
+    row: asFiniteNumber(r["row"]),
+    smiles: typeof r["smiles"] === "string" ? r["smiles"] : "",
+    reason: typeof r["reason"] === "string" ? r["reason"] : "",
+  };
+}
+
+/** Narrow an untrusted scaffold-network answer (part35 Phase 4). */
+export function parseScaffoldNetworkResult(
+  raw: unknown,
+): ScaffoldNetworkResult {
+  const what = "chemistry/scaffold-network";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const summaryRaw = expectObject(r["summary"], `${what}: summary`);
+  const list = (source: Record<string, unknown>, key: string): unknown[] =>
+    Array.isArray(source[key]) ? (source[key] as unknown[]) : [];
+  const parseNodes = (source: Record<string, unknown>, key: string, label: string) =>
+    list(source, key).map((row, i) => parseScaffoldNode(row, `${what}: ${label} ${i}`));
+  const parseEdges = (source: Record<string, unknown>, key: string, label: string) =>
+    list(source, key).map((row, i) => parseScaffoldEdge(row, `${what}: ${label} ${i}`));
+  const parseInvalid = (source: Record<string, unknown>, key: string, label: string) =>
+    list(source, key).map((row, i) =>
+      parseScaffoldInvalidRow(row, `${what}: ${label} ${i}`),
+    );
+  return {
+    datasetId: typeof r["dataset_id"] === "string" ? r["dataset_id"] : "",
+    smilesColumn:
+      typeof r["smiles_column"] === "string" ? r["smiles_column"] : "",
+    counts: {
+      nInput: asFiniteNumber(counts["n_input"]),
+      nValid: asFiniteNumber(counts["n_valid"]),
+      nAcyclic: asFiniteNumber(counts["n_acyclic"]),
+      nInvalid: asFiniteNumber(counts["n_invalid"]),
+      nMurckoNodes: asFiniteNumber(counts["n_murcko_nodes"]),
+      nGenericNodes: asFiniteNumber(counts["n_generic_nodes"]),
+      nEdges: asFiniteNumber(counts["n_edges"]),
+    },
+    nodes: parseNodes(r, "nodes", "node"),
+    edges: parseEdges(r, "edges", "edge"),
+    invalidRows: parseInvalid(r, "invalid_rows", "invalid row"),
+    summary: {
+      schema: typeof summaryRaw["schema"] === "string" ? summaryRaw["schema"] : "",
+      nInput: asFiniteNumber(summaryRaw["n_input"]),
+      nValid: asFiniteNumber(summaryRaw["n_valid"]),
+      nAcyclic: asFiniteNumber(summaryRaw["n_acyclic"]),
+      nInvalid: asFiniteNumber(summaryRaw["n_invalid"]),
+      nMurckoNodes: asFiniteNumber(summaryRaw["n_murcko_nodes"]),
+      nGenericNodes: asFiniteNumber(summaryRaw["n_generic_nodes"]),
+      nEdges: asFiniteNumber(summaryRaw["n_edges"]),
+      topScaffolds: parseNodes(summaryRaw, "top_scaffolds", "top scaffold"),
+      topEdges: parseEdges(summaryRaw, "top_edges", "top edge"),
+      invalidRows: parseInvalid(summaryRaw, "invalid_rows", "summary invalid row"),
+      note: typeof summaryRaw["note"] === "string" ? summaryRaw["note"] : "",
+    },
     engine: typeof r["engine"] === "string" ? r["engine"] : "",
   };
 }

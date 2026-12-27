@@ -1295,3 +1295,93 @@ def sar_rgroups(req: SarRgroupsRequest, request: Request) -> dict:
         "rows": rows,
         "engine": "pharmaml.ml.sar",
     }
+
+
+# -- part35 Phase 4: scaffold-network analytics -----------------------------
+
+
+class ScaffoldNetworkRequest(BaseModel):
+    """``POST /chemistry/scaffold-network`` body over one dataset column.
+
+    A thin contract over :mod:`pharmaml.ml.scaffold_network`
+    (``build_scaffold_network`` + ``scaffold_network_summary``): the
+    engine owns scaffold extraction and input accounting; the route
+    resolves the dataset column and serialises the two-tier graph.
+    The engine requires RDKit; without it the route returns the
+    engine's typed refusal as a 422, never an empty network.
+    """
+
+    dataset_id: str
+    smiles_column: str
+
+
+@router.post("/scaffold-network")
+def scaffold_network(req: ScaffoldNetworkRequest, request: Request) -> dict:
+    """Bemis–Murcko scaffold network for one dataset's SMILES column.
+
+    Thin contract over
+    :func:`pharmaml.ml.scaffold_network.build_scaffold_network`: nodes
+    and edges carry molecule counts; invalid rows are counted and
+    listed verbatim (never silently dropped). The engine requires
+    RDKit; when RDKit is absent its typed ``DependencyError`` is
+    returned as a 422 carrying the engine's own message.
+    """
+    from pharmaml.ml.scaffold_network import (
+        build_scaffold_network,
+        scaffold_network_summary,
+    )
+
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.dataset_id!r}.",
+        )
+    frame = record.frame
+    available = [str(c) for c in frame.columns]
+    if req.smiles_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.smiles_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+    try:
+        network = build_scaffold_network(frame[req.smiles_column].tolist())
+        summary = scaffold_network_summary(network)
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "counts": {
+            "n_input": network.n_input,
+            "n_valid": network.n_valid,
+            "n_acyclic": network.n_acyclic,
+            "n_invalid": network.n_invalid,
+            "n_murcko_nodes": summary["n_murcko_nodes"],
+            "n_generic_nodes": summary["n_generic_nodes"],
+            "n_edges": summary["n_edges"],
+        },
+        "nodes": [
+            {
+                "node_id": node.node_id,
+                "tier": node.tier,
+                "n_molecules": node.n_molecules,
+            }
+            for node in network.nodes
+        ],
+        "edges": [
+            {
+                "parent": edge.parent,
+                "child": edge.child,
+                "n_molecules": edge.n_molecules,
+            }
+            for edge in network.edges
+        ],
+        "invalid_rows": summary["invalid_rows"],
+        "summary": summary,
+        "engine": "pharmaml.ml.scaffold_network",
+    }

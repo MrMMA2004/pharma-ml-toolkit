@@ -320,11 +320,21 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
   `tests/test_frontend_services.py`, `tools/connection_audit.py --check`.
   Residual: R-group success path needs RDKit, so the no-RDKit test
   environment skips the real decomposition test; no browser run was done.
-- **Scaffold network and similarity campaign are engine-only (P2).**
-  `ml/scaffold_network.py` (pinned by `tests/test_phase5_remaining.py`) and
-  `chem/similarity.py` (`similarity_scan`, `top_matches`,
-  `run_similarity_campaign`) have no API route or UI. Next action: same
-  vertical slice pattern after SAR.
+- **Scaffold network — slice delivered (2026-12-27).**
+  `pharmaml.ml.scaffold_network` is now wired end to end:
+  `POST /api/v1/chemistry/scaffold-network` (thin route; the engine's typed
+  RDKit refusal is a 422 when RDKit is absent), `contracts/openapi.json` +
+  `api.d.ts` refreshed, typed `chemistryApi.scaffoldNetwork` parser, and
+  `ScaffoldNetworkPanel.tsx` mounted in the Datasets Clean stage. Evidence:
+  `tests/api/test_chemistry_scaffold_network.py`,
+  `tests/test_frontend_scaffold.py`, `ScaffoldNetworkPanel.test.tsx`,
+  `tests/test_frontend_services.py`, `tools/connection_audit.py --check`.
+  Residual: the real RDKit network path skips where RDKit is absent (local
+  environment); no browser run was done.
+- **Similarity campaign is engine-only (P2).** `chem/similarity.py`
+  (`similarity_scan`, `top_matches`, `run_similarity_campaign`) has no API
+  route or UI. Next action: same vertical slice pattern after SAR and
+  scaffold network.
 - **Active learning is engine-only (P2).** `ml/active_learning.py` is pinned
   by `tests/test_active_learning.py` but has no route or React UI.
 - **Transporter prediction and interaction analysis are missing (P1, data

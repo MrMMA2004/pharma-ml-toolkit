@@ -16,6 +16,7 @@ import {
 } from "@/components/datasets/BulkActionBar";
 import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { SarPanel } from "./SarPanel";
+import { ScaffoldNetworkPanel } from "./ScaffoldNetworkPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -2715,6 +2716,9 @@ export function DatasetsPage({
             {selected !== null && selectedId !== null ? (
               <div className="mt-4">
                 <SarPanel datasetId={selectedId} columns={selectedColumns} />
+                <div className="mt-4">
+                  <ScaffoldNetworkPanel datasetId={selectedId} columns={selectedColumns} />
+                </div>
               </div>
             ) : null}
           </CardContent>

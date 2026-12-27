@@ -263,6 +263,20 @@ similarity scan/campaign (`chem/similarity.py`), and active learning
 multi-task learning, chemosensitizer prioritisation, and external
 connectors. The implementation queue starts with the SAR vertical slice.
 
+Slice 2 (2026-12-27) delivered the scaffold-network vertical.
+`pharmaml.ml.scaffold_network` (Bemis–Murcko exact scaffolds plus generic
+topologies, honest invalid and acyclic accounting) is now wired through
+`POST /api/v1/chemistry/scaffold-network`, the refreshed OpenAPI contract
+(252 paths, 193 schemas) and generated TypeScript types, typed
+`chemistryApi.scaffoldNetwork` parser, and `ScaffoldNetworkPanel.tsx` mounted
+in the Datasets Clean stage next to `SarPanel`. The route returns the engine's
+typed RDKit refusal as a 422 when RDKit is absent, never an empty network.
+Verified with `tests/api/test_chemistry_scaffold_network.py` (5 passed, 1
+RDKit-only skipped), `tests/test_frontend_scaffold.py`,
+`tests/test_frontend_services.py`, `ScaffoldNetworkPanel.test.tsx`,
+`npx tsc --noEmit`, `npm run build`, and `tools/connection_audit.py --check`
+(zero gaps, zero orphans). No browser run was done.
+
 ## 7. Integrated research workflows
 
 Phase 4 started (2026-12-26). The audit recorded in

@@ -1158,6 +1158,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/scaffold-network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scaffold Network
+         * @description Bemis–Murcko scaffold network for one dataset's SMILES column.
+         *
+         *     Thin contract over
+         *     :func:`pharmaml.ml.scaffold_network.build_scaffold_network`: nodes
+         *     and edges carry molecule counts; invalid rows are counted and
+         *     listed verbatim (never silently dropped). The engine requires
+         *     RDKit; when RDKit is absent its typed ``DependencyError`` is
+         *     returned as a 422 carrying the engine's own message.
+         */
+        post: operations["scaffold_network_api_v1_chemistry_scaffold_network_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/standardize": {
         parameters: {
             query?: never;
@@ -9750,6 +9777,23 @@ export interface components {
             /** Smiles Column */
             smiles_column: string;
         };
+        /**
+         * ScaffoldNetworkRequest
+         * @description ``POST /chemistry/scaffold-network`` body over one dataset column.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.scaffold_network`
+         *     (``build_scaffold_network`` + ``scaffold_network_summary``): the
+         *     engine owns scaffold extraction and input accounting; the route
+         *     resolves the dataset column and serialises the two-tier graph.
+         *     The engine requires RDKit; without it the route returns the
+         *     engine's typed refusal as a 422, never an empty network.
+         */
+        ScaffoldNetworkRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Smiles Column */
+            smiles_column: string;
+        };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
             /** Dataset Id */
@@ -12601,6 +12645,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SarRgroupsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scaffold_network_api_v1_chemistry_scaffold_network_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScaffoldNetworkRequest"];
             };
         };
         responses: {

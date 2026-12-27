@@ -23,7 +23,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Descriptors / fingerprints | `chem/descriptors.py`, `chem/featurize.py` | `POST /chemistry/descriptors`, `/fingerprints` | Datasets descriptor catalog / generation | chemistry pins | V |
 | Molecular similarity | `chem/similarity.py` (`tanimoto_matrix`, `similarity_scan`, `top_matches`, `run_similarity_campaign`) | none found in `api/routes` | none found | `tests/test_similarity.py`, `tests/test_similarity_campaign_resumability.py` | E |
 | Diversity selection / generative diversity filters | `generative/diversity.py` | generative scoring lane | Generative workspace | generative pins | V (generative use); standalone representative selection M |
-| Scaffold network | `ml/scaffold_network.py` (`build_scaffold_network`, `scaffold_network_summary`) | none | none | `tests/test_phase5_remaining.py` | E |
+| Scaffold network | `ml/scaffold_network.py` (`build_scaffold_network`, `scaffold_network_summary`) | `POST /chemistry/scaffold-network` | `ScaffoldNetworkPanel.tsx` in Datasets Clean stage (`chemistryApi.scaffoldNetwork`) | `tests/test_phase5_remaining.py`, `tests/api/test_chemistry_scaffold_network.py`, `tests/test_frontend_scaffold.py`, `ScaffoldNetworkPanel.test.tsx` | V (Phase 4 slice 2; needs RDKit and refusal is a typed 422) |
 | Matched molecular pairs / activity cliffs / R-groups (SAR) | `ml/sar.py` (`matched_pairs`, `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`) | `POST /chemistry/sar/mmp`, `POST /chemistry/sar/rgroups` | `SarPanel.tsx` in Datasets Clean stage (`chemistryApi.sarMmp/sarRgroups`) | `tests/test_sar.py` (33), `tests/api/test_chemistry_sar.py`, `tests/test_frontend_sar.py`, `SarPanel.test.tsx` | V (Phase 4 slice delivered; R-groups needs RDKit and refusal is a typed 422) |
 | Multi-parameter optimization | `ml/multiobjective.py` + `api/routes/mpo.py` | `GET /mpo/registry`, `POST /mpo/score` | `MultiobjectiveLane.tsx` | mpo pins | V |
 | ADMET endpoints | `ml/admet.py` | `GET /admet/endpoints`, `POST /admet/score` | `AdmetProfileLane.tsx` | ADMET pins | V (transporter endpoints absent; see 4.4) |
@@ -113,8 +113,17 @@ existing engines.
    Verified by `tests/api/test_chemistry_sar.py`, `tests/test_frontend_sar.py`,
    `SarPanel.test.tsx`, `test_frontend_services.py`, and
    `tools/connection_audit.py --check`.
-2. **Scaffold network** — engine `ml/scaffold_network.py` exists (pinned by
-   `tests/test_phase5_remaining.py`); API + UI missing.
+2. **Scaffold network** — DELIVERED (2026-12-27).
+   `POST /api/v1/chemistry/scaffold-network` is a thin contract over
+   `ml/scaffold_network.py`; the generated contract and types are refreshed,
+   `chemistryApi.scaffoldNetwork` parses the answer, and
+   `ScaffoldNetworkPanel.tsx` is mounted in the Datasets Clean stage next to
+   `SarPanel`. Nodes and edges carry molecule counts; invalid rows are
+   reported verbatim. The engine needs RDKit; an absent RDKit returns the
+   engine's typed refusal as a 422, never an empty network. Verified by
+   `tests/api/test_chemistry_scaffold_network.py`, `tests/test_frontend_scaffold.py`,
+   `ScaffoldNetworkPanel.test.tsx`, `test_frontend_services.py`, and
+   `tools/connection_audit.py --check`.
 3. **Similarity scan / campaign** — engine `chem/similarity.py` exists with
    resumability tests; API + UI missing.
 4. **Active learning** — engine `ml/active_learning.py` exists with tests;
@@ -128,6 +137,18 @@ existing engines.
    surface or document its limits; do not relabel plain refits as transfer.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
+
+## Slice 2 delivery notes (2026-12-27)
+
+- Added one chemistry route (`POST /api/v1/chemistry/scaffold-network`),
+  refreshed `contracts/openapi.json` (252 paths, 193 schemas) and
+  `frontend/src/types/api.d.ts`, added the typed client method and parser,
+  added the Datasets Clean-stage panel, and added API, source-pin, and
+  component tests. `tools/connection_audit.py --check` passes with zero
+  contract gaps and zero orphans.
+- No browser or Windows verification was run for this slice.
+- The local test environment has no RDKit, so the real engine refusal (422)
+  ran and passed; the real RDKit network test is skipped there.
 
 ## Slice 1 delivery notes (2026-12-26)
 

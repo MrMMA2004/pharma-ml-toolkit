@@ -10151,6 +10151,25 @@
         "title": "SarRgroupsRequest",
         "type": "object"
       },
+      "ScaffoldNetworkRequest": {
+        "description": "``POST /chemistry/scaffold-network`` body over one dataset column.\n\nA thin contract over :mod:`pharmaml.ml.scaffold_network`\n(``build_scaffold_network`` + ``scaffold_network_summary``): the\nengine owns scaffold extraction and input accounting; the route\nresolves the dataset column and serialises the two-tier graph.\nThe engine requires RDKit; without it the route returns the\nengine's typed refusal as a 422, never an empty network.",
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "smiles_column": {
+            "title": "Smiles Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column"
+        ],
+        "title": "ScaffoldNetworkRequest",
+        "type": "object"
+      },
       "SemiSupervisedEvaluateRequest": {
         "properties": {
           "dataset_id": {
@@ -14752,6 +14771,50 @@
           }
         },
         "summary": "Sar Rgroups",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/scaffold-network": {
+      "post": {
+        "description": "Bemis\u2013Murcko scaffold network for one dataset's SMILES column.\n\nThin contract over\n:func:`pharmaml.ml.scaffold_network.build_scaffold_network`: nodes\nand edges carry molecule counts; invalid rows are counted and\nlisted verbatim (never silently dropped). The engine requires\nRDKit; when RDKit is absent its typed ``DependencyError`` is\nreturned as a 422 carrying the engine's own message.",
+        "operationId": "scaffold_network_api_v1_chemistry_scaffold_network_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScaffoldNetworkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Scaffold Network Api V1 Chemistry Scaffold Network Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scaffold Network",
         "tags": [
           "chemistry"
         ]

@@ -4662,4 +4662,27 @@ export const fa: Dictionary = {
     meanDeltaColumn: "میانگینِ دلتا",
   },
 
+  datasetsScaffold: {
+    title: "شبکهٔ داربست",
+    methodNote: "شبکهٔ داربستِ بیمیس–مورکو روی یک مجموعه‌داده: داربست‌های دقیق و توپولوژی‌های عمومی با شمار مولکول‌ها، همراه با شمارشِ صادقانهٔ ردیف‌های نامعتبر و بدون‌حلقه.",
+    needColumns: "برای ساخت شبکهٔ داربست یک مجموعه‌داده را در مرحلهٔ ورود یا بازبینی انتخاب کنید.",
+    smilesColumnLabel: "ستونِ SMILES",
+    selectColumnOption: "انتخاب…",
+    runButton: "ساخت شبکهٔ داربست",
+    runningLabel: "در حال اجرا…",
+    rdkitNote: "داربست‌ها را با RDKit استخراج می‌کند؛ نبودِ RDKit ردِ تایپ‌شده برمی‌گرداند.",
+    summaryTemplate: "{0} معتبر · {1} بدون حلقه · {2} نامعتبر",
+    nodesTemplate: "{0} گرهِ داربست · {1} یال",
+    nodesTitle: "داربست‌ها",
+    edgesTitle: "یال‌های داربست (عمومی ← دقیق)",
+    invalidTitle: "ردیف‌های نامعتبر",
+    invalidNote: "ردیف‌ها بی‌صدا حذف نمی‌شوند؛ حداکثر دوازده ردیف نخست با دلیلشان فهرست می‌شوند.",
+    nodeColumn: "داربست",
+    tierColumn: "رده",
+    moleculesColumn: "مولکول‌ها",
+    parentColumn: "والد (عمومی)",
+    childColumn: "فرزند (دقیق)",
+    noRows: "ردیفی برای نمایش نیست.",
+  },
+
 };
