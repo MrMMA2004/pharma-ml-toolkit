@@ -53,15 +53,19 @@ export interface SuggestedValueInputProps {
 function describeRange(props: {
   min?: number;
   max?: number;
+  suggestedRange?: Readonly<{ min: number; max: number }>;
   unit?: string;
 }): string | null {
-  const { min, max, unit } = props;
+  const { min, max, suggestedRange, unit } = props;
   const tail = unit ? ` ${unit}` : "";
   if (min !== undefined && max !== undefined) {
     return `valid range ${min}–${max}${tail}`;
   }
   if (min !== undefined) return `minimum ${min}${tail}`;
   if (max !== undefined) return `maximum ${max}${tail}`;
+  if (suggestedRange !== undefined) {
+    return `suggested range ${suggestedRange.min}–${suggestedRange.max}${tail}`;
+  }
   return null;
 }
 
