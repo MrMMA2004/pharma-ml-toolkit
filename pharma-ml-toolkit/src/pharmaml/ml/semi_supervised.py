@@ -76,7 +76,7 @@ Examples
 >>> info["n_labeled"], info["n_unlabeled"]
 (40, 20)
 >>> result = train_semi_supervised(X, y_masked, method="label_spreading")
->>> result.pseudo_label_mask.sum()
+>>> int(result.pseudo_label_mask.sum())
 20
 >>> bool((result.labels_[~result.pseudo_label_mask] == y[~result.pseudo_label_mask]).all())
 True

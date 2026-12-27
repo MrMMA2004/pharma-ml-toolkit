@@ -28,7 +28,7 @@ Examples
 >>> kirchhoff = kirchhoff_matrix(coords, cutoff=1.5)
 >>> bool(np.allclose(kirchhoff.sum(axis=1), 0.0))
 True
->>> (float(kirchhoff[0, 1]), kirchhoff[0, 2] == 0)
+>>> (float(kirchhoff[0, 1]), bool(kirchhoff[0, 2] == 0))
 (-1.0, True)
 >>> fl = gnm_fluctuations(coords, cutoff=1.5)
 >>> bool(np.all(fl > 0) and fl[1] < fl[0])

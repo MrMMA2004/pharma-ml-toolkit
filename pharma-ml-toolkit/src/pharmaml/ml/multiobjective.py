@@ -69,7 +69,7 @@ NSGA-II crowding: the trade-off corners score ``inf``, crowded interiors low:
 
 >>> from pharmaml.ml.multiobjective import crowding_distance
 >>> pts = [(0.2, 0.9), (0.9, 0.4), (0.25, 0.85), (0.5, 0.6)]
->>> [round(d, 4) for d in crowding_distance(pts)]
+>>> [round(float(d), 4) for d in crowding_distance(pts)]
 [inf, inf, 1.0286, 1.8286]
 
 The Tchebycheff decomposition (``max_j w_j |v_j - ideal_j|``, minimized):
@@ -275,9 +275,9 @@ def crowding_distance(points: Sequence[Sequence[float]] | np.ndarray) -> np.ndar
     objective (zero span) contributes nothing -- identical values carry
     no spread information.
 
-    >>> [round(d, 4) for d in crowding_distance([(0.2, 0.9), (0.9, 0.4), (0.25, 0.85), (0.5, 0.6)])]
+    >>> [round(float(d), 4) for d in crowding_distance([(0.2, 0.9), (0.9, 0.4), (0.25, 0.85), (0.5, 0.6)])]
     [inf, inf, 1.0286, 1.8286]
-    >>> [round(d, 4) for d in crowding_distance([(1.0, 1.0), (2.0, 2.0)])]
+    >>> [round(float(d), 4) for d in crowding_distance([(1.0, 1.0), (2.0, 2.0)])]
     [inf, inf]
     """
     matrix = _as_points(points, "points")

@@ -47,13 +47,13 @@ Examples
 --------
 >>> text = "# GROMACS\n@ s0 legend \"RMSD\"\n0.0 0.05\n1000.0 0.08\n"
 >>> s = parse_xvg(text)
->>> (len(s), s.time[0], s.values[-1])
+>>> (len(s), float(s.time[0]), float(s.values[-1]))
 (2, 0.0, 0.08)
 >>> sorted(s.stats)
 ['cv', 'mean', 'std']
 >>> ndx = "0 1 0.5\n10 2 0.6\n20 2 0.7\n30 3 0.8\n"
 >>> hb = parse_ndx_hbnum(ndx)
->>> (list(hb.time), list(hb.values))
+>>> (hb.time.tolist(), hb.values.tolist())
 ([0.0, 10.0, 20.0, 30.0], [1.0, 2.0, 2.0, 3.0])
 """
 

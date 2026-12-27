@@ -245,7 +245,7 @@ def parzen_density(
     >>> centres, sigmas = parzen_density(np.array([0.5]), 0.0, 1.0)
     >>> centres.shape, sigmas.shape
     ((3,), (3,))
-    >>> centres[2] == 0.5 and sigmas[2] > 0  # [low, high, *points]
+    >>> bool(centres[2] == 0.5 and sigmas[2] > 0)  # [low, high, *points]
     True
     """
     count = len(points)

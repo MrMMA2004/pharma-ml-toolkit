@@ -53,7 +53,7 @@ a residue never touches that ligand atom):
 >>> mat = contact_matrix(contacts)
 >>> list(mat.index)
 ['A:ASP101', 'A:TRP62']
->>> [round(v, 3) for v in (mat.iloc[0, 0], mat.iloc[1, 0], mat.iloc[0, 1], mat.iloc[1, 1])]
+>>> [round(float(v), 3) for v in (mat.iloc[0, 0], mat.iloc[1, 0], mat.iloc[0, 1], mat.iloc[1, 1])]
 [3.2, nan, 4.386, 4.243]
 
 The PLIF twin -- per-residue interaction-class counts, and the 0/1

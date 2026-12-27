@@ -165,8 +165,8 @@ def hbond_timeline(
     >>> base = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]])
     >>> far = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [7.0, 0.0, 0.0]])
     >>> topo = Topology(atom_names=["D", "H", "A"])
-    >>> list(hbond_timeline(Trajectory(np.stack([base, far]), topo),
-    ...                     donors=[(0, 1)], acceptors=[2]))
+    >>> hbond_timeline(Trajectory(np.stack([base, far]), topo),
+    ...                     donors=[(0, 1)], acceptors=[2]).tolist()
     [1.0, 0.0]
     """
     return np.array(
@@ -244,8 +244,8 @@ def salt_bridge_timeline(
     >>> near = np.array([[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]])
     >>> far = np.array([[0.0, 0.0, 0.0], [7.0, 0.0, 0.0]])
     >>> topo = Topology(atom_names=["NZ", "CD"])
-    >>> list(salt_bridge_timeline(Trajectory(np.stack([near, far]), topo),
-    ...                           positive=[0], negative=[1]))
+    >>> salt_bridge_timeline(Trajectory(np.stack([near, far]), topo),
+    ...                           positive=[0], negative=[1]).tolist()
     [1.0, 0.0]
     """
     return np.array(
