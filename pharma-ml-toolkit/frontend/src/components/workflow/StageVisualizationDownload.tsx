@@ -646,19 +646,18 @@ export function StageVisualizationDownload({
     () => BACKEND_CHARTS.filter((entry) => canUseBackendKind(entry.kind)),
     [canUseBackendKind],
   );
-  const availableChartKinds = useMemo(
-    () => [
-      ...localChartOptions.map((entry) => entry.kind),
-      ...backendChartOptions.map((entry) => entry.kind),
-    ],
-    [localChartOptions, backendChartOptions],
-  );
-
   useEffect(() => {
-    if (!availableChartKinds.includes(chartKind)) {
+    // Keep an unavailable backend selection long enough to show its
+    // specific data requirement; reset only local views that no longer
+    // have enough numeric columns to render.
+    const isLocalView = LOCAL_CHARTS.some((entry) => entry.kind === chartKind);
+    if (
+      isLocalView &&
+      !localChartOptions.some((entry) => entry.kind === chartKind)
+    ) {
       setChartKind("table");
     }
-  }, [availableChartKinds, chartKind]);
+  }, [localChartOptions, chartKind]);
 
   const statUnavailableReason = useCallback(
     (kind: ChartKind): string => {
