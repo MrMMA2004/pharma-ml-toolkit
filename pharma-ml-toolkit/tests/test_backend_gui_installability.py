@@ -111,3 +111,13 @@ def test_published_installer_smoke_audits_the_installed_backend_tree():
     assert "MSI_SIDECAR_DIR" in workflow
     assert "frozen_feature_probe.py --dist \"$env:MSI_SIDECAR_DIR\"" in workflow
     assert "backend-gui-installability.json" in workflow
+
+
+def test_backend_runtime_documentation_names_the_supported_tauri_host():
+    package = ROOT / "src" / "pharmaml"
+    stale = [
+        path.relative_to(ROOT).as_posix()
+        for path in sorted(package.rglob("*.py"))
+        if "WinUI" in path.read_text(encoding="utf-8")
+    ]
+    assert not stale, f"backend runtime documentation still describes a retired WinUI host: {stale}"
