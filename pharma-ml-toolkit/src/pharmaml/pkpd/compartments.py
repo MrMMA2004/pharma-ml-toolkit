@@ -455,7 +455,7 @@ def scenario_summary(
             f"tau must be a finite positive number, got {tau!r}"
         )
     try:
-        n_doses = int(round(float(n_doses)))
+        n_doses = round(float(n_doses))
     except (TypeError, ValueError) as exc:
         raise DataValidationError(
             f"n_doses must be an integer >= 1, got {n_doses!r}"
@@ -505,7 +505,9 @@ def scenario_summary(
         raise DataValidationError("non-finite profile")
     cmax = float(np.nanmax(profile))
     tmax = float(times[int(np.nanargmax(profile))])
-    auc = float(np.trapezoid(profile, times))
+    # Equivalent composite trapezoidal rule without depending on the
+    # NumPy stub exposing a version-specific trapezoid alias.
+    auc = float(np.sum((profile[:-1] + profile[1:]) * np.diff(times)) / 2.0)
     trough = (
         float(profile[-1]) if math.isfinite(float(profile[-1])) else None
     )
