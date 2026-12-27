@@ -1119,6 +1119,9 @@ jobs:
           python tools/backend_gui_installability_audit.py --source --installed "$($sidecar.DirectoryName)" --report logs/backend-gui-installability.json
           if ($LASTEXITCODE -ne 0) { throw "Installed backend module/resource inventory failed" }
 
+          python -m pytest tests/test_backend_gui_installability.py tests/test_capability_registry.py tests/test_frontend_capability_census.py tests/test_phase5_remaining.py::TestPkpdScenarioWorkflow -o addopts="-q --tb=short"
+          if ($LASTEXITCODE -ne 0) { throw "Installed Windows GUI source/API/frontend parity regression suite failed" }
+
           $proc = Start-Process -FilePath $hostExe -WorkingDirectory $root -PassThru
           $deadline = (Get-Date).AddSeconds(150)
           $backendSeen = $false
