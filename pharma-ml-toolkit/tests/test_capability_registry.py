@@ -58,6 +58,7 @@ C_LIST_ASSIGNMENTS: dict[str, str] = {}
 NON_STUDIO_API_ASSIGNMENTS: dict[str, str] = {
     "pharmaml.studio.workspace": "introduction",
     "pharmaml.biology": "datasets",
+    "pharmaml.ml.catalog": "machine-learning",
 }
 
 
