@@ -64,6 +64,10 @@ NON_STUDIO_API_ASSIGNMENTS: dict[str, str] = {
     "pharmaml.ml.model_card": "machine-learning",
     "pharmaml.ml.multiplicity": "machine-learning",
     "pharmaml.ml.power": "machine-learning",
+    # r772: the registry-honesty absorption's own strict-reachability check
+    # exposed these two as library-only engines -- reclassified honestly.
+    "pharmaml.ml.geometric": "deep-learning",
+    "pharmaml.ml.harness": "deep-learning",
 }
 
 

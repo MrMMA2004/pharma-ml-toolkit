@@ -75,7 +75,12 @@ class TestSchema:
     def test_the_row_counts_are_pinned(self) -> None:
         m = _matrix()
         assert len(m["playground_tabs"]) == 13
-        assert len(m["studio_capabilities"]) == 62
+        # r772 truing: the registry-honesty audit split the legacy
+        # bestofml row into the integrated algorithm catalog (ml.bestofml
+        # -> pharmaml.ml.algorithm_catalog) and the api-only Python
+        # library catalogue (ml.python_catalog -> pharmaml.ml.catalog) --
+        # the matrix now carries both rows (62 -> 63).
+        assert len(m["studio_capabilities"]) == 63
         assert len(m["cross_cutting_features"]) == 7
         assert m["summary"]["total_rows"] == 82
 

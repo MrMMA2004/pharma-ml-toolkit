@@ -1,6 +1,6 @@
 {
   "round": 440,
-  "part": "part27 Phase 1 — legacy Playground/Studio archaeology and parity migration",
+  "part": "part27 Phase 1 \u2014 legacy Playground/Studio archaeology and parity migration",
   "generated": "2026-12-07",
   "historical_sources": {
     "playground_final_commit": "3d64ad86^ (the parent of the round-304 retirement commit)",
@@ -28,7 +28,7 @@
   ],
   "playground_tabs": [
     {
-      "legacy_feature": "playground tab: Home — The landing tab: the toolkit census, example-dataset index, the hint bar, the card finder",
+      "legacy_feature": "playground tab: Home \u2014 The landing tab: the toolkit census, example-dataset index, the hint bar, the card finder",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.studio.workspace",
       "current_backend_api": [],
@@ -46,7 +46,7 @@
       "migration_decision": "The modern Introduction workspace owns the census/index/job-center roles; the Tk hint-bar chrome is retired with the shell (not-applicable by construction, never a GUI regression)."
     },
     {
-      "legacy_feature": "playground tab: Chemistry — IC50/Ki conversion, molar mass, the RDKit descriptor table, Tanimoto similarity, the RISM-KH solvation card, the 20-family feature factory with Top-K, tautomer/3D cards, MACCS, SELFIES codec + robustness",
+      "legacy_feature": "playground tab: Chemistry \u2014 IC50/Ki conversion, molar mass, the RDKit descriptor table, Tanimoto similarity, the RISM-KH solvation card, the 20-family feature factory with Top-K, tautomer/3D cards, MACCS, SELFIES codec + robustness",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.chem.features",
       "current_backend_api": [
@@ -68,7 +68,7 @@
       "migration_decision": "The 20-family factory parity is the R433 matrix (docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md): every family reachable via the catalog + the feature-frames route; the flat Top-K was corrected to FoldAwareTopK (supervised ranking fitted inside folds only)."
     },
     {
-      "legacy_feature": "playground tab: PK/PD — Half-life/k(e), accumulation, IV bolus, Emax curves, oral Cmax/tmax, Cockcroft-Gault, loading/maintenance dosing, BSA/pediatric rules, NCA (AUC/AUMC/MRT/Cmax/Tmax/t-half)",
+      "legacy_feature": "playground tab: PK/PD \u2014 Half-life/k(e), accumulation, IV bolus, Emax curves, oral Cmax/tmax, Cockcroft-Gault, loading/maintenance dosing, BSA/pediatric rules, NCA (AUC/AUMC/MRT/Cmax/Tmax/t-half)",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.pkpd",
       "current_backend_api": [
@@ -88,7 +88,7 @@
       "migration_decision": "The PK/PD workflow owns the full lane; the Stage-4 chart contract (PKPD_CHART_CONTRACT.md) pins the numerical correctness."
     },
     {
-      "legacy_feature": "playground tab: Cell Lines — GDSC-style screens: load/audit, the sensitivity matrix pivot, sensitive-vs-resistant calls, LN_IC50 conversion, expression-biomarker discovery",
+      "legacy_feature": "playground tab: Cell Lines \u2014 GDSC-style screens: load/audit, the sensitivity matrix pivot, sensitive-vs-resistant calls, LN_IC50 conversion, expression-biomarker discovery",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.biology",
       "current_backend_api": [
@@ -109,7 +109,7 @@
       "migration_decision": "The drug-response lane rides routes/drugresponse.py; the expression/biomarker lane rides pharmacogenomics; both are ML workflow stages (the biology engine also serves the CLI)."
     },
     {
-      "legacy_feature": "playground tab: Docking — Ligand/receptor preparation to PDBQT (the auto-remove bad-residues fallback), grid box + GPF/DPF configs, batch campaign trees, DLG/Vina result parsing, the rescore report",
+      "legacy_feature": "playground tab: Docking \u2014 Ligand/receptor preparation to PDBQT (the auto-remove bad-residues fallback), grid box + GPF/DPF configs, batch campaign trees, DLG/Vina result parsing, the rescore report",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.docking",
       "current_backend_api": [
@@ -129,7 +129,7 @@
       "migration_decision": "The bad-residue auto-remove fallback was corrected to the safer opt-in allow_bad_res (default OFF, every removed residue ID shown, the typed 422 confirmation when a removal falls inside the binding site) -- superseded-by-safer-method inside an already-present lane."
     },
     {
-      "legacy_feature": "playground tab: Data & ML — CSV open, target pick, registry-model train with the toolkit preprocessing, metrics + parity/confusion figure, CV leaderboard, VOTING/STACKING ensembles, the report bundle",
+      "legacy_feature": "playground tab: Data & ML \u2014 CSV open, target pick, registry-model train with the toolkit preprocessing, metrics + parity/confusion figure, CV leaderboard, VOTING/STACKING ensembles, the report bundle",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.ml",
       "current_backend_api": [
@@ -151,7 +151,7 @@
       "migration_decision": "The CV interface (strategies incl. scaffold/group, the honest refusals) and the ensemble builder live in the ML workflow; the report bundle is the current artifacts export lane."
     },
     {
-      "legacy_feature": "playground tab: Unsupervised — Clustering + dimensionality reduction",
+      "legacy_feature": "playground tab: Unsupervised \u2014 Clustering + dimensionality reduction",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.ml.unsupervised",
       "current_backend_api": [
@@ -171,7 +171,7 @@
       "migration_decision": "The ML workflow's unsupervised lane."
     },
     {
-      "legacy_feature": "playground tab: Deep Learning — The PyTorch estimators behind one card",
+      "legacy_feature": "playground tab: Deep Learning \u2014 The PyTorch estimators behind one card",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.ml.deepensemble",
       "current_backend_api": [
@@ -191,7 +191,7 @@
       "migration_decision": "The DL workflow (live loss/val curves, checkpoints, the device selector lane)."
     },
     {
-      "legacy_feature": "playground tab: Foundations — Statistical foundations: ANOVA, distributions, profiling",
+      "legacy_feature": "playground tab: Foundations \u2014 Statistical foundations: ANOVA, distributions, profiling",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.ml.stats",
       "current_backend_api": [
@@ -211,7 +211,7 @@
       "migration_decision": "The ML workflow's distributions lane owns the foundations."
     },
     {
-      "legacy_feature": "playground tab: Best of ML — Model-catalog search + privacy accounting",
+      "legacy_feature": "playground tab: Best of ML \u2014 Model-catalog search + privacy accounting",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.ml.catalog",
       "current_backend_api": [
@@ -231,7 +231,7 @@
       "migration_decision": "The catalog lanes (search + applicability-domain catalog)."
     },
     {
-      "legacy_feature": "playground tab: ResponseAI — Dose-response fitting + metrics",
+      "legacy_feature": "playground tab: ResponseAI \u2014 Dose-response fitting + metrics",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.ml.drugresponse",
       "current_backend_api": [
@@ -251,7 +251,7 @@
       "migration_decision": "The drug-response ML stage."
     },
     {
-      "legacy_feature": "playground tab: Generative — Generative molecular design",
+      "legacy_feature": "playground tab: Generative \u2014 Generative molecular design",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.generative",
       "current_backend_api": [
@@ -271,7 +271,7 @@
       "migration_decision": "The Generative AI workflow."
     },
     {
-      "legacy_feature": "playground tab: Utilities — Format conversion, CSV tools, report generation, workflow templates + the pipeline engine",
+      "legacy_feature": "playground tab: Utilities \u2014 Format conversion, CSV tools, report generation, workflow templates + the pipeline engine",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
       "underlying_engine": "pharmaml.chem.converters",
       "current_backend_api": [
@@ -1303,14 +1303,14 @@
       "migration_decision": "The foundations capability is connected: the engine module is live (pharmaml.ml.stats), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
     },
     {
-      "legacy_feature": "studio bestofml: Model catalog search + privacy accounting (ml.bestofml)",
+      "legacy_feature": "studio bestofml: Best-of-ML Python ecosystem catalogue + coverage audit (ml.python_catalog)",
       "historical_source": "pharma-ml-toolkit/legacy/ui/pages/bestofml.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
       "underlying_engine": "pharmaml.ml.catalog",
       "current_backend_api": [],
       "current_react_workflow": {
         "workspace": "machine-learning",
-        "surface": "AlgorithmCatalogLane + AdCatalogLane",
-        "surface_path": "frontend/src/features/ml/AlgorithmCatalogLane.tsx"
+        "surface": "Python library catalog only (the r772 registry-honesty audit): the installed Studio's algorithm taxonomy is served separately through /api/v1/algorithms (pharmaml.ml.algorithm_catalog), not this 924-project library catalog",
+        "surface_path": ""
       },
       "tests": [
         "legacy/tests_ui/test_bestofml_page.py",
@@ -1318,7 +1318,26 @@
       ],
       "status": "already-present",
       "scientific_validity": "valid",
-      "migration_decision": "The bestofml capability is connected: the engine module is live (pharmaml.ml.catalog), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+      "migration_decision": "The catalog engine is live as a Python library (pharmaml.ml.catalog -- search_catalog / catalog_summary / coverage_table); the registry carries it honestly as an api-only row with no Studio consumer, per the capabilities-registry honesty audit."
+    },
+    {
+      "legacy_feature": "studio bestofml: Algorithm catalog search + model cards (ml.bestofml)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/bestofml.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.algorithm_catalog",
+      "current_backend_api": [
+        "/api/v1/algorithms"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "AlgorithmCatalogLane (the Studio's algorithm taxonomy + model cards)",
+        "surface_path": "frontend/src/features/ml/AlgorithmCatalogLane.tsx"
+      },
+      "tests": [
+        "tests/test_algorithm_catalog.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The algorithm-catalog capability is connected: the engine module is live (pharmaml.ml.algorithm_catalog) behind /api/v1/algorithms, the AlgorithmCatalogLane surface carries it, and the lane suite carries the evidence. The r772 registry-honesty audit split the legacy bestofml row into this integrated algorithm catalog and the api-only Python library catalogue (ml.python_catalog, pharmaml.ml.catalog)."
     },
     {
       "legacy_feature": "studio responseai: Dose-response fitting + metrics (ml.drugresponse)",
@@ -1427,7 +1446,7 @@
       "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.viz.report), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
     },
     {
-      "legacy_feature": "studio utilities: §17A workflow-template library (7 scientific chains) (utilities.templates)",
+      "legacy_feature": "studio utilities: \u00a717A workflow-template library (7 scientific chains) (utilities.templates)",
       "historical_source": "pharma-ml-toolkit/legacy/ui/pages/utilities.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
       "underlying_engine": "pharmaml.studio.pipelines",
       "current_backend_api": [],
@@ -1445,7 +1464,7 @@
       "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.studio.pipelines), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
     },
     {
-      "legacy_feature": "studio utilities: §17B sequential pipeline engine (utilities.pipelines)",
+      "legacy_feature": "studio utilities: \u00a717B sequential pipeline engine (utilities.pipelines)",
       "historical_source": "pharma-ml-toolkit/legacy/ui/pages/utilities.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
       "underlying_engine": "pharmaml.studio.pipelines",
       "current_backend_api": [],
@@ -1466,10 +1485,10 @@
     {
       "legacy_feature": "cross-cutting: Suggested inputs (every parameter input offered a suggested value)",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
@@ -1481,10 +1500,10 @@
     {
       "legacy_feature": "cross-cutting: Resource controls / memory-aware presets",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
@@ -1496,10 +1515,10 @@
     {
       "legacy_feature": "cross-cutting: Contextual scientific help (glossary tooltips)",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
@@ -1511,10 +1530,10 @@
     {
       "legacy_feature": "cross-cutting: The hints bar / per-tab reset / Ctrl+PgDn tab cycling / the card finder (the Tk widget chrome)",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
@@ -1526,25 +1545,25 @@
     {
       "legacy_feature": "cross-cutting: The playground's flat Top-K-with-target feature ranking",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
       "tests": [],
       "status": "superseded-by-safer-method",
       "scientific_validity": "corrected",
-      "migration_decision": "FoldAwareTopK: supervised ranking fitted inside training folds only — a deliberate scientific correction (the R433 record)."
+      "migration_decision": "FoldAwareTopK: supervised ranking fitted inside training folds only \u2014 a deliberate scientific correction (the R433 record)."
     },
     {
       "legacy_feature": "cross-cutting: The auto-remove-bad-residues docking fallback (automatic)",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
@@ -1556,10 +1575,10 @@
     {
       "legacy_feature": "cross-cutting: Report bundle (report.html + figures + data)",
       "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
-      "underlying_engine": "(varies — see the row's decision)",
+      "underlying_engine": "(varies \u2014 see the row's decision)",
       "current_backend_api": [],
       "current_react_workflow": {
-        "workspace": "(per-feature — see the row)",
+        "workspace": "(per-feature \u2014 see the row)",
         "surface": "(see the decision)",
         "surface_path": ""
       },
@@ -1580,6 +1599,6 @@
       "not-applicable": 1
     },
     "missing_but_valid": 0,
-    "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method (each named), or not-applicable Tk chrome; ZERO missing-but-valid rows; the retired roots stay absent (test_legacy_retirement.py) and no legacy source was copied wholesale."
+    "verdict": "PASS \u2014 every recovered legacy capability is already-present, superseded by a safer method (each named), or not-applicable Tk chrome; ZERO missing-but-valid rows; the retired roots stay absent (test_legacy_retirement.py) and no legacy source was copied wholesale."
   }
 }

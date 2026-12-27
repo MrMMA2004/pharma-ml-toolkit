@@ -249,9 +249,17 @@ class TestGuiTreeQuarantined:
         registry_text = (
             TOOLKIT / "src" / "pharmaml" / "studio" / "capability_registry.py"
         ).read_text(encoding="utf-8")
-        assert "legacy/ui/" in registry_text or "legacy" in registry_text, (
-            "the capability registry's module strings must point at the "
-            "quarantined tree, never a root ui/ that no longer exists"
+        # r772 truing: the capabilities-registry honesty audit (absorbed
+        # this round) maps every capability to real pharmaml engines and
+        # real frontend files, so the stale legacy-string pin is trued to
+        # the stronger negative form -- no root ui/ reference may return.
+        assert '"pharmaml.' in registry_text, (
+            "the capability registry's backend references must be real "
+            "pharmaml engines (the registry-honesty audit's classification)"
+        )
+        assert '"ui/' not in registry_text, (
+            "the capability registry's module strings must never point at a "
+            "root ui/ that no longer exists"
         )
 
     def test_venv_repair_points_at_the_quarantined_stub(self) -> None:

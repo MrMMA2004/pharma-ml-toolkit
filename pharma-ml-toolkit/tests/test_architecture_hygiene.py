@@ -211,12 +211,15 @@ class TestDuplicateSymbolMap:
         assert any("mabel_dose" in c.public_api for c in pkpd_pbpk), (
             "the pkpd.pbpk registry entry no longer names mabel_dose"
         )
+        # r772 truing: the registry-honesty audit remapped the QSAR-split
+        # row to its actual engine (pharmaml.ml.splits, the module the
+        # datasets route imports) -- the stale ml.benchmark pin follows.
         ml_bench = [
-            c for c in CAPABILITIES if c.backend_module == "pharmaml.ml.benchmark"
+            c for c in CAPABILITIES if c.backend_module == "pharmaml.ml.splits"
         ]
-        assert ml_bench, "the ml.benchmark registry entry is gone"
-        assert any("scaffold_split" in c.public_api for c in ml_bench), (
-            "the ml.benchmark registry entry no longer names scaffold_split"
+        assert ml_bench, "the ml.splits registry entry is gone"
+        assert any("scaffold_groups" in c.public_api for c in ml_bench), (
+            "the ml.splits registry entry no longer names scaffold_groups"
         )
 
 

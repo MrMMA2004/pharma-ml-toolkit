@@ -42,8 +42,11 @@ def test_capability_counts_match_the_live_registry() -> None:
     from pharmaml.studio.capability_registry import CAPABILITIES
 
     assert counts["total"] == len(CAPABILITIES)
+    # r772 truing: the registry-honesty absorption left one cli-status row
+    # (data.split_audit) -- the partition sum now covers the full vocabulary.
     assert counts["total"] == sum(
-        v for k, v in counts.items() if k in ("integrated", "api"))
+        v for k, v in counts.items()
+        if k in ("integrated", "api", "cli", "blocked"))
     assert counts["without_tests"] == 0  # §16: no test gaps
 
 
