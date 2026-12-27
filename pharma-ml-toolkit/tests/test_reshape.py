@@ -133,6 +133,22 @@ class TestMerge:
         with pytest.raises(ValueError, match="left frame is missing column\\(s\\): batch"):
             merge_frames(assays[0], assays[1], on="batch")
 
+    def test_merge_preserves_user_column_matching_internal_indicator_name(self):
+        indicator = "__pharmaml_merge_origin__"
+        left = pd.DataFrame({
+            "compound": ["aspirin", "ibuprofen"],
+            indicator: ["left-one", "left-two"],
+        })
+        right = pd.DataFrame({
+            "compound": ["aspirin", "naproxen"],
+            "value": [1.0, 2.0],
+        })
+        out, report = merge_frames(left, right, on="compound", how="outer")
+        assert out.loc[out["compound"] == "aspirin", indicator].iloc[0] == "left-one"
+        assert out.loc[out["compound"] == "ibuprofen", indicator].iloc[0] == "left-two"
+        assert len(out) == 3
+        assert "1 matched output rows" in report.detail
+
     def test_many_to_many_fanout_warned(self):
         left = pd.DataFrame({"compound": ["x", "x"], "a": [1, 2]})
         right = pd.DataFrame({"compound": ["x", "x"], "b": [3, 4]})
