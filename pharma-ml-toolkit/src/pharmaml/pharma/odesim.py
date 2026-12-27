@@ -625,14 +625,14 @@ class ODEModel:
             | {"t"}
         )
 
-        def _is_eta(name: str) -> bool:
+        def _is_random_effect(name: str) -> bool:
             # mrgsolve's ETA(n)/EPS(n) convention lands as ETA1/EPS1 at
             # compile time (simulate_subjects injects ETA draws)
             return re.fullmatch(r"(?:ETA|EPS)\d+", name) is not None
 
         for state, rhs in self._odes.items():
             for ident in set(_IDENT.findall(rhs)):
-                if ident not in known and not _is_eta(ident):
+                if ident not in known and not _is_random_effect(ident):
                     raise ValueError(
                         f"right-hand side of d/dt({state}) references unknown "
                         f"name {ident!r} (not a parameter, state or output)"
