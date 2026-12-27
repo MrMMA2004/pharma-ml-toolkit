@@ -176,7 +176,7 @@ export function ConfigureHyperparametersStage({
                         (value): value is number => typeof value === "number",
                       );
                       const pinned = parsedParams[name];
-                      if (numbers.length === values.length) {
+                      if (numbers.length > 0 && numbers.length === values.length) {
                         const allIntegers = numbers.every(
                           (value) => Number.isInteger(value),
                         );
