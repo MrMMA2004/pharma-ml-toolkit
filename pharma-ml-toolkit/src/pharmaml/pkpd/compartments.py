@@ -74,7 +74,9 @@ doses the peak converges to ``D / (1 - e^{-ke tau})``:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -82,8 +84,10 @@ from pharmaml.exceptions import DataValidationError
 from pharmaml.utils.validation import validate_positive
 
 __all__ = [
+    "ScenarioSummary",
     "TwoCompartment",
     "bateman",
+    "scenario_summary",
     "superposition",
 ]
 
@@ -376,3 +380,146 @@ def superposition(
             single_dose_response(t - k * tau), dtype=float
         ).reshape(-1)
     return total
+
+
+@dataclass(frozen=True, slots=True)
+class ScenarioSummary:
+    """Summary of one dose scenario simulated with the Bateman model.
+
+    Mirrors :class:`pharmaml.pharma.pk.PKSummary`: a plain, report-
+    friendly record of the per-scenario metrics produced by
+    :func:`scenario_summary`.
+    """
+
+    dose: float
+    tau: float
+    n_doses: int
+    ka: float
+    ke: float
+    volume: float
+    t_end: float
+    dt: float
+    c_max: float
+    t_max: float
+    auc: float
+    trough: float | None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the summary as a plain dictionary (report friendly)."""
+        return {
+            "dose": self.dose,
+            "tau": self.tau,
+            "n_doses": self.n_doses,
+            "ka": self.ka,
+            "ke": self.ke,
+            "volume": self.volume,
+            "t_end": self.t_end,
+            "dt": self.dt,
+            "c_max": self.c_max,
+            "t_max": self.t_max,
+            "auc": self.auc,
+            "trough": self.trough,
+        }
+
+
+def scenario_summary(
+    dose: float,
+    tau: float,
+    n_doses: int,
+    ka: float = 1.0,
+    ke: float = 0.1,
+    volume: float = 1.0,
+    t_end: float = 48.0,
+    dt: float = 0.5,
+) -> ScenarioSummary:
+    """Summarise one dosing scenario with the Bateman model.
+
+    The concentration-time profile is built with
+    :func:`bateman` and :func:`superposition` (one-compartment oral
+    dosing, regular multiple dosing); the per-scenario metrics
+    (Cmax, Tmax, AUC, trough) are taken from that profile.  This is
+    the real engine behind the ``pkpd.scenario`` workflow step; no
+    ODE solver or NLME engine runs here.
+
+    Raises
+    ------
+    DataValidationError
+        If any input is non-finite or out of its valid range.
+    """
+    if not math.isfinite(dose) or dose <= 0:
+        raise DataValidationError(
+            f"dose must be a finite positive number, got {dose!r}"
+        )
+    if not math.isfinite(tau) or tau <= 0:
+        raise DataValidationError(
+            f"tau must be a finite positive number, got {tau!r}"
+        )
+    try:
+        n_doses = int(round(float(n_doses)))
+    except (TypeError, ValueError) as exc:
+        raise DataValidationError(
+            f"n_doses must be an integer >= 1, got {n_doses!r}"
+        ) from exc
+    if n_doses < 1:
+        raise DataValidationError(f"n_doses must be >= 1, got {n_doses}")
+    ka = float(ka)
+    ke = float(ke)
+    for name, value in (("ka", ka), ("ke", ke)):
+        if not math.isfinite(value) or value <= 0:
+            raise DataValidationError(
+                f"{name} must be a finite positive number, got {value!r}"
+            )
+    volume = float(volume)
+    if not math.isfinite(volume) or volume <= 0:
+        raise DataValidationError(
+            f"volume must be a finite positive number, got {volume!r}"
+        )
+    t_end = float(t_end)
+    if not math.isfinite(t_end) or t_end <= 0:
+        raise DataValidationError(
+            f"t_end must be a finite positive number, got {t_end!r}"
+        )
+    dt = float(dt)
+    if not math.isfinite(dt) or dt <= 0:
+        raise DataValidationError(
+            f"dt must be a finite positive number, got {dt!r}"
+        )
+
+    times = np.arange(0.0, t_end + dt / 2.0, dt, dtype=float)
+    dose_per_volume = dose / volume
+
+    def single(t_arr):
+        arr = np.asarray(t_arr, dtype=float).reshape(-1)
+        out = np.zeros_like(arr, dtype=float)
+        mask = arr >= 0
+        if mask.any():
+            out[mask] = np.asarray(
+                bateman(dose_per_volume, ka, ke, arr[mask]), dtype=float
+            ).reshape(-1)
+        return out
+
+    profile = np.asarray(
+        superposition(times, single, tau, n_doses), dtype=float
+    ).reshape(-1)
+    if not np.isfinite(profile).any():
+        raise DataValidationError("non-finite profile")
+    cmax = float(np.nanmax(profile))
+    tmax = float(times[int(np.nanargmax(profile))])
+    auc = float(np.trapezoid(profile, times))
+    trough = (
+        float(profile[-1]) if math.isfinite(float(profile[-1])) else None
+    )
+    return ScenarioSummary(
+        dose=float(dose),
+        tau=float(tau),
+        n_doses=n_doses,
+        ka=ka,
+        ke=ke,
+        volume=volume,
+        t_end=t_end,
+        dt=dt,
+        c_max=cmax,
+        t_max=tmax,
+        auc=auc,
+        trough=trough,
+    )
