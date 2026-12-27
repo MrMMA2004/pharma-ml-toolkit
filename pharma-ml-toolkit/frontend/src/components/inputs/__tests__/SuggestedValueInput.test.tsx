@@ -18,6 +18,7 @@ function Harness(props: {
   suggestions?: readonly number[];
   unit?: string;
   defaultValue?: number;
+  suggestedRange?: Readonly<{ min: number; max: number }>;
 }) {
   const [v, setV] = useState<number | null>(0.001);
   return (
