@@ -15,9 +15,10 @@ Design rules (part8 §1):
 * Index identity is preserved: ``concat``/``merge`` keep a stable
   ``source_row``-style integer index unless the user asks for a key
   index; ``groupby``/``pivot`` report their key structure explicitly.
-* Expressions (``query``) never ``eval`` arbitrary Python: they go
-  through pandas' own ``df.query`` parser with ``engine='python'``
-  (no numexpr code paths, no ``local_dict`` escaping).
+* Filter expressions use a deliberately small AST interpreter:
+  only column references, scalar literals, comparisons, membership,
+  boolean operators and parentheses are accepted; no Python evaluation
+  or pandas query engine is used.
 * Time series (``resample``/``rolling``) are pharma-honest: a
   datetime column is required, the rule string is validated against
   pandas' own offset aliases, and the result carries the window
