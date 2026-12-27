@@ -1111,6 +1111,9 @@ jobs:
           python packaging/windows/verify_sidecar.py "$($sidecar.DirectoryName)"
           if ($LASTEXITCODE -ne 0) { throw "Installed sidecar handshake/health/security/shutdown verification failed" }
 
+          python packaging/windows/frozen_feature_probe.py --dist "$($sidecar.DirectoryName)"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar required-feature probe failed" }
+
           python tools/backend_gui_installability_audit.py --source --installed "$($sidecar.DirectoryName)" --report logs/backend-gui-installability.json
           if ($LASTEXITCODE -ne 0) { throw "Installed backend module/resource inventory failed" }
 
