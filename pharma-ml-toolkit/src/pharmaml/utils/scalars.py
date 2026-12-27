@@ -52,4 +52,4 @@ def to_python_list(value: Any) -> list[Any]:
     return np.asarray(value).tolist()
 
 
-__all__ = ["to_python_scalar", "to_python_list"]
+__all__ = ["to_python_list", "to_python_scalar"]
