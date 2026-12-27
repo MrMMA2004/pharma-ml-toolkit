@@ -812,25 +812,24 @@ def run_autodock4(
             return _failure(
                 f"receptor preflight: {grid_field} does not declare a receptor file"
             )
-        # AutoDock resolves this file relative to cwd=work. Restrict the
-        # GPF reference to the run directory and resolve symlinks before
-        # opening it; this prevents ../ traversal, absolute-path reads and
-        # symlink escapes while inspecting an input-controlled GPF field.
+        # The GPF parser tokenizes receptor as one filename. Require that
+        # exact token to already be one safe component; do not normalize an
+        # attacker-controlled path and then accidentally read its basename.
+        receptor_name = safe_path_component(receptor_reference, "")
+        if not receptor_name or receptor_name != receptor_reference:
+            return _failure(
+                "receptor preflight: the GPF receptor must be a single safe "
+                "filename inside the docking run directory"
+            )
         try:
             work_root = work.resolve(strict=True)
-            receptor_relative = Path(receptor_reference)
-            if receptor_relative.is_absolute() or ".." in receptor_relative.parts:
-                return _failure(
-                    "receptor preflight: the GPF receptor must be a relative "
-                    "path contained in the docking run directory"
-                )
-            receptor_path = (work_root / receptor_relative).resolve(strict=True)
+            receptor_path = (work_root / receptor_name).resolve(strict=True)
             try:
                 receptor_path.relative_to(work_root)
             except ValueError:
                 return _failure(
                     "receptor preflight: the GPF receptor resolves outside "
-                    "the docking run directory (path traversal or symlink escape)"
+                    "the docking run directory (symlink escape)"
                 )
             if not receptor_path.is_file():
                 return _failure(
