@@ -3577,6 +3577,7 @@ export function DLPage({
                   }
                 }}
                 suggestions={[20, 40, 60, 100, 200]}
+                suggestedRange={{ min: 20, max: 200 }}
                 min={1}
                 step={10}
                 integer
@@ -3592,6 +3593,7 @@ export function DLPage({
                   }
                 }}
                 suggestions={[16, 32, 64, 128]}
+                suggestedRange={{ min: 16, max: 128 }}
                 min={batchnorm ? 2 : 1}
                 step={8}
                 integer
@@ -3607,6 +3609,7 @@ export function DLPage({
                   }
                 }}
                 suggestions={[0.001, 0.003, 0.01, 0.03, 0.1]}
+                suggestedRange={{ min: 0.001, max: 0.1 }}
                 step={0.001}
                 defaultValue={0.001}
               />
