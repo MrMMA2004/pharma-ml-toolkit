@@ -102,6 +102,7 @@ def test_pull_request_ci_builds_installs_and_audits_the_real_windows_gui():
     assert "frozen_feature_probe.py --dist \"$($sidecar.DirectoryName)\"" in workflow
     assert "Get-Process -Name \"pharmaml-backend\"" in workflow
     assert "Upload installed Windows GUI audit evidence" in workflow
+    assert "pharma-ml-toolkit/logs/pharmaml-msi-install.log" in workflow
 
 
 def test_published_installer_smoke_audits_the_installed_backend_tree():
