@@ -388,3 +388,31 @@ def test_pr_ci_freezes_and_stages_the_real_windows_sidecar() -> None:
         "an empty resource placeholder is not evidence that the installable "
         "GUI contains the backend"
     )
+
+
+@pytest.mark.checkout_only
+def test_windows_ci_probes_every_backend_module_in_frozen_and_staged_sidecar() -> None:
+    """The 26-family matrix must be complemented by the complete module inventory."""
+    src = _read(WORKFLOWS / "ci.yml")
+    marker = "  studio-tauri-windows:\n"
+    assert marker in src, "the Windows Tauri CI job is missing"
+    job = src.split(marker, 1)[1]
+    import re
+
+    match = re.search(r"(?m)^  [a-z0-9_-]+:\s*$", job)
+    if match is not None:
+        job = job[: match.start()]
+
+    required = (
+        "tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source-windows.json",
+        "tools/backend_gui_installability_audit.py --dist build/windows-backend/pharmaml-backend --report build/backend-gui-installability/frozen.json",
+        "tools/backend_gui_installability_audit.py --dist $destination --report build/backend-gui-installability/tauri-staged.json",
+        "name: Upload full backend module and resource audit evidence",
+        "backend-gui-installability-${{ github.sha }}",
+    )
+    for token in required:
+        assert token in job, (
+            "the Windows Tauri job must audit every backend source module and package "
+            f"resource in the frozen and staged sidecars; missing: {token}"
+        )
+
