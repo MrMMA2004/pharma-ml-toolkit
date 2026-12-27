@@ -1,0 +1,319 @@
+#!/usr/bin/env node
+/**
+ * Installed PharmaML Studio acceptance runner.
+ *
+ * Attaches Playwright to the REAL installed Tauri/WebView2 window over CDP.
+ * It does not start Vite or a source-tree Python backend. The parent CI
+ * process must launch the installed host with:
+ *   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>
+ *   WEBVIEW2_USER_DATA_FOLDER=<isolated-directory>
+ *   PHARMAML_STUDIO_DATA=<isolated-directory>
+ *
+ * The smoke covers all ten workspace navigation targets, then performs the
+ * real Datasets demo-import -> Inspect -> result/visualization/download-surface
+ * path. A configurable soak loop repeatedly navigates the installed UI and
+ * samples the actual host/sidecar process metrics from Windows PowerShell.
+ */
+import { chromium, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+const WORKSPACES = [
+  "Introduction",
+  "Datasets",
+  "Machine Learning",
+  "Deep Learning",
+  "Generative AI",
+  "Molecular Docking",
+  "PK/PD",
+  "Molecular Dynamics Analysis",
+  "Bacteriology & AMR",
+  "Visualization",
+];
+const MB = 1024 * 1024;
+
+function argsFrom(argv) {
+  const values = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    if (!argv[i].startsWith("--")) continue;
+    const key = argv[i].slice(2);
+    values[key] = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : true;
+  }
+  return values;
+}
+
+function workspacePattern(label) {
+  return new RegExp(
+    "^" + label.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "$",
+    "i",
+  );
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+async function waitForCdp(port, timeoutMs = 180_000) {
+  const endpoint = "http://127.0.0.1:" + port + "/json/version";
+  const deadline = Date.now() + timeoutMs;
+  let lastError = "CDP endpoint has not responded";
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(3000) });
+      if (response.ok) return await response.json();
+      lastError = "HTTP " + response.status;
+    } catch (error) {
+      lastError = String(error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error("WebView2 CDP did not become ready: " + lastError);
+}
+
+function windowsProcessSnapshot(hostPid) {
+  const command = [
+    "$ErrorActionPreference='Stop'",
+    "$hostProcess=Get-Process -Id " + Number(hostPid) + " -ErrorAction Stop",
+    "$rows=@()",
+    "$rows += [pscustomobject]@{Name='studio-host';Id=$hostProcess.Id;CpuSeconds=$hostProcess.CPU;WorkingSetBytes=$hostProcess.WorkingSet64;PrivateBytes=$hostProcess.PrivateMemorySize64;Handles=$hostProcess.HandleCount;Threads=$hostProcess.Threads.Count}",
+    "$backend=Get-Process -Name 'pharmaml-backend' -ErrorAction SilentlyContinue",
+    "foreach($p in $backend){$rows += [pscustomobject]@{Name='backend-sidecar';Id=$p.Id;CpuSeconds=$p.CPU;WorkingSetBytes=$p.WorkingSet64;PrivateBytes=$p.PrivateMemorySize64;Handles=$p.HandleCount;Threads=$p.Threads.Count}}",
+    "ConvertTo-Json -InputObject $rows -Compress",
+  ].join("; ");
+  const output = execFileSync(
+    "powershell.exe",
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+    { encoding: "utf8", timeout: 20_000, windowsHide: true },
+  ).trim();
+  const parsed = JSON.parse(output);
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  if (!rows.some((row) => row.Name === "studio-host" && Number(row.Id) === Number(hostPid))) {
+    throw new Error("The installed Studio host process is no longer present.");
+  }
+  if (!rows.some((row) => row.Name === "backend-sidecar")) {
+    throw new Error("The installed backend sidecar is no longer present.");
+  }
+  return rows.map((row) => ({
+    name: String(row.Name),
+    pid: Number(row.Id),
+    cpuSeconds: Number(row.CpuSeconds ?? 0),
+    workingSetBytes: Number(row.WorkingSetBytes ?? 0),
+    privateBytes: Number(row.PrivateBytes ?? 0),
+    handles: Number(row.Handles ?? 0),
+    threads: Number(row.Threads ?? 0),
+  }));
+}
+
+async function main() {
+  if (process.platform !== "win32") {
+    throw new Error("This acceptance runner must execute on Windows.");
+  }
+  const args = argsFrom(process.argv.slice(2));
+  const port = Number(args.port ?? 9223);
+  const hostPid = Number(args["host-pid"]);
+  const soakMinutes = Number(args["soak-minutes"] ?? 45);
+  const intervalSeconds = Number(args["sample-interval-seconds"] ?? 10);
+  const reportPath = path.resolve(String(args.report ?? "logs/installed-studio-acceptance.json"));
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid --port.");
+  if (!Number.isInteger(hostPid) || hostPid < 1) throw new Error("A valid --host-pid is required.");
+  if (!Number.isFinite(soakMinutes) || soakMinutes < 0 || soakMinutes > 240) throw new Error("Invalid --soak-minutes.");
+  if (!Number.isInteger(intervalSeconds) || intervalSeconds < 5 || intervalSeconds > 60) throw new Error("Invalid --sample-interval-seconds.");
+
+  const report = {
+    schema: "pharmaml-installed-studio-acceptance/1",
+    startedAt: new Date().toISOString(),
+    cdpPort: port,
+    hostPid,
+    soakMinutes,
+    workspacesVisited: [],
+    apiFailures: [],
+    pageErrors: [],
+    consoleErrors: [],
+    resourceSamples: [],
+    javascriptHeapSamples: [],
+    checks: {},
+    verdict: "running",
+  };
+
+  let browser;
+  try {
+    await waitForCdp(port);
+    browser = await chromium.connectOverCDP("http://127.0.0.1:" + port, {
+      timeout: 30_000,
+    });
+    const contexts = browser.contexts();
+    if (!contexts.length) throw new Error("WebView2 CDP exposed no browser context.");
+    const context = contexts[0];
+    const pageDeadline = Date.now() + 60_000;
+    let page = null;
+    while (Date.now() < pageDeadline) {
+      const pages = context.pages().filter((candidate) => !candidate.isClosed());
+      page = pages.find((candidate) => candidate.url().includes("tauri.localhost"))
+        ?? pages.find((candidate) => candidate.url() !== "about:blank")
+        ?? pages[0]
+        ?? null;
+      if (page) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    if (!page) throw new Error("No live page was exposed by the installed WebView2 host.");
+
+    page.on("pageerror", (error) => report.pageErrors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") report.consoleErrors.push(message.text());
+    });
+    page.on("response", (response) => {
+      const url = response.url();
+      const status = response.status();
+      if (url.includes("/api/v1/") && (status >= 500 || status === 422)) {
+        report.apiFailures.push({
+          at: new Date().toISOString(),
+          status,
+          url,
+        });
+      }
+    });
+
+    await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
+      .waitFor({ state: "visible", timeout: 150_000 });
+    report.checks.installedWebView2Attached = true;
+    report.checks.installedBackendVisible = true;
+
+    for (const label of WORKSPACES) {
+      const button = page.getByRole("button", { name: workspacePattern(label) }).first();
+      await button.waitFor({ state: "visible", timeout: 30_000 });
+      await button.click({ timeout: 15_000 });
+      await button.waitFor({ state: "visible", timeout: 10_000 });
+      report.workspacesVisited.push(label);
+    }
+    report.checks.allTenWorkspacesNavigated =
+      report.workspacesVisited.length === WORKSPACES.length;
+
+    // Exercise a real input path through the installed UI using a curated
+    // repository sample; the confirmation is deliberately retained.
+    const datasetsButton = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
+    await datasetsButton.click();
+    const loadDemo = page.getByRole("button", { name: /^Load demo$/i }).first();
+    await loadDemo.waitFor({ state: "visible", timeout: 45_000 });
+    await loadDemo.click();
+    const confirmLoad = page.getByRole("button", { name: /^Confirm load$/i }).first();
+    await confirmLoad.waitFor({ state: "visible", timeout: 15_000 });
+    await confirmLoad.click();
+    await confirmLoad.waitFor({ state: "detached", timeout: 90_000 });
+
+    const inspectStage = page.getByRole("button", { name: /Inspect/i }).first();
+    await inspectStage.waitFor({ state: "visible", timeout: 30_000 });
+    await inspectStage.click();
+    const block = page.locator("[data-stage-visualization-download]").first();
+    await block.waitFor({ state: "visible", timeout: 45_000 });
+    await block.locator("[data-stage-visualization]").waitFor({ state: "visible" });
+    await block.locator("[data-stage-download]").waitFor({ state: "visible" });
+    await block.getByRole("button", { name: "CSV", exact: true })
+      .waitFor({ state: "visible" });
+    await page.getByText(/Dataset preview/).first().waitFor({ state: "visible" });
+    report.checks.installedDatasetDemoImport = true;
+    report.checks.installedDatasetInspectAndPreview = true;
+    report.checks.installedVisualizationAndDownloadSurfaces = true;
+    report.checks.nativeSaveDialogInvoked = false;
+    report.checks.nativeSaveDialogNote =
+      "Export controls were verified in the installed UI; native Windows save-dialog automation is a separate acceptance lane.";
+
+    report.resourceSamples.push({
+      at: new Date().toISOString(),
+      processes: windowsProcessSnapshot(hostPid),
+    });
+
+    const durationMs = soakMinutes * 60_000;
+    const deadline = Date.now() + durationMs;
+    let navigationIndex = 0;
+    let nextNavigation = Date.now() + 30_000;
+    let nextSample = Date.now() + intervalSeconds * 1000;
+    while (Date.now() < deadline) {
+      if (page.isClosed()) throw new Error("Installed WebView2 page closed during soak.");
+      const now = Date.now();
+      if (now >= nextNavigation) {
+        const label = WORKSPACES[navigationIndex % WORKSPACES.length];
+        const button = page.getByRole("button", { name: workspacePattern(label) }).first();
+        await button.waitFor({ state: "visible", timeout: 20_000 });
+        await button.click({ timeout: 15_000 });
+        await page.locator("body").waitFor({ state: "visible", timeout: 10_000 });
+        navigationIndex += 1;
+        nextNavigation = Date.now() + 30_000;
+      }
+      if (now >= nextSample) {
+        const processes = windowsProcessSnapshot(hostPid);
+        const heap = await page.evaluate(() => {
+          const memory = performance.memory;
+          return memory && Number.isFinite(memory.usedJSHeapSize)
+            ? memory.usedJSHeapSize
+            : null;
+        });
+        report.resourceSamples.push({
+          at: new Date().toISOString(),
+          processes,
+        });
+        if (heap !== null) report.javascriptHeapSamples.push({ at: new Date().toISOString(), usedBytes: heap });
+        nextSample = Date.now() + intervalSeconds * 1000;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    report.checks.soakCompleted = true;
+    report.checks.soakNavigationCycles = navigationIndex;
+
+    const grouped = new Map();
+    for (const sample of report.resourceSamples) {
+      for (const proc of sample.processes) {
+        const key = proc.name;
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(proc.privateBytes);
+      }
+    }
+    report.resourceSummary = {};
+    for (const [name, values] of grouped.entries()) {
+      const baseline = median(values.slice(0, 10));
+      const ending = median(values.slice(-10));
+      const peak = Math.max(...values);
+      report.resourceSummary[name] = {
+        sampleCount: values.length,
+        baselinePrivateBytes: baseline,
+        endingPrivateBytes: ending,
+        privateBytesDelta: ending - baseline,
+        peakPrivateBytes: peak,
+      };
+      if (name === "backend-sidecar" && peak > 6 * 1024 * MB) {
+        throw new Error("Backend private memory exceeded the 6 GiB CI acceptance limit.");
+      }
+      if (name === "studio-host" && peak > 2 * 1024 * MB) {
+        throw new Error("Studio host private memory exceeded the 2 GiB CI acceptance limit.");
+      }
+      if (values.length >= 20 && ending - baseline > 512 * MB) {
+        throw new Error(name + " private memory grew by more than 512 MiB between baseline and final windows.");
+      }
+    }
+
+    report.checks.zeroPageErrors = report.pageErrors.length === 0;
+    report.checks.zeroApiServerOrValidationFailures = report.apiFailures.length === 0;
+    if (report.pageErrors.length) throw new Error("Installed Studio produced page errors.");
+    if (report.apiFailures.length) throw new Error("Installed Studio returned API 422/5xx responses.");
+    report.verdict = "pass";
+  } catch (error) {
+    report.verdict = "fail";
+    report.failure = error instanceof Error ? error.stack ?? error.message : String(error);
+    throw error;
+  } finally {
+    report.finishedAt = new Date().toISOString();
+    await mkdir(path.dirname(reportPath), { recursive: true });
+    await writeFile(reportPath, JSON.stringify(report, null, 2), "utf8");
+    if (browser) {
+      try { await browser.close(); } catch { /* parent PowerShell step closes the host */ }
+    }
+  }
+}
+
+main().catch((error) => {
+  console.error("[installed-studio-acceptance] FAIL:", error instanceof Error ? error.stack : error);
+  process.exitCode = 1;
+});
