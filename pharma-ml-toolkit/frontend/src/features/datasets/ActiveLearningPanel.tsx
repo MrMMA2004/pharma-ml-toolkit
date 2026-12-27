@@ -2,14 +2,17 @@
  * part35 Phase 4 — the active-learning panel in the Datasets Clean
  * stage.
  *
- * Two lanes over the existing `pharmaml.ml.active_learning` engine:
+ * Three lanes over the existing `pharmaml.ml.active_learning` engine:
  * `POST /api/v1/ml/active-learning/query` ranks unlabeled pool
  * candidates by a query strategy over a labeled dataset;
  * `POST /api/v1/ml/active-learning/import-labels` folds measured
- * experimental labels for a query run's exported IDs into the loop.
- * The routes never fabricate labels: an unexported or already-imported
- * ID is a typed 422 refusal and a missing value is skipped. The engine
- * runs without RDKit, and validation errors arrive as typed 422s.
+ * experimental labels for a query run's exported IDs into the loop;
+ * `POST /api/v1/ml/active-learning/retrain` refits the stored run loop
+ * on its imported labels. The routes never fabricate labels: an
+ * unexported or already-imported ID is a typed 422 refusal, a missing
+ * value is skipped, and a retrain with no new imported labels is
+ * refused. The engine runs without RDKit, and validation errors arrive
+ * as typed 422s.
  *
  * The component keeps only form state and the last answers; every
  * scientific value comes from the backend response.
@@ -25,6 +28,7 @@ import {
   type ActiveLearningLabelImportResult,
   type ActiveLearningLabelInput,
   type ActiveLearningQueryResult,
+  type ActiveLearningRetrainResult,
   type ActiveLearningStrategy,
 } from "@/services/ml/client";
 import { fmt3, fmtN, useTranslation } from "@/services/i18n";
@@ -102,6 +106,10 @@ export function ActiveLearningPanel({
   const [importError, setImportError] = useState<string | null>(null);
   const [importResult, setImportResult] =
     useState<ActiveLearningLabelImportResult | null>(null);
+  const [retraining, setRetraining] = useState(false);
+  const [retrainError, setRetrainError] = useState<string | null>(null);
+  const [retrainResult, setRetrainResult] =
+    useState<ActiveLearningRetrainResult | null>(null);
 
   const labeledId =
     labeledChoice || selectedId || datasets[0]?.dataset_id || "";
@@ -137,6 +145,8 @@ export function ActiveLearningPanel({
     setError(null);
     setImportError(null);
     setImportResult(null);
+    setRetrainError(null);
+    setRetrainResult(null);
     const nQueryNumber = Number(nQuery);
     const seedNumber = Number(randomState);
     try {
@@ -181,6 +191,23 @@ export function ActiveLearningPanel({
       setImportResult(null);
     } finally {
       setImporting(false);
+    }
+  }
+
+  async function handleRetrain(): Promise<void> {
+    if (result === null || result.runId === "") return;
+    setRetraining(true);
+    setRetrainError(null);
+    try {
+      const answer = await mlApi.retrainActiveLearning({
+        runId: result.runId,
+      });
+      setRetrainResult(answer);
+    } catch (caught: unknown) {
+      setRetrainError(describeError(caught));
+      setRetrainResult(null);
+    } finally {
+      setRetraining(false);
     }
   }
 
@@ -472,7 +499,18 @@ export function ActiveLearningPanel({
             >
               {importing ? s.importingLabel : s.importButton}
             </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={retraining || result.runId === ""}
+              onClick={() => void handleRetrain()}
+            >
+              {retraining ? s.retrainingLabel : s.retrainButton}
+            </Button>
           </div>
+          <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+            {s.retrainNote}
+          </p>
           {importError !== null ? (
             <p
               role="alert"
@@ -491,6 +529,27 @@ export function ActiveLearningPanel({
                 String(importResult.skipped),
                 String(importResult.counts.nLabeled),
                 String(importResult.counts.nPool),
+              ])}
+            </p>
+          ) : null}
+          {retrainError !== null ? (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-[var(--color-destructive)]"
+            >
+              {retrainError}
+            </p>
+          ) : null}
+          {retrainResult !== null ? (
+            <p
+              role="status"
+              className="mt-2 text-xs text-[var(--color-muted-foreground)]"
+            >
+              {fmtN(s.retrainSummaryTemplate, [
+                String(retrainResult.round),
+                String(retrainResult.counts.nLabeled),
+                String(retrainResult.counts.nPool),
+                retrainResult.modelClass,
               ])}
             </p>
           ) : null}

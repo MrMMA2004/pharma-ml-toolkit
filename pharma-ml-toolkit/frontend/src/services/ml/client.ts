@@ -212,6 +212,10 @@ type ActiveLearningQueryRequestDto =
   components["schemas"]["ActiveLearningQueryRequest"];
 type ActiveLearningImportLabelsRequestDto =
   components["schemas"]["ActiveLearningImportLabelsRequest"];
+type ActiveLearningRetrainRequestDto =
+  components["schemas"]["ActiveLearningRetrainRequest"];
+type TransferEvaluateRequestDto =
+  components["schemas"]["TransferEvaluateRequest"];
 
 /**
  * The AD analyze engine's own feature cap (applicability_domain.py's
@@ -4018,6 +4022,59 @@ export const mlApi = {
     )) as unknown;
     return parseActiveLearningLabelImportResult(raw);
   },
+
+  /**
+   * `POST /api/v1/ml/active-learning/retrain` — part35 Phase 4
+   * (slice 6): refit the stored query run's loop on its imported
+   * labels (the §14.1 final step). A run with no imported labels, or
+   * no new labels since the last retrain, is a typed 422 refusal.
+   */
+  async retrainActiveLearning(
+    options: ActiveLearningRetrainOptions,
+  ): Promise<ActiveLearningRetrainResult> {
+    const request: ActiveLearningRetrainRequestDto = {
+      run_id: options.runId,
+    };
+    const raw = (await api.post(
+      "/api/v1/ml/active-learning/retrain",
+      request,
+    )) as unknown;
+    return parseActiveLearningRetrainResult(raw);
+  },
+
+  /**
+   * `POST /api/v1/ml/transfer/evaluate` — part35 Phase 4: run the
+   * honest three-arm transfer verdict (zero-shot / K-shot /
+   * from-scratch) over a family of related datasets with one
+   * held-out task. Pure NumPy engine, no RDKit; validation errors
+   * arrive as typed 422s.
+   */
+  async transferEvaluate(
+    options: TransferEvaluateOptions,
+  ): Promise<TransferEvaluateResult> {
+    const request: TransferEvaluateRequestDto = {
+      task_dataset_ids: [...options.taskDatasetIds],
+      feature_columns: [...options.featureColumns],
+      target_column: options.targetColumn,
+      held_out_index: options.heldOutIndex ?? -1,
+      n_support: options.nSupport ?? 24,
+      n_query: options.nQuery ?? 24,
+      k: options.k ?? 4,
+      hidden: options.hidden ?? 16,
+      epochs: options.epochs ?? 100,
+      inner_steps: options.innerSteps ?? 2,
+      inner_lr: options.innerLr ?? 0.02,
+      meta_lr: options.metaLr ?? 0.01,
+      scratch_steps: options.scratchSteps ?? 200,
+      meta_batch_size: options.metaBatchSize ?? null,
+      random_state: options.randomState ?? 42,
+    };
+    const raw = (await api.post(
+      "/api/v1/ml/transfer/evaluate",
+      request,
+    )) as unknown;
+    return parseTransferEvaluateResult(raw);
+  },
 };
 
 export type ActiveLearningStrategy =
@@ -4111,6 +4168,86 @@ export interface ActiveLearningLabelImportResult {
   readonly engine: string;
 }
 
+/** `POST /api/v1/ml/active-learning/retrain` options. */
+export interface ActiveLearningRetrainOptions {
+  readonly runId: string;
+}
+
+/** `POST /api/v1/ml/active-learning/retrain` answer. */
+export interface ActiveLearningRetrainResult {
+  readonly runId: string;
+  readonly round: number;
+  readonly modelClass: string;
+  readonly counts: {
+    readonly nLabeled: number;
+    readonly nPool: number;
+    readonly nExported: number;
+    readonly nImportedTotal: number;
+  };
+  readonly engine: string;
+}
+
+/** `POST /api/v1/ml/transfer/evaluate` options (part35 Phase 4). */
+export interface TransferEvaluateOptions {
+  readonly taskDatasetIds: readonly string[];
+  readonly featureColumns: readonly string[];
+  readonly targetColumn: string;
+  readonly heldOutIndex?: number;
+  readonly nSupport?: number;
+  readonly nQuery?: number;
+  readonly k?: number;
+  readonly hidden?: number;
+  readonly epochs?: number;
+  readonly innerSteps?: number;
+  readonly innerLr?: number;
+  readonly metaLr?: number;
+  readonly scratchSteps?: number;
+  readonly metaBatchSize?: number | null;
+  readonly randomState?: number;
+}
+
+/** `POST /api/v1/ml/transfer/evaluate` answer (part35 Phase 4). */
+export interface TransferEvaluateResult {
+  readonly nTasks: number;
+  readonly nTrainTasks: number;
+  readonly heldOutIndex: number;
+  readonly heldOutDatasetId: string;
+  readonly featureColumns: readonly string[];
+  readonly targetColumn: string;
+  readonly counts: {
+    readonly nSupport: number;
+    readonly nQuery: number;
+    readonly k: number;
+  };
+  readonly tasks: ReadonlyArray<{
+    readonly index: number;
+    readonly datasetId: string;
+    readonly nRows: number;
+    readonly nSupport: number;
+    readonly nQuery: number;
+    readonly heldOut: boolean;
+  }>;
+  readonly meta: {
+    readonly hidden: number;
+    readonly epochs: number;
+    readonly innerSteps: number;
+    readonly innerLr: number;
+    readonly metaLr: number;
+    readonly finalLoss: number;
+    readonly nEpochs: number;
+    readonly trainLosses: readonly number[];
+  };
+  readonly report: {
+    readonly k: number;
+    readonly innerSteps: number;
+    readonly pearsonZeroShot: number;
+    readonly pearsonKShot: number;
+    readonly pearsonScratch: number;
+    readonly transferGain: number;
+  };
+  readonly engine: string;
+}
+
 /** Narrow an untrusted active-learning answer (part35 Phase 4). */
 export function parseActiveLearningQueryResult(
   raw: unknown,
@@ -4199,6 +4336,96 @@ export function parseActiveLearningLabelImportResult(
     importedIds: asStringList(r["imported_ids"]),
     skippedIds: asStringList(r["skipped_ids"]),
     exportedIds: asStringList(r["exported_ids"]),
+    engine: asString(r["engine"]) ?? "",
+  };
+}
+
+/** Narrow an untrusted active-learning retrain answer (slice 6). */
+export function parseActiveLearningRetrainResult(
+  raw: unknown,
+): ActiveLearningRetrainResult {
+  const what = "ml/active-learning/retrain";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const num = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return {
+    runId: asString(r["run_id"]) ?? "",
+    round: num(r["round"]),
+    modelClass: asString(r["model_class"]) ?? "",
+    counts: {
+      nLabeled: num(counts["n_labeled"]),
+      nPool: num(counts["n_pool"]),
+      nExported: num(counts["n_exported"]),
+      nImportedTotal: num(counts["n_imported_total"]),
+    },
+    engine: asString(r["engine"]) ?? "",
+  };
+}
+
+/** Narrow an untrusted transfer-evaluate answer (part35 Phase 4). */
+export function parseTransferEvaluateResult(
+  raw: unknown,
+): TransferEvaluateResult {
+  const what = "ml/transfer/evaluate";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const meta = expectObject(r["meta"], `${what}: meta`);
+  const report = expectObject(r["report"], `${what}: report`);
+  const asStringList = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+  const num = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  const tasks = Array.isArray(r["tasks"])
+    ? (r["tasks"] as unknown[]).map((entry, i) => {
+        const t = expectObject(entry, `${what}: task ${i}`);
+        return {
+          index: num(t["index"]),
+          datasetId: asString(t["dataset_id"]) ?? "",
+          nRows: num(t["n_rows"]),
+          nSupport: num(t["n_support"]),
+          nQuery: num(t["n_query"]),
+          heldOut: Boolean(t["held_out"]),
+        };
+      })
+    : [];
+  const trainLosses = Array.isArray(meta["train_losses"])
+    ? (meta["train_losses"] as unknown[])
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0))
+    : [];
+  return {
+    nTasks: num(r["n_tasks"]),
+    nTrainTasks: num(r["n_train_tasks"]),
+    heldOutIndex: num(r["held_out_index"]),
+    heldOutDatasetId: asString(r["held_out_dataset_id"]) ?? "",
+    featureColumns: asStringList(r["feature_columns"]),
+    targetColumn: asString(r["target_column"]) ?? "",
+    counts: {
+      nSupport: num(counts["n_support"]),
+      nQuery: num(counts["n_query"]),
+      k: num(counts["k"]),
+    },
+    tasks,
+    meta: {
+      hidden: num(meta["hidden"]),
+      epochs: num(meta["epochs"]),
+      innerSteps: num(meta["inner_steps"]),
+      innerLr: num(meta["inner_lr"]),
+      metaLr: num(meta["meta_lr"]),
+      finalLoss: num(meta["final_loss"]),
+      nEpochs: num(meta["n_epochs"]),
+      trainLosses,
+    },
+    report: {
+      k: num(report["k"]),
+      innerSteps: num(report["inner_steps"]),
+      pearsonZeroShot: num(report["pearson_zero_shot"]),
+      pearsonKShot: num(report["pearson_k_shot"]),
+      pearsonScratch: num(report["pearson_scratch"]),
+      transferGain: num(report["transfer_gain"]),
+    },
     engine: asString(r["engine"]) ?? "",
   };
 }

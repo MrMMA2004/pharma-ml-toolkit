@@ -5698,6 +5698,10 @@ export const en = {
     importingLabel: "Importing…",
     importNote: "Only IDs exported by this query run are accepted. A missing value is skipped, never guessed.",
     importSummaryTemplate: "{0} label(s) imported · {1} skipped · {2} labeled row(s) · {3} pool row(s)",
+    retrainButton: "Retrain model",
+    retrainingLabel: "Retraining…",
+    retrainNote: "Refits the stored query run on its imported labels. A run with no imported labels, or no new labels since the last retrain, is refused.",
+    retrainSummaryTemplate: "Model retrained · round {0} · {1} labeled row(s) · {2} pool row(s) · {3}",
   },
 
 } as const;

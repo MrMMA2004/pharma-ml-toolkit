@@ -469,3 +469,110 @@ class TestActiveLearningImportLabelsRoute:
         r = _import_labels(client, body["run_id"], [])
         assert r.status_code == 422
         assert isinstance(r.json()["detail"], list)
+
+
+def _retrain(client, run_id: str):
+    return client.post(
+        "/api/v1/ml/active-learning/retrain",
+        headers=auth_headers(),
+        json={"run_id": run_id},
+    )
+
+
+class TestActiveLearningRetrainRoute:
+    def test_retrain_without_imported_labels_is_a_typed_422(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        r = _retrain(client, body["run_id"])
+        assert r.status_code == 422
+        detail = r.json()["detail"]
+        assert "has no imported labels yet" in detail
+        assert "import labels before retraining" in detail
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.retrained_round == 0
+        assert record.retrained_import_count == 0
+
+    def test_retrain_refits_the_stored_loop_after_import(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        imported = _import_labels(
+            client, body["run_id"], [{"id": ids[0], "experimental_label": 2}]
+        )
+        assert imported.status_code == 200, imported.text
+        r = _retrain(client, body["run_id"])
+        assert r.status_code == 200, r.text
+        answer = r.json()
+        assert answer["run_id"] == body["run_id"]
+        assert answer["round"] == 1
+        assert answer["model_class"] == "RandomForestClassifier"
+        assert answer["engine"] == "pharmaml.ml.active_learning"
+        assert answer["counts"] == {
+            "n_labeled": 25,
+            "n_pool": 19,
+            "n_exported": 5,
+            "n_imported_total": 1,
+        }
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.retrained_round == 1
+        assert record.retrained_import_count == 1
+        # The live loop really retrained: a follow-up query runs in round 1
+        # with the imported third class visible to the refit model.
+        batch = record.loop.query(n_query=2, strategy="uncertainty")
+        assert set(batch["round"]) == {1}
+        assert set(batch.columns) >= {"id", "predicted_class", "rationale"}
+        assert "2" in set(batch["predicted_class"])
+
+    def test_retrain_with_no_new_labels_since_last_retrain_is_refused(
+        self, client, datasets
+    ):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        assert _import_labels(
+            client, body["run_id"], [{"id": ids[0], "experimental_label": 1}]
+        ).status_code == 200
+        assert _retrain(client, body["run_id"]).status_code == 200
+        again = _retrain(client, body["run_id"])
+        assert again.status_code == 422
+        detail = again.json()["detail"]
+        assert "no new imported labels since the last retrain" in detail
+        record = client.app.state.active_learning_runs.get(body["run_id"])
+        assert record.retrained_round == 1
+        # A new imported label unlocks the next retrain round.
+        assert _import_labels(
+            client, body["run_id"], [{"id": ids[1], "experimental_label": 0}]
+        ).status_code == 200
+        second = _retrain(client, body["run_id"])
+        assert second.status_code == 200, second.text
+        assert second.json()["round"] == 2
+        assert second.json()["counts"]["n_labeled"] == 26
+        assert second.json()["counts"]["n_pool"] == 18
+        assert second.json()["counts"]["n_imported_total"] == 2
+
+    def test_single_class_retrain_refits_cleanly(self, client, datasets):
+        body = _query(client, datasets)
+        ids = body["exported_ids"]
+        assert _import_labels(
+            client, body["run_id"], [{"id": ids[0], "experimental_label": 1}]
+        ).status_code == 200
+        r = _retrain(client, body["run_id"])
+        assert r.status_code == 200, r.text
+        assert r.json()["round"] == 1
+
+    def test_unknown_run_id_is_404(self, client, datasets):
+        r = _retrain(client, "al-does-not-exist")
+        assert r.status_code == 404
+        assert "Unknown active-learning run_id" in r.json()["detail"]
+
+    def test_missing_run_id_is_a_request_validation_error(
+        self, client, datasets
+    ):
+        r = client.post(
+            "/api/v1/ml/active-learning/retrain",
+            headers=auth_headers(),
+            json={},
+        )
+        assert r.status_code == 422
+        assert isinstance(r.json()["detail"], list)

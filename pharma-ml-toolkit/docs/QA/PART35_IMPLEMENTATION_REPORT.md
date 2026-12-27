@@ -327,6 +327,21 @@ measured label plus one blank value (reporting 25 labeled / 19 pool rows),
 and showed the API 422 refusal for an unexported ID. Retrain after import
 remains a library API; no automated Playwright spec was added.
 
+Slice 6 (2026-12-27) closed the active-learning loop with
+`POST /api/v1/ml/active-learning/retrain`. The route calls the engine's own
+`loop.retrain()` on the live loop stored in `ActiveLearningRunStore`; the
+store records the retrained round and the imported-label count at that
+retrain. A run with no imported labels yet, or with no new labels since the
+last retrain, gets a typed 422 refusal. The contract was refreshed (256
+paths, 198 schemas), `mlApi.retrainActiveLearning` and the panel's retrain
+button/summary/refusal were added, and the docs updated. Verified: API tests
+(28 passed, no skips; includes a follow-up query in round 1 that sees the
+imported class), `ActiveLearningPanel.test.tsx` (7 passed),
+`tests/test_frontend_active_learning.py`, contract/services/ML workspace
+tests, `npx tsc --noEmit`, `npm run build`, focused Vitest suites, and
+`tools/connection_audit.py --check` (zero gaps, zero orphans). No browser or
+Windows run was done for this slice.
+
 ## 7. Integrated research workflows
 
 Phase 4 started (2026-12-26). The audit recorded in
@@ -626,3 +641,27 @@ Delivered after the absorption, on the merged tree, in one session:
   edges — the stale `ml.py` line counts trued 1945 → 1948) and committed
   as `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json`; the
   `TestCommittedMeasurements` guard green.
+
+## 3. Phase 4 closure note (2026-12-27)
+
+Phase 4 vertical slices 2–6 are delivered and pushed (SAR, scaffold
+network, similarity scan/campaign, active learning query/import/retrain).
+The remaining queue items were re-audited against the actual engines:
+
+- Transporter endpoints: no transporter model or labelled data policy
+  exists; not fabricated.
+- Multi-task learning: no engine module exists; not fabricated.
+- Transfer/domain adaptation: delivered as a dataset vertical slice
+  (Phase 4 follow-up). `POST /api/v1/ml/transfer/evaluate` wraps
+  `ml/metalearn.py` over a family of >=2 registered datasets sharing
+  one feature space, with one held-out task scored zero-shot / K-shot /
+  from-scratch. Client (`mlApi.transferEvaluate`), `TransferPanel.tsx`
+  in the Datasets Clean stage, generated contract/types, and tests
+  (`tests/api/test_transfer_api.py`, `tests/test_frontend_transfer.py`)
+  ship with it. Engine remains pure NumPy (no RDKit gate).
+- External connectors: no connector client exists; offline-first cached
+  import only, no mandatory online calls and no restricted data.
+
+No further Phase 4 candidate has a real engine available in this
+repository, so Phase 4 stops here rather than relabelling an existing
+refit or fabricating a predictor.

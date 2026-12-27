@@ -101,6 +101,33 @@ class TestActiveLearningImportPins:
         assert "def mark_imported(" in stores
 
 
+class TestActiveLearningRetrainPins:
+    def test_retrain_route_refits_the_stored_loop(self) -> None:
+        src = _read(ROUTES)
+        assert '@router.post("/active-learning/retrain")' in src
+        assert "request.app.state.active_learning_runs" in src
+        assert "model = run.loop.retrain()" in src
+        assert "runs.mark_retrained(run.run_id" in src
+        # refusals: no imported labels yet, and no new labels since last retrain
+        assert "has no imported labels yet — " in src
+        assert "no new imported labels since the " in src
+        api_tests = _read(REPO / "tests" / "api" / "test_active_learning_api.py")
+        assert "/api/v1/ml/active-learning/retrain" in api_tests
+        assert "test_retrain_refits_the_stored_loop_after_import" in api_tests
+        assert "test_retrain_without_imported_labels_is_a_typed_422" in api_tests
+        types = _read(TYPES)
+        assert (
+            "active_learning_retrain_api_v1_ml_active_learning_retrain_post" in types
+        )
+        assert '"ActiveLearningRetrainRequest"' in types
+
+    def test_run_store_records_the_retrain_state(self) -> None:
+        stores = _read(RUNTIME_STORES)
+        assert "retrained_import_count" in stores
+        assert "retrained_round" in stores
+        assert "def mark_retrained(" in stores
+
+
 class TestActiveLearningFrontendPins:
     def test_client_mirrors_the_route_with_generated_request_types(self) -> None:
         client = _read(CLIENT)
@@ -120,12 +147,22 @@ class TestActiveLearningFrontendPins:
         )
         assert "async importActiveLearningLabels(" in client
         assert "export function parseActiveLearningLabelImportResult(" in client
+        assert "/api/v1/ml/active-learning/retrain" in client
+        assert (
+            'type ActiveLearningRetrainRequestDto =\n'
+            '  components["schemas"]["ActiveLearningRetrainRequest"]'
+            in client
+        )
+        assert "async retrainActiveLearning(" in client
+        assert "export function parseActiveLearningRetrainResult(" in client
 
     def test_panel_calls_the_verb_and_renders_refusals(self) -> None:
         panel = _read(PANEL)
         assert "mlApi.activeLearningQuery(" in panel
         assert "mlApi.importActiveLearningLabels(" in panel
+        assert "mlApi.retrainActiveLearning(" in panel
         assert "fmtN(s.importSummaryTemplate" in panel
+        assert "fmtN(s.retrainSummaryTemplate" in panel
         assert 'role="alert"' in panel
         assert "describeError" in panel and "instanceof ApiError" in panel
         # panel strings ride the dictionary branch, not frozen literals
@@ -152,12 +189,15 @@ class TestActiveLearningFrontendPins:
         en_branch = _ts_branch(EN, "datasetsActiveLearning")
         fa_branch = _ts_branch(FA, "datasetsActiveLearning")
         assert sorted(en_branch) == sorted(fa_branch)
-        assert len(en_branch) >= 40
+        assert len(en_branch) >= 44
         assert en_branch["runButton"] == "Rank candidates"
         assert en_branch["importButton"] == "Import experimental labels"
+        assert en_branch["retrainButton"] == "Retrain model"
         for slot in ("{0}", "{1}", "{2}", "{3}"):
             assert slot in en_branch["importSummaryTemplate"]
             assert slot in fa_branch["importSummaryTemplate"]
+            assert slot in en_branch["retrainSummaryTemplate"]
+            assert slot in fa_branch["retrainSummaryTemplate"]
         assert "{0}" in en_branch["summaryTemplate"]
         assert "{1}" in en_branch["summaryTemplate"]
         assert "{2}" in en_branch["summaryTemplate"]

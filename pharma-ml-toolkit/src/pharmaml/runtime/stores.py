@@ -967,6 +967,8 @@ class ActiveLearningRunRecord:
         "random_state",
         "exported_ids",
         "imported_ids",
+        "retrained_import_count",
+        "retrained_round",
         "created_at",
     )
 
@@ -998,6 +1000,10 @@ class ActiveLearningRunRecord:
         self.random_state = int(random_state)
         self.exported_ids = list(exported_ids)
         self.imported_ids: list[str] = []
+        #: Number of imported labels at the last successful retrain (0 = never).
+        self.retrained_import_count = 0
+        #: The loop's round index after the last successful retrain.
+        self.retrained_round = 0
         self.created_at = _now_iso()
 
     def view(self) -> dict:
@@ -1017,6 +1023,8 @@ class ActiveLearningRunRecord:
             },
             "exported_ids": list(self.exported_ids),
             "imported_ids": list(self.imported_ids),
+            "retrained_import_count": self.retrained_import_count,
+            "retrained_round": self.retrained_round,
             "created_at": self.created_at,
         }
 
@@ -1083,6 +1091,16 @@ class ActiveLearningRunStore:
             record = self._items.get(run_id)
             if record is not None:
                 record.imported_ids.extend(ids)
+
+    def mark_retrained(
+        self, run_id: str, import_count: int, round_index: int
+    ) -> None:
+        """Record a successful retrain of the run's live loop."""
+        with self._lock:
+            record = self._items.get(run_id)
+            if record is not None:
+                record.retrained_import_count = int(import_count)
+                record.retrained_round = int(round_index)
 
     def list(self) -> list[dict]:
         with self._lock:
