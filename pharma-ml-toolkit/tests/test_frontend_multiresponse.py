@@ -238,7 +238,7 @@ def _ml_stage_ids(page: str) -> list[str]:
 
 
 def test_the_section_rides_the_existing_ml_workspace() -> None:
-    page = _read(MLPAGE)
+    page = _read(MLPAGE) + "\n" + _read(ML_FEATURES / "mlStages.ts")
     # part27 Phase 5 (r446): the section rides the shared WorkflowShell —
     # the position pins carry to the page's ML_STAGES registry order
     # (1-based rail position N == 0-based index N-1)

@@ -122,6 +122,145 @@
         "title": "ASTValueUnit",
         "type": "string"
       },
+      "ActiveLearningImportLabelsRequest": {
+        "description": "``POST /ml/active-learning/import-labels`` body.\n\nThe labels ride a real query run (``run_id`` from the query\nanswer).  Every ID must be in that run's exported set and must not\nhave been imported before; a missing label (``null``) is skipped,\nnever guessed.",
+        "properties": {
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveLearningLabelRow"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "labels"
+        ],
+        "title": "ActiveLearningImportLabelsRequest",
+        "type": "object"
+      },
+      "ActiveLearningLabelRow": {
+        "description": "One measured experimental label returned for an exported ID.",
+        "properties": {
+          "experimental_label": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experimental Label"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ActiveLearningLabelRow",
+        "type": "object"
+      },
+      "ActiveLearningQueryRequest": {
+        "description": "``POST /ml/active-learning/query`` body.\n\nA thin contract over :mod:`pharmaml.ml.active_learning`: labeled\ndataset rows train the default model, pool dataset rows are ranked\nby the chosen query strategy, and the selected batch carries the\nfull \u00a714.1 retention set (id, smiles, predicted, uncertainty,\nrationale). The pool dataset's own target column is ignored.",
+        "properties": {
+          "feature_columns": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Feature Columns",
+            "type": "array"
+          },
+          "id_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Column"
+          },
+          "labeled_dataset_id": {
+            "title": "Labeled Dataset Id",
+            "type": "string"
+          },
+          "n_query": {
+            "default": 10,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "N Query",
+            "type": "integer"
+          },
+          "pool_dataset_id": {
+            "title": "Pool Dataset Id",
+            "type": "string"
+          },
+          "random_state": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random State",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "strategy": {
+            "default": "uncertainty",
+            "enum": [
+              "uncertainty",
+              "margin",
+              "entropy",
+              "committee",
+              "diversity",
+              "representative"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "target_column": {
+            "title": "Target Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "labeled_dataset_id",
+          "pool_dataset_id",
+          "feature_columns",
+          "target_column"
+        ],
+        "title": "ActiveLearningQueryRequest",
+        "type": "object"
+      },
       "AdSpaceSpecModel": {
         "description": "part30 Phase 4 \u2014 the requested AD representation.\n\n``auto`` (the default) resolves at fit time: the full space within\nthe method cap, else a PCA projection fitted on training rows\nonly. ``full``/``subset``/``pca`` name the representation\nexplicitly; the subset lane's 50-feature selection bound is an\nexplicit METHOD-level constraint (the raw-matrix paste lane keeps\nits own request guard \u2014 a model's own width is never blocked).",
         "properties": {
@@ -10087,6 +10226,104 @@
         "title": "SamplingDrawRequest",
         "type": "object"
       },
+      "SarMmpRequest": {
+        "description": "``POST /chemistry/sar/mmp`` body over one dataset's activity table.\n\nA thin contract over :mod:`pharmaml.ml.sar` (``matched_pairs``,\n``activity_cliffs``, ``mmp_deltas``): the engine owns the chemistry,\nthe route only resolves the dataset frame and serialises the tables.\n``min_shared=0`` is the engine's own default (no context filter);\n``min_delta`` is the activity-cliff threshold (the engine requires\na value >= 0); ``min_pairs`` filters the aggregated transformations.",
+        "properties": {
+          "activity_column": {
+            "title": "Activity Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "min_delta": {
+            "default": 1.0,
+            "minimum": 0.0,
+            "title": "Min Delta",
+            "type": "number"
+          },
+          "min_pairs": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Min Pairs",
+            "type": "integer"
+          },
+          "min_shared": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Min Shared",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "title": "Smiles Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column",
+          "activity_column"
+        ],
+        "title": "SarMmpRequest",
+        "type": "object"
+      },
+      "SarRgroupsRequest": {
+        "description": "``POST /chemistry/sar/rgroups`` body (R-group decomposition).\n\n``core`` is the marked core (SMARTS or SMILES with ``[*:n]``\nattachments) that :func:`pharmaml.ml.sar.rgroup_table` reads the\nsubstituents against. The engine needs RDKit; without it the route\nreturns the engine's typed refusal as a 422, never a fake table.",
+        "properties": {
+          "activity_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Column"
+          },
+          "core": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Core",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "smiles_column": {
+            "title": "Smiles Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column",
+          "core"
+        ],
+        "title": "SarRgroupsRequest",
+        "type": "object"
+      },
+      "ScaffoldNetworkRequest": {
+        "description": "``POST /chemistry/scaffold-network`` body over one dataset column.\n\nA thin contract over :mod:`pharmaml.ml.scaffold_network`\n(``build_scaffold_network`` + ``scaffold_network_summary``): the\nengine owns scaffold extraction and input accounting; the route\nresolves the dataset column and serialises the two-tier graph.\nThe engine requires RDKit; without it the route returns the\nengine's typed refusal as a 422, never an empty network.",
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "smiles_column": {
+            "title": "Smiles Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column"
+        ],
+        "title": "ScaffoldNetworkRequest",
+        "type": "object"
+      },
       "SemiSupervisedEvaluateRequest": {
         "properties": {
           "dataset_id": {
@@ -10388,6 +10625,102 @@
           "pk_parameter"
         ],
         "title": "SensitivityRequest",
+        "type": "object"
+      },
+      "SimilarityScanRequest": {
+        "description": "``POST /chemistry/similarity/scan`` body.\n\nA thin contract over :mod:`pharmaml.chem.similarity`: reference\nSMILES are scanned against either an explicit target list or one\ndataset's SMILES column. ``mode=\"scan\"`` calls ``similarity_scan``;\n``mode=\"campaign\"`` calls ``run_similarity_campaign`` (the same\nmath in reference chunks; checkpoint persistence stays a library\nfeature and is not kept by this synchronous route).",
+        "properties": {
+          "fingerprint": {
+            "default": "rdkit",
+            "enum": [
+              "rdkit",
+              "morgan"
+            ],
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "mode": {
+            "default": "scan",
+            "enum": [
+              "scan",
+              "campaign"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "n_bits": {
+            "default": 2048,
+            "exclusiveMinimum": 32.0,
+            "maximum": 16384.0,
+            "title": "N Bits",
+            "type": "integer"
+          },
+          "radius": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "type": "integer"
+          },
+          "reference_smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Reference Smiles",
+            "type": "array"
+          },
+          "target_dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Dataset Id"
+          },
+          "target_smiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Smiles"
+          },
+          "target_smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Smiles Column"
+          },
+          "threshold": {
+            "default": 0.9,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "reference_smiles"
+        ],
+        "title": "SimilarityScanRequest",
         "type": "object"
       },
       "SpaceDimension": {
@@ -14600,6 +14933,182 @@
           }
         },
         "summary": "Sa Score Route",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/sar/mmp": {
+      "post": {
+        "description": "Matched molecular pairs, activity cliffs and transformation deltas.\n\nThe REAL :mod:`pharmaml.ml.sar` engines over one dataset column pair\n(pure Python fragmentation over the toolkit's molecular graph; no\nRDKit needed). Missing columns or a non-numeric activity column are\nthe engine's typed ``DataValidationError`` surfaced as a 422.",
+        "operationId": "sar_mmp_api_v1_chemistry_sar_mmp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SarMmpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sar Mmp Api V1 Chemistry Sar Mmp Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sar Mmp",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/sar/rgroups": {
+      "post": {
+        "description": "R-group decomposition of one dataset column against a marked core.\n\nThin contract over :func:`pharmaml.ml.sar.rgroup_table`. The engine\nrequires RDKit; when RDKit is absent its typed ``DependencyError``\nis returned as a 422 carrying the engine's own message \u2014 never an\nempty table that looks like a clean result.",
+        "operationId": "sar_rgroups_api_v1_chemistry_sar_rgroups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SarRgroupsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sar Rgroups Api V1 Chemistry Sar Rgroups Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sar Rgroups",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/scaffold-network": {
+      "post": {
+        "description": "Bemis\u2013Murcko scaffold network for one dataset's SMILES column.\n\nThin contract over\n:func:`pharmaml.ml.scaffold_network.build_scaffold_network`: nodes\nand edges carry molecule counts; invalid rows are counted and\nlisted verbatim (never silently dropped). The engine requires\nRDKit; when RDKit is absent its typed ``DependencyError`` is\nreturned as a 422 carrying the engine's own message.",
+        "operationId": "scaffold_network_api_v1_chemistry_scaffold_network_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScaffoldNetworkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Scaffold Network Api V1 Chemistry Scaffold Network Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scaffold Network",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/similarity/scan": {
+      "post": {
+        "description": "Tanimoto similarity scan (or chunked campaign) over real fingerprints.\n\nThin contract over :mod:`pharmaml.chem.similarity`: the engine owns\nfingerprinting, the Tanimoto math, the drop of below-threshold\npairs and the stable descending sort. Both engine entry points\nrequire RDKit; when RDKit is absent the engine's typed\n``DependencyError`` is returned as a 422 carrying the engine's own\nmessage, never an empty result that looks like success.",
+        "operationId": "similarity_scan_route_api_v1_chemistry_similarity_scan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarityScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Similarity Scan Route Api V1 Chemistry Similarity Scan Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Similarity Scan Route",
         "tags": [
           "chemistry"
         ]
@@ -18925,6 +19434,94 @@
         "summary": "Xvg",
         "tags": [
           "md"
+        ]
+      }
+    },
+    "/api/v1/ml/active-learning/import-labels": {
+      "post": {
+        "description": "Import measured labels for one query run's exported candidates.\n\nThe server-side run store holds the live\n:class:`~pharmaml.ml.active_learning.ActiveLearningLoop` whose\nhistory exported the candidate IDs. The route verifies every ID\nagainst that run's exported ledger (an unexported or already\nimported ID is a typed 422 refusal), skips null labels instead of\nguessing, then calls the engine's own\n:func:`~pharmaml.ml.active_learning.import_experimental_labels` so\nthe pool rows move to the labeled set through the real loop.",
+        "operationId": "active_learning_import_labels_api_v1_ml_active_learning_import_labels_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveLearningImportLabelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Active Learning Import Labels Api V1 Ml Active Learning Import Labels Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active Learning Import Labels",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/active-learning/query": {
+      "post": {
+        "description": "Rank pool candidates with the real active-learning loop.\n\nThe engine runs without RDKit: one labeled/pool split, a real\nmodel fit, and the selected batch with its per-molecule rationale.\nUnknown datasets are 404s; missing columns, NaN labels and an\nunknown strategy are the engine's typed 422s. Imported labels are\nnever fabricated here \u2014 the route only ranks unlabeled candidates.",
+        "operationId": "active_learning_query_api_v1_ml_active_learning_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveLearningQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Active Learning Query Api V1 Ml Active Learning Query Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active Learning Query",
+        "tags": [
+          "ml"
         ]
       }
     },

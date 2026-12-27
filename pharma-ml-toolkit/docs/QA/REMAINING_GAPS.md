@@ -304,6 +304,78 @@ Windows Release verdicts (ride their own runs).
     engine binary, no trajectory read, no MDAnalysis); external connectors
     (ChEMBL, PubChem, DepMap, GDSC) remain NOT implemented (offline-first).
 
+## Part 35 Phase 4 — scientific capability and research workflow gaps
+
+Started 2026-12-26 with the §4.1 capability discovery audit; the full
+classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
+
+- **SAR analytics — slice delivered (2026-12-26).** `pharmaml.ml.sar` is
+  now wired end to end: `POST /api/v1/chemistry/sar/mmp` and
+  `POST /api/v1/chemistry/sar/rgroups` (thin routes; R-groups returns the
+  engine's typed RDKit refusal as a 422 when RDKit is absent),
+  `contracts/openapi.json` + `api.d.ts` refreshed, typed
+  `chemistryApi.sarMmp`/`sarRgroups` parsers, and `SarPanel.tsx` mounted in
+  the Datasets Clean stage. Evidence: `tests/api/test_chemistry_sar.py`,
+  `tests/test_frontend_sar.py`, `SarPanel.test.tsx`,
+  `tests/test_frontend_services.py`, `tools/connection_audit.py --check`.
+  Residual: R-group success path needs RDKit, so the no-RDKit test
+  environment skips the real decomposition test; no browser run was done.
+- **Scaffold network — slice delivered (2026-12-27).**
+  `pharmaml.ml.scaffold_network` is now wired end to end:
+  `POST /api/v1/chemistry/scaffold-network` (thin route; the engine's typed
+  RDKit refusal is a 422 when RDKit is absent), `contracts/openapi.json` +
+  `api.d.ts` refreshed, typed `chemistryApi.scaffoldNetwork` parser, and
+  `ScaffoldNetworkPanel.tsx` mounted in the Datasets Clean stage. Evidence:
+  `tests/api/test_chemistry_scaffold_network.py`,
+  `tests/test_frontend_scaffold.py`, `ScaffoldNetworkPanel.test.tsx`,
+  `tests/test_frontend_services.py`, `tools/connection_audit.py --check`.
+  Residual: the real RDKit network path skips where RDKit is absent (local
+  environment); no browser run was done.
+- **Similarity scan/campaign — slice delivered (2026-12-27).**
+  `pharmaml.chem.similarity` is now wired end to end:
+  `POST /api/v1/chemistry/similarity/scan` (direct scan and chunked
+  campaign modes; the engine's typed RDKit refusal is a 422 when RDKit is
+  absent), `contracts/openapi.json` + `api.d.ts` refreshed, typed
+  `chemistryApi.similarityScan` parser, and `SimilarityPanel.tsx` mounted in
+  the Datasets Clean stage. Evidence:
+  `tests/api/test_chemistry_similarity.py`, `tests/test_frontend_similarity.py`,
+  `SimilarityPanel.test.tsx`, `tests/test_frontend_services.py`,
+  `tools/connection_audit.py --check`. Residual: the real RDKit scan path
+  skips where RDKit is absent (local environment); checkpoint persistence is
+  not exposed by the synchronous route; no browser run was done.
+- **Active learning — slices delivered (2026-12-27).**
+  `pharmaml.ml.active_learning` is wired end to end:
+  `POST /api/v1/ml/active-learning/query` (thin route over one labeled
+  dataset + one pool dataset; real query path, no RDKit) and
+  `POST /api/v1/ml/active-learning/import-labels` (verifies exported IDs
+  through the server-side `ActiveLearningRunStore`, then calls the engine's
+  `import_experimental_labels`; null labels are skipped, never guessed).
+  `contracts/openapi.json` + `api.d.ts` refreshed, typed
+  `mlApi.activeLearningQuery` / `mlApi.importActiveLearningLabels` parsers,
+  and `ActiveLearningPanel.tsx` in the Datasets Clean stage with query results,
+  run ID, and the label-import box. Evidence:
+  `tests/api/test_active_learning_api.py` (real engine path, no skips),
+  `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx`,
+  `tests/test_ml_workspace.py`, `tools/connection_audit.py --check`; manual
+  dev-server browser view of the Datasets Clean stage exercised query, import,
+  and the unexported-ID refusal alert. Residual: retrain after import
+  (`ActiveLearningLoop.retrain`) stays a library API; the run store is
+  in-memory and session-scoped (evicts oldest at 32); the pool dataset must be
+  uploaded through the dataset loader (its own target column is ignored); no
+  automated Playwright spec and no Windows run.
+- **Transporter prediction and interaction analysis are missing (P1, data
+  blocked).** `api/routes/admet.py` exposes only `/endpoints` and `/score`;
+  no transporter endpoint definition or labelled data policy exists. Do not
+  add a transporter predictor without a defensible endpoint and data source.
+- **Multi-task learning is missing (P3).** No engine module; add only with a
+  missing-label mask contract and per-task metrics.
+- **Cross-workspace research pipeline contract is partial (P2).** Workflow
+  steps, runs/lineage, reproducibility bundles, and report routes exist, but
+  there is no single typed compound -> docking -> MD -> PK/PD -> report chain
+  with explicit edge contracts.
+- **External connectors are not implemented (P3, offline-first).** No ChEMBL,
+  PubChem, DepMap, or GDSC connector exists in `src/pharmaml`.
+
 ## Part 35 Phase 3 — residual architecture/performance gaps
 
 - **Windows native memory provider not executed on real Windows (P2).** The
@@ -337,11 +409,26 @@ Windows Release verdicts (ride their own runs).
   as `WorkflowBuilderStage` and `SemiSupervisedLearningStage`; further
   follow-up moved the `explainability` and `multiresponse-regression` stages
   into `ExplainabilityMultiresponseLane.tsx` as `ExplainabilityStage` and
-  `MultiresponseRegressionStage`; the page is now 6,701 lines / 259,284 bytes.
-  The ML lazy chunk moved from 406 to 417.35 kB (gzip 84.5 to 87.52 kB) with
-  the initial graph unchanged, so the split is source structure only.
-  Remaining inline lanes (and a full page split) stay open; pair them with
-  browser profiling in a later increment.
+  `MultiresponseRegressionStage`; further follow-up moved the
+  `experimental-design` and `export` stages into
+  `ExperimentalDesignExportLane.tsx` as `ExperimentalDesignStage` and
+  `ExportStage`; a further follow-up moved the stage-result builder (the
+  `useMemo` switch that builds rows, figures, and artifacts) and its two
+  prediction helpers into `mlPageStageResult.ts` as `buildMlStageResult`; a
+  further follow-up moved the pure input parsers, validators, and editable
+  samples into `mlPageParsers.ts`; a final follow-up moved the `ML_STAGES`
+  registry and the `MLStageId` type into `mlStages.ts` (the five Python
+  registry-order pins now read that module). The page is now 4,166 lines /
+  152,259 bytes, `mlPageStageResult.ts` is 1,222 lines / 42,568 bytes,
+  `mlPageParsers.ts` is 211 lines / 6,686 bytes, and `mlStages.ts` is 205
+  lines / 6,707 bytes. The ML lazy chunk is 422.01 kB (gzip 88.23 kB) with the
+  initial graph unchanged, so the split is source structure only. All stage
+  bodies, the stage-result builder, the parsers, and the stage registry are
+  now in focused modules; `MLPage.tsx` keeps state, effects, handlers, the
+  stage gates/mounts, and the workflow shell. The source-structure split leg
+  is complete; browser runtime profiling, the Windows memory provider, the
+  GPU probe, and the CSV/Excel large-file limits remain open as documented
+  above.
 - **CSV/Excel large-file limits remain documented, not changed (P3).**
   `read_table_with_progress` still collects chunks before concatenation and
   Excel loads the workbook in memory. The bounded 150k-row CSV lane is well

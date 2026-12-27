@@ -1108,6 +1108,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/sar/mmp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sar Mmp
+         * @description Matched molecular pairs, activity cliffs and transformation deltas.
+         *
+         *     The REAL :mod:`pharmaml.ml.sar` engines over one dataset column pair
+         *     (pure Python fragmentation over the toolkit's molecular graph; no
+         *     RDKit needed). Missing columns or a non-numeric activity column are
+         *     the engine's typed ``DataValidationError`` surfaced as a 422.
+         */
+        post: operations["sar_mmp_api_v1_chemistry_sar_mmp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chemistry/sar/rgroups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sar Rgroups
+         * @description R-group decomposition of one dataset column against a marked core.
+         *
+         *     Thin contract over :func:`pharmaml.ml.sar.rgroup_table`. The engine
+         *     requires RDKit; when RDKit is absent its typed ``DependencyError``
+         *     is returned as a 422 carrying the engine's own message — never an
+         *     empty table that looks like a clean result.
+         */
+        post: operations["sar_rgroups_api_v1_chemistry_sar_rgroups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chemistry/scaffold-network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scaffold Network
+         * @description Bemis–Murcko scaffold network for one dataset's SMILES column.
+         *
+         *     Thin contract over
+         *     :func:`pharmaml.ml.scaffold_network.build_scaffold_network`: nodes
+         *     and edges carry molecule counts; invalid rows are counted and
+         *     listed verbatim (never silently dropped). The engine requires
+         *     RDKit; when RDKit is absent its typed ``DependencyError`` is
+         *     returned as a 422 carrying the engine's own message.
+         */
+        post: operations["scaffold_network_api_v1_chemistry_scaffold_network_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chemistry/similarity/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Similarity Scan Route
+         * @description Tanimoto similarity scan (or chunked campaign) over real fingerprints.
+         *
+         *     Thin contract over :mod:`pharmaml.chem.similarity`: the engine owns
+         *     fingerprinting, the Tanimoto math, the drop of below-threshold
+         *     pairs and the stable descending sort. Both engine entry points
+         *     require RDKit; when RDKit is absent the engine's typed
+         *     ``DependencyError`` is returned as a 422 carrying the engine's own
+         *     message, never an empty result that looks like success.
+         */
+        post: operations["similarity_scan_route_api_v1_chemistry_similarity_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/standardize": {
         parameters: {
             query?: never;
@@ -3166,6 +3270,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/active-learning/import-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Active Learning Import Labels
+         * @description Import measured labels for one query run's exported candidates.
+         *
+         *     The server-side run store holds the live
+         *     :class:`~pharmaml.ml.active_learning.ActiveLearningLoop` whose
+         *     history exported the candidate IDs. The route verifies every ID
+         *     against that run's exported ledger (an unexported or already
+         *     imported ID is a typed 422 refusal), skips null labels instead of
+         *     guessing, then calls the engine's own
+         *     :func:`~pharmaml.ml.active_learning.import_experimental_labels` so
+         *     the pool rows move to the labeled set through the real loop.
+         */
+        post: operations["active_learning_import_labels_api_v1_ml_active_learning_import_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/active-learning/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Active Learning Query
+         * @description Rank pool candidates with the real active-learning loop.
+         *
+         *     The engine runs without RDKit: one labeled/pool split, a real
+         *     model fit, and the selected batch with its per-molecule rationale.
+         *     Unknown datasets are 404s; missing columns, NaN labels and an
+         *     unknown strategy are the engine's typed 422s. Imported labels are
+         *     never fabricated here — the route only ranks unlabeled candidates.
+         */
+        post: operations["active_learning_query_api_v1_ml_active_learning_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/drift": {
         parameters: {
             query?: never;
@@ -5213,6 +5372,71 @@ export interface components {
          * @enum {string}
          */
         ASTValueUnit: "mg/L" | "mm";
+        /**
+         * ActiveLearningImportLabelsRequest
+         * @description ``POST /ml/active-learning/import-labels`` body.
+         *
+         *     The labels ride a real query run (``run_id`` from the query
+         *     answer).  Every ID must be in that run's exported set and must not
+         *     have been imported before; a missing label (``null``) is skipped,
+         *     never guessed.
+         */
+        ActiveLearningImportLabelsRequest: {
+            /** Labels */
+            labels: components["schemas"]["ActiveLearningLabelRow"][];
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * ActiveLearningLabelRow
+         * @description One measured experimental label returned for an exported ID.
+         */
+        ActiveLearningLabelRow: {
+            /** Experimental Label */
+            experimental_label?: number | string | null;
+            /** Id */
+            id: string;
+        };
+        /**
+         * ActiveLearningQueryRequest
+         * @description ``POST /ml/active-learning/query`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.active_learning`: labeled
+         *     dataset rows train the default model, pool dataset rows are ranked
+         *     by the chosen query strategy, and the selected batch carries the
+         *     full §14.1 retention set (id, smiles, predicted, uncertainty,
+         *     rationale). The pool dataset's own target column is ignored.
+         */
+        ActiveLearningQueryRequest: {
+            /** Feature Columns */
+            feature_columns: string[];
+            /** Id Column */
+            id_column?: string | null;
+            /** Labeled Dataset Id */
+            labeled_dataset_id: string;
+            /**
+             * N Query
+             * @default 10
+             */
+            n_query: number;
+            /** Pool Dataset Id */
+            pool_dataset_id: string;
+            /**
+             * Random State
+             * @default 0
+             */
+            random_state: number;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /**
+             * Strategy
+             * @default uncertainty
+             * @enum {string}
+             */
+            strategy: "uncertainty" | "margin" | "entropy" | "committee" | "diversity" | "representative";
+            /** Target Column */
+            target_column: string;
+        };
         /**
          * AdSpaceSpecModel
          * @description part30 Phase 4 — the requested AD representation.
@@ -9698,6 +9922,76 @@ export interface components {
              */
             waves: number;
         };
+        /**
+         * SarMmpRequest
+         * @description ``POST /chemistry/sar/mmp`` body over one dataset's activity table.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.sar` (``matched_pairs``,
+         *     ``activity_cliffs``, ``mmp_deltas``): the engine owns the chemistry,
+         *     the route only resolves the dataset frame and serialises the tables.
+         *     ``min_shared=0`` is the engine's own default (no context filter);
+         *     ``min_delta`` is the activity-cliff threshold (the engine requires
+         *     a value >= 0); ``min_pairs`` filters the aggregated transformations.
+         */
+        SarMmpRequest: {
+            /** Activity Column */
+            activity_column: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Min Delta
+             * @default 1
+             */
+            min_delta: number;
+            /**
+             * Min Pairs
+             * @default 1
+             */
+            min_pairs: number;
+            /**
+             * Min Shared
+             * @default 0
+             */
+            min_shared: number;
+            /** Smiles Column */
+            smiles_column: string;
+        };
+        /**
+         * SarRgroupsRequest
+         * @description ``POST /chemistry/sar/rgroups`` body (R-group decomposition).
+         *
+         *     ``core`` is the marked core (SMARTS or SMILES with ``[*:n]``
+         *     attachments) that :func:`pharmaml.ml.sar.rgroup_table` reads the
+         *     substituents against. The engine needs RDKit; without it the route
+         *     returns the engine's typed refusal as a 422, never a fake table.
+         */
+        SarRgroupsRequest: {
+            /** Activity Column */
+            activity_column?: string | null;
+            /** Core */
+            core: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Smiles Column */
+            smiles_column: string;
+        };
+        /**
+         * ScaffoldNetworkRequest
+         * @description ``POST /chemistry/scaffold-network`` body over one dataset column.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.scaffold_network`
+         *     (``build_scaffold_network`` + ``scaffold_network_summary``): the
+         *     engine owns scaffold extraction and input accounting; the route
+         *     resolves the dataset column and serialises the two-tier graph.
+         *     The engine requires RDKit; without it the route returns the
+         *     engine's typed refusal as a 422, never an empty network.
+         */
+        ScaffoldNetworkRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Smiles Column */
+            smiles_column: string;
+        };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
             /** Dataset Id */
@@ -9891,6 +10185,54 @@ export interface components {
              * @default 0.1
              */
             variation_range: number;
+        };
+        /**
+         * SimilarityScanRequest
+         * @description ``POST /chemistry/similarity/scan`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.chem.similarity`: reference
+         *     SMILES are scanned against either an explicit target list or one
+         *     dataset's SMILES column. ``mode="scan"`` calls ``similarity_scan``;
+         *     ``mode="campaign"`` calls ``run_similarity_campaign`` (the same
+         *     math in reference chunks; checkpoint persistence stays a library
+         *     feature and is not kept by this synchronous route).
+         */
+        SimilarityScanRequest: {
+            /**
+             * Fingerprint
+             * @default rdkit
+             * @enum {string}
+             */
+            fingerprint: "rdkit" | "morgan";
+            /**
+             * Mode
+             * @default scan
+             * @enum {string}
+             */
+            mode: "scan" | "campaign";
+            /**
+             * N Bits
+             * @default 2048
+             */
+            n_bits: number;
+            /**
+             * Radius
+             * @default 2
+             */
+            radius: number;
+            /** Reference Smiles */
+            reference_smiles: string[];
+            /** Target Dataset Id */
+            target_dataset_id?: string | null;
+            /** Target Smiles */
+            target_smiles?: string[] | null;
+            /** Target Smiles Column */
+            target_smiles_column?: string | null;
+            /**
+             * Threshold
+             * @default 0.9
+             */
+            threshold: number;
         };
         /**
          * SpaceDimension
@@ -12479,6 +12821,146 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SAScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sar_mmp_api_v1_chemistry_sar_mmp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SarMmpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sar_rgroups_api_v1_chemistry_sar_rgroups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SarRgroupsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scaffold_network_api_v1_chemistry_scaffold_network_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScaffoldNetworkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similarity_scan_route_api_v1_chemistry_similarity_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarityScanRequest"];
             };
         };
         responses: {
@@ -15890,6 +16372,76 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["XvgRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    active_learning_import_labels_api_v1_ml_active_learning_import_labels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveLearningImportLabelsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    active_learning_query_api_v1_ml_active_learning_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveLearningQueryRequest"];
             };
         };
         responses: {

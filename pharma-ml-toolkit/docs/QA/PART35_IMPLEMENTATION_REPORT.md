@@ -241,11 +241,99 @@ skipped. No before/after speedup claim is made; details and limits are in
 
 ## 6. Scientific capability improvements
 
-Not started (Phase 4).
+Phase 4 started (2026-12-26) with the §4.1 capability discovery audit, then
+slice 1 delivered the SAR vertical. `pharmaml.ml.sar` (matched molecular
+pairs, activity cliffs, transformation deltas, R-group decomposition) is
+now wired through `POST /api/v1/chemistry/sar/mmp` and
+`POST /api/v1/chemistry/sar/rgroups`, the refreshed OpenAPI contract and
+generated TypeScript types, typed `chemistryApi.sarMmp`/`sarRgroups` parsers,
+and `SarPanel.tsx` mounted in the Datasets Clean stage. R-group decomposition
+returns the engine's typed RDKit refusal as a 422 when RDKit is absent — the
+route never returns an empty table on refusal. Verified with
+`tests/api/test_chemistry_sar.py` (9 passed, 1 RDKit-only skipped),
+`tests/test_frontend_sar.py`, `tests/test_frontend_services.py`,
+`SarPanel.test.tsx` (3 passed), `npx tsc --noEmit`, `npm run build`, and
+`tools/connection_audit.py --check` (zero gaps, zero orphans). No browser run
+was done. The audit is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`: it classifies every 4.2-4.10
+area from actual source (engine, API, UI, tests) and finds the highest-value
+gaps are existing engine-only capabilities that lack API/UI wiring — SAR
+(`ml/sar.py`, 33 tests), scaffold network (`ml/scaffold_network.py`),
+similarity scan/campaign (`chem/similarity.py`), and active learning
+(`ml/active_learning.py`). Missing at source: transporter prediction,
+multi-task learning, chemosensitizer prioritisation, and external
+connectors. The implementation queue starts with the SAR vertical slice.
+
+Slice 2 (2026-12-27) delivered the scaffold-network vertical.
+`pharmaml.ml.scaffold_network` (Bemis–Murcko exact scaffolds plus generic
+topologies, honest invalid and acyclic accounting) is now wired through
+`POST /api/v1/chemistry/scaffold-network`, the refreshed OpenAPI contract
+(252 paths, 193 schemas) and generated TypeScript types, typed
+`chemistryApi.scaffoldNetwork` parser, and `ScaffoldNetworkPanel.tsx` mounted
+in the Datasets Clean stage next to `SarPanel`. The route returns the engine's
+typed RDKit refusal as a 422 when RDKit is absent, never an empty network.
+Verified with `tests/api/test_chemistry_scaffold_network.py` (5 passed, 1
+RDKit-only skipped), `tests/test_frontend_scaffold.py`,
+`tests/test_frontend_services.py`, `ScaffoldNetworkPanel.test.tsx`,
+`npx tsc --noEmit`, `npm run build`, and `tools/connection_audit.py --check`
+(zero gaps, zero orphans). No browser run was done.
+
+Slice 3 (2026-12-27) delivered the similarity scan/campaign vertical.
+`pharmaml.chem.similarity` (Tanimoto scan and chunked campaign) is now wired
+through `POST /api/v1/chemistry/similarity/scan` (the target is an explicit
+SMILES list or one dataset's SMILES column; `mode=scan` calls
+`similarity_scan` and `mode=campaign` calls `run_similarity_campaign`), the
+refreshed OpenAPI contract (253 paths, 194 schemas) and generated TypeScript
+types, typed `chemistryApi.similarityScan` parser, and `SimilarityPanel.tsx`
+mounted in the Datasets Clean stage. The route returns the engine's typed
+RDKit refusal as a 422 when RDKit is absent, never an empty result. Verified
+with `tests/api/test_chemistry_similarity.py` (10 passed, 1 RDKit-only
+skipped), `tests/test_frontend_similarity.py`, `tests/test_frontend_services.py`,
+`SimilarityPanel.test.tsx`, `npx tsc --noEmit`, `npm run build`, and
+`tools/connection_audit.py --check` (zero gaps, zero orphans). No browser run
+was done; checkpoint persistence is not exposed by the synchronous route.
+
+Slice 4 (2026-12-27) delivered the active-learning vertical.
+`pharmaml.ml.active_learning` (the §14.1 query loop) is now wired through
+`POST /api/v1/ml/active-learning/query`, the refreshed OpenAPI contract
+(254 paths, 195 schemas) and generated TypeScript types, typed
+`mlApi.activeLearningQuery` parser, and `ActiveLearningPanel.tsx` mounted in
+the Datasets Clean stage. The route takes one labeled dataset and one pool
+dataset, ranks candidates with a real query strategy, and returns the
+retention set plus per-molecule rationale; it never fabricates labels.
+Because the engine runs without RDKit, `tests/api/test_active_learning_api.py`
+(12 passed, 0 skipped) exercises the real query path end to end. Verified
+also with `tests/test_frontend_active_learning.py`,
+`ActiveLearningPanel.test.tsx` (3 passed), `tests/test_ml_workspace.py`,
+`npx tsc --noEmit`, `npm run build`, and `tools/connection_audit.py --check`
+(zero gaps, zero orphans). No browser run was done; label import and retrain
+remain a library API.
+
+Slice 5 (2026-12-27) added the active-learning label-import vertical over a
+server-side run store. `POST /api/v1/ml/active-learning/import-labels` takes
+`run_id` from a real query answer plus measured labels for that run's
+exported IDs; `ActiveLearningRunStore` (`runtime/stores.py`,
+`app.state.active_learning_runs`) keeps the live loop and the exported-ID
+ledger, and the route checks every ID before calling the engine's
+`import_experimental_labels`. Unexported, cross-run, duplicate, and
+already-imported IDs are typed 422 refusals with no row moved; a null label
+is skipped. The contract was refreshed (255 paths, 197 schemas), the typed
+`mlApi.importActiveLearningLabels` parser and the panel's run-ID + label
+import UI were added, and API tests cover the real engine path with no
+skips. `npx tsc --noEmit`, `npm run build`, focused Vitest suites, contract
+and source-pin tests, and `tools/connection_audit.py --check` passed. A
+manual dev-server view in the preview browser showed all four Datasets Clean
+stage panels, returned 10 real candidates with a run ID, imported one
+measured label plus one blank value (reporting 25 labeled / 19 pool rows),
+and showed the API 422 refusal for an unexported ID. Retrain after import
+remains a library API; no automated Playwright spec was added.
 
 ## 7. Integrated research workflows
 
-Not started (Phase 4).
+Phase 4 started (2026-12-26). The audit recorded in
+`docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md` classifies the workflow engine,
+templates (including `docking-md`), run/lineage records, and report exports
+as present, and records the remaining gap: there is no single typed
+cross-workspace compound -> docking -> MD -> PK/PD -> report contract yet.
 
 ## 8. Testing and verification
 
@@ -432,6 +520,22 @@ Changes:
   moved source text. Verification: `npx tsc --noEmit` exit 0; focused Vitest
   79 files / 384 tests passed; focused Python source pins 6 passed;
   `npm run build` exit 0.
+
+- **MLPage split completion (source structure, no behavior change)**: the
+  remaining stage bodies (`explainability` + `multiresponse-regression` ->
+  `ExplainabilityMultiresponseLane.tsx`; `experimental-design` + `export` ->
+  `ExperimentalDesignExportLane.tsx`), the stage-result builder
+  (`mlPageStageResult.ts`), the pure parsers/validators/samples
+  (`mlPageParsers.ts`), and the `ML_STAGES` registry + `MLStageId` type
+  (`mlStages.ts`) now live in focused modules. `MLPage.tsx` is 4,166 lines /
+  152,259 bytes (was 14,254 lines when Phase 3 started). All stage bodies,
+  the result builder, the parsers, and the stage registry are outside the
+  page; it keeps state, effects, handlers, the stage gates/mounts, and the
+  workflow shell. Each increment passed `npx tsc --noEmit`, focused Vitest and
+  Python source pins, and `npm run build`; the ML lazy chunk is 422.01 kB
+  (gzip 88.23 kB), so this is source structure only. Remaining Phase 3 gaps
+  (browser profiling, Windows memory provider, GPU probe, CSV/Excel limits)
+  stay open in `docs/QA/REMAINING_GAPS.md`.
 
 Phase 3 verification commands (final run):
 

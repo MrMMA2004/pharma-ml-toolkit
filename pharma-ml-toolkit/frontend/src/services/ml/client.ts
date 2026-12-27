@@ -208,6 +208,10 @@ type SemiSupervisedRegressionTrainRequest =
   components["schemas"]["SemiSupervisedRegressionTrainRequest"];
 type SemiSupervisedEvaluateRequest =
   components["schemas"]["SemiSupervisedEvaluateRequest"];
+type ActiveLearningQueryRequestDto =
+  components["schemas"]["ActiveLearningQueryRequest"];
+type ActiveLearningImportLabelsRequestDto =
+  components["schemas"]["ActiveLearningImportLabelsRequest"];
 
 /**
  * The AD analyze engine's own feature cap (applicability_domain.py's
@@ -3962,7 +3966,242 @@ export const mlApi = {
     )) as Record<string, unknown>;
     return parseAdCatalog(raw, "ad catalog");
   },
+
+  /**
+   * `POST /api/v1/ml/active-learning/query` — part35 Phase 4: rank
+   * pool candidates with the real `pharmaml.ml.active_learning` loop
+   * (labeled dataset + pool dataset, one query round, the §14.1
+   * retention set). The engine runs without RDKit; validation errors
+   * arrive as typed 422s.
+   */
+  async activeLearningQuery(
+    options: ActiveLearningQueryOptions,
+  ): Promise<ActiveLearningQueryResult> {
+    const request: ActiveLearningQueryRequestDto = {
+      labeled_dataset_id: options.labeledDatasetId,
+      pool_dataset_id: options.poolDatasetId,
+      feature_columns: [...options.featureColumns],
+      target_column: options.targetColumn,
+      smiles_column: options.smilesColumn ?? null,
+      id_column: options.idColumn ?? null,
+      strategy: options.strategy ?? "uncertainty",
+      n_query: options.nQuery ?? 10,
+      random_state: options.randomState ?? 0,
+    };
+    const raw = (await api.post(
+      "/api/v1/ml/active-learning/query",
+      request,
+    )) as unknown;
+    return parseActiveLearningQueryResult(raw);
+  },
+
+  /**
+   * `POST /api/v1/ml/active-learning/import-labels` — part35 Phase 4
+   * (slice 5): import measured experimental labels for a query run's
+   * exported IDs. The server-side run store verifies each ID against
+   * the run's exported ledger; an unexported or already-imported ID is
+   * a typed 422 refusal and a null label is skipped, never guessed.
+   */
+  async importActiveLearningLabels(
+    options: ActiveLearningImportLabelsOptions,
+  ): Promise<ActiveLearningLabelImportResult> {
+    const request: ActiveLearningImportLabelsRequestDto = {
+      run_id: options.runId,
+      labels: options.labels.map((row) => ({
+        id: row.id,
+        experimental_label: row.experimentalLabel,
+      })),
+    };
+    const raw = (await api.post(
+      "/api/v1/ml/active-learning/import-labels",
+      request,
+    )) as unknown;
+    return parseActiveLearningLabelImportResult(raw);
+  },
 };
+
+export type ActiveLearningStrategy =
+  | "uncertainty"
+  | "margin"
+  | "entropy"
+  | "committee"
+  | "diversity"
+  | "representative";
+
+/** `POST /api/v1/ml/active-learning/query` options (part35 Phase 4). */
+export interface ActiveLearningQueryOptions {
+  readonly labeledDatasetId: string;
+  readonly poolDatasetId: string;
+  readonly featureColumns: readonly string[];
+  readonly targetColumn: string;
+  readonly smilesColumn?: string | null;
+  readonly idColumn?: string | null;
+  readonly strategy?: ActiveLearningStrategy;
+  readonly nQuery?: number;
+  readonly randomState?: number;
+}
+
+/** One ranked assay candidate (the engine's retention set row). */
+export interface ActiveLearningCandidateRow {
+  readonly id: string;
+  readonly smiles: string | null;
+  readonly predicted: string;
+  readonly predictedClass: string;
+  readonly maxProbability: number;
+  readonly uncertainty: number;
+  readonly rationale: string;
+  readonly strategy: string;
+  readonly round: number;
+}
+
+/** `POST /api/v1/ml/active-learning/query` answer (part35 Phase 4). */
+export interface ActiveLearningQueryResult {
+  readonly runId: string;
+  readonly labeledDatasetId: string;
+  readonly poolDatasetId: string;
+  readonly featureColumns: readonly string[];
+  readonly targetColumn: string;
+  readonly smilesColumn: string | null;
+  readonly idColumn: string | null;
+  readonly settings: {
+    readonly strategy: string;
+    readonly nQuery: number;
+    readonly randomState: number;
+  };
+  readonly counts: {
+    readonly nLabeled: number;
+    readonly nPool: number;
+    readonly nSelected: number;
+  };
+  readonly columns: readonly string[];
+  readonly candidates: readonly ActiveLearningCandidateRow[];
+  readonly exportedIds: readonly string[];
+  readonly strategies: readonly string[];
+  readonly engine: string;
+}
+
+/** One measured experimental label for an exported candidate ID. */
+export interface ActiveLearningLabelInput {
+  readonly id: string;
+  readonly experimentalLabel: number | string | null;
+}
+
+/** `POST /api/v1/ml/active-learning/import-labels` options. */
+export interface ActiveLearningImportLabelsOptions {
+  readonly runId: string;
+  readonly labels: readonly ActiveLearningLabelInput[];
+}
+
+/** `POST /api/v1/ml/active-learning/import-labels` answer. */
+export interface ActiveLearningLabelImportResult {
+  readonly runId: string;
+  readonly labeledDatasetId: string;
+  readonly poolDatasetId: string;
+  readonly imported: number;
+  readonly skipped: number;
+  readonly counts: {
+    readonly nLabeled: number;
+    readonly nPool: number;
+    readonly nExported: number;
+    readonly nImportedTotal: number;
+  };
+  readonly importedIds: readonly string[];
+  readonly skippedIds: readonly string[];
+  readonly exportedIds: readonly string[];
+  readonly engine: string;
+}
+
+/** Narrow an untrusted active-learning answer (part35 Phase 4). */
+export function parseActiveLearningQueryResult(
+  raw: unknown,
+): ActiveLearningQueryResult {
+  const what = "ml/active-learning/query";
+  const r = expectObject(raw, what);
+  const settings = expectObject(r["settings"], `${what}: settings`);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const asStringList = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+  const num = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  const candidates = Array.isArray(r["candidates"])
+    ? (r["candidates"] as unknown[]).map((entry, i) => {
+        const c = expectObject(entry, `${what}: candidate ${i}`);
+        const predicted = c["predicted"];
+        return {
+          id: asString(c["id"]) ?? "",
+          smiles: asString(c["smiles"]),
+          predicted:
+            predicted === null || predicted === undefined
+              ? ""
+              : String(predicted),
+          predictedClass: asString(c["predicted_class"]) ?? "",
+          maxProbability: num(c["max_probability"]),
+          uncertainty: num(c["uncertainty"]),
+          rationale: asString(c["rationale"]) ?? "",
+          strategy: asString(c["strategy"]) ?? "",
+          round: num(c["round"]),
+        };
+      })
+    : [];
+  return {
+    runId: asString(r["run_id"]) ?? "",
+    labeledDatasetId: asString(r["labeled_dataset_id"]) ?? "",
+    poolDatasetId: asString(r["pool_dataset_id"]) ?? "",
+    featureColumns: asStringList(r["feature_columns"]),
+    targetColumn: asString(r["target_column"]) ?? "",
+    smilesColumn: asString(r["smiles_column"]),
+    idColumn: asString(r["id_column"]),
+    settings: {
+      strategy: asString(settings["strategy"]) ?? "",
+      nQuery: num(settings["n_query"]),
+      randomState: num(settings["random_state"]),
+    },
+    counts: {
+      nLabeled: num(counts["n_labeled"]),
+      nPool: num(counts["n_pool"]),
+      nSelected: num(counts["n_selected"]),
+    },
+    columns: asStringList(r["columns"]),
+    candidates,
+    exportedIds: asStringList(r["exported_ids"]),
+    strategies: asStringList(r["strategies"]),
+    engine: asString(r["engine"]) ?? "",
+  };
+}
+
+/** Narrow an untrusted active-learning label-import answer (slice 5). */
+export function parseActiveLearningLabelImportResult(
+  raw: unknown,
+): ActiveLearningLabelImportResult {
+  const what = "ml/active-learning/import-labels";
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const asStringList = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+  const num = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return {
+    runId: asString(r["run_id"]) ?? "",
+    labeledDatasetId: asString(r["labeled_dataset_id"]) ?? "",
+    poolDatasetId: asString(r["pool_dataset_id"]) ?? "",
+    imported: num(r["imported"]),
+    skipped: num(r["skipped"]),
+    counts: {
+      nLabeled: num(counts["n_labeled"]),
+      nPool: num(counts["n_pool"]),
+      nExported: num(counts["n_exported"]),
+      nImportedTotal: num(counts["n_imported_total"]),
+    },
+    importedIds: asStringList(r["imported_ids"]),
+    skippedIds: asStringList(r["skipped_ids"]),
+    exportedIds: asStringList(r["exported_ids"]),
+    engine: asString(r["engine"]) ?? "",
+  };
+}
 
 // -- validation helpers (§8.1) ------------------------------------------
 

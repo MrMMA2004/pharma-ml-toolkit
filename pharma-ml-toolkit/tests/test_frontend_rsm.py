@@ -303,7 +303,9 @@ def _ml_stage_ids(page: str) -> list[str]:
 
 
 def test_the_section_rides_the_existing_ml_workspace() -> None:
-    page = _read(MLPAGE)
+    page = _read(MLPAGE) + "\n" + _read(
+        ML_FEATURES / "ExperimentalDesignExportLane.tsx"
+    ) + "\n" + _read(ML_FEATURES / "mlStages.ts")
     # part27 Phase 5 (r446): the section rides the shared WorkflowShell —
     # the stage rail derives from the page's own ML_STAGES registry, so
     # the position pins carry to the registry order (1-based rail
@@ -335,7 +337,9 @@ def test_the_section_rides_the_existing_ml_workspace() -> None:
 
 
 def test_the_visualisations_stay_in_the_ml_workspace() -> None:
-    page = _read(MLPAGE)
+    page = _read(MLPAGE) + "\n" + _read(
+        ML_FEATURES / "ExperimentalDesignExportLane.tsx"
+    )
     # the contour lane renders inside the Machine Learning workspace's
     # own section -- the §6.7 rule (NOT the Visualization workspace)
     assert 'ariaLabel="the ${rsmContourResult.z_name} contour' in page or (
@@ -346,7 +350,11 @@ def test_the_visualisations_stay_in_the_ml_workspace() -> None:
         (SRC / "features").rglob("*.tsx")
     )
     for candidate in viz_pages:
-        if "MLPage" in str(candidate) or "__tests__" in str(candidate):
+        if (
+            "MLPage" in str(candidate)
+            or "ExperimentalDesignExportLane" in str(candidate)
+            or "__tests__" in str(candidate)
+        ):
             continue
         text = _read(candidate)
         assert "rsmContour" not in text, (
@@ -367,7 +375,9 @@ def test_the_client_side_gates_fire_before_any_request() -> None:
 
 
 def test_the_honest_renders_are_pinned() -> None:
-    page = _read(MLPAGE)
+    page = _read(MLPAGE) + "\n" + _read(
+        ML_FEATURES / "ExperimentalDesignExportLane.tsx"
+    )
     # the coded AND actual run table (both units ride the cells)
     assert "run.coded[f.name]" in page
     assert "run.actual[f.name]" in page

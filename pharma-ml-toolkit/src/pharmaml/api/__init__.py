@@ -78,6 +78,7 @@ from .routes import api_router, ws_router
 from .runs import RunStore
 from .security import SessionSecurity, reset_session_security
 from .stores import (
+    ActiveLearningRunStore,
     ArtifactStore,
     DatasetStore,
     MDTrajectoryStore,
@@ -86,6 +87,7 @@ from .stores import (
 )
 
 __all__ = [
+    "ActiveLearningRunStore",
     "ArtifactStore",
     "AuditStore",
     "DatasetStore",
@@ -182,6 +184,10 @@ def create_app(
     # trajectory files decoded by the optional MDAnalysis wheel; the
     # hbond/plif/cv lanes re-analyze them via source: "session".
     app.state.md_trajectory_store = MDTrajectoryStore()
+    # part35 Phase 4 (slice 5) — the active-learning run registry: the
+    # session store whose exported-ID ledger lets the label-import route
+    # verify IDs against a real query run before mutating the loop.
+    app.state.active_learning_runs = ActiveLearningRunStore()
     # part16 §15.2 (Phase 12) — the experiment-run registry (run
     # lineage recorded at the ml.train completion/failure points).
     app.state.run_store = RunStore(persistence=persistence)

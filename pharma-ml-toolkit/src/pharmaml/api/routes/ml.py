@@ -2086,3 +2086,242 @@ def ml_figure(req: MLFigureRequest, request: Request) -> dict:
     except (DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"family": req.family, "artifact": artifact}
+
+
+# -- part35 Phase 4: active-learning query lane ------------------------------
+
+
+class ActiveLearningQueryRequest(BaseModel):
+    """``POST /ml/active-learning/query`` body.
+
+    A thin contract over :mod:`pharmaml.ml.active_learning`: labeled
+    dataset rows train the default model, pool dataset rows are ranked
+    by the chosen query strategy, and the selected batch carries the
+    full §14.1 retention set (id, smiles, predicted, uncertainty,
+    rationale). The pool dataset's own target column is ignored.
+    """
+
+    labeled_dataset_id: str
+    pool_dataset_id: str
+    feature_columns: list[str] = Field(min_length=1)
+    target_column: str
+    smiles_column: str | None = None
+    id_column: str | None = None
+    strategy: Literal[
+        "uncertainty",
+        "margin",
+        "entropy",
+        "committee",
+        "diversity",
+        "representative",
+    ] = "uncertainty"
+    n_query: int = Field(default=10, ge=1, le=1000)
+    random_state: int = Field(default=0, ge=0, le=2_147_483_647)
+
+
+@router.post("/active-learning/query")
+def active_learning_query(
+    req: ActiveLearningQueryRequest, request: Request
+) -> dict:
+    """Rank pool candidates with the real active-learning loop.
+
+    The engine runs without RDKit: one labeled/pool split, a real
+    model fit, and the selected batch with its per-molecule rationale.
+    Unknown datasets are 404s; missing columns, NaN labels and an
+    unknown strategy are the engine's typed 422s. Imported labels are
+    never fabricated here — the route only ranks unlabeled candidates.
+    """
+    from pharmaml.ml.active_learning import (
+        QUERY_STRATEGIES,
+        ActiveLearningLoop,
+    )
+
+    store = request.app.state.dataset_store
+    labeled = store.get(req.labeled_dataset_id)
+    if labeled is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.labeled_dataset_id!r}.",
+        )
+    pool = store.get(req.pool_dataset_id)
+    if pool is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.pool_dataset_id!r}.",
+        )
+    pool_columns = [str(c) for c in pool.frame.columns]
+    for label, column in (
+        ("smiles_column", req.smiles_column),
+        ("id_column", req.id_column),
+    ):
+        if column is not None and column not in pool_columns:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"{label} {column!r} not in the pool dataset; "
+                    f"available: {pool_columns[:20]}"
+                ),
+            )
+    try:
+        loop = ActiveLearningLoop(
+            labeled.frame,
+            pool.frame,
+            feature_columns=list(req.feature_columns),
+            target_column=req.target_column,
+            smiles_column=req.smiles_column,
+            id_column=req.id_column,
+            random_state=req.random_state,
+        )
+        batch = loop.query(n_query=req.n_query, strategy=req.strategy)
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    exported_ids = [str(value) for value in batch["id"].tolist()]
+    run = request.app.state.active_learning_runs.register(
+        loop=loop,
+        labeled_dataset_id=req.labeled_dataset_id,
+        pool_dataset_id=req.pool_dataset_id,
+        feature_columns=list(req.feature_columns),
+        target_column=req.target_column,
+        smiles_column=req.smiles_column,
+        id_column=req.id_column,
+        strategy=req.strategy,
+        n_query=req.n_query,
+        random_state=req.random_state,
+        exported_ids=exported_ids,
+    )
+    candidates = json_safe(batch.to_dict("records"))
+    return {
+        "run_id": run.run_id,
+        "labeled_dataset_id": req.labeled_dataset_id,
+        "pool_dataset_id": req.pool_dataset_id,
+        "feature_columns": list(req.feature_columns),
+        "target_column": req.target_column,
+        "smiles_column": req.smiles_column,
+        "id_column": req.id_column,
+        "settings": {
+            "strategy": req.strategy,
+            "n_query": req.n_query,
+            "random_state": req.random_state,
+        },
+        "counts": {
+            "n_labeled": int(len(loop.labeled)),
+            "n_pool": int(len(loop.pool)),
+            "n_selected": int(len(batch)),
+        },
+        "columns": [str(c) for c in batch.columns],
+        "candidates": candidates,
+        "exported_ids": exported_ids,
+        "strategies": list(QUERY_STRATEGIES),
+        "engine": "pharmaml.ml.active_learning",
+    }
+
+
+class ActiveLearningLabelRow(BaseModel):
+    """One measured experimental label returned for an exported ID."""
+
+    id: str = Field(min_length=1)
+    experimental_label: int | float | str | None = None
+
+
+class ActiveLearningImportLabelsRequest(BaseModel):
+    """``POST /ml/active-learning/import-labels`` body.
+
+    The labels ride a real query run (``run_id`` from the query
+    answer).  Every ID must be in that run's exported set and must not
+    have been imported before; a missing label (``null``) is skipped,
+    never guessed.
+    """
+
+    run_id: str = Field(min_length=1)
+    labels: list[ActiveLearningLabelRow] = Field(min_length=1, max_length=1000)
+
+
+@router.post("/active-learning/import-labels")
+def active_learning_import_labels(
+    req: ActiveLearningImportLabelsRequest, request: Request
+) -> dict:
+    """Import measured labels for one query run's exported candidates.
+
+    The server-side run store holds the live
+    :class:`~pharmaml.ml.active_learning.ActiveLearningLoop` whose
+    history exported the candidate IDs. The route verifies every ID
+    against that run's exported ledger (an unexported or already
+    imported ID is a typed 422 refusal), skips null labels instead of
+    guessing, then calls the engine's own
+    :func:`~pharmaml.ml.active_learning.import_experimental_labels` so
+    the pool rows move to the labeled set through the real loop.
+    """
+    from pharmaml.ml.active_learning import import_experimental_labels
+
+    runs = request.app.state.active_learning_runs
+    run = runs.get(req.run_id)
+    if run is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown active-learning run_id {req.run_id!r}.",
+        )
+    exported = set(run.exported_ids)
+    already = set(run.imported_ids)
+    seen: set[str] = set()
+    for row in req.labels:
+        if row.id in seen:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"id {row.id!r} appears more than once in the labels "
+                    "batch — refusing"
+                ),
+            )
+        seen.add(row.id)
+        if row.id not in exported:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"id {row.id!r} was never exported by query() — refusing"
+                ),
+            )
+        if row.id in already:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"id {row.id!r} was already imported for run "
+                    f"{req.run_id!r} — refusing"
+                ),
+            )
+    labels_frame = pd.DataFrame(
+        [
+            {"id": row.id, "experimental_label": row.experimental_label}
+            for row in req.labels
+        ],
+        columns=["id", "experimental_label"],
+    )
+    try:
+        imported = int(
+            import_experimental_labels(run.loop, labels_frame)
+        )
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    imported_ids = [
+        row.id for row in req.labels if not pd.isna(row.experimental_label)
+    ]
+    skipped_ids = [
+        row.id for row in req.labels if pd.isna(row.experimental_label)
+    ]
+    runs.mark_imported(run.run_id, imported_ids)
+    return {
+        "run_id": run.run_id,
+        "labeled_dataset_id": run.labeled_dataset_id,
+        "pool_dataset_id": run.pool_dataset_id,
+        "imported": imported,
+        "skipped": len(skipped_ids),
+        "counts": {
+            "n_labeled": int(len(run.loop.labeled)),
+            "n_pool": int(len(run.loop.pool)),
+            "n_exported": len(run.exported_ids),
+            "n_imported_total": len(run.imported_ids),
+        },
+        "imported_ids": imported_ids,
+        "skipped_ids": skipped_ids,
+        "exported_ids": list(run.exported_ids),
+        "engine": "pharmaml.ml.active_learning",
+    }

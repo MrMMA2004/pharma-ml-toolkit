@@ -43,6 +43,12 @@ PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
 # -- the lane-module pins follow the content (the r765 stale-source-pin
 # precedent).
 LANE = REPO / "frontend" / "src" / "features" / "ml" / "CompareApplicabilityLane.tsx"
+# r769 merge: the part35 Phase 3 split moved the parsers into mlPageParsers
+# and re-named the lane pin -- both constants kept, the helpers below use each.
+PARSERS = REPO / "frontend" / "src" / "features" / "ml" / "mlPageParsers.ts"
+AD_LANE = (
+    REPO / "frontend" / "src" / "features" / "ml" / "CompareApplicabilityLane.tsx"
+)
 CLIENT = REPO / "frontend" / "src" / "services" / "ml" / "client.ts"
 VITEST_PAGE = (
     REPO / "frontend" / "src" / "features" / "ml" / "__tests__"
@@ -60,7 +66,13 @@ ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
 def _page() -> str:
-    return PAGE.read_text(encoding="utf-8")
+    return (
+        PAGE.read_text(encoding="utf-8")
+        + "\n"
+        + AD_LANE.read_text(encoding="utf-8")
+        + "\n"
+        + PARSERS.read_text(encoding="utf-8")
+    )
 
 
 def _lane() -> str:

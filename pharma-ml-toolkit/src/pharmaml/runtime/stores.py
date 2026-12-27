@@ -38,12 +38,15 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle guard
     from .persistence import Persistence
 
 __all__ = [
+    "MAX_ACTIVE_LEARNING_RUNS",
     "MAX_ARTIFACTS",
     "MAX_ARTIFACT_TOTAL_BYTES",
     "MAX_DATASETS",
     "MAX_PRIORS",
     "MAX_TRAINED_MODELS",
     "MAX_UPLOAD_BYTES",
+    "ActiveLearningRunRecord",
+    "ActiveLearningRunStore",
     "ArtifactRecord",
     "ArtifactStore",
     "DatasetRecord",
@@ -933,3 +936,158 @@ class MDTrajectoryStore:
             return False
         self._items.pop(trajectory_id, None)
         return True
+
+
+#: Honest session caps (documented in the OpenAPI descriptions).
+MAX_ACTIVE_LEARNING_RUNS = 32
+
+
+class ActiveLearningRunRecord:
+    """One server-side active-learning query run.
+
+    Holds the LIVE ``ActiveLearningLoop`` instance that exported the
+    candidate IDs, so an import request mutates the same loop whose
+    ``history`` recorded those IDs.  The engine's own
+    ``import_experimental_labels`` checks the IDs and moves rows from
+    the pool to the labeled set; this record adds the exported-ID
+    ledger the route verifies against, and the already-imported IDs.
+    """
+
+    __slots__ = (
+        "run_id",
+        "loop",
+        "labeled_dataset_id",
+        "pool_dataset_id",
+        "feature_columns",
+        "target_column",
+        "smiles_column",
+        "id_column",
+        "strategy",
+        "n_query",
+        "random_state",
+        "exported_ids",
+        "imported_ids",
+        "created_at",
+    )
+
+    def __init__(
+        self,
+        run_id: str,
+        loop: Any,
+        labeled_dataset_id: str,
+        pool_dataset_id: str,
+        feature_columns: list[str],
+        target_column: str,
+        smiles_column: str | None,
+        id_column: str | None,
+        strategy: str,
+        n_query: int,
+        random_state: int,
+        exported_ids: list[str],
+    ) -> None:
+        self.run_id = run_id
+        self.loop = loop
+        self.labeled_dataset_id = labeled_dataset_id
+        self.pool_dataset_id = pool_dataset_id
+        self.feature_columns = list(feature_columns)
+        self.target_column = target_column
+        self.smiles_column = smiles_column
+        self.id_column = id_column
+        self.strategy = strategy
+        self.n_query = int(n_query)
+        self.random_state = int(random_state)
+        self.exported_ids = list(exported_ids)
+        self.imported_ids: list[str] = []
+        self.created_at = _now_iso()
+
+    def view(self) -> dict:
+        """JSON-safe metadata view (no loop / model)."""
+        return {
+            "run_id": self.run_id,
+            "labeled_dataset_id": self.labeled_dataset_id,
+            "pool_dataset_id": self.pool_dataset_id,
+            "feature_columns": list(self.feature_columns),
+            "target_column": self.target_column,
+            "smiles_column": self.smiles_column,
+            "id_column": self.id_column,
+            "settings": {
+                "strategy": self.strategy,
+                "n_query": self.n_query,
+                "random_state": self.random_state,
+            },
+            "exported_ids": list(self.exported_ids),
+            "imported_ids": list(self.imported_ids),
+            "created_at": self.created_at,
+        }
+
+
+class ActiveLearningRunStore:
+    """Bound session registry of active-learning query runs.
+
+    Deliberately NOT persistent: a run holds a live loop (a fitted
+    model + the labeled/pool frames), and the honest contract is
+    "exported IDs stay verifiable for this session".  Oldest-first
+    eviction at the cap matches every other session store.
+    """
+
+    MAX_ENTRIES = MAX_ACTIVE_LEARNING_RUNS
+
+    def __init__(self) -> None:
+        self._items: dict[str, ActiveLearningRunRecord] = {}
+        self._lock = threading.RLock()
+
+    def register(
+        self,
+        *,
+        loop: Any,
+        labeled_dataset_id: str,
+        pool_dataset_id: str,
+        feature_columns: list[str],
+        target_column: str,
+        smiles_column: str | None,
+        id_column: str | None,
+        strategy: str,
+        n_query: int,
+        random_state: int,
+        exported_ids: list[str],
+    ) -> ActiveLearningRunRecord:
+        run_id = f"al-{uuid.uuid4().hex[:12]}"
+        record = ActiveLearningRunRecord(
+            run_id,
+            loop,
+            labeled_dataset_id,
+            pool_dataset_id,
+            feature_columns,
+            target_column,
+            smiles_column,
+            id_column,
+            strategy,
+            n_query,
+            random_state,
+            exported_ids,
+        )
+        with self._lock:
+            while len(self._items) >= self.MAX_ENTRIES:
+                oldest = next(iter(self._items))
+                self._items.pop(oldest, None)
+            self._items[run_id] = record
+        return record
+
+    def get(self, run_id: str) -> ActiveLearningRunRecord | None:
+        with self._lock:
+            return self._items.get(run_id)
+
+    def mark_imported(self, run_id: str, ids: list[str]) -> None:
+        """Record the IDs whose experimental labels were just imported."""
+        with self._lock:
+            record = self._items.get(run_id)
+            if record is not None:
+                record.imported_ids.extend(ids)
+
+    def list(self) -> list[dict]:
+        with self._lock:
+            return [record.view() for record in self._items.values()]
+
+    def evict(self, run_id: str) -> bool:
+        with self._lock:
+            return self._items.pop(run_id, None) is not None

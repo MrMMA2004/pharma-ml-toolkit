@@ -29,7 +29,7 @@ takes.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -1118,4 +1118,420 @@ def sa_score_route(req: SAScoreRequest) -> dict:
         "limitations": SA_SCORE_LIMITATIONS,
         "provenance": provenance,
         "elapsed_seconds": batch.elapsed_seconds,
+    }
+
+
+# -- part35 Phase 4: SAR analytics (MMP / activity cliffs / R-groups) -------
+
+
+class SarMmpRequest(BaseModel):
+    """``POST /chemistry/sar/mmp`` body over one dataset's activity table.
+
+    A thin contract over :mod:`pharmaml.ml.sar` (``matched_pairs``,
+    ``activity_cliffs``, ``mmp_deltas``): the engine owns the chemistry,
+    the route only resolves the dataset frame and serialises the tables.
+    ``min_shared=0`` is the engine's own default (no context filter);
+    ``min_delta`` is the activity-cliff threshold (the engine requires
+    a value >= 0); ``min_pairs`` filters the aggregated transformations.
+    """
+
+    dataset_id: str
+    smiles_column: str
+    activity_column: str
+    min_shared: StrictInt = Field(default=0, ge=0)
+    min_delta: float = Field(default=1.0, ge=0.0)
+    min_pairs: StrictInt = Field(default=1, ge=1)
+
+
+class SarRgroupsRequest(BaseModel):
+    """``POST /chemistry/sar/rgroups`` body (R-group decomposition).
+
+    ``core`` is the marked core (SMARTS or SMILES with ``[*:n]``
+    attachments) that :func:`pharmaml.ml.sar.rgroup_table` reads the
+    substituents against. The engine needs RDKit; without it the route
+    returns the engine's typed refusal as a 422, never a fake table.
+    """
+
+    dataset_id: str
+    smiles_column: str
+    core: str = Field(min_length=1, max_length=500)
+    activity_column: str | None = None
+
+
+def _sar_record(request: Request, dataset_id: str) -> Any:
+    """Resolve one live dataset record or raise the route's 404."""
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(dataset_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {dataset_id!r}.",
+        )
+    return record
+
+
+def _sar_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    """JSON-safe records: numpy scalars to Python, NaN/inf to ``None``."""
+    out: list[dict[str, Any]] = []
+    for row in frame.to_dict("records"):
+        clean: dict[str, Any] = {}
+        for key, value in row.items():
+            if isinstance(value, float) and not np.isfinite(value):
+                value = None
+            elif hasattr(value, "item"):
+                value = value.item()
+            clean[str(key)] = value
+        out.append(clean)
+    return out
+
+
+@router.post("/sar/mmp")
+def sar_mmp(req: SarMmpRequest, request: Request) -> dict:
+    """Matched molecular pairs, activity cliffs and transformation deltas.
+
+    The REAL :mod:`pharmaml.ml.sar` engines over one dataset column pair
+    (pure Python fragmentation over the toolkit's molecular graph; no
+    RDKit needed). Missing columns or a non-numeric activity column are
+    the engine's typed ``DataValidationError`` surfaced as a 422.
+    """
+    from pharmaml.ml.sar import activity_cliffs, matched_pairs, mmp_deltas
+
+    record = _sar_record(request, req.dataset_id)
+    frame = record.frame
+    try:
+        pairs = matched_pairs(
+            frame,
+            req.smiles_column,
+            req.activity_column,
+            min_shared=req.min_shared,
+        )
+        cliffs = activity_cliffs(
+            frame,
+            req.smiles_column,
+            req.activity_column,
+            min_delta=req.min_delta,
+        )
+        deltas = mmp_deltas(
+            frame,
+            req.smiles_column,
+            req.activity_column,
+            min_pairs=req.min_pairs,
+        )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "activity_column": req.activity_column,
+        "settings": {
+            "min_shared": req.min_shared,
+            "min_delta": req.min_delta,
+            "min_pairs": req.min_pairs,
+        },
+        "counts": {
+            "n_rows": int(frame.shape[0]),
+            "n_pairs": int(len(pairs)),
+            "n_cliffs": int(len(cliffs.pairs)),
+            "n_transformations": int(len(deltas)),
+        },
+        "pairs": _sar_records(pairs),
+        "cliffs": _sar_records(cliffs.pairs),
+        "deltas": _sar_records(deltas),
+        "summary": cliffs.summary(),
+        "engine": "pharmaml.ml.sar",
+    }
+
+
+@router.post("/sar/rgroups")
+def sar_rgroups(req: SarRgroupsRequest, request: Request) -> dict:
+    """R-group decomposition of one dataset column against a marked core.
+
+    Thin contract over :func:`pharmaml.ml.sar.rgroup_table`. The engine
+    requires RDKit; when RDKit is absent its typed ``DependencyError``
+    is returned as a 422 carrying the engine's own message — never an
+    empty table that looks like a clean result.
+    """
+    from pharmaml.ml.sar import rgroup_table
+
+    record = _sar_record(request, req.dataset_id)
+    frame = record.frame
+    available = [str(c) for c in frame.columns]
+    if req.smiles_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.smiles_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+    if req.activity_column is not None and req.activity_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.activity_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+    try:
+        table = rgroup_table(
+            frame,
+            req.smiles_column,
+            req.core,
+            activity_col=req.activity_column,
+        )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    rows = _sar_records(table)
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "activity_column": req.activity_column,
+        "core": req.core,
+        "columns": [str(c) for c in table.columns],
+        "counts": {
+            "n_rows": len(rows),
+            "n_valid": sum(1 for row in rows if bool(row.get("valid"))),
+        },
+        "rows": rows,
+        "engine": "pharmaml.ml.sar",
+    }
+
+
+# -- part35 Phase 4: scaffold-network analytics -----------------------------
+
+
+class ScaffoldNetworkRequest(BaseModel):
+    """``POST /chemistry/scaffold-network`` body over one dataset column.
+
+    A thin contract over :mod:`pharmaml.ml.scaffold_network`
+    (``build_scaffold_network`` + ``scaffold_network_summary``): the
+    engine owns scaffold extraction and input accounting; the route
+    resolves the dataset column and serialises the two-tier graph.
+    The engine requires RDKit; without it the route returns the
+    engine's typed refusal as a 422, never an empty network.
+    """
+
+    dataset_id: str
+    smiles_column: str
+
+
+@router.post("/scaffold-network")
+def scaffold_network(req: ScaffoldNetworkRequest, request: Request) -> dict:
+    """Bemis–Murcko scaffold network for one dataset's SMILES column.
+
+    Thin contract over
+    :func:`pharmaml.ml.scaffold_network.build_scaffold_network`: nodes
+    and edges carry molecule counts; invalid rows are counted and
+    listed verbatim (never silently dropped). The engine requires
+    RDKit; when RDKit is absent its typed ``DependencyError`` is
+    returned as a 422 carrying the engine's own message.
+    """
+    from pharmaml.ml.scaffold_network import (
+        build_scaffold_network,
+        scaffold_network_summary,
+    )
+
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.dataset_id!r}.",
+        )
+    frame = record.frame
+    available = [str(c) for c in frame.columns]
+    if req.smiles_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.smiles_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+    try:
+        network = build_scaffold_network(frame[req.smiles_column].tolist())
+        summary = scaffold_network_summary(network)
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "counts": {
+            "n_input": network.n_input,
+            "n_valid": network.n_valid,
+            "n_acyclic": network.n_acyclic,
+            "n_invalid": network.n_invalid,
+            "n_murcko_nodes": summary["n_murcko_nodes"],
+            "n_generic_nodes": summary["n_generic_nodes"],
+            "n_edges": summary["n_edges"],
+        },
+        "nodes": [
+            {
+                "node_id": node.node_id,
+                "tier": node.tier,
+                "n_molecules": node.n_molecules,
+            }
+            for node in network.nodes
+        ],
+        "edges": [
+            {
+                "parent": edge.parent,
+                "child": edge.child,
+                "n_molecules": edge.n_molecules,
+            }
+            for edge in network.edges
+        ],
+        "invalid_rows": summary["invalid_rows"],
+        "summary": summary,
+        "engine": "pharmaml.ml.scaffold_network",
+    }
+
+
+# -- part35 Phase 4: similarity scan / campaign ------------------------------
+
+
+class SimilarityScanRequest(BaseModel):
+    """``POST /chemistry/similarity/scan`` body.
+
+    A thin contract over :mod:`pharmaml.chem.similarity`: reference
+    SMILES are scanned against either an explicit target list or one
+    dataset's SMILES column. ``mode="scan"`` calls ``similarity_scan``;
+    ``mode="campaign"`` calls ``run_similarity_campaign`` (the same
+    math in reference chunks; checkpoint persistence stays a library
+    feature and is not kept by this synchronous route).
+    """
+
+    reference_smiles: list[str] = Field(min_length=1, max_length=500)
+    target_smiles: list[str] | None = Field(
+        default=None, min_length=1, max_length=2000
+    )
+    target_dataset_id: str | None = None
+    target_smiles_column: str | None = None
+    threshold: float = Field(default=0.9, ge=0.0, le=1.0)
+    fingerprint: Literal["rdkit", "morgan"] = "rdkit"
+    n_bits: StrictInt = Field(default=2048, gt=32, le=16384)
+    radius: StrictInt = Field(default=2, ge=0, le=6)
+    mode: Literal["scan", "campaign"] = "scan"
+
+    @field_validator("reference_smiles", "target_smiles")
+    @classmethod
+    def _nonempty_strings(
+        cls, v: list[str] | None
+    ) -> list[str] | None:
+        if v is None:
+            return v
+        if any(not isinstance(s, str) or not s.strip() for s in v):
+            raise ValueError("Every SMILES must be a non-empty string.")
+        return v
+
+    @field_validator("n_bits", "radius")
+    @classmethod
+    def _not_bool(cls, v: int) -> int:
+        if isinstance(v, bool):
+            raise TypeError("Booleans are not valid integer knobs.")
+        return v
+
+
+@router.post("/similarity/scan")
+def similarity_scan_route(req: SimilarityScanRequest, request: Request) -> dict:
+    """Tanimoto similarity scan (or chunked campaign) over real fingerprints.
+
+    Thin contract over :mod:`pharmaml.chem.similarity`: the engine owns
+    fingerprinting, the Tanimoto math, the drop of below-threshold
+    pairs and the stable descending sort. Both engine entry points
+    require RDKit; when RDKit is absent the engine's typed
+    ``DependencyError`` is returned as a 422 carrying the engine's own
+    message, never an empty result that looks like success.
+    """
+    from pharmaml.chem.similarity import run_similarity_campaign
+    from pharmaml.chem.similarity import similarity_scan as scan
+
+    has_list = req.target_smiles is not None
+    has_dataset = (
+        req.target_dataset_id is not None
+        or req.target_smiles_column is not None
+    )
+    if has_list == has_dataset:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Provide exactly one target source: target_smiles, or "
+                "target_dataset_id + target_smiles_column."
+            ),
+        )
+    if has_dataset:
+        if req.target_dataset_id is None or req.target_smiles_column is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "target_dataset_id and target_smiles_column must be "
+                    "provided together."
+                ),
+            )
+        store: DatasetStore = request.app.state.dataset_store
+        record = store.get(req.target_dataset_id)
+        if record is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown dataset_id {req.target_dataset_id!r}.",
+            )
+        frame = record.frame
+        available = [str(c) for c in frame.columns]
+        if req.target_smiles_column not in available:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"column {req.target_smiles_column!r} not in frame; "
+                    f"available: {available[:20]}"
+                ),
+            )
+        target_smiles: list = frame[req.target_smiles_column].tolist()
+        target_kind = "dataset"
+    else:
+        target_smiles = list(req.target_smiles or [])
+        target_kind = "smiles"
+
+    try:
+        if req.mode == "campaign":
+            pairs = run_similarity_campaign(
+                req.reference_smiles,
+                target_smiles,
+                threshold=req.threshold,
+                fingerprint=req.fingerprint,
+                n_bits=req.n_bits,
+                radius=req.radius,
+            )
+        else:
+            pairs = scan(
+                req.reference_smiles,
+                target_smiles,
+                threshold=req.threshold,
+                fingerprint=req.fingerprint,
+                n_bits=req.n_bits,
+                radius=req.radius,
+            )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "mode": req.mode,
+        "target_kind": target_kind,
+        "dataset_id": (
+            req.target_dataset_id if target_kind == "dataset" else None
+        ),
+        "smiles_column": (
+            req.target_smiles_column if target_kind == "dataset" else None
+        ),
+        "settings": {
+            "threshold": req.threshold,
+            "fingerprint": req.fingerprint,
+            "n_bits": req.n_bits,
+            "radius": req.radius,
+        },
+        "counts": {
+            "n_reference": len(req.reference_smiles),
+            "n_target": len(target_smiles),
+            "n_pairs": int(len(pairs)),
+        },
+        "pairs": _sar_records(pairs),
+        "engine": "pharmaml.chem.similarity",
     }

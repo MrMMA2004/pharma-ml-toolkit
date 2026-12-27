@@ -699,6 +699,9 @@ def _page_stages(rel: str) -> list[tuple[str, str, str]]:
     import re
 
     src = _read(SRC / "features" / rel)
+    if rel == "ml/MLPage.tsx":
+        # part35 Phase 3: the ML stage registry moved to mlStages.ts
+        src += "\n" + _read(SRC / "features" / "ml" / "mlStages.ts")
     m = re.search(
         r"const [A-Z_]+_STAGES: readonly WorkflowStageDef\[\] = \[(.*?)^\];",
         src,
@@ -8238,7 +8241,9 @@ def test_the_ml_experimental_design_lane_consumes_the_dictionary() -> None:
     design and run-type vocabulary, the run tables, the coefficient
     tables, and the rsm editor's aria-labelled chrome stay machine —
     a re-frozen English literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExperimentalDesignExportLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExperimentalDesign" in src
@@ -8563,9 +8568,10 @@ def test_the_ml_export_lane_consumes_the_dictionary() -> None:
     naming the table-artifact route, and the artifact line; the bare
     ``format`` request-key label (the n_jobs precedent), the CSV/TSV/
     XLSX option values, the machine filename, the table route, and
-    the export machine validations stay machine — a re-frozen English
-    literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    the export machine validations stay machine —     a re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExperimentalDesignExportLane.tsx"
+    )
 
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExport" in src
@@ -20304,10 +20310,12 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
     column names, the interval bounds, the coverage rows, the
     prediction sets, the split/label option VALUES) stays machine — a
     re-frozen English aria literal in the page is a red test."""
-    # r767: the conformal panel's render sites ride the lane extracted
-    # out of MLPage.tsx — the aria pins read the page + the lane together
-    # (the explainability-lane test's concatenation precedent).
-    src = _read(ML_PAGE) + "\n" + _read(XAI_LANE)
+    src = _read(ML_PAGE)
+    # r767/r769: the conformal panel's render sites ride the lane
+    # extracted out of MLPage.tsx (part35 Phase 3) — the aria pins read
+    # the page + the lane together (the explainability-lane test's own
+    # concatenation precedent).
+    render_src = src + "\n" + _read(XAI_LANE)
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExplainability" in src
     assert "xaiStrings" in src, "the lane var left the page top"
@@ -20324,7 +20332,7 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         "xaiStrings.labelSetRowsAria",
         "xaiStrings.perClassCoverageTableAria",
     ):
-        assert pin in src, f"the aria lookup left the page: {pin}"
+        assert pin in render_src, f"the aria lookup left the page: {pin}"
 
     # the re-frozen-literal refusals (the pre-flight aria literals that
     # moved into the dictionary — each was unique to the conformal
@@ -20340,7 +20348,7 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         'aria-label="conformal label-set rows"',
         'aria-label="conformal per-class coverage table"',
     ):
-        assert refusal not in src, f"the aria literal re-froze: {refusal}"
+        assert refusal not in render_src, f"the aria literal re-froze: {refusal}"
 
     # the machine VALUE stays machine — the conditional-mode options'
     # display names ride the branch while the split/label option VALUES
@@ -20353,7 +20361,7 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         "xaiStrings.headerRow",
         "xaiStrings.headerPrediction",
     ):
-        assert machine_pin in src, f"the machine pin left: {machine_pin}"
+        assert machine_pin in render_src, f"the machine pin left: {machine_pin}"
 
 
 def test_the_ml_conformal_aria_branch_is_bilingual() -> None:
@@ -20630,7 +20638,9 @@ def test_the_ml_rsm_aria_lane_consumes_the_dictionary() -> None:
     points placeholder — a pure VALUE, never a dictionary key, the bare
     ``design``/``mode`` visible request-key labels) stays machine — a
     re-frozen English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    src = _read(ML_PAGE) + "\n" + _read(
+        SRC / "features" / "ml" / "ExperimentalDesignExportLane.tsx"
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExperimentalDesign" in src
     assert "doeStrings" in src, "the lane var left the page top"
@@ -20805,11 +20815,12 @@ def test_the_ml_residual_aria_lane_consumes_the_dictionary() -> None:
     response names) stays machine — a re-frozen English literal in the
     page is a red test."""
     page = _read(ML_PAGE)
-    # r766: the WorkflowSemiSupervisedLane extraction (d338a513) moved the
-    # workflow-builder drill-down aria out of MLPage.tsx -- the pin reads
-    # the lane module the content ships in (the r765 stale-source-pin
-    # precedent, the train/evaluate + compare/applicability follow-ons).
-    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx', 'WorkflowSemiSupervisedLane.tsx'))
+    # r766/r769: the WorkflowSemiSupervisedLane extraction (d338a513) moved
+    # the workflow-builder drill-down aria out of MLPage.tsx -- the pin reads
+    # the lane modules the content ships in (the r765 stale-source-pin
+    # precedent, the train/evaluate + compare/applicability follow-ons, and
+    # the part35 Phase 3 ExperimentalDesignExportLane extraction appended).
+    src = page + "\n" + "\n".join(_read(SRC / "features" / "ml" / f) for f in ('MultiobjectiveLane.tsx', 'MLPageHelperViews.tsx', 'WorkflowSemiSupervisedLane.tsx', 'ExperimentalDesignExportLane.tsx'))
     assert "<MultiobjectiveLane" in page
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlSelectDataset" in src
