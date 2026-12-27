@@ -636,3 +636,18 @@ connection audit 257 paths / 264 ops / 199 schemas, parity True, 0 gaps,
 0 cycles / 0 forbidden; Phase 6 durability pins 27 passed; threat-model and
 CORS pins passed. RDKit/psutil-dependent pins remain environment-blocked
 in this venv and are not treated as regressions.
+
+## 12. Cross-workspace research pipeline contract (2026-12-27)
+
+The part35 Phase 4 P2 gap is closed: `research-pipeline` is a built-in
+workflow template chaining compound intake (import + standardization) ->
+`docking.score` -> `md.timeseries` -> `pkpd.nca` + `pkpd.scenario` ->
+`admet.scorecard` -> `report.generate`. Each edge is declared with its
+port kind under `metadata["edge_contracts"]`; the handoff columns are
+named in `metadata["handoff_note"]`. Evidence:
+`tests/test_phase5_research_pipeline.py`. The template pins in
+`test_workflow_engine.py`, `test_phase5_remaining.py`, and
+`tests/api/test_workflow.py` were updated for the seventh template.
+The backend presence audit also gained `collect_submodules("pharmaml")`
+in the Windows sidecar spec plus its spec pin (see
+`docs/QA/BACKEND_PRESENCE_AUDIT.md`).

@@ -433,6 +433,7 @@ class TestDockingMdWorkflow:
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
             "docking-md", "docking-md-pkpd", "pkpd-scenario",
+            "research-pipeline",
         }
         report = STEP_REGISTRY["report.generate"]
         optional = {p.name for p in report.inputs if not p.required}
@@ -680,6 +681,7 @@ class TestPkpdNcaWorkflow:
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
             "docking-md", "docking-md-pkpd", "pkpd-scenario",
+            "research-pipeline",
         }
         report = STEP_REGISTRY["report.generate"]
         optional = {p.name for p in report.inputs if not p.required}

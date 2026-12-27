@@ -36,5 +36,3 @@ After the fix, all 409 backend modules are present in the installable Windows GU
 - `PyInstaller.utils.hooks.collect_submodules("pharmaml")` returns exactly 409 modules under the pinned venv, matching the source count.
 - A local Linux PyInstaller run against the updated spec reached Analysis but stopped at the sandbox limit: the container Python has no shared `libpython3.12.so` (PyInstaller needs it; installing it needs root). The Windows build environment ships its own Python, so the real freeze must run on the Windows lane.
 - Regression test `test_the_backend_sidecar_spec_collects_every_pharmaml_submodule` in `tests/test_windows_pipeline.py` pins `collect_submodules("pharmaml")` and its presence in `hiddenimports`.
-EOF
-echo done
