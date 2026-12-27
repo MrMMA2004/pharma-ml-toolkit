@@ -101,9 +101,9 @@ export interface WorkflowShellProps {
   /** The active stage's content — the shell never owns domain logic. */
   readonly children: ReactNode;
   /**
-   * The active stage's own result data for the automatic
-   * Visualization + Download section. Omit to fall back to the
-   * workflow's registered artifacts; pass null to hide the section.
+   * The active stage's actual computed/changed result. The Visualization
+   * + Download section is hidden when absent, empty, or produced by a
+   * setup-only stage; it is never a generic block on every stage.
    */
   readonly stageResult?: StageResultPayload | null;
   /**
