@@ -1,0 +1,46 @@
+"""Tests for the allowlisted scientific numeric-expression compiler."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from pharmaml.utils.expressions import (
+    compile_numeric_expression,
+    evaluate_numeric_expression,
+)
+
+
+def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
+    functions = {"sqrt": np.sqrt}
+    code = compile_numeric_expression(
+        "sqrt(x**2) + offset",
+        allowed_names={"x", "offset"},
+        allowed_functions=functions,
+    )
+    result = evaluate_numeric_expression(
+        code, variables={"x": np.asarray([3.0, 4.0]), "offset": 1.0},
+        functions=functions,
+    )
+    assert np.allclose(result, [4.0, 5.0])
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "x.__class__",
+        "x[0]",
+        "__import__('os')",
+        "system('probe')",
+        "[value for value in x]",
+        "(lambda value: value)(x)",
+        "sqrt(x, axis=0)",
+    ],
+)
+def test_rejects_non_numeric_or_unapproved_python_syntax(expression: str) -> None:
+    with pytest.raises((ValueError, NameError)):
+        compile_numeric_expression(
+            expression,
+            allowed_names={"x"},
+            allowed_functions={"sqrt"},
+        )
