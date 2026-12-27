@@ -464,12 +464,12 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
 
     workspaces_source = _read(FRONTEND / "src" / "app" / "workspaces.ts")
     workspace_labels = re.findall(
-        r'^\\s*label:\\s*"([^"]+)"',
+        r'^\s*label:\s*"([^"]+)"',
         workspaces_source,
         flags=re.MULTILINE,
     )
     runner_workspaces = re.search(
-        r"const WORKSPACES = \\[(.*?)\\];",
+        r"const WORKSPACES = \[(.*?)\];",
         source,
         flags=re.DOTALL,
     )
