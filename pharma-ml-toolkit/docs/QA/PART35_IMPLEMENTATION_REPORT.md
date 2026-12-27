@@ -292,6 +292,22 @@ skipped), `tests/test_frontend_similarity.py`, `tests/test_frontend_services.py`
 `tools/connection_audit.py --check` (zero gaps, zero orphans). No browser run
 was done; checkpoint persistence is not exposed by the synchronous route.
 
+Slice 4 (2026-12-27) delivered the active-learning vertical.
+`pharmaml.ml.active_learning` (the §14.1 query loop) is now wired through
+`POST /api/v1/ml/active-learning/query`, the refreshed OpenAPI contract
+(254 paths, 195 schemas) and generated TypeScript types, typed
+`mlApi.activeLearningQuery` parser, and `ActiveLearningPanel.tsx` mounted in
+the Datasets Clean stage. The route takes one labeled dataset and one pool
+dataset, ranks candidates with a real query strategy, and returns the
+retention set plus per-molecule rationale; it never fabricates labels.
+Because the engine runs without RDKit, `tests/api/test_active_learning_api.py`
+(12 passed, 0 skipped) exercises the real query path end to end. Verified
+also with `tests/test_frontend_active_learning.py`,
+`ActiveLearningPanel.test.tsx` (3 passed), `tests/test_ml_workspace.py`,
+`npx tsc --noEmit`, `npm run build`, and `tools/connection_audit.py --check`
+(zero gaps, zero orphans). No browser run was done; label import and retrain
+remain a library API.
+
 ## 7. Integrated research workflows
 
 Phase 4 started (2026-12-26). The audit recorded in

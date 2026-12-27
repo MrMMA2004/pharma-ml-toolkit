@@ -36,7 +36,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Probability calibration / conformal prediction | `ml/calibration.py`, `ml/conformal*.py`, `api/routes/model_evaluation.py`, `ExplainabilityStage` | V |
 | Applicability domain / uncertainty | `ml/applicability.py`, `ml/ad_space.py`, `api/routes/applicability_domain.py`, `CompareApplicabilityLane.tsx` | V |
 | Group / scaffold / time-aware splits | split registry + `ml/splits` surface, ML Configure Split/CV stage | V |
-| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `tests/test_active_learning.py`; no route, no React UI | E |
+| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`) | `POST /ml/active-learning/query` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slice 4; real query path runs without RDKit) |
 | Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
 | Transfer learning / domain adaptation | `ml/metalearn.py` has transfer machinery (`transfer_gain`); no route or UI found | P |
 | Multi-task learning | no engine module found; only incidental mentions in `benchmetrics.py` / `dataset.py` | M |
@@ -136,8 +136,18 @@ existing engines.
    Verified by `tests/api/test_chemistry_similarity.py`,
    `tests/test_frontend_similarity.py`, `SimilarityPanel.test.tsx`,
    `test_frontend_services.py`, and `tools/connection_audit.py --check`.
-4. **Active learning** — engine `ml/active_learning.py` exists with tests;
-   API + UI missing.
+4. **Active learning** — DELIVERED (2026-12-27).
+   `POST /api/v1/ml/active-learning/query` is a thin contract over
+   `ml/active_learning.py`: one labeled dataset trains the default model,
+   one pool dataset supplies unlabeled candidates, and the route returns the
+   ranked batch with the §14.1 retention set and per-molecule rationale. The
+   generated contract and types are refreshed, `mlApi.activeLearningQuery`
+   parses the answer, and `ActiveLearningPanel.tsx` is mounted in the
+   Datasets Clean stage. The engine runs without RDKit, so the API tests
+   exercise the real query path. Verified by
+   `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`,
+   `ActiveLearningPanel.test.tsx`, `tests/test_ml_workspace.py`, and
+   `tools/connection_audit.py --check`.
 5. **Transporter endpoints** — missing; requires a defensible endpoint
    definition and labelled data policy before any model is added. Do not
    fabricate a transporter predictor.
@@ -147,6 +157,22 @@ existing engines.
    surface or document its limits; do not relabel plain refits as transfer.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
+
+## Slice 4 delivery notes (2026-12-27)
+
+- Added one ML route (`POST /api/v1/ml/active-learning/query`), refreshed
+  `contracts/openapi.json` (254 paths, 195 schemas) and
+  `frontend/src/types/api.d.ts`, added the typed client method and parser,
+  added the Datasets Clean-stage panel, and added API, source-pin, and
+  component tests. `tools/connection_audit.py --check` passes with zero
+  contract gaps and zero orphans.
+- The API tests run the real engine query path (no RDKit gate and no skips):
+  labeled/pool upload split, uncertainty and diversity strategies,
+  deterministic seed, pool-size cap, and the typed validation gates.
+- No browser or Windows verification was run for this slice.
+- The route is query-only: importing experimental labels and retraining the
+  loop remain a library API (`ActiveLearningLoop.import_experimental_labels`),
+  and no labels are fabricated by the GUI.
 
 ## Slice 3 delivery notes (2026-12-27)
 

@@ -3270,6 +3270,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/active-learning/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Active Learning Query
+         * @description Rank pool candidates with the real active-learning loop.
+         *
+         *     The engine runs without RDKit: one labeled/pool split, a real
+         *     model fit, and the selected batch with its per-molecule rationale.
+         *     Unknown datasets are 404s; missing columns, NaN labels and an
+         *     unknown strategy are the engine's typed 422s. Imported labels are
+         *     never fabricated here — the route only ranks unlabeled candidates.
+         */
+        post: operations["active_learning_query_api_v1_ml_active_learning_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/drift": {
         parameters: {
             query?: never;
@@ -5274,6 +5300,46 @@ export interface components {
          * @enum {string}
          */
         ASTValueUnit: "mg/L" | "mm";
+        /**
+         * ActiveLearningQueryRequest
+         * @description ``POST /ml/active-learning/query`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.active_learning`: labeled
+         *     dataset rows train the default model, pool dataset rows are ranked
+         *     by the chosen query strategy, and the selected batch carries the
+         *     full §14.1 retention set (id, smiles, predicted, uncertainty,
+         *     rationale). The pool dataset's own target column is ignored.
+         */
+        ActiveLearningQueryRequest: {
+            /** Feature Columns */
+            feature_columns: string[];
+            /** Id Column */
+            id_column?: string | null;
+            /** Labeled Dataset Id */
+            labeled_dataset_id: string;
+            /**
+             * N Query
+             * @default 10
+             */
+            n_query: number;
+            /** Pool Dataset Id */
+            pool_dataset_id: string;
+            /**
+             * Random State
+             * @default 0
+             */
+            random_state: number;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /**
+             * Strategy
+             * @default uncertainty
+             * @enum {string}
+             */
+            strategy: "uncertainty" | "margin" | "entropy" | "committee" | "diversity" | "representative";
+            /** Target Column */
+            target_column: string;
+        };
         /**
          * AdSpaceSpecModel
          * @description part30 Phase 4 — the requested AD representation.
@@ -16201,6 +16267,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["XvgRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    active_learning_query_api_v1_ml_active_learning_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveLearningQueryRequest"];
             };
         };
         responses: {

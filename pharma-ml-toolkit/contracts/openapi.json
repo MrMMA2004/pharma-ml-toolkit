@@ -122,6 +122,88 @@
         "title": "ASTValueUnit",
         "type": "string"
       },
+      "ActiveLearningQueryRequest": {
+        "description": "``POST /ml/active-learning/query`` body.\n\nA thin contract over :mod:`pharmaml.ml.active_learning`: labeled\ndataset rows train the default model, pool dataset rows are ranked\nby the chosen query strategy, and the selected batch carries the\nfull \u00a714.1 retention set (id, smiles, predicted, uncertainty,\nrationale). The pool dataset's own target column is ignored.",
+        "properties": {
+          "feature_columns": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Feature Columns",
+            "type": "array"
+          },
+          "id_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Column"
+          },
+          "labeled_dataset_id": {
+            "title": "Labeled Dataset Id",
+            "type": "string"
+          },
+          "n_query": {
+            "default": 10,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "N Query",
+            "type": "integer"
+          },
+          "pool_dataset_id": {
+            "title": "Pool Dataset Id",
+            "type": "string"
+          },
+          "random_state": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random State",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "strategy": {
+            "default": "uncertainty",
+            "enum": [
+              "uncertainty",
+              "margin",
+              "entropy",
+              "committee",
+              "diversity",
+              "representative"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "target_column": {
+            "title": "Target Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "labeled_dataset_id",
+          "pool_dataset_id",
+          "feature_columns",
+          "target_column"
+        ],
+        "title": "ActiveLearningQueryRequest",
+        "type": "object"
+      },
       "AdSpaceSpecModel": {
         "description": "part30 Phase 4 \u2014 the requested AD representation.\n\n``auto`` (the default) resolves at fit time: the full space within\nthe method cap, else a PCA projection fitted on training rows\nonly. ``full``/``subset``/``pca`` name the representation\nexplicitly; the subset lane's 50-feature selection bound is an\nexplicit METHOD-level constraint (the raw-matrix paste lane keeps\nits own request guard \u2014 a model's own width is never blocked).",
         "properties": {
@@ -19280,6 +19362,50 @@
         "summary": "Xvg",
         "tags": [
           "md"
+        ]
+      }
+    },
+    "/api/v1/ml/active-learning/query": {
+      "post": {
+        "description": "Rank pool candidates with the real active-learning loop.\n\nThe engine runs without RDKit: one labeled/pool split, a real\nmodel fit, and the selected batch with its per-molecule rationale.\nUnknown datasets are 404s; missing columns, NaN labels and an\nunknown strategy are the engine's typed 422s. Imported labels are\nnever fabricated here \u2014 the route only ranks unlabeled candidates.",
+        "operationId": "active_learning_query_api_v1_ml_active_learning_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveLearningQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Active Learning Query Api V1 Ml Active Learning Query Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Active Learning Query",
+        "tags": [
+          "ml"
         ]
       }
     },
