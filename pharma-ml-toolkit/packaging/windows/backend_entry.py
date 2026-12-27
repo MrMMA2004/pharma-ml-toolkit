@@ -39,7 +39,7 @@ import sys
 
 
 def _run_module_inventory_probe(inventory_path: str) -> int:
-    """Verify every backend module and package asset from the frozen runtime."""
+    """Import every backend module and resolve every package asset in the frozen runtime."""
     import importlib
     import importlib.resources
     import json
