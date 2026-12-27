@@ -144,7 +144,7 @@ class TestStepsRegistry:
         body = client.get(STEPS_URL, headers=auth_headers()).json()
         assert "records" in body["engine"]["port_kinds"]
         assert "dataframe" in body["engine"]["port_kinds"]
-        assert len(body["steps"]) == 13  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries
+        assert len(body["steps"]) == 14  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca
 
     def test_every_step_carries_typed_ports_and_its_real_backend(
         self, client,
@@ -165,8 +165,9 @@ class TestStepsRegistry:
                     if not p["required"]}
         assert optional == {
             "metrics", "ad_report", "shap_summary", "admet_report",
-            "docking_report", "md_report",
-        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs
+            "docking_report", "md_report", "pkpd_report",
+            "scenario_report",
+        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs; Phase5: +pkpd_report +scenario_report
 
 
 class TestTemplates:
@@ -175,8 +176,8 @@ class TestTemplates:
         templates = {t["template_id"]: t for t in body["templates"]}
         assert set(templates) == {
             "guided-qsar", "minimal-regression", "admet-triage",
-            "docking-md",
-        }  # r764: +1 admet-triage; r768: +1 docking-md
+            "docking-md", "docking-md-pkpd",
+        }  # r764: +1 admet-triage; r768: +1 docking-md; Phase5: +docking-md-pkpd
         assert templates["admet-triage"]["node_count"] == 9
         guided = templates["guided-qsar"]
         assert guided["node_count"] == 10

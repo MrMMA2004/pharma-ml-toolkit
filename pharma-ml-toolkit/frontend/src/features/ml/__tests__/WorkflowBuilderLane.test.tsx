@@ -165,6 +165,7 @@ const WF_PORT_KINDS = [
   "admet_report",
   "docking_report",
   "md_report",
+  "pkpd_report",
   "report",
 ];
 
@@ -351,6 +352,15 @@ const WF_STEPS = {
       "molecular-dynamics-analysis",
       [{ name: "dataset", kind: "dataframe" }],
       [{ name: "md_report", kind: "md_report" }],
+      [{ name: "time_column", default: "time" }],
+    ),
+    stepStub(
+      "pkpd.nca",
+      "PK/PD NCA Summary",
+      "pharmaml.pharma.pk.nca_summary",
+      "pkpd",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "pkpd_report", kind: "pkpd_report" }],
       [{ name: "time_column", default: "time" }],
     ),
     stepStub(
@@ -1097,12 +1107,12 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     // the registry's own numbers, never re-declared
     await waitFor(() => {
       expect(
-        screen.getByText(/The registry: 13 steps · 11 port kinds/),
+        screen.getByText(/The registry: 14 steps · 12 port kinds/),
       ).toBeInTheDocument();
     });
     // the closed port-kind vocabulary renders verbatim
     expect(
-      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · report/),
+      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · pkpd_report · report/),
     ).toBeInTheDocument();
     // the §8 assessment's own decision text rides the line
     expect(

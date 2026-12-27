@@ -420,9 +420,9 @@ def _handoff_records():
 
 class TestDockingMdWorkflow:
     def test_registries_carry_the_two_new_steps_and_template(self):
-        assert len(STEP_REGISTRY) == 13
-        assert len(PORT_KINDS) == 11
-        assert {"docking_report", "md_report"} <= set(PORT_KINDS)
+        assert len(STEP_REGISTRY) == 15
+        assert len(PORT_KINDS) == 13
+        assert {"docking_report", "md_report", "pkpd_report"} <= set(PORT_KINDS)
         assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
         assert STEP_REGISTRY["docking.score"].backend.startswith(
             "pharmaml.docking.scoring"
@@ -432,13 +432,14 @@ class TestDockingMdWorkflow:
         )
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
-            "docking-md",
+            "docking-md", "docking-md-pkpd",
         }
         report = STEP_REGISTRY["report.generate"]
         optional = {p.name for p in report.inputs if not p.required}
         assert optional == {
             "metrics", "ad_report", "shap_summary", "admet_report",
-            "docking_report", "md_report",
+            "docking_report", "md_report", "pkpd_report",
+            "scenario_report",
         }
         for spec in TEMPLATE_REGISTRY.values():
             assert spec.validate() == []
@@ -642,3 +643,170 @@ class TestDockingMdWorkflow:
                 {"dataset": pd.DataFrame({"time": [0.0], "rmsd": [0.1]})},
                 {},
             )
+
+
+def _pkpd_records():
+    """Per-frame MD rows joined with each ligand's docking columns plus a
+    concentration column (the docking-md-pkpd handoff contract): L01/L02
+    four frames each, plus the generic import columns (smiles, numeric pIC50)
+    and a per-frame concentration sample."""
+    rows = []
+    docking = [("L01", -9.5, 25), ("L02", -8.0, 20)]
+    for ligand, affinity, atoms in docking:
+        for frame in range(4):
+            rows.append({
+                "ligand": ligand,
+                "smiles": "CCO",
+                "pIC50": 5.0,
+                "best_lowest_energy": affinity,
+                "num_heavy_atoms": atoms,
+                "time": float(frame),
+                "rmsd": round(0.1 * (frame + 1), 4),
+                "rg": round(11.0 + 0.05 * frame, 4),
+                "conc": round(1.0 / (frame + 1), 4),
+            })
+    return rows
+
+
+class TestPkpdNcaWorkflow:
+    def test_registries_carry_the_pkpd_step_and_template(self):
+        assert len(STEP_REGISTRY) == 15
+        assert len(PORT_KINDS) == 13
+        assert "pkpd_report" in PORT_KINDS
+        assert set(STEP_RUNNERS) == set(STEP_REGISTRY)
+        assert STEP_REGISTRY["pkpd.nca"].backend == (
+            "pharmaml.pharma.pk.nca_summary"
+        )
+        assert set(TEMPLATE_REGISTRY) == {
+            "guided-qsar", "minimal-regression", "admet-triage",
+            "docking-md", "docking-md-pkpd",
+        }
+        report = STEP_REGISTRY["report.generate"]
+        optional = {p.name for p in report.inputs if not p.required}
+        assert "pkpd_report" in optional
+        for spec in TEMPLATE_REGISTRY.values():
+            assert spec.validate() == []
+
+    def test_pkpd_nca_step_runs_over_real_backend(self):
+        frame = pd.DataFrame(_pkpd_records())
+        out = STEP_RUNNERS["pkpd.nca"](
+            {"dataset": frame},
+            {
+                "time_column": "time",
+                "conc_column": "conc",
+                "group_column": "ligand",
+            },
+        )["pkpd_report"]
+        assert out["schema"] == "pharmaml-pkpd-nca/1"
+        assert out["backend"] == "pharmaml.pharma.pk.nca_summary"
+        assert out["n_rows"] == 8
+        assert out["n_groups_total"] == 2
+        assert out["groups_analyzed"] == ["L01", "L02"]
+        assert out["groups_truncated"] is False
+        group = next(g for g in out["groups"] if g["group"] == "L01")
+        assert group["n_samples"] == 4
+        assert group["auc"] is not None
+        assert group["c_max"] is not None
+        assert group["t_max"] is not None
+        assert group["half_life_terminal"] is not None
+        json.dumps(out)
+
+    def test_pkpd_nca_runner_validates_columns(self):
+        frame = pd.DataFrame(_pkpd_records())
+        with pytest.raises(ValueError, match="missing time column"):
+            STEP_RUNNERS["pkpd.nca"](
+                {"dataset": frame}, {"time_column": "frame"}
+            )
+        with pytest.raises(ValueError, match="missing concentration column"):
+            STEP_RUNNERS["pkpd.nca"](
+                {"dataset": frame}, {"conc_column": "nope"}
+            )
+        with pytest.raises(ValueError, match="at least two rows"):
+            STEP_RUNNERS["pkpd.nca"](
+                {"dataset": pd.DataFrame({"time": [0.0], "conc": [1.0]})}, {}
+            )
+
+    def test_pkpd_nca_reports_groups_with_few_samples(self):
+        frame = pd.DataFrame({
+            "ligand": ["A", "A", "B"],
+            "time": [0.0, 1.0, 2.0],
+            "conc": [1.0, 0.5, 0.25],
+        })
+        out = STEP_RUNNERS["pkpd.nca"](
+            {"dataset": frame},
+            {"time_column": "time", "conc_column": "conc",
+             "group_column": "ligand"},
+        )["pkpd_report"]
+        single = next(g for g in out["groups"] if g["group"] == "B")
+        assert single["n_samples"] == 1
+        assert single["auc"] is None
+        assert "fewer than two finite" in single["note"]
+
+    def test_template_runs_end_to_end_with_pdf_and_inspector_tables(self):
+        spec = TEMPLATE_REGISTRY["docking-md-pkpd"]
+        assert len(spec.nodes) == 5
+        run = execute(
+            spec, initial_inputs={"records": _pkpd_records()}, seed=7
+        )
+        assert run.state == "COMPLETED", [n.error for n in run.nodes]
+        assert len(run.nodes) == 5
+        assert run.counts()["COMPLETED"] == 5
+        by_id = {n.node_id: n for n in run.nodes}
+
+        docking_artifact = by_id["docking_score"].artifacts[0]
+        assert docking_artifact.port == "docking_report"
+        assert docking_artifact.kind == "docking_report"
+
+        md_artifact = by_id["md_timeseries"].artifacts[0]
+        assert md_artifact.port == "md_report"
+        assert md_artifact.kind == "md_report"
+
+        pkpd_artifact = by_id["pkpd_nca"].artifacts[0]
+        assert pkpd_artifact.port == "pkpd_report"
+        assert pkpd_artifact.kind == "pkpd_report"
+        pkpd = pkpd_artifact.summary
+        assert pkpd["n_groups_total"] == 2
+        assert pkpd["groups_analyzed"] == ["L01", "L02"]
+
+        report_artifact = by_id["report"].artifacts[0]
+        assert report_artifact.kind == "report"
+        assert len(report_artifact.summary["sha256"]) == 64
+        assert report_artifact.summary["bytes"] > 1000
+        lineage = set(report_artifact.lineage)
+        assert ("docking_score", "docking_report") in lineage
+        assert ("md_timeseries", "md_report") in lineage
+        assert ("pkpd_nca", "pkpd_report") in lineage
+
+        inspection = inspect_run(run)
+        assert inspection["schema"] == "pharmaml-workflow-inspect/1"
+        assert inspection["producer"]["state"] == "COMPLETED"
+        tables = inspection["tables"]
+        assert tables["docking_score"]["docking_report"]["n_ligands"] == 2
+        assert tables["md_timeseries"]["md_report"]["n_groups_total"] == 2
+        assert tables["pkpd_nca"]["pkpd_report"]["n_groups_total"] == 2
+        assert "sha256" in tables["report"]["report"]
+        step_ids = {row["step_id"] for row in inspection["step_provenance"]}
+        assert {"docking.score", "md.timeseries", "pkpd.nca",
+                "report.generate"} <= step_ids
+        json.dumps(inspection)
+
+    def test_template_records_node_failure_verbatim(self):
+        spec = copy.deepcopy(TEMPLATE_REGISTRY["docking-md-pkpd"])
+        spec.nodes["pkpd_nca"].params["conc_column"] = "frame"
+        run = execute(
+            spec, initial_inputs={"records": _pkpd_records()}, seed=7
+        )
+        assert run.state == "PARTIAL"
+        by_id = {n.node_id: n for n in run.nodes}
+        assert by_id["docking_score"].state == "COMPLETED"
+        failed = by_id["pkpd_nca"]
+        assert failed.state == "FAILED"
+        assert "missing concentration column" in failed.error
+        assert "frame" in failed.error
+        skipped = by_id["report"]
+        assert skipped.state == "SKIPPED"
+        assert skipped.skipped_reason
+        inspection = inspect_run(run)
+        limit_text = "\n".join(inspection["limitations"])
+        assert "node pkpd_nca failed" in limit_text
+        assert "missing concentration column" in limit_text

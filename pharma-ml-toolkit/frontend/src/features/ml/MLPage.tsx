@@ -2977,6 +2977,19 @@ export function MLPage({
       const groups = Array.isArray(summary["groups_analyzed"])
         ? (summary["groups_analyzed"] as unknown[]).map(String).join(", ")
         : "—";
+      const firstGroup = Array.isArray(summary["groups"])
+        ? (summary["groups"] as unknown[])[0]
+        : null;
+      const hasAuc =
+        typeof firstGroup === "object" &&
+        firstGroup !== null &&
+        "auc" in (firstGroup as Record<string, unknown>);
+      if (hasAuc) {
+        const groupCount = Array.isArray(summary["groups"])
+          ? (summary["groups"] as unknown[]).length
+          : 0;
+        return `groups ${String(summary["n_groups_total"])} (${groups}) · rows ${String(summary["n_rows"])} · NCA profiles ${groupCount}`;
+      }
       const metrics = Array.isArray(summary["metrics"])
         ? (summary["metrics"] as unknown[]).map(String).join(", ")
         : "—";
@@ -2997,6 +3010,12 @@ export function MLPage({
           return `${String(entry["feature"])} (${num(entry["mean_abs"])})`;
         })
         .join(" · ");
+    }
+    if (typeof summary["n_scenarios"] === "number") {
+      const scenarios = Array.isArray(summary["scenarios"])
+        ? (summary["scenarios"] as unknown[]).length
+        : 0;
+      return `scenarios ${String(summary["n_scenarios"])} · ka ${num(summary["ka"])} · ke ${num(summary["ke"])} · profiles ${scenarios}`;
     }
     return JSON.stringify(summary);
   };

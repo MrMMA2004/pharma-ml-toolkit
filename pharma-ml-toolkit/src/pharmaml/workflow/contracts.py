@@ -47,6 +47,8 @@ PORT_KINDS: tuple[str, ...] = (
     "admet_report",  # dict — the ADMET physchem/radial scorecard block
     "docking_report",  # dict — the docking score summary (LE + consensus)
     "md_report",   # dict — the MD timeseries summary + correlations
+    "pkpd_report", # dict — the PK/PD NCA summary (AUC, MRT, tmax, half-life)
+    "scenario_report",  # dict — the dose-scenario comparison (per-scenario Cmax/AUC/trough)
     "report",      # dict — a generated report artifact record
 )
 
@@ -447,6 +449,93 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="pkpd.nca",
+        title="PK/PD NCA Summary",
+        description=(
+            "Summarize an inline concentration-time table with the PK/PD "
+            "backend's non-compartmental analysis: per-group AUC, MRT, "
+            "Cmax, Tmax and terminal half-life."
+        ),
+        backend="pharmaml.pharma.pk.nca_summary",
+        workspace="pkpd",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "the concentration-time table: a time column, a "
+                "concentration column, and an optional group column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "pkpd_report", "pkpd_report",
+            description="the per-group NCA summary block",
+        ),),
+        parameters=(
+            ParamSpec("time_column", "time",
+                      "the frame time column"),
+            ParamSpec("conc_column", "conc",
+                      "the concentration column"),
+            ParamSpec("group_column", "",
+                      "the group column (one profile per value); empty "
+                      "summarises the whole table as one profile"),
+        ),
+        notes=(
+            "Honest scope: the table is the exported concentration-time "
+            "data (one row per sample); no ODE or NLME engine runs "
+            "here.  NCA uses the backend's own trapezoidal AUC and "
+            "terminal-phase rule; groups with fewer than two finite "
+            "samples are reported, never silently dropped."
+        ),
+    ))
+    add(StepSpec(
+        step_id="pkpd.scenario",
+        title="PK/PD Dose-Scenario Simulation",
+        description=(
+            "Compare several dosing scenarios with the PK/PD backend's "
+            "one-compartment oral (Bateman) model and superposition: "
+            "per-scenario Cmax, Tmax, AUC and trough."
+        ),
+        backend="pharmaml.pharma.pk.scenario_summary",
+        workspace="pkpd",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "one row per scenario: scenario name, dose, dosing "
+                "interval (tau) and number of doses"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "scenario_report", "scenario_report",
+            description="the per-scenario comparison block",
+        ),),
+        parameters=(
+            ParamSpec("scenario_column", "scenario",
+                      "the scenario-name column (empty = auto names)"),
+            ParamSpec("dose_column", "dose",
+                      "the per-dose amount column"),
+            ParamSpec("tau_column", "tau",
+                      "the dosing-interval (hours) column"),
+            ParamSpec("n_doses_column", "n_doses",
+                      "the number-of-doses column"),
+            ParamSpec("ka", 1.0,
+                      "absorption rate constant (1/h)"),
+            ParamSpec("ke", 0.1,
+                      "elimination rate constant (1/h)"),
+            ParamSpec("volume", 1.0,
+                      "volume of distribution (L)"),
+            ParamSpec("t_end", 48.0,
+                      "simulation horizon (hours)"),
+            ParamSpec("dt", 0.5,
+                      "output time step (hours)"),
+        ),
+        notes=(
+            "Honest scope: the comparison uses the backend's own "
+            "one-compartment oral (Bateman) model with superposition; "
+            "no ODE solver or NLME engine runs here.  Scenarios with "
+            "non-positive tau or n_doses < 1 are reported, never "
+            "silently dropped."
+        ),
+    ))
+    add(StepSpec(
         step_id="report.generate",
         title="Report Generation",
         description=(
@@ -470,6 +559,12 @@ def _steps() -> dict[str, StepSpec]:
                      required=False),
             PortSpec("md_report", "md_report",
                      description="the MD timeseries summary block",
+                     required=False),
+            PortSpec("pkpd_report", "pkpd_report",
+                     description="the PK/PD NCA summary block",
+                     required=False),
+            PortSpec("scenario_report", "scenario_report",
+                     description="the dose-scenario comparison block",
                      required=False),
         ),
         outputs=(PortSpec("report", "report",
