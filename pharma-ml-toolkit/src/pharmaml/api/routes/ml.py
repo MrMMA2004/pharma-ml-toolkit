@@ -2204,9 +2204,9 @@ def active_learning_query(
             "random_state": req.random_state,
         },
         "counts": {
-            "n_labeled": int(len(loop.labeled)),
-            "n_pool": int(len(loop.pool)),
-            "n_selected": int(len(batch)),
+            "n_labeled": len(loop.labeled),
+            "n_pool": len(loop.pool),
+            "n_selected": len(batch),
         },
         "columns": [str(c) for c in batch.columns],
         "candidates": candidates,
@@ -2315,8 +2315,8 @@ def active_learning_import_labels(
         "imported": imported,
         "skipped": len(skipped_ids),
         "counts": {
-            "n_labeled": int(len(run.loop.labeled)),
-            "n_pool": int(len(run.loop.pool)),
+            "n_labeled": len(run.loop.labeled),
+            "n_pool": len(run.loop.pool),
             "n_exported": len(run.exported_ids),
             "n_imported_total": len(run.imported_ids),
         },
@@ -2379,8 +2379,8 @@ def active_learning_retrain(
         "round": next_round,
         "model_class": type(model).__name__,
         "counts": {
-            "n_labeled": int(len(run.loop.labeled)),
-            "n_pool": int(len(run.loop.pool)),
+            "n_labeled": len(run.loop.labeled),
+            "n_pool": len(run.loop.pool),
             "n_exported": len(run.exported_ids),
             "n_imported_total": len(run.imported_ids),
         },
@@ -2437,7 +2437,6 @@ def transfer_evaluate(
     """
     from pharmaml.ml.metalearn import (
         TaskSplit,
-        adapt,
         few_shot_report,
         fomaml_train,
     )
@@ -2555,7 +2554,7 @@ def transfer_evaluate(
             {
                 "index": index,
                 "dataset_id": req.task_dataset_ids[index],
-                "n_rows": int(len(frame)),
+                "n_rows": len(frame),
                 "n_support": int(req.n_support),
                 "n_query": int(req.n_query),
                 "held_out": bool(index == held_out_index),

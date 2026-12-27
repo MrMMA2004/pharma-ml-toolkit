@@ -954,22 +954,22 @@ class ActiveLearningRunRecord:
     """
 
     __slots__ = (
-        "run_id",
-        "loop",
-        "labeled_dataset_id",
-        "pool_dataset_id",
-        "feature_columns",
-        "target_column",
-        "smiles_column",
-        "id_column",
-        "strategy",
-        "n_query",
-        "random_state",
+        "created_at",
         "exported_ids",
+        "feature_columns",
+        "id_column",
         "imported_ids",
+        "labeled_dataset_id",
+        "loop",
+        "n_query",
+        "pool_dataset_id",
+        "random_state",
         "retrained_import_count",
         "retrained_round",
-        "created_at",
+        "run_id",
+        "smiles_column",
+        "strategy",
+        "target_column",
     )
 
     def __init__(
