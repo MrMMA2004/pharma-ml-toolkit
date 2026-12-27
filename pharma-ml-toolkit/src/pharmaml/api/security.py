@@ -16,7 +16,7 @@ service, never a network server:
   :data:`TRUSTED_APP_ORIGINS`) — anything else is rejected before
   routing.
 
-The token travels to the parent process (the WinUI host) only through
+The token travels to the parent process (the Tauri host) only through
 the structured startup handshake (see :mod:`pharmaml.api.server`) — a
 private machine-readable line, distinct from diagnostic logs.
 """
