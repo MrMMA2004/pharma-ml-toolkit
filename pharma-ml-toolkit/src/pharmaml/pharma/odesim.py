@@ -68,6 +68,7 @@ from __future__ import annotations
 
 import math
 import re
+from types import CodeType
 from typing import Any
 
 import numpy as np
@@ -132,7 +133,7 @@ _SAFE_FUNCTIONS: dict[str, object] = {
 _SAFE_CONSTANTS = set(_SAFE_NAMESPACE) - set(_SAFE_FUNCTIONS)
 
 
-def _compile_ode_expression(expression: str, allowed_names: set[str]):
+def _compile_ode_expression(expression: str, allowed_names: set[str]) -> CodeType:
     """Compile a model expression using only the ODE numeric namespace."""
     return compile_numeric_expression(
         expression,
@@ -607,7 +608,11 @@ class ODEModel:
         )
         expressions = list(self._odes.values()) + [rhs for _, rhs in self.outputs]
         for expression in expressions:
-            _compile_ode_expression(expression, allowed_names)
+            expression_names = {
+                name for name in _IDENT.findall(expression)
+                if re.fullmatch(r"ET[AP]\\d+", name)
+            }
+            _compile_ode_expression(expression, allowed_names | expression_names)
 
     def _check_references(self) -> None:
         """Every identifier must be a state, param, output or builtin."""
