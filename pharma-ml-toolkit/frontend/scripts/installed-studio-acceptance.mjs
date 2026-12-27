@@ -289,7 +289,7 @@ async function main() {
     // molecules must remain row-aligned and the rejected input must be
     // reported rather than silently dropped.
     const descriptorStage = page.getByRole("button", {
-      name: /^Descriptor \/ Fingerprint Generation$/i,
+      name: /Descriptor \/ Fingerprint Generation/i,
     }).first();
     await descriptorStage.waitFor({ state: "visible", timeout: 30_000 });
     await descriptorStage.click();
