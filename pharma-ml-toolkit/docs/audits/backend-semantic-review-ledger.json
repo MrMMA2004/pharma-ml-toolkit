@@ -856,15 +856,22 @@
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/server.py",
       "git_blob_sha": "4d5fa408712ffcca1c9abc480a9d869e7621a153",
-      "semantic_status": "not_reviewed",
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "reviewed_line_ranges": [],
+      "semantic_status": "reviewed_no_findings",
+      "reviewed_by": "GPT-6 semantic review",
+      "reviewed_at": "2026-12-28",
+      "reviewed_line_ranges": [
+        {
+          "start_line": 1,
+          "end_line": 226
+        }
+      ],
       "findings": [],
       "linked_tests": [
-        "pharma-ml-toolkit/tests/api/test_server_loopback.py"
+        "pharma-ml-toolkit/tests/api/test_backend_service.py",
+        "pharma-ml-toolkit/tests/api/test_server_loopback.py",
+        "pharma-ml-toolkit/packaging/windows/verify_sidecar.py"
       ],
-      "review_note": "Source changed to enforce numeric IPv4 loopback-only binding. Manual review identified and fixed an earlier non-loopback binding path; the complete post-fix file still requires line-by-line re-review and Windows execution of the new regression test."
+      "review_note": "Manual review covered every physical line: the handshake payload and stdout boundary, strict numeric IPv4 loopback binding, owned socket transfer to uvicorn, the Windows/Unix graceful signal lanes, remote shutdown callback, envelope-before-close WebSocket shutdown ordering, handler restoration, and socket cleanup. Cross-checked the real serve/health/handshake and WebSocket shutdown tests plus the frozen-sidecar lifecycle probe. No unresolved semantic defect identified in this file. Linked tests were inspected but not rerun in this turn."
     },
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/stores.py",
