@@ -382,6 +382,32 @@ class TestFilter:
         out3, _ = filter_frame(frame, "compound in ['a', 'b']")
         assert out3["compound"].tolist() == ["a", "b"]
 
+    def test_boolean_and_not_expression(self, long_frame):
+        out, _ = filter_frame(long_frame, "compound in ['A', 'B'] and not (yield < 665)")
+        assert set(out["compound"]) == {"A", "B"}
+        assert (out["yield"] >= 665).all()
+
+    def test_backtick_column_with_spaces(self):
+        frame = pd.DataFrame({"assay value": [1.0, 3.0], "compound": ["A", "B"]})
+        out, _ = filter_frame(frame, "\x60assay value\x60 > 2")
+        assert out["compound"].tolist() == ["B"]
+
+    def test_chained_comparison(self):
+        frame = pd.DataFrame({"x": [0, 1, 3, 5]})
+        out, _ = filter_frame(frame, "1 < x < 5")
+        assert out["x"].tolist() == [3]
+
+    def test_attribute_calls_are_rejected_without_execution(self, long_frame, monkeypatch):
+        import os
+
+        calls = []
+        monkeypatch.setattr(os, "system", lambda command: calls.append(command) or 0)
+        with pytest.raises(ValueError, match="invalid filter expression"):
+            filter_frame(long_frame, "pd.io.common.os.system('probe') == 0")
+        with pytest.raises(ValueError, match="invalid filter expression"):
+            filter_frame(long_frame, "@pd.io.common.os.system('probe') == 0")
+        assert calls == []
+
     def test_syntax_error_surfaces_pandas_message(self, long_frame):
         with pytest.raises(ValueError, match="invalid filter expression"):
             filter_frame(long_frame, "yield >>")
