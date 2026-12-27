@@ -1084,7 +1084,7 @@ jobs:
           $version = (Get-Content VERSION -Raw).Trim()
           $msiRelative = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
           $msi = (Resolve-Path $msiRelative).Path
-          $installLog = Join-Path $env:RUNNER_TEMP "pharmaml-msi-install.log"
+          $installLog = Join-Path (Get-Location) "logs/pharmaml-msi-install.log"
           & msiexec.exe /i $msi /qn /norestart /l*v $installLog
           $installExit = $LASTEXITCODE
           if ($installExit -ne 0 -and $installExit -ne 3010) {
@@ -1197,5 +1197,6 @@ jobs:
           path: |
             pharma-ml-toolkit/logs/backend-gui-installability.json
             pharma-ml-toolkit/logs/windows-backend-gui-installability.txt
+            pharma-ml-toolkit/logs/pharmaml-msi-install.log
           if-no-files-found: ignore
           retention-days: 30
