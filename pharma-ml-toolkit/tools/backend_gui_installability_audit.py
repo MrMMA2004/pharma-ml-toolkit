@@ -197,10 +197,16 @@ def _workspace_pages_for_file(
 
 def _scan_frontend_calls() -> list[dict[str, Any]]:
     graph, pages = _frontend_import_graph()
+    app_shell = FRONTEND_ROOT / "app" / "App.tsx"
     page_reachability = {
         page: _frontend_reachable_from(page, graph)
         for page in pages
     }
+    app_shell_reachability = (
+        _frontend_reachable_from(app_shell.resolve(), graph)
+        if app_shell.is_file()
+        else set()
+    )
     calls: list[dict[str, Any]] = []
     for path in sorted(FRONTEND_ROOT.rglob("*")):
         if path.suffix not in {".ts", ".tsx"} or "__tests__" in path.parts:
@@ -215,7 +221,8 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
                     "path": _normalise_frontend_path(match.group("path")),
                     "source": path.relative_to(FRONTEND_ROOT).as_posix(),
                     "line": source.count("\n", 0, match.start()) + 1,
-                    "pages": _workspace_pages_for_file(path, pages, page_reachability),
+                    "pages": _workspace_pages_for_file(path, pages, page_reachability)
+                    + (["app/App.tsx"] if path.resolve() in app_shell_reachability else []),
                 }
             )
     return calls
