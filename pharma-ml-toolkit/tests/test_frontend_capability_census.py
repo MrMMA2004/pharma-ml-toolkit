@@ -55,6 +55,10 @@ def test_the_route_exports_both_paths_over_the_real_registry() -> None:
         "the route stopped importing the REAL capability registry"
     )
     assert "registry.CAPABILITIES" in src
+    assert '"frontend_module": c.frontend_module' in src
+    assert '"frontend_module": found.frontend_module' in src
+    assert "_public_api_symbols(c.public_api)" in src
+    assert "_public_api_symbols(found.public_api)" in src
     router = ROUTER.read_text(encoding="utf-8")
     assert "capabilities" in router, "the capabilities router is not registered"
 
