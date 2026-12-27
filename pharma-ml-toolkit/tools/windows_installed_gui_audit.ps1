@@ -66,7 +66,9 @@ function Test-InstalledPackage {
     Add-Content (Join-Path $EvidenceDirectory "installed-gui-lifecycle.txt") "$Label host=$($studioProcess.Id) sidecar=$($backend.Id) root=$Root"
     Write-Host "$Label installed GUI launched: host PID $($studioProcess.Id), backend PID $($backend.Id)"
 
-    if (-not $studioProcess.CloseMainWindow() -or -not $studioProcess.WaitForExit(45000)) {
+    $closeRequested = $studioProcess.CloseMainWindow()
+    $closedWithinWindow = $studioProcess.WaitForExit(45000)
+    if (-not $closeRequested -or -not $closedWithinWindow) {
         Stop-Process -Id $studioProcess.Id -Force -ErrorAction SilentlyContinue
         Stop-Process -Id $backend.Id -Force -ErrorAction SilentlyContinue
         throw "$Label GUI did not close gracefully within 45 seconds"
