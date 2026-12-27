@@ -29,6 +29,8 @@ The new `tools/backend_gui_installability_audit.py` starts from `src/pharmaml` a
 - reads the committed OpenAPI contract and cross-references operations with statically detected frontend API call sites;
 - traces frontend imports from Studio pages and records which pages reach each detected API caller.
 
+The current implementation-branch Git tree contains **408 Python files** under `src/pharmaml`, **42 Python files** in the API route directory (including helper modules), and **522 TypeScript/TSX/JavaScript source files** under the Studio frontend. The runtime report recalculates its counts from the checked-out tree, so these numbers are a snapshot, not hard-coded acceptance values.
+
 The JSON output is intended to be retained as CI evidence, not treated as a hand-edited summary.
 
 ## Runtime and installability checks
