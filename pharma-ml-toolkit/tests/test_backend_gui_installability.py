@@ -97,6 +97,7 @@ def test_pull_request_ci_builds_installs_and_audits_the_real_windows_gui():
     assert "msiexec.exe" in workflow
     assert "tools/backend_gui_installability_audit.py --source --installed" in workflow
     assert "packaging/windows/verify_sidecar.py" in workflow
+    assert "frozen_feature_probe.py --dist \"$($sidecar.DirectoryName)\"" in workflow
     assert "Get-Process -Name \"pharmaml-backend\"" in workflow
     assert "Upload installed Windows GUI audit evidence" in workflow
 
@@ -108,4 +109,5 @@ def test_published_installer_smoke_audits_the_installed_backend_tree():
     assert "7b. Audit every backend module and package resource" in workflow
     assert "tools/backend_gui_installability_audit.py --source --installed" in workflow
     assert "MSI_SIDECAR_DIR" in workflow
+    assert "frozen_feature_probe.py --dist \"$env:MSI_SIDECAR_DIR\"" in workflow
     assert "backend-gui-installability.json" in workflow
