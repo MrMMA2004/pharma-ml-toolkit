@@ -123,7 +123,7 @@ def _path_regex(openapi_path: str) -> re.Pattern[str]:
 
 
 FRONTEND_IMPORT = re.compile(
-    r"(?:\\bfrom\\s*|\\bimport\\s*)['\\\"]([^'\\\"]+)['\\\"]"
+    r"(?:\\bfrom\\s*|\\bimport\\s*)['\\"]([^'\\"]+)['\\"]"
 )
 
 
