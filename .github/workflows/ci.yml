@@ -640,6 +640,10 @@ jobs:
 
       - name: Frozen feature probe (source lane)
         run: python packaging/windows/frozen_feature_probe.py --source
+      - name: Complete backend source inventory and GUI/API cross-reference
+        run: |
+          python tools/backend_gui_installability_audit.py --source --report "$RUNNER_TEMP/backend-gui-installability-source.json"
+          python -m pytest tests/test_backend_gui_installability.py -q
 
       - name: Show the installed stack
         run: |
@@ -947,9 +951,9 @@ jobs:
           retention-days: 14
 
   studio-tauri-windows:
-    name: Studio Tauri (Windows compile)
-    runs-on: windows-latest
-    timeout-minutes: 90
+    name: Studio Tauri (Windows installer + installed backend audit)
+    runs-on: windows-2022
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: pharma-ml-toolkit
@@ -970,8 +974,10 @@ jobs:
             pharma-ml-toolkit/pyproject.toml
             pharma-ml-toolkit/packaging/windows/installer-requirements.txt
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Set up Rust (the Tauri 2.13 MSRV)
+        uses: dtolnay/rust-toolchain@1.92.0
+        with:
+          targets: x86_64-pc-windows-msvc
 
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
@@ -993,6 +999,22 @@ jobs:
           python -m pip install pyinstaller==6.22.3 pytest
           python -m pip install --no-deps -e .
           python -c "import pharmaml, fastapi, uvicorn, psutil, wmi, pythoncom; print('Windows freeze inputs OK', pharmaml.__version__)"
+
+      - name: Audit every backend source file and its frontend/API mapping
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force "build/backend-gui-installability" | Out-Null
+          python -m pytest tests/test_backend_gui_installability.py -q
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the full backend source inventory or GUI/API mapping guard failed"
+            exit 1
+          }
+          python tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the full backend source audit failed"
+            exit 1
+          }
 
       - name: Freeze the actual FastAPI backend sidecar
         shell: pwsh
@@ -1028,6 +1050,11 @@ jobs:
             Write-Host "::error::a required backend feature or declared asset is missing from the frozen sidecar"
             exit 1
           }
+          python tools/backend_gui_installability_audit.py --dist build/windows-backend/pharmaml-backend --report build/backend-gui-installability/frozen.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::one or more source modules or package resources are absent from the frozen backend"
+            exit 1
+          }
 
       # Stage the REAL frozen executable tree, not an empty placeholder.
       # tauri.conf.json maps src-tauri/resources/backend to backend/ in the
@@ -1053,7 +1080,53 @@ jobs:
             Write-Host "::error::the Tauri-staged sidecar lost a declared feature or asset"
             exit 1
           }
+          python tools/backend_gui_installability_audit.py --dist $destination --report build/backend-gui-installability/tauri-staged.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri resource copy is missing backend modules or package resources"
+            exit 1
+          }
 
-      - name: Compile the Tauri host with the real sidecar resources
-        working-directory: pharma-ml-toolkit/src-tauri
-        run: cargo build
+      - name: Build both installable Windows packages from this commit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo install tauri-cli --version 2.12.6 --locked
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::tauri-cli installation failed"; exit 1 }
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::Cargo lockfile generation failed"; exit 1 }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the cargo-platform MSRV pin failed"; exit 1 }
+          cargo tauri build --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::Tauri MSI/NSIS installer build failed"; exit 1 }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $bundle = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle"
+          $msiName = "PharmaML Studio_" + $version + "_x64_en-US.msi"
+          $nsisName = "PharmaML Studio_" + $version + "_x64-setup.exe"
+          $msi = Join-Path (Join-Path $bundle "msi") $msiName
+          $nsis = Join-Path (Join-Path $bundle "nsis") $nsisName
+          if (-not (Test-Path $msi)) { Write-Host "::error::the generated MSI is missing: $msi"; exit 1 }
+          if (-not (Test-Path $nsis)) { Write-Host "::error::the generated NSIS installer is missing: $nsis"; exit 1 }
+          Set-Content build/backend-gui-installability/installers.txt ("MSI=" + $msi)
+          Add-Content build/backend-gui-installability/installers.txt ("NSIS=" + $nsis)
+          Write-Host "INSTALLERS BUILT from commit $env:GITHUB_SHA"
+
+      - name: Install, probe, launch, and uninstall MSI and NSIS
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $bundle = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle"
+          $msiName = "PharmaML Studio_" + $version + "_x64_en-US.msi"
+          $nsisName = "PharmaML Studio_" + $version + "_x64-setup.exe"
+          $msi = Join-Path (Join-Path $bundle "msi") $msiName
+          $nsis = Join-Path (Join-Path $bundle "nsis") $nsisName
+          ./tools/windows_installed_gui_audit.ps1 -Version $version -MsiPath $msi -NsisPath $nsis -EvidenceDirectory "build/backend-gui-installability"
+
+      - name: Upload full backend and installed-GUI audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-gui-installability
+          path: pharma-ml-toolkit/build/backend-gui-installability/
+          if-no-files-found: warn
+          retention-days: 30
