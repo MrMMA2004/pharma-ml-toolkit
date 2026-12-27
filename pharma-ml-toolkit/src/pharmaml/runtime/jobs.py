@@ -12,8 +12,9 @@ FastAPI endpoint function.  A job is:
   thread at a time — see ``max_concurrent_expensive_jobs``);
 * driven through the honest state machine::
 
+      QUEUED -> CANCELLED
       QUEUED -> RUNNING -> COMPLETED | FAILED
-                    -> CANCELLATION_REQUESTED -> CANCELLED
+                            -> CANCELLATION_REQUESTED -> CANCELLED
 
 **Cancellation is real and cooperative**: each job carries a
 ``threading.Event`` cancel flag; the job's callable receives it
@@ -184,7 +185,6 @@ class JobManager:
                           record.job_id, exc_info=True)
 
     # -- submission ---------------------------------------------------
-
 
     def submit(
         self,
@@ -365,7 +365,6 @@ class JobManager:
 
     # -- control ------------------------------------------------------
 
-
     def cancel(self, job_id: str) -> JobRecord | None:
         """Request cooperative cancellation for an active job."""
         publish_cancelled = False
@@ -420,7 +419,6 @@ class JobManager:
                                   "stage": stage or ""}, job_id=job_id)
 
     # -- shutdown -----------------------------------------------------
-
 
     @property
     def is_shutdown(self) -> bool:
