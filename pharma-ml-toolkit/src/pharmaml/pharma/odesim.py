@@ -610,7 +610,7 @@ class ODEModel:
         for expression in expressions:
             expression_names = {
                 name for name in _IDENT.findall(expression)
-                if re.fullmatch(r"ET[AP]\\d+", name)
+                if re.fullmatch(r"ET[AP]\d+", name)
             }
             _compile_ode_expression(expression, allowed_names | expression_names)
 
