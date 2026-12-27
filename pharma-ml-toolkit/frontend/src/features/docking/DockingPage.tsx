@@ -2126,7 +2126,13 @@ export function DockingPage({  stageRequest = null,
             envelope.payload,
             "job.progress",
           );
-          setDockProgress((prev) => [...prev, payload]);
+          // r767 (the ظظظ.txt freeze lane): the per-ligand envelope
+          // append is capped to the last 200 — the r762
+          // GenerativePage/DL-Monitor class (the uncapped append's
+          // O(run) growth + O(n) spread-copy starved clicks on long
+          // dock runs); the count line + the last payload keep the
+          // live tail, never the head.
+          setDockProgress((prev) => [...prev, payload].slice(-200));
         } catch (error) {
           setDockError(describeError(error));
         }

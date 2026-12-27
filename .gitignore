@@ -163,3 +163,9 @@ pharma-ml-toolkit/scratch/
 # the patterns keep any git add -A from sweeping the retired code back in
 scratch/quarantine_playground_r766/playground.py
 scratch/quarantine_playground_r766/test_playground.py
+
+# r768: the r767 cut seat's table-only import spec, quarantined whole —
+# the r766 contract (the code file stays disk-only, ignored; the
+# sha-256 manifest beside it IS the tracked receipt); the spec awaits
+# its implementation round and never rides a commit until then
+scratch/quarantine_datasets_table_only_r767/test_datasets_table_only.py

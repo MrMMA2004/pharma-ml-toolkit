@@ -1837,7 +1837,12 @@ export function MDPage({  stageRequest = null,
             envelope.payload,
             "job.progress",
           );
-          setStudyProgress((prev) => [...prev, payload]);
+          // r767 (the freeze lane): the per-stage envelope append is
+          // capped to the last 200 — the r762 GenerativePage class (the
+          // uncapped append's O(run) growth + O(n) spread-copy starved
+          // the UI on long study runs); the progress bar + the last
+          // payload keep the live tail.
+          setStudyProgress((prev) => [...prev, payload].slice(-200));
         } catch (error) {
           setRunError(describeError(error));
         }

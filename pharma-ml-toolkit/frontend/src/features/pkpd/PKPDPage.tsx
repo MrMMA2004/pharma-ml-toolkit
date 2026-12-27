@@ -1925,7 +1925,12 @@ export function PKPDPage({
             envelope.payload,
             "job.progress",
           );
-          setPopProgress((prev) => [...prev, payload]);
+          // r767 (the freeze lane): the per-batch envelope append is
+          // capped to the last 200 — the r762 GenerativePage class (the
+          // uncapped append's O(run) growth + O(n) spread-copy starved
+          // the UI on long population runs); the progress bar + the
+          // last payload keep the live tail.
+          setPopProgress((prev) => [...prev, payload].slice(-200));
         } catch (error) {
           setPopError(describeError(error));
         }

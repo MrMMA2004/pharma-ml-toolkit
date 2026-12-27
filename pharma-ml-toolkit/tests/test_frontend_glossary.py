@@ -41,6 +41,13 @@ VITEST_CLIENT = (
 )
 PKPD_PAGE = REPO / "frontend" / "src" / "features" / "pkpd" / "PKPDPage.tsx"
 ML_PAGE = REPO / "frontend" / "src" / "features" / "ml" / "MLPage.tsx"
+# r767: the explainability/multiresponse stages moved out of MLPage.tsx
+# into ExplainabilityMultiresponseLane.tsx — the HelpTerm popovers ride
+# the lane now, so the wiring pin follows the code.
+XAI_LANE = (
+    REPO / "frontend" / "src" / "features" / "ml"
+    / "ExplainabilityMultiresponseLane.tsx"
+)
 
 
 def test_the_route_serves_the_engine_verbatim() -> None:
@@ -106,7 +113,7 @@ def test_the_pages_wire_the_jargon_dense_labels() -> None:
         "the PK/PD AUC labels lost their glossary popover"
     )
     assert '<HelpTerm term="half_life"' in pkpd
-    ml = ML_PAGE.read_text(encoding="utf-8")
+    ml = XAI_LANE.read_text(encoding="utf-8")
     assert 'import { HelpTerm } from "@/components/help/HelpTerm"' in ml
     assert '<HelpTerm term="metric_r2"' in ml, (
         "the ML metric labels lost their glossary popover"

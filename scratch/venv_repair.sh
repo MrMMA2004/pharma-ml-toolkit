@@ -6,18 +6,31 @@
 # recycle casualty (never committed). This file makes the rebuild one
 # command and rides in git so future firings always have it.
 #
-# Protocol (the r748/r751 documented drill):
-#   1. fresh venv at pharma-ml-toolkit/.venv (Python 3.12)
+# Protocol (the r748/r751 documented drill, the r766/r768 home):
+#   1. the canonical venv at ~/.venv (the current gate-runner convention:
+#      scratch/chunk_gate_r76*.py's PY = ~/.venv/bin/python) — the
+#      platform base stack already stands there; the toolkit stack is
+#      ADDED on top, NEVER rm -rf'd (that home also carries the
+#      platform's own packages; a fresh venv is created only when the
+#      home is absent)
 #   2. the core pins  (requirements.txt, the active block)
 #   3. the feature extras as commented pins (chem/docking/boosting/
 #      explain/selfies/api/reports/QA) — installed WITH the core as
 #      constraints (-c requirements.txt) so ranges cannot drift
 #   4. the MD rides: MDAnalysis 2.11.0 + gridData + mda_xdrlib +
 #      mmtf-python + biopython (the r751 import-chain discovery)
-#   5. torch 2.14.1 from the CPU index (single chain, no CUDA)
+#   5. torch 2.14.1 from the CPU index — the survived PolarFS wheel
+#      at /tmp/my-project/wheels/ preferred when present (the r766
+#      precedent: the 196 MB wheel never touches the rootfs)
 #   6. the editable toolkit install (--no-deps --no-build-isolation)
 #   7. import probes (rdkit/torch/MDAnalysis/gridData/fastapi/pharmaml)
 #   8. VENV-REPAIR-DONE
+#
+# r768 additions to the codified text: PIP_CACHE_DIR + TMPDIR parked on
+# PolarFS (/tmp/my-project) so neither the http cache nor the unpack
+# temp ever burns rootfs, and the pip steps stay foreground (the
+# background-process death class never strikes pip when it runs
+# foreground — stage the steps across tool windows if the wall bites).
 #
 # Usage: bash scratch/venv_repair.sh FOREGROUND   (FOREGROUND = run pip
 #        in the calling shell, the background-process death class never
@@ -25,13 +38,17 @@
 set -uo pipefail
 ROOT=/home/z/my-project
 TK=$ROOT/pharma-ml-toolkit
-VENV=$TK/.venv
+VENV=/home/z/.venv
 PIP="$VENV/bin/pip -q"
 CORE="$TK/requirements.txt"
 
+export PIP_CACHE_DIR=/tmp/my-project/pip-http-cache
+export TMPDIR=/tmp/my-project/piptmp
+
 echo "[venv-repair] python: $(python3 --version 2>&1)"
-rm -rf "$VENV"
-python3 -m venv "$VENV" || { echo '[venv-repair] venv create FAILED'; exit 1; }
+if [ ! -x "$VENV/bin/pip" ]; then
+  python3 -m venv "$VENV" || { echo '[venv-repair] venv create FAILED'; exit 1; }
+fi
 "$VENV/bin/pip" install -q -U pip setuptools wheel
 
 echo "[venv-repair] 1/6 core pins"
@@ -69,8 +86,14 @@ echo "[venv-repair] 4b/6 notebook + legacy-GUI + freeze lanes"
 $PIP install -c "$CORE" nbformat nbclient ipykernel \
   PySide6 pyqtgraph qdarkstyle qt-material pyinstaller || exit 1
 
-echo "[venv-repair] 5/6 torch 2.14.1 CPU (single chain)"
-$PIP install -c "$CORE" torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu || exit 1
+echo "[venv-repair] 5/6 torch 2.14.1 CPU (the survived PolarFS wheel
+  preferred, the r766 precedent)"
+TORCH_WHEEL=$(ls /tmp/my-project/wheels/torch-2.14.1+cpu-cp312-*.whl 2>/dev/null | head -1)
+if [ -n "$TORCH_WHEEL" ]; then
+  $PIP install -c "$CORE" "$TORCH_WHEEL" || exit 1
+else
+  $PIP install -c "$CORE" torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu || exit 1
+fi
 
 echo "[venv-repair] 6/6 editable toolkit install"
 $PIP install -e "$TK" --no-deps --no-build-isolation || exit 1

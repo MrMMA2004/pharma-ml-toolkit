@@ -2338,6 +2338,9 @@ def test_the_datasets_inspect_templates_survive_both_locales() -> None:
 # precedent — the DATASET REGISTRY's own vocabulary).
 
 ML_PAGE = SRC / "features" / "ml" / "MLPage.tsx"
+# r767: the explainability/multiresponse stages live in the lane component
+# extracted out of MLPage.tsx — the conformal aria render sites ride it.
+XAI_LANE = SRC / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
 
 
 def test_the_ml_select_dataset_lane_consumes_the_dictionary() -> None:
@@ -20301,7 +20304,10 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
     column names, the interval bounds, the coverage rows, the
     prediction sets, the split/label option VALUES) stays machine — a
     re-frozen English aria literal in the page is a red test."""
-    src = _read(ML_PAGE)
+    # r767: the conformal panel's render sites ride the lane extracted
+    # out of MLPage.tsx — the aria pins read the page + the lane together
+    # (the explainability-lane test's concatenation precedent).
+    src = _read(ML_PAGE) + "\n" + _read(XAI_LANE)
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExplainability" in src
     assert "xaiStrings" in src, "the lane var left the page top"
