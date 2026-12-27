@@ -1092,10 +1092,45 @@ jobs:
             throw "Generated MSI installation failed (exit $installExit; path: $msi)"
           }
 
-          $root = Join-Path $env:ProgramFiles "PharmaML Studio"
+          $roots = @(
+            (Join-Path $env:ProgramFiles "PharmaML Studio"),
+            (Join-Path $env:LOCALAPPDATA "Programs\PharmaML Studio"),
+            (Join-Path $env:LOCALAPPDATA "PharmaML Studio")
+          )
+          $uninstallRoots = @(
+            "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+            "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+            "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+          )
+          foreach ($registryRoot in $uninstallRoots) {
+            if (Test-Path $registryRoot) {
+              foreach ($entry in Get-ChildItem $registryRoot -ErrorAction SilentlyContinue) {
+                $metadata = Get-ItemProperty $entry.PSPath -ErrorAction SilentlyContinue
+                if ($metadata.DisplayName -like "*PharmaML Studio*" -and $metadata.InstallLocation) {
+                  $roots += $metadata.InstallLocation
+                }
+              }
+            }
+          }
+          $root = $null
           $deadline = (Get-Date).AddSeconds(120)
-          while (-not (Test-Path $root) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
-          if (-not (Test-Path $root)) { throw "Installed GUI directory not found: $root" }
+          while (-not $root -and (Get-Date) -lt $deadline) {
+            foreach ($candidate in ($roots | Select-Object -Unique)) {
+              if (Test-Path $candidate) {
+                $candidateHost = Get-ChildItem $candidate -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Name -ne "pharmaml-backend.exe" } |
+                  Select-Object -First 1
+                $candidateSidecar = Get-ChildItem $candidate -Recurse -Filter "pharmaml-backend.exe" -ErrorAction SilentlyContinue |
+                  Select-Object -First 1
+                if ($candidateHost -and $candidateSidecar) {
+                  $root = (Resolve-Path $candidate).Path
+                  break
+                }
+              }
+            }
+            if (-not $root) { Start-Sleep -Seconds 2 }
+          }
+          if (-not $root) { throw "Installed PharmaML Studio host and backend sidecar were not found in known MSI install locations" }
 
           $hostExe = Join-Path $root "pharmaml-studio.exe"
           if (-not (Test-Path $hostExe)) {
