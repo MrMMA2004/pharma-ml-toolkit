@@ -15,9 +15,10 @@
  * samples the actual host/sidecar process metrics from Windows PowerShell.
  */
 import { chromium } from "@playwright/test";
-import { execFileSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const WORKSPACES = [
   "Introduction",
@@ -122,6 +123,48 @@ function windowsProcessSnapshot(hostPid) {
       freeRamBytes: Number(parsed.System?.FreeRamBytes ?? 0),
     },
   };
+}
+
+
+function startNativeSaveDialogAutomation(targetPath) {
+  const scriptPath = path.resolve("frontend/scripts/windows-native-save-dialog.ps1");
+  const child = spawn(
+    "powershell.exe",
+    [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      scriptPath,
+      "-TargetPath",
+      targetPath,
+      "-TimeoutSeconds",
+      "60",
+    ],
+    { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
+  child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+  const result = new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code !== 0) {
+        reject(new Error("Native save dialog automation failed (" + code + "): " + stderr + stdout));
+        return;
+      }
+      const lines = stdout.trim().split(/\r?\n/);
+      try {
+        resolve(JSON.parse(lines[lines.length - 1]));
+      } catch (error) {
+        reject(new Error("Native save dialog automation returned invalid JSON: " + String(error) + "; output=" + stdout));
+      }
+    });
+  });
+  return { child, result };
 }
 
 async function main() {
@@ -291,9 +334,47 @@ async function main() {
       radius: 2,
     };
 
-    report.checks.nativeSaveDialogInvoked = false;
-    report.checks.nativeSaveDialogNote =
-      "Export controls were verified in the installed UI; native Windows save-dialog automation is a separate acceptance lane.";
+    // Exercise the real table-artifact export -> digest verification ->
+    // native Windows save dialog -> Rust write/read-back broker path.
+    const exportComputedFrame = page.getByRole("button", {
+      name: /^Export computed frame$/i,
+    });
+    await exportComputedFrame.click();
+    const downloadComputedFrame = page.getByRole("button", {
+      name: /^Download /i,
+    }).first();
+    await downloadComputedFrame.waitFor({ state: "visible", timeout: 90_000 });
+    const outputDirectory = process.env.RUNNER_TEMP ?? path.dirname(reportPath);
+    const savedPath = path.join(outputDirectory, "pharmaml-installed-smoke-export.csv");
+    const saveAutomation = startNativeSaveDialogAutomation(savedPath);
+    await downloadComputedFrame.click({ timeout: 180_000 });
+    const dialogEvidence = await saveAutomation.result;
+    const savedStats = await stat(savedPath);
+    const savedBytes = await readFile(savedPath);
+    const savedSha256 = createHash("sha256").update(savedBytes).digest("hex");
+    if (savedStats.size <= 0 || savedStats.size !== savedBytes.length) {
+      throw new Error("Native save dialog produced an empty or inconsistent file.");
+    }
+    if (dialogEvidence.sha256 !== savedSha256 || dialogEvidence.size_bytes !== savedStats.size) {
+      throw new Error("Native save-dialog PowerShell evidence differs from the file read by Node.");
+    }
+    if (!savedBytes.toString("utf8").includes("bit_")) {
+      throw new Error("The native export file does not look like the computed fingerprint CSV.");
+    }
+    const digestStatus = await page.getByText(/^digest verified:/i).textContent();
+    const expectedDigestPrefix = digestStatus?.match(/digest verified:\s*([a-f0-9]{16})/i)?.[1];
+    if (!expectedDigestPrefix || !savedSha256.startsWith(expectedDigestPrefix)) {
+      throw new Error("The native saved file SHA-256 does not match the digest shown by the Studio export lane.");
+    }
+    report.checks.nativeSaveDialogInvoked = true;
+    report.checks.nativeArtifactSave = {
+      path: savedPath,
+      size_bytes: savedStats.size,
+      sha256: savedSha256,
+      digest_verified_against_studio: true,
+      filesystem_read_back: true,
+      ui_automation: dialogEvidence,
+    };
 
     const initialSnapshot = windowsProcessSnapshot(hostPid);
     report.resourceSamples.push({
