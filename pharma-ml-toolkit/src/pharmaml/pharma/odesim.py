@@ -133,7 +133,7 @@ _SAFE_FUNCTIONS: dict[str, object] = {
 _SAFE_CONSTANTS = set(_SAFE_NAMESPACE) - set(_SAFE_FUNCTIONS)
 
 
-def _compile_ode_expression(expression: str, allowed_names: set[str]) -> CodeType:
+def _compile_ode_expression(expression: str, allowed_names: set[str]) -> NumericExpression:
     """Compile a model expression using only the ODE numeric namespace."""
     return compile_numeric_expression(
         expression,
@@ -640,7 +640,7 @@ class ODEModel:
                     )
         for name, rhs in self.outputs:
             for ident in set(_IDENT.findall(rhs)):
-                if ident not in known and not _is_eta(ident):
+                if ident not in known and not _is_random_effect(ident):
                     raise ValueError(
                         f"output {name!r} references unknown name {ident!r}"
                     )
