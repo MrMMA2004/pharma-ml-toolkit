@@ -287,6 +287,26 @@ def test_run_autodock4_refuses_the_gpf_referenced_leaked_receptor(tmp_path: Path
     assert not (work / "autogrid4.failure.log").exists()
 
 
+
+
+def test_run_autodock4_refuses_gpf_receptor_path_traversal(tmp_path: Path):
+    """A GPF cannot make the preflight read outside its run directory."""
+    from pharmaml.docking.workflow import run_autodock4
+
+    work = tmp_path / "ligand_escape"
+    work.mkdir()
+    outside = tmp_path / "outside_receptor.pdbqt"
+    outside.write_text(BAD_RECEPTOR_PDBQT, encoding="utf-8")
+    (work / "r.gpf").write_text(
+        "ligand_types C\nreceptor ../outside_receptor.pdbqt\n",
+        encoding="utf-8",
+    )
+    result = run_autodock4(work)
+    assert result.ok is False
+    assert "relative path contained in the docking run directory" in str(result.error)
+    assert not (work / "r.glg").exists()
+    assert not (work / "autogrid4.failure.log").exists()
+
 def test_run_autodock4_refuses_a_missing_gpf_receptor(tmp_path: Path):
     """An unresolved GPF reference must never be deferred to AutoGrid."""
     from pharmaml.docking.workflow import run_autodock4
