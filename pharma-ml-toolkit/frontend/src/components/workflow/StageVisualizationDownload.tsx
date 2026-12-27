@@ -184,6 +184,7 @@ export const NON_RESULT_STAGE_SUFFIXES: readonly string[] = [
   "engine",
   "binding-site-grid",
   "starting-molecules",
+  "constraints-objectives",
 ];
 
 export function stageResultPanelsAllowedForProducer(producerId?: string): boolean {
