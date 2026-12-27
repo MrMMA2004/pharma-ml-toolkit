@@ -410,6 +410,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          python packaging/windows/frozen_feature_probe.py --dist "$env:MSI_SIDECAR_DIR"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the installed MSI failed the required frozen-feature probe"
+            exit 1
+          }
           python tools/backend_gui_installability_audit.py --source --installed "$env:MSI_SIDECAR_DIR" --report "$env:EVIDENCE_DIR/backend-gui-installability.json"
           if ($LASTEXITCODE -ne 0) {
             Write-Host "::error::the installed MSI is missing one or more source backend modules or package resources"
