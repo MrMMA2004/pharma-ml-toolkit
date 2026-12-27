@@ -96,7 +96,7 @@ def compile_numeric_expression(
             if (
                 isinstance(node.op, ast.Pow)
                 and isinstance(node.right, ast.Constant)
-                and type(node.right.value) in (int, float)
+                and isinstance(node.right.value, (int, float))
                 and abs(node.right.value) > 1000
             ):
                 raise ValueError("literal exponent magnitude is limited to 1000")
@@ -138,27 +138,27 @@ def _evaluate_node(
             return functions[node.id]
         raise NameError(f"unknown numeric-expression name {node.id!r}")
     if isinstance(node, ast.BinOp):
-        operation = _BINARY_OPERATORS.get(type(node.op))
-        if operation is None:
+        binary_operation = _BINARY_OPERATORS.get(type(node.op))
+        if binary_operation is None:
             raise ValueError("unsupported arithmetic operator")
-        return operation(
+        return binary_operation(
             _evaluate_node(node.left, variables, functions),
             _evaluate_node(node.right, variables, functions),
         )
     if isinstance(node, ast.UnaryOp):
-        operation = _UNARY_OPERATORS.get(type(node.op))
-        if operation is None:
+        unary_operation = _UNARY_OPERATORS.get(type(node.op))
+        if unary_operation is None:
             raise ValueError("unsupported unary operator")
-        return operation(_evaluate_node(node.operand, variables, functions))
+        return unary_operation(_evaluate_node(node.operand, variables, functions))
     if isinstance(node, ast.Compare):
         left = _evaluate_node(node.left, variables, functions)
         result: Any = None
         for operator_node, comparator in zip(node.ops, node.comparators):
-            operation = _COMPARE_OPERATORS.get(type(operator_node))
-            if operation is None:
+            compare_operation = _COMPARE_OPERATORS.get(type(operator_node))
+            if compare_operation is None:
                 raise ValueError("unsupported comparison operator")
             right = _evaluate_node(comparator, variables, functions)
-            current = operation(left, right)
+            current = compare_operation(left, right)
             result = current if result is None else operator.and_(result, current)
             left = right
         return result
