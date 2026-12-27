@@ -30,7 +30,6 @@ from pharmaml.utils.reshape import (
     resample_timeseries,
     rolling_window,
 )
-
 from pharmaml.utils.scalars import (
     to_python_list,
     to_python_scalar,
