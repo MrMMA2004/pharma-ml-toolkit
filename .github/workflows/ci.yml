@@ -1082,12 +1082,14 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $version = (Get-Content VERSION -Raw).Trim()
-          $msi = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          $msiRelative = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          $msi = (Resolve-Path $msiRelative).Path
           $installLog = Join-Path $env:RUNNER_TEMP "pharmaml-msi-install.log"
-          $install = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$installLog`"" -Wait -PassThru
-          if ($install.ExitCode -ne 0 -and $install.ExitCode -ne 3010) {
+          & msiexec.exe /i $msi /qn /norestart /l*v $installLog
+          $installExit = $LASTEXITCODE
+          if ($installExit -ne 0 -and $installExit -ne 3010) {
             Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
-            throw "Generated MSI installation failed (exit $($install.ExitCode))"
+            throw "Generated MSI installation failed (exit $installExit; path: $msi)"
           }
 
           $root = Join-Path $env:ProgramFiles "PharmaML Studio"
