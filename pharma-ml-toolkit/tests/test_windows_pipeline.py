@@ -388,3 +388,47 @@ def test_pr_ci_freezes_and_stages_the_real_windows_sidecar() -> None:
         "an empty resource placeholder is not evidence that the installable "
         "GUI contains the backend"
     )
+
+
+@pytest.mark.checkout_only
+def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
+    """The MSI gate must automate the installed WebView2 host, not Vite."""
+    workflow = _read(WORKFLOWS / "ci.yml")
+    marker = "  studio-tauri-windows:\n"
+    assert marker in workflow
+    job = workflow.split(marker, 1)[1]
+    import re
+
+    match = re.search(r"(?m)^  [a-z0-9_-]+:\s*$", job)
+    if match is not None:
+        job = job[: match.start()]
+
+    for token in (
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "PHARMAML_STUDIO_DATA",
+        "node frontend/scripts/installed-studio-acceptance.mjs",
+        "--soak-minutes 45",
+        "--sample-interval-seconds 10",
+        "logs/installed-studio-acceptance.json",
+        "Installed MSI + WebView2 GUI + 45-minute resource soak: PASS",
+    ):
+        assert token in job, f"installed WebView2 acceptance gate is missing {token!r}"
+
+    runner = FRONTEND / "scripts" / "installed-studio-acceptance.mjs"
+    assert runner.is_file(), "the installed WebView2 acceptance runner is missing"
+    source = _read(runner)
+    for token in (
+        "chromium.connectOverCDP",
+        "WORKSPACES",
+        "installedDatasetDemoImport",
+        "installedVisualizationAndDownloadSurfaces",
+        "windowsProcessSnapshot",
+        "resourceSamples",
+        "systemResourceSummary",
+        "soakCompleted",
+    ):
+        assert token in source, f"installed GUI acceptance runner is missing {token!r}"
+    assert "playwright.fullstack.config" not in source, (
+        "the installed GUI acceptance runner must not silently fall back to Vite"
+    )
