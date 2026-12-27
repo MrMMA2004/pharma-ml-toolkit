@@ -1161,7 +1161,7 @@ jobs:
           python tools/backend_gui_installability_audit.py --source --installed "$($sidecar.DirectoryName)" --report logs/backend-gui-installability.json
           if ($LASTEXITCODE -ne 0) { throw "Installed backend module/resource inventory failed" }
 
-          python -m pytest tests/test_backend_gui_installability.py tests/test_capability_registry.py tests/test_frontend_capability_census.py tests/test_phase5_remaining.py::TestPkpdScenarioWorkflow -o addopts="-q --tb=short"
+          python -m pytest tests/test_backend_gui_installability.py tests/test_capability_registry.py tests/test_frontend_capability_census.py tests/api/test_chemistry_compute_rejects.py tests/api/test_chemistry_catalog.py tests/test_phase5_remaining.py::TestPkpdScenarioWorkflow -o addopts="-q --tb=short"
           if ($LASTEXITCODE -ne 0) { throw "Installed Windows GUI source/API/frontend parity regression suite failed" }
 
           # Isolate both WebView2 profile and backend persistence for this runner.
@@ -1247,5 +1247,6 @@ jobs:
             pharma-ml-toolkit/logs/windows-backend-gui-installability.txt
             pharma-ml-toolkit/logs/pharmaml-msi-install.log
             pharma-ml-toolkit/logs/installed-studio-acceptance.json
+            ${{ runner.temp }}/pharmaml-installed-smoke-export.csv
           if-no-files-found: ignore
           retention-days: 30
