@@ -150,6 +150,24 @@ class TestOdeLane:
         derivative = rhs(0.0, np.asarray([4.0]), np.zeros(1))
         assert derivative[0] == pytest.approx(-1.0)
 
+    def test_model_rejects_cyclic_output_dependencies_at_parse_time(self):
+        with pytest.raises(ValueError, match="output definitions form a cycle"):
+            ODEModel(
+                "d/dt(centr) = -k * centr; "
+                "A = B + 1; "
+                "B = A + 1; "
+                "k = 0.1"
+            )
+
+    def test_model_rejects_duplicate_output_definitions(self):
+        with pytest.raises(ValueError, match="duplicate ODE output definitions"):
+            ODEModel(
+                "d/dt(centr) = -k * centr; "
+                "A = centr; "
+                "A = centr * 2; "
+                "k = 0.1"
+            )
+
     def test_rhs_resolves_dependent_outputs_in_dependency_order(self, client):
         model = (
             "d/dt(centr) = -k * B; "
