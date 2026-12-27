@@ -159,6 +159,15 @@ describe("the capability DETAIL lane (the r426 connect-up)", () => {
 
 
 
+
+  it("rejects malformed card/workspace metadata in a detail record", async () => {
+    const malformed = { ...DETAIL, workspace: null };
+    vi.mocked(api.get).mockResolvedValueOnce(malformed);
+    await expect(capabilitiesApi.capability("ml.bench")).rejects.toThrow(
+      /workspace is malformed/,
+    );
+  });
+
   it("accepts a frontend-only capability with an explicit UI source", async () => {
     const frontendOnly = {
       ...DETAIL,
