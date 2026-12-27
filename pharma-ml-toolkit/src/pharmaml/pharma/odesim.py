@@ -68,7 +68,6 @@ from __future__ import annotations
 
 import math
 import re
-from types import CodeType
 from typing import Any
 
 import numpy as np
@@ -697,8 +696,8 @@ class ODEModel:
 
         ``params`` may override or extend the parsed parameters — the
         hook :func:`simulate_subjects` uses to inject ``ETA1 …`` draws.
-        Outputs the ODEs depend on are evaluated first through a
-        nested-lambda application (the dependency-ordered prefix).
+        Outputs that depend on other outputs are evaluated in dependency
+        order by the restricted numeric-expression interpreter.
         """
         merged = self._merged_params(params)
         ordered = self._ordered_outputs()
@@ -708,21 +707,32 @@ class ODEModel:
             | {name for name, _ in ordered}
             | {"t"}
         )
-        for expression in list(self._odes.values()) + [rhs for _, rhs in ordered]:
-            _compile_ode_expression(expression, allowed_names)
-        scope: dict[str, object] = {"__builtins__": {}, **_SAFE_NAMESPACE}
-        scope.update(merged)
-        ode_list = ", ".join(self._odes[s] for s in self.states)
-        body = f"[{ode_list}]"
-        # Nest in reverse so each dependency is bound before the next
-        # output expression is evaluated (A before B when B references A).
-        for output_name, output_expression in reversed(ordered):
-            body = f"(lambda {output_name}: {body})({output_expression})"
-        src = f"lambda t, {', '.join(self.states)}: {body}"
-        fn = eval(src, scope)
+        compiled_outputs = [
+            (name, _compile_ode_expression(expression, allowed_names))
+            for name, expression in ordered
+        ]
+        compiled_odes = [
+            (state, _compile_ode_expression(self._odes[state], allowed_names))
+            for state in self.states
+        ]
 
         def rhs(t: float, y: np.ndarray, rates: np.ndarray) -> np.ndarray:
-            deriv = np.asarray(fn(t, *y), dtype=float)
+            env: dict[str, object] = dict(merged)
+            env["t"] = float(t)
+            env.update(dict(zip(self.states, (float(value) for value in y))))
+            for name, expression in compiled_outputs:
+                env[name] = evaluate_numeric_expression(
+                    expression, variables=env, functions=_SAFE_NAMESPACE
+                )
+            deriv = np.asarray(
+                [
+                    evaluate_numeric_expression(
+                        expression, variables=env, functions=_SAFE_NAMESPACE
+                    )
+                    for _, expression in compiled_odes
+                ],
+                dtype=float,
+            )
             if rates.any():
                 deriv = deriv + rates
             return deriv
@@ -754,23 +764,25 @@ class ODEModel:
             if pending and not layer:
                 cycle = ", ".join(n for n, _ in pending)
                 raise ValueError(f"output definitions form a cycle: {cycle}")
-        all_names = [name for layer in layers for name, _ in layer]
+        evaluation_order = [item for layer in layers for item in layer]
+        all_names = [name for name, _ in evaluation_order]
         allowed_names = set(merged) | set(self.states) | set(all_names) | {"t"}
         compiled = [
             (name, _compile_ode_expression(rhs, allowed_names))
-            for name, rhs in ordered
+            for name, rhs in evaluation_order
         ]
-        eval_globals: dict[str, object] = {"__builtins__": {}, **_SAFE_NAMESPACE}
 
         def outputs(t: float, y: np.ndarray) -> list[float]:
-            env: dict[str, float] = dict(merged)
-            state_values = dict(zip(self.states, (float(v) for v in y)))
-            for name, code in compiled:
-                local = dict(env)
-                local["t"] = t
-                local.update(state_values)
-                env[name] = float(eval(code, eval_globals, local))
-            return [env[name] for name in all_names]
+            env: dict[str, object] = dict(merged)
+            env["t"] = float(t)
+            env.update(dict(zip(self.states, (float(v) for v in y))))
+            for name, expression in compiled:
+                env[name] = float(
+                    evaluate_numeric_expression(
+                        expression, variables=env, functions=_SAFE_NAMESPACE
+                    )
+                )
+            return [float(env[name]) for name in all_names]
 
         outputs._names = all_names  # type: ignore[attr-defined]
         return outputs
