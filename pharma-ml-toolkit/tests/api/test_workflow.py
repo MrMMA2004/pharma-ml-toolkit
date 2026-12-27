@@ -144,7 +144,7 @@ class TestStepsRegistry:
         body = client.get(STEPS_URL, headers=auth_headers()).json()
         assert "records" in body["engine"]["port_kinds"]
         assert "dataframe" in body["engine"]["port_kinds"]
-        assert len(body["steps"]) == 14  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca
+        assert len(body["steps"]) == 15  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca; r770 truing: +1 pkpd.scenario (the freebuff wave-2 last commit added the dose-scenario step without truing this count -- the api2 leg was never re-run on their tip)
 
     def test_every_step_carries_typed_ports_and_its_real_backend(
         self, client,

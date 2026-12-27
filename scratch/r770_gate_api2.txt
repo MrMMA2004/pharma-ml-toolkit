@@ -26,4 +26,4 @@ tests/api/test_runs.py::TestCompletedRun::test_requested_hyperparameters_and_see
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api2 files=42 rc=0 duration=200s log=/home/z/my-project/scratch/r770_gate_api2.txt
+[gate] leg=api2 files=42 rc=0 duration=207s log=/home/z/my-project/scratch/r770_gate_api2.txt
