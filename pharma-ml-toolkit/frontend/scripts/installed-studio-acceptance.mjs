@@ -130,7 +130,7 @@ async function runOdeSmoke(page) {
   const pkpd = page.getByRole("button", { name: workspacePattern("PK/PD") }).first();
   await pkpd.waitFor({ state: "visible", timeout: 30_000 });
   await pkpd.click({ timeout: 15_000 });
-  const fitStage = page.getByRole("button", { name: /Fit\\/Simulate/i }).first();
+  const fitStage = page.getByRole("button", { name: /Fit\/Simulate/i }).first();
   await fitStage.waitFor({ state: "visible", timeout: 30_000 });
   await fitStage.click({ timeout: 15_000 });
 
