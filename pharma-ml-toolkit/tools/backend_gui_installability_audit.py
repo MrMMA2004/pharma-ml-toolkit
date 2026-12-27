@@ -213,7 +213,7 @@ def build_report() -> dict[str, Any]:
             tree = ast.parse(source, filename=str(path))  # ignore prose comments that happen to start with "type:"
         except SyntaxError as exc:
             parse_errors.append(
-                {"path": path.relative_to(ROOT).as_posix(), "error": f"{exc.msg} at line {exc.lineno}"}
+                {"path": path.relative_to(ROOT).as_posix(), "error": f"{exc.msg} at line {exc.lineno}: {(exc.text or '').strip()}"}
             )
             tree = ast.Module(body=[], type_ignores=[])
         file_by_module[module] = path
@@ -370,6 +370,10 @@ def main() -> int:
         f"{summary['studio_import_reachable_modules']} modules reachable from the API package; "
         f"{summary['not_statically_reachable_from_api']} are outside that static graph"
     )
+    if report["uncovered_api_operations"]:
+        print("UNMAPPED API OPERATIONS (no detected frontend API caller):")
+        for item in report["uncovered_api_operations"]:
+            print(f"  {item['method']} {item['path']}")
     if report["parse_errors"]:
         for error in report["parse_errors"]:
             print(f"PYTHON PARSE ERROR: {error['path']}: {error['error']}")
