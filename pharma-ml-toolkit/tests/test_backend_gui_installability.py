@@ -156,8 +156,10 @@ def test_pull_request_ci_builds_installs_and_audits_the_real_windows_gui():
     assert "cargo tauri build --target x86_64-pc-windows-msvc" in workflow
     assert "Start-Process -FilePath $msiexec" in workflow
     assert "-PassThru -Wait -WindowStyle Hidden" in workflow
-    assert "$installExit = [int]$installProcess.ExitCode" in workflow
-    assert "MainEngineThread is returning (0|3010)" in workflow
+    assert "$installExit = [int]$terminalRecord.Matches[-1].Groups[1].Value" in workflow
+    assert "MainEngineThread is returning (\\d+)" in workflow
+    assert "MSI transaction log (process ExitCode unavailable)" in workflow
+    assert "$null -ne $processExit" in workflow
     assert "msiexec.exe /i $msi /qn /norestart /l*v $installLog" not in workflow
     assert "$msi = (Resolve-Path $msiRelative).Path" in workflow
     assert "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall" in workflow
