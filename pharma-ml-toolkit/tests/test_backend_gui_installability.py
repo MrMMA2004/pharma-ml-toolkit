@@ -70,10 +70,10 @@ def test_every_openapi_operation_has_an_explicit_ui_mapping_state(audit_report):
 def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_report):
     expected_callers = {
         ("GET", "/api/v1/amr/antibiotics"): "services/amr/client.ts",
-        ("get", "/api/v1/amr/organisms"): "services/amr/client.ts",
-        ("get", "/api/v1/artifacts"): "services/artifacts/client.ts",
-        ("get", "/api/v1/runs"): "services/runs/client.ts",
-        ("get", "/api/v1/samples"): "services/samples/client.ts",
+        ("GET", "/api/v1/amr/organisms"): "services/amr/client.ts",
+        ("GET", "/api/v1/artifacts"): "services/artifacts/client.ts",
+        ("GET", "/api/v1/runs"): "services/runs/client.ts",
+        ("GET", "/api/v1/samples"): "services/samples/client.ts",
     }
     by_operation = {
         (item["method"], item["path"]): item
@@ -86,6 +86,41 @@ def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_
             f"{key} was not attributed to the expected API client: "
             f"{operation['frontend_callers']}"
         )
+
+
+def test_openapi_api_operations_include_request_and_response_contract_shapes(audit_report):
+    operations = {
+        (item["method"], item["path"]): item
+        for item in audit_report["api_operations"]
+    }
+    fingerprints = operations[("POST", "/api/v1/chemistry/fingerprints")]
+    assert fingerprints["request_contract"]["body"]["required"] is True
+    body_schema = fingerprints["request_contract"]["body"]["content"]["application/json"]
+    assert body_schema["ref"] == "FingerprintsRequest"
+    assert body_schema["resolved"] is True
+    assert "smiles" in body_schema["schema"]["properties"]
+    assert "radius" in body_schema["schema"]["properties"]
+    assert "n_bits" in body_schema["schema"]["properties"]
+    assert any(response["status"] == "200" for response in fingerprints["success_responses"])
+    assert "422" in fingerprints["declared_error_responses"]
+
+    imported_columns = operations[("POST", "/api/v1/datasets/{dataset_id}/columns")]
+    assert any(
+        parameter["name"] == "dataset_id"
+        and parameter["in"] == "path"
+        and parameter["required"]
+        for parameter in imported_columns["request_contract"]["parameters"]
+    )
+    columns_body = imported_columns["request_contract"]["body"]["content"]["application/json"]
+    assert columns_body["ref"] == "DatasetColumnsRequest"
+    assert columns_body["resolved"] is True
+
+    samples = operations[("GET", "/api/v1/samples")]
+    assert any(
+        parameter["name"] == "workflow" and parameter["in"] == "query"
+        for parameter in samples["request_contract"]["parameters"]
+    )
+    assert samples["success_responses"]
 
 
 def test_frozen_feature_matrix_points_to_real_backend_modules():
