@@ -1142,11 +1142,41 @@ jobs:
           $msiRelative = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
           $msi = (Resolve-Path $msiRelative).Path
           $installLog = Join-Path (Get-Location) "logs/pharmaml-msi-install.log"
-          & msiexec.exe /i $msi /qn /norestart /l*v $installLog
-          $installExit = $LASTEXITCODE
-          if ($installExit -ne 0 -and $installExit -ne 3010) {
+          $msiexec = Join-Path $env:SystemRoot "System32/msiexec.exe"
+          if (-not (Test-Path $msiexec)) { throw "Windows Installer executable not found: $msiexec" }
+          if (Test-Path $installLog) { Remove-Item $installLog -Force }
+
+          # Wait for the MSI client process. Some Windows Installer host
+          # configurations do not populate Process.ExitCode for this
+          # service-backed transaction; the verbose MSI transaction record
+          # is therefore the authoritative success signal, not a null value.
+          $installProcess = Start-Process -FilePath $msiexec -ArgumentList @(
+            "/i", ('"{0}"' -f $msi), "/qn", "/norestart", "/l*v", ('"{0}"' -f $installLog)
+          ) -PassThru -Wait -WindowStyle Hidden
+          if (-not (Test-Path $installLog)) {
+            throw "Windows Installer returned without producing its verbose log"
+          }
+          $terminalRecords = @(
+            Select-String -Path $installLog -Pattern "MainEngineThread is returning (\d+)" -AllMatches
+          )
+          $terminalRecord = $terminalRecords | Select-Object -Last 1
+          if (-not $terminalRecord -or $terminalRecord.Matches.Count -eq 0) {
             Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
-            throw "Generated MSI installation failed (exit $installExit; path: $msi)"
+            throw "MSI log has no terminal transaction result"
+          }
+          $installExit = [int]$terminalRecord.Matches[-1].Groups[1].Value
+          if ($installExit -notin @(0, 3010)) {
+            Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
+            throw "Generated MSI installation failed (transaction result $installExit; path: $msi)"
+          }
+          $processExit = $installProcess.ExitCode
+          if ($null -ne $processExit -and [int]$processExit -notin @(0, 3010)) {
+            throw "Windows Installer client exited with $processExit despite the MSI transaction result $installExit"
+          }
+          $installExitEvidence = if ($null -eq $processExit) {
+            "MSI transaction log (process ExitCode unavailable)"
+          } else {
+            "process + MSI transaction log"
           }
 
           $roots = @(
