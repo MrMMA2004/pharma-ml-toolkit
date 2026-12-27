@@ -87,7 +87,7 @@ function windowsProcessSnapshot(hostPid) {
     "foreach($p in $webview){$rows += [pscustomobject]@{Name='webview2-runtime';Id=$p.Id;CpuSeconds=$p.CPU;WorkingSetBytes=$p.WorkingSet64;PrivateBytes=$p.PrivateMemorySize64;Handles=$p.HandleCount;Threads=$p.Threads.Count}}",
     "$os=Get-CimInstance Win32_OperatingSystem",
     "$cpu=$null",
-    "try{$cpuSample=Get-Counter -Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop;if($cpuSample.CounterSamples.Count -gt 0){$cpu=[double]$cpuSample.CounterSamples[0].CookedValue}}catch{}",
+    "try{$cpuSample=Get-Counter -Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop;if($cpuSample.CounterSamples.Count -gt 0){$cpu=[double]$cpuSample.CounterSamples[0].CookedValue}}catch{}",
     "$snapshot=[pscustomobject]@{Processes=$rows;System=[pscustomobject]@{CpuPercent=$cpu;TotalRamBytes=[int64]$os.TotalVisibleMemorySize*1024;FreeRamBytes=[int64]$os.FreePhysicalMemory*1024}}",
     "ConvertTo-Json -InputObject $snapshot -Compress",
   ].join("; ");
@@ -255,13 +255,20 @@ async function main() {
     // repository sample; the confirmation is deliberately retained.
     const datasetsButton = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
     await datasetsButton.click();
-    const loadDemo = page.getByRole("button", { name: /^Load demo$/i }).first();
-    await loadDemo.waitFor({ state: "visible", timeout: 45_000 });
+    const tabularKind = page.getByText(/table → dataset/i).first();
+    await tabularKind.waitFor({ state: "visible", timeout: 45_000 });
+    const sampleRow = tabularKind.locator("xpath=ancestor::li");
+    const loadDemo = sampleRow.getByRole("button", { name: /^Load demo$/i });
+    await loadDemo.waitFor({ state: "visible", timeout: 15_000 });
     await loadDemo.click();
-    const confirmLoad = page.getByRole("button", { name: /^Confirm load$/i }).first();
+    const confirmLoad = sampleRow.getByRole("button", { name: /^Confirm load$/i });
     await confirmLoad.waitFor({ state: "visible", timeout: 15_000 });
     await confirmLoad.click();
     await confirmLoad.waitFor({ state: "detached", timeout: 90_000 });
+    await sampleRow.getByText(/registered dataset /i).waitFor({
+      state: "visible",
+      timeout: 30_000,
+    });
 
     const inspectStage = page.getByRole("button", { name: /Inspect/i }).first();
     await inspectStage.waitFor({ state: "visible", timeout: 30_000 });
@@ -386,7 +393,9 @@ async function main() {
     const durationMs = soakMinutes * 60_000;
     const deadline = Date.now() + durationMs;
     let navigationIndex = 0;
+    let scientificRunCount = 0;
     let nextNavigation = Date.now() + 30_000;
+    let nextScientificRun = Date.now() + 5 * 60_000;
     let nextSample = Date.now() + intervalSeconds * 1000;
     while (Date.now() < deadline) {
       if (page.isClosed()) throw new Error("Installed WebView2 page closed during soak.");
@@ -399,6 +408,27 @@ async function main() {
         await page.locator("body").waitFor({ state: "visible", timeout: 10_000 });
         navigationIndex += 1;
         nextNavigation = Date.now() + 30_000;
+      }
+      if (now >= nextScientificRun) {
+        const datasets = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
+        await datasets.click({ timeout: 15_000 });
+        const descriptor = page.getByRole("button", {
+          name: /^Descriptor \/ Fingerprint Generation$/i,
+        }).first();
+        await descriptor.click({ timeout: 15_000 });
+        await page.getByLabel("SMILES source").selectOption("direct");
+        await page.getByLabel(/Direct SMILES input/i).fill("CCO\\nnot-a-smiles\\nCCC");
+        await page.getByRole("button", { name: /^Generate fingerprints$/i }).click();
+        await page.getByText(/2 × 2048 matrix/).waitFor({
+          state: "visible",
+          timeout: 180_000,
+        });
+        await page.getByText(/1 invalid SMILES/).waitFor({
+          state: "visible",
+          timeout: 30_000,
+        });
+        scientificRunCount += 1;
+        nextScientificRun = Date.now() + 5 * 60_000;
       }
       if (now >= nextSample) {
         const snapshot = windowsProcessSnapshot(hostPid);
@@ -420,6 +450,10 @@ async function main() {
     }
     report.checks.soakCompleted = true;
     report.checks.soakNavigationCycles = navigationIndex;
+    report.checks.soakScientificRuns = scientificRunCount;
+    if (soakMinutes >= 5 && scientificRunCount === 0) {
+      throw new Error("The resource soak completed without a repeated scientific workload.");
+    }
 
     const grouped = new Map();
     for (const sample of report.resourceSamples) {
@@ -432,15 +466,30 @@ async function main() {
         grouped.get(name).push(totalPrivateBytes);
       }
     }
+    const cpuSamples = report.resourceSamples
+      .map((sample) => sample.system?.cpuPercent)
+      .filter(Number.isFinite);
+    const freeRamSamples = report.resourceSamples
+      .map((sample) => sample.system?.freeRamBytes)
+      .filter((value) => Number.isFinite(value) && value > 0);
+    const totalRamSamples = report.resourceSamples
+      .map((sample) => sample.system?.totalRamBytes)
+      .filter((value) => Number.isFinite(value) && value > 0);
+    if (cpuSamples.length === 0) {
+      throw new Error("System CPU performance-counter samples were unavailable.");
+    }
+    if (freeRamSamples.length === 0 || totalRamSamples.length === 0) {
+      throw new Error("System RAM performance samples were unavailable.");
+    }
     report.systemResourceSummary = {
       sampleCount: report.resourceSamples.length,
-      cpuMedianPercent: median(report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
-      cpuPeakPercent: Math.max(0, ...report.resourceSamples.map((sample) => sample.system?.cpuPercent).filter(Number.isFinite)),
-      freeRamMinimumBytes: Math.min(...report.resourceSamples.map((sample) => sample.system?.freeRamBytes).filter((value) => Number.isFinite(value) && value > 0)),
-      totalRamBytes: median(report.resourceSamples.map((sample) => sample.system?.totalRamBytes).filter((value) => Number.isFinite(value) && value > 0)),
+      cpuSampleCount: cpuSamples.length,
+      cpuMedianPercent: median(cpuSamples),
+      cpuPeakPercent: Math.max(...cpuSamples),
+      freeRamMinimumBytes: Math.min(...freeRamSamples),
+      totalRamBytes: median(totalRamSamples),
     };
-    if (Number.isFinite(report.systemResourceSummary.freeRamMinimumBytes)
-        && report.systemResourceSummary.freeRamMinimumBytes < 512 * MB) {
+    if (report.systemResourceSummary.freeRamMinimumBytes < 512 * MB) {
       throw new Error("System free physical memory fell below the 512 MiB CI acceptance floor.");
     }
     report.javascriptHeapSummary = null;
