@@ -30,9 +30,9 @@ def test_every_backend_python_file_is_in_the_inventory_and_parses(audit_report):
 
 def test_prose_comment_with_type_colon_is_not_parsed_as_a_type_comment():
     source = (
-        "# AutoDock receptor atom type: 'O' is not a Python type annotation.\\n"
-        "def valid_function():\\n"
-        "    return None\\n"
+        "# AutoDock receptor atom type: 'O' is not a Python type annotation.\n"
+        "def valid_function():\n"
+        "    return None\n"
     )
     import ast
 
