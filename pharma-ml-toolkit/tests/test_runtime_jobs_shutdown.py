@@ -171,7 +171,9 @@ def test_persistence_writes_cannot_overwrite_a_newer_job_state() -> None:
             if state == JobState.CANCELLATION_REQUESTED.value:
                 first_write_started.set()
                 if not allow_first_write.wait(3.0):
-                    raise TimeoutError("test did not release the first persistence write")
+                    raise TimeoutError(
+                        "test did not release the first persistence write"
+                    )
             else:
                 second_write_started.set()
             with recorded_lock:
