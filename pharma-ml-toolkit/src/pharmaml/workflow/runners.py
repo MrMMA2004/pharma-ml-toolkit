@@ -1090,7 +1090,7 @@ def _run_pkpd_scenario(
             name = f"scenario-{i + 1}"
         dose = float(doses[i])
         tau = float(taus[i])
-        n_doses = int(round(n_dosess[i])) if math.isfinite(n_dosess[i]) else 0
+        n_doses = round(n_dosess[i]) if math.isfinite(n_dosess[i]) else 0
         if not math.isfinite(dose) or dose <= 0:
             scenario_reports.append({
                 "scenario": name,
@@ -1115,13 +1115,18 @@ def _run_pkpd_scenario(
             continue
         dose_per_volume = dose / volume
 
-        def single(t_arr):
+        def single(
+            t_arr,
+            _dose_per_volume=dose_per_volume,
+            _ka=ka,
+            _ke=ke,
+        ):
             arr = np.asarray(t_arr, dtype=float).reshape(-1)
             out = np.zeros_like(arr, dtype=float)
             mask = arr >= 0
             if mask.any():
                 out[mask] = np.asarray(
-                    bateman(dose_per_volume, ka, ke, arr[mask]), dtype=float
+                    bateman(_dose_per_volume, _ka, _ke, arr[mask]), dtype=float
                 ).reshape(-1)
             return out
 
@@ -1172,7 +1177,7 @@ def _run_pkpd_scenario(
         "volume": volume,
         "t_end": t_end,
         "dt": dt,
-        "n_scenarios": int(len(frame)),
+        "n_scenarios": len(frame),
         "scenarios": scenario_reports,
         "notes": [
             ("comparison uses the backend's own one-compartment oral "
