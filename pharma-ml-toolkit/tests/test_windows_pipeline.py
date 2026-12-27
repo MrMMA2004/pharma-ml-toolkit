@@ -432,6 +432,22 @@ def test_windows_ci_probes_every_backend_module_in_frozen_and_staged_sidecar() -
 
 
 @pytest.mark.checkout_only
+def test_installed_acceptance_runs_all_six_imported_dataset_statplots():
+    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
+    for token in (
+        "runImportedStatPlotsSmoke",
+        "qsar_regression.csv",
+        "Imported dataset for StatPlots",
+        "StatPlots values column",
+        "StatPlots x column",
+        "StatPlots y column",
+        "Load aligned columns",
+        "installedImportedDatasetStatPlots",
+    ):
+        assert token in runner
+    for kind in ("box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"):
+        assert f'"{kind}"' in runner
+
 def test_pkpd_ode_acceptance_uses_unanchored_numbered_stage_locator():
     runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
     assert "name: /Fit" in runner
