@@ -73,6 +73,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from pharmaml.utils.expressions import (
+    compile_numeric_expression,
+    evaluate_numeric_expression,
+)
+
 _trapezoid: Any = getattr(np, "trapezoid", None) or getattr(np, "trapz", None)
 # numpy 1.x spells it trapz, 2.x renamed it trapezoid -- both supported
 
@@ -120,6 +125,28 @@ _SAFE_NAMESPACE: dict[str, object] = {
     "ln2": math.log(2.0),
     "inf": math.inf,
 }
+
+_SAFE_FUNCTIONS: dict[str, object] = {
+    name: value for name, value in _SAFE_NAMESPACE.items() if callable(value)
+}
+_SAFE_CONSTANTS = set(_SAFE_NAMESPACE) - set(_SAFE_FUNCTIONS)
+
+
+def _compile_ode_expression(expression: str, allowed_names: set[str]):
+    """Compile a model expression using only the ODE numeric namespace."""
+    return compile_numeric_expression(
+        expression,
+        allowed_names=allowed_names | _SAFE_CONSTANTS,
+        allowed_functions=_SAFE_FUNCTIONS,
+    )
+
+
+def _evaluate_ode_constant(expression: str, variables: dict[str, float]) -> float:
+    code = _compile_ode_expression(expression, set(variables))
+    value = evaluate_numeric_expression(
+        code, variables=variables, functions=_SAFE_NAMESPACE
+    )
+    return float(value)
 
 
 # ---------------------------------------------------------------------------
@@ -469,7 +496,13 @@ class ODEModel:
         unknown = [s for s in self._odes if s not in self._state_set]
         if unknown:
             raise ValueError(f"ODE for undeclared state {unknown[0]!r}")
+        reserved_states = self._state_set & (set(_SAFE_NAMESPACE) | {"t"})
+        if reserved_states:
+            raise ValueError(
+                f"state name(s) reserved by the numeric DSL: {sorted(reserved_states)}"
+            )
         self._check_references()
+        self._validate_expressions()
 
     # -- parsing -----------------------------------------------------------
     def _parse(self, source: str) -> None:
@@ -533,8 +566,8 @@ class ODEModel:
             for lhs, rhs in pending:
                 if lhs.endswith("(0)"):
                     try:
-                        self.inits[lhs[:-3]] = float(
-                            eval(rhs, {"__builtins__": {}}, dict(self.params))
+                        self.inits[lhs[:-3]] = _evaluate_ode_constant(
+                            rhs, dict(self.params)
                         )
                     except (NameError, TypeError):
                         rest.append((lhs, rhs))
@@ -545,9 +578,9 @@ class ODEModel:
                     self.outputs.append((lhs, rhs))
                     continue
                 try:
-                    self.params[lhs] = float(
-                        eval(rhs, {"__builtins__": {}}, dict(self.params))
-                    )
+                    if lhs in _SAFE_NAMESPACE or lhs == "t":
+                        raise ValueError(f"parameter name {lhs!r} is reserved by the ODE DSL")
+                    self.params[lhs] = _evaluate_ode_constant(rhs, dict(self.params))
                     progressed = True
                 except (NameError, TypeError):
                     rest.append((lhs, rhs))
@@ -561,6 +594,18 @@ class ODEModel:
                     f"declared parameters ({rhs!r})"
                 )
             self.outputs.append((lhs, rhs))
+
+    def _validate_expressions(self) -> None:
+        """Reject Python syntax outside the numeric ODE DSL before compilation."""
+        allowed_names = (
+            set(self.params)
+            | set(self.states)
+            | {name for name, _ in self.outputs}
+            | {"t"}
+        )
+        expressions = list(self._odes.values()) + [rhs for _, rhs in self.outputs]
+        for expression in expressions:
+            _compile_ode_expression(expression, allowed_names)
 
     def _check_references(self) -> None:
         """Every identifier must be a state, param, output or builtin."""
@@ -615,6 +660,28 @@ class ODEModel:
                 raise ValueError(f"output definitions form a cycle: {cycle}")
         return placed
 
+    def _merged_params(self, params: dict[str, float] | None) -> dict[str, float]:
+        """Validate parameter overrides as finite numeric values."""
+        merged = dict(self.params)
+        if not params:
+            return merged
+        reserved = set(_SAFE_NAMESPACE) | set(self.states) | {
+            name for name, _ in self.outputs
+        } | {"t"}
+        for name, value in params.items():
+            if not isinstance(name, str) or not name.isidentifier():
+                raise ValueError(f"invalid parameter name {name!r}")
+            if name in reserved:
+                raise ValueError(f"parameter name {name!r} is reserved by the ODE DSL")
+            try:
+                numeric = float(value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"parameter {name!r} must be numeric") from exc
+            if not math.isfinite(numeric):
+                raise ValueError(f"parameter {name!r} must be finite")
+            merged[name] = numeric
+        return merged
+
     def rhs_function(self, params: dict[str, float] | None = None) -> object:
         """Compile the right-hand side into ``f(t, y, rates) -> dydt``.
 
@@ -623,11 +690,17 @@ class ODEModel:
         Outputs the ODEs depend on are evaluated first through a
         nested-lambda application (the dependency-ordered prefix).
         """
-        merged: dict[str, float] = dict(self.params)
-        if params:
-            merged.update(params)
+        merged = self._merged_params(params)
         ordered = self._ordered_outputs()
-        scope = dict(_SAFE_NAMESPACE)
+        allowed_names = (
+            set(merged)
+            | set(self.states)
+            | {name for name, _ in ordered}
+            | {"t"}
+        )
+        for expression in list(self._odes.values()) + [rhs for _, rhs in ordered]:
+            _compile_ode_expression(expression, allowed_names)
+        scope: dict[str, object] = {"__builtins__": {}, **_SAFE_NAMESPACE}
         scope.update(merged)
         ode_list = ", ".join(self._odes[s] for s in self.states)
         if ordered:
@@ -652,9 +725,7 @@ class ODEModel:
         ordered = self._ordered_outputs()
         if not ordered:
             return None
-        merged: dict[str, float] = dict(self.params)
-        if params:
-            merged.update(params)
+        merged = self._merged_params(params)
         scope = dict(_SAFE_NAMESPACE)
         scope.update(merged)
         # evaluate layer by layer: each output may use the previous ones
@@ -677,17 +748,21 @@ class ODEModel:
                 cycle = ", ".join(n for n, _ in pending)
                 raise ValueError(f"output definitions form a cycle: {cycle}")
         all_names = [name for layer in layers for name, _ in layer]
-        eval_globals: dict[str, object] = {"__builtins__": {}}
-        eval_globals.update(_SAFE_NAMESPACE)
+        allowed_names = set(merged) | set(self.states) | set(all_names) | {"t"}
+        compiled = [
+            (name, _compile_ode_expression(rhs, allowed_names))
+            for name, rhs in ordered
+        ]
+        eval_globals: dict[str, object] = {"__builtins__": {}, **_SAFE_NAMESPACE}
 
         def outputs(t: float, y: np.ndarray) -> list[float]:
             env: dict[str, float] = dict(merged)
-            for name_layer in layers:
-                for name, rhs in name_layer:
-                    local = dict(env)
-                    local["t"] = t
-                    local.update(dict(zip(self.states, (float(v) for v in y))))
-                    env[name] = float(eval(rhs, eval_globals, local))
+            state_values = dict(zip(self.states, (float(v) for v in y)))
+            for name, code in compiled:
+                local = dict(env)
+                local["t"] = t
+                local.update(state_values)
+                env[name] = float(eval(code, eval_globals, local))
             return [env[name] for name in all_names]
 
         outputs._names = all_names  # type: ignore[attr-defined]
