@@ -30,6 +30,7 @@ function Harness(props: {
       suggestions={props.suggestions ?? [0.001, 0.003, 0.01, 0.03, 0.1]}
       min={props.min}
       max={props.max}
+      suggestedRange={props.suggestedRange}
       integer={props.integer}
       unit={props.unit}
       defaultValue={props.defaultValue}
