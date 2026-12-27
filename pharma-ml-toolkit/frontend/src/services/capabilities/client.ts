@@ -2,7 +2,7 @@
  * INT-1 (the roadmap's row 25) — the capability-census service client.
  *
  * One operation, exactly the backend's lane: `GET /api/v1/capabilities`
- * — the studio capability REGISTRY (the 62-row single source of truth
+ * — the studio capability REGISTRY (the 63-row single source of truth
  * `pharmaml.studio.capability_registry`) projected by
  * `routes/capabilities.py`. NO second registry is declared client-side:
  * the census card renders what the backend actually ships, so the
