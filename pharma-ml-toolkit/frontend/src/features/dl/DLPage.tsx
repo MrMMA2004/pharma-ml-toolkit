@@ -4425,7 +4425,11 @@ export function DLPage({
             </div>
           </CardContent>
         </Card>
-        <ModelRegistry className="mt-4" />
+        <ModelRegistry
+          className="mt-4"
+          variant="reuse"
+          description="Import a compatible tabular model bundle, then apply it to a new registered tabular dataset. Tabular MLP and Transformer models share the ML prediction route; graph, sequence CNN and autoencoder models keep their dedicated inference stages."
+        />
         </>
       )}
 
