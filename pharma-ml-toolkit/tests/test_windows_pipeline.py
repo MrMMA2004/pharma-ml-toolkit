@@ -292,6 +292,20 @@ def test_the_backend_sidecar_spec_excludes_the_qt_stack() -> None:
     assert "console=True" in spec
 
 
+def test_the_backend_sidecar_spec_collects_every_pharmaml_submodule() -> None:
+    """part35 from-scratch backend-presence audit: the sidecar spec must
+    collect every pharmaml submodule so lazy/dynamically-loaded backend
+    code is present in the installable Windows GUI."""
+    spec = _read(PACKAGING / "pharmaml_backend.spec")
+    assert 'collect_submodules("pharmaml")' in spec, (
+        "the sidecar spec must collect all pharmaml submodules"
+    )
+    hidden = spec.split("hiddenimports = [", 1)[1].split("]", 1)[0]
+    assert "_pharmaml_submodules" in hidden, (
+        "the collected pharmaml submodules must ride hiddenimports"
+    )
+
+
 def test_the_sidecar_entry_and_verifier_exist() -> None:
     entry = _read(PACKAGING / "backend_entry.py")
     assert "freeze_support" in entry, (

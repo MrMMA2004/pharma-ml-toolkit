@@ -38,6 +38,11 @@ from PyInstaller.utils.hooks import (
 SPEC_DIR = Path(SPECPATH).resolve()
 TOOLKIT = SPEC_DIR.parents[1]  # packaging/windows -> toolkit root
 
+# part35 from-scratch backend-presence audit: collect EVERY pharmaml
+# submodule up front so the hiddenimports list (below) can reference it.
+sys.path.insert(0, str(TOOLKIT / "src"))
+_pharmaml_submodules = collect_submodules("pharmaml")
+
 APP_NAME = "pharmaml-backend"
 ICON_FILE = str(SPEC_DIR / "assets" / "pharmaml.ico")
 
@@ -52,7 +57,7 @@ ICON_FILE = str(SPEC_DIR / "assets" / "pharmaml.ico")
 hiddenimports = [
     # part35 from-scratch backend-presence audit: ship EVERY pharmaml
     # backend submodule, so lazy/dynamically-loaded code is present in
-    # the installable Windows GUI (see _pharmaml_submodules above).
+    # the installable Windows GUI.
     *_pharmaml_submodules,
     # part23 §1.3 / RC-3: the resource monitor's rich source. The route
     # imports psutil lazily inside functions — collected explicitly so

@@ -30,5 +30,11 @@ PyInstaller's static scan cannot see modules reached only through PEP 562 lazy `
 ## Conclusion
 
 After the fix, all 409 backend modules are present in the installable Windows GUI bundle. The 18 orphan modules are retained (harmless; collect_submodules ships them too) for completeness and to avoid dropping potentially CLI-reachable code.
+
+## Build verification
+
+- `PyInstaller.utils.hooks.collect_submodules("pharmaml")` returns exactly 409 modules under the pinned venv, matching the source count.
+- A local Linux PyInstaller run against the updated spec reached Analysis but stopped at the sandbox limit: the container Python has no shared `libpython3.12.so` (PyInstaller needs it; installing it needs root). The Windows build environment ships its own Python, so the real freeze must run on the Windows lane.
+- Regression test `test_the_backend_sidecar_spec_collects_every_pharmaml_submodule` in `tests/test_windows_pipeline.py` pins `collect_submodules("pharmaml")` and its presence in `hiddenimports`.
 EOF
 echo done
