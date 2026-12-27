@@ -461,10 +461,9 @@ class ODEModel:
     (dependency-ordered at compile time). Expressions accept numeric
     literals, declared names, arithmetic operators and whitelisted
     numeric functions only; attributes, indexing, comprehensions,
-    lambdas, imports and arbitrary Python calls are rejected. The
-    right-hand sides compile into a single Python lambda over the state vector, so a
-    4,800-step simulation costs one ``eval`` in total, not one per
-    step.
+    lambdas, imports and arbitrary Python calls are rejected. The model
+    source is interpreted from validated numeric ASTs; it is never
+    executed as general Python code.
 
     Parameters
     ----------
