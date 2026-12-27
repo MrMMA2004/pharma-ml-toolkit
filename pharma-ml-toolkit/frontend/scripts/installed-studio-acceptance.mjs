@@ -10,10 +10,9 @@
  *   PHARMAML_STUDIO_DATA=<isolated-directory>
  *
  * The smoke covers all ten workspace navigation targets, then performs the
- * real Datasets demo-import -> Inspect -> visualization/download-surface,
- * RDKit descriptor/fingerprint, native export, and PK/PD ODE simulation paths.
- * A configurable soak loop repeats scientific work and samples actual
- * host/sidecar process metrics from Windows PowerShell.
+ * real Datasets demo-import -> Inspect -> result/visualization/download-surface
+ * path. A configurable soak loop repeatedly navigates the installed UI and
+ * samples the actual host/sidecar process metrics from Windows PowerShell.
  */
 import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
@@ -329,7 +328,7 @@ async function main() {
     // molecules must remain row-aligned and the rejected input must be
     // reported rather than silently dropped.
     const descriptorStage = page.getByRole("button", {
-      name: /^Descriptor \/ Fingerprint Generation$/i,
+      name: /Descriptor \/ Fingerprint Generation/i,
     }).first();
     await descriptorStage.waitFor({ state: "visible", timeout: 30_000 });
     await descriptorStage.click();
@@ -423,9 +422,8 @@ async function main() {
       ui_automation: dialogEvidence,
     };
 
-    // Exercise the real installed PK/PD ODE engine through the visible
-    // workflow controls, including model parsing, dosing events, RK4 output,
-    // declared concentration output, and NCA-on-top.
+    // Exercise the real installed PK/PD ODE model parser, dosing events,
+    // declared output, numerical solver and NCA-on-top through visible controls.
     await runOdeSmoke(page);
     report.checks.installedPkpdOdeSimulation = true;
     report.checks.pkpdOdeReference = {
