@@ -479,7 +479,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
     await renderAtStage("Variables");
     await waitFor(() => {
       expect(
-        screen.getByRole("option", { name: /ten\.csv · 4 rows · 10 columns/ }),
+        screen.getByRole("option", { name: /ten\.csv · 10 rows · 10 columns/ }),
       ).toBeInTheDocument();
     });
     await userEvent.selectOptions(
