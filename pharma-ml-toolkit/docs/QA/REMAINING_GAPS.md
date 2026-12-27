@@ -331,10 +331,18 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
   `tests/test_frontend_services.py`, `tools/connection_audit.py --check`.
   Residual: the real RDKit network path skips where RDKit is absent (local
   environment); no browser run was done.
-- **Similarity campaign is engine-only (P2).** `chem/similarity.py`
-  (`similarity_scan`, `top_matches`, `run_similarity_campaign`) has no API
-  route or UI. Next action: same vertical slice pattern after SAR and
-  scaffold network.
+- **Similarity scan/campaign — slice delivered (2026-12-27).**
+  `pharmaml.chem.similarity` is now wired end to end:
+  `POST /api/v1/chemistry/similarity/scan` (direct scan and chunked
+  campaign modes; the engine's typed RDKit refusal is a 422 when RDKit is
+  absent), `contracts/openapi.json` + `api.d.ts` refreshed, typed
+  `chemistryApi.similarityScan` parser, and `SimilarityPanel.tsx` mounted in
+  the Datasets Clean stage. Evidence:
+  `tests/api/test_chemistry_similarity.py`, `tests/test_frontend_similarity.py`,
+  `SimilarityPanel.test.tsx`, `tests/test_frontend_services.py`,
+  `tools/connection_audit.py --check`. Residual: the real RDKit scan path
+  skips where RDKit is absent (local environment); checkpoint persistence is
+  not exposed by the synchronous route; no browser run was done.
 - **Active learning is engine-only (P2).** `ml/active_learning.py` is pinned
   by `tests/test_active_learning.py` but has no route or React UI.
 - **Transporter prediction and interaction analysis are missing (P1, data

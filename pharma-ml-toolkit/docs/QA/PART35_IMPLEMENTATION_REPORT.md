@@ -277,6 +277,21 @@ RDKit-only skipped), `tests/test_frontend_scaffold.py`,
 `npx tsc --noEmit`, `npm run build`, and `tools/connection_audit.py --check`
 (zero gaps, zero orphans). No browser run was done.
 
+Slice 3 (2026-12-27) delivered the similarity scan/campaign vertical.
+`pharmaml.chem.similarity` (Tanimoto scan and chunked campaign) is now wired
+through `POST /api/v1/chemistry/similarity/scan` (the target is an explicit
+SMILES list or one dataset's SMILES column; `mode=scan` calls
+`similarity_scan` and `mode=campaign` calls `run_similarity_campaign`), the
+refreshed OpenAPI contract (253 paths, 194 schemas) and generated TypeScript
+types, typed `chemistryApi.similarityScan` parser, and `SimilarityPanel.tsx`
+mounted in the Datasets Clean stage. The route returns the engine's typed
+RDKit refusal as a 422 when RDKit is absent, never an empty result. Verified
+with `tests/api/test_chemistry_similarity.py` (10 passed, 1 RDKit-only
+skipped), `tests/test_frontend_similarity.py`, `tests/test_frontend_services.py`,
+`SimilarityPanel.test.tsx`, `npx tsc --noEmit`, `npm run build`, and
+`tools/connection_audit.py --check` (zero gaps, zero orphans). No browser run
+was done; checkpoint persistence is not exposed by the synchronous route.
+
 ## 7. Integrated research workflows
 
 Phase 4 started (2026-12-26). The audit recorded in

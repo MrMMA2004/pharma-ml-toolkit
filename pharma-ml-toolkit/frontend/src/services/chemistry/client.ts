@@ -55,6 +55,7 @@ type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
 type SarMmpRequestDto = components["schemas"]["SarMmpRequest"];
 type SarRgroupsRequestDto = components["schemas"]["SarRgroupsRequest"];
 type ScaffoldNetworkRequestDto = components["schemas"]["ScaffoldNetworkRequest"];
+type SimilarityScanRequestDto = components["schemas"]["SimilarityScanRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
 export const CHEMISTRY_MAX_SMILES = 500;
@@ -595,6 +596,42 @@ export const chemistryApi = {
       request,
     )) as unknown;
     return parseScaffoldNetworkResult(raw);
+  },
+
+  /**
+   * `POST /api/v1/chemistry/similarity/scan` — part35 Phase 4: the
+   * Tanimoto similarity scan / chunked campaign over
+   * `pharmaml.chem.similarity`. Query SMILES are scanned against an
+   * explicit target list or one dataset's SMILES column. The engine
+   * needs RDKit; its typed refusal arrives as a 422 whose detail
+   * carries the engine's own message (never an empty result).
+   */
+  async similarityScan(
+    options: SimilarityScanOptions,
+  ): Promise<SimilarityScanResult> {
+    const targetDatasetId = options.targetDatasetId ?? null;
+    const targetSmilesColumn = options.targetSmilesColumn ?? null;
+    const common = {
+      reference_smiles: [...options.referenceSmiles],
+      threshold: options.threshold ?? 0.9,
+      fingerprint: options.fingerprint ?? "rdkit",
+      n_bits: options.nBits ?? 2048,
+      radius: options.radius ?? 2,
+      mode: options.mode ?? "scan",
+    };
+    const request: SimilarityScanRequestDto =
+      targetDatasetId !== null && targetSmilesColumn !== null
+        ? {
+            ...common,
+            target_dataset_id: targetDatasetId,
+            target_smiles_column: targetSmilesColumn,
+          }
+        : { ...common, target_smiles: [...(options.targetSmiles ?? [])] };
+    const raw = (await api.post(
+      "/api/v1/chemistry/similarity/scan",
+      request,
+    )) as unknown;
+    return parseSimilarityScanResult(raw);
   },
 };
 
@@ -1397,6 +1434,94 @@ export function parseScaffoldNetworkResult(
       invalidRows: parseInvalid(summaryRaw, "invalid_rows", "summary invalid row"),
       note: typeof summaryRaw["note"] === "string" ? summaryRaw["note"] : "",
     },
+    engine: typeof r["engine"] === "string" ? r["engine"] : "",
+  };
+}
+
+/** `POST /api/v1/chemistry/similarity/scan` options (part35 Phase 4). */
+export interface SimilarityScanOptions {
+  readonly referenceSmiles: readonly string[];
+  readonly targetSmiles?: readonly string[];
+  readonly targetDatasetId?: string | null;
+  readonly targetSmilesColumn?: string | null;
+  readonly threshold?: number;
+  readonly fingerprint?: "rdkit" | "morgan";
+  readonly nBits?: number;
+  readonly radius?: number;
+  readonly mode?: "scan" | "campaign";
+}
+
+/** One similar pair row (reference, target, positional indices, score). */
+export interface SimilarityPairRow {
+  readonly reference: string;
+  readonly target: string;
+  readonly referenceIndex: number;
+  readonly targetIndex: number;
+  readonly similarity: number;
+}
+
+/** `POST /api/v1/chemistry/similarity/scan` answer (part35 Phase 4). */
+export interface SimilarityScanResult {
+  readonly mode: string;
+  readonly targetKind: string;
+  readonly datasetId: string | null;
+  readonly smilesColumn: string | null;
+  readonly settings: {
+    readonly threshold: number;
+    readonly fingerprint: string;
+    readonly nBits: number;
+    readonly radius: number;
+  };
+  readonly counts: {
+    readonly nReference: number;
+    readonly nTarget: number;
+    readonly nPairs: number;
+  };
+  readonly pairs: readonly SimilarityPairRow[];
+  readonly engine: string;
+}
+
+/** Narrow an untrusted similarity-scan answer (part35 Phase 4). */
+export function parseSimilarityScanResult(
+  raw: unknown,
+): SimilarityScanResult {
+  const what = "chemistry/similarity/scan";
+  const r = expectObject(raw, what);
+  const settings = expectObject(r["settings"], `${what}: settings`);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const pairs = Array.isArray(r["pairs"])
+    ? (r["pairs"] as unknown[]).map((row, i) => {
+        const p = expectObject(row, `${what}: pair ${i}`);
+        return {
+          reference: typeof p["reference"] === "string" ? p["reference"] : "",
+          target: typeof p["target"] === "string" ? p["target"] : "",
+          referenceIndex: asFiniteNumber(p["reference_index"]),
+          targetIndex: asFiniteNumber(p["target_index"]),
+          similarity: asFiniteNumber(p["similarity"]),
+        };
+      })
+    : [];
+  return {
+    mode: typeof r["mode"] === "string" ? r["mode"] : "",
+    targetKind: typeof r["target_kind"] === "string" ? r["target_kind"] : "",
+    datasetId: typeof r["dataset_id"] === "string" ? r["dataset_id"] : null,
+    smilesColumn:
+      typeof r["smiles_column"] === "string" ? r["smiles_column"] : null,
+    settings: {
+      threshold: asFiniteNumber(settings["threshold"]),
+      fingerprint:
+        typeof settings["fingerprint"] === "string"
+          ? settings["fingerprint"]
+          : "",
+      nBits: asFiniteNumber(settings["n_bits"]),
+      radius: asFiniteNumber(settings["radius"]),
+    },
+    counts: {
+      nReference: asFiniteNumber(counts["n_reference"]),
+      nTarget: asFiniteNumber(counts["n_target"]),
+      nPairs: asFiniteNumber(counts["n_pairs"]),
+    },
+    pairs,
     engine: typeof r["engine"] === "string" ? r["engine"] : "",
   };
 }

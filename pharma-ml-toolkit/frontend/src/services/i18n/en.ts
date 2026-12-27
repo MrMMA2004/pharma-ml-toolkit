@@ -5604,6 +5604,34 @@ export const en = {
     noRows: "No rows to show.",
   },
 
+  datasetsSimilarity: {
+    title: "Similarity scan",
+    methodNote: "Tanimoto similarity between query SMILES and one dataset's SMILES column — the local similarity engine, no external service.",
+    needColumns: "Select a dataset in the Import or Inspect stage to scan similarity.",
+    queryLabel: "Query SMILES (one per line)",
+    queryPlaceholder: "CCO\nc1ccccc1",
+    smilesColumnLabel: "Target SMILES column",
+    selectColumnOption: "select…",
+    thresholdLabel: "Minimum similarity (Tanimoto)",
+    fingerprintLabel: "Fingerprint",
+    fingerprintRdkitOption: "RDKit path",
+    fingerprintMorganOption: "Morgan (ECFP-like)",
+    nBitsLabel: "Fingerprint bits",
+    radiusLabel: "Morgan radius",
+    modeLabel: "Run mode",
+    modeScanOption: "Direct scan",
+    modeCampaignOption: "Chunked campaign",
+    runButton: "Run similarity scan",
+    runningLabel: "Running…",
+    rdkitNote: "Computes fingerprints with RDKit; an absent RDKit returns a typed refusal.",
+    summaryTemplate: "{0} pair(s) · {1} query molecule(s) against {2} target molecule(s)",
+    pairsTitle: "Similar pairs (best first)",
+    referenceColumn: "Query",
+    targetColumn: "Target",
+    similarityColumn: "Similarity",
+    noRows: "No rows to show.",
+  },
+
 } as const;
 
 /**

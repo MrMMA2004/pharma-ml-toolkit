@@ -10473,6 +10473,102 @@
         "title": "SensitivityRequest",
         "type": "object"
       },
+      "SimilarityScanRequest": {
+        "description": "``POST /chemistry/similarity/scan`` body.\n\nA thin contract over :mod:`pharmaml.chem.similarity`: reference\nSMILES are scanned against either an explicit target list or one\ndataset's SMILES column. ``mode=\"scan\"`` calls ``similarity_scan``;\n``mode=\"campaign\"`` calls ``run_similarity_campaign`` (the same\nmath in reference chunks; checkpoint persistence stays a library\nfeature and is not kept by this synchronous route).",
+        "properties": {
+          "fingerprint": {
+            "default": "rdkit",
+            "enum": [
+              "rdkit",
+              "morgan"
+            ],
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "mode": {
+            "default": "scan",
+            "enum": [
+              "scan",
+              "campaign"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "n_bits": {
+            "default": 2048,
+            "exclusiveMinimum": 32.0,
+            "maximum": 16384.0,
+            "title": "N Bits",
+            "type": "integer"
+          },
+          "radius": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "type": "integer"
+          },
+          "reference_smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Reference Smiles",
+            "type": "array"
+          },
+          "target_dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Dataset Id"
+          },
+          "target_smiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Smiles"
+          },
+          "target_smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Smiles Column"
+          },
+          "threshold": {
+            "default": 0.9,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "reference_smiles"
+        ],
+        "title": "SimilarityScanRequest",
+        "type": "object"
+      },
       "SpaceDimension": {
         "description": "One dimension of the search space, in the backend's own terms.\n\n``uniform`` / ``loguniform`` build a ``FloatParam`` on\n``[low, high]`` (the log sampling inside); ``randint`` builds an\n``IntParam`` on the inclusive integer range.  The name must be one\nof the model's own hyperparameters \u2014 the backend's\n``build_model`` raises its typed ``ModelError`` otherwise (a 422,\nnever a 500).",
         "properties": {
@@ -14815,6 +14911,50 @@
           }
         },
         "summary": "Scaffold Network",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/similarity/scan": {
+      "post": {
+        "description": "Tanimoto similarity scan (or chunked campaign) over real fingerprints.\n\nThin contract over :mod:`pharmaml.chem.similarity`: the engine owns\nfingerprinting, the Tanimoto math, the drop of below-threshold\npairs and the stable descending sort. Both engine entry points\nrequire RDKit; when RDKit is absent the engine's typed\n``DependencyError`` is returned as a 422 carrying the engine's own\nmessage, never an empty result that looks like success.",
+        "operationId": "similarity_scan_route_api_v1_chemistry_similarity_scan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarityScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Similarity Scan Route Api V1 Chemistry Similarity Scan Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Similarity Scan Route",
         "tags": [
           "chemistry"
         ]

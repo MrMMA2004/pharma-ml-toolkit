@@ -1185,6 +1185,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/similarity/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Similarity Scan Route
+         * @description Tanimoto similarity scan (or chunked campaign) over real fingerprints.
+         *
+         *     Thin contract over :mod:`pharmaml.chem.similarity`: the engine owns
+         *     fingerprinting, the Tanimoto math, the drop of below-threshold
+         *     pairs and the stable descending sort. Both engine entry points
+         *     require RDKit; when RDKit is absent the engine's typed
+         *     ``DependencyError`` is returned as a 422 carrying the engine's own
+         *     message, never an empty result that looks like success.
+         */
+        post: operations["similarity_scan_route_api_v1_chemistry_similarity_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/standardize": {
         parameters: {
             query?: never;
@@ -9989,6 +10016,54 @@ export interface components {
             variation_range: number;
         };
         /**
+         * SimilarityScanRequest
+         * @description ``POST /chemistry/similarity/scan`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.chem.similarity`: reference
+         *     SMILES are scanned against either an explicit target list or one
+         *     dataset's SMILES column. ``mode="scan"`` calls ``similarity_scan``;
+         *     ``mode="campaign"`` calls ``run_similarity_campaign`` (the same
+         *     math in reference chunks; checkpoint persistence stays a library
+         *     feature and is not kept by this synchronous route).
+         */
+        SimilarityScanRequest: {
+            /**
+             * Fingerprint
+             * @default rdkit
+             * @enum {string}
+             */
+            fingerprint: "rdkit" | "morgan";
+            /**
+             * Mode
+             * @default scan
+             * @enum {string}
+             */
+            mode: "scan" | "campaign";
+            /**
+             * N Bits
+             * @default 2048
+             */
+            n_bits: number;
+            /**
+             * Radius
+             * @default 2
+             */
+            radius: number;
+            /** Reference Smiles */
+            reference_smiles: string[];
+            /** Target Dataset Id */
+            target_dataset_id?: string | null;
+            /** Target Smiles */
+            target_smiles?: string[] | null;
+            /** Target Smiles Column */
+            target_smiles_column?: string | null;
+            /**
+             * Threshold
+             * @default 0.9
+             */
+            threshold: number;
+        };
+        /**
          * SpaceDimension
          * @description One dimension of the search space, in the backend's own terms.
          *
@@ -12680,6 +12755,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScaffoldNetworkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similarity_scan_route_api_v1_chemistry_similarity_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarityScanRequest"];
             };
         };
         responses: {

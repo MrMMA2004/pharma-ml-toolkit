@@ -1385,3 +1385,153 @@ def scaffold_network(req: ScaffoldNetworkRequest, request: Request) -> dict:
         "summary": summary,
         "engine": "pharmaml.ml.scaffold_network",
     }
+
+
+# -- part35 Phase 4: similarity scan / campaign ------------------------------
+
+
+class SimilarityScanRequest(BaseModel):
+    """``POST /chemistry/similarity/scan`` body.
+
+    A thin contract over :mod:`pharmaml.chem.similarity`: reference
+    SMILES are scanned against either an explicit target list or one
+    dataset's SMILES column. ``mode="scan"`` calls ``similarity_scan``;
+    ``mode="campaign"`` calls ``run_similarity_campaign`` (the same
+    math in reference chunks; checkpoint persistence stays a library
+    feature and is not kept by this synchronous route).
+    """
+
+    reference_smiles: list[str] = Field(min_length=1, max_length=500)
+    target_smiles: list[str] | None = Field(
+        default=None, min_length=1, max_length=2000
+    )
+    target_dataset_id: str | None = None
+    target_smiles_column: str | None = None
+    threshold: float = Field(default=0.9, ge=0.0, le=1.0)
+    fingerprint: Literal["rdkit", "morgan"] = "rdkit"
+    n_bits: StrictInt = Field(default=2048, gt=32, le=16384)
+    radius: StrictInt = Field(default=2, ge=0, le=6)
+    mode: Literal["scan", "campaign"] = "scan"
+
+    @field_validator("reference_smiles", "target_smiles")
+    @classmethod
+    def _nonempty_strings(
+        cls, v: list[str] | None
+    ) -> list[str] | None:
+        if v is None:
+            return v
+        if any(not isinstance(s, str) or not s.strip() for s in v):
+            raise ValueError("Every SMILES must be a non-empty string.")
+        return v
+
+    @field_validator("n_bits", "radius")
+    @classmethod
+    def _not_bool(cls, v: int) -> int:
+        if isinstance(v, bool):
+            raise TypeError("Booleans are not valid integer knobs.")
+        return v
+
+
+@router.post("/similarity/scan")
+def similarity_scan_route(req: SimilarityScanRequest, request: Request) -> dict:
+    """Tanimoto similarity scan (or chunked campaign) over real fingerprints.
+
+    Thin contract over :mod:`pharmaml.chem.similarity`: the engine owns
+    fingerprinting, the Tanimoto math, the drop of below-threshold
+    pairs and the stable descending sort. Both engine entry points
+    require RDKit; when RDKit is absent the engine's typed
+    ``DependencyError`` is returned as a 422 carrying the engine's own
+    message, never an empty result that looks like success.
+    """
+    from pharmaml.chem.similarity import run_similarity_campaign
+    from pharmaml.chem.similarity import similarity_scan as scan
+
+    has_list = req.target_smiles is not None
+    has_dataset = (
+        req.target_dataset_id is not None
+        or req.target_smiles_column is not None
+    )
+    if has_list == has_dataset:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Provide exactly one target source: target_smiles, or "
+                "target_dataset_id + target_smiles_column."
+            ),
+        )
+    if has_dataset:
+        if req.target_dataset_id is None or req.target_smiles_column is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "target_dataset_id and target_smiles_column must be "
+                    "provided together."
+                ),
+            )
+        store: DatasetStore = request.app.state.dataset_store
+        record = store.get(req.target_dataset_id)
+        if record is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown dataset_id {req.target_dataset_id!r}.",
+            )
+        frame = record.frame
+        available = [str(c) for c in frame.columns]
+        if req.target_smiles_column not in available:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"column {req.target_smiles_column!r} not in frame; "
+                    f"available: {available[:20]}"
+                ),
+            )
+        target_smiles: list = frame[req.target_smiles_column].tolist()
+        target_kind = "dataset"
+    else:
+        target_smiles = list(req.target_smiles or [])
+        target_kind = "smiles"
+
+    try:
+        if req.mode == "campaign":
+            pairs = run_similarity_campaign(
+                req.reference_smiles,
+                target_smiles,
+                threshold=req.threshold,
+                fingerprint=req.fingerprint,
+                n_bits=req.n_bits,
+                radius=req.radius,
+            )
+        else:
+            pairs = scan(
+                req.reference_smiles,
+                target_smiles,
+                threshold=req.threshold,
+                fingerprint=req.fingerprint,
+                n_bits=req.n_bits,
+                radius=req.radius,
+            )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "mode": req.mode,
+        "target_kind": target_kind,
+        "dataset_id": (
+            req.target_dataset_id if target_kind == "dataset" else None
+        ),
+        "smiles_column": (
+            req.target_smiles_column if target_kind == "dataset" else None
+        ),
+        "settings": {
+            "threshold": req.threshold,
+            "fingerprint": req.fingerprint,
+            "n_bits": req.n_bits,
+            "radius": req.radius,
+        },
+        "counts": {
+            "n_reference": len(req.reference_smiles),
+            "n_target": len(target_smiles),
+            "n_pairs": int(len(pairs)),
+        },
+        "pairs": _sar_records(pairs),
+        "engine": "pharmaml.chem.similarity",
+    }

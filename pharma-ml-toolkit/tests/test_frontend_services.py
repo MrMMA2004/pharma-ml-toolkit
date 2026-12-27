@@ -454,6 +454,9 @@ def test_chemistry_rest_surface_covered() -> None:
         # part35 Phase 4: the scaffold-network contract over
         # pharmaml.ml.scaffold_network.
         "/api/v1/chemistry/scaffold-network": {"POST"},
+        # part35 Phase 4: the similarity scan/campaign contract over
+        # pharmaml.chem.similarity.
+        "/api/v1/chemistry/similarity/scan": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

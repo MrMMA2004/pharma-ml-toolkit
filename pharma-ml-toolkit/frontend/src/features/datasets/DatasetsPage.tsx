@@ -17,6 +17,7 @@ import {
 import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { SarPanel } from "./SarPanel";
 import { ScaffoldNetworkPanel } from "./ScaffoldNetworkPanel";
+import { SimilarityPanel } from "./SimilarityPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -2718,6 +2719,9 @@ export function DatasetsPage({
                 <SarPanel datasetId={selectedId} columns={selectedColumns} />
                 <div className="mt-4">
                   <ScaffoldNetworkPanel datasetId={selectedId} columns={selectedColumns} />
+                </div>
+                <div className="mt-4">
+                  <SimilarityPanel datasetId={selectedId} columns={selectedColumns} />
                 </div>
               </div>
             ) : null}

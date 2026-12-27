@@ -21,7 +21,7 @@ frontend feature files, tests, and demo data. Classifications:
 | --- | --- | --- | --- | --- | --- |
 | Molecular standardization | `chem/standardize.py` | `POST /chemistry/standardize` | `frontend/src/services/chemistry/client.ts` | chemistry pins | V |
 | Descriptors / fingerprints | `chem/descriptors.py`, `chem/featurize.py` | `POST /chemistry/descriptors`, `/fingerprints` | Datasets descriptor catalog / generation | chemistry pins | V |
-| Molecular similarity | `chem/similarity.py` (`tanimoto_matrix`, `similarity_scan`, `top_matches`, `run_similarity_campaign`) | none found in `api/routes` | none found | `tests/test_similarity.py`, `tests/test_similarity_campaign_resumability.py` | E |
+| Molecular similarity | `chem/similarity.py` (`tanimoto_matrix`, `similarity_scan`, `top_matches`, `run_similarity_campaign`) | `POST /chemistry/similarity/scan` (scan + campaign modes) | `SimilarityPanel.tsx` in Datasets Clean stage (`chemistryApi.similarityScan`) | `tests/test_similarity.py`, `tests/test_similarity_campaign_resumability.py`, `tests/api/test_chemistry_similarity.py`, `tests/test_frontend_similarity.py`, `SimilarityPanel.test.tsx` | V (Phase 4 slice 3; needs RDKit and refusal is a typed 422) |
 | Diversity selection / generative diversity filters | `generative/diversity.py` | generative scoring lane | Generative workspace | generative pins | V (generative use); standalone representative selection M |
 | Scaffold network | `ml/scaffold_network.py` (`build_scaffold_network`, `scaffold_network_summary`) | `POST /chemistry/scaffold-network` | `ScaffoldNetworkPanel.tsx` in Datasets Clean stage (`chemistryApi.scaffoldNetwork`) | `tests/test_phase5_remaining.py`, `tests/api/test_chemistry_scaffold_network.py`, `tests/test_frontend_scaffold.py`, `ScaffoldNetworkPanel.test.tsx` | V (Phase 4 slice 2; needs RDKit and refusal is a typed 422) |
 | Matched molecular pairs / activity cliffs / R-groups (SAR) | `ml/sar.py` (`matched_pairs`, `mmp_deltas`, `activity_cliffs`, `rgroup_decomposition`, `rgroup_table`) | `POST /chemistry/sar/mmp`, `POST /chemistry/sar/rgroups` | `SarPanel.tsx` in Datasets Clean stage (`chemistryApi.sarMmp/sarRgroups`) | `tests/test_sar.py` (33), `tests/api/test_chemistry_sar.py`, `tests/test_frontend_sar.py`, `SarPanel.test.tsx` | V (Phase 4 slice delivered; R-groups needs RDKit and refusal is a typed 422) |
@@ -124,8 +124,18 @@ existing engines.
    `tests/api/test_chemistry_scaffold_network.py`, `tests/test_frontend_scaffold.py`,
    `ScaffoldNetworkPanel.test.tsx`, `test_frontend_services.py`, and
    `tools/connection_audit.py --check`.
-3. **Similarity scan / campaign** — engine `chem/similarity.py` exists with
-   resumability tests; API + UI missing.
+3. **Similarity scan / campaign** — DELIVERED (2026-12-27).
+   `POST /api/v1/chemistry/similarity/scan` is a thin contract over
+   `chem/similarity.py` (`mode=scan` calls `similarity_scan`; `mode=campaign`
+   calls `run_similarity_campaign`; checkpoint persistence stays a library
+   feature). The target library is either an explicit SMILES list or one
+   dataset's SMILES column. The generated contract and types are refreshed,
+   `chemistryApi.similarityScan` parses the answer, and `SimilarityPanel.tsx`
+   is mounted in the Datasets Clean stage. The engine needs RDKit; an absent
+   RDKit returns the engine's typed refusal as a 422, never an empty result.
+   Verified by `tests/api/test_chemistry_similarity.py`,
+   `tests/test_frontend_similarity.py`, `SimilarityPanel.test.tsx`,
+   `test_frontend_services.py`, and `tools/connection_audit.py --check`.
 4. **Active learning** — engine `ml/active_learning.py` exists with tests;
    API + UI missing.
 5. **Transporter endpoints** — missing; requires a defensible endpoint
@@ -137,6 +147,18 @@ existing engines.
    surface or document its limits; do not relabel plain refits as transfer.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
+
+## Slice 3 delivery notes (2026-12-27)
+
+- Added one chemistry route (`POST /api/v1/chemistry/similarity/scan` covering
+  the direct scan and the chunked campaign), refreshed `contracts/openapi.json`
+  (253 paths, 194 schemas) and `frontend/src/types/api.d.ts`, added the typed
+  client method and parser, added the Datasets Clean-stage panel, and added
+  API, source-pin, and component tests. `tools/connection_audit.py --check`
+  passes with zero contract gaps and zero orphans.
+- No browser or Windows verification was run for this slice.
+- The local test environment has no RDKit, so the real engine refusal (422)
+  ran and passed; the real RDKit scan test is skipped there.
 
 ## Slice 2 delivery notes (2026-12-27)
 
