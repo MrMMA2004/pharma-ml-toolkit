@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import ipaddress
 import logging
 import signal
 import socket
@@ -90,12 +91,31 @@ def handshake_line(port: int, token: str, pid: int,
 
 def bind_loopback_socket(host: str = "127.0.0.1",
                          port: int = 0) -> socket.socket:
-    """Bind + listen on a loopback socket (port 0 = OS-assigned)."""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.bind((host, port))
-    sock.listen(128)
-    return sock
+    """Bind + listen on an IPv4 loopback socket (port 0 = OS-assigned).
 
+    Reject wildcard, LAN, public, hostname-resolved, and IPv6 bind
+    targets before opening a socket. The backend is a desktop sidecar,
+    not a configurable network service; an accidentally widened bind
+    would expose its job and scientific APIs beyond the local machine.
+    """
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise ValueError(
+            "PharmaML Studio backend must bind to a numeric IPv4 loopback address."
+        ) from exc
+    if address.version != 4 or not address.is_loopback:
+        raise ValueError(
+            f"PharmaML Studio backend refuses non-IPv4-loopback bind host: {host!r}"
+        )
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.bind((str(address), port))
+        sock.listen(128)
+    except BaseException:
+        sock.close()
+        raise
+    return sock
 
 async def serve(
     token: str | None = None,
