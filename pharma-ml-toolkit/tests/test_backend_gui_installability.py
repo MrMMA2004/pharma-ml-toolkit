@@ -207,7 +207,7 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
                 "a non-integrated capability must not claim a Studio frontend source",
             )
         if capability.frontend_module is not None:
-            frontend_path = (ROOT.parent / capability.frontend_module).resolve()
+            frontend_path = (ROOT / capability.frontend_module).resolve()
             assert frontend_path.is_file(), (
                 capability.capability_id,
                 capability.frontend_module,
