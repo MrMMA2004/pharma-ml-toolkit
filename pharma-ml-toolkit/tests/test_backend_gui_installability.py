@@ -189,3 +189,44 @@ def test_capability_registry_sources_resolve_to_real_backend_or_frontend_files(a
                 capability.capability_id,
                 capability.frontend_module,
             )
+
+
+def test_frozen_inventory_performs_real_module_imports_not_only_spec_lookup():
+    entry = (
+        ROOT / "packaging" / "windows" / "backend_entry.py"
+    ).read_text(encoding="utf-8")
+    probe = entry.split("def _run_module_inventory_probe", 1)[1].split(
+        "def _run_feature_probe", 1
+    )[0]
+    assert "importlib.import_module(name)" in probe
+    assert "find_spec(name)" not in probe
+
+
+def test_frontend_api_callers_are_traced_through_component_imports():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    from backend_gui_installability_audit import (
+        _frontend_import_graph,
+        _frontend_reachable_from,
+    )
+
+    graph, pages = _frontend_import_graph()
+    expected = {
+        "DatasetsPage.tsx": "services/datasets/client.ts",
+        "DLPage.tsx": "services/dl/client.ts",
+        "DockingPage.tsx": "services/docking/client.ts",
+        "GenerativePage.tsx": "services/generative/client.ts",
+        "MDPage.tsx": "services/md/client.ts",
+        "MLPage.tsx": "services/ml/client.ts",
+        "PKPDPage.tsx": "services/pkpd/client.ts",
+        "VisualizationPage.tsx": "services/visualization/client.ts",
+    }
+    for page_name, service_path in expected.items():
+        page = next((path for path in pages if path.name == page_name), None)
+        assert page is not None, f"missing installed Studio page: {page_name}"
+        reachable = _frontend_reachable_from(page, graph)
+        target = ROOT / "frontend" / "src" / service_path
+        assert target.resolve() in reachable, (
+            f"{page_name} does not reach {service_path} through source imports"
+        )
