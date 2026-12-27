@@ -812,14 +812,34 @@ def run_autodock4(
             return _failure(
                 f"receptor preflight: {grid_field} does not declare a receptor file"
             )
-        receptor_path = Path(receptor_reference)
-        if not receptor_path.is_absolute():
-            receptor_path = work / receptor_path
+        # AutoDock resolves this file relative to cwd=work. Restrict the
+        # GPF reference to the run directory and resolve symlinks before
+        # opening it; this prevents ../ traversal, absolute-path reads and
+        # symlink escapes while inspecting an input-controlled GPF field.
         try:
+            work_root = work.resolve(strict=True)
+            receptor_relative = Path(receptor_reference)
+            if receptor_relative.is_absolute() or ".." in receptor_relative.parts:
+                return _failure(
+                    "receptor preflight: the GPF receptor must be a relative "
+                    "path contained in the docking run directory"
+                )
+            receptor_path = (work_root / receptor_relative).resolve(strict=True)
+            try:
+                receptor_path.relative_to(work_root)
+            except ValueError:
+                return _failure(
+                    "receptor preflight: the GPF receptor resolves outside "
+                    "the docking run directory (path traversal or symlink escape)"
+                )
+            if not receptor_path.is_file():
+                return _failure(
+                    f"receptor preflight: GPF receptor {receptor_reference!r} is not a file"
+                )
             receptor_text = receptor_path.read_text(
                 encoding="utf-8", errors="replace"
             )
-        except OSError as exc:
+        except (OSError, RuntimeError) as exc:
             return _failure(
                 "receptor preflight: GPF references a missing or unreadable "
                 f"receptor file {receptor_reference!r}: {exc}"
