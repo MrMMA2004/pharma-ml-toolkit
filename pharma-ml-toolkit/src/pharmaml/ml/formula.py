@@ -14,8 +14,8 @@ its semantics transfer natively:
   terms; ``:`` interacts; ``*`` crosses (``a*b`` = ``a + b + a:b``);
   ``/`` nests (``a/b`` = ``a + a:b``); ``(a + b)**2`` crosses to a
   depth; ``-1``/``+0`` drop the intercept; ``C(x)`` marks a
-  categorical with its contrast; ``I(expr)`` splices a numeric
-  Python expression in verbatim.
+  categorical with its contrast; ``I(expr)`` accepts a restricted
+  numeric expression with arithmetic and whitelisted NumPy functions.
 * the **coding layer**: treatment (reference-level dummies, patsy's
   default), sum and Helmert contrasts (R's ``contr.helmert``
   convention), auto-categorical detection for string columns,
@@ -34,7 +34,8 @@ its semantics transfer natively:
 
 The honest scope, stated once: no Pandas back-ends beyond the frame
 passed in, no codegen/caching (formulas are parsed per call —
-teaching scale), ``I()`` trusts its author exactly like patsy does,
+teaching scale), ``I()`` is restricted to numeric arithmetic and
+whitelisted functions (no Python attribute access or arbitrary calls),
 and orthogonal-polynomial contrasts are left out (the numeric path
 covers the analysis; ``C(x, Poly)`` raises instead of lying).
 
@@ -71,6 +72,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from pharmaml.utils.expressions import (
+    compile_numeric_expression,
+    evaluate_numeric_expression,
+)
 from pharmaml.exceptions import DataValidationError
 
 __all__ = [
@@ -570,7 +575,15 @@ def _evaluate_factor(factor: Factor, data: Mapping[str, Any]) -> tuple[list[str]
     if factor.expr.startswith("I("):
         source = factor.raw_expr if factor.raw_expr is not None else factor.expr[2:-1]
         try:
-            values = eval(source, {"__builtins__": {}}, {**_I_NAMESPACE, **dict(data)})
+            variables = dict(data)
+            code = compile_numeric_expression(
+                source,
+                allowed_names=variables,
+                allowed_functions=_I_NAMESPACE,
+            )
+            values = evaluate_numeric_expression(
+                code, variables=variables, functions=_I_NAMESPACE
+            )
             block = np.asarray(values, dtype=float).reshape(-1, 1)
         except Exception as exc:
             raise DataValidationError(
