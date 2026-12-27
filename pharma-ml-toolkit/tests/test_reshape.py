@@ -416,7 +416,7 @@ class TestFilter:
             filter_frame(long_frame, "@pd.io.common.os.system('probe') == 0")
         assert calls == []
 
-    def test_syntax_error_surfaces_pandas_message(self, long_frame):
+    def test_syntax_error_surfaces_expression_message(self, long_frame):
         with pytest.raises(ValueError, match="invalid filter expression"):
             filter_frame(long_frame, "yield >>")
 
