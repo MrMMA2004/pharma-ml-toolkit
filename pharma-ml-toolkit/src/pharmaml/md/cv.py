@@ -36,9 +36,9 @@ Examples
 ...     np.array([[0.0, 0.0, 0.0], [6.0, 0.0, 0.0], [0.0, 4.0, 0.0]]),
 ... ])
 >>> traj = Trajectory(frames, Topology(atom_names=["A", "B", "C"]))
->>> list(cv_distance(traj, atoms=[0, 1]))
+>>> cv_distance(traj, atoms=[0, 1]).tolist()
 [3.0, 6.0]
->>> list(cv_angle(traj, atoms=[0, 1, 2]))
+>>> cv_angle(traj, atoms=[0, 1, 2]).tolist()
 [53.13010235415599, 33.690067525979785]
 >>> table = parse_plumed_cvs(traj, "d: DISTANCE ATOMS=1,2")
 >>> list(table.names)
@@ -114,7 +114,7 @@ def cv_distance(traj: Trajectory, atoms: Sequence[int]) -> np.ndarray:
     >>> from pharmaml.md.trajectory import Topology, Trajectory
     >>> frames = np.stack([np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]])])
     >>> traj = Trajectory(frames, Topology(atom_names=["A", "B"]))
-    >>> list(cv_distance(traj, atoms=[1, 0]))
+    >>> cv_distance(traj, atoms=[1, 0]).tolist()
     [2.0]
     """
     a, b = _require_atoms(atoms, traj.n_atoms, 2, "DISTANCE")
@@ -189,7 +189,7 @@ def cv_coordination(
     ...     np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [5.0, 0.0, 0.0]])
     ... ])
     >>> traj = Trajectory(frames, Topology(atom_names=["A", "B", "C"]))
-    >>> list(cv_coordination(traj, group_a=[0], group_b=[1, 2], r_0=3.5))
+    >>> cv_coordination(traj, group_a=[0], group_b=[1, 2], r_0=3.5).tolist()
     [0.5]
     """
     if not np.isfinite(r_0) or r_0 <= 0:
@@ -231,7 +231,7 @@ def cv_rmsd(
     >>> from pharmaml.md.trajectory import synthetic_trajectory
     >>> t = synthetic_trajectory(n_frames=4, seed=0)
     >>> r = cv_rmsd(t, atoms=[0, 1, 2])
-    >>> (r.shape, r[0] < 1e-12)
+    >>> (r.shape, bool(r[0] < 1e-12))
     ((4,), True)
     """
     idx = [int(i) for i in atoms]
@@ -358,7 +358,7 @@ class CVTable:
         >>> t = CVTable(time=np.array([0.0]), names=("d",),
         ...             series=np.array([[3.0]]))
         >>> s = t.xvg_series("d")
-        >>> (s.label, list(s.values))
+        >>> (s.label, s.values.tolist())
         ('d', [3.0])
         """
         try:

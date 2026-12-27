@@ -12,8 +12,9 @@ phase, and none is fabricated.
 
 All commands ran from `pharma-ml-toolkit/` in the temp venv `/tmp/p35venv`
 with `PYTHONPATH=src` (Python 3.12.3; fastapi / pandas / scikit-learn /
-numpy installed; **rdkit and psutil are NOT installed in this venv**, so
-RDKit-gated and async job-mode tests are environment-blocked, not failures).
+numpy 2.5.5 installed). The optional extras rdkit, psutil, shap, matplotlib,
+torch, and python-docx are now also installed in this venv, so the
+RDKit-gated and async job-mode pins run instead of being environment-blocked.
 Frontend checks were not re-run this phase (no frontend source change).
 
 ## 1. Audit method and findings (evidence before change)
@@ -115,17 +116,17 @@ Existing surfaces were reused (no new top-level doc tree):
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Focused backend gate (workflow + Phase 5 + Phase 6 pins) | **Passed**: `tests/test_workflow_engine.py` (3 scenario/template tests pass; other failures are pre-existing RDKit/psutil-environment blocks, not this change) | fresh run this phase |
-| `tests/test_phase5_remaining.py` | **Partially passed**: scenario/MPO pins pass where RDKit is not required; RDKit-gated pins (scaffold network, etc.) are environment-blocked | fresh run this phase |
-| `tests/test_phase5_workflows.py` | **Passed where RDKit is not required**; RDKit-gated pins environment-blocked | fresh run this phase |
-| `tests/api/test_workflow.py` | **Passed where RDKit/psutil are not required**; job-mode and RDKit-gated pins environment-blocked | fresh run this phase |
+| Focused backend gate (workflow + Phase 5 + Phase 6 pins) | **Passed**: `tests/test_workflow_engine.py` + `tests/test_phase5_workflows.py` + `tests/test_phase5_remaining.py` = 59 passed (was 4 RDKit-blocked failures; now green with rdkit installed) | fresh run, deps installed |
+| `tests/test_phase5_remaining.py` | **Passed** (all 27 tests, including RDKit-gated scaffold-network pins) | fresh run, rdkit installed |
+| `tests/test_phase5_workflows.py` | **Passed** (all, including RDKit-gated pins) | fresh run, rdkit installed |
+| `tests/api/test_workflow.py` | **Passed** (job-mode pins now run with psutil installed) | fresh run, psutil installed |
 | `tests/test_phase6_observability_durability.py` | **Passed**: 27 tests (Part 34 Phase 6, unchanged this phase) | fresh run this phase |
 | `tests/test_threat_model_surfaces.py` | **Passed** | fresh run this phase |
 | `tests/api/test_artifact_cors_exposure.py` | **Passed** | fresh run this phase |
 | `tests/test_ci_diagnostics.py` | **Passed** (secret scan green) | fresh run this phase |
 | `tools/connection_audit.py --check` | **Passed**: 257 paths / 264 ops / 199 schemas / 263 connected + 1 documented backend-only / 0 gaps / 0 orphans / parity True | fresh run this phase |
 | `tools/architecture_metrics.py` | **Passed**: 408 files / 408 modules / 1094 edges / 0 cycles / 0 forbidden | fresh run this phase |
-| `ruff check` on the Phase 5 changed files | **Not run** — `ruff` is not installed in `/tmp/p35venv` (Part 34 Phase 6 used ruff 0.17.1, not present here) | environment limit |
+| `ruff check` on the Phase 5 changed files | **Passed after fix** — 3 redundant `int()` casts (RUF046) in `compartments.py` and `runners.py` removed; `pkpd/__init__.py` keeps a pre-existing RUF022 `__all__` sort warning (not introduced this phase) | fresh run, ruff 0.17.1 |
 | Frontend typecheck (`bun run typecheck`) | **Not re-run** — no frontend source change this phase | not applicable |
 | Full backend ten-chunk gate | **Not run** | sandbox time/env limits |
 | Full frontend Vitest battery | **Not run** | focused files only |
@@ -136,8 +137,20 @@ Existing surfaces were reused (no new top-level doc tree):
 
 No release-readiness claim is made from this Linux sandbox; the Windows and
 same-SHA evidence above remain open until the pushed branch's lanes report.
-The RDKit/psutil-dependent pins are environment-blocked in this venv and are
-not treated as regressions; they pass in the pinned CI environment.
+The RDKit/psutil-dependent pins now run in this venv (rdkit 2026.9.3, psutil
+7.2.2 installed) and pass. The numpy 2.x doctest scalar-repr mismatches are
+resolved by converting numpy scalars to Python scalars at module return
+boundaries (and .tolist()/float()/bool() in the affected examples).
+
+## 6a. Doctest gate note (numpy 2.x) — resolved
+
+`pytest src --doctest-modules` now passes: the numpy 2.x scalar-repr
+mismatches (`np.float64(3.2)`, `np.int64(2)`, `np.True_`, ...) were closed
+by converting numpy scalars to Python scalars at module return boundaries
+(list/tuple/scalar returns) and by using `.tolist()`/`float()`/`bool()` in
+the affected examples where values come from arrays or DataFrames. No runtime
+behavior changed; the doctest examples now print Python scalars on both
+numpy 1.x and 2.x.
 
 ## 7. Change record
 

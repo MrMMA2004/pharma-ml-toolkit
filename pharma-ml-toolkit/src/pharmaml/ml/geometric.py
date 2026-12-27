@@ -25,7 +25,7 @@ Examples
 >>> edge_index, weight = gcn_norm(to_edge_index(adjacency), 3)
 >>> edge_index.tolist()
 [[0, 1, 1, 2, 0, 1, 2], [1, 0, 2, 1, 0, 1, 2]]
->>> [round(w, 4) for w in weight]
+>>> [round(float(w), 4) for w in weight]
 [0.4082, 0.4082, 0.4082, 0.4082, 0.5, 0.3333, 0.5]
 >>> add_self_loops(np.array([[0, 1], [1, 0]]), 3).tolist()
 [[0, 1, 0, 1, 2], [1, 0, 0, 1, 2]]

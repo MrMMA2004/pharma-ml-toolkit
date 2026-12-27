@@ -40,7 +40,7 @@ Examples
 >>> from pharmaml.md import build_study, rmsd_trajectory, synthetic_trajectory
 >>> traj = synthetic_trajectory(n_frames=8, seed=0)
 >>> rmsd = rmsd_trajectory(traj)
->>> (len(rmsd), rmsd[0] < 1e-12)
+>>> (len(rmsd), bool(rmsd[0] < 1e-12))
 (8, True)
 """
 

@@ -80,7 +80,7 @@ class GenerationResult:
     (1, 1, 2)
     >>> picked.kept.smiles
     ['CCO']
-    >>> round(result.sa_frame(sort="easiest").loc[0, "sa_score"], 2)
+    >>> round(float(result.sa_frame(sort="easiest").loc[0, "sa_score"]), 2)
     1.98
     """
 

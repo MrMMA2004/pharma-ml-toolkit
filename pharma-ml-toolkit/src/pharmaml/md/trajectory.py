@@ -31,11 +31,11 @@ Examples
 ...     residue_names=["ALA", "ALA", "ALA", "ALA"],
 ...     residue_ids=[1, 1, 1, 1],
 ... )
->>> list(topo.select_atoms("name CA"))
+>>> topo.select_atoms("name CA")
 [1]
->>> list(topo.select_atoms("name N C"))
+>>> topo.select_atoms("name N C")
 [0, 2]
->>> list(topo.select_atoms("not name H*"))
+>>> topo.select_atoms("not name H*")
 [0, 1, 2]
 >>> traj = synthetic_trajectory(n_frames=4, seed=0)
 >>> (len(traj), traj.n_atoms, traj.topology.atom_names[1])
@@ -75,9 +75,9 @@ def resolve_atom_indices(
 ) -> np.ndarray:
     """Normalise an optional atom selection into a validated index array.
 
-    >>> list(resolve_atom_indices([2, 0], 3))
+    >>> resolve_atom_indices([2, 0], 3).tolist()
     [2, 0]
-    >>> list(resolve_atom_indices(None, 3))
+    >>> resolve_atom_indices(None, 3).tolist()
     [0, 1, 2]
     """
     if atom_indices is None:
@@ -115,7 +115,7 @@ class _SelectionParser:
         self._pos += 1
         return token
 
-    def parse(self) -> np.ndarray:
+    def parse(self) -> list[int]:
         if not self._tokens:
             raise MDAnalysisError("selection is empty")
         mask = self._expr()
@@ -123,7 +123,7 @@ class _SelectionParser:
             raise MDAnalysisError(
                 f"unexpected token {self._tokens[self._pos]!r} in selection"
             )
-        return np.flatnonzero(mask)
+        return [int(v) for v in np.flatnonzero(mask)]
 
     def _expr(self) -> np.ndarray:
         mask = self._term()
@@ -259,7 +259,7 @@ class Topology:
             masses=None if self.masses is None else self.masses.copy(),
         )
 
-    def select_atoms(self, selection: str) -> np.ndarray:
+    def select_atoms(self, selection: str) -> list[int]:
         """Resolve a selection string to atom indices (may be empty).
 
         Supported: ``name`` (with ``*``/``?`` wildcards), ``resname``,

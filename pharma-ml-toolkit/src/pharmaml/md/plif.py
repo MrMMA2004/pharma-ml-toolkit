@@ -33,7 +33,7 @@ Examples
 (1, 1, 1)
 >>> fp.counts["pi_stack"]  # distance-only (no normals passed)
 1
->>> list(fp.bits)
+>>> fp.bits.tolist()
 [True, True, False, True, True]
 >>> perpendicular = np.tile(np.array([1.0, 0.0, 0.0]), (4, 1))
 >>> upright = np.tile(np.array([0.0, 0.0, 1.0]), (4, 1))

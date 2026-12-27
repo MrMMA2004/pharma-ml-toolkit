@@ -27,7 +27,7 @@ Examples
 >>> from pharmaml.md.trajectory import synthetic_trajectory
 >>> t = synthetic_trajectory(n_frames=12, seed=1, noise=0.4)
 >>> r = rmsd_trajectory(t)
->>> (r.shape[0], r[0] < 1e-12)
+>>> (r.shape[0], bool(r[0] < 1e-12))
 (12, True)
 >>> fl = rmsf(t)
 >>> fl.shape
@@ -93,7 +93,7 @@ def rmsd_trajectory(
     >>> from pharmaml.md.trajectory import synthetic_trajectory
     >>> t = synthetic_trajectory(n_frames=5, seed=2, noise=0.5)
     >>> r = rmsd_trajectory(t, atom_indices=[0, 1, 2])
-    >>> (r.shape, r[0] < 1e-12)
+    >>> (r.shape, bool(r[0] < 1e-12))
     ((5,), True)
     """
     idx = resolve_atom_indices(atom_indices, traj.n_atoms)

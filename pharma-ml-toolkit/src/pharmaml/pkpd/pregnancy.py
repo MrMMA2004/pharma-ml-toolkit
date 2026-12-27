@@ -37,7 +37,7 @@ With elimination and transfer disabled, amount is conserved exactly:
 ...     maternal_clearance_l_h=0.0, fetal_clearance_l_h=0.0,
 ...     placental_clearance_l_h=0.0)
 >>> result = simulate_maternal_fetal(params, dose_mg=100.0, times=[0, 1, 2])
->>> result.frame["fetal_amount_mg"].max()
+>>> float(result.frame["fetal_amount_mg"].max())
 0.0
 >>> result.frame["maternal_amount_mg"].tolist()
 [100.0, 100.0, 100.0]

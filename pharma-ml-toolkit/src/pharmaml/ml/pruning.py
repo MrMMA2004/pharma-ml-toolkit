@@ -41,7 +41,7 @@ Examples
 >>> mask = magnitude_mask(w, sparsity=0.5, scope="local")
 >>> mask.astype(int).sum(axis=1)  # two of three kept per row
 array([2, 2])
->>> (w * mask == 0).sum()  # the weakest entry per row is zeroed
+>>> int((w * mask == 0).sum())  # the weakest entry per row is zeroed
 2
 
 >>> from pharmaml.ml.pruning import sparsity_schedule

@@ -22,7 +22,7 @@ Examples
 >>> from pharmaml.md.trajectory import synthetic_trajectory
 >>> t = synthetic_trajectory(n_frames=40, seed=3, noise=0.35)
 >>> res = trajectory_pca(t, n_components=2)
->>> res.explained_variance_ratio[0] > res.explained_variance_ratio[1]
+>>> bool(res.explained_variance_ratio[0] > res.explained_variance_ratio[1])
 True
 >>> res.transform_trajectory(t).shape
 (40, 2)

@@ -455,7 +455,7 @@ def scenario_summary(
             f"tau must be a finite positive number, got {tau!r}"
         )
     try:
-        n_doses = int(round(float(n_doses)))
+        n_doses = round(float(n_doses))
     except (TypeError, ValueError) as exc:
         raise DataValidationError(
             f"n_doses must be an integer >= 1, got {n_doses!r}"
