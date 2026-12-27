@@ -101,7 +101,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from pharmaml.exceptions import DockingError, DockingExecutionError
+from pharmaml.exceptions import DockingError, DockingExecutionError, DockingParseError
 from pharmaml.logger import get_logger
 from pharmaml.utils.io import safe_filename, safe_path_component
 
@@ -794,27 +794,46 @@ def run_autodock4(
     if not (skip_existing and glg.is_file()):
         if not (work / grid_field).is_file():
             raise DockingError(f"missing {grid_field} in {work}")
-        # r762 — the pre-launch AD4 receptor atom-type verification:
-        # the campaign lane distributes the receptor as r.pdbqt; a
-        # raw-PDB-element leak ('O') is refused BEFORE autogrid4 spawns
-        # — the observed Windows "receptor file contains unknown type"
-        # class never burns an engine launch
-        _receptor = work / "r.pdbqt"
-        if _receptor.is_file():
-            from pharmaml.docking.preparation import unknown_receptor_atom_types
+        # Read the receptor path from the GPF itself. AutoGrid resolves
+        # this directive relative to cwd=work; assuming a hard-coded
+        # "r.pdbqt" can validate a different file while the engine reads
+        # another one (the exact bypass behind the reported raw 'O' type).
+        from pharmaml.docking.preparation import (
+            read_gpf,
+            unknown_receptor_atom_types,
+        )
 
-            _unknown = unknown_receptor_atom_types(
-                _receptor.read_text(encoding="utf-8", errors="replace")
+        try:
+            grid_parameters = read_gpf(work / grid_field)
+        except DockingParseError as exc:
+            return _failure(f"receptor preflight: cannot parse {grid_field}: {exc}")
+        receptor_reference = grid_parameters.get("receptor", "").strip()
+        if not receptor_reference:
+            return _failure(
+                f"receptor preflight: {grid_field} does not declare a receptor file"
             )
-            if _unknown:
-                _tokens = ", ".join(repr(t) for t in _unknown)
-                return _failure(
-                    "receptor preflight: "
-                    + "the AD4 grid parameter library does not know "
-                    + f"type token(s) {_tokens} in {_receptor.name!r} "
-                    + "— re-prepare the receptor through the "
-                    + "preparation lane (the Meeko pipeline) before docking"
-                )
+        receptor_path = Path(receptor_reference)
+        if not receptor_path.is_absolute():
+            receptor_path = work / receptor_path
+        try:
+            receptor_text = receptor_path.read_text(
+                encoding="utf-8", errors="replace"
+            )
+        except OSError as exc:
+            return _failure(
+                "receptor preflight: GPF references a missing or unreadable "
+                f"receptor file {receptor_reference!r}: {exc}"
+            )
+        _unknown = unknown_receptor_atom_types(receptor_text)
+        if _unknown:
+            _tokens = ", ".join(repr(t) for t in _unknown)
+            return _failure(
+                "receptor preflight: "
+                + "the AD4 grid parameter library does not know "
+                + f"type token(s) {_tokens} in {receptor_reference!r} "
+                + "— re-prepare the receptor through the "
+                + "preparation lane (the Meeko pipeline) before docking"
+            )
         try:
             autogrid_prefix = engine_argv(autogrid, engine_dir)
             autogrid_cmd = [*autogrid_prefix, "-p", grid_field, "-l", "r.glg"]
