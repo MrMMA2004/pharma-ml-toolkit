@@ -11809,6 +11809,117 @@
         "title": "TrainSplitSpec",
         "type": "object"
       },
+      "TransferEvaluateRequest": {
+        "description": "``POST /ml/transfer/evaluate`` body.\n\nA thin contract over :mod:`pharmaml.ml.metalearn`: a family of\nrelated datasets (one per task, sharing one feature space) is\nsplit into support/query rows, a first-order MAML meta-model is\ntrained on all but one held-out task, and the held-out task is\nscored zero-shot, K-shot (after inner-loop adaptation) and\nfrom-scratch \u2014 the honest three-arm transfer verdict. The held-out\ntask's own rows are never seen during meta-training.",
+        "properties": {
+          "epochs": {
+            "default": 100,
+            "minimum": 1.0,
+            "title": "Epochs",
+            "type": "integer"
+          },
+          "feature_columns": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Feature Columns",
+            "type": "array"
+          },
+          "held_out_index": {
+            "default": -1,
+            "title": "Held Out Index",
+            "type": "integer"
+          },
+          "hidden": {
+            "default": 16,
+            "minimum": 1.0,
+            "title": "Hidden",
+            "type": "integer"
+          },
+          "inner_lr": {
+            "default": 0.02,
+            "exclusiveMinimum": 0.0,
+            "title": "Inner Lr",
+            "type": "number"
+          },
+          "inner_steps": {
+            "default": 2,
+            "minimum": 1.0,
+            "title": "Inner Steps",
+            "type": "integer"
+          },
+          "k": {
+            "default": 4,
+            "minimum": 1.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "meta_batch_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Batch Size"
+          },
+          "meta_lr": {
+            "default": 0.01,
+            "exclusiveMinimum": 0.0,
+            "title": "Meta Lr",
+            "type": "number"
+          },
+          "n_query": {
+            "default": 24,
+            "minimum": 2.0,
+            "title": "N Query",
+            "type": "integer"
+          },
+          "n_support": {
+            "default": 24,
+            "minimum": 2.0,
+            "title": "N Support",
+            "type": "integer"
+          },
+          "random_state": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random State",
+            "type": "integer"
+          },
+          "scratch_steps": {
+            "default": 200,
+            "minimum": 1.0,
+            "title": "Scratch Steps",
+            "type": "integer"
+          },
+          "target_column": {
+            "minLength": 1,
+            "title": "Target Column",
+            "type": "string"
+          },
+          "task_dataset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 2,
+            "title": "Task Dataset Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "task_dataset_ids",
+          "feature_columns",
+          "target_column"
+        ],
+        "title": "TransferEvaluateRequest",
+        "type": "object"
+      },
       "UnsupervisedFigureRequest": {
         "description": "POST /api/v1/unsupervised/figure \u2014 diagnostic chart artifact.",
         "properties": {
@@ -20045,6 +20156,50 @@
           }
         },
         "summary": "Trained Model View",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/transfer/evaluate": {
+      "post": {
+        "description": "Run the honest three-arm transfer verdict over a task family.\n\nThe engine is pure NumPy and needs no RDKit: each task dataset is\nsplit into support/query rows, the meta-model is trained on the\nnon-held-out tasks, and the held-out task is scored zero-shot,\nK-shot (inner-loop adaptation on K support rows) and from-scratch\n(a same-architecture network trained on the same K rows). Unknown\ndatasets, feature/target mismatches, non-numeric targets, and\nshort tasks are typed 422s; the held-out task's rows never enter\nmeta-training.",
+        "operationId": "transfer_evaluate_api_v1_ml_transfer_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Transfer Evaluate Api V1 Ml Transfer Evaluate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transfer Evaluate",
         "tags": [
           "ml"
         ]

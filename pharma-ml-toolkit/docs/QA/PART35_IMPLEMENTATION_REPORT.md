@@ -607,10 +607,14 @@ The remaining queue items were re-audited against the actual engines:
 - Transporter endpoints: no transporter model or labelled data policy
   exists; not fabricated.
 - Multi-task learning: no engine module exists; not fabricated.
-- Transfer/domain adaptation: `ml/metalearn.py` is an honest but
-  synthetic seeded task-family engine (TCRP-style few-shot transfer);
-  it has no dataset-backed route, client, panel, or tests. Classified
-  as engine-only (E), not wired as a dataset vertical slice.
+- Transfer/domain adaptation: delivered as a dataset vertical slice
+  (Phase 4 follow-up). `POST /api/v1/ml/transfer/evaluate` wraps
+  `ml/metalearn.py` over a family of >=2 registered datasets sharing
+  one feature space, with one held-out task scored zero-shot / K-shot /
+  from-scratch. Client (`mlApi.transferEvaluate`), `TransferPanel.tsx`
+  in the Datasets Clean stage, generated contract/types, and tests
+  (`tests/api/test_transfer_api.py`, `tests/test_frontend_transfer.py`)
+  ship with it. Engine remains pure NumPy (no RDKit gate).
 - External connectors: no connector client exists; offline-first cached
   import only, no mandatory online calls and no restricted data.
 

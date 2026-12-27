@@ -3565,6 +3565,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/transfer/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer Evaluate
+         * @description Run the honest three-arm transfer verdict over a task family.
+         *
+         *     The engine is pure NumPy and needs no RDKit: each task dataset is
+         *     split into support/query rows, the meta-model is trained on the
+         *     non-held-out tasks, and the held-out task is scored zero-shot,
+         *     K-shot (inner-loop adaptation on K support rows) and from-scratch
+         *     (a same-architecture network trained on the same K rows). Unknown
+         *     datasets, feature/target mismatches, non-numeric targets, and
+         *     short tasks are typed 422s; the held-out task's rows never enter
+         *     meta-training.
+         */
+        post: operations["transfer_evaluate_api_v1_ml_transfer_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/model-evaluation/catalog": {
         parameters: {
             query?: never;
@@ -10737,6 +10766,83 @@ export interface components {
             test_size: number;
         };
         /**
+         * TransferEvaluateRequest
+         * @description ``POST /ml/transfer/evaluate`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.metalearn`: a family of
+         *     related datasets (one per task, sharing one feature space) is
+         *     split into support/query rows, a first-order MAML meta-model is
+         *     trained on all but one held-out task, and the held-out task is
+         *     scored zero-shot, K-shot (after inner-loop adaptation) and
+         *     from-scratch — the honest three-arm transfer verdict. The held-out
+         *     task's own rows are never seen during meta-training.
+         */
+        TransferEvaluateRequest: {
+            /**
+             * Epochs
+             * @default 100
+             */
+            epochs: number;
+            /** Feature Columns */
+            feature_columns: string[];
+            /**
+             * Held Out Index
+             * @default -1
+             */
+            held_out_index: number;
+            /**
+             * Hidden
+             * @default 16
+             */
+            hidden: number;
+            /**
+             * Inner Lr
+             * @default 0.02
+             */
+            inner_lr: number;
+            /**
+             * Inner Steps
+             * @default 2
+             */
+            inner_steps: number;
+            /**
+             * K
+             * @default 4
+             */
+            k: number;
+            /** Meta Batch Size */
+            meta_batch_size?: number | null;
+            /**
+             * Meta Lr
+             * @default 0.01
+             */
+            meta_lr: number;
+            /**
+             * N Query
+             * @default 24
+             */
+            n_query: number;
+            /**
+             * N Support
+             * @default 24
+             */
+            n_support: number;
+            /**
+             * Random State
+             * @default 42
+             */
+            random_state: number;
+            /**
+             * Scratch Steps
+             * @default 200
+             */
+            scratch_steps: number;
+            /** Target Column */
+            target_column: string;
+            /** Task Dataset Ids */
+            task_dataset_ids: string[];
+        };
+        /**
          * UnsupervisedFigureRequest
          * @description POST /api/v1/unsupervised/figure — diagnostic chart artifact.
          */
@@ -16829,6 +16935,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transfer_evaluate_api_v1_ml_transfer_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferEvaluateRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

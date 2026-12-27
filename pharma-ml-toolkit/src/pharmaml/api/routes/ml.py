@@ -2246,3 +2246,241 @@ def active_learning_retrain(
         },
         "engine": "pharmaml.ml.active_learning",
     }
+
+
+# -- part35 Phase 4: transfer / domain adaptation (meta-learning) lane --------
+
+
+class TransferEvaluateRequest(BaseModel):
+    """``POST /ml/transfer/evaluate`` body.
+
+    A thin contract over :mod:`pharmaml.ml.metalearn`: a family of
+    related datasets (one per task, sharing one feature space) is
+    split into support/query rows, a first-order MAML meta-model is
+    trained on all but one held-out task, and the held-out task is
+    scored zero-shot, K-shot (after inner-loop adaptation) and
+    from-scratch — the honest three-arm transfer verdict. The held-out
+    task's own rows are never seen during meta-training.
+    """
+
+    task_dataset_ids: list[str] = Field(min_length=2, max_length=32)
+    feature_columns: list[str] = Field(min_length=1)
+    target_column: str = Field(min_length=1)
+    held_out_index: int = Field(default=-1)
+    n_support: int = Field(default=24, ge=2)
+    n_query: int = Field(default=24, ge=2)
+    k: int = Field(default=4, ge=1)
+    hidden: int = Field(default=16, ge=1)
+    epochs: int = Field(default=100, ge=1)
+    inner_steps: int = Field(default=2, ge=1)
+    inner_lr: float = Field(default=0.02, gt=0.0)
+    meta_lr: float = Field(default=0.01, gt=0.0)
+    scratch_steps: int = Field(default=200, ge=1)
+    meta_batch_size: int | None = None
+    random_state: int = Field(default=42, ge=0, le=2_147_483_647)
+
+
+@router.post("/transfer/evaluate")
+def transfer_evaluate(
+    req: TransferEvaluateRequest, request: Request
+) -> dict:
+    """Run the honest three-arm transfer verdict over a task family.
+
+    The engine is pure NumPy and needs no RDKit: each task dataset is
+    split into support/query rows, the meta-model is trained on the
+    non-held-out tasks, and the held-out task is scored zero-shot,
+    K-shot (inner-loop adaptation on K support rows) and from-scratch
+    (a same-architecture network trained on the same K rows). Unknown
+    datasets, feature/target mismatches, non-numeric targets, and
+    short tasks are typed 422s; the held-out task's rows never enter
+    meta-training.
+    """
+    from pharmaml.ml.metalearn import (
+        TaskSplit,
+        adapt,
+        few_shot_report,
+        fomaml_train,
+    )
+
+    store = request.app.state.dataset_store
+    tasks: list[Any] = []
+    task_views: list[dict[str, Any]] = []
+    for dataset_id in req.task_dataset_ids:
+        dataset = store.get(dataset_id)
+        if dataset is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown dataset_id {dataset_id!r}.",
+            )
+        tasks.append(dataset)
+        task_views.append(dataset.view() if hasattr(dataset, "view") else {"dataset_id": dataset_id})
+
+    n_tasks = len(tasks)
+    held_out_index = req.held_out_index
+    if held_out_index < 0:
+        held_out_index = n_tasks + held_out_index
+    if held_out_index < 0 or held_out_index >= n_tasks:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"held_out_index {req.held_out_index} is out of range for "
+                f"{n_tasks} tasks (valid: -{n_tasks}..{n_tasks - 1})"
+            ),
+        )
+
+    feature_columns = list(req.feature_columns)
+    target_column = req.target_column
+    n_needed = req.n_support + req.n_query
+
+    splits: list[TaskSplit] = []
+    task_summaries: list[dict[str, Any]] = []
+    for index, dataset in enumerate(tasks):
+        frame = dataset.frame if hasattr(dataset, "frame") else None
+        if frame is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"task {index} has no frame",
+            )
+        columns = [str(c) for c in frame.columns]
+        missing_features = [c for c in feature_columns if c not in columns]
+        if missing_features:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"task {index} is missing feature columns "
+                    f"{missing_features}; available: {columns[:20]}"
+                ),
+            )
+        if target_column not in columns:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"task {index} is missing target column "
+                    f"{target_column!r}; available: {columns[:20]}"
+                ),
+            )
+        if len(frame) < n_needed:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"task {index} has {len(frame)} rows but needs at least "
+                    f"{n_needed} ({req.n_support} support + {req.n_query} "
+                    f"query)"
+                ),
+            )
+        X = frame[feature_columns].to_numpy(dtype=float)
+        try:
+            y = frame[target_column].to_numpy(dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"task {index} target column {target_column!r} is not "
+                    f"numeric: {exc}"
+                ),
+            ) from exc
+        if not np.isfinite(X).all() or not np.isfinite(y).all():
+            raise HTTPException(
+                status_code=422,
+                detail=f"task {index} carries non-finite feature or target values",
+            )
+        # honest OLS estimate of the task weights (the true weights are
+        # unknown for real data; this is a descriptive proxy only)
+        try:
+            weights, *_ = np.linalg.lstsq(X, y, rcond=None)
+            weights_tuple = tuple(float(v) for v in weights)
+        except (np.linalg.LinAlgError, ValueError):
+            weights_tuple = tuple(0.0 for _ in feature_columns)
+        x_support = X[: req.n_support]
+        y_support = y[: req.n_support].reshape(-1, 1)
+        x_query = X[req.n_support : req.n_support + req.n_query]
+        y_query = y[req.n_support : req.n_support + req.n_query].reshape(-1, 1)
+        split = TaskSplit(
+            weights=weights_tuple,
+            x_support=x_support,
+            y_support=y_support,
+            x_query=x_query,
+            y_query=y_query,
+        )
+        if req.k > req.n_support:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"k={req.k} exceeds the support size {req.n_support} "
+                    f"of task {index}"
+                ),
+            )
+        splits.append(split)
+        task_summaries.append(
+            {
+                "index": index,
+                "dataset_id": req.task_dataset_ids[index],
+                "n_rows": int(len(frame)),
+                "n_support": int(req.n_support),
+                "n_query": int(req.n_query),
+                "held_out": bool(index == held_out_index),
+            }
+        )
+
+    train_tasks = [s for i, s in enumerate(splits) if i != held_out_index]
+    new_task = splits[held_out_index]
+
+    try:
+        meta = fomaml_train(
+            train_tasks,
+            hidden=req.hidden,
+            epochs=req.epochs,
+            inner_steps=req.inner_steps,
+            inner_lr=req.inner_lr,
+            meta_lr=req.meta_lr,
+            meta_batch_size=req.meta_batch_size,
+            seed=req.random_state,
+        )
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        report = few_shot_report(
+            meta,
+            new_task,
+            k=req.k,
+            inner_steps=req.inner_steps,
+            scratch_steps=req.scratch_steps,
+            seed=req.random_state,
+        )
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {
+        "n_tasks": n_tasks,
+        "n_train_tasks": len(train_tasks),
+        "held_out_index": held_out_index,
+        "held_out_dataset_id": req.task_dataset_ids[held_out_index],
+        "feature_columns": feature_columns,
+        "target_column": target_column,
+        "counts": {
+            "n_support": int(req.n_support),
+            "n_query": int(req.n_query),
+            "k": int(req.k),
+        },
+        "tasks": task_summaries,
+        "meta": {
+            "hidden": int(req.hidden),
+            "epochs": int(req.epochs),
+            "inner_steps": int(req.inner_steps),
+            "inner_lr": float(req.inner_lr),
+            "meta_lr": float(req.meta_lr),
+            "final_loss": float(meta.history.final_loss),
+            "n_epochs": int(meta.history.n_epochs),
+            "train_losses": [float(v) for v in meta.history.train_losses],
+        },
+        "report": {
+            "k": int(report.k),
+            "inner_steps": int(report.inner_steps),
+            "pearson_zero_shot": float(report.pearson_zero_shot),
+            "pearson_k_shot": float(report.pearson_k_shot),
+            "pearson_scratch": float(report.pearson_scratch),
+            "transfer_gain": float(report.transfer_gain),
+        },
+        "engine": "pharmaml.ml.metalearn",
+    }

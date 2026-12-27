@@ -38,7 +38,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Group / scaffold / time-aware splits | split registry + `ml/splits` surface, ML Configure Split/CV stage | V |
 | Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels`, `POST /ml/active-learning/retrain` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`, `mlApi.retrainActiveLearning`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–6; real query, label-import, and retrain paths run without RDKit) |
 | Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
-| Transfer learning / domain adaptation | `ml/metalearn.py` has transfer machinery (`TaskFamily`, `fomaml_train`, `adapt`, `few_shot_report`); no route or UI found | E (engine-only; synthetic seeded task family, no dataset-backed route/UI) |
+| Transfer learning / domain adaptation | `ml/metalearn.py` (`TaskFamily`, `fomaml_train`, `adapt`, `few_shot_report`), `POST /api/v1/ml/transfer/evaluate`, `TransferPanel.tsx` in Datasets Clean stage (`mlApi.transferEvaluate`), `tests/api/test_transfer_api.py`, `tests/test_frontend_transfer.py` | V (Phase 4 slice: dataset-backed task family, real engine path, typed refusals) |
 | Multi-task learning | no engine module found; only incidental mentions in `benchmetrics.py` / `dataset.py` | M |
 
 ## 4.4 Drug transporter, cell-line response, pharmacogenomics
@@ -177,12 +177,12 @@ existing engines.
    fabricate a transporter predictor.
 6. **Multi-task learning** — missing engine; add only with an honest
    missing-label mask contract and per-task metrics.
-7. **Transfer/domain adaptation** — engine-only synthetic surface; no
-   dataset-backed vertical slice is honest here. `ml/metalearn.py`
-   operates on seeded `TaskFamily` tasks (support/query splits), not
-   uploaded datasets, and has no route, client, panel, or tests.
-   Documented as blocked for Phase 4; do not relabel a plain refit as
-   transfer. Revisit only with a real task-family data contract.
+7. **Transfer/domain adaptation** — delivered as a dataset vertical
+   slice (Phase 4 follow-up). `POST /api/v1/ml/transfer/evaluate` wraps
+   `ml/metalearn.py` over a family of >=2 registered datasets sharing
+   one feature space (support/query splits), with one held-out task
+   scored zero-shot / K-shot / from-scratch. Client, `TransferPanel.tsx`,
+   contract/types, and tests ship with it. Engine remains pure NumPy.
 8. **External connectors** — offline-first cached import only; no mandatory
    online calls and no restricted data bundled.
 
