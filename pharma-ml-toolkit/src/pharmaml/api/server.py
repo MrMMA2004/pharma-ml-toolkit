@@ -27,8 +27,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import ipaddress
+import json
 import logging
 import signal
 import socket
