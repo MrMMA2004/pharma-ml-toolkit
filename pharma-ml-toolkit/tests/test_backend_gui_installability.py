@@ -69,7 +69,7 @@ def test_every_openapi_operation_has_an_explicit_ui_mapping_state(audit_report):
 
 def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_report):
     expected_callers = {
-        ("get", "/api/v1/amr/antibiotics"): "services/amr/client.ts",
+        ("GET", "/api/v1/amr/antibiotics"): "services/amr/client.ts",
         ("get", "/api/v1/amr/organisms"): "services/amr/client.ts",
         ("get", "/api/v1/artifacts"): "services/artifacts/client.ts",
         ("get", "/api/v1/runs"): "services/runs/client.ts",
