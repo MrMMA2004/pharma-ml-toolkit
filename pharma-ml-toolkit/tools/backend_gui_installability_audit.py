@@ -336,7 +336,8 @@ def probe_frozen_sidecar(sidecar: Path, report: dict[str, Any]) -> int:
     print(
         f"FROZEN MODULE INVENTORY: returncode={completed.returncode}; "
         f"source modules={len(report['python_modules'])}; "
-        f"package assets={len(report['package_assets'])}"
+        f"package assets={len(report['package_assets'])}; "
+        f"external Studio bundle assets={len(report['studio_bundle_assets'])}"
     )
     return completed.returncode
 

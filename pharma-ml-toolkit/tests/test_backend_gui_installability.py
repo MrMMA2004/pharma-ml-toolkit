@@ -114,3 +114,36 @@ def test_all_non_package_studio_bundle_assets_are_inventoried_and_hash_pinned():
         assert asset["sha256"] == sample["sha256"]
 
 
+def test_bundled_docking_engines_match_the_docking_provenance_hashes():
+    import ast
+    import sys
+
+    sys.path.insert(0, str(ROOT / "packaging" / "windows"))
+    from backend_inventory import discover_studio_bundle_assets
+
+    source = (ROOT / "src" / "pharmaml" / "docking" / "workflow.py").read_text(
+        encoding="utf-8"
+    )
+    module = ast.parse(source, filename="pharmaml/docking/workflow.py")
+    pinned = None
+    for node in module.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "_BUNDLED_ENGINE_SHA256"
+            for target in node.targets
+        ):
+            pinned = ast.literal_eval(node.value)
+            break
+    assert isinstance(pinned, dict) and len(pinned) == 3
+
+    assets = {
+        asset["target_path"]: asset
+        for asset in discover_studio_bundle_assets(ROOT)
+    }
+    for engine_name, expected_sha256 in pinned.items():
+        target = f"pharmaml/engines/{engine_name}"
+        assert target in assets, f"pinned engine is missing from the Studio bundle: {engine_name}"
+        assert assets[target]["sha256"] == expected_sha256, (
+            f"the bundled {engine_name} binary differs from its reviewed docking provenance hash"
+        )
+
+
