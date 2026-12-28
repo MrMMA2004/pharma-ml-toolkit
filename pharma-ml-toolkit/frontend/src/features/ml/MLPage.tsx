@@ -93,7 +93,6 @@ import {
   AD_MAX_FEATURES,
   EXPLAIN_MAX_ROWS,
   mlApi,
-  modelEvaluationApi,
   type AssembleXTestResult,
   parseADAnalyzeResult,
   parseSemiSupervisedResult,
@@ -105,9 +104,6 @@ import {
   type DriftResult,
   type KnnDomainResult,
   type KnnMetric,
-  type ConformalClassificationResult,
-  type ConformalRegressionResult,
-  type ModelEvaluationCatalog,
   type ExplainResult,
   type ModelCatalogEntry,
   type MultiresponseModelView,
@@ -799,30 +795,6 @@ export function MLPage({
   const [exArtifactStatuses, setExArtifactStatuses] = useState<
     Record<string, string>
   >({});
-
-  // stage 12b: the ML-1 conformal panel (the model-evaluation family's
-  // consumer — the calibration slice rides the bounded column bridge)
-  const [cfAlpha, setCfAlpha] = useState(0.1);
-  const [cfConditional, setCfConditional] = useState<"split" | "label">(
-    "split",
-  );
-  const [cfCalRows, setCfCalRows] = useState(200);
-  const [cfTestRows, setCfTestRows] = useState(100);
-  const [cfSmilesColumn, setCfSmilesColumn] = useState("");
-  const [cfBusy, setCfBusy] = useState(false);
-  const [cfError, setCfError] = useState<string | null>(null);
-  const [cfRegResult, setCfRegResult] = useState<ConformalRegressionResult | null>(null);
-  const [cfClsResult, setCfClsResult] = useState<ConformalClassificationResult | null>(null);
-  const [cfSlice, setCfSlice] = useState<{
-    cal: number;
-    test: number;
-    datasetRows: number;
-    skipped: number;
-    truncated: boolean;
-    smilesColumn: string | null;
-  } | null>(null);
-  const [cfCatalog, setCfCatalog] = useState<ModelEvaluationCatalog | null>(null);
-  const [cfCatalogError, setCfCatalogError] = useState<string | null>(null);
 
   // stage 13: export + the verified download
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -3276,208 +3248,6 @@ export function MLPage({
     }
   }, [selectedTrained, exMaxRows, exFigure]);
 
-  // stage 12b: the ML-1 conformal lane — the calibration slice rides the
-  // bounded column bridge over the model's own dataset (the same
-  // datasetsApi.column lane the AD stage uses; the SMILES column rides
-  // along for the scaffold-wise coverage table when one is picked)
-  const handleConformalRun = useCallback(async () => {
-    if (selectedTrained === null) {
-      return;
-    }
-    if (cfCalRows < 2 || cfTestRows < 1) {
-      setCfError(
-        "the calibration slice needs at least 2 rows and the test slice at least 1 (the routes' own bounds)",
-      );
-      return;
-    }
-    if (!(cfAlpha > 0 && cfAlpha < 1)) {
-      setCfError("alpha must be strictly between 0 and 1");
-      return;
-    }
-    setCfError(null);
-    setCfBusy(true);
-    setCfRegResult(null);
-    setCfClsResult(null);
-    setCfSlice(null);
-    try {
-      const datasetId = selectedTrained.dataset_id;
-      const features = selectedTrained.features;
-      if (features.length === 0) {
-        throw new Error("the trained model's view carries no feature list");
-      }
-      const target = selectedTrained.target;
-      if (target === null || target === "") {
-        throw new Error(
-          "the trained model's view carries no target column (the calibration labels)",
-        );
-      }
-      const limit = cfCalRows + cfTestRows;
-      const featureColumns = await Promise.all(
-        features.map((name) => datasetsApi.column(datasetId, name, limit)),
-      );
-      const targetColumn = await datasetsApi.column(
-        datasetId,
-        target,
-        limit,
-      );
-      const returned = Math.min(
-        ...featureColumns.map((column) => column.returned),
-        targetColumn.returned,
-      );
-      const datasetRows = targetColumn.n_rows ?? 0;
-      const truncated =
-        featureColumns.some((column) => column.truncated) ||
-        targetColumn.truncated;
-      const smilesColumn =
-        cfSmilesColumn !== "" &&
-        (selected?.columns ?? []).includes(cfSmilesColumn)
-          ? cfSmilesColumn
-          : null;
-      const smilesColumnData =
-        smilesColumn !== null
-          ? await datasetsApi.column(datasetId, smilesColumn, limit)
-          : null;
-      const cal: number[][] = [];
-      const test: number[][] = [];
-      const yCal: number[] = [];
-      const yTest: number[] = [];
-      const testSmiles: string[] = [];
-      const testLabels: (string | number)[] = [];
-      const calLabels: (string | number)[] = [];
-      const isRegression = selectedTrained.task === "regression";
-      // cap the slice sizes to the rows the bridge actually assembled,
-      // preserving the requested calibration:test ratio (the honest
-      // small-dataset lane — the slice readout states the real sizes)
-      const requested = cfCalRows + cfTestRows;
-      const calTarget =
-        returned >= requested
-          ? cfCalRows
-          : Math.max(2, Math.floor((cfCalRows / requested) * returned));
-      const testTarget = Math.max(
-        1,
-        Math.min(cfTestRows, returned - calTarget),
-      );
-      let skipped = 0;
-      for (let i = 0; i < returned; i++) {
-        const row: number[] = [];
-        let numeric = true;
-        for (const column of featureColumns) {
-          const value = column.values[i];
-          if (typeof value === "number" && Number.isFinite(value)) {
-            row.push(value);
-          } else {
-            numeric = false;
-            break;
-          }
-        }
-        const label = targetColumn.values[i];
-        const labelOk = isRegression
-          ? typeof label === "number" && Number.isFinite(label)
-          : typeof label === "number" ||
-            (typeof label === "string" && label !== "");
-        if (!numeric || !labelOk) {
-          skipped += 1;
-          continue;
-        }
-        if (cal.length < calTarget) {
-          cal.push(row);
-          yCal.push(label as number);
-          calLabels.push(label as string | number);
-        } else if (test.length < testTarget) {
-          test.push(row);
-          yTest.push(label as number);
-          testLabels.push(label as string | number);
-          if (smilesColumnData !== null) {
-            const smile = smilesColumnData.values[i];
-            testSmiles.push(
-              typeof smile === "string" ? smile : String(smile ?? ""),
-            );
-          }
-        } else {
-          break;
-        }
-      }
-      if (cal.length < 2 || test.length < 1) {
-        throw new Error(
-          `the bounded column bridge assembled only ${cal.length} calibration rows and ${test.length} test rows (skipped ${skipped}) — lower the slice sizes or register a larger dataset`,
-        );
-      }
-      setCfSlice({
-        cal: cal.length,
-        test: test.length,
-        datasetRows,
-        skipped,
-        truncated,
-        smilesColumn,
-      });
-      if (selectedTrained.task === "regression") {
-        const result = await modelEvaluationApi.conformalRegression({
-          modelId: selectedTrained.model_id,
-          xCal: cal,
-          yCal,
-          xTest: test,
-          yTest,
-          alpha: cfAlpha,
-          groups: null,
-          smiles: smilesColumnData !== null ? testSmiles : null,
-        });
-        setCfRegResult(result);
-      } else {
-        const result = await modelEvaluationApi.conformalClassification({
-          modelId: selectedTrained.model_id,
-          xCal: cal,
-          yCal: calLabels,
-          xTest: test,
-          yTest: testLabels,
-          alpha: cfAlpha,
-          conditional: cfConditional,
-        });
-        setCfClsResult(result);
-      }
-    } catch (error) {
-      setCfError(describeError(error));
-    } finally {
-      setCfBusy(false);
-    }
-  }, [selectedTrained, cfCalRows, cfTestRows, cfAlpha, cfConditional, cfSmilesColumn, selected]);
-
-  // stage 12b: the family catalog fetch — the four paths' own honesty
-  // notes rendered beside the panel (fetched once per model selection)
-  useEffect(() => {
-    if (selectedTrained === null || cfCatalog !== null) {
-      return;
-    }
-    let cancelled = false;
-    modelEvaluationApi
-      .catalog()
-      .then((catalog) => {
-        if (!cancelled) {
-          setCfCatalog(catalog);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setCfCatalogError(describeError(error));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedTrained, cfCatalog]);
-
-  // stage 12b: the SMILES column default — the dataset's own first
-  // smiles-named column (the §15.4 detector's client-side echo; "" keeps
-  // the panel honest: no SMILES, no scaffold-coverage table)
-  useEffect(() => {
-    if (selected === null) {
-      return;
-    }
-    const candidate = selected.columns.find((name) =>
-      name.toLowerCase().includes("smiles"),
-    );
-    setCfSmilesColumn(candidate ?? "");
-  }, [selected]);
-
   // the shared digest-verified download lane (the artifacts client's
   // own raw lane — reused by the AD figure and the Export stage)
   const verifiedDownload = useCallback(
@@ -4209,34 +3979,16 @@ export function MLPage({
 
       {stage === "explainability" && (
         <ExplainabilityStage
-          cfAlpha={cfAlpha}
-          cfBusy={cfBusy}
-          cfCalRows={cfCalRows}
-          cfCatalog={cfCatalog}
-          cfCatalogError={cfCatalogError}
-          cfClsResult={cfClsResult}
-          cfConditional={cfConditional}
-          cfError={cfError}
-          cfRegResult={cfRegResult}
-          cfSlice={cfSlice}
-          cfSmilesColumn={cfSmilesColumn}
-          cfTestRows={cfTestRows}
+          datasets={datasets}
           exArtifactStatuses={exArtifactStatuses}
           exBusy={exBusy}
           exError={exError}
           exFigure={exFigure}
           exMaxRows={exMaxRows}
           exResult={exResult}
-          handleConformalRun={handleConformalRun}
           handleExplain={handleExplain}
           handleExplainArtifactDownload={handleExplainArtifactDownload}
-          selected={selected}
           selectedTrained={selectedTrained}
-          setCfAlpha={setCfAlpha}
-          setCfCalRows={setCfCalRows}
-          setCfConditional={setCfConditional}
-          setCfSmilesColumn={setCfSmilesColumn}
-          setCfTestRows={setCfTestRows}
           setExFigure={setExFigure}
           setExMaxRows={setExMaxRows}
           xaiStrings={xaiStrings}
