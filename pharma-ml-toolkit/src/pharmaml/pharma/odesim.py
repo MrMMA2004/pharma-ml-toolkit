@@ -762,11 +762,18 @@ class ODEModel:
             env: dict[str, Any] = dict(merged)
             env["t"] = float(t)
             env.update(dict(zip(self.states, (float(value) for value in y))))
-            for name, expression in compiled_outputs:
-                env[name] = evaluate_numeric_expression(
-                    expression, variables=env, functions=_SAFE_NAMESPACE
-                )
             with np.errstate(all="ignore"):
+                for name, expression in compiled_outputs:
+                    value = float(
+                        evaluate_numeric_expression(
+                            expression, variables=env, functions=_SAFE_NAMESPACE
+                        )
+                    )
+                    if not math.isfinite(value):
+                        raise FloatingPointError(
+                            f"ODE output dependency {name!r} became non-finite at t={t:g}"
+                        )
+                    env[name] = value
                 deriv = np.asarray(
                     [
                         evaluate_numeric_expression(
