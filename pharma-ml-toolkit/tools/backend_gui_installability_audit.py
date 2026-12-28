@@ -50,6 +50,36 @@ API_METHOD_CALL = re.compile(
     re.IGNORECASE | re.S,
 )
 JS_IDENTIFIER = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+
+
+def _mask_js_comments_and_strings(source: str) -> str:
+    """Mask comments and literals while preserving offsets and line numbers."""
+    chars = list(source)
+    index = 0
+    while index < len(source):
+        if source[index] in {"'", '"', chr(96)}:
+            quote = source[index]
+            end = _skip_js_string(source, index)
+            for position in range(index, end):
+                if chars[position] != "\n":
+                    chars[position] = " "
+            index = max(end, index + 1)
+        elif source.startswith("//", index):
+            end = source.find("\n", index + 2)
+            end = len(source) if end < 0 else end
+            for position in range(index, end):
+                chars[position] = " "
+            index = end
+        elif source.startswith("/*", index):
+            close = source.find("*/", index + 2)
+            end = len(source) if close < 0 else close + 2
+            for position in range(index, end):
+                if chars[position] != "\n":
+                    chars[position] = " "
+            index = end
+        else:
+            index += 1
+    return "".join(chars)
 PAGE_NAME = re.compile(r"Page\.tsx$")
 
 
@@ -324,7 +354,8 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
         if path.suffix not in {".ts", ".tsx"} or "__tests__" in path.parts:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
-        for match in API_METHOD_CALL.finditer(source):
+        searchable_source = _mask_js_comments_and_strings(source)
+        for match in API_METHOD_CALL.finditer(searchable_source):
             raw_method = match.group("method").lower()
             method = {"postform": "post", "raw": "get"}.get(raw_method, raw_method)
             frontend_paths = _read_api_path_argument(source, match.end(), match.start())
