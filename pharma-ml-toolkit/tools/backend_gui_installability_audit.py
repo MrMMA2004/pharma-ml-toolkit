@@ -59,7 +59,11 @@ def _mask_js_comments_and_strings(source: str) -> str:
     while index < len(source):
         if source[index] in {"'", '"', chr(96)}:
             quote = source[index]
-            end = _skip_js_string(source, index)
+            end = (
+                _skip_js_template(source, index)
+                if source[index] == chr(96)
+                else _skip_js_string(source, index)
+            )
             for position in range(index, end):
                 if chars[position] != "\n":
                     chars[position] = " "
@@ -156,13 +160,29 @@ def _skip_js_string(source: str, start: int) -> int:
     return len(source)
 
 
+def _skip_js_template(source: str, start: int) -> int:
+    index = start + 1
+    while index < len(source):
+        if source[index] == "\\":
+            index += 2
+        elif source[index] == chr(96):
+            return index + 1
+        elif source.startswith("$" + "{", index):
+            index = _skip_template_expression(source, index + 2)
+        else:
+            index += 1
+    return len(source)
+
+
 def _skip_template_expression(source: str, start: int) -> int:
     depth = 1
     index = start
     while index < len(source) and depth:
         char = source[index]
-        if char in {"'", '"', chr(96)}:
+        if char in {"'", '"'}:
             index = _skip_js_string(source, index)
+        elif char == chr(96):
+            index = _skip_js_template(source, index)
         elif char == "{":
             depth += 1
             index += 1
