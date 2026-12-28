@@ -43,6 +43,7 @@ def test_feature_permutation_endpoint_is_consumed_by_both_workflows() -> None:
     assert "ModelOutputSensitivityLane" in ml_lane
     assert "ModelOutputSensitivityLane" in dl_page
     assert "mlApi.featurePermutation" in shared_lane
+    assert "/api/v1/ml/feature-permutation" in service
 
 
 def test_sensitivity_ui_preserves_scientific_scope_and_resource_bounds() -> None:
