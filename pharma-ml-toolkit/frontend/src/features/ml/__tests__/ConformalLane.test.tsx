@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DatasetView } from "@/services/datasets/client";
+import { en } from "@/services/i18n";
 import { gotoStage, renderAtStage } from "./mlStageNav";
 
 const datasetsMocks = vi.hoisted(() => ({
@@ -247,7 +248,7 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     await driveToConformalReady();
 
     expect(
-      await screen.findByText(/Shared calibration and coverage evaluation for compatible ML and DL models/i),
+      await screen.findByText(en.mlExplainability.conformalDescription),
     ).toBeInTheDocument();
 
     expect(
@@ -255,27 +256,27 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     ).toBeInTheDocument();
 
     const datasetPicker = screen.getByRole("combobox", {
-      name: "Independent calibration dataset",
+      name: en.mlExplainability.independentDatasetAria,
     });
     expect(screen.queryByRole("option", { name: /training.csv/ })).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: /independent.csv/ })).toBeInTheDocument();
     expect(datasetPicker).toHaveValue("ds-independent");
     await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Conformal target column" })).toHaveValue("y"),
+      expect(screen.getByRole("combobox", { name: en.mlExplainability.targetColumnAria })).toHaveValue("y"),
     );
 
-    expect(screen.getByRole("button", { name: "Calibrate and evaluate" })).toBeDisabled();
-    await userEvent.clear(screen.getByRole("spinbutton", { name: "Calibration rows" }));
-    await userEvent.type(screen.getByRole("spinbutton", { name: "Calibration rows" }), "8");
-    await userEvent.clear(screen.getByRole("spinbutton", { name: "Conformal test rows" }));
-    await userEvent.type(screen.getByRole("spinbutton", { name: "Conformal test rows" }), "4");
+    expect(screen.getByRole("button", { name: en.mlExplainability.conformalButton })).toBeDisabled();
+    await userEvent.clear(screen.getByRole("spinbutton", { name: en.mlExplainability.calibrationRowsAria }));
+    await userEvent.type(screen.getByRole("spinbutton", { name: en.mlExplainability.calibrationRowsAria }), "8");
+    await userEvent.clear(screen.getByRole("spinbutton", { name: en.mlExplainability.testRowsAria }));
+    await userEvent.type(screen.getByRole("spinbutton", { name: en.mlExplainability.testRowsAria }), "4");
     await userEvent.click(
       screen.getByRole("checkbox", {
-        name: /I confirm this dataset was not used/i,
+        name: en.mlExplainability.independenceAttestation,
       }),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Calibrate and evaluate" }),
+      screen.getByRole("button", { name: en.mlExplainability.conformalButton }),
     );
 
     await waitFor(() => expect(conformalMocks.conformalRegression).toHaveBeenCalledTimes(1));
@@ -299,17 +300,17 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     expect(request.yTest).toHaveLength(4);
     const calibrationRows = new Set(request.xCal.map((row) => row[0]));
     expect(request.xTest.every((row) => !calibrationRows.has(row[0]))).toBe(true);
-    expect(await screen.findByText(/Independent test coverage/)).toBeInTheDocument();
+    expect(await screen.findByText(/empirical coverage/)).toBeInTheDocument();
   });
 
   it("does not offer or evaluate the model's training dataset as conformal data", async () => {
     await driveToConformalReady(false);
 
     expect(
-      await screen.findByText(/No independent dataset is available/i),
+      await screen.findByText(en.mlExplainability.noIndependentDatasetNote),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Calibrate and evaluate" }),
+      screen.queryByRole("button", { name: en.mlExplainability.conformalButton }),
     ).not.toBeInTheDocument();
     expect(datasetsMocks.columns).not.toHaveBeenCalled();
     expect(conformalMocks.conformalRegression).not.toHaveBeenCalled();
