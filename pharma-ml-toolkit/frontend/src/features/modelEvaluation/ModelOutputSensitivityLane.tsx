@@ -58,16 +58,23 @@ export function ModelOutputSensitivityLane({
       model === null ||
       (model.task !== "regression" && model.task !== "classification")
         ? []
-        : datasets.filter(
-            (dataset) =>
+        : datasets.filter((dataset) => {
+            // The dataset list can briefly contain partial views while the
+            // registry refreshes. Treat absent column metadata as
+            // incompatible instead of crashing the whole Evaluate stage.
+            const columns = Array.isArray(dataset.columns) ? dataset.columns : [];
+            const featureNames = Array.isArray(dataset.feature_names)
+              ? dataset.feature_names
+              : [];
+            return (
               dataset.deleted_at == null &&
               model.features.length > 0 &&
               model.features.every(
                 (feature) =>
-                  dataset.columns.includes(feature) &&
-                  dataset.feature_names.includes(feature),
-              ),
-          ),
+                  columns.includes(feature) && featureNames.includes(feature),
+              )
+            );
+          }),
     [datasets, model],
   );
 
