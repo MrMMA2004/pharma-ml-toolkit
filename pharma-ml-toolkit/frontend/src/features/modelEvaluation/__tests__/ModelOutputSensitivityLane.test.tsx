@@ -175,6 +175,11 @@ describe("shared model-output sensitivity lane", () => {
       model_id: "mdl-cls",
       name: "DeepMLPClassifier",
       task: "classification",
+      capabilities: {
+        predict: true,
+        predict_proba: true,
+        decision_function: false,
+      },
     };
     render(
       <ModelOutputSensitivityLane model={classifier} datasets={[DATASET]} />,
