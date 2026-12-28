@@ -40,6 +40,7 @@ the expensive slot on every outcome.
 
 from __future__ import annotations
 
+import copy
 import inspect
 import logging
 import threading
@@ -155,6 +156,10 @@ class JobManager:
         self._bus = bus
         self._jobs: dict[str, _JobHandle] = {}
         self._lock = threading.RLock()
+        # Serializes SQLite history writes and snapshots their state only
+        # after entering the queue, so an older transition cannot overwrite
+        # a newer terminal state when concurrent writers are delayed.
+        self._persistence_lock = threading.Lock()
         # Serializes submit() against shutdown() so the shutdown snapshot
         # cannot miss a job that was accepted but not yet scheduled.
         self._admission_lock = threading.Lock()
@@ -177,7 +182,15 @@ class JobManager:
         if self._persistence is None:
             return
         try:
-            self._persistence.record_job(record.public())
+            with self._persistence_lock:
+                # Take the snapshot under the state lock, but serialize
+                # writes outside it. A later caller either writes first and
+                # causes this caller to snapshot the newer state, or waits
+                # until this older snapshot is committed before writing its
+                # own newer state. No stale upsert can win last.
+                with self._lock:
+                    snapshot = record.public()
+                self._persistence.record_job(snapshot)
         except Exception:
             # break the live job path; a failed history write is a
             # degraded audit trail, not a failed job (logged, not raised)
@@ -215,7 +228,7 @@ class JobManager:
             operation=operation,
             workspace=workspace,
             created_at=_now_iso(),
-            configuration=dict(configuration or {}),
+            configuration=copy.deepcopy(configuration) if configuration is not None else {},
             cancellation="cooperative" if cooperative else "unsupported",
         )
         handle = _JobHandle(record=record)
