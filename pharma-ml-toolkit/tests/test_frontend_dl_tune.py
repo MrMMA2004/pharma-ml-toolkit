@@ -174,7 +174,7 @@ def test_the_api_test_file_carries_the_acceptance() -> None:
     assert "test_the_search_returns_a_trial_table_with_the_best_among_the_candidates" in (
         test_src
     )
-    assert "test_the_refit_metric_meets_the_fixed_config_baseline" in test_src
+    assert "test_the_final_refit_does_not_report_the_tuning_holdout_as_a_test_score" in test_src
     assert "test_cancellation_between_trials_lands_cancelled" in test_src
     assert "Cancelled between trials" in test_src or (
         "population-route precedent" in test_src
