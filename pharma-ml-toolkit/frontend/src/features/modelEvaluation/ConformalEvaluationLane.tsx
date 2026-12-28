@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
+import type {
+  StageFigureItem,
+  StageResultPayload,
+  StageResultRow,
+} from "@/components/workflow/StageVisualizationDownload";
 import {
   Card,
   CardContent,
@@ -28,6 +33,7 @@ type ConformalModelReference = Pick<
 type ConformalEvaluationLaneProps = {
   readonly model: ConformalModelReference | null;
   readonly datasets: readonly DatasetView[];
+  readonly onResult?: (payload: StageResultPayload | null) => void;
 };
 
 type PreparedRow = {
@@ -172,6 +178,7 @@ function CoverageDiagnosticsTable({
 export function ConformalEvaluationLane({
   model,
   datasets,
+  onResult,
 }: ConformalEvaluationLaneProps) {
   const eligibleDatasets = useMemo(
     () =>
@@ -263,6 +270,101 @@ export function ConformalEvaluationLane({
     setError(null);
     setIndependenceConfirmed(false);
   }, [model?.model_id, calibrationDatasetId]);
+
+  useEffect(() => {
+    if (regressionResult === null && classificationResult === null) {
+      onResult?.(null);
+      return;
+    }
+    const rows: StageResultRow[] = [];
+    const figures: StageFigureItem[] = [];
+    const appendCoverage = (
+      diagnostics: CoverageDiagnosticsBlock | null,
+      prefix: string,
+    ) => {
+      if (diagnostics === null) return;
+      rows.push({
+        kind: `${prefix}_coverage_overall`,
+        ...diagnostics.overall,
+        mode: diagnostics.mode,
+        confidence: diagnostics.confidence,
+      });
+      diagnostics.groups.forEach((group) => {
+        rows.push({
+          kind: `${prefix}_coverage_group`,
+          ...group,
+          mode: diagnostics.mode,
+          confidence: diagnostics.confidence,
+        });
+      });
+    };
+
+    if (regressionResult !== null) {
+      rows.push({
+        kind: "conformal_regression",
+        alpha: regressionResult.alpha,
+        radius: regressionResult.radius,
+        n_calibration: regressionResult.n_calibration,
+        rank: regressionResult.rank,
+        mean_width: regressionResult.mean_width,
+        empirical: regressionResult.empirical,
+      });
+      regressionResult.intervals?.forEach((interval, index) => {
+        rows.push({
+          kind: "conformal_interval",
+          index,
+          prediction: interval.prediction,
+          lower: interval.lower,
+          upper: interval.upper,
+        });
+      });
+      if (regressionResult.intervals !== null && regressionResult.intervals.length > 0) {
+        figures.push({
+          id: "shared-conformal-intervals",
+          label: "Conformal prediction intervals",
+          description: "The estimator's predictions and split-conformal lower/upper bounds.",
+          plotly: {
+            data: buildConformalIntervalTraces(regressionResult.intervals),
+            layout: {
+              xaxis: { title: { text: "independent test row" } },
+              yaxis: { title: { text: "prediction and interval bounds" } },
+            },
+          },
+        });
+      }
+      appendCoverage(regressionResult.coverage_diagnostics, "regression");
+    }
+
+    if (classificationResult !== null) {
+      rows.push({
+        kind: "conformal_classification",
+        alpha: classificationResult.alpha,
+        conditional: classificationResult.conditional,
+        classes: classificationResult.classes.map(String).join(", "),
+        n_calibration: classificationResult.n_calibration,
+        threshold: classificationResult.threshold,
+        empirical: classificationResult.empirical,
+      });
+      classificationResult.sets?.forEach((set, index) => {
+        rows.push({
+          kind: "conformal_prediction_set",
+          index,
+          prediction_set: set.prediction_set.map(String).join(", "),
+          set_size: set.set_size,
+          covered: set.covered,
+        });
+      });
+      appendCoverage(classificationResult.per_class, "classification");
+    }
+
+    onResult?.({
+      title: "Conformal prediction and coverage evaluation",
+      rows,
+      figures,
+    });
+  }, [regressionResult, classificationResult, onResult]);
+
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = async () => {
     if (model === null || selectedDataset === null) {
