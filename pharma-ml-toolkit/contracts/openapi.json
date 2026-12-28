@@ -20505,6 +20505,7 @@
     },
     "/api/v1/ml/integrated-gradients": {
       "post": {
+        "description": "Bounded local attribution for fitted tabular Torch estimators.\n\nThe selected row is explained through the estimator's public output:\nclass probability for classification, or original-scale prediction\nfor regression. The default reference is the per-feature median of\na seeded, bounded sample from the selected registered dataset.",
         "operationId": "integrated_gradients_route_api_v1_ml_integrated_gradients_post",
         "requestBody": {
           "content": {
