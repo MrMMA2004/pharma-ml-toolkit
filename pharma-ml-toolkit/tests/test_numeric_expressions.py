@@ -46,6 +46,7 @@ def test_ode_event_and_observation_times_reject_non_finite_or_negative_values() 
         {"time": -1.0},
         {"time": float("nan")},
         {"amt": float("inf")},
+        {"amt": -1.0},
         {"rate": float("nan")},
         {"ii": float("inf")},
         {"rate": -1.0},
@@ -85,6 +86,17 @@ def test_runtime_exponents_are_bounded_for_scalars_and_arrays() -> None:
             variables={"base": np.array([2.0, 3.0]), "power": np.array([2.0, 1001.0])},
             functions={},
         )
+
+
+def test_ode_rejects_overflow_from_a_finite_dose_event_at_final_time() -> None:
+    import pytest
+
+    from pharmaml.pharma.odesim import EventSchedule, ODEModel, solve_ode
+
+    model = ODEModel("d/dt(a) = 0; a(0) = 1e308")
+    schedule = EventSchedule.dose(1e308)
+    with pytest.raises(FloatingPointError, match="became non-finite after events"):
+        solve_ode(model, schedule, times=[0.0])
 
 
 def test_ode_rejects_non_finite_constants_derivatives_and_outputs() -> None:
