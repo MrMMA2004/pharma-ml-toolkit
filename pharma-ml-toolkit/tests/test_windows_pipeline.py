@@ -454,6 +454,8 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "soakCompleted",
     ):
         assert token in source, f"installed GUI acceptance runner is missing {token!r}"
+    assert "name: /Fit\\/Simulate/i" in source
+    assert "name: /^Fit\\/Simulate$/i" not in source
     assert "playwright.fullstack.config" not in source, (
         "the installed GUI acceptance runner must not silently fall back to Vite"
     )
