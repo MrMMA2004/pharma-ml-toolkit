@@ -9,8 +9,8 @@ library layer:
   native-thread cap that keeps the SUM under the global ceiling;
 * every clamp carries its visible advisory (the Phase-8 "visible
   advisory" rule — a silent clamp is a defect);
-* the honest refusal: even one worker over the remaining RAM budget
-  refuses loudly, never silently queues;
+* the honest refusal: no remaining global worker/native-thread slot or
+  one worker over the remaining RAM budget refuses loudly;
 * the release frees (the overcommit prevention runs on RESERVATIONS,
   not observations);
 * the state/telemetry readouts (the run-metadata record);
@@ -87,13 +87,10 @@ def test_the_native_thread_cap_keeps_the_global_sum() -> None:
         max_total_workers=8, max_native_threads=8, ram_budget_bytes=10_000_000
     )
     first = scheduler.admit("job-t1", 2, matrix_bytes=1_000)
-    # 8 threads free of 8; 2 workers x 4 = 8 threads, none left
+    # 8 threads free of 8; 2 workers x 4 = 8 threads, none left.
     assert first.total_native_threads == 8
-    second = scheduler.admit("job-t2", 2, matrix_bytes=1_000)
-    # zero threads free: the per-worker cap floors at the 1-thread
-    # minimum WITH the visible advisory
-    assert second.native_threads_per_worker == 1
-    assert "native-thread budget near-exhausted" in (second.advisory or "")
+    with pytest.raises(AdmissionRefused, match="global native-thread budget exhausted"):
+        scheduler.admit("job-t2", 2, matrix_bytes=1_000)
 
 
 def test_native_thread_budget_clamps_worker_count_to_remaining_slots() -> None:
@@ -105,12 +102,16 @@ def test_native_thread_budget_clamps_worker_count_to_remaining_slots() -> None:
 
     # Six native threads are reserved, so the second job can admit only
     # two one-thread workers even though the worker ceiling has room.
-    scheduler.release("job-native-first")
-    first = scheduler.admit("job-native-first", 2, matrix_bytes=1_000)
-    assert first.total_native_threads == 8
+    first = scheduler.admit("job-native-first", 3, matrix_bytes=1_000)
+    assert first.total_native_threads == 6
     second = scheduler.admit("job-native-second", 4, matrix_bytes=1_000)
-    assert second.workers == 4  # threads_free is 0? should be refused above
-    assert second.total_native_threads <= 8
+    assert second.workers == 2
+    assert second.native_threads_per_worker == 1
+    assert second.total_native_threads == 2
+    assert "native-thread budget clamp" in (second.advisory or "")
+    state = scheduler.state()
+    assert state["workers_in_use"] <= state["max_total_workers"]
+    assert state["native_threads_in_use"] <= state["max_native_threads"]
 
 
 def test_the_release_frees_the_reservation() -> None:
