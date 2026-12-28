@@ -14,7 +14,7 @@ if (Test-Path -LiteralPath $target) {
 }
 
 $root = [System.Windows.Automation.AutomationElement]::RootElement
-$windowCondition = New-Object System.Windows.Automation.PropertyCondition(
+$windowCondition = [System.Windows.Automation.PropertyCondition]::new(
     [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
     [System.Windows.Automation.ControlType]::Window
 )
@@ -34,7 +34,7 @@ while ((Get-Date) -lt $deadline) {
             continue
         }
 
-        $editCondition = New-Object System.Windows.Automation.PropertyCondition(
+        $editCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::Edit
         )
@@ -51,7 +51,7 @@ while ((Get-Date) -lt $deadline) {
         )
         $valuePattern.SetValue($target)
 
-        $buttonCondition = New-Object System.Windows.Automation.PropertyCondition(
+        $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::Button
         )

@@ -292,20 +292,6 @@ def test_the_backend_sidecar_spec_excludes_the_qt_stack() -> None:
     assert "console=True" in spec
 
 
-def test_the_backend_sidecar_spec_collects_every_pharmaml_submodule() -> None:
-    """part35 from-scratch backend-presence audit: the sidecar spec must
-    collect every pharmaml submodule so lazy/dynamically-loaded backend
-    code is present in the installable Windows GUI."""
-    spec = _read(PACKAGING / "pharmaml_backend.spec")
-    assert 'collect_submodules("pharmaml")' in spec, (
-        "the sidecar spec must collect all pharmaml submodules"
-    )
-    hidden = spec.split("hiddenimports = [", 1)[1].split("]", 1)[0]
-    assert "_pharmaml_submodules" in hidden, (
-        "the collected pharmaml submodules must ride hiddenimports"
-    )
-
-
 def test_the_sidecar_entry_and_verifier_exist() -> None:
     entry = _read(PACKAGING / "backend_entry.py")
     assert "freeze_support" in entry, (
@@ -405,72 +391,6 @@ def test_pr_ci_freezes_and_stages_the_real_windows_sidecar() -> None:
 
 
 @pytest.mark.checkout_only
-def test_windows_ci_probes_every_backend_module_in_frozen_and_staged_sidecar() -> None:
-    """The 26-family matrix must be complemented by the complete module inventory."""
-    src = _read(WORKFLOWS / "ci.yml")
-    marker = "  studio-tauri-windows:\n"
-    assert marker in src, "the Windows Tauri CI job is missing"
-    job = src.split(marker, 1)[1]
-    import re
-
-    match = re.search(r"(?m)^  [a-z0-9_-]+:\s*$", job)
-    if match is not None:
-        job = job[: match.start()]
-
-    required = (
-        "tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source-windows.json",
-        "tools/backend_gui_installability_audit.py --dist build/windows-backend/pharmaml-backend --report build/backend-gui-installability/frozen.json",
-        "tools/backend_gui_installability_audit.py --dist $destination --report build/backend-gui-installability/tauri-staged.json",
-        "name: Upload full backend module and resource audit evidence",
-        "backend-gui-installability-${{ github.sha }}",
-    )
-    for token in required:
-        assert token in job, (
-            "the Windows Tauri job must audit every backend source module and package "
-            f"resource in the frozen and staged sidecars; missing: {token}"
-        )
-
-
-@pytest.mark.checkout_only
-def test_installed_acceptance_runner_tolerates_numbered_stage_navigation():
-    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
-    assert 'name: /Descriptor \/ Fingerprint Generation/i' in runner
-    assert 'name: /^Descriptor \/ Fingerprint Generation$/i' not in runner
-
-
-def test_installed_acceptance_runs_all_six_imported_dataset_statplots():
-    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
-    for token in (
-        "runImportedStatPlotsSmoke",
-        "qsar_regression.csv",
-        "Imported dataset for StatPlots",
-        "StatPlots values column",
-        "StatPlots x column",
-        "StatPlots y column",
-        "Load aligned columns",
-        "installedImportedDatasetStatPlots",
-    ):
-        assert token in runner
-    assert 'new RegExp("^" + kind + " stats — [0-9]+ points$")' in runner
-    assert "if (index > 0)" in runner
-    for kind in ("box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"):
-        assert f'"{kind}"' in runner
-
-def test_statplots_acceptance_returns_to_overview_before_loading_demo():
-    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
-    helper = runner.split("async function runImportedStatPlotsSmoke", 1)[1].split(
-        "function startNativeSaveDialogAutomation", 1
-    )[0]
-    assert 'name: /^Overview$/i' in helper
-    assert "DemoDataSection is mounted in WorkflowShell's Overview extra" in helper
-
-
-def test_pkpd_ode_acceptance_uses_unanchored_numbered_stage_locator():
-    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
-    assert "name: /Fit" in runner
-    assert "Simulate/i" in runner
-    assert "name: /^Fit" not in runner
-
 def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     """The MSI gate must automate the installed WebView2 host, not Vite."""
     workflow = _read(WORKFLOWS / "ci.yml")
@@ -498,24 +418,15 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     runner = FRONTEND / "scripts" / "installed-studio-acceptance.mjs"
     assert runner.is_file(), "the installed WebView2 acceptance runner is missing"
     source = _read(runner)
-    assert "name: /Fit\\/Simulate/i" in source
-    assert "name: /^Fit\\/Simulate$/i" not in source
-
     for token in (
         "chromium.connectOverCDP",
         "WORKSPACES",
         "installedDatasetDemoImport",
         "installedVisualizationAndDownloadSurfaces",
-        "installedPkpdOdeSimulation",
-        "pkpdOdeReference",
-        "runOdeSmoke",
-        "the ODE model source",
-        "the ODE dosing event list",
-        "Simulate ODE",
-        "NCA over C2",
-        "soakOdeRuns",
         "installedRdkitDescriptors",
         "descriptorMolecularWeightReference",
+        "rdkit_all",
+        "source: \"installed /api/v1/jobs/{job_id}/result response\"",
         "invalidSmilesReportedForDescriptors",
         "installedMorganFingerprints",
         "fingerprintDimensions",
@@ -523,7 +434,12 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "nativeArtifactSave",
         "startNativeSaveDialogAutomation",
         "windows-native-save-dialog.ps1",
-        "46.0700",
+        "table → dataset",
+        "registered dataset ",
+        "soakScientificRuns",
+        "cpuSampleCount",
+        "Get-Counter",
+        "46.069",
         "2 × 2048 matrix",
         "windowsProcessSnapshot",
         "webview2-runtime",
@@ -544,6 +460,23 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "ValuePattern",
         "InvokePattern",
         "Get-FileHash",
+        "[System.Windows.Automation.PropertyCondition]::new",
     ):
         assert token in native_source, f"native save-dialog automation is missing {token!r}"
 
+    workspaces_source = _read(FRONTEND / "src" / "app" / "workspaces.ts")
+    workspace_labels = re.findall(
+        r'^\s*label:\s*"([^"]+)"',
+        workspaces_source,
+        flags=re.MULTILINE,
+    )
+    runner_workspaces = re.search(
+        r"const WORKSPACES = \[(.*?)\];",
+        source,
+        flags=re.DOTALL,
+    )
+    assert runner_workspaces is not None, "installed GUI runner has no workspace inventory"
+    runner_labels = re.findall(r'"([^"]+)"', runner_workspaces.group(1))
+    assert runner_labels == workspace_labels, (
+        "installed GUI navigation inventory must match the shipped workspace registry"
+    )

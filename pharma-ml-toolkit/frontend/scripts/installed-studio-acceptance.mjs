@@ -58,6 +58,16 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+async function waitForCondition(readValue, timeoutMs, description) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = readValue();
+    if (value) return value;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error("Timed out waiting for " + description);
+}
+
 async function waitForCdp(port, timeoutMs = 180_000) {
   const endpoint = "http://127.0.0.1:" + port + "/json/version";
   const deadline = Date.now() + timeoutMs;
@@ -352,7 +362,25 @@ async function main() {
     }
     if (!page) throw new Error("No live page was exposed by the installed WebView2 host.");
 
+    const jobResultPayloads = [];
     page.on("pageerror", (error) => report.pageErrors.push(error.message));
+    page.on("response", async (response) => {
+      const url = response.url();
+      if (
+        url.includes("/api/v1/jobs/") &&
+        /\/result(?:\?|$)/.test(url) &&
+        response.status() === 200
+      ) {
+        try {
+          const payload = await response.json();
+          if (payload && typeof payload === "object" && "result" in payload) {
+            jobResultPayloads.push(payload);
+          }
+        } catch (error) {
+          report.pageErrors.push("Unable to decode job result response: " + String(error));
+        }
+      }
+    });
     page.on("console", (message) => {
       if (message.type() === "error") report.consoleErrors.push(message.text());
     });
@@ -431,16 +459,13 @@ async function main() {
     await descriptorStage.waitFor({ state: "visible", timeout: 30_000 });
     await descriptorStage.click();
     await page.getByLabel("SMILES source").selectOption("direct");
+    await page.getByLabel(/descriptor set/i).selectOption("rdkit_all");
     const directSmiles = page.getByLabel(/Direct SMILES input/i);
     await directSmiles.fill("CCO\nnot-a-smiles\nCCC");
     await page.getByRole("button", { name: /^Compute descriptors$/i }).click();
     await page.getByText(/2 molecules × .* descriptor columns/).waitFor({
       state: "visible",
       timeout: 180_000,
-    });
-    await page.getByText("46.0700", { exact: true }).waitFor({
-      state: "visible",
-      timeout: 30_000,
     });
     await page.getByText("not-a-smiles", { exact: false }).first().waitFor({
       state: "visible",
@@ -450,13 +475,40 @@ async function main() {
       state: "visible",
       timeout: 30_000,
     });
+    const descriptorJob = await waitForCondition(
+      () => jobResultPayloads.find((payload) =>
+        Array.isArray(payload.result?.columns) &&
+        payload.result.columns.includes("MolWt")
+      ),
+      60_000,
+      "the RDKit descriptor job result containing the MolWt column",
+    );
+    const descriptorResult = descriptorJob.result;
+    const molWtIndex = descriptorResult.columns.indexOf("MolWt");
+    const ethanolRow = descriptorResult.rows.find((row) => row[0] === "CCO");
+    const ethanolMolWt = ethanolRow ? Number(ethanolRow[molWtIndex]) : NaN;
+    if (descriptorResult.shape?.[0] !== 2 || !Number.isFinite(ethanolMolWt)) {
+      throw new Error("Installed RDKit descriptor response has an invalid shape or missing ethanol MolWt.");
+    }
+    if (Math.abs(ethanolMolWt - 46.069) > 1e-6) {
+      throw new Error("RDKit MolWt for ethanol differed from the independent 46.069 g/mol reference: " + ethanolMolWt);
+    }
+    if (
+      descriptorResult.rejected?.length !== 1 ||
+      descriptorResult.rejected[0].row !== 1 ||
+      descriptorResult.rejected[0].input !== "not-a-smiles" ||
+      descriptorResult.rejected[0].reason !== "unparseable"
+    ) {
+      throw new Error("RDKit descriptor result did not preserve the exact rejected-row accounting.");
+    }
     report.checks.installedRdkitDescriptors = true;
     report.checks.descriptorMolecularWeightReference = {
       molecule: "CCO",
       descriptor: "MolWt",
-      expected_g_mol: 46.07,
-      displayed: "46.0700",
-      tolerance_g_mol: 0.0001,
+      expected_g_mol: 46.069,
+      observed_g_mol: ethanolMolWt,
+      tolerance_g_mol: 0.000001,
+      source: "installed /api/v1/jobs/{job_id}/result response",
     };
     report.checks.invalidSmilesReportedForDescriptors = true;
 
@@ -469,6 +521,23 @@ async function main() {
       state: "visible",
       timeout: 30_000,
     });
+    const fingerprintJob = await waitForCondition(
+      () => jobResultPayloads.find((payload) =>
+        payload.result?.shape?.[0] === 2 &&
+        payload.result?.shape?.[1] === 2048 &&
+        Array.isArray(payload.result?.invalid_indices)
+      ),
+      60_000,
+      "the Morgan fingerprint job result with a 2 by 2048 matrix",
+    );
+    if (
+      fingerprintJob.result.invalid_indices.length !== 1 ||
+      fingerprintJob.result.invalid_indices[0] !== 1 ||
+      fingerprintJob.result.rejected?.[0]?.input !== "not-a-smiles" ||
+      fingerprintJob.result.rejected?.[0]?.reason !== "unparseable"
+    ) {
+      throw new Error("Installed Morgan fingerprint payload has incorrect invalid-index accounting.");
+    }
     report.checks.installedMorganFingerprints = true;
     report.checks.fingerprintDimensions = {
       valid_molecules: 2,
@@ -569,7 +638,7 @@ async function main() {
         }).first();
         await descriptor.click({ timeout: 15_000 });
         await page.getByLabel("SMILES source").selectOption("direct");
-        await page.getByLabel(/Direct SMILES input/i).fill("CCO\\nnot-a-smiles\\nCCC");
+        await page.getByLabel(/Direct SMILES input/i).fill("CCO\nnot-a-smiles\nCCC");
         await page.getByRole("button", { name: /^Generate fingerprints$/i }).click();
         await page.getByText(/2 × 2048 matrix/).waitFor({
           state: "visible",
