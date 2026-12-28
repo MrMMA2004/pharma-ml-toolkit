@@ -19,7 +19,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*`, shared `ConformalEvaluationLane` | ML Explainability and DL Evaluate | Connected to both workflows. The shared UI excludes the recorded training dataset, requires an independence attestation, obtains aligned columns in one batch, and partitions eligible rows into disjoint seeded calibration/test subsets. The backend accepts both ML- and DL-trained tabular estimators. |
 | Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
-| SHAP explainability | ML SHAP route | Tabular DL | Not currently supported by the SHAP engine: its route uses tree explainers and explicitly refuses torch networks. A separate gradient/permutation attribution engine with model-family-specific validation is needed before exposing this in DL. |
+| SHAP explainability | ML SHAP route | Tabular DL | Still tree-only: `shap_summary` explicitly refuses Torch estimators. DL now has a separate local Integrated Gradients lane for the six supervised tabular Torch families; it is not presented as SHAP or as a replacement for graph/sequence-specific explainers. |
 | Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
 | CV model comparison | ML cross-validation lane | DL | DL's current train path reports a validation carve and explicitly carries no CV scores. Do not place DL models in CV-ranked comparisons until a leakage-safe DL CV protocol exists. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
@@ -160,6 +160,47 @@ The contract enforces
 `n_rows_complete + n_rows_skipped = n_rows_sampled`.
 This keeps the memory bound meaningful for wide descriptor frames instead
 of converting the complete dataset before applying the row cap.
+
+
+## Local Integrated Gradients for tabular Torch (PR #113)
+
+The public XAI hub now dispatches `integrated_gradients` to an autograd
+adapter when the fitted estimator is one of the six supervised tabular Torch
+families: DeepMLP, ResidualMLP and TabularTransformer classifiers/regressors.
+The existing NumPy LayerStack implementation remains the path for the NumPy
+neural estimators. This is a model-family-aware dispatch, not a generic
+`predict` gradient approximation.
+
+The DL Evaluate stage mounts a dedicated `IntegratedGradientsLane` and calls
+`POST /api/v1/ml/integrated-gradients`. It accepts a zero-based row position,
+2–256 integration steps, a seed, and one selected output. The reference can
+be either:
+- the feature-wise median of a seeded, bounded sample (2–512 rows; at least
+  two complete rows are required); or
+- zero in the original feature units.
+
+The adapter differentiates the model's public output contract. Classifiers
+attribute the selected `predict_proba` column in `classes_` order.
+Regressors attribute `predict` after the fitted target inverse-scaling, so
+the output and attributions are in the original target units rather than
+internal z-scores. The completeness residual is
+`f(x) - f(baseline) - sum(attributions)`; it is a numerical integration
+diagnostic, not predictive performance.
+
+The tabular route is bounded to 4,096 model inputs and refuses graph,
+sequence-CNN, D-MPNN, autoencoder, sklearn and unsupported models. These
+families have different input representations or output semantics and must
+not be coerced into a flat tabular gradient route. GNN edge explanations
+remain on `/api/v1/dl/gnn-explain`; tree SHAP remains on the existing ML SHAP
+route. Integrated Gradients is local and baseline-dependent: it explains the
+difference between one row and one reference, does not consume labels, and
+does not establish causality or feature importance on an independent test set.
+
+The DL prediction/evaluation stage's model-output permutation sensitivity is
+still distinct: it measures label-free changes in mean output after feature
+shuffling, whereas Integrated Gradients integrates local derivatives along
+a path. Neither result should be described as a held-out accuracy metric or
+as a causal biological driver.
 
 
 ## DL hyperparameter-search score boundary
