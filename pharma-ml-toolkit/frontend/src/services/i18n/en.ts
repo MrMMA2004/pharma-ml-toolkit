@@ -2174,6 +2174,18 @@ export const en = {
     compareHeaderRunTemplate: "seed {0}",
     compareHeaderBest: "best",
     compareNoDirection: "unranked",
+    preflightButton: "Preflight (can this run here?)",
+    preflightBusyLabel: "Checking…",
+    preflightReadyLine: "ready — {0} node(s) pass the readiness checks",
+    preflightNotReadyLine: "not ready — {0} node(s) need attention (the server checks name each gap)",
+    assetLabel: "upload an input file (returns an asset:<id> ref for the receptor/ligand/topology/trajectory params; ≤ 64 MiB)",
+    assetAria: "workflow input file upload",
+    assetReadyTemplate: "asset ready — {0} · sha256 {1}…",
+    specNameLabel: "saved spec name",
+    specNameAria: "workflow spec name",
+    specSaveButton: "Save spec",
+    specsRefreshButton: "Refresh saved specs",
+    specLoadButton: "Load",
   },
 
   mlSemiSupervised: {

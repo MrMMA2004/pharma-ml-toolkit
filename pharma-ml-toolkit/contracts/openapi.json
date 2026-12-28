@@ -1056,6 +1056,21 @@
         "title": "Body_load_trajectory_route_api_v1_md_load_post",
         "type": "object"
       },
+      "Body_upload_asset_api_v1_workflow_assets_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_asset_api_v1_workflow_assets_post",
+        "type": "object"
+      },
       "Body_upload_dataset_api_v1_datasets_post": {
         "properties": {
           "file": {
@@ -7844,6 +7859,72 @@
         "title": "MultitaskAnalyzeRequest",
         "type": "object"
       },
+      "MultitaskTrainRequest": {
+        "description": "``POST /ml/multitask/train`` body.\n\nA thin contract over :mod:`pharmaml.ml.multitask`: one registered\ndataset carries a feature block and at least two task columns whose\nlabels are sparsely observed.  Missing labels are never imputed or\nguessed; each task is fit on its own labelled rows only.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "feature_columns": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Feature Columns",
+            "type": "array"
+          },
+          "random_state": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random State",
+            "type": "integer"
+          },
+          "task_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 2,
+            "title": "Task Columns",
+            "type": "array"
+          },
+          "task_types": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "enum": [
+                    "regression",
+                    "classification"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Types"
+          },
+          "test_size": {
+            "default": 0.25,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Test Size",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "feature_columns",
+          "task_columns"
+        ],
+        "title": "MultitaskTrainRequest",
+        "type": "object"
+      },
       "NcaRequest": {
         "properties": {
           "conc": {
@@ -12524,6 +12605,44 @@
         "title": "WorkflowCompareRequest",
         "type": "object"
       },
+      "WorkflowPreflightRequest": {
+        "description": "Preflight: a template or caller-built spec (+ overrides).",
+        "properties": {
+          "param_overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Param Overrides",
+            "type": "object"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spec"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          }
+        },
+        "title": "WorkflowPreflightRequest",
+        "type": "object"
+      },
       "WorkflowRunRequest": {
         "description": "One run: a template (with optional per-node parameter\noverrides) or a caller-built spec; inline records or the route's\nown seeded synthetic stand-in; sync (bounded) or job mode (the\nexisting JobManager: progress, cooperative cancellation, the\nSQLite history).",
         "properties": {
@@ -12595,9 +12714,42 @@
               }
             ],
             "title": "Template"
+          },
+          "use_cache": {
+            "default": false,
+            "title": "Use Cache",
+            "type": "boolean"
           }
         },
         "title": "WorkflowRunRequest",
+        "type": "object"
+      },
+      "WorkflowSpecSaveRequest": {
+        "description": "Save one custom workflow spec under a caller-visible name.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "title": "Spec",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "spec"
+        ],
+        "title": "WorkflowSpecSaveRequest",
         "type": "object"
       },
       "XvgRequest": {
@@ -20085,6 +20237,50 @@
         ]
       }
     },
+    "/api/v1/ml/multitask/train": {
+      "post": {
+        "description": "Run the masked multi-task fit over one registered dataset.\n\nThe engine is pure scikit-learn (no RDKit gate).  Unknown datasets\nare 404; unknown columns, a task with no labelled training row and\nevery other engine contract violation are the engine's own typed\n422 refusals, never a fabricated metric.",
+        "operationId": "multitask_train_api_v1_ml_multitask_train_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultitaskTrainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Multitask Train Api V1 Ml Multitask Train Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Multitask Train",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
     "/api/v1/ml/predict": {
       "post": {
         "operationId": "ml_predict_api_v1_ml_predict_post",
@@ -23359,9 +23555,53 @@
         ]
       }
     },
+    "/api/v1/workflow/assets": {
+      "post": {
+        "description": "Store one uploaded receptor/ligand/trajectory file under the\nprivate asset folder and return its ``asset:<id>`` reference.  The\nsuffix, empty-body and 64 MiB size checks are enforced here.",
+        "operationId": "upload_asset_api_v1_workflow_assets_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_asset_api_v1_workflow_assets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Upload Asset Api V1 Workflow Assets Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Asset",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
     "/api/v1/workflow/compare": {
       "post": {
-        "description": "Compare two or more in-session workflow runs (\u00a75.3).\n\nCompatibility-gated: only runs over the same workflow and the\nsame canonical spec digest compare; a mismatch is a 422 naming\nthe dimension, never a silent coercion.",
+        "description": "Compare two or more workflow runs (\u00a75.3).\n\nCompatibility-gated: only runs over the same workflow and the\nsame canonical spec digest compare; a mismatch is a 422 naming\nthe dimension, never a silent coercion.",
         "operationId": "compare_api_v1_workflow_compare_post",
         "requestBody": {
           "content": {
@@ -23398,6 +23638,50 @@
           }
         },
         "summary": "Compare",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/v1/workflow/preflight": {
+      "post": {
+        "description": "Readiness report for a template/spec: per-node checks for feeds,\noptional dependencies, input files and the Vina executable.  No\nstep runs during preflight.",
+        "operationId": "preflight_api_v1_workflow_preflight_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowPreflightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preflight Api V1 Workflow Preflight Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preflight",
         "tags": [
           "workflow"
         ]
@@ -23493,7 +23777,7 @@
     },
     "/api/v1/workflow/runs": {
       "get": {
-        "description": "The bounded in-session execution history.",
+        "description": "The execution history: the in-session ledger merged with the\npersisted run records (when persistence is on).",
         "operationId": "runs_api_v1_workflow_runs_get",
         "responses": {
           "200": {
@@ -23599,6 +23883,158 @@
           }
         },
         "summary": "Run Inspect",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/v1/workflow/specs": {
+      "get": {
+        "description": "List the saved custom workflow specs (newest first).",
+        "operationId": "list_specs_api_v1_workflow_specs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Specs Api V1 Workflow Specs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Specs",
+        "tags": [
+          "workflow"
+        ]
+      },
+      "post": {
+        "description": "Validate and save one custom workflow spec (bounded store).",
+        "operationId": "save_spec_api_v1_workflow_specs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSpecSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save Spec Api V1 Workflow Specs Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Spec",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/v1/workflow/specs/{spec_id}": {
+      "delete": {
+        "operationId": "delete_spec_api_v1_workflow_specs__spec_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "spec_id",
+            "required": true,
+            "schema": {
+              "title": "Spec Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Delete Spec Api V1 Workflow Specs  Spec Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Spec",
+        "tags": [
+          "workflow"
+        ]
+      },
+      "get": {
+        "operationId": "get_spec_api_v1_workflow_specs__spec_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "spec_id",
+            "required": true,
+            "schema": {
+              "title": "Spec Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Spec Api V1 Workflow Specs  Spec Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Spec",
         "tags": [
           "workflow"
         ]

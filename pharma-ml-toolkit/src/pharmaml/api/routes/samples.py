@@ -470,6 +470,27 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "task": None,
     },
     {
+        "id": "pk-population",
+        "title": "PK population concentration–time table",
+        "filename": "pk_population.csv",
+        "kind": "tabular",
+        "file_type": "csv",
+        "description": (
+            "A synthetic simulated multi-subject one-compartment oral "
+            "PK table: 8 subjects, 10 time points each, with per-subject "
+            "dose (dose_mg) and body weight (weight_kg) columns and 5% "
+            "proportional noise. The input shape of the population NLME "
+            "fit step (subject, time_h, conc_ng_ml, dose_mg, weight_kg)."
+        ),
+        "scientific_context": (
+            "Synthetic simulated population PK data for NLME and dose/"
+            "covariate demonstrations, not measured patient data."
+        ),
+        "workflows": ("pkpd", "datasets"),
+        "target": "conc_ng_ml",
+        "task": "regression",
+    },
+    {
         "id": "lysozyme-receptor",
         "title": "Lysozyme receptor structure (1AKI)",
         "filename": "lysozyme_1aki.pdb",

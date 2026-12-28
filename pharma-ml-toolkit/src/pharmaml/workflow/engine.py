@@ -437,6 +437,7 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
         }
     if kind == "md_report":
         groups = value.get("groups") or []
+        provenance = value.get("provenance") or {}
         return {
             "n_rows": value.get("n_rows"),
             "n_groups_total": value.get("n_groups_total"),
@@ -445,6 +446,7 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             "n_groups_with_correlations": sum(
                 1 for group in groups if group.get("correlations")
             ),
+            "mdanalysis_version": provenance.get("mdanalysis_version"),
             "backend": value.get("backend"),
         }
     if kind == "pkpd_report":
@@ -490,6 +492,7 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             "backend": value.get("backend"),
         }
     if kind == "vina_report":
+        provenance = value.get("provenance") or {}
         return {
             "receptor": value.get("receptor"),
             "ligand": value.get("ligand"),
@@ -497,6 +500,7 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             "best_affinity": value.get("best_affinity"),
             "poses": (value.get("poses") or [])[:5],
             "seconds": value.get("seconds"),
+            "executable": provenance.get("executable"),
             "backend": value.get("backend"),
         }
     if kind == "ode_report":
@@ -522,6 +526,7 @@ def _artifact_summary(value: Any, kind: str) -> dict[str, Any]:
             "n_obs": value.get("n_obs"),
             "n_subjects_skipped": value.get("n_subjects_skipped"),
             "n_invalid_rows": value.get("n_invalid_rows"),
+            "covariates": value.get("covariates"),
             "estimates": value.get("estimates"),
             "objf": value.get("objf"),
             "aic": value.get("aic"),
@@ -609,6 +614,9 @@ class NodeResult:
     skipped_reason: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
     artifacts: tuple[ArtifactRecord, ...] = ()
+    cached: bool = False
+    workload: str | None = None
+    peak_rss_bytes: int | None = None
 
     def public(self) -> dict[str, Any]:
         return {
@@ -620,6 +628,9 @@ class NodeResult:
             "error": self.error,
             "skipped_reason": self.skipped_reason,
             "params": dict(self.params),
+            "cached": self.cached,
+            "workload": self.workload,
+            "peak_rss_bytes": self.peak_rss_bytes,
             "artifacts": [a.public() for a in self.artifacts],
         }
 
@@ -706,6 +717,56 @@ class RunRecord:
             "nodes": [n.public() for n in self.nodes],
         }
 
+    @classmethod
+    def from_public(cls, payload: dict[str, Any]) -> RunRecord:
+        """Rebuild a run record from its persisted :meth:`public` dict."""
+        nodes: list[NodeResult] = []
+        for raw in payload.get("nodes", []) or []:
+            artifacts = tuple(
+                ArtifactRecord(
+                    node_id=str(a.get("node", "")),
+                    port=str(a.get("port", "")),
+                    kind=str(a.get("kind", "")),
+                    digest=str(a.get("digest", "")),
+                    digest_kind=str(a.get("digest_kind", "")),
+                    lineage=tuple(
+                        (str(e.get("node", "")), str(e.get("port", "")))
+                        for e in (a.get("lineage") or [])
+                    ),
+                    run_id=str(a.get("run_id", payload.get("run_id", ""))),
+                    step_id=str(a.get("step_id", "")),
+                    schema_version=str(a.get("schema_version", ARTIFACT_SCHEMA)),
+                    summary=dict(a.get("summary") or {}),
+                )
+                for a in (raw.get("artifacts") or [])
+            )
+            nodes.append(NodeResult(
+                node_id=str(raw.get("node_id", "")),
+                step_id=str(raw.get("step_id", "")),
+                state=str(raw.get("state", "")),
+                started_at=raw.get("started_at"),
+                duration_ms=raw.get("duration_ms"),
+                error=raw.get("error"),
+                skipped_reason=raw.get("skipped_reason"),
+                params=dict(raw.get("params") or {}),
+                artifacts=artifacts,
+                cached=bool(raw.get("cached", False)),
+                workload=raw.get("workload"),
+                peak_rss_bytes=raw.get("peak_rss_bytes"),
+            ))
+        return cls(
+            run_id=str(payload.get("run_id", "")),
+            workflow_name=str(payload.get("workflow_name", "")),
+            spec_digest=str(payload.get("spec_digest", "")),
+            state=str(payload.get("state", "")),
+            seed=int(payload.get("seed", 0)),
+            started_at=str(payload.get("started_at", "")),
+            completed_at=payload.get("completed_at"),
+            reproducibility=dict(payload.get("reproducibility") or {}),
+            inputs_summary=dict(payload.get("inputs_summary") or {}),
+            nodes=nodes,
+        )
+
 
 # -- the executor ------------------------------------------------------------
 
@@ -749,28 +810,107 @@ def _summarize_inputs(initial: dict[str, Any]) -> dict[str, Any]:
     return summary
 
 
+def _library_versions() -> dict[str, str]:
+    """Installed versions of the engines a run may call (present only)."""
+    from importlib import metadata
+
+    versions: dict[str, str] = {}
+    for label, dist in (
+        ("numpy", "numpy"),
+        ("pandas", "pandas"),
+        ("scipy", "scipy"),
+        ("scikit_learn", "scikit-learn"),
+        ("rdkit", "rdkit"),
+        ("MDAnalysis", "MDAnalysis"),
+        ("meeko", "meeko"),
+    ):
+        try:
+            versions[label] = metadata.version(dist)
+        except metadata.PackageNotFoundError:
+            continue
+    return versions
+
+
 def _reproducibility_block(spec: WorkflowSpec, seed: int) -> dict[str, Any]:
     from pharmaml import __version__ as toolkit_version
 
     return {
         "toolkit_version": toolkit_version,
+        "libraries": _library_versions(),
         "python": f"{sys.version_info.major}.{sys.version_info.minor}."
                   f"{sys.version_info.micro}",
         "implementation": platform.python_implementation(),
         "platform": platform.platform(),
-        "seed": seed,
-        "spec_digest": spec.canonical_digest(),
-        "determinism_note": (
+                    "seed": seed,
+            "spec_digest": spec.canonical_digest(),
+            "determinism_note": (
             "seeded splits and estimators reproduce; the f_regression "
             "selector is deterministic while the mutual-info member "
             "of the default union pair is unseeded in the backend (its "
             "selected column set can vary run-to-run on the same "
             "seed); the report PDF embeds fpdf's own creation "
             "timestamp so its bytes vary run-to-run even at the same "
-            "seed; wall-clock durations vary and are excluded from "
-            "every digest"
+            "seed; the Vina step is seeded (its search is still "
+            "hardware-dependent), the ODE/NLME engines are deterministic "
+            "for the same inputs; external file steps depend on the "
+            "bytes of the supplied file (their sha-256 rides the step "
+            "provenance); wall-clock durations vary and are excluded "
+            "from every digest"
         ),
     }
+
+
+#: Step -> workload class recorded per node (the runtime's own
+#: workload vocabulary; a step not listed is CPU numeric work).
+_STEP_WORKLOADS: dict[str, str] = {
+    "docking.vina": "external_process",
+    "docking.score": "cpu_numeric",
+    "md.trajectory": "long_simulation",
+    "md.timeseries": "cpu_numeric",
+    "pkpd.nlme": "cpu_numeric",
+    "pkpd.ode": "cpu_numeric",
+}
+
+
+def _node_workload(step_id: str) -> str:
+    return _STEP_WORKLOADS.get(step_id, "cpu_numeric")
+
+
+def _peak_rss_bytes() -> int | None:
+    """The process peak RSS in bytes (honest process-wide measure).
+
+    This is the OS peak for the whole process, not a per-node
+    allocation counter; on platforms without ``resource`` it is None.
+    """
+    try:
+        import resource
+
+        peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        return peak if sys.platform == "darwin" else peak * 1024
+    except Exception:  # noqa: BLE001  # pragma: no cover - non-POSIX platform
+        return None
+
+
+def _node_cache_key(
+    step_id: str, params: dict[str, Any], inputs: dict[str, Any]
+) -> str:
+    """Content key over the step, its params and every input digest."""
+    input_digests = {
+        str(name): _digest_value(value)[0]
+        for name, value in sorted(inputs.items())
+        if value is not None
+    }
+    payload = json.dumps(
+        {
+            "step_id": step_id,
+            "params": _json_safe(params),
+            "inputs": input_digests,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def execute(
@@ -780,6 +920,7 @@ def execute(
     seed: int = 42,
     cancel_event: Any = None,
     progress: ProgressCallback | None = None,
+    cache: dict[str, Any] | None = None,
 ) -> RunRecord:
     """Run the graph (sync executor — job mode wraps this callable).
 
@@ -874,8 +1015,18 @@ def execute(
             params["random_state"] = seed
         started = time.monotonic()
         started_iso = _now_iso()
+        cache_key = (
+            _node_cache_key(node.step_id, params, inputs)
+            if cache is not None else None
+        )
+        cached_hit = cache_key is not None and cache_key in cache
         try:
-            outputs = STEP_RUNNERS[node.step_id](inputs, params)
+            if cached_hit:
+                outputs = cache[cache_key]
+            else:
+                outputs = STEP_RUNNERS[node.step_id](inputs, params)
+                if cache_key is not None:
+                    cache[cache_key] = outputs
         except Exception as exc:  # noqa: BLE001 — the verbatim record
             unavailable.add(node_id)
             run.nodes.append(NodeResult(
@@ -884,6 +1035,8 @@ def execute(
                 duration_ms=(time.monotonic() - started) * 1000.0,
                 error=f"{type(exc).__name__}: {exc}",
                 params=_json_safe(params),
+                workload=_node_workload(node.step_id),
+                peak_rss_bytes=_peak_rss_bytes(),
             ))
             if progress:
                 progress(position + 1, total, node_id, "FAILED")
@@ -920,6 +1073,9 @@ def execute(
             duration_ms=(time.monotonic() - started) * 1000.0,
             params=_json_safe(params),
             artifacts=tuple(produced),
+            cached=cached_hit,
+            workload=_node_workload(node.step_id),
+            peak_rss_bytes=_peak_rss_bytes(),
         ))
         if progress:
             progress(position + 1, total, node_id, "COMPLETED")
@@ -1120,8 +1276,15 @@ class WorkflowEngine:
     through the JobManager's own SQLite history — the in-memory
     ledger is the live view, the job record the durable one."""
 
+    #: Bounded in-session node-output cache (successful outputs only).
+    _CACHE_LIMIT = 64
+
     def __init__(self) -> None:
         self._runs: OrderedDict[str, RunRecord] = OrderedDict()
+        self._cache: OrderedDict[str, Any] = OrderedDict()
+
+    def clear_cache(self) -> None:
+        self._cache.clear()
 
     def execute(
         self,
@@ -1131,6 +1294,7 @@ class WorkflowEngine:
         seed: int = 42,
         cancel_event: Any = None,
         progress: ProgressCallback | None = None,
+        use_cache: bool = False,
     ) -> RunRecord:
         run = execute(
             spec,
@@ -1138,7 +1302,10 @@ class WorkflowEngine:
             seed=seed,
             cancel_event=cancel_event,
             progress=progress,
+            cache=self._cache if use_cache else None,
         )
+        while len(self._cache) > self._CACHE_LIMIT:
+            self._cache.popitem(last=False)
         self._runs[run.run_id] = run
         while len(self._runs) > _HISTORY_LIMIT:
             self._runs.popitem(last=False)

@@ -1916,6 +1916,18 @@ export const fa: Dictionary = {
     compareHeaderRunTemplate: "بذر {0}",
     compareHeaderBest: "بهترین",
     compareNoDirection: "بی‌رتبه",
+    preflightButton: "پیش‌بررسی (آیا این‌جا اجرا می‌شود؟)",
+    preflightBusyLabel: "در حال بررسی…",
+    preflightReadyLine: "آماده — {0} گره آزمون‌های آمادگی را گذراند",
+    preflightNotReadyLine: "آماده نیست — {0} گره نیاز به توجه دارد (بررسی‌های سرور هر شکاف را نام می‌برد)",
+    assetLabel: "بارگذاری پروندهٔ ورودی (شناسهٔ asset:<id> برای پارامترهای receptor/ligand/topology/trajectory برمی‌گرداند؛ ≤ ۶۴ مگابایت)",
+    assetAria: "بارگذاری پروندهٔ ورودی گردش‌کار",
+    assetReadyTemplate: "دارایی آماده — {0} · sha256 {1}…",
+    specNameLabel: "نام مشخصهٔ ذخیره‌شده",
+    specNameAria: "نام مشخصهٔ گردش‌کار",
+    specSaveButton: "ذخیرهٔ مشخصه",
+    specsRefreshButton: "تازه‌سازی مشخصه‌های ذخیره‌شده",
+    specLoadButton: "بارگذاری",
   },
 
   mlSemiSupervised: {

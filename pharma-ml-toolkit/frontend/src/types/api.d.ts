@@ -3522,6 +3522,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/multitask/train": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Multitask Train
+         * @description Run the masked multi-task fit over one registered dataset.
+         *
+         *     The engine is pure scikit-learn (no RDKit gate).  Unknown datasets
+         *     are 404; unknown columns, a task with no labelled training row and
+         *     every other engine contract violation are the engine's own typed
+         *     422 refusals, never a fabricated metric.
+         */
+        post: operations["multitask_train_api_v1_ml_multitask_train_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/predict": {
         parameters: {
             query?: never;
@@ -5195,6 +5220,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Asset
+         * @description Store one uploaded receptor/ligand/trajectory file under the
+         *     private asset folder and return its ``asset:<id>`` reference.  The
+         *     suffix, empty-body and 64 MiB size checks are enforced here.
+         */
+        post: operations["upload_asset_api_v1_workflow_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/compare": {
         parameters: {
             query?: never;
@@ -5206,13 +5253,35 @@ export interface paths {
         put?: never;
         /**
          * Compare
-         * @description Compare two or more in-session workflow runs (§5.3).
+         * @description Compare two or more workflow runs (§5.3).
          *
          *     Compatibility-gated: only runs over the same workflow and the
          *     same canonical spec digest compare; a mismatch is a 422 naming
          *     the dimension, never a silent coercion.
          */
         post: operations["compare_api_v1_workflow_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preflight
+         * @description Readiness report for a template/spec: per-node checks for feeds,
+         *     optional dependencies, input files and the Vina executable.  No
+         *     step runs during preflight.
+         */
+        post: operations["preflight_api_v1_workflow_preflight_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5276,7 +5345,8 @@ export interface paths {
         };
         /**
          * Runs
-         * @description The bounded in-session execution history.
+         * @description The execution history: the in-session ledger merged with the
+         *     persisted run records (when persistence is on).
          */
         get: operations["runs_api_v1_workflow_runs_get"];
         put?: never;
@@ -5322,6 +5392,48 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/specs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Specs
+         * @description List the saved custom workflow specs (newest first).
+         */
+        get: operations["list_specs_api_v1_workflow_specs_get"];
+        put?: never;
+        /**
+         * Save Spec
+         * @description Validate and save one custom workflow spec (bounded store).
+         */
+        post: operations["save_spec_api_v1_workflow_specs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/specs/{spec_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Spec */
+        get: operations["get_spec_api_v1_workflow_specs__spec_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Spec */
+        delete: operations["delete_spec_api_v1_workflow_specs__spec_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5858,6 +5970,14 @@ export interface components {
             topology?: string | null;
             /** Trajectory */
             trajectory?: string | null;
+        };
+        /** Body_upload_asset_api_v1_workflow_assets_post */
+        Body_upload_asset_api_v1_workflow_assets_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_dataset_api_v1_datasets_post */
         Body_upload_dataset_api_v1_datasets_post: {
@@ -8864,6 +8984,37 @@ export interface components {
              */
             test_size: number;
         };
+        /**
+         * MultitaskTrainRequest
+         * @description ``POST /ml/multitask/train`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.multitask`: one registered
+         *     dataset carries a feature block and at least two task columns whose
+         *     labels are sparsely observed.  Missing labels are never imputed or
+         *     guessed; each task is fit on its own labelled rows only.
+         */
+        MultitaskTrainRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Feature Columns */
+            feature_columns: string[];
+            /**
+             * Random State
+             * @default 42
+             */
+            random_state: number;
+            /** Task Columns */
+            task_columns: string[];
+            /** Task Types */
+            task_types?: {
+                [key: string]: "regression" | "classification";
+            } | null;
+            /**
+             * Test Size
+             * @default 0.25
+             */
+            test_size: number;
+        };
         /** NcaRequest */
         NcaRequest: {
             /** Conc */
@@ -11188,6 +11339,24 @@ export interface components {
             run_ids: string[];
         };
         /**
+         * WorkflowPreflightRequest
+         * @description Preflight: a template or caller-built spec (+ overrides).
+         */
+        WorkflowPreflightRequest: {
+            /** Param Overrides */
+            param_overrides?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Spec */
+            spec?: {
+                [key: string]: unknown;
+            } | null;
+            /** Template */
+            template?: string | null;
+        };
+        /**
          * WorkflowRunRequest
          * @description One run: a template (with optional per-node parameter
          *     overrides) or a caller-built spec; inline records or the route's
@@ -11228,6 +11397,28 @@ export interface components {
             } | null;
             /** Template */
             template?: string | null;
+            /**
+             * Use Cache
+             * @default false
+             */
+            use_cache: boolean;
+        };
+        /**
+         * WorkflowSpecSaveRequest
+         * @description Save one custom workflow spec under a caller-visible name.
+         */
+        WorkflowSpecSaveRequest: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
         };
         /** XvgRequest */
         XvgRequest: {
@@ -16950,6 +17141,41 @@ export interface operations {
             };
         };
     };
+    multitask_train_api_v1_ml_multitask_train_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MultitaskTrainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ml_predict_api_v1_ml_predict_post: {
         parameters: {
             query?: never;
@@ -19572,6 +19798,41 @@ export interface operations {
             };
         };
     };
+    upload_asset_api_v1_workflow_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_asset_api_v1_workflow_assets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     compare_api_v1_workflow_compare_post: {
         parameters: {
             query?: never;
@@ -19582,6 +19843,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WorkflowCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preflight_api_v1_workflow_preflight_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowPreflightRequest"];
             };
         };
         responses: {
@@ -19738,6 +20034,129 @@ export interface operations {
             header?: never;
             path: {
                 run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_specs_api_v1_workflow_specs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    save_spec_api_v1_workflow_specs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSpecSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spec_api_v1_workflow_specs__spec_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spec_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_spec_api_v1_workflow_specs__spec_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                spec_id: string;
             };
             cookie?: never;
         };

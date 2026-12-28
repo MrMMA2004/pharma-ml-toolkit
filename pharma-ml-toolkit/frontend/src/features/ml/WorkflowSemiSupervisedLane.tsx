@@ -22,7 +22,13 @@ type WorkflowBuilderStageProps = {
   readonly handleWorkflowRun: any;
   readonly handleWorkflowRunsLedger: any;
   readonly handleWorkflowValidate: any;
-  readonly setWfBatchItemsText: any;
+  readonly handleWorkflowPreflight?: any;
+  readonly handleWorkflowAssetUpload?: any;
+  readonly handleWorkflowSpecSave?: any;
+  readonly handleWorkflowSpecs?: any;
+  readonly handleWorkflowSpecLoad?: any;
+  readonly setWfSpecName?: any;
+  readonly setWfBatchItemsText?: any;
   readonly setWfBatchSeedsText: any;
   readonly setWfMode: any;
   readonly setWfNSynthetic: any;
@@ -56,6 +62,13 @@ type WorkflowBuilderStageProps = {
   readonly wfTemplateId: any;
   readonly wfTemplates: any;
   readonly wfValidate: any;
+  readonly wfPreflight?: any;
+  readonly wfPreflightBusy?: boolean;
+  readonly wfAsset?: any;
+  readonly wfAssetBusy?: boolean;
+  readonly wfSpecs?: any;
+  readonly wfSpecName?: string;
+  readonly wfSpecBusy?: boolean;
 };
 
 export function WorkflowBuilderStage({
@@ -67,6 +80,12 @@ export function WorkflowBuilderStage({
   handleWorkflowRun,
   handleWorkflowRunsLedger,
   handleWorkflowValidate,
+  handleWorkflowPreflight,
+  handleWorkflowAssetUpload,
+  handleWorkflowSpecSave,
+  handleWorkflowSpecs,
+  handleWorkflowSpecLoad,
+  setWfSpecName,
   setWfBatchItemsText,
   setWfBatchSeedsText,
   setWfMode,
@@ -101,6 +120,13 @@ export function WorkflowBuilderStage({
   wfTemplateId,
   wfTemplates,
   wfValidate,
+  wfPreflight,
+  wfPreflightBusy,
+  wfAsset,
+  wfAssetBusy,
+  wfSpecs,
+  wfSpecName,
+  wfSpecBusy,
 }: WorkflowBuilderStageProps) {
   return (
         <>
@@ -218,6 +244,119 @@ export function WorkflowBuilderStage({
                 className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
             </label>
+            {handleWorkflowPreflight !== undefined ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-2">
+                <div className="flex flex-wrap items-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleWorkflowPreflight()}
+                    disabled={wfPreflightBusy === true}
+                  >
+                    {wfPreflightBusy === true
+                      ? builderStrings.preflightBusyLabel
+                      : builderStrings.preflightButton}
+                  </Button>
+                  {wfPreflight !== null && wfPreflight !== undefined ? (
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      {wfPreflight.ready === true
+                        ? fmtN(builderStrings.preflightReadyLine, [
+                            String(wfPreflight.node_count),
+                          ])
+                        : fmtN(builderStrings.preflightNotReadyLine, [
+                            String(
+                              (wfPreflight.nodes ?? []).filter(
+                                (node: any) => node.ready !== true,
+                              ).length,
+                            ),
+                          ])}
+                    </p>
+                  ) : null}
+                </div>
+                {handleWorkflowAssetUpload !== undefined ? (
+                  <label className="mt-2 block text-xs text-[var(--color-muted-foreground)]">
+                    {builderStrings.assetLabel}
+                    <input
+                      type="file"
+                      accept=".pdb,.pdbqt,.gro,.psf,.tpr,.xtc,.dcd,.trr"
+                      aria-label={builderStrings.assetAria}
+                      disabled={wfAssetBusy === true}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file !== undefined) {
+                          void handleWorkflowAssetUpload(file);
+                        }
+                      }}
+                      className="mt-1 block w-full text-xs"
+                    />
+                  </label>
+                ) : null}
+                {wfAsset !== null && wfAsset !== undefined ? (
+                  <p className="mt-1 break-all font-mono text-xs text-[var(--color-muted-foreground)]">
+                    {fmtN(builderStrings.assetReadyTemplate, [
+                      String(wfAsset.ref ?? ""),
+                      String(wfAsset.sha256 ?? "").slice(0, 16),
+                    ])}
+                  </p>
+                ) : null}
+                {handleWorkflowSpecSave !== undefined ? (
+                  <div className="mt-2 flex flex-wrap items-end gap-2">
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      {builderStrings.specNameLabel}
+                      <input
+                        value={wfSpecName ?? ""}
+                        onChange={(event) =>
+                          setWfSpecName?.(event.target.value)
+                        }
+                        aria-label={builderStrings.specNameAria}
+                        className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
+                      />
+                    </label>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleWorkflowSpecSave()}
+                      disabled={wfSpecBusy === true}
+                    >
+                      {builderStrings.specSaveButton}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleWorkflowSpecs?.()}
+                      disabled={wfSpecBusy === true}
+                    >
+                      {builderStrings.specsRefreshButton}
+                    </Button>
+                  </div>
+                ) : null}
+                {Array.isArray(wfSpecs) && wfSpecs.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-xs">
+                    {wfSpecs.map((item: any) => (
+                      <li
+                        key={item.spec_id}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <span className="font-mono">
+                          {item.spec_id} · {item.name} · {item.node_count}
+                        </span>
+                        {handleWorkflowSpecLoad !== undefined ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              void handleWorkflowSpecLoad(item.spec_id)
+                            }
+                          >
+                            {builderStrings.specLoadButton}
+                          </Button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
               {fmtN(builderStrings.runBoundsTemplate, [
                 String(WORKFLOW_SYNC_MAX_NODES),

@@ -3893,6 +3893,91 @@ export const mlApi = {
   },
 
   /**
+   * `POST /api/v1/workflow/preflight` — the readiness report for a
+   * template/spec: per-node feed, dependency, input-file and Vina
+   * executable checks. No step runs during preflight.
+   */
+  async workflowPreflight(request: {
+    template?: string | null;
+    spec?: Record<string, unknown> | null;
+    param_overrides?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  }): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>(
+      "/api/v1/workflow/preflight",
+      request,
+    );
+  },
+
+  /**
+   * `POST /api/v1/workflow/assets` — upload one receptor/ligand/
+   * trajectory file and receive its `asset:<id>` reference (bounded
+   * 64 MiB, PDB/PDBQT/GRO/PSF/TPR/XTC/DCD/TRR only).
+   */
+  async workflowUploadAsset(
+    file: File,
+  ): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return api.postForm<Record<string, unknown>>(
+      "/api/v1/workflow/assets",
+      form,
+    );
+  },
+
+  /**
+   * `POST /api/v1/workflow/specs` — validate and save one custom
+   * workflow spec under a caller-visible name.
+   */
+  async workflowSaveSpec(request: {
+    name: string;
+    description?: string;
+    spec: Record<string, unknown>;
+  }): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>(
+      "/api/v1/workflow/specs",
+      request,
+    );
+  },
+
+  /** `GET /api/v1/workflow/specs` — the saved custom workflow specs. */
+  async workflowListSpecs(): Promise<Record<string, unknown>> {
+    return api.get<Record<string, unknown>>("/api/v1/workflow/specs");
+  },
+
+  /** `GET /api/v1/workflow/specs/{spec_id}` — one saved spec. */
+  async workflowGetSpec(specId: string): Promise<Record<string, unknown>> {
+    return api.get<Record<string, unknown>>(
+      `/api/v1/workflow/specs/${encodeURIComponent(specId)}`,
+    );
+  },
+
+  /** `DELETE /api/v1/workflow/specs/{spec_id}` — delete a saved spec. */
+  async workflowDeleteSpec(specId: string): Promise<Record<string, unknown>> {
+    return api.delete<Record<string, unknown>>(
+      `/api/v1/workflow/specs/${encodeURIComponent(specId)}`,
+    );
+  },
+
+  /**
+   * `POST /api/v1/ml/multitask/train` — the masked multi-task fit over
+   * one registered dataset: per-task metrics on each task's own
+   * labelled rows; missing labels are never imputed or guessed.
+   */
+  async multitaskTrain(request: {
+    dataset_id: string;
+    feature_columns: readonly string[];
+    task_columns: readonly string[];
+    task_types?: Readonly<Record<string, "regression" | "classification">>;
+    test_size?: number;
+    random_state?: number;
+  }): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>(
+      "/api/v1/ml/multitask/train",
+      request,
+    );
+  },
+
+  /**
    * `POST /api/v1/ml/report` — the part23 §2.4 first-class PDF report
    * for a trained model (classic ML and torch DL alike), registered
    * as an `application/pdf` artifact with the same SHA-256 digest

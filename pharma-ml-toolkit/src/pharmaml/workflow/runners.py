@@ -1159,6 +1159,27 @@ def _run_pkpd_scenario(
     }}
 
 
+def _file_fingerprint(path: Any) -> dict[str, Any] | None:
+    """Bounded provenance fingerprint of one input/output file."""
+    import hashlib
+
+    try:
+        target = Path(str(path))
+        if not target.is_file():
+            return None
+        digest = hashlib.sha256()
+        with target.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return {
+            "path": str(target),
+            "bytes": int(target.stat().st_size),
+            "sha256": digest.hexdigest(),
+        }
+    except OSError:
+        return None
+
+
 def _run_docking_vina(
     inputs: dict[str, Any], params: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1166,7 +1187,7 @@ def _run_docking_vina(
     import uuid
 
     from pharmaml.docking.parsing import parse_vina_output
-    from pharmaml.docking.workflow import run_vina
+    from pharmaml.docking.workflow import engine_argv, run_vina
 
     receptor = str(params.get("receptor", "")).strip()
     ligand = str(params.get("ligand", "")).strip()
@@ -1226,7 +1247,23 @@ def _run_docking_vina(
     poses = parse_vina_output(Path(result.log_file))
     ordered = sorted(poses, key=lambda p: (p.affinity, p.mode))
     best = ordered[0]
+    executable: str | None = None
+    try:
+        prefix = engine_argv(vina_bin, engine_dir)
+        executable = str(prefix[0]) if prefix else None
+    except Exception:  # noqa: BLE001 - provenance stays None, not invented
+        executable = None
     return {"vina_report": {
+        "provenance": {
+            "executable": executable,
+            "receptor": _file_fingerprint(receptor),
+            "ligand": _file_fingerprint(ligand),
+            "output": _file_fingerprint(result.log_file),
+            "note": (
+                "sha-256 of the exact bytes read/written; the executable "
+                "path is what the docking backend resolved"
+            ),
+        },
         "schema": "pharmaml-workflow-vina/1",
         "backend": (
             "pharmaml.docking.workflow.run_vina, "
@@ -1288,6 +1325,12 @@ def _run_md_trajectory(
     traj = load_trajectory(
         topology_path, trajectory_path, max_frames=max_frames
     )
+    try:
+        from importlib import metadata
+
+        mda_version: str | None = metadata.version("MDAnalysis")
+    except Exception:  # noqa: BLE001 - version unknown is recorded as None
+        mda_version = None
     times = np.asarray(traj.time, dtype=float)
     n_frames = int(traj.coords.shape[0])
     n_atoms = int(traj.coords.shape[1])
@@ -1365,6 +1408,20 @@ def _run_md_trajectory(
         "backend": "pharmaml.md.readers.load_trajectory",
         "topology_path": topology_path,
         "trajectory_path": trajectory_path,
+        "provenance": {
+            "files": [
+                fp for fp in (
+                    _file_fingerprint(topology_path),
+                    _file_fingerprint(trajectory_path)
+                    if trajectory_path else None,
+                ) if fp is not None
+            ],
+            "mdanalysis_version": mda_version,
+            "note": (
+                "sha-256 of the exact trajectory/topology files read "
+                "and the installed MDAnalysis version"
+            ),
+        },
         "n_atoms": n_atoms,
         "n_frames": n_frames,
         "n_rows": n_frames,
@@ -1563,6 +1620,33 @@ def _run_pkpd_nlme(
             f"theta0 value(s) and {len(default_omega)} omega0 value(s)"
         )
 
+    dose_column = str(params.get("dose_column", "")).strip()
+    weight_column = str(params.get("weight_column", "")).strip()
+    reference_weight_kg = float(params.get("reference_weight_kg", 70.0))
+    if not math.isfinite(reference_weight_kg) or reference_weight_kg <= 0:
+        raise ValueError(
+            "pkpd.nlme: reference_weight_kg must be a positive number"
+        )
+    for col, name in ((dose_column, "dose"), (weight_column, "weight")):
+        if col and col not in frame.columns:
+            raise ValueError(
+                f"pkpd.nlme: missing {name} column {col!r} "
+                f"(found {list(frame.columns)})"
+            )
+    if weight_column and route != "iv":
+        raise ValueError(
+            "pkpd.nlme: weight_column uses the iv allometric scaling "
+            "(volume ~ weight, clearance ~ weight**0.75) and is not "
+            "implemented for the oral route"
+        )
+    dose_raw = (
+        pd.to_numeric(frame[dose_column], errors="coerce").to_numpy(dtype=float)
+        if dose_column else None
+    )
+    weight_raw = (
+        pd.to_numeric(frame[weight_column], errors="coerce").to_numpy(dtype=float)
+        if weight_column else None
+    )
     raw_times = pd.to_numeric(frame[time_col], errors="coerce").to_numpy(
         dtype=float
     )
@@ -1577,6 +1661,26 @@ def _run_pkpd_nlme(
             order.append(subj)
             rows_by_subject[subj] = []
         rows_by_subject[subj].append(i)
+
+    def _subject_value(
+        raw: Any, idx: list[int], label: str, subj: str
+    ) -> float:
+        finite = [float(raw[i]) for i in idx if math.isfinite(float(raw[i]))]
+        if not finite:
+            raise ValueError(
+                f"pkpd.nlme: subject {subj!r} has no finite {label} value"
+            )
+        if any(abs(v - finite[0]) > 1e-9 for v in finite[1:]):
+            raise ValueError(
+                f"pkpd.nlme: subject {subj!r} has conflicting {label} values "
+                "across its rows"
+            )
+        if finite[0] <= 0:
+            raise ValueError(
+                f"pkpd.nlme: subject {subj!r} {label} must be positive"
+            )
+        return finite[0]
+
     subjects: list[SubjectObservations] = []
     skipped_subjects: list[str] = []
     n_invalid_rows = 0
@@ -1590,9 +1694,30 @@ def _run_pkpd_nlme(
             skipped_subjects.append(subj)
             continue
         ordered = sorted(idx, key=lambda i: raw_times[i])
+        subj_dose = (
+            _subject_value(dose_raw, ordered, "dose", subj)
+            if dose_raw is not None else dose
+        )
+        subj_weight = (
+            _subject_value(weight_raw, ordered, "weight", subj)
+            if weight_raw is not None else reference_weight_kg
+        )
+        times_s = raw_times[ordered].copy()
+        values_s = raw_concs[ordered].copy()
+        if dose_raw is not None or weight_raw is not None:
+            scale = dose / subj_dose
+            if weight_raw is not None:
+                rel_weight = subj_weight / reference_weight_kg
+                times_s = times_s * (rel_weight ** -0.25)
+                scale = scale * rel_weight
+            values_s = values_s * scale
         subjects.append(SubjectObservations(
-            times=raw_times[ordered].copy(),
-            values=raw_concs[ordered].copy(),
+            times=times_s,
+            values=values_s,
+            covariates={
+                "dose": float(subj_dose),
+                "weight_kg": float(subj_weight),
+            },
         ))
     if not subjects:
         raise ValueError(
@@ -1648,6 +1773,25 @@ def _run_pkpd_nlme(
         "n_obs": int(fit.n_obs),
         "n_subjects_skipped": len(skipped_subjects),
         "n_invalid_rows": int(n_invalid_rows),
+        "covariates": {
+            "dose_column": dose_column or None,
+            "weight_column": weight_column or None,
+            "reference_weight_kg": (
+                reference_weight_kg if weight_column else None
+            ),
+            "dose_normalized": bool(dose_column),
+            "allometric": (
+                "volume ~ weight, clearance ~ weight**0.75 (iv only)"
+                if weight_column else None
+            ),
+            "note": (
+                "per-subject dose scales the observations by dose/D_i "
+                "(exact for the linear models); the iv weight covariate "
+                "uses allometric scaling of volume and clearance"
+                if (dose_column or weight_column)
+                else "no per-subject covariates supplied"
+            ),
+        },
         "estimates": estimates,
         "theta": [float(v) for v in fit.theta],
         "omega_diag": [float(v) for v in fit.omega_diag],
@@ -1668,6 +1812,9 @@ def _run_pkpd_nlme(
             ("estimates are model estimates over the supplied data, "
              "never experimental facts; rows with non-finite time or "
              "concentration are dropped per subject and counted"),
+            ("per-subject dose is an exact dose-normalization for the "
+             "linear models; the weight covariate (iv route only) uses "
+             "volume ~ weight and clearance ~ weight**0.75"),
         ],
     }}
 
