@@ -84,7 +84,6 @@ from pharmaml.ml.cnn import SequenceCNNClassifier, SequenceCNNRegressor
 from pharmaml.ml.drift import detect_drift
 from pharmaml.ml.explain import shap_summary
 from pharmaml.ml.feature_selection import top_k_report
-from pharmaml.ml.xai import XaiError, feature_permutation
 from pharmaml.ml.gnn import GraphClassifier
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
@@ -94,6 +93,7 @@ from pharmaml.ml.models import (
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
+from pharmaml.ml.xai import XaiError, feature_permutation
 from pharmaml.viz._compat import close_figure
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.ml_plots import plot_shap_beeswarm, plot_shap_importance
