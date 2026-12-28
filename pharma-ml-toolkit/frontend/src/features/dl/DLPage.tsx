@@ -98,6 +98,7 @@ import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
+import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
  * workflow:
@@ -4079,6 +4080,7 @@ export function DLPage({
           </CardContent>
         </Card>
         <ConformalEvaluationLane model={trainedModel} datasets={datasets} />
+        <ModelOutputSensitivityLane model={trainedModel} datasets={datasets} />
         </>
       )}
 
