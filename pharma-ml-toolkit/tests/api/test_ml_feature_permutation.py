@@ -140,6 +140,9 @@ def test_classification_output_sensitivity_uses_probability_column() -> None:
         assert result["score_kind"] == "mean_predicted_probability"
         assert result["output_index"] == 1
         assert result["output_label"] == 1
+        assert result["n_rows_sampled"] == 24
+        assert result["n_rows_complete"] == 24
+        assert result["n_samples"] == 24
         assert result["n_features_probed"] == 3
         assert len(result["ranking"]) == 3
 
