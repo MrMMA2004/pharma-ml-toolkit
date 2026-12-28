@@ -492,8 +492,8 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     runner = FRONTEND / "scripts" / "installed-studio-acceptance.mjs"
     assert runner.is_file(), "the installed WebView2 acceptance runner is missing"
     source = _read(runner)
-    assert `name: /Fit\\/Simulate/i` in source
-    assert `name: /^Fit\\/Simulate$/i` not in source
+    assert "name: /Fit\\\\/Simulate/i" in source
+    assert "name: /^Fit\\\\/Simulate$/i" not in source
 
     for token in (
         "chromium.connectOverCDP",
@@ -502,6 +502,9 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "installedVisualizationAndDownloadSurfaces",
         "installedPkpdOdeSimulation",
         "pkpdOdeReference",
+        "analytical_reference_checks",
+        "referenceC2",
+        "/api/v1/pkpd/ode",
         "runOdeSmoke",
         "the ODE model source",
         "the ODE dosing event list",
