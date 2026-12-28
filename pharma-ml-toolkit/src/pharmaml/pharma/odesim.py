@@ -147,7 +147,10 @@ def _evaluate_ode_constant(expression: str, variables: dict[str, float]) -> floa
     value = evaluate_numeric_expression(
         code, variables=variables, functions=_SAFE_NAMESPACE
     )
-    return float(value)
+    numeric = float(value)
+    if not math.isfinite(numeric):
+        raise ValueError("ODE model constants must evaluate to finite values")
+    return numeric
 
 
 # ---------------------------------------------------------------------------
@@ -254,6 +257,22 @@ class Event:
         self.ii = float(ii)
         self.addl = int(addl)
         self.evid = int(evid)
+        for name, value in (
+            ("time", self.time),
+            ("amt", self.amt),
+            ("rate", self.rate),
+            ("ii", self.ii),
+        ):
+            if not math.isfinite(value):
+                raise ValueError(f"dosing event {name} must be finite")
+        if self.time < 0:
+            raise ValueError("dosing event time must be non-negative")
+        if self.amt < 0:
+            raise ValueError("dosing event amount must be non-negative")
+        if self.rate < 0 or self.ii < 0:
+            raise ValueError("dosing event rate and interval must be non-negative")
+        if self.addl < 0:
+            raise ValueError("dosing event additional-dose count must be non-negative")
 
     def __repr__(self) -> str:  # pragma: no cover - display sugar
         return (
@@ -289,7 +308,9 @@ class EventSchedule:
         sampling: list[float] | None = None,
     ) -> None:
         self.doses: list[Event] = sorted(doses or [], key=lambda e: (e.time, e.cmt))
-        self.sampling: list[float] = sorted(set(sampling or []))
+        self.sampling = sorted({float(value) for value in (sampling or [])})
+        if any(not math.isfinite(value) or value < 0 for value in self.sampling):
+            raise ValueError("observation times must be finite and non-negative")
 
     # -- constructors ----------------------------------------------------
     @staticmethod
@@ -331,6 +352,8 @@ class EventSchedule:
     @staticmethod
     def grid(start: float, end: float, delta: float) -> EventSchedule:
         """The mrgsolve ``tgrid(start, end, delta)`` output grid."""
+        if not all(math.isfinite(value) for value in (start, end, delta)):
+            raise ValueError("grid start, end, and delta must be finite")
         if delta <= 0 or end < start:
             raise ValueError("grid needs end >= start and delta > 0")
         n = round((end - start) / delta)
@@ -753,6 +776,10 @@ class ODEModel:
             )
             if rates.any():
                 deriv = deriv + rates
+            if not np.isfinite(deriv).all():
+                raise FloatingPointError(
+                    f"ODE derivative became non-finite at t={t:g}"
+                )
             return deriv
 
         return rhs
@@ -795,11 +822,16 @@ class ODEModel:
             env["t"] = float(t)
             env.update(dict(zip(self.states, (float(v) for v in y))))
             for name, expression in compiled:
-                env[name] = float(
+                value = float(
                     evaluate_numeric_expression(
                         expression, variables=env, functions=_SAFE_NAMESPACE
                     )
                 )
+                if not math.isfinite(value):
+                    raise FloatingPointError(
+                        f"ODE output {name!r} became non-finite at t={t:g}"
+                    )
+                env[name] = value
             return [float(env[name]) for name in all_names]
 
         outputs._names = all_names  # type: ignore[attr-defined]
@@ -930,8 +962,8 @@ def solve_ode(
     """
     if method not in ("rk4", "euler"):
         raise ValueError(f"method must be 'rk4' or 'euler', got {method!r}")
-    if h <= 0:
-        raise ValueError("h must be positive")
+    if not math.isfinite(h) or h <= 0:
+        raise ValueError("h must be a finite positive integration step")
     stepper = _rk4_step if method == "rk4" else _euler_step
     schedule = schedule or EventSchedule()
     if times is not None:
@@ -944,6 +976,8 @@ def solve_ode(
     rhs = model.rhs_function(params)
     out_fn = model.output_function(params)
     y = model.initial_vector(params)
+    if not np.isfinite(y).all():
+        raise ValueError("ODE initial state values must be finite")
 
     rates = np.zeros(len(model.states))
     infusion_off: dict[float, list[tuple[int, float]]] = {}
@@ -969,6 +1003,10 @@ def solve_ode(
                 rates[cmt_idx] += event.rate
             elif event.evid in (1, 4):
                 y[cmt_idx] += event.amt
+        if not np.isfinite(y).all() or not np.isfinite(rates).all():
+            raise FloatingPointError(
+                f"ODE state or infusion rate became non-finite after events at t={t:g}"
+            )
 
     wanted = set(output_times)
     recorded: list[tuple[float, np.ndarray, list[float]]] = []
@@ -983,6 +1021,10 @@ def solve_ode(
             step = min(h, t_next - t_now)
             y = stepper(rhs, t_now, y, step, rates)
             t_now += step
+            if not np.isfinite(y).all():
+                raise FloatingPointError(
+                    f"ODE state became non-finite at t={t_now:g}"
+                )
         t_now = t_next
         apply_events(t_next)
         if t_next in wanted:
