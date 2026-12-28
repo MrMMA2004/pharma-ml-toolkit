@@ -31,7 +31,6 @@ type PreparedRow = {
   readonly x: number[];
   readonly y: number | string;
   readonly smiles: string | null;
-  readonly sourceIndex: string | number;
 };
 
 type SliceSummary = {
@@ -325,7 +324,6 @@ export function ConformalEvaluationLane({
             typeof smilesValue === "string" && smilesValue.trim() !== ""
               ? smilesValue.trim()
               : null,
-          sourceIndex: batch.row_index[rowIndex] ?? rowIndex,
         });
       }
 
