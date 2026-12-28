@@ -170,6 +170,11 @@ async function runImportedStatPlotsSmoke(page, report) {
   // StatPlots kinds have several continuous, varying numeric columns.
   const datasets = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
   await datasets.click({ timeout: 15_000 });
+  // DemoDataSection is mounted in WorkflowShell's Overview extra, not in
+  // the currently selected calculation stage. Return to Overview before
+  // locating the repository sample card.
+  await page.getByRole("button", { name: /^Overview$/i }).first()
+    .click({ timeout: 15_000 });
   const sampleRow = page.getByText(/qsar_regression\.csv/i).first().locator("xpath=ancestor::li");
   const loadDemo = sampleRow.getByRole("button", { name: /^Load demo$/i });
   await loadDemo.waitFor({ state: "visible", timeout: 30_000 });
