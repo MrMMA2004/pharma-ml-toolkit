@@ -60,8 +60,8 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
-from collections import deque
 import threading
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
