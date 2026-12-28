@@ -37,6 +37,30 @@ def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
         "sqrt(x, axis=0)",
     ],
 )
+def test_runtime_exponents_are_bounded_for_scalars_and_arrays() -> None:
+    import numpy as np
+    import pytest
+
+    expression = compile_numeric_expression(
+        "base ** power",
+        allowed_names={"base", "power"},
+        allowed_functions=set(),
+    )
+    assert evaluate_numeric_expression(
+        expression, variables={"base": 2.0, "power": 3.0}, functions={}
+    ) == 8.0
+    with pytest.raises(ValueError, match="runtime exponent magnitude"):
+        evaluate_numeric_expression(
+            expression, variables={"base": 2.0, "power": 1001.0}, functions={}
+        )
+    with pytest.raises(ValueError, match="runtime exponent magnitude"):
+        evaluate_numeric_expression(
+            expression,
+            variables={"base": np.array([2.0, 3.0]), "power": np.array([2.0, 1001.0])},
+            functions={},
+        )
+
+
 def test_ode_rejects_non_finite_constants_derivatives_and_outputs() -> None:
     import numpy as np
     import pytest
