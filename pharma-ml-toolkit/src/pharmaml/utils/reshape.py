@@ -542,6 +542,13 @@ def _replace_backtick_column_refs(
                 else:
                     index += 1
             parts.append(expression[start:index])
+        elif char == "#":
+            end = expression.find("\n", index + 1)
+            if end < 0:
+                parts.append(expression[index:])
+                break
+            parts.append(expression[index:end])
+            index = end
         elif char == "\x60":
             end = expression.find("\x60", index + 1)
             if end < 0:
