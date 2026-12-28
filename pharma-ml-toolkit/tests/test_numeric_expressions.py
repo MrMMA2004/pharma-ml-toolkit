@@ -49,6 +49,47 @@ def test_runtime_exponents_are_bounded_for_scalars_and_arrays() -> None:
         )
 
 
+def test_ode_event_and_observation_inputs_must_be_finite_and_non_negative() -> None:
+    import pytest
+
+    from pharmaml.pharma.odesim import Event, EventSchedule
+
+    for kwargs in (
+        {"time": -1.0},
+        {"time": float("nan")},
+        {"amt": float("inf")},
+        {"amt": -1.0},
+        {"rate": float("nan")},
+        {"rate": -1.0},
+        {"ii": float("inf")},
+        {"ii": -1.0},
+        {"addl": -1},
+    ):
+        with pytest.raises(ValueError):
+            Event(**kwargs)
+
+    with pytest.raises(ValueError, match="observation times"):
+        EventSchedule(sampling=[-1.0])
+    with pytest.raises(ValueError, match="observation times"):
+        EventSchedule(sampling=[float("nan")])
+    with pytest.raises(ValueError, match="grid start, end, and delta"):
+        EventSchedule.grid(0.0, 1.0, float("inf"))
+
+
+def test_ode_rejects_non_finite_steps_and_dose_event_overflow() -> None:
+    import pytest
+
+    from pharmaml.pharma.odesim import EventSchedule, ODEModel, solve_ode
+
+    model = ODEModel("d/dt(a) = 0; a(0) = 1e308")
+    with pytest.raises(ValueError, match="finite positive integration step"):
+        solve_ode(model, times=[0.0, 1.0], h=float("nan"))
+
+    schedule = EventSchedule.dose(1e308)
+    with pytest.raises(FloatingPointError, match="became non-finite after events"):
+        solve_ode(model, schedule, times=[0.0])
+
+
 def test_rejects_extreme_literal_exponents_and_non_finite_literals() -> None:
     with pytest.raises(ValueError, match="exponent magnitude"):
         compile_numeric_expression(
