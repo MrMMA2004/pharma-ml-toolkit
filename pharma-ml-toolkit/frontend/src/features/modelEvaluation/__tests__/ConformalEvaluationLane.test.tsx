@@ -7,6 +7,7 @@ import type { TrainedModelView } from "@/services/ml/client";
 
 const mocks = vi.hoisted(() => ({
   columns: vi.fn(),
+  catalog: vi.fn(),
   conformalRegression: vi.fn(),
   conformalClassification: vi.fn(),
 }));
@@ -31,6 +32,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
     ...actual,
     modelEvaluationApi: {
       ...actual.modelEvaluationApi,
+      catalog: mocks.catalog,
       conformalRegression: mocks.conformalRegression,
       conformalClassification: mocks.conformalClassification,
     },
@@ -157,6 +159,7 @@ const CLASSIFICATION_RESULT = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.columns.mockResolvedValue(BATCH);
+  mocks.catalog.mockResolvedValue({ notes: [] });
   mocks.conformalRegression.mockResolvedValue(REGRESSION_RESULT);
   mocks.conformalClassification.mockResolvedValue(CLASSIFICATION_RESULT);
 });
