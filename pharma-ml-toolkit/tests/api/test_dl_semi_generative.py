@@ -152,7 +152,11 @@ class TestDLTrain:
         payload = self._tiny(
             client, dataset["dataset_id"], "deep_mlp_classifier"
         )
+        assert payload["mode"] == "sync"
+        assert payload["tune"] is None
         model = payload["model"]
+        assert "model" not in model
+        assert model["model_id"]
         assert model["engine"] == "torch"
         assert model["task"] == "classification"
         assert model["n_train_rows"] == 24

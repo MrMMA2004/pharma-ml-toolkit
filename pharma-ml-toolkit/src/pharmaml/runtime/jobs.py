@@ -217,23 +217,21 @@ class JobManager:
         excess = len(self._jobs) - _MAX_IN_MEMORY_JOBS
         if excess <= 0:
             return
-        terminal = sorted(
-            (
-                handle
-                for handle in self._jobs.values()
-                if (
-                    handle.record.state in _TERMINAL_JOB_STATES
-                    and (
-                        handle.future is None
-                        or handle.future.done()
-                    )
+        # The registry dict preserves admission order. Use it as the stable
+        # FIFO tie-breaker instead of wall-clock timestamps: Windows clock
+        # resolution can give consecutive submissions the same created_at
+        # value, and clocks can be adjusted while running.
+        terminal = [
+            handle
+            for handle in self._jobs.values()
+            if (
+                handle.record.state in _TERMINAL_JOB_STATES
+                and (
+                    handle.future is None
+                    or handle.future.done()
                 )
-            ),
-            key=lambda handle: (
-                handle.record.created_at,
-                handle.record.job_id,
-            ),
-        )
+            )
+        ]
         for handle in terminal:
             if excess <= 0:
                 break

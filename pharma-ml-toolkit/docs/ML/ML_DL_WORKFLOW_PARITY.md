@@ -178,7 +178,11 @@ continues to mark CV fields as unavailable rather than fabricating CV scores.
 ## Typed DL training response contract
 
 The synchronous `POST /api/v1/dl/train` response is described by
-`DLTrainSyncResponse`. Its optional `tune` payload uses the typed
+`DLTrainSyncResponse` and preserves the established wire envelope:
+`mode`, a **flat registered model view** under `model`, and `tune`.
+The fixed-configuration route extracts the model view from the application
+use-case result instead of nesting its internal `{model: ...}` wrapper a
+second time. Its optional `tune` payload uses the typed
 `DLTuneReportResponse` and includes the score role plus the seeded objective
 split dimensions. Fixed-configuration fits serialize `tune: null`.
 

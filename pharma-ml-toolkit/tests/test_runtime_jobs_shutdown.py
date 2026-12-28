@@ -124,7 +124,11 @@ def test_shutdown_cancels_running_and_slot_queued_jobs_without_stuck_queue() -> 
     assert manager.is_shutdown
 
 
-def test_job_registry_and_completed_future_references_are_bounded() -> None:
+def test_job_registry_and_completed_future_references_are_bounded(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "pharmaml.runtime.jobs._now_iso",
+        lambda: "2026-12-28T12:00:00.000000Z",
+    )
     manager = JobManager(EventBus(), worker_threads=8)
     records = []
     try:
