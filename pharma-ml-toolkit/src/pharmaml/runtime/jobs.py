@@ -581,7 +581,7 @@ class JobManager:
                     and handle.record.state is not JobState.CANCELLED
                 ):
                     remaining.append(handle.record.job_id)
-            except BaseException:  # noqa: BLE001 — worker failures are already recorded
+            except BaseException:  # worker failures are already recorded
                 # _run() records BaseException as FAILED before completing
                 # its Future. Do not let worker-originated SystemExit,
                 # KeyboardInterrupt, or other BaseException abort host
