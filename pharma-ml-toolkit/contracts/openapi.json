@@ -12852,12 +12852,12 @@
           },
           "training_rows": {
             "type": "integer",
-            "minimum": "1.0",
+            "minimum": 1,
             "title": "Training Rows"
           },
           "validation_rows": {
             "type": "integer",
-            "minimum": "2.0",
+            "minimum": 2,
             "title": "Validation Rows"
           }
         },
@@ -12873,7 +12873,7 @@
         "properties": {
           "number": {
             "type": "integer",
-            "minimum": "0.0",
+            "minimum": 0,
             "title": "Number"
           },
           "params": {
@@ -12925,8 +12925,8 @@
           },
           "n_trials": {
             "type": "integer",
-            "minimum": "1.0",
-            "maximum": "50.0",
+            "minimum": 1,
+            "maximum": 50,
             "title": "N Trials"
           },
           "task": {
@@ -12954,8 +12954,8 @@
           },
           "seed": {
             "type": "integer",
-            "minimum": "0.0",
-            "maximum": "2147483647.0",
+            "minimum": 0,
+            "maximum": 2147483647,
             "title": "Seed"
           },
           "searched": {
