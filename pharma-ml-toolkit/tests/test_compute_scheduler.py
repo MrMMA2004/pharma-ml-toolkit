@@ -97,9 +97,6 @@ def test_native_thread_budget_clamps_worker_count_to_remaining_slots() -> None:
     scheduler = ComputeScheduler(
         max_total_workers=8, max_native_threads=8, ram_budget_bytes=10_000_000
     )
-    first = scheduler.admit("job-native-first", 2, matrix_bytes=1_000)
-    assert first.total_native_threads == 8
-
     # Six native threads are reserved, so the second job can admit only
     # two one-thread workers even though the worker ceiling has room.
     first = scheduler.admit("job-native-first", 3, matrix_bytes=1_000)
