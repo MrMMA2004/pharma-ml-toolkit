@@ -13011,7 +13011,8 @@
                 "type": "null"
               }
             ],
-            "title": "Tune"
+            "title": "Tune",
+            "default": null
           }
         },
         "type": "object",
