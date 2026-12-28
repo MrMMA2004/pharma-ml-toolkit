@@ -50,6 +50,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
     },
     modelEvaluationApi: {
       ...actual.modelEvaluationApi,
+      catalog: vi.fn().mockResolvedValue({ notes: [] }),
       conformalRegression: conformalMocks.conformalRegression,
       conformalClassification: conformalMocks.conformalClassification,
     },
