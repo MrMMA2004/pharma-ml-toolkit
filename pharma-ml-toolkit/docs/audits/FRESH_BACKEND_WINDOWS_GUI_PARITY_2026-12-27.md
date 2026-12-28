@@ -111,6 +111,7 @@ The current semantic ledger is refreshed to the current source baseline and pins
 - `api/__main__.py`: reviewed with no unresolved finding.
 - `api/server.py`: reviewed; a non-loopback bind exposure was found and fixed by requiring numeric IPv4 loopback addresses and closing the socket on bind/listen failure.
 - `runtime/jobs.py`: reviewed; queued-cancellation, shutdown-drain, and submit/shutdown admission races were found and fixed. The worker now polls cancellably while waiting for an expensive slot; shutdown serializes with admission and emits terminal cancellation state for queued jobs.
+- `api/__init__.py`: all 329 lines reviewed; unhandled exceptions were found to bypass the user middleware stack, losing request correlation, nosniff, and trusted-origin CORS headers on generated 500 responses. A sanitized outer 500 handler and regression coverage are in draft PR #102; execution is pending CI.
 
 Regression tests added and wired into the Windows MSI job:
 
@@ -142,6 +143,6 @@ The PowerShell Save As automation is syntax-checked on Windows before the accept
 
 This is an expanded acceptance harness, not a passed acceptance result. Until the latest commit's Windows Actions run is green and its uploaded evidence is inspected, MSI installation, installed Module/Resource zero-error status, actual installed WebView2 workflow execution, native Save As, and the 45-minute soak remain **pending**.
 
-The semantic ledger currently records 4/408 backend files as completely reviewed; the other 404 are explicitly `not_reviewed`. The current Backend→API→Studio census is a static traceability aid; it does not yet prove semantic request/response equivalence for all endpoints and all 63 capability rows. That full mapping remains outstanding.
+The semantic ledger currently records 5/408 backend files as completely reviewed; the other 403 are explicitly `not_reviewed`. The current Backend→API→Studio census is a static traceability aid; it does not yet prove semantic request/response equivalence for all endpoints and all 63 capability rows. That full mapping remains outstanding.
 
 Scientific installed-GUI coverage currently proves the Datasets cheminformatics lane only. It does not yet constitute independent input/output validation of every ML, DL, Generative AI, Docking, PK/PD, Molecular Dynamics, Bacteriology & AMR, and Visualization workflow. GPU/resource behavior on representative end-user hardware (including the Quadro T2000 system) also remains a separate hardware acceptance requirement.
