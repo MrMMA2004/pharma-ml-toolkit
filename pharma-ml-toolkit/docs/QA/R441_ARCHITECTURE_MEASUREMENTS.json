@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 410,
-  "internal_modules": 410,
-  "internal_edges": 1101,
+  "measured_files": 412,
+  "internal_modules": 412,
+  "internal_edges": 1111,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -145,6 +145,10 @@
     {
       "from": "pharmaml.api.routes.ml",
       "to": "pharmaml.ml.metalearn"
+    },
+    {
+      "from": "pharmaml.api.routes.ml",
+      "to": "pharmaml.ml.multitask"
     },
     {
       "from": "pharmaml.api.routes.ml",
@@ -963,6 +967,10 @@
       "to": "pharmaml"
     },
     {
+      "from": "pharmaml.workflow.preflight",
+      "to": "pharmaml.docking.workflow"
+    },
+    {
       "from": "pharmaml.workflow.runners",
       "to": "pharmaml.chem.csv_standardize"
     },
@@ -976,7 +984,23 @@
     },
     {
       "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.docking.parsing"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
       "to": "pharmaml.docking.scoring"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.docking.workflow"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.md.metrics"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.md.readers"
     },
     {
       "from": "pharmaml.workflow.runners",
@@ -1036,6 +1060,14 @@
     },
     {
       "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.pkpd.ode"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
+      "to": "pharmaml.pkpd.population"
+    },
+    {
+      "from": "pharmaml.workflow.runners",
       "to": "pharmaml.viz.report"
     }
   ],
@@ -1045,8 +1077,12 @@
       "lines": 8513
     },
     {
+      "file": "pharmaml/workflow/runners.py",
+      "lines": 2569
+    },
+    {
       "file": "pharmaml/api/routes/ml.py",
-      "lines": 2486
+      "lines": 2547
     },
     {
       "file": "pharmaml/ml/hpo_presets.py",
@@ -1059,10 +1095,6 @@
     {
       "file": "pharmaml/chem/csv_standardize.py",
       "lines": 1893
-    },
-    {
-      "file": "pharmaml/workflow/runners.py",
-      "lines": 1862
     },
     {
       "file": "pharmaml/api/routes/dl.py",
@@ -1101,6 +1133,10 @@
       "lines": 1614
     },
     {
+      "file": "pharmaml/runtime/persistence.py",
+      "lines": 1576
+    },
+    {
       "file": "pharmaml/ml/applicability.py",
       "lines": 1563
     },
@@ -1115,17 +1151,13 @@
     {
       "file": "pharmaml/generative/_genetic_optimizer.py",
       "lines": 1533
-    },
-    {
-      "file": "pharmaml/viz/interactive.py",
-      "lines": 1524
     }
   ],
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 2486,
-      "endpoints": 15
+      "lines": 2547,
+      "endpoints": 16
     },
     {
       "file": "api/routes/dl.py",
@@ -1179,13 +1211,18 @@
     },
     {
       "file": "api/routes/samples.py",
-      "lines": 951,
+      "lines": 972,
       "endpoints": 3
     },
     {
       "file": "api/routes/applicability_domain.py",
       "lines": 899,
       "endpoints": 6
+    },
+    {
+      "file": "api/routes/workflow.py",
+      "lines": 812,
+      "endpoints": 15
     },
     {
       "file": "api/routes/artifacts.py",
@@ -1206,11 +1243,6 @@
       "file": "api/routes/semi_supervised.py",
       "lines": 578,
       "endpoints": 3
-    },
-    {
-      "file": "api/routes/workflow.py",
-      "lines": 563,
-      "endpoints": 9
     },
     {
       "file": "api/routes/multiobjective.py",
@@ -1333,27 +1365,36 @@
       "endpoints": 1
     }
   ],
-  "duplicate_route_helper_names": {},
+  "duplicate_route_helper_names": {
+    "_persistence": [
+      "database.py",
+      "workflow.py"
+    ],
+    "preflight": [
+      "system.py",
+      "workflow.py"
+    ]
+  },
   "layer_edge_counts": {
     "api": {
       "cross-cutting": 44,
       "runtime": 6,
-      "domain": 164,
+      "domain": 167,
       "api": 8,
       "application": 10
     },
     "application": {
       "application": 9,
       "domain": 24,
-      "runtime": 5,
-      "cross-cutting": 5
+      "cross-cutting": 5,
+      "runtime": 5
     },
     "cross-cutting": {
       "cross-cutting": 77,
       "domain": 62
     },
     "domain": {
-      "domain": 282,
+      "domain": 289,
       "cross-cutting": 394
     },
     "runtime": {

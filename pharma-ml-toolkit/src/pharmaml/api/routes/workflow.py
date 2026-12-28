@@ -44,15 +44,25 @@ excluded from every digest.
 
 from __future__ import annotations
 
+import logging
 import threading
+import uuid
+from collections import OrderedDict
+from datetime import datetime, timezone
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml.exceptions import DataValidationError
+from pharmaml.workflow.assets import (
+    MAX_ASSET_BYTES,
+    resolve_asset_refs,
+    save_workflow_asset,
+)
 from pharmaml.workflow.contracts import PORT_KINDS, STEP_REGISTRY
 from pharmaml.workflow.engine import (
+    RunRecord,
     WorkflowComparisonError,
     WorkflowEngine,
     WorkflowSpec,
@@ -60,9 +70,16 @@ from pharmaml.workflow.engine import (
     compare_runs,
     inspect_run,
 )
+from pharmaml.workflow.preflight import preflight_workflow
 from pharmaml.workflow.templates import TEMPLATE_REGISTRY, list_templates
 
 router = APIRouter(prefix="/workflow", tags=["workflow"])
+_logger = logging.getLogger(__name__)
+
+#: In-memory fallback store for saved workflow specs (used when the app
+#: runs without persistence, e.g. the route-only test client).
+_SPECS: OrderedDict[str, dict[str, Any]] = OrderedDict()
+_SPEC_LIMIT = 64
 
 _MAX_NODES_SYNC = 12
 _MAX_NODES_JOB = 24
@@ -169,6 +186,7 @@ class WorkflowRunRequest(BaseModel):
     n_synthetic: int = Field(default=30, ge=12, le=30)
     seed: int = Field(default=42, ge=0, le=_MAX_SEED)
     mode: Literal["sync", "job"] = "sync"
+    use_cache: bool = False
 
 
 class WorkflowBatchItem(BaseModel):
@@ -197,6 +215,60 @@ class WorkflowCompareRequest(BaseModel):
 
     run_ids: list[str] = Field(min_length=2, max_length=5)
 
+
+class WorkflowPreflightRequest(BaseModel):
+    """Preflight: a template or caller-built spec (+ overrides)."""
+
+    template: str | None = None
+    spec: dict[str, Any] | None = None
+    param_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class WorkflowSpecSaveRequest(BaseModel):
+    """Save one custom workflow spec under a caller-visible name."""
+
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=2000)
+    spec: dict[str, Any]
+
+
+def _persistence(request: Request) -> Any:
+    return getattr(request.app.state, "persistence", None)
+
+
+def _persist_run(persistence: Any, record: RunRecord) -> None:
+    if persistence is None:
+        return
+    try:
+        persistence.save_workflow_run(record.public())
+    except Exception:
+        _logger.debug("workflow run persistence failed", exc_info=True)
+
+
+def _get_run(request: Request, run_id: str) -> RunRecord | None:
+    record = _ENGINE.get_run(run_id)
+    if record is not None:
+        return record
+    persistence = _persistence(request)
+    if persistence is None:
+        return None
+    payload = persistence.load_workflow_run(run_id)
+    if payload is None:
+        return None
+    try:
+        return RunRecord.from_public(payload)
+    except Exception:
+        _logger.debug("persisted workflow run parse failed", exc_info=True)
+        return None
+
+
+def _resolved_with_assets(
+    spec: WorkflowSpec,
+) -> WorkflowSpec:
+    try:
+        return resolve_asset_refs(spec)
+    except ValueError as exc:
+        raise DataValidationError(str(exc)) from exc
 
 @router.get("/steps")
 def steps() -> dict:
@@ -261,7 +333,10 @@ def templates() -> dict:
 def validate(spec: dict[str, Any]) -> dict:
     """Dependency validation before any execution — every finding at
     once plus the topological order the executor would walk."""
-    resolved = WorkflowSpec.from_dict(spec)
+    try:
+        resolved = _resolved_with_assets(WorkflowSpec.from_dict(spec))
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     errors = resolved.validate()
     order = None if errors else resolved.topological_order()
     return {
@@ -273,6 +348,147 @@ def validate(spec: dict[str, Any]) -> dict:
     }
 
 
+@router.post("/preflight")
+def preflight(body: WorkflowPreflightRequest) -> dict:
+    """Readiness report for a template/spec: per-node checks for feeds,
+    optional dependencies, input files and the Vina executable.  No
+    step runs during preflight."""
+    try:
+        resolved = _resolve_spec(body.template, body.spec)
+        resolved = _apply_overrides(resolved, body.param_overrides)
+        resolved = _resolved_with_assets(resolved)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return preflight_workflow(resolved)
+
+
+@router.post("/assets")
+async def upload_asset(file: UploadFile = File(...)) -> dict:
+    """Store one uploaded receptor/ligand/trajectory file under the
+    private asset folder and return its ``asset:<id>`` reference.  The
+    suffix, empty-body and 64 MiB size checks are enforced here."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_ASSET_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"asset upload exceeds the {MAX_ASSET_BYTES}-byte cap"
+                ),
+            )
+        chunks.append(chunk)
+    try:
+        meta = save_workflow_asset(file.filename or "", b"".join(chunks))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    finally:
+        await file.close()
+    return {
+        **meta,
+        "note": (
+            "pass the ref (asset:<id>) as the step parameter value; the "
+            "asset lives in the process temp folder and is not part of "
+            "the database backup"
+        ),
+    }
+
+
+@router.post("/specs")
+def save_spec(request: Request, body: WorkflowSpecSaveRequest) -> dict:
+    """Validate and save one custom workflow spec (bounded store)."""
+    try:
+        resolved = _resolved_with_assets(WorkflowSpec.from_dict(body.spec))
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    errors = resolved.validate()
+    if errors:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "the workflow failed validation",
+                    "errors": errors},
+        )
+    spec_id = f"wf-spec-{uuid.uuid4().hex[:12]}"
+    created_at = (
+        datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    )
+    payload = resolved.to_dict()
+    persistence = _persistence(request)
+    if persistence is not None:
+        persistence.save_workflow_spec(
+            spec_id, body.name, body.description, payload, created_at
+        )
+    else:
+        _SPECS[spec_id] = {
+            "spec_id": spec_id,
+            "name": body.name,
+            "description": body.description,
+            "created_at": created_at,
+            "spec": payload,
+        }
+        while len(_SPECS) > _SPEC_LIMIT:
+            _SPECS.popitem(last=False)
+    return {
+        "spec_id": spec_id,
+        "name": body.name,
+        "description": body.description,
+        "created_at": created_at,
+        "node_count": len(resolved.nodes),
+        "spec_digest": resolved.canonical_digest(),
+    }
+
+
+@router.get("/specs")
+def list_specs(request: Request) -> dict:
+    """List the saved custom workflow specs (newest first)."""
+    persistence = _persistence(request)
+    if persistence is not None:
+        return {"specs": persistence.list_workflow_specs()}
+    specs = [
+        {
+            "spec_id": item["spec_id"],
+            "name": item["name"],
+            "description": item["description"],
+            "created_at": item["created_at"],
+            "node_count": len(item["spec"].get("nodes", []) or []),
+        }
+        for item in reversed(list(_SPECS.values()))
+    ]
+    return {"specs": specs}
+
+
+@router.get("/specs/{spec_id}")
+def get_spec(request: Request, spec_id: str) -> dict:
+    persistence = _persistence(request)
+    item = (
+        persistence.load_workflow_spec(spec_id)
+        if persistence is not None else _SPECS.get(spec_id)
+    )
+    if item is None:
+        raise HTTPException(
+            status_code=404, detail=f"unknown workflow spec {spec_id!r}"
+        )
+    return item
+
+
+@router.delete("/specs/{spec_id}")
+def delete_spec(request: Request, spec_id: str) -> dict:
+    persistence = _persistence(request)
+    if persistence is not None:
+        deleted = persistence.delete_workflow_spec(spec_id)
+    else:
+        deleted = _SPECS.pop(spec_id, None) is not None
+    if not deleted:
+        raise HTTPException(
+            status_code=404, detail=f"unknown workflow spec {spec_id!r}"
+        )
+    return {"deleted": True, "spec_id": spec_id}
+
+
 @router.post("/run")
 def run(request: Request, body: WorkflowRunRequest) -> dict:
     """The real round trip: sync (bounded) or job mode (the existing
@@ -282,6 +498,7 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
     try:
         resolved = _resolve_spec(body.template, body.spec)
         resolved = _apply_overrides(resolved, body.param_overrides)
+        resolved = _resolved_with_assets(resolved)
         errors = resolved.validate()
         if errors:
             raise WorkflowValidationError(errors)
@@ -316,12 +533,15 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
         )
 
     initial_inputs = {"records": records}
+    persistence = _persistence(request)
     if body.mode == "sync":
         run_record = _ENGINE.execute(
             resolved,
             initial_inputs=initial_inputs,
             seed=body.seed,
+            use_cache=body.use_cache,
         )
+        _persist_run(persistence, run_record)
         return {"mode": "sync", "run": run_record.public()}
 
     manager = request.app.state.job_manager
@@ -344,7 +564,9 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
             seed=body.seed,
             cancel_event=cancel_event,
             progress=_progress,
+            use_cache=body.use_cache,
         )
+        _persist_run(persistence, record)
         return record.public()
 
     job = manager.submit(
@@ -394,6 +616,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
             resolved = _resolve_spec(body.template, body.spec)
             resolved = _apply_overrides(resolved, body.param_overrides)
             resolved = _apply_overrides(resolved, item.param_overrides)
+            resolved = _resolved_with_assets(resolved)
             errors = resolved.validate()
             if errors:
                 raise WorkflowValidationError(errors)
@@ -430,6 +653,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
             records = _synthetic_records(item.seed, item.n_synthetic)
         prepared.append((label, resolved, records, item.seed))
 
+    persistence = _persistence(request)
     if body.mode == "sync":
         batches = []
         for label, resolved, records, seed in prepared:
@@ -438,6 +662,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
                 initial_inputs={"records": records},
                 seed=seed,
             )
+            _persist_run(persistence, record)
             batches.append({"label": label, "seed": seed, "run": record.public()})
         return {"mode": "sync", "count": len(batches), "batches": batches}
 
@@ -467,6 +692,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
                 cancel_event=cancel_event,
                 progress=_progress,
             )
+            _persist_run(persistence, record)
             return record.public()
 
         job = manager.submit(
@@ -503,58 +729,90 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
 
 
 @router.get("/runs")
-def runs() -> dict:
-    """The bounded in-session execution history."""
+def runs(request: Request) -> dict:
+    """The execution history: the in-session ledger merged with the
+    persisted run records (when persistence is on)."""
+    rows = list(_ENGINE.list_runs())
+    seen = {row["run_id"] for row in rows}
+    persistence = _persistence(request)
+    persisted = False
+    if persistence is not None:
+        for payload in persistence.list_workflow_runs(limit=100):
+            run_id = str(payload.get("run_id", ""))
+            if not run_id or run_id in seen:
+                continue
+            persisted = True
+            seen.add(run_id)
+            rows.append({
+                "run_id": run_id,
+                "workflow_name": payload.get("workflow_name", ""),
+                "state": payload.get("state", ""),
+                "seed": payload.get("seed", 0),
+                "started_at": payload.get("started_at", ""),
+                "completed_at": payload.get("completed_at"),
+                "node_counts": payload.get("node_counts", {}),
+            })
+    rows.sort(key=lambda row: str(row.get("started_at", "")), reverse=True)
     return {
-        "runs": _ENGINE.list_runs(),
+        "runs": rows[:100],
+        "persisted": persisted,
         "note": (
-            "the in-session ledger lives as long as the process; "
-            "job-mode runs persist through the JobManager's own "
-            "SQLite history"
+            "the in-session ledger lives as long as the process; with "
+            "persistence on, finished runs are also stored in SQLite "
+            "(bounded ledger) and survive a restart"
         ),
     }
 
 
 @router.get("/runs/{run_id}")
-def run_detail(run_id: str) -> dict:
-    record = _ENGINE.get_run(run_id)
+def run_detail(request: Request, run_id: str) -> dict:
+    record = _get_run(request, run_id)
     if record is None:
         raise HTTPException(
             status_code=404,
-            detail=f"unknown run_id {run_id!r} (in-session ledger)",
+            detail=(
+                f"unknown run_id {run_id!r} (in-session ledger; "
+                "persisted run records when persistence is on)"
+            ),
         )
     return record.public()
 
 
 @router.get("/runs/{run_id}/inspect")
-def run_inspect(run_id: str) -> dict:
+def run_inspect(request: Request, run_id: str) -> dict:
     """The Result Inspector for one workflow run (§5.3): producer,
     bounded input summary, per-node params/states/errors, artifacts
     with lineage + digests + schema version, scalar tables and the
     honest limitations — read from the run's own record."""
-    record = _ENGINE.get_run(run_id)
+    record = _get_run(request, run_id)
     if record is None:
         raise HTTPException(
             status_code=404,
-            detail=f"unknown run_id {run_id!r} (in-session ledger)",
+            detail=(
+                f"unknown run_id {run_id!r} (in-session ledger; "
+                "persisted run records when persistence is on)"
+            ),
         )
     return inspect_run(record)
 
 
 @router.post("/compare")
-def compare(request: WorkflowCompareRequest) -> dict:
-    """Compare two or more in-session workflow runs (§5.3).
+def compare(request: Request, body: WorkflowCompareRequest) -> dict:
+    """Compare two or more workflow runs (§5.3).
 
     Compatibility-gated: only runs over the same workflow and the
     same canonical spec digest compare; a mismatch is a 422 naming
     the dimension, never a silent coercion."""
     records = []
-    for run_id in request.run_ids:
-        record = _ENGINE.get_run(run_id)
+    for run_id in body.run_ids:
+        record = _get_run(request, run_id)
         if record is None:
             raise HTTPException(
                 status_code=404,
-                detail=f"unknown run_id {run_id!r} (in-session ledger)",
+                detail=(
+                f"unknown run_id {run_id!r} (in-session ledger; "
+                "persisted run records when persistence is on)"
+            ),
             )
         records.append(record)
     try:

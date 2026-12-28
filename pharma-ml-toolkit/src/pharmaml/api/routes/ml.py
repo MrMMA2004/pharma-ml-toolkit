@@ -2484,3 +2484,64 @@ def transfer_evaluate(
         },
         "engine": "pharmaml.ml.metalearn",
     }
+
+
+# -- part35 follow-up: multi-task learning lane -------------------------------
+
+
+class MultitaskTrainRequest(BaseModel):
+    """``POST /ml/multitask/train`` body.
+
+    A thin contract over :mod:`pharmaml.ml.multitask`: one registered
+    dataset carries a feature block and at least two task columns whose
+    labels are sparsely observed.  Missing labels are never imputed or
+    guessed; each task is fit on its own labelled rows only.
+    """
+
+    dataset_id: str = Field(min_length=1)
+    feature_columns: list[str] = Field(min_length=1)
+    task_columns: list[str] = Field(min_length=2, max_length=32)
+    task_types: dict[str, Literal["regression", "classification"]] | None = None
+    test_size: float = Field(default=0.25, gt=0.0, lt=1.0)
+    random_state: int = Field(default=42, ge=0, le=2_147_483_647)
+
+
+@router.post("/multitask/train")
+def multitask_train(req: MultitaskTrainRequest, request: Request) -> dict:
+    """Run the masked multi-task fit over one registered dataset.
+
+    The engine is pure scikit-learn (no RDKit gate).  Unknown datasets
+    are 404; unknown columns, a task with no labelled training row and
+    every other engine contract violation are the engine's own typed
+    422 refusals, never a fabricated metric.
+    """
+    from pharmaml.exceptions import DataValidationError
+    from pharmaml.ml.multitask import train_multitask
+
+    dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.dataset_id!r}.",
+        )
+    frame = dataset.frame if hasattr(dataset, "frame") else None
+    if frame is None:
+        raise HTTPException(
+            status_code=422, detail=f"dataset {req.dataset_id!r} has no frame"
+        )
+    try:
+        result = train_multitask(
+            frame,
+            list(req.feature_columns),
+            list(req.task_columns),
+            task_types=req.task_types,
+            test_size=float(req.test_size),
+            random_state=int(req.random_state),
+        )
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "dataset_id": req.dataset_id,
+        "result": result,
+        "engine": "pharmaml.ml.multitask",
+    }

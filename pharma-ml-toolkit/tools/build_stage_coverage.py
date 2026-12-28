@@ -522,6 +522,15 @@ def _stage_rows() -> tuple[list[dict], list[dict]]:
         text = page.read_text(encoding="utf-8")
         match = STAGE_ARRAY.search(text)
         if match is None:
+            # the registry may live in a focused module beside the page
+            # (for example mlStages.ts for MLPage.tsx)
+            for candidate in sorted(page.parent.glob("*Stages.ts")):
+                match = STAGE_ARRAY.search(
+                    candidate.read_text(encoding="utf-8")
+                )
+                if match is not None:
+                    break
+        if match is None:
             raise SystemExit(f"stage registry not found in {page}")
         body = match.group(1)
         stages = STAGE_OBJECT.findall(body)

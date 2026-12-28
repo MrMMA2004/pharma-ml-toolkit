@@ -656,6 +656,53 @@ def build_pk_profile() -> None:
     _write_frame(DATA_DIR / "pk_profile.csv", profile, index=False)
 
 
+def make_pk_population(
+    n_subjects: int = 8,
+    seed: int = 11,
+) -> pd.DataFrame:
+    """Multi-subject synthetic oral PK table with dose and weight.
+
+    One compartment with between-subject variability on clearance and
+    volume, allometric weight scaling (V ~ weight, CL ~ weight**0.75)
+    and 5% proportional noise.  Deterministic (seeded); this is
+    simulated data, never measured patient data.
+    """
+    rng = np.random.default_rng(seed)
+    times = np.array([0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 24.0])
+    ka = 1.2
+    cl_ref, v_ref = 4.2, 35.0
+    rows: list[dict[str, object]] = []
+    for index in range(n_subjects):
+        subject = f"S{index + 1:02d}"
+        weight = round(float(rng.uniform(55.0, 95.0)), 1)
+        dose = float((200.0, 250.0, 300.0)[index % 3])
+        rel = weight / 70.0
+        cl = cl_ref * rel**0.75 * float(np.exp(rng.normal(0.0, 0.12)))
+        vol = v_ref * rel * float(np.exp(rng.normal(0.0, 0.10)))
+        ke = cl / vol
+        conc = (
+            dose * ka / (vol * (ka - ke))
+            * (np.exp(-ke * times) - np.exp(-ka * times))
+        )
+        conc = conc * (1.0 + rng.normal(scale=0.05, size=times.size))
+        conc = np.clip(conc, 0.0, None)
+        for t, c in zip(times, conc, strict=False):
+            rows.append({
+                "subject": subject,
+                "time_h": float(t),
+                "conc_ng_ml": round(float(c), 6),
+                "dose_mg": dose,
+                "weight_kg": weight,
+            })
+    return pd.DataFrame(rows)
+
+
+@_owned
+def build_pk_population() -> None:
+    table = make_pk_population()
+    _write_frame(DATA_DIR / "pk_population.csv", table, index=False)
+
+
 # ---------------------------------------------------------------------------
 # pharmaml_walkthrough.ipynb -- cells 3 + 5 + 10
 # ---------------------------------------------------------------------------
@@ -1400,6 +1447,7 @@ def main(argv: list[str] | None = None) -> None:
     build_qsar_multiclass_and_regression()
     build_cellline_data()
     build_pk_profile()
+    build_pk_population()
     build_walkthrough_tables()
     build_ligand_library()
     build_seed_molecules()

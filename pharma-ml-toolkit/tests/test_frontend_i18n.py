@@ -7442,7 +7442,7 @@ def test_the_ml_workflow_builder_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 65  # r764: +16 the Result Inspector + comparison keys
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 77  # r764: +16 the Result Inspector + comparison keys
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["registryLineTemplate"] == (
@@ -20081,7 +20081,7 @@ def test_the_ml_workflow_builder_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 65  # r764: +16 the Result Inspector + comparison keys
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 77  # r764: +16 the Result Inspector + comparison keys
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["templateAria"] == "workflow template"
@@ -20902,7 +20902,7 @@ def test_the_ml_residual_aria_branch_is_bilingual() -> None:
     fa_doe = _ts_branch(I18N / "fa.ts", "mlExperimentalDesign")
 
     assert sorted(en_select) == sorted(fa_select) and len(en_select) == 5
-    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 65  # r764: +16 the Result Inspector + comparison keys
+    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 77  # r764: +16 the Result Inspector + comparison keys
     assert sorted(en_moo) == sorted(fa_moo) and len(en_moo) == 37
     assert sorted(en_doe) == sorted(fa_doe) and len(en_doe) == 118
 

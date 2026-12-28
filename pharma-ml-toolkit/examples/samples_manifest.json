@@ -137,6 +137,18 @@
       ]
     },
     {
+      "sample_id": "pk-population",
+      "relative_path": "pk_population.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 2294,
+      "sha256": "ad98a9acc0901fa28384670f875c1026251281c308fbb8a44241e99a0e84ce34",
+      "workflows": [
+        "pkpd",
+        "datasets"
+      ]
+    },
+    {
       "sample_id": "pk-profile",
       "relative_path": "pk_profile.csv",
       "file_type": "csv",

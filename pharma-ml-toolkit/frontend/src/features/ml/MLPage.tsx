@@ -678,6 +678,16 @@ export function MLPage({
   const [wfCompare, setWfCompare] = useState<WorkflowCompareView | null>(null);
   const [wfCompareBusy, setWfCompareBusy] = useState(false);
   const [wfCompareError, setWfCompareError] = useState<string | null>(null);
+  // part35 follow-ups — preflight, asset upload and saved custom specs
+  const [wfPreflight, setWfPreflight] = useState<Record<string, unknown> | null>(
+    null,
+  );
+  const [wfPreflightBusy, setWfPreflightBusy] = useState(false);
+  const [wfAsset, setWfAsset] = useState<Record<string, unknown> | null>(null);
+  const [wfAssetBusy, setWfAssetBusy] = useState(false);
+  const [wfSpecs, setWfSpecs] = useState<readonly Record<string, unknown>[]>([]);
+  const [wfSpecName, setWfSpecName] = useState("my-workflow");
+  const [wfSpecBusy, setWfSpecBusy] = useState(false);
 
   // stage 11: semi-supervised learning (classification-only)
   const [ssMethod, setSsMethod] = useState<
@@ -2387,6 +2397,102 @@ export function MLPage({
     }
   }, [parseWfSpec]);
 
+  const handleWorkflowPreflight = useCallback(async () => {
+    let spec: Record<string, unknown>;
+    try {
+      spec = parseWfSpec();
+    } catch (error) {
+      setWfPreflight(null);
+      setWfError(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    setWfPreflightBusy(true);
+    setWfError(null);
+    try {
+      setWfPreflight(await mlApi.workflowPreflight({ spec }));
+    } catch (error) {
+      setWfPreflight(null);
+      setWfError(describeError(error));
+    } finally {
+      setWfPreflightBusy(false);
+    }
+  }, [parseWfSpec]);
+
+  const handleWorkflowAssetUpload = useCallback(async (file: File) => {
+    setWfAssetBusy(true);
+    setWfError(null);
+    try {
+      setWfAsset(await mlApi.workflowUploadAsset(file));
+    } catch (error) {
+      setWfAsset(null);
+      setWfError(describeError(error));
+    } finally {
+      setWfAssetBusy(false);
+    }
+  }, []);
+
+  const refreshWorkflowSpecs = useCallback(async () => {
+    setWfSpecBusy(true);
+    try {
+      const raw = await mlApi.workflowListSpecs();
+      setWfSpecs(
+        Array.isArray(raw["specs"])
+          ? (raw["specs"] as readonly Record<string, unknown>[])
+          : [],
+      );
+    } catch (error) {
+      setWfSpecs([]);
+      setWfError(describeError(error));
+    } finally {
+      setWfSpecBusy(false);
+    }
+  }, []);
+
+  const handleWorkflowSpecs = useCallback(async () => {
+    await refreshWorkflowSpecs();
+  }, [refreshWorkflowSpecs]);
+
+  const handleWorkflowSpecSave = useCallback(async () => {
+    const name = wfSpecName.trim();
+    if (name === "") {
+      setWfError("a name is required to save the workflow spec");
+      return;
+    }
+    let spec: Record<string, unknown>;
+    try {
+      spec = parseWfSpec();
+    } catch (error) {
+      setWfError(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    setWfSpecBusy(true);
+    setWfError(null);
+    try {
+      await mlApi.workflowSaveSpec({ name, spec });
+      await refreshWorkflowSpecs();
+    } catch (error) {
+      setWfError(describeError(error));
+    } finally {
+      setWfSpecBusy(false);
+    }
+  }, [wfSpecName, parseWfSpec, refreshWorkflowSpecs]);
+
+  const handleWorkflowSpecLoad = useCallback(async (specId: string) => {
+    setWfSpecBusy(true);
+    setWfError(null);
+    try {
+      const raw = await mlApi.workflowGetSpec(specId);
+      const saved = raw["spec"];
+      if (typeof saved === "object" && saved !== null) {
+        setWfSpecText(JSON.stringify(saved, null, 2));
+      }
+    } catch (error) {
+      setWfError(describeError(error));
+    } finally {
+      setWfSpecBusy(false);
+    }
+  }, []);
+
   const handleWorkflowRun = useCallback(async () => {
     let spec: Record<string, unknown>;
     try {
@@ -3904,6 +4010,19 @@ export function MLPage({
           handleWorkflowRun={handleWorkflowRun}
           handleWorkflowRunsLedger={handleWorkflowRunsLedger}
           handleWorkflowValidate={handleWorkflowValidate}
+          handleWorkflowPreflight={handleWorkflowPreflight}
+          handleWorkflowAssetUpload={handleWorkflowAssetUpload}
+          handleWorkflowSpecSave={handleWorkflowSpecSave}
+          handleWorkflowSpecs={handleWorkflowSpecs}
+          handleWorkflowSpecLoad={handleWorkflowSpecLoad}
+          setWfSpecName={setWfSpecName}
+          wfPreflight={wfPreflight}
+          wfPreflightBusy={wfPreflightBusy}
+          wfAsset={wfAsset}
+          wfAssetBusy={wfAssetBusy}
+          wfSpecs={wfSpecs}
+          wfSpecName={wfSpecName}
+          wfSpecBusy={wfSpecBusy}
           setWfBatchItemsText={setWfBatchItemsText}
           setWfBatchSeedsText={setWfBatchSeedsText}
           setWfMode={setWfMode}

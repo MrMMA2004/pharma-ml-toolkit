@@ -118,6 +118,9 @@ def _frontend_api_paths(source: str) -> set[str]:
     normalized = normalized.replace(
         "${encodeURIComponent(runId)}", "{run_id}"
     )
+    normalized = normalized.replace(
+        "${encodeURIComponent(specId)}", "{spec_id}"
+    )
     paths: set[str] = set()
     for match in re.finditer(r"[\"'`](/api/v[0-9]+/[^\"'`?]*)", normalized):
         paths.add(match.group(1))
@@ -409,7 +412,7 @@ def test_workflow_run_request_fields_mirror_the_backend() -> None:
     )
     assert backend_fields == {
         "template", "spec", "param_overrides", "records",
-        "n_synthetic", "seed", "mode",
+        "n_synthetic", "seed", "mode", "use_cache",
     }, "the backend WorkflowRunRequest changed shape (update this guard + the builder)"
     assert "components[\"schemas\"][\"WorkflowRunRequest\"]" in client, (
         "the builder's run lane stopped using the generated DTO"

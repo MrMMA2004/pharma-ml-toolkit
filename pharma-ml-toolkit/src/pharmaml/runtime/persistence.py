@@ -208,6 +208,28 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
     (2, _V2_SCHEMA),
     (3, _V3_SCHEMA),
     (4, _V4_SCHEMA),
+    (
+        5,
+        [
+            (
+                "CREATE TABLE workflow_runs ("
+                "run_id TEXT PRIMARY KEY, workflow_name TEXT NOT NULL, "
+                "state TEXT NOT NULL, seed INTEGER NOT NULL, "
+                "started_at TEXT NOT NULL, completed_at TEXT, "
+                "payload_json TEXT NOT NULL)"
+            ),
+            (
+                "CREATE INDEX idx_workflow_runs_started "
+                "ON workflow_runs (started_at)"
+            ),
+            (
+                "CREATE TABLE workflow_specs ("
+                "spec_id TEXT PRIMARY KEY, name TEXT NOT NULL, "
+                "description TEXT, payload_json TEXT NOT NULL, "
+                "created_at TEXT NOT NULL)"
+            ),
+        ],
+    ),
 ]
 
 #: The highest migration version known to this build.
@@ -1202,6 +1224,140 @@ class Persistence:
         result = self.restore_bytes(db_image)
         result["payloads_restored"] = len(payload_names)
         return result
+
+    # -- workflow runs + saved workflow specs (part35 follow-ups) -------
+
+    def save_workflow_run(self, payload: dict, keep_last: int = 200) -> None:
+        """Persist one workflow run's public record (bounded ledger)."""
+        run_id = str(payload.get("run_id", ""))
+        if not run_id:
+            raise ValueError("workflow run payload has no run_id")
+        counts = payload.get("node_counts") or {}
+        state = str(payload.get("state", ""))
+        del counts, state  # columns come from the payload below
+        self._execute_write(
+            """
+            INSERT OR REPLACE INTO workflow_runs (
+                run_id, workflow_name, state, seed, started_at,
+                completed_at, payload_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                str(payload.get("workflow_name", "")),
+                str(payload.get("state", "")),
+                int(payload.get("seed", 0)),
+                str(payload.get("started_at", "")),
+                payload.get("completed_at"),
+                json.dumps(payload, default=str),
+            ),
+        )
+        keep = max(1, int(keep_last))
+        self._execute_write(
+            "DELETE FROM workflow_runs WHERE run_id NOT IN ("
+            "SELECT run_id FROM workflow_runs "
+            "ORDER BY started_at DESC, run_id DESC LIMIT ?)",
+            (keep,),
+        )
+
+    def load_workflow_run(self, run_id: str) -> dict | None:
+        rows = self._execute(
+            "SELECT payload_json FROM workflow_runs WHERE run_id = ?",
+            (str(run_id),),
+        )
+        if not rows:
+            return None
+        try:
+            return json.loads(rows[0]["payload_json"])
+        except (TypeError, ValueError):
+            return None
+
+    def list_workflow_runs(self, limit: int = 100) -> list[dict]:
+        rows = self._execute(
+            "SELECT payload_json FROM workflow_runs "
+            "ORDER BY started_at DESC, run_id DESC LIMIT ?",
+            (max(1, int(limit)),),
+        )
+        out: list[dict] = []
+        for row in rows:
+            try:
+                out.append(json.loads(row["payload_json"]))
+            except (TypeError, ValueError):
+                continue
+        return out
+
+    def save_workflow_spec(
+        self, spec_id: str, name: str, description: str,
+        payload: dict, created_at: str,
+    ) -> None:
+        self._execute_write(
+            """
+            INSERT OR REPLACE INTO workflow_specs (
+                spec_id, name, description, payload_json, created_at
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(spec_id),
+                str(name),
+                str(description),
+                json.dumps(payload, default=str),
+                str(created_at),
+            ),
+        )
+
+    def load_workflow_spec(self, spec_id: str) -> dict | None:
+        rows = self._execute(
+            "SELECT spec_id, name, description, payload_json, created_at "
+            "FROM workflow_specs WHERE spec_id = ?",
+            (str(spec_id),),
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        try:
+            payload = json.loads(row["payload_json"])
+        except (TypeError, ValueError):
+            return None
+        return {
+            "spec_id": row["spec_id"],
+            "name": row["name"],
+            "description": row["description"] or "",
+            "created_at": row["created_at"],
+            "spec": payload,
+        }
+
+    def list_workflow_specs(self) -> list[dict]:
+        rows = self._execute(
+            "SELECT spec_id, name, description, payload_json, created_at "
+            "FROM workflow_specs ORDER BY created_at DESC, spec_id DESC"
+        )
+        out: list[dict] = []
+        for row in rows:
+            spec = None
+            try:
+                raw = json.loads(row["payload_json"])
+                if isinstance(raw, dict):
+                    spec = {
+                        "node_count": len(raw.get("nodes", []) or []),
+                        "name": raw.get("name", ""),
+                    }
+            except (TypeError, ValueError):
+                spec = None
+            out.append({
+                "spec_id": row["spec_id"],
+                "name": row["name"],
+                "description": row["description"] or "",
+                "created_at": row["created_at"],
+                "node_count": (spec or {}).get("node_count"),
+            })
+        return out
+
+    def delete_workflow_spec(self, spec_id: str) -> bool:
+        count = self._execute_write(
+            "DELETE FROM workflow_specs WHERE spec_id = ?",
+            (str(spec_id),),
+        )
+        return bool(count)
 
     def _drop_orphaned_rows(self) -> dict[str, int]:
         """Remove rows whose vault payloads are gone (honest repair)."""

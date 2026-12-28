@@ -900,6 +900,16 @@ def _steps() -> dict[str, StepSpec]:
             ParamSpec("route", "iv", "model route: 'iv' or 'oral'"),
             ParamSpec("dose", 20.0, "dose amount per administration"),
             ParamSpec("volume", 20.0, "volume of distribution"),
+            ParamSpec("dose_column", "",
+                      "optional per-subject dose column (constant within "
+                      "a subject; exact dose normalization for the linear "
+                      "models)"),
+            ParamSpec("weight_column", "",
+                      "optional per-subject weight column (iv route only; "
+                      "allometric volume ~ weight, clearance ~ weight**0.75)"),
+            ParamSpec("reference_weight_kg", 70.0,
+                      "the reference body weight (kg) for the weight "
+                      "covariate"),
             ParamSpec("error_model", "additive",
                       "'additive', 'proportional' or 'combined'"),
             ParamSpec("theta0", "",
@@ -922,7 +932,10 @@ def _steps() -> dict[str, StepSpec]:
             "counted; a subject needs at least two finite samples.  "
             "Estimates are model estimates over the supplied data, never "
             "experimental facts, and no trial design or dosing advice is "
-            "implied."
+            "implied.  An optional per-subject dose column is an exact "
+            "dose normalization for the linear models; an optional weight "
+            "column (iv route only) applies allometric scaling (volume ~ "
+            "weight, clearance ~ weight**0.75)."
         ),
     ))
     add(StepSpec(
