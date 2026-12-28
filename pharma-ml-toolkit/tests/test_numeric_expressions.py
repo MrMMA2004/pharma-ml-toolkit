@@ -86,7 +86,7 @@ def test_ode_rejects_non_finite_steps_and_dose_event_overflow() -> None:
         solve_ode(model, times=[0.0, 1.0], h=float("nan"))
 
     schedule = EventSchedule.dose(1e308)
-    with pytest.raises(FloatingPointError, match="became non-finite after events"):
+    with pytest.raises(FloatingPointError, match="became non-finite after dose"):
         solve_ode(model, schedule, times=[0.0])
 
 
