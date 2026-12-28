@@ -257,6 +257,20 @@ class Event:
         self.ii = float(ii)
         self.addl = int(addl)
         self.evid = int(evid)
+        for name, value in (
+            ("time", self.time),
+            ("amt", self.amt),
+            ("rate", self.rate),
+            ("ii", self.ii),
+        ):
+            if not math.isfinite(value):
+                raise ValueError(f"dosing event {name} must be finite")
+        if self.time < 0:
+            raise ValueError("dosing event time must be non-negative")
+        if self.rate < 0 or self.ii < 0:
+            raise ValueError("dosing event rate and interval must be non-negative")
+        if self.addl < 0:
+            raise ValueError("dosing event additional-dose count must be non-negative")
 
     def __repr__(self) -> str:  # pragma: no cover - display sugar
         return (
@@ -292,7 +306,9 @@ class EventSchedule:
         sampling: list[float] | None = None,
     ) -> None:
         self.doses: list[Event] = sorted(doses or [], key=lambda e: (e.time, e.cmt))
-        self.sampling: list[float] = sorted(set(sampling or []))
+        self.sampling = sorted({float(value) for value in (sampling or [])})
+        if any(not math.isfinite(value) or value < 0 for value in self.sampling):
+            raise ValueError("observation times must be finite and non-negative")
 
     # -- constructors ----------------------------------------------------
     @staticmethod
@@ -334,6 +350,8 @@ class EventSchedule:
     @staticmethod
     def grid(start: float, end: float, delta: float) -> EventSchedule:
         """The mrgsolve ``tgrid(start, end, delta)`` output grid."""
+        if not all(math.isfinite(value) for value in (start, end, delta)):
+            raise ValueError("grid start, end, and delta must be finite")
         if delta <= 0 or end < start:
             raise ValueError("grid needs end >= start and delta > 0")
         n = round((end - start) / delta)
