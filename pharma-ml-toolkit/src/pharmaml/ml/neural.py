@@ -928,9 +928,23 @@ class _BaseDeepEstimator(BaseEstimator):
         network = self._ensure_network()
         network.eval()  # disable dropout at inference time
         X_scaled = (X_arr - self._mean_) / self._std_
+        network_parameters = iter(network.parameters())
+        first_parameter = next(network_parameters, None)
+        if first_parameter is None:  # pragma: no cover - every registered net has weights
+            raise ModelError(
+                f"{type(self).__name__} rebuilt a network without parameters"
+            )
+        # The fitted module stays on the device used by fit(). Keep
+        # inference inputs on that same device, then return a portable
+        # CPU NumPy array at the estimator boundary.
+        X_tensor = torch.as_tensor(
+            X_scaled,
+            dtype=torch.float32,
+            device=first_parameter.device,
+        )
         with torch.no_grad():
-            out = network(torch.as_tensor(X_scaled, dtype=torch.float32))
-        return out.numpy()
+            out = network(X_tensor)
+        return out.detach().cpu().numpy()
 
     # -- pickle support ----------------------------------------------------
     def __getstate__(self) -> dict[str, Any]:
