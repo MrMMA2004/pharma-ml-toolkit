@@ -12847,19 +12847,17 @@
         "properties": {
           "strategy": {
             "type": "string",
-            "enum": [
-              "seeded_random_holdout"
-            ],
-            "title": "Strategy"
+            "title": "Strategy",
+            "const": "seeded_random_holdout"
           },
           "training_rows": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": "1.0",
             "title": "Training Rows"
           },
           "validation_rows": {
             "type": "integer",
-            "minimum": 2,
+            "minimum": "2.0",
             "title": "Validation Rows"
           }
         },
@@ -12875,7 +12873,7 @@
         "properties": {
           "number": {
             "type": "integer",
-            "minimum": 0,
+            "minimum": "0.0",
             "title": "Number"
           },
           "params": {
@@ -12895,9 +12893,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null,
-            "title": "Duration"
+            ]
           }
         },
         "type": "object",
@@ -12921,18 +12917,16 @@
           },
           "score_role": {
             "type": "string",
-            "enum": [
-              "hyperparameter_selection"
-            ],
-            "title": "Score Role"
+            "title": "Score Role",
+            "const": "hyperparameter_selection"
           },
           "objective_split": {
             "$ref": "#/components/schemas/DLObjectiveSplitResponse"
           },
           "n_trials": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 50,
+            "minimum": "1.0",
+            "maximum": "50.0",
             "title": "N Trials"
           },
           "task": {
@@ -12960,8 +12954,8 @@
           },
           "seed": {
             "type": "integer",
-            "minimum": 0,
-            "maximum": 2147483647,
+            "minimum": "0.0",
+            "maximum": "2147483647.0",
             "title": "Seed"
           },
           "searched": {
@@ -12992,10 +12986,8 @@
         "properties": {
           "mode": {
             "type": "string",
-            "enum": [
-              "sync"
-            ],
-            "title": "Mode"
+            "title": "Mode",
+            "const": "sync"
           },
           "model": {
             "additionalProperties": true,
@@ -13010,9 +13002,7 @@
               {
                 "type": "null"
               }
-            ],
-            "title": "Tune",
-            "default": null
+            ]
           }
         },
         "type": "object",
@@ -13026,10 +13016,8 @@
         "properties": {
           "mode": {
             "type": "string",
-            "enum": [
-              "job"
-            ],
-            "title": "Mode"
+            "title": "Mode",
+            "const": "job"
           },
           "job": {
             "additionalProperties": true,
