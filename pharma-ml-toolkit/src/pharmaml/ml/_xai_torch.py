@@ -138,10 +138,14 @@ def torch_integrated_gradients(
         raise XaiError(
             "the fitted model's input standardisation does not match the row"
         )
-    mean = torch.as_tensor(mean_np, dtype=torch.float32, device=device)
-    std = torch.as_tensor(std_np, dtype=torch.float32, device=device)
-    x_tensor = torch.as_tensor(x, dtype=torch.float32, device=device)
-    base_tensor = torch.as_tensor(base, dtype=torch.float32, device=device)
+    # Match the estimator inference path exactly: preprocessing is
+    # computed in NumPy float64 and only the standardized tensor is
+    # cast to float32 for the fitted network. Keeping the path inputs
+    # and scalers in float64 also reduces attribution round-off.
+    mean = torch.as_tensor(mean_np, dtype=torch.float64, device=device)
+    std = torch.as_tensor(std_np, dtype=torch.float64, device=device)
+    x_tensor = torch.as_tensor(x, dtype=torch.float64, device=device)
+    base_tensor = torch.as_tensor(base, dtype=torch.float64, device=device)
 
     is_classifier = bool(getattr(estimator, "_is_classifier", False))
     selected_output = int(output_index)
@@ -173,7 +177,7 @@ def torch_integrated_gradients(
         target_std = float(y_std)
 
     def score(raw_features):
-        scaled = (raw_features - mean) / std
+        scaled = ((raw_features - mean) / std).to(dtype=torch.float32)
         output = network(scaled.unsqueeze(0))
         if output.ndim != 2 or output.shape[0] != 1:
             raise XaiError("the fitted model returned an invalid output tensor")
