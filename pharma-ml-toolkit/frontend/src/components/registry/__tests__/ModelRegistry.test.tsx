@@ -37,6 +37,7 @@ const mlMocks = vi.hoisted(() => ({
   trainedView: vi.fn(),
   evictTrained: vi.fn(),
   exportTrained: vi.fn(),
+  modelCard: vi.fn(),
 }));
 vi.mock("@/services/ml/client", () => ({
   mlApi: {
@@ -45,6 +46,7 @@ vi.mock("@/services/ml/client", () => ({
     trainedView: mlMocks.trainedView,
     evictTrained: mlMocks.evictTrained,
     exportTrained: mlMocks.exportTrained,
+    modelCard: mlMocks.modelCard,
   },
 }));
 const downloadMock = vi.hoisted(() => vi.fn());
@@ -136,6 +138,7 @@ beforeEach(() => {
   mlMocks.trainedView.mockReset();
   mlMocks.evictTrained.mockReset();
   mlMocks.exportTrained.mockReset();
+  mlMocks.modelCard.mockReset();
   downloadMock.mockReset();
   vi.stubGlobal(
     "URL",
@@ -291,6 +294,60 @@ describe("ModelRegistry (part16 §15.3)", () => {
     await waitFor(() => {
       expect(
         screen.getByText(/exported logistic_regression-model\.joblib/),
+      ).toBeTruthy();
+    });
+    expect(screen.getByText(/digest verified/)).toBeTruthy();
+  });
+
+  it("exports the model card through the digest-verified download lane", async () => {
+    primeListing();
+    const cardArtifact = {
+      ...EXPORT_ARTIFACT,
+      artifact_id: "art-card-0001",
+      kind: "model_card",
+      filename: "logistic_regression-card.md",
+      content_type: "text/markdown; charset=utf-8",
+      size_bytes: 512,
+    };
+    mlMocks.modelCard.mockResolvedValue({
+      modelId: "mdl-20250601-0002",
+      fmt: "md",
+      markdown: "# Model card",
+      html: "",
+      artifact: cardArtifact,
+    });
+    downloadMock.mockResolvedValue({
+      blob: new Blob(["# Model card"]),
+      filename: "logistic_regression-card.md",
+      sha256: "0f0f0f0f0f0f0f0f",
+      actual_sha256: "0f0f0f0f0f0f0f0f",
+      digest_verified: true,
+    });
+
+    render(<ModelRegistry />);
+    await waitFor(() => {
+      expect(screen.getByText("2 / 16")).toBeTruthy();
+    });
+
+    const cardButtons = screen.getAllByRole("button", {
+      name: "export the model card for logistic_regression",
+    });
+    const cardButton = cardButtons[0];
+    if (cardButton === undefined) {
+      throw new Error("the model card button did not render");
+    }
+    await userEvent.click(cardButton);
+
+    await waitFor(() => {
+      expect(mlMocks.modelCard).toHaveBeenCalledWith(
+        "mdl-20250601-0002",
+        { datasetId: "ds-20250601-0001", fmt: "md" },
+      );
+    });
+    expect(downloadMock).toHaveBeenCalledWith("art-card-0001");
+    await waitFor(() => {
+      expect(
+        screen.getByText(/model card logistic_regression-card\.md/),
       ).toBeTruthy();
     });
     expect(screen.getByText(/digest verified/)).toBeTruthy();

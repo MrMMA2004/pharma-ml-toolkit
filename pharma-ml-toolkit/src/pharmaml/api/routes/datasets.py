@@ -1466,7 +1466,7 @@ def prepare_endpoint(
 
 
 class DatasetCardRequest(BaseModel):
-    """``POST /api/v1/datasets/{id}/card`` — render a dataset card."""
+    """``GET /api/v1/datasets/{id}/dataset-card`` — render a dataset card."""
 
     dataset_id: str | None = None
     target: str | None = None
@@ -1555,18 +1555,6 @@ def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
     }
 
 
-@router.post("/{dataset_id}/card")
-@router.post("/{dataset_id}/dataset-card")
-def dataset_card_route(
-    dataset_id: str, request: Request, req: DatasetCardRequest | None = None
-) -> dict:
-    if req is None:
-        req = DatasetCardRequest()
-    req.dataset_id = dataset_id
-    return _dataset_card_body(req, request)
-
-
-@router.get("/{dataset_id}/card")
 @router.get("/{dataset_id}/dataset-card")
 def dataset_card_get(
     dataset_id: str,
@@ -1576,13 +1564,9 @@ def dataset_card_get(
     name: str | None = None,
     fmt: str = "md",
 ) -> dict:
+    """``GET /api/v1/datasets/{dataset_id}/dataset-card`` — render a
+    dataset card (md / html / json) and register it as an artifact."""
     req = DatasetCardRequest(
         dataset_id=dataset_id, target=target, task=task, name=name, fmt=fmt
     )
-    return _dataset_card_body(req, request)
-
-
-@router.post("/card")
-@router.post("/dataset-card")
-def dataset_card_top(req: DatasetCardRequest, request: Request) -> dict:
     return _dataset_card_body(req, request)

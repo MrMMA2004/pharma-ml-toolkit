@@ -306,6 +306,9 @@ def test_dataset_rest_surface_covered() -> None:
         # part27 Phase 16 (r677) — REQ-37: the pre-execution
         # confirmation surface (read-only by design)
         "/api/v1/datasets/bulk-preview": {"POST"},
+        # part35 follow-up: the collapsed dataset card-export route
+        # (GET-only; model card lives on the ml client)
+        "/api/v1/datasets/{dataset_id}/dataset-card": {"GET"},
     }
     assert backend == expected | quality_lane, (
         f"the backend dataset routes moved: {backend}"

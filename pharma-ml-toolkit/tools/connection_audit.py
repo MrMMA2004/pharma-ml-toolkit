@@ -513,66 +513,9 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "graceful backend stop on app close/restart (src-tauri/src/"
         "backend_manager.rs); not a SPA workflow action"
     ),
-    "POST /api/v1/datasets/card": (
-        "card export: model/dataset card export API routes (part35 "
-        "follow-ups); no SPA caller yet — exported as an artifact, "
-        "consumed via the artifact service"
-    ),
-    "POST /api/v1/datasets/dataset-card": (
-        "card export: dataset card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "GET /api/v1/datasets/{dataset_id}/card": (
-        "card export: dataset card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "POST /api/v1/datasets/{dataset_id}/card": (
-        "card export: dataset card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "GET /api/v1/datasets/{dataset_id}/dataset-card": (
-        "card export: dataset card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "POST /api/v1/datasets/{dataset_id}/dataset-card": (
-        "card export: dataset card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "POST /api/v1/ml/card": (
-        "card export: model card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "POST /api/v1/ml/model-card": (
-        "card export: model card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "POST /api/v1/ml/trained/{model_id}/card": (
-        "card export: model card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "POST /api/v1/ml/trained/{model_id}/model-card": (
-        "card export: model card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "GET /api/v1/ml/trained/{model_id}/card": (
-        "card export: model card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
-    "GET /api/v1/ml/trained/{model_id}/model-card": (
-        "card export: model card export API route (part35 follow-ups); "
-        "no SPA caller yet — exported as an artifact, consumed via the "
-        "artifact service"
-    ),
+    # part35 follow-up: the 12 card-export routes were collapsed to two
+    # GET lanes and wired into the SPA (Model Registry and Datasets
+    # Inspect), so they are CONNECTED and carry no entry here.
     "POST /api/v1/workflow/runs/{run_id}/replay": (
         "workflow run replay from stored spec (part35 follow-ups); "
         "no SPA caller yet — replayed runs surface through the runs "
@@ -896,6 +839,23 @@ def render_report(
     return "\n".join(lines)
 
 
+_HEAD_NOTE_RE = re.compile(r"(at HEAD\s*`)[^`]*`")
+
+
+def normalize_report_head(text: str) -> str:
+    """Normalize the HEAD stamps so a report can be compared across commits."""
+    return _HEAD_NOTE_RE.sub(r"\1<HEAD>`", text)
+
+
+def report_is_current(audit: dict[str, Any]) -> bool:
+    """True when the committed report equals a fresh render of ``audit``."""
+    if not REPORT.exists():
+        return False
+    committed = normalize_report_head(REPORT.read_text(encoding="utf-8"))
+    fresh = render_report(audit, "<HEAD>", ROUND_LABEL)
+    return committed == fresh
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--report" not in argv and "--check" not in argv:
@@ -947,10 +907,17 @@ def main(argv: list[str] | None = None) -> int:
                 "CHECK FAILED: parity/contract-gap/orphan/unclassified lanes are red"
             )
             return 1
+        if not report_is_current(audit):
+            print(
+                "CHECK FAILED: the committed report is stale — run "
+                "`python tools/connection_audit.py --report`"
+            )
+            return 1
         print(
             "CHECK PASSED: zero contract gaps, zero orphans, zero unclassified "
             "backend-only lanes, contract parity holds"
         )
+        print("CHECK PASSED: the committed report is current")
     return 0
 
 

@@ -668,3 +668,29 @@ walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
   battery, Windows EXE/MSI and Install Smoke lanes; real-Vina acceptance
   run; the Windows-only probes recorded above; transporter prediction and
   external connectors stay data-blocked / offline-first.
+
+## Part 35 follow-ups — audit report guard, card route collapse, card export UI (2026-12-28)
+
+- **Audit report synced and guarded.** `tools/connection_audit.py --check`
+  now fails when the committed `BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md`
+  differs from a fresh render (the HEAD stamps are normalized so a new
+  commit alone does not make it stale). `tests/test_connection_audit.py`
+  pins the same invariant. The report is regenerated: 265 paths / 274 ops
+  / 204 schemas / 272 connected / 2 backend-only (`workflow replay`,
+  `system shutdown`) / 0 unclassified.
+- **Card export routes collapsed (12 → 2).** The duplicate alias, global
+  POST and per-id POST variants are removed. The two canonical lanes are
+  `GET /api/v1/datasets/{dataset_id}/dataset-card` and
+  `GET /api/v1/ml/trained/{model_id}/model-card` (both accept
+  `fmt=md|html|json` and return the card plus a registered artifact).
+  `ModelCardRequest` is removed from the contract.
+- **Card export wired into the UI.** `ModelRegistry.tsx` has a model-card
+  export button and `DatasetsPage.tsx` Inspect rows have a dataset-card
+  export button; both call the typed client (`mlApi.modelCard`,
+  `datasetsApi.datasetCard`), download the artifact through
+  `artifactsApi.download`, and save it through `saveDownloadedBlob`.
+  Pinned by `ModelRegistry.test.tsx`, `client.test.ts` (datasets) and
+  `tests/test_frontend_part35_followups.py`.
+- **Still open:** no browser run of the two new buttons; both export the
+  default Markdown format (HTML/JSON remain available through the route);
+  the workflow replay route stays backend-only.

@@ -42,7 +42,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Boxes, Download, FileText, LoaderCircle, RotateCw, Trash2 } from "lucide-react";
+import { Boxes, Download, FileDown, FileText, LoaderCircle, RotateCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -409,7 +409,7 @@ interface DigestNote {
 type ActionStatus =
   | { readonly kind: "queued"; readonly name: string; readonly jobId: string }
   | {
-      readonly kind: "exported" | "reported";
+      readonly kind: "exported" | "reported" | "carded";
       readonly filename: string;
       readonly sizeBytes: number;
       readonly digest: DigestNote;
@@ -450,6 +450,12 @@ function actionStatusText(
       ]);
     case "reported":
       return fmtN(strings.reportStatusTemplate, [
+        status.filename,
+        String(status.sizeBytes),
+        digestNoteText(status.digest, strings),
+      ]);
+    case "carded":
+      return fmtN(strings.cardStatusTemplate, [
         status.filename,
         String(status.sizeBytes),
         digestNoteText(status.digest, strings),
@@ -618,6 +624,40 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
         kind: "reported",
         filename: outcome.filename,
         sizeBytes: response.artifact.size_bytes,
+        digest: {
+          verified: download.digest_verified,
+          prefix: download.actual_sha256?.slice(0, 16) ?? "",
+        },
+      });
+    } catch (err) {
+      setActionError(describeError(err));
+    } finally {
+      setActionBusyId(null);
+    }
+  }, []);
+
+  // the part35 card-export lane: GET /ml/trained/{id}/model-card's first
+  // SPA consumer — the backend registers the card as an artifact and
+  // the download rides the same token-header + digest-verified lane
+  const exportCard = useCallback(async (model: TrainedModelView) => {
+    setActionError(null);
+    setActionStatus(null);
+    setActionBusyId(model.model_id);
+    try {
+      const card = await mlApi.modelCard(model.model_id, {
+        datasetId: model.dataset_id || null,
+        fmt: "md",
+      });
+      const download = await artifactsApi.download(card.artifact.artifact_id);
+      const outcome = await saveDownloadedBlob(
+        download,
+        download.filename,
+        card.artifact,
+      );
+      setActionStatus({
+        kind: "carded",
+        filename: outcome.filename,
+        sizeBytes: card.artifact.size_bytes,
         digest: {
           verified: download.digest_verified,
           prefix: download.actual_sha256?.slice(0, 16) ?? "",
@@ -885,6 +925,22 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                                   className="h-6 px-2"
                                 >
                                   <Download aria-hidden className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  aria-label={fmt(
+                                    strings.cardAriaTemplate,
+                                    model.name,
+                                  )}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    void exportCard(model);
+                                  }}
+                                  className="h-6 px-2"
+                                >
+                                  <FileDown aria-hidden className="h-3.5 w-3.5" />
                                 </Button>
                                 <Button
                                   size="sm"

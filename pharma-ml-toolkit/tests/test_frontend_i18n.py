@@ -22601,7 +22601,7 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "modelRegistry")
     fa_branch = _ts_branch(I18N / "fa.ts", "modelRegistry")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 72
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 74
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the component's pre-flight literals verbatim)
@@ -22647,6 +22647,8 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     assert en_branch["trainedRowAriaTemplate"] == "trained model {0}"
     assert en_branch["reportAriaTemplate"] == "generate the PDF report for {0}"
     assert en_branch["exportAriaTemplate"] == "export {0} as a joblib artifact"
+    assert en_branch["cardAriaTemplate"] == "export the model card for {0}"
+    assert en_branch["cardStatusTemplate"] == "model card {0} ({1} B) — {2}"
     assert en_branch["deleteAriaTemplate"] == "delete {0} from the session registry"
     assert en_branch["versionCellTemplate"] == "v{0} of {1}"
     assert en_branch["exportStatusTemplate"] == "exported {0} ({1} B) — {2}"

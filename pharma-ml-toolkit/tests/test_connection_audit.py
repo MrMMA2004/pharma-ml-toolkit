@@ -86,7 +86,7 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 14, (
+    assert counts["backend_only"] == 2, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -95,18 +95,6 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
         r for r in audit()["rows"] if r["verdict"] == "BACKEND-ONLY"
     ]
     assert [(r["method"], r["path"]) for r in backend_only] == [
-        ("POST", "/api/v1/datasets/{dataset_id}/dataset-card"),
-        ("POST", "/api/v1/datasets/{dataset_id}/card"),
-        ("GET", "/api/v1/datasets/{dataset_id}/dataset-card"),
-        ("GET", "/api/v1/datasets/{dataset_id}/card"),
-        ("POST", "/api/v1/datasets/dataset-card"),
-        ("POST", "/api/v1/datasets/card"),
-        ("POST", "/api/v1/ml/card"),
-        ("POST", "/api/v1/ml/model-card"),
-        ("POST", "/api/v1/ml/trained/{model_id}/model-card"),
-        ("POST", "/api/v1/ml/trained/{model_id}/card"),
-        ("GET", "/api/v1/ml/trained/{model_id}/model-card"),
-        ("GET", "/api/v1/ml/trained/{model_id}/card"),
         ("POST", "/api/v1/workflow/runs/{run_id}/replay"),
         ("POST", "/api/v1/system/shutdown"),
     ]
@@ -139,6 +127,10 @@ def test_spot_lanes_stay_connected() -> None:
         ("GET", "/api/v1/runs/{run_id}/environment-card"),
         ("POST", "/api/v1/runs/compare"),
         ("GET", "/api/v1/audit"),
+        # the part35 card-export lanes (collapsed to two GET routes and
+        # wired into the Model Registry and Datasets Inspect UI)
+        ("GET", "/api/v1/datasets/{dataset_id}/dataset-card"),
+        ("GET", "/api/v1/ml/trained/{model_id}/model-card"),
     ]
     for method, path in spots:
         row = rows[(method, path)]
@@ -150,3 +142,12 @@ def test_every_operation_has_backend_anchor() -> None:
     for row in audit()["rows"]:
         assert row["backend"] not in ("", "<unknown>"), row
         assert ":" in row["backend"], row
+
+
+def test_committed_report_matches_a_fresh_render() -> None:
+    """The QA report is evidence: a stale report fails like a red lane."""
+    tool = _load_tool()
+    assert tool.report_is_current(audit()), (
+        "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md is stale — run "
+        "`python tools/connection_audit.py --report`"
+    )

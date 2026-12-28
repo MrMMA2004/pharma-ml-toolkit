@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   Beaker,
+  FileText,
   FlaskConical,
   Fingerprint,
   Layers,
@@ -787,6 +788,15 @@ export function DatasetsPage({
     alreadyGone: boolean;
   } | null>(null);
 
+  // the part35 card-export lane: GET /datasets/{id}/dataset-card's first
+  // SPA consumer — the backend registers the card as an artifact
+  const [cardBusyId, setCardBusyId] = useState<string | null>(null);
+  const [cardNotice, setCardNotice] = useState<{
+    filename: string;
+    sizeBytes: number;
+  } | null>(null);
+  const [cardError, setCardError] = useState<string | null>(null);
+
   // part25 Phase 9 — the managed bulk lifecycle: the checkbox
   // selection + the trash view (soft delete -> restorable undo ->
   // the second-confirmed purge). The §3.1 single-row evict lane
@@ -1109,6 +1119,31 @@ export function DatasetsPage({
     },
     [refreshRegistry, selectedId],
   );
+
+  const exportDatasetCard = useCallback(async (entry: DatasetView) => {
+    setCardError(null);
+    setCardNotice(null);
+    setCardBusyId(entry.dataset_id);
+    try {
+      const card = await datasetsApi.datasetCard(entry.dataset_id, "md");
+      const download = await artifactsApi.download(card.artifact.artifact_id);
+      const outcome = await saveDownloadedBlob(
+        download,
+        download.filename,
+        card.artifact,
+      );
+      setCardNotice({
+        filename: outcome.filename,
+        sizeBytes: card.artifact.size_bytes,
+      });
+    } catch (error) {
+      setCardError(`${inspectStrings.cardErrorPrefix} ${describeError(error)}`);
+    } finally {
+      setCardBusyId(null);
+    }
+    // inspectStrings is a render-time lookup, not a state dependency
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // stage 1: upload (job mode — the backend's default lane)
   const handleUpload = useCallback(async () => {
@@ -2210,22 +2245,38 @@ export function DatasetsPage({
                     <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.task ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.created_at}</td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-label={fmt(inspectStrings.rowDeleteTemplate, entry.name)}
-                        title={fmt(inspectStrings.rowDeleteTemplate, entry.name)}
-                        disabled={deleteBusy && deletePending?.dataset_id === entry.dataset_id}
-                        onClick={(event) => {
-                          // the row click selects; the trash arms the
-                          // deletion gate — the two must never collide
-                          event.stopPropagation();
-                          requestDelete(entry);
-                        }}
-                      >
-                        <Trash2 aria-hidden className="h-3.5 w-3.5" />
-                        {inspectStrings.deleteButton}
-                      </Button>
+                      <span className="flex items-center justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={fmt(inspectStrings.rowCardTemplate, entry.name)}
+                          title={fmt(inspectStrings.rowCardTemplate, entry.name)}
+                          disabled={cardBusyId === entry.dataset_id}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void exportDatasetCard(entry);
+                          }}
+                        >
+                          <FileText aria-hidden className="h-3.5 w-3.5" />
+                          {inspectStrings.cardButton}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={fmt(inspectStrings.rowDeleteTemplate, entry.name)}
+                          title={fmt(inspectStrings.rowDeleteTemplate, entry.name)}
+                          disabled={deleteBusy && deletePending?.dataset_id === entry.dataset_id}
+                          onClick={(event) => {
+                            // the row click selects; the trash arms the
+                            // deletion gate — the two must never collide
+                            event.stopPropagation();
+                            requestDelete(entry);
+                          }}
+                        >
+                          <Trash2 aria-hidden className="h-3.5 w-3.5" />
+                          {inspectStrings.deleteButton}
+                        </Button>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -2245,6 +2296,19 @@ export function DatasetsPage({
             {deleteNotice.alreadyGone
               ? fmt(inspectStrings.alreadyGoneNoticeTemplate, deleteNotice.name)
               : fmt(inspectStrings.deletedNoticeTemplate, deleteNotice.name)}
+          </p>
+        ) : null}
+        {cardNotice !== null ? (
+          <p role="status" className="mt-3 text-sm text-[var(--color-muted-foreground)]">
+            {fmtN(inspectStrings.cardNoticeTemplate, [
+              cardNotice.filename,
+              String(cardNotice.sizeBytes),
+            ])}
+          </p>
+        ) : null}
+        {cardError !== null ? (
+          <p role="alert" className="mt-3 text-sm text-[var(--color-destructive)]">
+            {cardError}
           </p>
         ) : null}
         {deletePending !== null ? (

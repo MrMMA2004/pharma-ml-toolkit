@@ -2551,23 +2551,6 @@ def multitask_train(req: MultitaskTrainRequest, request: Request) -> dict:
 # ------------------------------------------------------------------ model card
 
 
-class ModelCardRequest(BaseModel):
-    """``POST /api/v1/ml/model-card`` — render a model card for a
-    session-trained model.
-
-    ``dataset_id`` (optional) feeds the applicability-domain box from
-    the registered training frame; without it the card carries the box
-    recorded at train time (if any) and says so honestly otherwise.
-    ``fmt`` selects the rendered artefact (``md`` / ``html`` / ``json``);
-    the card dict is always returned alongside.
-    """
-
-    model_id: str | None = None
-    dataset_id: str | None = None
-    fmt: str = "md"
-    mode: Literal["job", "sync"] = "sync"
-
-
 def _card_format(fmt: str | None) -> str:
     value = (fmt or "md").strip().lower()
     if value in {"markdown", "md", "text", "txt"}:
@@ -2595,9 +2578,21 @@ def _card_extension(fmt: str) -> str:
     return "md"
 
 
-def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
+def _model_card_body(
+    model_id: str | None,
+    dataset_id: str | None,
+    fmt: str,
+    request: Request,
+) -> dict:
+    """Render a model card for a session-trained model.
+
+    ``dataset_id`` (optional) feeds the applicability-domain box from
+    the registered training frame; without it the card carries the box
+    recorded at train time (if any) and says so honestly otherwise.
+    ``fmt`` selects the rendered artefact (``md`` / ``html`` / ``json``);
+    the card dict is always returned alongside.
+    """
     model_store = request.app.state.model_store
-    model_id = req.model_id
     if not model_id:
         raise HTTPException(status_code=422, detail="model_id is required.")
     record = model_store.get(model_id)
@@ -2605,8 +2600,8 @@ def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="Unknown model_id.")
 
     dataset = None
-    if req.dataset_id is not None:
-        dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset_id is not None:
+        dataset = request.app.state.dataset_store.get(dataset_id)
         if dataset is None:
             raise HTTPException(
                 status_code=404, detail="Unknown dataset_id."
@@ -2650,7 +2645,7 @@ def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
         except (TypeError, ValueError):
             metrics["cv_std"] = record.cv_std
 
-    fmt = _card_format(req.fmt)
+    fmt = _card_format(fmt)
     with tempfile.TemporaryDirectory(prefix="pharmaml-model-card-") as tmp:
         model_path = Path(tmp) / "model.joblib"
         save_model(
@@ -2688,7 +2683,7 @@ def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
             provenance={
                 "workflow": "ml",
                 "model_id": record.model_id,
-                **({"dataset_id": req.dataset_id} if req.dataset_id else {}),
+                **({"dataset_id": dataset_id} if dataset_id else {}),
             },
         ).view()
     except Exception:  # pragma: no cover - artifact store full is environmental
@@ -2698,7 +2693,7 @@ def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
         "mode": "sync",
         "engine": "pharmaml.ml.model_card",
         "model_id": record.model_id,
-        "dataset_id": req.dataset_id,
+        "dataset_id": dataset_id,
         "fmt": fmt,
         "format": fmt,
         "card": card,
@@ -2712,31 +2707,15 @@ def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
     }
 
 
-@router.post("/model-card")
-@router.post("/card")
-def model_card_route(req: ModelCardRequest, request: Request) -> dict:
-    return _model_card_body(req, request)
-
-
-@router.post("/trained/{model_id}/card")
-@router.post("/trained/{model_id}/model-card")
-def model_card_for_trained_post(
-    model_id: str, request: Request, req: ModelCardRequest | None = None
-) -> dict:
-    if req is None:
-        req = ModelCardRequest(model_id=model_id)
-    else:
-        req.model_id = model_id
-    return _model_card_body(req, request)
-
-
-@router.get("/trained/{model_id}/card")
 @router.get("/trained/{model_id}/model-card")
-def model_card_for_trained_get(
+def model_card_for_trained(
     model_id: str,
     request: Request,
     dataset_id: str | None = None,
     fmt: str = "md",
 ) -> dict:
-    req = ModelCardRequest(model_id=model_id, dataset_id=dataset_id, fmt=fmt)
-    return _model_card_body(req, request)
+    """``GET /api/v1/ml/trained/{model_id}/model-card`` — render a model
+    card (md / html / json) and register it as an artifact."""
+    return _model_card_body(
+        model_id=model_id, dataset_id=dataset_id, fmt=fmt, request=request
+    )

@@ -2673,6 +2673,15 @@ export const WORKFLOW_MAX_SEED = 2147483647;
 
 export type CatalogTaskFilter = "classification" | "regression" | "both";
 
+/** The `GET /ml/trained/{id}/model-card` answer (bounded, artifact-backed). */
+export interface ModelCardResult {
+  readonly modelId: string;
+  readonly fmt: string;
+  readonly markdown: string;
+  readonly html: string;
+  readonly artifact: ArtifactView;
+}
+
 export const mlApi = {
   /**
    * `GET /api/v1/ml/models?task=…&only_available=…` — the registry
@@ -2749,6 +2758,32 @@ export const mlApi = {
     return {
       evicted: raw["evicted"] as string,
       remaining: raw["remaining"] as number,
+    };
+  },
+
+  /**
+   * `GET /api/v1/ml/trained/{model_id}/model-card` — render the model
+   * card (md / html / json) for a session-trained model and register
+   * it as an artifact; the download rides the artifacts client.
+   */
+  async modelCard(
+    modelId: string,
+    options?: { datasetId?: string | null; fmt?: "md" | "html" | "json" },
+  ): Promise<ModelCardResult> {
+    const params = new URLSearchParams();
+    params.set("fmt", options?.fmt ?? "md");
+    if (options?.datasetId) {
+      params.set("dataset_id", options.datasetId);
+    }
+    const raw = await api.get<Record<string, unknown>>(
+      `/api/v1/ml/trained/${encodeURIComponent(modelId)}/model-card?${params.toString()}`,
+    );
+    return {
+      modelId,
+      fmt: typeof raw["fmt"] === "string" ? raw["fmt"] : options?.fmt ?? "md",
+      markdown: typeof raw["markdown"] === "string" ? raw["markdown"] : "",
+      html: typeof raw["html"] === "string" ? raw["html"] : "",
+      artifact: parseArtifactView(raw["artifact"], `model card ${modelId}`),
     };
   },
 
