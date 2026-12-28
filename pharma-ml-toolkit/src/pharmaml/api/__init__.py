@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -67,6 +68,18 @@ from pharmaml.exceptions import (
 )
 
 _logger = logging.getLogger(__name__)
+
+_TRUSTED_ORIGIN_RE = re.compile(
+    r"^https?://tauri\\.localhost$"
+    r"|^https?://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:\\d+)?$"
+)
+_EXPOSED_RESPONSE_HEADERS = (
+    "ETag",
+    "X-Artifact-SHA256",
+    "X-Artifact-Kind",
+    "X-Zip-Version",
+    "X-Request-ID",
+)
 
 from ..runtime.compute_scheduler import ComputeScheduler
 from .audit import AuditStore
@@ -243,19 +256,10 @@ def create_app(
     # origin TestClient lanes never saw it.
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=(
-            r"^https?://tauri\.localhost$"
-            r"|^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
-        ),
+        allow_origin_regex=_TRUSTED_ORIGIN_RE,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["content-type", "x-session-token", "authorization"],
-        expose_headers=[
-            "ETag",
-            "X-Artifact-SHA256",
-            "X-Artifact-Kind",
-            "X-Zip-Version",
-            "X-Request-ID",
-        ],
+        expose_headers=list(_EXPOSED_RESPONSE_HEADERS),
         allow_credentials=False,
         max_age=86400,
     )
@@ -283,6 +287,7 @@ def create_app(
     @app.middleware("http")
     async def _request_correlation(request: Request, call_next):
         request_id = new_request_id()
+        request.state.request_id = request_id
         started = time.perf_counter()
         try:
             response = await call_next(request)
@@ -324,5 +329,30 @@ def create_app(
     # absent-wheel error (the three sync torch lanes did not) still gets
     # the same 422 its siblings give, never a bare 500.
     app.add_exception_handler(DependencyError, _typed_error)
+
+    # Starlette's ServerErrorMiddleware creates unhandled-500 responses
+    # OUTSIDE user middleware. Without this handler, those responses skip
+    # _request_correlation, _nosniff_header and CORSMiddleware on the way
+    # back out: the browser sees a fetch failure with no request ID, and
+    # the diagnostics contract falsely claims every response is stamped.
+    def _unhandled_error(request: Request, _exc: Exception) -> JSONResponse:
+        response = JSONResponse(
+            status_code=500,
+            content={"detail": "Internal Server Error"},
+        )
+        request_id = getattr(request.state, "request_id", None)
+        if request_id:
+            response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        origin = request.headers.get("origin")
+        if origin and _TRUSTED_ORIGIN_RE.fullmatch(origin):
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
+            response.headers["Access-Control-Expose-Headers"] = ", ".join(
+                _EXPOSED_RESPONSE_HEADERS
+            )
+        return response
+
+    app.add_exception_handler(Exception, _unhandled_error)
 
     return app
