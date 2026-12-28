@@ -392,6 +392,13 @@ class TestFilter:
         out, _ = filter_frame(frame, "\x60assay value\x60 > 2")
         assert out["compound"].tolist() == ["B"]
 
+    def test_backticks_inside_string_literals_are_not_column_aliases(self):
+        frame = pd.DataFrame(
+            {"compound": ["`yield`", "yield"], "yield": [1.0, 2.0]}
+        )
+        out, _ = filter_frame(frame, "compound == '`yield`'")
+        assert out["yield"].tolist() == [1.0]
+
     def test_chained_comparison(self):
         frame = pd.DataFrame({"x": [0, 1, 3, 5]})
         out, _ = filter_frame(frame, "1 < x < 5")
