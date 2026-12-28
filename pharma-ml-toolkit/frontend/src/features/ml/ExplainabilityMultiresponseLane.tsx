@@ -7,6 +7,7 @@ import { ExplainResultCard } from "@/components/explainability/ShapResultViews";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import { fmtN } from "@/services/i18n";
 import type { DatasetView } from "@/services/datasets/client";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
 import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
 import { EXPLAIN_MAX_ROWS } from "@/services/ml/client";
@@ -18,6 +19,8 @@ import {
 
 type ExplainabilityStageProps = {
   readonly datasets: readonly DatasetView[];
+  readonly onConformalResult: (payload: StageResultPayload | null) => void;
+  readonly onSensitivityResult: (payload: StageResultPayload | null) => void;
   readonly exArtifactStatuses: any;
   readonly exBusy: any;
   readonly exError: any;
@@ -34,6 +37,8 @@ type ExplainabilityStageProps = {
 
 export function ExplainabilityStage({
   datasets,
+  onConformalResult,
+  onSensitivityResult,
   exArtifactStatuses,
   exBusy,
   exError,
@@ -116,8 +121,16 @@ export function ExplainabilityStage({
           </CardContent>
         </Card>
 
-        <ConformalEvaluationLane model={selectedTrained} datasets={datasets} />
-        <ModelOutputSensitivityLane model={selectedTrained} datasets={datasets} />
+        <ConformalEvaluationLane
+          model={selectedTrained}
+          datasets={datasets}
+          onResult={onConformalResult}
+        />
+        <ModelOutputSensitivityLane
+          model={selectedTrained}
+          datasets={datasets}
+          onResult={onSensitivityResult}
+        />
       </>
   );
 }
