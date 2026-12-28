@@ -1516,28 +1516,40 @@ def feature_permutation_route(
                 ),
             )
 
+    n_rows_available = int(len(dataset.X))
+    rng = np.random.default_rng(req.seed)
+    if n_rows_available > req.max_rows:
+        sample_rows = np.sort(
+            rng.choice(n_rows_available, size=req.max_rows, replace=False)
+        )
+    else:
+        sample_rows = np.arange(n_rows_available, dtype=int)
+
+    # Bound materialization BEFORE converting to NumPy: even very wide
+    # chemistry descriptor matrices are reduced to at most max_rows here.
     try:
-        full_frame = dataset.X.loc[:, model_features]
-        full_matrix = full_frame.to_numpy(dtype=float, copy=False)
+        sampled_frame = dataset.X.iloc[sample_rows].loc[:, model_features]
+        sampled_matrix = sampled_frame.to_numpy(dtype=float, copy=False)
     except (TypeError, ValueError) as exc:
         raise HTTPException(
             status_code=422,
             detail=f"the model's ordered input columns must be numeric: {exc}",
         ) from exc
-    finite_rows = np.flatnonzero(np.isfinite(full_matrix).all(axis=1))
-    if finite_rows.size < 2:
+
+    finite_mask = np.isfinite(sampled_matrix).all(axis=1)
+    matrix = sampled_matrix[finite_mask]
+    n_rows_sampled = int(len(sampled_matrix))
+    n_rows_complete = int(len(matrix))
+    n_rows_skipped = n_rows_sampled - n_rows_complete
+    if n_rows_complete < 2:
         raise HTTPException(
             status_code=422,
-            detail="feature permutation needs at least two complete finite rows",
+            detail=(
+                "feature permutation needs at least two complete finite rows "
+                f"within the bounded sample (sampled={n_rows_sampled}, "
+                f"complete={n_rows_complete}, skipped={n_rows_skipped})"
+            ),
         )
-    rng = np.random.default_rng(req.seed)
-    if finite_rows.size > req.max_rows:
-        sample_rows = np.sort(
-            rng.choice(finite_rows, size=req.max_rows, replace=False)
-        )
-    else:
-        sample_rows = finite_rows
-    matrix = full_matrix[sample_rows]
     feature_indices = [model_features.index(name) for name in selected_features]
 
     try:
@@ -1577,9 +1589,10 @@ def feature_permutation_route(
             "task": model_record.task,
             "dataset_id": dataset_id,
             "dataset_name": dataset.name,
-            "n_rows_available": int(len(full_matrix)),
-            "n_rows_complete": int(finite_rows.size),
-            "n_rows_skipped": int(len(full_matrix) - finite_rows.size),
+            "n_rows_available": n_rows_available,
+            "n_rows_sampled": n_rows_sampled,
+            "n_rows_complete": n_rows_complete,
+            "n_rows_skipped": n_rows_skipped,
             "n_samples": int(len(matrix)),
             "n_features_total": int(len(model_features)),
             "n_features_probed": int(len(selected_features)),
