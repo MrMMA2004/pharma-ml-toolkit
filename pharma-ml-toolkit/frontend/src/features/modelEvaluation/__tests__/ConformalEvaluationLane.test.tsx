@@ -143,6 +143,9 @@ describe("shared conformal evaluation lane", () => {
     expect(screen.queryByRole("option", { name: /training.csv/ })).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: /independent.csv/ })).toBeInTheDocument();
     expect(datasetPicker).toHaveValue("external-ds");
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Conformal target column" })).toHaveValue("y"),
+    );
 
     const confirmation = screen.getByRole("checkbox");
     fireEvent.click(confirmation);
@@ -184,6 +187,9 @@ describe("shared conformal evaluation lane", () => {
       />,
     );
     await screen.findByRole("combobox", { name: "Independent calibration dataset" });
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Conformal target column" })).toHaveValue("y"),
+    );
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Calibrate and evaluate" }));
 
