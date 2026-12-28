@@ -99,6 +99,8 @@ The native save-dialog automation, six-kind imported-dataset StatPlots path, and
 
 The file backend-semantic-review-ledger.json now pins all 408 Python backend source files by Git blob SHA. Every entry starts as not_reviewed. The protocol file BACKEND_SEMANTIC_REVIEW_PROTOCOL.md defines line-range coverage, semantic dimensions, finding evidence, review invalidation on source changes, and the completion gate. This is a tracking mechanism only; it is not evidence that the 408 files have been semantically reviewed.
 
+The current main-based review branch records 4/408 files with complete line coverage (3 reviewed without findings; 1 reviewed with a finding). The 329-line `api/__init__.py` review found that unhandled 500 responses bypassed the user middleware stack and lost correlation, nosniff, and trusted-origin CORS headers. The remediation and regression test are in draft PR #102; execution is pending CI.
+
 ### Current acceptance status
 
 The follow-up CI changes are committed, and the audit branch has a push trigger so that a new Windows run can be created from the current revision. Do not mark the MSI, installed WebView2, or 45-minute soak acceptance as passed until the Windows workflow finishes successfully on the exact current commit and its JSON evidence artifact is inspected.
