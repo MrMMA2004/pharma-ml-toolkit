@@ -94,6 +94,10 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
   return {
     ...actual,
     mlApi: { ...actual.mlApi, predict: mlMocks.predict },
+    modelEvaluationApi: {
+      ...actual.modelEvaluationApi,
+      catalog: vi.fn().mockResolvedValue({ notes: [] }),
+    },
   };
 });
 
