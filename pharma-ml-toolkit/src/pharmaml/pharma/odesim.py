@@ -267,6 +267,8 @@ class Event:
                 raise ValueError(f"dosing event {name} must be finite")
         if self.time < 0:
             raise ValueError("dosing event time must be non-negative")
+        if self.amt < 0:
+            raise ValueError("dosing event amount must be non-negative")
         if self.rate < 0 or self.ii < 0:
             raise ValueError("dosing event rate and interval must be non-negative")
         if self.addl < 0:
@@ -1001,6 +1003,10 @@ def solve_ode(
                 rates[cmt_idx] += event.rate
             elif event.evid in (1, 4):
                 y[cmt_idx] += event.amt
+        if not np.isfinite(y).all() or not np.isfinite(rates).all():
+            raise FloatingPointError(
+                f"ODE state or infusion rate became non-finite after events at t={t:g}"
+            )
 
     wanted = set(output_times)
     recorded: list[tuple[float, np.ndarray, list[float]]] = []
