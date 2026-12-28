@@ -50,7 +50,7 @@ def test_ode_rejects_non_finite_constants_derivatives_and_outputs() -> None:
     with pytest.raises(FloatingPointError, match="derivative became non-finite"):
         solve_ode(derivative_model, times=np.array([0.0, 0.1]))
 
-    output_model = ODEModel("d/dt(a) = 0; a(0) = 1; C = sqrt(-1)")
+    output_model = ODEModel("d/dt(a) = 0; a(0) = 1; C = sqrt(a - 2)")
     with pytest.raises(FloatingPointError, match="output 'C' became non-finite"):
         solve_ode(output_model, times=np.array([0.0, 0.1]))
 
