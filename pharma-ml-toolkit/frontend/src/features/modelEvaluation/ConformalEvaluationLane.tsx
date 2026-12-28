@@ -72,7 +72,9 @@ function shuffledIndices(length: number, seed: number): number[] {
   for (let index = indices.length - 1; index > 0; index -= 1) {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     const swap = state % (index + 1);
-    [indices[index], indices[swap]] = [indices[swap], indices[index]];
+    const current = indices[index]!;
+    indices[index] = indices[swap]!;
+    indices[swap] = current;
   }
   return indices;
 }
@@ -423,7 +425,7 @@ export function ConformalEvaluationLane({
         );
       }
       const shuffled = shuffledIndices(prepared.length, seedValue).map(
-        (index) => prepared[index],
+        (index) => prepared[index]!,
       );
       // When fewer complete rows are available than requested, preserve the
       // requested calibration:test ratio while reserving both disjoint sides.
