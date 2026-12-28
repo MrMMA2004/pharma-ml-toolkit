@@ -44,12 +44,47 @@ from backend_inventory import (  # noqa: E402
 )
 
 HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head", "options"}
-API_CALL = re.compile(
-    r"\bapi\.(?P<method>get|post|put|delete|patch|postForm|raw)\b"
-    r"\s*(?:<[^;()]*>)?\s*\(\s*(?P<quote>[\x27\x22\x60])"
-    r"(?P<path>/api/v1/[^'\x22\x60]+)(?P=quote)",
-    re.S,
+API_METHOD_CALL = re.compile(
+    r"\bapi\.(?P<method>get|post|put|delete|patch|head|options|postForm|raw)\b"
+    r"\s*(?:<[^;()]*>)?\s*\(",
+    re.IGNORECASE | re.S,
 )
+JS_IDENTIFIER = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
+
+
+def _mask_js_comments_and_strings(source: str) -> str:
+    """Mask comments and literals while preserving offsets and line numbers."""
+    chars = list(source)
+    index = 0
+    while index < len(source):
+        if source[index] in {"'", '"', chr(96)}:
+            end = (
+                _skip_js_template(source, index)
+                if source[index] == chr(96)
+                else _skip_js_string(source, index)
+            )
+            for position in range(index, end):
+                if chars[position] != "\n":
+                    chars[position] = " "
+            index = max(end, index + 1)
+        elif source.startswith("//", index):
+            end = source.find("\n", index + 2)
+            end = len(source) if end < 0 else end
+            for position in range(index, end):
+                chars[position] = " "
+            index = end
+        elif source.startswith("/*", index):
+            close = source.find("*/", index + 2)
+            end = len(source) if close < 0 else close + 2
+            for position in range(index, end):
+                if chars[position] != "\n":
+                    chars[position] = " "
+            index = end
+        else:
+            index += 1
+    return "".join(chars)
+
+
 PAGE_NAME = re.compile(r"Page\.tsx$")
 
 
@@ -111,6 +146,130 @@ def _static_internal_imports(tree: ast.AST, module: str, is_package: bool, known
                 if isinstance(target, str) and target in known:
                     imports.add(target)
     return imports
+
+
+def _skip_js_string(source: str, start: int) -> int:
+    quote = source[start]
+    index = start + 1
+    while index < len(source):
+        if source[index] == "\\":
+            index += 2
+        elif source[index] == quote:
+            return index + 1
+        else:
+            index += 1
+    return len(source)
+
+
+def _skip_js_template(source: str, start: int) -> int:
+    index = start + 1
+    while index < len(source):
+        if source[index] == "\\":
+            index += 2
+        elif source[index] == chr(96):
+            return index + 1
+        elif source.startswith("$" + "{", index):
+            index = _skip_template_expression(source, index + 2)
+        else:
+            index += 1
+    return len(source)
+
+
+def _skip_template_expression(source: str, start: int) -> int:
+    depth = 1
+    index = start
+    while index < len(source) and depth:
+        char = source[index]
+        if char in {"'", '"'}:
+            index = _skip_js_string(source, index)
+        elif char == chr(96):
+            index = _skip_js_template(source, index)
+        elif char == "{":
+            depth += 1
+            index += 1
+        elif char == "}":
+            depth -= 1
+            index += 1
+        else:
+            index += 1
+    return index
+
+
+def _read_js_path_literal(source: str, start: int) -> tuple[str | None, int]:
+    """Read a JS string/template and retain dynamic path segments only."""
+    quote = source[start]
+    if quote != chr(96):
+        end = _skip_js_string(source, start)
+        value = source[start + 1 : max(start + 1, end - 1)]
+        return (value if value.startswith("/api/v1/") else None), end
+
+    parts: list[str] = []
+    index = start + 1
+    while index < len(source):
+        char = source[index]
+        if char == "\\":
+            if index + 1 < len(source):
+                parts.append(source[index + 1])
+            index += 2
+        elif char == chr(96):
+            value = "".join(parts)
+            return (value if value.startswith("/api/v1/") else None), index + 1
+        elif source.startswith("$" + "{", index):
+            expression_end = _skip_template_expression(source, index + 2)
+            # API route parameters follow a slash. Interpolations appended
+            # to a resource path without a slash are query-string builders.
+            if "".join(parts).endswith("/"):
+                parts.append("{dynamic}")
+            index = expression_end
+        else:
+            parts.append(char)
+            index += 1
+    value = "".join(parts)
+    return (value if value.startswith("/api/v1/") else None), len(source)
+
+
+def _paths_in_expression(expression: str) -> list[str]:
+    paths: list[str] = []
+    index = 0
+    while index < len(expression):
+        if expression[index] in {"'", '"', chr(96)}:
+            value, end = _read_js_path_literal(expression, index)
+            if value:
+                normalized = _normalise_frontend_path(value)
+                if normalized not in paths:
+                    paths.append(normalized)
+            index = max(end, index + 1)
+        else:
+            index += 1
+    return paths
+
+
+def _resolve_path_variable(source: str, name: str, before: int) -> list[str]:
+    assignment = re.compile(
+        rf"\b(?:const|let|var)\s+{re.escape(name)}\s*="
+    )
+    matches = list(assignment.finditer(source, 0, before))
+    if not matches:
+        return []
+    start = matches[-1].end()
+    end = source.find(";", start, before)
+    expression = source[start : end if end >= 0 else before]
+    return _paths_in_expression(expression)
+
+
+def _read_api_path_argument(source: str, start: int, call_start: int) -> list[str]:
+    index = start
+    while index < len(source) and source[index].isspace():
+        index += 1
+    if index >= len(source):
+        return []
+    if source[index] in {"'", '"', chr(96)}:
+        value, _ = _read_js_path_literal(source, index)
+        return [_normalise_frontend_path(value)] if value else []
+    identifier = JS_IDENTIFIER.match(source, index)
+    if identifier:
+        return _resolve_path_variable(source, identifier.group(0), call_start)
+    return []
 
 
 def _normalise_frontend_path(path: str) -> str:
@@ -216,30 +375,204 @@ def _scan_frontend_calls() -> list[dict[str, Any]]:
         if path.suffix not in {".ts", ".tsx"} or "__tests__" in path.parts:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
-        for match in API_CALL.finditer(source):
+        searchable_source = _mask_js_comments_and_strings(source)
+        for match in API_METHOD_CALL.finditer(searchable_source):
             raw_method = match.group("method").lower()
             method = {"postform": "post", "raw": "get"}.get(raw_method, raw_method)
-            calls.append(
-                {
-                    "method": method,
-                    "path": _normalise_frontend_path(match.group("path")),
-                    "source": path.relative_to(FRONTEND_ROOT).as_posix(),
-                    "line": source.count("\n", 0, match.start()) + 1,
-                    "pages": _workspace_pages_for_file(path, pages, page_reachability)
-                    + (["app/App.tsx"] if path.resolve() in app_shell_reachability else []),
-                }
-            )
+            frontend_paths = _read_api_path_argument(source, match.end(), match.start())
+            for frontend_path in frontend_paths:
+                calls.append(
+                    {
+                        "method": method,
+                        "path": frontend_path,
+                        "source": path.relative_to(FRONTEND_ROOT).as_posix(),
+                        "line": source.count("\n", 0, match.start()) + 1,
+                        "pages": _workspace_pages_for_file(path, pages, page_reachability)
+                        + (["app/App.tsx"] if path.resolve() in app_shell_reachability else []),
+                    }
+                )
     return calls
+
+
+def _openapi_schema_shape(
+    schema: Any,
+    components: dict[str, Any],
+    *,
+    depth: int,
+    seen: set[str],
+) -> dict[str, Any] | None:
+    """Retain the structural parts of a JSON schema used by API consumers.
+
+    The report intentionally records a bounded shape rather than duplicating
+    the entire OpenAPI document. Component refs are named and resolved, and
+    recursive/deep schemas fail closed as an explicit truncation marker.
+    """
+    if not isinstance(schema, dict):
+        return None
+    if "$ref" in schema:
+        reference = schema.get("$ref")
+        if not isinstance(reference, str):
+            return {"invalid_ref": True}
+        prefix = "#/components/schemas/"
+        if not reference.startswith(prefix):
+            return {"ref": reference, "resolved": False}
+        name = reference[len(prefix):]
+        schema_components = components.get("schemas", components)
+        if not isinstance(schema_components, dict):
+            return {"ref": name, "resolved": False}
+        if name in seen:
+            return {"ref": name, "resolved": name in schema_components, "recursive": True}
+        target = schema_components.get(name)
+        if not isinstance(target, dict):
+            return {"ref": name, "resolved": False}
+        nested_seen = set(seen)
+        nested_seen.add(name)
+        return {
+            "ref": name,
+            "resolved": True,
+            "schema": _openapi_schema_shape(
+                target, components, depth=depth + 1, seen=nested_seen
+            ) if depth < 4 else {"truncated": True},
+        }
+
+    shape: dict[str, Any] = {}
+    for key in (
+        "title", "type", "format", "description", "default",
+        "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+        "minLength", "maxLength", "minItems", "maxItems", "uniqueItems",
+        "pattern", "additionalProperties",
+    ):
+        if key in schema and isinstance(schema[key], (str, int, float, bool, type(None))):
+            shape[key] = schema[key]
+    if "enum" in schema and isinstance(schema["enum"], list):
+        shape["enum"] = schema["enum"][:50]
+        if len(schema["enum"]) > 50:
+            shape["enum_truncated"] = True
+    if "required" in schema and isinstance(schema["required"], list):
+        shape["required"] = [name for name in schema["required"] if isinstance(name, str)]
+    if depth >= 4:
+        if any(key in schema for key in ("properties", "items", "anyOf", "oneOf", "allOf")):
+            shape["truncated"] = True
+        return shape
+
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        ordered_names = sorted(name for name in properties if isinstance(name, str))
+        shape["properties"] = {
+            name: _openapi_schema_shape(
+                properties[name], components, depth=depth + 1, seen=seen
+            )
+            for name in ordered_names[:80]
+        }
+        if len(ordered_names) > 80:
+            shape["properties_truncated"] = len(ordered_names) - 80
+    if isinstance(schema.get("items"), dict):
+        shape["items"] = _openapi_schema_shape(
+            schema["items"], components, depth=depth + 1, seen=seen
+        )
+    for composition in ("anyOf", "oneOf", "allOf"):
+        entries = schema.get(composition)
+        if isinstance(entries, list):
+            shape[composition] = [
+                _openapi_schema_shape(item, components, depth=depth + 1, seen=seen)
+                for item in entries[:12]
+            ]
+            if len(entries) > 12:
+                shape[f"{composition}_truncated"] = len(entries) - 12
+    return shape
+
+
+def _openapi_request_contract(
+    path_item: dict[str, Any],
+    operation: dict[str, Any],
+    components: dict[str, Any],
+) -> dict[str, Any]:
+    parameters: list[dict[str, Any]] = []
+    for parameter in list(path_item.get("parameters") or []) + list(operation.get("parameters") or []):
+        if not isinstance(parameter, dict):
+            continue
+        if "$ref" in parameter:
+            parameters.append({"ref": parameter.get("$ref"), "resolved": False})
+            continue
+        schema = _openapi_schema_shape(
+            parameter.get("schema"), components, depth=0, seen=set()
+        )
+        parameters.append({
+            "name": parameter.get("name"),
+            "in": parameter.get("in"),
+            "required": bool(parameter.get("required", False)),
+            "schema": schema,
+        })
+
+    body = operation.get("requestBody")
+    if not isinstance(body, dict):
+        body_contract = None
+    else:
+        body_ref = body.get("$ref")
+        body_schema = body
+        body_ref_name = None
+        if isinstance(body_ref, str) and body_ref.startswith("#/components/requestBodies/"):
+            body_ref_name = body_ref.rsplit("/", 1)[-1]
+            body_schema = components.get("requestBodies", {}).get(body_ref_name, {})
+        content: dict[str, Any] = {}
+        for media_type, media in (body_schema.get("content") or {}).items():
+            if not isinstance(media, dict):
+                continue
+            content[media_type] = _openapi_schema_shape(
+                media.get("schema"), components, depth=0, seen=set()
+            )
+        body_contract = {
+            "ref": body_ref_name,
+            "resolved": body_ref_name is None or bool(body_schema),
+            "required": bool(body_schema.get("required", False)),
+            "content": content,
+        }
+    return {"parameters": parameters, "body": body_contract}
+
+
+def _openapi_response_contracts(
+    operation: dict[str, Any], components: dict[str, Any]
+) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    responses = operation.get("responses")
+    if not isinstance(responses, dict):
+        return result
+    for status, response in sorted(responses.items(), key=lambda item: str(item[0])):
+        if not isinstance(response, dict):
+            continue
+        if "$ref" in response:
+            result.append({"status": str(status), "ref": response.get("$ref"), "resolved": False})
+            continue
+        content: dict[str, Any] = {}
+        for media_type, media in (response.get("content") or {}).items():
+            if not isinstance(media, dict):
+                continue
+            content[media_type] = _openapi_schema_shape(
+                media.get("schema"), components, depth=0, seen=set()
+            )
+        result.append({
+            "status": str(status),
+            "description": response.get("description"),
+            "content": content,
+        })
+    return result
 
 
 def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not OPENAPI_PATH.is_file():
         return []
-    schema = json.loads(OPENAPI_PATH.read_text(encoding="utf-8"))
+    document = json.loads(OPENAPI_PATH.read_text(encoding="utf-8"))
+    schema = document.get("paths", {})
+    components = document.get("components", {})
+    schema_components = components.get("schemas", {}) if isinstance(components, dict) else {}
+    if not isinstance(schema_components, dict):
+        schema_components = {}
     operations: list[dict[str, Any]] = []
-    for route, methods in sorted(schema.get("paths", {}).items()):
+    for route, path_item in sorted(schema.items()):
+        if not isinstance(path_item, dict):
+            continue
         path_matcher = _path_regex(route)
-        for method, operation in sorted(methods.items()):
+        for method, operation in sorted(path_item.items()):
             if method.lower() not in HTTP_METHODS or not isinstance(operation, dict):
                 continue
             hits = [
@@ -249,6 +582,20 @@ def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ]
             callers = sorted({hit["source"] for hit in hits})
             pages = sorted({page for hit in hits for page in hit["pages"]})
+            request_contract = _openapi_request_contract(
+                path_item, operation, components if isinstance(components, dict) else {}
+            )
+            responses = _openapi_response_contracts(
+                operation, components if isinstance(components, dict) else {}
+            )
+            success_responses = [
+                item for item in responses
+                if item["status"].startswith("2")
+            ]
+            declared_error_responses = [
+                item["status"] for item in responses
+                if item["status"].startswith(("4", "5"))
+            ]
             operations.append(
                 {
                     "method": method.upper(),
@@ -257,6 +604,10 @@ def _api_operations(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "frontend_covered": bool(hits),
                     "frontend_callers": callers,
                     "workspace_pages": pages,
+                    "request_contract": request_contract,
+                    "success_responses": success_responses,
+                    "declared_error_responses": declared_error_responses,
+                    "security": operation.get("security", document.get("security", [])),
                 }
             )
     return operations
