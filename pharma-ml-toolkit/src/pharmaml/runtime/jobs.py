@@ -124,6 +124,13 @@ class _JobHandle:
 
 _logger = logging.getLogger(__name__)
 
+_MAX_IN_MEMORY_JOBS = 500
+_TERMINAL_JOB_STATES = {
+    JobState.COMPLETED,
+    JobState.FAILED,
+    JobState.CANCELLED,
+}
+
 
 class JobManager:
     """Session-wide job manager: submit / poll / cancel / list.
@@ -197,6 +204,42 @@ class JobManager:
             # degraded audit trail, not a failed job (logged, not raised)
             _logger.debug("job-history write failed for %s",
                           record.job_id, exc_info=True)
+
+    def _prune_terminal_jobs_locked(self) -> None:
+        """Keep the live registry bounded without evicting active jobs.
+
+        The SQLite history uses the same 500-row retention rule. This
+        in-memory mirror may exceed the cap only while more than 500 jobs
+        are actively queued/running; terminal entries are evicted oldest
+        first as soon as capacity is needed.
+        """
+        excess = len(self._jobs) - _MAX_IN_MEMORY_JOBS
+        if excess <= 0:
+            return
+        terminal = sorted(
+            (
+                handle
+                for handle in self._jobs.values()
+                if (
+                    handle.record.state in _TERMINAL_JOB_STATES
+                    and (
+                        handle.future is None
+                        or handle.future.done()
+                    )
+                )
+            ),
+            key=lambda handle: (
+                handle.record.created_at,
+                handle.record.job_id,
+            ),
+        )
+        for handle in terminal:
+            if excess <= 0:
+                break
+            job_id = handle.record.job_id
+            if self._jobs.get(job_id) is handle:
+                self._jobs.pop(job_id, None)
+                excess -= 1
 
     # -- submission ---------------------------------------------------
 
@@ -326,6 +369,7 @@ class JobManager:
                     record.stage = "completed"
                     record.progress = 100
                     record.result = result
+                    self._prune_terminal_jobs_locked()
                 self._persist(record)
                 self._bus.publish(
                     EventType.JOB_COMPLETED,
@@ -342,6 +386,7 @@ class JobManager:
                         record.completed_at = _now_iso()
                         record.stage = "cancelled"
                         record.error = str(exc) or "Cancelled."
+                    self._prune_terminal_jobs_locked()
                 if not already_cancelled:
                     self._persist(record)
                 self._bus.publish(
@@ -354,6 +399,7 @@ class JobManager:
                     record.completed_at = _now_iso()
                     record.stage = "failed"
                     record.error = f"{type(exc).__name__}: {exc}"
+                    self._prune_terminal_jobs_locked()
                 self._persist(record)
                 self._bus.publish(
                     EventType.JOB_FAILED,
@@ -375,13 +421,27 @@ class JobManager:
                 raise RuntimeError("JobManager is shut down; new jobs rejected.")
             with self._lock:
                 self._jobs[job_id] = handle
+                self._prune_terminal_jobs_locked()
             self._persist(record)
             self._bus.publish(
                 EventType.JOB_QUEUED,
                 {"operation": operation, "workspace": workspace},
                 job_id=job_id,
             )
-            handle.future = self._executor.submit(_run)
+            future = self._executor.submit(_run)
+            with self._lock:
+                handle.future = future
+
+            def _release_future(completed: _Future) -> None:
+                # The record retains the result for REST retrieval. The
+                # completed Future does not need to retain a second result
+                #/exception reference or its traceback indefinitely.
+                with self._lock:
+                    if handle.future is completed:
+                        handle.future = None
+                    self._prune_terminal_jobs_locked()
+
+            future.add_done_callback(_release_future)
         return record
 
     # -- queries ------------------------------------------------------
@@ -415,6 +475,7 @@ class JobManager:
                 record.completed_at = _now_iso()
                 record.stage = "cancelled"
                 record.error = "Cancelled before start."
+                self._prune_terminal_jobs_locked()
                 # If the executor has not started the callable, remove it
                 # from the queue. No worker will publish its final event.
                 publish_cancelled = (
@@ -489,6 +550,7 @@ class JobManager:
                     if future_cancelled:
                         cancelled_before_start.append(record.job_id)
                     changed_records.append(record)
+                    self._prune_terminal_jobs_locked()
                 elif record.state is JobState.RUNNING:
                     handle.cancel_event.set()
                     record.state = JobState.CANCELLATION_REQUESTED
