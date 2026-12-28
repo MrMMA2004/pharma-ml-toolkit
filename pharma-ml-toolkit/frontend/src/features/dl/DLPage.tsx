@@ -4078,8 +4078,8 @@ export function DLPage({
             ) : null}
           </CardContent>
         </Card>
-        </>
         <ConformalEvaluationLane model={trainedModel} datasets={datasets} />
+        </>
       )}
 
       {stage === "visualize" && (
