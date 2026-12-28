@@ -19,6 +19,7 @@ Upload contract (the Phase-Eight preview delivered with this row):
 from __future__ import annotations
 
 import gzip
+import json
 import tempfile
 from math import ceil
 from pathlib import Path
@@ -1459,3 +1460,129 @@ def prepare_endpoint(
         store=store,
     )
     return {"mode": "job", "job": job.public()}
+
+
+# ------------------------------------------------------------------ dataset card
+
+
+class DatasetCardRequest(BaseModel):
+    """``POST /api/v1/datasets/{id}/card`` — render a dataset card."""
+
+    dataset_id: str | None = None
+    target: str | None = None
+    task: str | None = None
+    name: str | None = None
+    fmt: str = "md"
+    mode: Literal["job", "sync"] = "sync"
+
+
+def _dataset_card_format(fmt: str | None) -> str:
+    value = (fmt or "md").strip().lower()
+    if value in {"markdown", "md", "text", "txt"}:
+        return "md"
+    if value in {"html", "htm"}:
+        return "html"
+    if value in {"json"}:
+        return "json"
+    return "md"
+
+
+def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
+    dataset_id = req.dataset_id
+    if not dataset_id:
+        raise HTTPException(status_code=422, detail="dataset_id is required.")
+    store = request.app.state.dataset_store
+    record = store.get(dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+
+    target = req.target if req.target is not None else record.target
+    task = req.task if req.task is not None else record.task
+    name = req.name if req.name is not None else record.name
+
+    from pharmaml.ml.dataset_card import (
+        build_dataset_card,
+        dataset_card_html,
+        dataset_card_markdown,
+    )
+
+    card = build_dataset_card(record.frame, name=name, target=target, task=task)
+    markdown = dataset_card_markdown(card)
+    html_text = dataset_card_html(card)
+
+    fmt = _dataset_card_format(req.fmt)
+    if fmt == "html":
+        content = html_text
+    elif fmt == "json":
+        content = json.dumps(card, indent=2, sort_keys=True, default=str)
+    else:
+        content = markdown
+
+    artifact_store = request.app.state.artifact_store
+    artifact = None
+    try:
+        artifact = artifact_store.register(
+            kind="dataset_card",
+            filename=f"{name or 'dataset'}-card.{fmt if fmt != 'md' else 'md'}",
+            content_type=(
+                "text/html; charset=utf-8"
+                if fmt == "html"
+                else "application/json"
+                if fmt == "json"
+                else "text/markdown; charset=utf-8"
+            ),
+            data=content.encode("utf-8"),
+            meta={"dataset_id": record.dataset_id, "fmt": fmt},
+            provenance={"workflow": "datasets", "dataset_id": record.dataset_id},
+        ).view()
+    except Exception:  # pragma: no cover
+        artifact = None
+
+    return {
+        "mode": "sync",
+        "engine": "pharmaml.ml.dataset_card",
+        "dataset_id": record.dataset_id,
+        "fmt": fmt,
+        "format": fmt,
+        "card": card,
+        "dataset_card": card,
+        "markdown": markdown,
+        "md": markdown,
+        "text": markdown,
+        "html": html_text,
+        "content": content,
+        "artifact": artifact,
+    }
+
+
+@router.post("/{dataset_id}/card")
+@router.post("/{dataset_id}/dataset-card")
+def dataset_card_route(
+    dataset_id: str, request: Request, req: DatasetCardRequest | None = None
+) -> dict:
+    if req is None:
+        req = DatasetCardRequest()
+    req.dataset_id = dataset_id
+    return _dataset_card_body(req, request)
+
+
+@router.get("/{dataset_id}/card")
+@router.get("/{dataset_id}/dataset-card")
+def dataset_card_get(
+    dataset_id: str,
+    request: Request,
+    target: str | None = None,
+    task: str | None = None,
+    name: str | None = None,
+    fmt: str = "md",
+) -> dict:
+    req = DatasetCardRequest(
+        dataset_id=dataset_id, target=target, task=task, name=name, fmt=fmt
+    )
+    return _dataset_card_body(req, request)
+
+
+@router.post("/card")
+@router.post("/dataset-card")
+def dataset_card_top(req: DatasetCardRequest, request: Request) -> dict:
+    return _dataset_card_body(req, request)

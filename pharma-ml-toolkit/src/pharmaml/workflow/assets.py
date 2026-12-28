@@ -24,6 +24,7 @@ a run record always names the exact bytes it read.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import shutil
 import tempfile
@@ -59,8 +60,18 @@ _ASSET_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
 def asset_root() -> Path:
-    """The private temp folder holding every uploaded workflow asset."""
-    root = Path(tempfile.gettempdir()) / "pharmaml-workflow-assets"
+    """The folder holding every uploaded workflow asset.
+
+    When ``PHARMAML_STUDIO_DATA`` is set (the shipped app's durable
+    data directory) assets live beside the database and vault so they
+    survive a restart and ride the backup bundle; otherwise they stay
+    in the process-local temp folder used by tests and ephemeral apps.
+    """
+    override = os.environ.get("PHARMAML_STUDIO_DATA")
+    if override:
+        root = Path(override).expanduser() / "workflow-assets"
+    else:
+        root = Path(tempfile.gettempdir()) / "pharmaml-workflow-assets"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

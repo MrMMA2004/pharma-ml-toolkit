@@ -60,6 +60,7 @@ does not fit available memory, reporting the decision in the
 
 from __future__ import annotations
 
+import json
 import tempfile
 import uuid
 from pathlib import Path
@@ -201,7 +202,7 @@ class MLReportRequest(BaseModel):
     the evaluation pages.
     """
 
-    model_id: str
+    model_id: str | None = None
     dataset_id: str | None = None
     mode: Literal["job", "sync"] = "sync"
 
@@ -2805,3 +2806,197 @@ def multitask_train(req: MultitaskTrainRequest, request: Request) -> dict:
         "result": result,
         "engine": "pharmaml.ml.multitask",
     }
+
+
+# ------------------------------------------------------------------ model card
+
+
+class ModelCardRequest(BaseModel):
+    """``POST /api/v1/ml/model-card`` — render a model card for a
+    session-trained model.
+
+    ``dataset_id`` (optional) feeds the applicability-domain box from
+    the registered training frame; without it the card carries the box
+    recorded at train time (if any) and says so honestly otherwise.
+    ``fmt`` selects the rendered artefact (``md`` / ``html`` / ``json``);
+    the card dict is always returned alongside.
+    """
+
+    model_id: str | None = None
+    dataset_id: str | None = None
+    fmt: str = "md"
+    mode: Literal["job", "sync"] = "sync"
+
+
+def _card_format(fmt: str | None) -> str:
+    value = (fmt or "md").strip().lower()
+    if value in {"markdown", "md", "text", "txt"}:
+        return "md"
+    if value in {"html", "htm"}:
+        return "html"
+    if value in {"json"}:
+        return "json"
+    return "md"
+
+
+def _card_content_type(fmt: str) -> str:
+    if fmt == "html":
+        return "text/html; charset=utf-8"
+    if fmt == "json":
+        return "application/json"
+    return "text/markdown; charset=utf-8"
+
+
+def _card_extension(fmt: str) -> str:
+    if fmt == "html":
+        return "html"
+    if fmt == "json":
+        return "json"
+    return "md"
+
+
+def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
+    model_store = request.app.state.model_store
+    model_id = req.model_id
+    if not model_id:
+        raise HTTPException(status_code=422, detail="model_id is required.")
+    record = model_store.get(model_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+
+    dataset = None
+    if req.dataset_id is not None:
+        dataset = request.app.state.dataset_store.get(req.dataset_id)
+        if dataset is None:
+            raise HTTPException(
+                status_code=404, detail="Unknown dataset_id."
+            )
+
+    import tempfile
+    from pathlib import Path
+
+    from pharmaml.ml.model_card import (
+        build_model_card,
+        model_card_html,
+        model_card_markdown,
+    )
+    from pharmaml.ml.persistence import (
+        feature_ranges_from_frame,
+        save_model,
+    )
+
+    training_frame = None
+    feature_ranges = None
+    if dataset is not None:
+        frame = dataset.frame
+        target = dataset.target if dataset.target is not None else record.target
+        if target is not None and target in frame.columns:
+            training_frame = frame.drop(columns=[target])
+        else:
+            training_frame = frame
+        feature_ranges = feature_ranges_from_frame(
+            training_frame, record.features
+        ) or None
+
+    metrics: dict[str, Any] = {}
+    if record.cv_mean is not None:
+        try:
+            metrics["cv_mean"] = float(record.cv_mean)
+        except (TypeError, ValueError):
+            metrics["cv_mean"] = record.cv_mean
+    if record.cv_std is not None:
+        try:
+            metrics["cv_std"] = float(record.cv_std)
+        except (TypeError, ValueError):
+            metrics["cv_std"] = record.cv_std
+
+    fmt = _card_format(req.fmt)
+    with tempfile.TemporaryDirectory(prefix="pharmaml-model-card-") as tmp:
+        model_path = Path(tmp) / "model.joblib"
+        save_model(
+            record.model,
+            model_path,
+            name=record.name,
+            task=record.task,
+            features=record.features,
+            best_params=record.best_params,
+            metrics=metrics,
+            target=record.target,
+            feature_ranges=feature_ranges,
+        )
+        card = build_model_card(model_path, training_frame=training_frame)
+
+    markdown = model_card_markdown(card)
+    html_text = model_card_html(card)
+
+    if fmt == "html":
+        content = html_text
+    elif fmt == "json":
+        content = json.dumps(card, indent=2, sort_keys=True, default=str)
+    else:
+        content = markdown
+
+    artifact_store = request.app.state.artifact_store
+    artifact = None
+    try:
+        artifact = artifact_store.register(
+            kind="model_card",
+            filename=f"{record.name or 'model'}-card.{_card_extension(fmt)}",
+            content_type=_card_content_type(fmt),
+            data=content.encode("utf-8"),
+            meta={"model_id": record.model_id, "fmt": fmt},
+            provenance={
+                "workflow": "ml",
+                "model_id": record.model_id,
+                **({"dataset_id": req.dataset_id} if req.dataset_id else {}),
+            },
+        ).view()
+    except Exception:  # pragma: no cover - artifact store full is environmental
+        artifact = None
+
+    return {
+        "mode": "sync",
+        "engine": "pharmaml.ml.model_card",
+        "model_id": record.model_id,
+        "dataset_id": req.dataset_id,
+        "fmt": fmt,
+        "format": fmt,
+        "card": card,
+        "model_card": card,
+        "markdown": markdown,
+        "md": markdown,
+        "text": markdown,
+        "html": html_text,
+        "content": content,
+        "artifact": artifact,
+    }
+
+
+@router.post("/model-card")
+@router.post("/card")
+def model_card_route(req: ModelCardRequest, request: Request) -> dict:
+    return _model_card_body(req, request)
+
+
+@router.post("/trained/{model_id}/card")
+@router.post("/trained/{model_id}/model-card")
+def model_card_for_trained_post(
+    model_id: str, request: Request, req: ModelCardRequest | None = None
+) -> dict:
+    if req is None:
+        req = ModelCardRequest(model_id=model_id)
+    else:
+        req.model_id = model_id
+    return _model_card_body(req, request)
+
+
+@router.get("/trained/{model_id}/card")
+@router.get("/trained/{model_id}/model-card")
+def model_card_for_trained_get(
+    model_id: str,
+    request: Request,
+    dataset_id: str | None = None,
+    fmt: str = "md",
+) -> dict:
+    req = ModelCardRequest(model_id=model_id, dataset_id=dataset_id, fmt=fmt)
+    return _model_card_body(req, request)

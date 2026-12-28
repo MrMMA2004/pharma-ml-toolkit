@@ -230,6 +230,27 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
             ),
         ],
     ),
+    (
+        6,
+        [
+            (
+                "CREATE TABLE active_learning_runs ("
+                "run_id TEXT PRIMARY KEY, labeled_dataset_id TEXT NOT NULL, "
+                "pool_dataset_id TEXT NOT NULL, feature_columns_json TEXT NOT NULL, "
+                "target_column TEXT NOT NULL, smiles_column TEXT, id_column TEXT, "
+                "strategy TEXT NOT NULL, n_query INTEGER NOT NULL, "
+                "random_state INTEGER NOT NULL, exported_ids_json TEXT NOT NULL, "
+                "imported_ids_json TEXT NOT NULL, "
+                "retrained_import_count INTEGER NOT NULL, "
+                "retrained_round INTEGER NOT NULL, created_at TEXT NOT NULL, "
+                "storage_rel TEXT)"
+            ),
+            (
+                "CREATE INDEX idx_active_learning_runs_created "
+                "ON active_learning_runs (created_at)"
+            ),
+        ],
+    ),
 ]
 
 #: The highest migration version known to this build.
@@ -620,6 +641,84 @@ class Persistence:
         if not rows or not rows[0]["storage_rel"]:
             return None
         return self.vault.read(rows[0]["storage_rel"])
+
+    # -- active learning runs -------------------------------------------
+
+    def save_active_learning_run(self, view: dict, payload: bytes) -> dict:
+        ref = self.vault.save("active_learning", payload, ".pkl")
+        self._execute_write(
+            """
+            INSERT OR REPLACE INTO active_learning_runs (
+                run_id, labeled_dataset_id, pool_dataset_id,
+                feature_columns_json, target_column, smiles_column,
+                id_column, strategy, n_query, random_state,
+                exported_ids_json, imported_ids_json,
+                retrained_import_count, retrained_round, created_at,
+                storage_rel
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                view["run_id"],
+                view["labeled_dataset_id"],
+                view["pool_dataset_id"],
+                json.dumps(json_safe(view.get("feature_columns") or [])),
+                view["target_column"],
+                view.get("smiles_column"),
+                view.get("id_column"),
+                view["settings"]["strategy"],
+                int(view["settings"]["n_query"]),
+                int(view["settings"]["random_state"]),
+                json.dumps(json_safe(view.get("exported_ids") or [])),
+                json.dumps(json_safe(view.get("imported_ids") or [])),
+                int(view.get("retrained_import_count") or 0),
+                int(view.get("retrained_round") or 0),
+                view["created_at"],
+                ref["storage_rel"],
+            ),
+        )
+        return ref
+
+    def delete_active_learning_run(self, run_id: str) -> None:
+        rows = self._execute(
+            "SELECT storage_rel FROM active_learning_runs WHERE run_id = ?",
+            (run_id,),
+        )
+        self._execute_write(
+            "DELETE FROM active_learning_runs WHERE run_id = ?", (run_id,)
+        )
+        for row in rows:
+            self.vault.delete(row["storage_rel"])
+
+    def load_active_learning_run_payload(self, run_id: str) -> bytes | None:
+        rows = self._execute(
+            "SELECT storage_rel FROM active_learning_runs WHERE run_id = ?",
+            (run_id,),
+        )
+        if not rows or not rows[0]["storage_rel"]:
+            return None
+        return self.vault.read(rows[0]["storage_rel"])
+
+    def list_active_learning_runs(self) -> list:
+        return self._execute(
+            "SELECT * FROM active_learning_runs ORDER BY created_at, run_id"
+        )
+
+    def update_active_learning_run(self, view: dict) -> None:
+        self._execute_write(
+            """
+            UPDATE active_learning_runs SET
+                imported_ids_json = ?,
+                retrained_import_count = ?,
+                retrained_round = ?
+            WHERE run_id = ?
+            """,
+            (
+                json.dumps(json_safe(view.get("imported_ids") or [])),
+                int(view.get("retrained_import_count") or 0),
+                int(view.get("retrained_round") or 0),
+                view["run_id"],
+            ),
+        )
 
     # -- artifacts -------------------------------------------------------
 
