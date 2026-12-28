@@ -37,6 +37,28 @@ def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
         "sqrt(x, axis=0)",
     ],
 )
+def test_ode_rejects_non_finite_constants_derivatives_and_outputs() -> None:
+    import numpy as np
+    import pytest
+
+    from pharmaml.pharma.odesim import ODEModel, solve_ode
+
+    with pytest.raises(ValueError, match="constants must evaluate to finite"):
+        ODEModel("d/dt(a) = -k * a; a(0) = 1; k = sqrt(-1)")
+
+    derivative_model = ODEModel("d/dt(a) = sqrt(-1); a(0) = 1")
+    with pytest.raises(FloatingPointError, match="derivative became non-finite"):
+        solve_ode(derivative_model, times=np.array([0.0, 0.1]))
+
+    output_model = ODEModel("d/dt(a) = 0; a(0) = 1; C = sqrt(-1)")
+    with pytest.raises(FloatingPointError, match="output 'C' became non-finite"):
+        solve_ode(output_model, times=np.array([0.0, 0.1]))
+
+    finite_model = ODEModel("d/dt(a) = -k * a; a(0) = 1; k = 0.1")
+    with pytest.raises(ValueError, match="finite positive integration step"):
+        solve_ode(finite_model, times=[0.0, 1.0], h=float("nan"))
+
+
 def test_rejects_extreme_literal_exponents_and_non_finite_literals() -> None:
     with pytest.raises(ValueError, match="exponent magnitude"):
         compile_numeric_expression(
