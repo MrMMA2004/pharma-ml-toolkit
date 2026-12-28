@@ -363,16 +363,17 @@ def tune_tabular_network(
     (moved verbatim from the route's ``_dl_tune_body``;
     behavior-identical).
 
-    The objective is the honest one the roadmap names: each candidate
-    configuration is BUILT and FIT on a seeded train side of the
-    dataset, then scored on the held-out val side (accuracy for the
-    classifiers, R² for the regressors — the sklearn mixin score,
-    the same semantics the ML lane's TuneReport carries), negated so
-    smaller-is-better inside the study (the optuna rule the engine
-    documents).  Cancellation lands between trials (the
-    population-route precedent); the winner is refit on the FULL data
-    through the same fit path and registers like any trained model —
-    one prediction path for every trainer, never two.
+    Each candidate is fitted on the seeded training partition and scored
+    on the objective-validation partition (accuracy for classifiers,
+    R² for regressors), with the score negated inside HPOStudy. The
+    best score is a hyperparameter-selection score, not an unbiased
+    estimate of final generalization: repeated trials select against
+    that same holdout. The winner is then refit on the full dataset.
+    Because those validation rows are now part of the final fit input,
+    the refitted estimator must NOT be rescored on them. Independent
+    performance assessment requires an untouched external test set or
+    a properly nested validation design. Cancellation lands between
+    trials; the model still registers through the shared store.
     """
     if cancel_event is not None and cancel_event.is_set():
         raise UseCaseCancelled("Cancelled before the search stage.")
@@ -463,10 +464,6 @@ def tune_tabular_network(
     view["engine"] = "torch"
     view["predict_url"] = "/api/v1/ml/predict"
 
-    # the refit's comparable score on the SAME carve — the acceptance
-    # clause the roadmap names (the refit metric vs the fixed-config
-    # baseline, one scale, never a second evaluation authority)
-    refit_score = float(estimator.score(X_val, y_val))
     return {
         "model": view,
         "tune": {
@@ -483,7 +480,12 @@ def tune_tabular_network(
                 }
                 for t in study.trials
             ],
-            "refit_score": refit_score,
+            "score_role": "hyperparameter_selection",
+            "objective_split": {
+                "strategy": "seeded_random_holdout",
+                "training_rows": len(train_idx),
+                "validation_rows": len(val_idx),
+            },
             "sampler": sampler,
             "seed": seed,
             "searched": {

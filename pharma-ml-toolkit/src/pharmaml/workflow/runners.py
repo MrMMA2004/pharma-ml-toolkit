@@ -1244,7 +1244,11 @@ def _run_docking_vina(
         raise ValueError(
             f"docking.vina: {result.error or 'the Vina run failed'}"
         )
-    poses = parse_vina_output(Path(result.log_file))
+    if result.log_file is None:
+        raise ValueError(
+            "docking.vina: successful Vina execution did not provide an output pose path"
+        )
+    poses = parse_vina_output(result.log_file)
     ordered = sorted(poses, key=lambda p: (p.affinity, p.mode))
     best = ordered[0]
     executable: str | None = None

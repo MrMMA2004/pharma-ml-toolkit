@@ -169,6 +169,11 @@ def test_ml_rest_surface_covered() -> None:
         assert path in real, (
             f"routes/applicability_domain.py stopped declaring {path}"
         )
+    # the cross-workflow model-output sensitivity endpoint is consumed
+    # by the shared ML/DL explainability lane.
+    assert "/api/v1/ml/feature-permutation" in carried
+    assert "/api/v1/ml/feature-permutation" in real
+
     # the ML-5 consumption pin (the roadmap's row 12 acceptance): the
     # drift path -- a GUI drift readout before re-scoring -- stays
     # consumed by the ml client
@@ -211,6 +216,23 @@ def test_train_request_fields_mirror_the_backend() -> None:
         "preprocess", "random_state", "model_params", "mode",
     }, "the backend TrainRequest changed shape (update this guard + the page)"
     assert _client_request_keys(client, "TrainRequest") == backend_fields
+
+
+def test_feature_permutation_request_fields_mirror_the_backend() -> None:
+    client = _read(SERVICES / "ml" / "client.ts")
+    route = _route_module("ml.py")
+    backend_fields = _pydantic_fields(route, "FeaturePermutationRequest")
+    assert backend_fields == {
+        "model_id", "dataset_id", "feature_columns", "max_rows",
+        "n_repeats", "seed", "output_index",
+    }
+    assert _client_request_keys(client, "FeaturePermutationRequest") == backend_fields
+    assert "feature_permutation" in route
+    assert "feature_indices=feature_indices" in route
+    lane = _read(FEATURES / "modelEvaluation" / "ModelOutputSensitivityLane.tsx")
+    assert "mlApi.featurePermutation" in lane
+    assert "not an accuracy metric" in lane
+    assert "not a causal effect" in lane
 
 
 def test_predict_request_fields_mirror_the_backend() -> None:

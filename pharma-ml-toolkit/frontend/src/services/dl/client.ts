@@ -263,34 +263,13 @@ export interface DLTrainingSummary {
 }
 
 /** DL-1 — one trial row of the search report (the engine's own row). */
-export interface DLTuneTrial {
-  readonly number: number;
-  readonly params: Readonly<Record<string, unknown>>;
-  /** The negated smaller-is-better objective (the optuna rule). */
-  readonly value: number;
-  /** Wall-clock seconds the trial took (null when unrecorded). */
-  readonly duration?: number | null;
-}
-
 /**
- * DL-1 — the search report: the ML lane's TuneReport surface (the
- * trial table + the best configuration + the best score) plus the
- * honest extras — the refit's comparable score on the same carve,
- * and the searched block echoed.  `best_score`/`refit_score` are
- * bigger-is-better (accuracy / R², negated back from the study's
- * convention); the trial `value` rides the study's own convention.
+ * The API's generated schema is the single source of truth for tune
+ * reports and trial rows. Runtime parsing below narrows untrusted
+ * response data into these generated contracts.
  */
-export interface DLTuneReport {
-  readonly best_params: Readonly<Record<string, unknown>>;
-  readonly best_score: number;
-  readonly n_trials: number;
-  readonly task: string;
-  readonly trials: readonly DLTuneTrial[];
-  readonly refit_score: number;
-  readonly sampler: string;
-  readonly seed: number;
-  readonly searched: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
-}
+export type DLTuneTrial = components["schemas"]["DLTuneTrialResponse"];
+export type DLTuneReport = components["schemas"]["DLTuneReportResponse"];
 
 /** The job-mode submission answer. */
 export interface DLJobResponse {
@@ -1331,21 +1310,42 @@ export function parseDLTuneReport(
   const r = expectObject(raw, what);
   const bestScore = asNumber(r["best_score"]);
   const nTrials = r["n_trials"];
-  const refitScore = asNumber(r["refit_score"]);
+  const scoreRole = r["score_role"];
+  const splitRaw = r["objective_split"];
   const task = r["task"];
   const sampler = r["sampler"];
   const seed = asNumber(r["seed"]);
   if (
     bestScore === null ||
     typeof nTrials !== "number" ||
-    refitScore === null ||
-    typeof task !== "string" ||
-    typeof sampler !== "string" ||
+    !Number.isInteger(nTrials) ||
+    nTrials < 1 ||
+    scoreRole !== "hyperparameter_selection" ||
+    (task !== "classification" && task !== "regression") ||
+    (sampler !== "tpe" && sampler !== "random") ||
     seed === null
   ) {
     throw new Error(
-      `${what}: best_score/n_trials/refit_score/task/sampler/seed ` +
+      `${what}: best_score/n_trials/score_role/task/sampler/seed ` +
         "are not the report's own types",
+    );
+  }
+  const split = expectObject(splitRaw, `${what} objective_split`);
+  const strategy = split["strategy"];
+  const trainingRows = split["training_rows"];
+  const validationRows = split["validation_rows"];
+  if (
+    strategy !== "seeded_random_holdout" ||
+    typeof trainingRows !== "number" ||
+    !Number.isInteger(trainingRows) ||
+    trainingRows < 1 ||
+    typeof validationRows !== "number" ||
+    !Number.isInteger(validationRows) ||
+    validationRows < 2
+  ) {
+    throw new Error(
+      `${what}: objective_split must contain a supported strategy and ` +
+        "positive integer training/validation row counts",
     );
   }
   const trialsRaw = r["trials"];
@@ -1389,7 +1389,12 @@ export function parseDLTuneReport(
     n_trials: nTrials,
     task,
     trials,
-    refit_score: refitScore,
+    score_role: scoreRole,
+    objective_split: {
+      strategy,
+      training_rows: trainingRows,
+      validation_rows: validationRows,
+    },
     sampler,
     seed,
     searched: searched as Record<string, Record<string, unknown>>,

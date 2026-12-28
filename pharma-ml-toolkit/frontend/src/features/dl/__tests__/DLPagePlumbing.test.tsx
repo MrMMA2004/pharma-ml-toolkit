@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DLPage } from "@/features/dl/DLPage";
+import { en } from "@/services/i18n";
 import type { DatasetView } from "@/services/datasets/client";
 
 /**
@@ -250,5 +252,70 @@ describe("the global-search stage-request plumbing (part27 Phase 5, r447)", () =
       screen.getByRole("button", { name: "11 · Save Checkpoint / Export" }),
     ).toHaveAttribute("aria-current", "step");
     expect(onConsumed).toHaveBeenCalledTimes(2);
+  });
+});
+
+
+describe("ML capability reuse in the tabular DL workflow", () => {
+  it("exposes the leakage-aware ML feature selector after a tabular dataset is selected", async () => {
+    render(
+      <DLPage
+        stageRequest={{ stageId: "select-dataset", nonce: 10 }}
+        onStageRequestConsumed={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(await screen.findByText("binary.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 · Preprocess" }),
+    );
+
+    expect(
+      await screen.findByText(en.mlFeatureSelection.title),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/does not silently alter the registered dataset or the DL model's input columns/i),
+    ).toBeInTheDocument();
+  });
+});
+
+
+describe("shared model-evaluation capabilities in DL", () => {
+  it("mounts the independent-data conformal evaluator in the Evaluate stage", async () => {
+    render(
+      <DLPage
+        stageRequest={{ stageId: "evaluate-predictions", nonce: 11 }}
+        onStageRequestConsumed={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(en.mlExplainability.conformalTitle),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(en.mlExplainability.conformalSelectFirstNote),
+    ).toBeInTheDocument();
+  });
+});
+
+
+describe("shared model-output sensitivity in DL", () => {
+  it("mounts the reusable permutation-sensitivity lane in Evaluate", async () => {
+    render(
+      <DLPage
+        stageRequest={{ stageId: "evaluate-predictions", nonce: 12 }}
+        onStageRequestConsumed={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Prediction Output Sensitivity — Feature Permutation/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Train or select a supervised tabular model to inspect its prediction sensitivity/i),
+    ).toBeInTheDocument();
   });
 });

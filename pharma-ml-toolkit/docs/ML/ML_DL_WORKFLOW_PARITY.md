@@ -1,0 +1,191 @@
+# Machine Learning / Deep Learning workflow capability parity
+
+Date: 2026-12-28
+
+## Purpose
+
+ML and DL are separate scientific workflows, but several capabilities are
+model-family agnostic and should be reusable across both. Reuse must preserve
+the estimator's data contract and validation semantics; it must not imply that
+a tabular method applies to graph, sequence, or image representations.
+
+## Source-verified capability map
+
+| Capability | Existing owner | Destination / shared behavior | Status and boundary |
+|---|---|---|---|
+| Leakage-aware Top-K feature selection | ML `FeatureSelectionLane`, `POST /api/v1/ml/feature-selection` | DL → Preprocess (tabular datasets) | Connected in this branch. The panel reports fold-aware selection; it does not mutate the registered dataset or silently change DL input columns. |
+| Hyperparameter optimization | DL and ML training routes | Both workflows | Already share `pharmaml.ml.hpo.HPOStudy`. DL exposes a bounded custom search space with TPE/random sampling; ML currently uses each estimator registry's parameter grid. Do not fork the HPO engine. |
+| Trained-model registry and prediction | ML session model store and `POST /api/v1/ml/predict` | Both workflows | Already shared for compatible tabular estimators. DL graph models retain their dedicated graph prediction route because their input contract differs. |
+| Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*`, shared `ConformalEvaluationLane` | ML Explainability and DL Evaluate | Connected to both workflows. The shared UI excludes the recorded training dataset, requires an independence attestation, obtains aligned columns in one batch, and partitions eligible rows into disjoint seeded calibration/test subsets. The backend accepts both ML- and DL-trained tabular estimators. |
+| Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
+| Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
+| SHAP explainability | ML SHAP route | Tabular DL | Not currently supported by the SHAP engine: its route uses tree explainers and explicitly refuses torch networks. A separate gradient/permutation attribution engine with model-family-specific validation is needed before exposing this in DL. |
+| Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
+| CV model comparison | ML cross-validation lane | DL | DL's current train path reports a validation carve and explicitly carries no CV scores. Do not place DL models in CV-ranked comparisons until a leakage-safe DL CV protocol exists. |
+| GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
+
+## Implemented in this increment
+
+The existing ML feature-selection lane is mounted in the DL Preprocess stage
+when a registered dataset is selected. It retains the existing four methods:
+
+- `f_classif` and `mutual_info`: supervised selection performed within CV
+  folds by the backend.
+- `variance` and `redundancy`: unsupervised diagnostics that do not claim
+  predictive relevance.
+
+The lane is intentionally scoped to tabular feature matrices. It is not shown
+as a graph/sequence/image feature selector. The result is a diagnostic
+recommendation only: users must create/select a derived dataset with the
+chosen columns before DL training. This avoids implying that the current
+`DLTrainRequest` accepts a feature-column mask; it does not.
+
+## Next implementation priorities
+
+1. **DL model explanation depth:** add validated gradient / integrated-gradient
+   attribution and local feature attribution for supported torch tabular models.
+   The existing shared permutation lane is output sensitivity, not a substitute
+   for gradient attributions or predictive-performance permutation importance.
+2. **DL cross-validation:** introduce fold-aware training with per-fold
+   isolation of preprocessing, tuning, and early stopping. Only then surface
+   fold metrics in the shared model comparison view.
+3. **Shared experiment configuration:** factor common split/seed/metric
+   contracts into typed shared frontend modules while retaining different
+   model-specific controls.
+4. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
+   partitioning where the domain supports it, and record the selected split
+   design in the evaluation result/provenance. The current shared panel uses a
+   seeded random partition and explicitly states the exchangeability assumption.
+5. **Cross-family comparison:** compare ML and DL models only on a common,
+   explicitly defined held-out dataset and metric contract; do not compare
+   ML CV means with DL validation scores as if they were equivalent.
+
+## Additional audit correction
+
+The repository already contains reusable `ConformalEvaluationLane` and
+`ModelOutputSensitivityLane` components. Both are mounted in the ML
+Explainability stage and in the DL prediction/evaluation stage. The first
+connector-side draft briefly created a duplicate DL conformal component; it was
+removed before completion. The shared component is the correct implementation
+and should remain the single source of truth.
+
+## Verification boundary
+
+The feature-selection UI is wired to the existing ML service and backend
+endpoint; no backend behavior or request schema was changed. A frontend
+plumbing regression test was added. This connector session cannot execute
+Vitest, TypeScript, browser, Python, or native desktop acceptance; CI remains
+the required verification gate.
+
+
+## Independent-data conformal workflow (r775)
+
+The conformal panel is now a shared frontend component mounted in both ML
+(Explainability & Uncertainty) and DL (Evaluate). The previous ML panel pulled
+calibration and test rows from the model's own training dataset. That violated
+the backend's documented calibration boundary, so the old path was removed.
+
+The shared panel now:
+- excludes the dataset ID stored on the trained model from the calibration/test
+  dataset selector;
+- requires an explicit user attestation that the selected dataset was not used
+  for fitting, tuning, feature selection, or prior model selection and does not
+  duplicate training observations;
+- requests the model's exact ordered feature columns, one observed target
+  column, and an optional SMILES column through one aligned batch-column read;
+- filters rows with missing/non-numeric features or missing targets, then
+  applies a deterministic seeded shuffle and partitions non-overlapping rows
+  into calibration and test subsets;
+- mirrors the backend bounds (2–2000 calibration rows; 1–1000 test rows) and
+  reports rows skipped, available, sampled, and whether source truncation
+  occurred;
+- uses the same service and strict response parsers for regression intervals
+  and classification prediction sets, regardless of whether the model was
+  trained in ML or tabular DL.
+
+Scientific boundary: excluding the exact training dataset ID is necessary but
+not sufficient to prove independence. The app cannot detect duplicate or
+derived datasets under different IDs, indirect leakage through feature/model
+selection, or non-exchangeable sampling. The attestation and warning make this
+limitation explicit. The seeded random partition creates disjoint calibration
+and test subsets, but it does not establish exchangeability or remove
+distribution shift. Empirical test coverage remains an empirical estimate,
+not the conformal finite-sample guarantee.
+
+
+## Cross-workflow model-output sensitivity (r776)
+
+The existing `pharmaml.ml.xai.feature_permutation` engine supports fitted
+estimators that expose `predict` or `predict_proba`, including compatible
+classical sklearn and tabular Torch estimators. It is now exposed through
+`POST /api/v1/ml/feature-permutation` and a shared
+`ModelOutputSensitivityLane` mounted in ML → Explainability and DL → Evaluate.
+
+The request is bounded (2–256 input rows, 1–10 permutation repeats, at most
+64 selected model features). A wider descriptor model requires the user to
+select exact feature names; the UI does not arbitrarily choose the first
+columns. The route samples source row indices before converting any values
+to a NumPy matrix, so the input matrix materialized for the scoring run is
+bounded by the requested row cap. It preserves the model's full ordered
+input-feature contract and permutes only the requested feature indices.
+Missing/non-finite rows within the bounded sample are excluded and counted
+separately from source rows that were not sampled. Classifiers must expose `predict_proba`, and the chosen
+probability output index follows the estimator's class order. Graph, sequence
+CNN, and autoencoder representations are rejected by this tabular route;
+GNN models retain their graph-specific explanation lane.
+
+Interpretation boundary: the score is the change in mean selected model
+output after shuffling one column. A positive signed drop means that the
+mean output fell; a negative value means it rose. This calculation uses no
+true target labels and does not measure held-out accuracy, R², AUC, or any
+other predictive-performance metric. It is not a causal effect. Correlated
+features and interactions can distribute or distort the measured change.
+The dataset controls the input distribution only; results should not be
+presented as causal or as a ranking of biological drivers.
+
+
+### Bounded materialization refinement
+
+The permutation route now samples source row indices before materializing
+numeric values. The response distinguishes:
+
+- `n_rows_available`: rows in the selected registered source dataset;
+- `n_rows_sampled`: rows selected by the seeded bounded sampler;
+- `n_rows_complete`: sampled rows whose full model input vector is finite;
+- `n_rows_skipped`: sampled rows with at least one missing/non-finite input;
+- `n_samples`: complete rows actually used by the permutation engine.
+
+The contract enforces
+`n_rows_sampled <= n_rows_available` and
+`n_rows_complete + n_rows_skipped = n_rows_sampled`.
+This keeps the memory bound meaningful for wide descriptor frames instead
+of converting the complete dataset before applying the row cap.
+
+
+## DL hyperparameter-search score boundary
+
+The DL tune lane uses one seeded random holdout to compare candidate
+configurations. Its `best_score` is therefore a **hyperparameter-selection
+score**, not an unbiased estimate of final generalization: the same holdout
+participates in selecting among the trials. The selected estimator is then
+refit on the complete source dataset. The API reports the objective split
+sizes and score role, but deliberately does not rescore that refitted model
+on the same rows. Use a separate untouched test set or a properly nested
+validation design for final performance assessment. The DL model registry
+continues to mark CV fields as unavailable rather than fabricating CV scores.
+
+
+## Typed DL training response contract
+
+The synchronous `POST /api/v1/dl/train` response is described by
+`DLTrainSyncResponse`. Its optional `tune` payload uses the typed
+`DLTuneReportResponse` and includes the score role plus the seeded objective
+split dimensions. Fixed-configuration fits serialize `tune: null`.
+
+The managed-job submission response is described by `DLTrainJobResponse`.
+The completed job payload is retrieved through the generic jobs result
+endpoint, whose result schema remains job-category agnostic. The DL client
+therefore keeps a strict runtime parser for that result payload and uses the
+same generated `DLTuneReportResponse` contract for the nested `tune` block.
+This distinction avoids claiming that a generic job-result endpoint has a
+DL-specific static response schema.

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { gotoStage, renderAtStage } from "./mlStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,12 +34,14 @@ const datasetsMocks = vi.hoisted(() => ({
   list: vi.fn(),
   view: vi.fn(),
   column: vi.fn(),
+  columns: vi.fn(),
 }));
 vi.mock("@/services/datasets/client", () => ({
   datasetsApi: {
     list: datasetsMocks.list,
     view: datasetsMocks.view,
     column: datasetsMocks.column,
+    columns: datasetsMocks.columns,
   },
 }));
 
@@ -126,6 +128,49 @@ const DATASET: DatasetView = {
   categorical_columns: ["smiles"],
   summary: {},
   created_at: "2026-11-29T00:00:00Z",
+};
+
+const INDEPENDENT_DATASET: DatasetView = {
+  ...DATASET,
+  dataset_id: "ds-2",
+  name: "independent-conformal-fixture.csv",
+  source_filename: "independent-conformal-fixture.csv",
+};
+
+const INDEPENDENT_BATCH = {
+  dataset_id: "ds-2",
+  dataset_name: INDEPENDENT_DATASET.name,
+  columns: [
+    { name: "x", dtype: "float64", numeric: true, unit: null, non_null: 12 },
+    { name: "y", dtype: "float64", numeric: true, unit: null, non_null: 12 },
+    { name: "smiles", dtype: "object", numeric: false, unit: null, non_null: 12 },
+  ],
+  n_rows: 12,
+  returned: 12,
+  truncated: false,
+  sampling_method: "none",
+  row_index: Array.from({ length: 12 }, (_, index) => index),
+  values: {
+    x: [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112],
+    y: [100.9, 102.1, 103.0, 104.2, 105.1, 105.9, 107.2, 108.1, 108.8, 110.2, 111.1, 111.9],
+    smiles: [
+      "c1ccccc1", "c1ccccc1", "CCO", "CCO", "c1ccccc1", "CCO",
+      "c1ccccc1", "CCO", "c1ccccc1", "CCO", "c1ccccc1", "CCO",
+    ],
+  },
+  null_masks: {
+    x: Array.from({ length: 12 }, () => false),
+    y: Array.from({ length: 12 }, () => false),
+    smiles: Array.from({ length: 12 }, () => false),
+  },
+};
+
+const CLASSIFICATION_BATCH = {
+  ...INDEPENDENT_BATCH,
+  values: {
+    ...INDEPENDENT_BATCH.values,
+    y: [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0],
+  },
 };
 
 const TRAINED_REGRESSION = {
@@ -261,7 +306,8 @@ const CATALOG_PAYLOAD = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
+  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET, INDEPENDENT_DATASET] });
+  datasetsMocks.columns.mockReset().mockResolvedValue(INDEPENDENT_BATCH);
   datasetsMocks.view.mockReset().mockResolvedValue(DATASET);
   datasetsMocks.column.mockReset().mockImplementation(
     async (_datasetId: string, column: string, _limit: number) => {
@@ -412,11 +458,18 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
 
     // the machine column names ride the select's options verbatim
     expect(
-      screen.getByRole("option", { name: "smiles" }),
+      within(
+        screen.getByLabelText(en.mlExplainability.smilesColumnAria),
+      ).getByRole("option", { name: "smiles" }),
     ).toBeInTheDocument();
 
     // the calibration drive: the interval + coverage tables carry their
     // aria names from the branch with the machine rows standing
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: en.mlExplainability.independenceAttestation,
+      }),
+    );
     conformalMocks.conformalRegression.mockResolvedValueOnce(REGRESSION_PAYLOAD);
     await userEvent.click(
       screen.getByRole("button", {
@@ -476,11 +529,18 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
 
     // the machine column names survive the switch
     expect(
-      screen.getByRole("option", { name: "smiles" }),
+      within(
+        screen.getByLabelText(fa.mlExplainability.smilesColumnAria),
+      ).getByRole("option", { name: "smiles" }),
     ).toBeInTheDocument();
 
     // the calibration drive under the Persian locale: both tables carry
     // their Persian aria names with the machine rows standing
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: fa.mlExplainability.independenceAttestation,
+      }),
+    );
     conformalMocks.conformalRegression.mockResolvedValueOnce(REGRESSION_PAYLOAD);
     await userEvent.click(
       screen.getByRole("button", {
@@ -515,6 +575,12 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
 
     // the classification drive: the label-set + per-class coverage
     // tables carry their aria names from the branch
+    datasetsMocks.columns.mockResolvedValueOnce(CLASSIFICATION_BATCH);
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: en.mlExplainability.independenceAttestation,
+      }),
+    );
     conformalMocks.conformalClassification.mockResolvedValueOnce(
       CLASSIFICATION_PAYLOAD,
     );
@@ -538,7 +604,7 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
     const setsTable = screen.getByLabelText(
       en.mlExplainability.labelSetRowsAria,
     );
-    expect(setsTable).toHaveTextContent("0 | 1");
+    expect(setsTable).toHaveTextContent("0, 1");
 
     // the runtime switch — the classification panel's aria names follow
     getSettingsStore().update({ language: "fa" });
@@ -550,7 +616,7 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText(fa.mlExplainability.labelSetRowsAria),
-    ).toHaveTextContent("0 | 1");
+    ).toHaveTextContent("0, 1");
     expect(
       screen.getByLabelText(fa.mlExplainability.perClassCoverageTableAria),
     ).toBeInTheDocument();

@@ -1050,13 +1050,14 @@ def execute(
             _node_cache_key(node.step_id, params, inputs)
             if cache is not None else None
         )
-        cached_hit = cache_key is not None and cache_key in cache
+        cached_hit = False
         try:
-            if cached_hit:
+            if cache is not None and cache_key is not None and cache_key in cache:
                 outputs = cache[cache_key]
+                cached_hit = True
             else:
                 outputs = STEP_RUNNERS[node.step_id](inputs, params)
-                if cache_key is not None:
+                if cache is not None and cache_key is not None:
                     cache[cache_key] = outputs
         except Exception as exc:  # noqa: BLE001 — the verbatim record
             unavailable.add(node_id)

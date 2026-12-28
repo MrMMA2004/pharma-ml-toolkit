@@ -189,6 +189,7 @@ type TrainRequest = components["schemas"]["TrainRequest"];
 type TrainSplitSpec = components["schemas"]["TrainSplitSpec"];
 type PredictRequest = components["schemas"]["PredictRequest"];
 type ExplainRequest = components["schemas"]["ExplainRequest"];
+type FeaturePermutationRequest = components["schemas"]["FeaturePermutationRequest"];
 type ADAnalyzeRequest = components["schemas"]["ADAnalyzeRequest"];
 type WilliamsRequest = components["schemas"]["WilliamsRequest"];
 type AdmetScoreRequest = components["schemas"]["AdmetScoreRequest"];
@@ -1087,6 +1088,49 @@ export interface ExplainOptions {
   readonly figure: boolean;
   readonly mode?: "job" | "sync";
 }
+
+/** Bounded, label-free model-output sensitivity by column permutation. */
+export interface FeaturePermutationOptions {
+  readonly modelId: string;
+  readonly datasetId: string | null;
+  readonly featureColumns: readonly string[] | null;
+  readonly maxRows: number;
+  readonly nRepeats: number;
+  readonly seed: number;
+  readonly outputIndex: number;
+}
+
+export interface FeaturePermutationRankingRow {
+  readonly feature: string;
+  readonly mean_output_drop: number;
+  readonly absolute_mean_output_change: number;
+}
+
+export interface FeaturePermutationResult {
+  readonly model_id: string;
+  readonly model_name: string;
+  readonly task: "regression" | "classification";
+  readonly dataset_id: string;
+  readonly dataset_name: string;
+  readonly n_rows_available: number;
+  readonly n_rows_sampled: number;
+  readonly n_rows_complete: number;
+  readonly n_rows_skipped: number;
+  readonly n_samples: number;
+  readonly n_features_total: number;
+  readonly n_features_probed: number;
+  readonly feature_columns: readonly string[];
+  readonly n_repeats: number;
+  readonly seed: number;
+  readonly output_index: number;
+  readonly output_label: unknown | null;
+  readonly score_kind: "mean_prediction" | "mean_predicted_probability";
+  readonly ranking: readonly FeaturePermutationRankingRow[];
+  readonly method: "feature_permutation";
+  readonly method_note: string;
+  readonly interpretation_note: string;
+}
+
 
 // -- the ADMET lane (part13 Phase 5's next remainder item) -------------
 
@@ -2908,6 +2952,31 @@ export const mlApi = {
       unknown
     >;
     return parsePredictResponse(raw, "predict");
+  },
+
+  /**
+   * `POST /api/v1/ml/feature-permutation` — label-free model-output
+   * sensitivity. The dataset supplies an input distribution; no target
+   * labels or predictive-performance scores are consumed.
+   */
+  async featurePermutation(
+    options: FeaturePermutationOptions,
+  ): Promise<FeaturePermutationResult> {
+    const request: FeaturePermutationRequest = {
+      model_id: options.modelId,
+      dataset_id: options.datasetId,
+      feature_columns:
+        options.featureColumns === null ? null : [...options.featureColumns],
+      max_rows: options.maxRows,
+      n_repeats: options.nRepeats,
+      seed: options.seed,
+      output_index: options.outputIndex,
+    };
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/ml/feature-permutation",
+      request,
+    );
+    return parseFeaturePermutationResult(raw, "feature-permutation result");
   },
 
   /**
@@ -5714,6 +5783,166 @@ export function parseExplainResult(
 ): ExplainResult {
   const r = expectObject(raw, what);
   return parseExplainView(r["explain"], what);
+}
+
+/** Strictly narrow the bounded feature-permutation response. */
+export function parseFeaturePermutationResult(
+  raw: unknown,
+  what: string,
+): FeaturePermutationResult {
+  const root = expectObject(raw, what);
+  const r = expectObject(root["sensitivity"], `${what} sensitivity`);
+  const task = r["task"];
+  if (task !== "regression" && task !== "classification") {
+    throw new Error(`${what}: task must be regression or classification`);
+  }
+  const scoreKind =
+    task === "regression" ? "mean_prediction" : "mean_predicted_probability";
+  if (r["score_kind"] !== scoreKind) {
+    throw new Error(`${what}: score_kind does not match the model task`);
+  }
+  const strings = [
+    "model_id",
+    "model_name",
+    "dataset_id",
+    "dataset_name",
+    "method_note",
+    "interpretation_note",
+  ] as const;
+  for (const key of strings) {
+    if (typeof r[key] !== "string" || (r[key] as string).length === 0) {
+      throw new Error(`${what}: ${key} must be a non-empty string`);
+    }
+  }
+  if (r["method"] !== "feature_permutation") {
+    throw new Error(`${what}: unsupported sensitivity method`);
+  }
+  const countKeys = [
+    "n_rows_available",
+    "n_rows_sampled",
+    "n_rows_complete",
+    "n_rows_skipped",
+    "n_samples",
+    "n_features_total",
+    "n_features_probed",
+    "n_repeats",
+    "seed",
+    "output_index",
+  ] as const;
+  const counts = {} as Record<(typeof countKeys)[number], number>;
+  for (const key of countKeys) {
+    const value = r[key];
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`${what}: ${key} must be a non-negative safe integer`);
+    }
+    counts[key] = value;
+  }
+  if (
+    counts.n_rows_sampled > counts.n_rows_available ||
+    counts.n_rows_complete + counts.n_rows_skipped !== counts.n_rows_sampled ||
+    counts.n_samples < 2 ||
+    counts.n_samples > counts.n_rows_complete ||
+    counts.n_samples > 256 ||
+    counts.n_features_probed < 1 ||
+    counts.n_features_probed > 64 ||
+    counts.n_features_probed > counts.n_features_total ||
+    counts.n_repeats < 1 ||
+    counts.n_repeats > 10
+  ) {
+    throw new Error(`${what}: inconsistent row, feature, or repeat counts`);
+  }
+  const featureColumnsRaw = r["feature_columns"];
+  if (
+    !Array.isArray(featureColumnsRaw) ||
+    featureColumnsRaw.some((feature) => typeof feature !== "string" || feature.length === 0)
+  ) {
+    throw new Error(`${what}: feature_columns must be a string array`);
+  }
+  const featureColumns = featureColumnsRaw as string[];
+  if (
+    featureColumns.length !== counts.n_features_probed ||
+    new Set(featureColumns).size !== featureColumns.length
+  ) {
+    throw new Error(`${what}: feature_columns do not match n_features_probed`);
+  }
+  const rowsRaw = r["ranking"];
+  if (!Array.isArray(rowsRaw) || rowsRaw.length !== featureColumns.length) {
+    throw new Error(`${what}: ranking length does not match feature_columns`);
+  }
+  const ranking: FeaturePermutationRankingRow[] = rowsRaw.map((rawRow, index) => {
+    const row = expectObject(rawRow, `${what} ranking[${index}]`);
+    const feature = row["feature"];
+    const drop = row["mean_output_drop"];
+    const absolute = row["absolute_mean_output_change"];
+    if (
+      typeof feature !== "string" ||
+      !featureColumns.includes(feature) ||
+      typeof drop !== "number" ||
+      !Number.isFinite(drop) ||
+      typeof absolute !== "number" ||
+      !Number.isFinite(absolute) ||
+      absolute < 0 ||
+      Math.abs(Math.abs(drop) - absolute) > 1e-8 * Math.max(1, absolute)
+    ) {
+      throw new Error(`${what} ranking[${index}] is malformed`);
+    }
+    return {
+      feature,
+      mean_output_drop: drop,
+      absolute_mean_output_change: absolute,
+    };
+  });
+  const rankingFeatures = new Set(ranking.map((row) => row.feature));
+  if (
+    rankingFeatures.size !== ranking.length ||
+    featureColumns.some((feature) => !rankingFeatures.has(feature)) ||
+    ranking.some(
+      (row, index) =>
+        index > 0 &&
+        row.absolute_mean_output_change > ranking[index - 1]!.absolute_mean_output_change,
+    )
+  ) {
+    throw new Error(`${what}: ranking must contain every selected feature once, ordered by absolute change`);
+  }
+  const outputLabel = r["output_label"];
+  if (
+    task === "regression" && outputLabel !== null ||
+    task === "classification" &&
+      !(typeof outputLabel === "string" || typeof outputLabel === "number" || typeof outputLabel === "boolean" || outputLabel === null)
+  ) {
+    throw new Error(`${what}: output_label is incompatible with the model task`);
+  }
+  if (
+    task === "regression" && counts.output_index !== 0 ||
+    counts.output_index > 255 ||
+    counts.seed > 2147483647
+  ) {
+    throw new Error(`${what}: output_index or seed is out of range`);
+  }
+  return {
+    model_id: r["model_id"] as string,
+    model_name: r["model_name"] as string,
+    task,
+    dataset_id: r["dataset_id"] as string,
+    dataset_name: r["dataset_name"] as string,
+    n_rows_available: counts.n_rows_available,
+    n_rows_sampled: counts.n_rows_sampled,
+    n_rows_complete: counts.n_rows_complete,
+    n_rows_skipped: counts.n_rows_skipped,
+    n_samples: counts.n_samples,
+    n_features_total: counts.n_features_total,
+    n_features_probed: counts.n_features_probed,
+    feature_columns: featureColumns,
+    n_repeats: counts.n_repeats,
+    seed: counts.seed,
+    output_index: counts.output_index,
+    output_label: outputLabel ?? null,
+    score_kind: scoreKind,
+    ranking,
+    method: "feature_permutation",
+    method_note: r["method_note"] as string,
+    interpretation_note: r["interpretation_note"] as string,
+  };
 }
 
 /** Narrow the `_explain_body` view — optional keys surface as null. */

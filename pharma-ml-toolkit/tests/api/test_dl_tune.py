@@ -8,13 +8,15 @@ is built and fit on a seeded train side and scored on the held-out
 val side; the winner refits on the full data and registers like any
 trained model.
 
-The roadmap's own acceptance drives the file:
+The API acceptance drives the file:
 
 * tune=true returns a trial table whose best config is among the
-  candidates (the argmax row of the table is the reported best) and
-  the refit metric >= the fixed-config baseline on a seeded fixture
-  (the baseline = the SAME lane pinned to the fixed value, one
-  scale, never a second evaluation authority);
+  candidates (the argmax row of the table is the reported best);
+* the score is explicitly labelled as a hyperparameter-selection
+  score on the seeded objective holdout, not an independent test
+  estimate;
+* the final estimator is refit on all source rows, and the API does
+  not publish a post-refit score on rows it has now seen;
 * the categorical lane rides list-valued keys (``hidden_layers``
   choices);
 * a doomed search is a 422 up front (no search block, an unknown
@@ -116,34 +118,35 @@ def test_the_search_returns_a_trial_table_with_the_best_among_the_candidates(cli
     assert tune["best_params"] == best_row["params"]
     assert tune["best_score"] == pytest.approx(-best_row["value"])
     assert tune["best_score"] > 0.0
-    # the refit's comparable score on the SAME carve rides the report
-    assert isinstance(tune["refit_score"], float)
+    assert tune["score_role"] == "hyperparameter_selection"
+    assert tune["objective_split"] == {
+        "strategy": "seeded_random_holdout",
+        "training_rows": 48,
+        "validation_rows": 12,
+    }
+    assert model["n_train_rows"] == 60
+    assert "refit_score" not in tune
     # the searched block echoes the request's own bounds
     assert tune["searched"]["learning_rate"] == {"low": 0.05, "high": 0.5}
 
 
-def test_the_refit_metric_meets_the_fixed_config_baseline(client):
-    """the roadmap's acceptance clause, on one seeded fixture."""
-    dataset = _upload(client, _fixture_csv(), "tune-baseline.csv")
+def test_the_final_refit_does_not_report_the_tuning_holdout_as_a_test_score(client):
+    """The final model sees all source rows; no leaked post-refit metric is returned."""
+    dataset = _upload(client, _fixture_csv(), "tune-refit-boundary.csv")
+    payload = _tune(client, dataset["dataset_id"])
 
-    tuned = _tune(client, dataset["dataset_id"])
+    tune = payload["tune"]
+    split = tune["objective_split"]
+    assert tune["score_role"] == "hyperparameter_selection"
+    assert split["strategy"] == "seeded_random_holdout"
+    assert split["training_rows"] + split["validation_rows"] == 60
+    assert split["training_rows"] > split["validation_rows"] > 1
 
-    # the fixed-config baseline: the SAME lane pinned to a near-zero
-    # learning rate (a config that barely learns) — one scale, one
-    # carve, never a second evaluation authority
-    baseline = _tune(
-        client,
-        dataset["dataset_id"],
-        search={"learning_rate": {"choices": [1e-5]}},
-        n_trials=1,
-    )
-    assert baseline["tune"]["n_trials"] == 1
-
-    assert tuned["tune"]["refit_score"] >= baseline["tune"]["refit_score"], (
-        "a tuned search over [0.05, 0.5] must meet or beat a pinned "
-        f"1e-5 learning rate on the same carve (got "
-        f"{tuned['tune']['refit_score']} vs {baseline['tune']['refit_score']})"
-    )
+    # The final estimator is refit using the full dataset, including the
+    # objective holdout. That holdout therefore cannot be scored again as
+    # an independent evaluation set.
+    assert payload["model"]["n_train_rows"] == 60
+    assert "refit_score" not in tune
 
 
 def test_the_categorical_lane_rides_list_valued_keys(client):
@@ -318,3 +321,35 @@ def test_cancellation_between_trials_lands_cancelled(client):
         "cancellation between trials must land CANCELLED (the "
         f"population-route precedent); got {state}"
     )
+
+
+def test_openapi_publishes_typed_tune_report_and_no_post_refit_metric(client):
+    """The runtime OpenAPI schema must match the DL tune response contract."""
+    document = client.get("/openapi.json").json()
+    response_schema = (
+        document["paths"]["/api/v1/dl/train"]["post"]["responses"]["200"]
+        ["content"]["application/json"]["schema"]
+    )
+    response_refs = {
+        item["$ref"]
+        for item in response_schema["anyOf"]
+        if "$ref" in item
+    }
+    assert "#/components/schemas/DLTrainSyncResponse" in response_refs
+    assert "#/components/schemas/DLTrainJobResponse" in response_refs
+
+    schemas = document["components"]["schemas"]
+    report = schemas["DLTuneReportResponse"]["properties"]
+    assert report["score_role"]["const"] == "hyperparameter_selection"
+    assert report["objective_split"]["$ref"] == (
+        "#/components/schemas/DLObjectiveSplitResponse"
+    )
+    assert report["trials"]["items"]["$ref"] == (
+        "#/components/schemas/DLTuneTrialResponse"
+    )
+    assert "refit_score" not in report
+    duration = schemas["DLTuneTrialResponse"]["properties"]["duration"]
+    tune = schemas["DLTrainSyncResponse"]["properties"]["tune"]
+    assert duration["anyOf"][1] == {"type": "null"}
+    assert tune["anyOf"][1] == {"type": "null"}
+    assert "default" not in duration and "default" not in tune

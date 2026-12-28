@@ -100,53 +100,38 @@ def _concept_input_matrix(X: Any, n_features: int) -> np.ndarray:
 def _batch_scorer(
     estimator: Any, row_size: int, output_index: int
 ) -> Callable[[np.ndarray], float]:
-    """A mean-per-row scalar scorer over a batch -- occlusion's dual contract, batched.
+    """A mean-per-row scalar scorer over a batch.
 
-    The numpy engine scores through its own forward; every other engine
-    scores through ``predict`` (regression) or ``predict_proba``
-    (classification, ``output_index`` picks the class column) -- the
-    same ladder :func:`_occlusion_score` walks, lifted one dimension so
-    the permutation family can score whole datasets.
+    Prefer the estimator's public prediction contract whenever it exists:
+    predict_proba for a classifier and predict for a regressor. This is
+    essential for fitted Torch estimators whose internal layer stack may
+    expose logits or target-standardized outputs rather than their public
+    probability/original-target predictions. The numpy engine's layer
+    stack remains the fallback for low-level network objects without
+    estimator prediction methods.
     """
-    try:
-        stack = numpy_layer_stack(estimator)
-    except XaiError:
-        stack = None
-    if stack is not None:
-        if row_size != stack.n_features:
-            raise XaiError(
-                f"the row has {row_size} features but the network expects "
-                f"{stack.n_features}"
-            )
-        idx = int(output_index)
-        width = int(np.asarray(_forward_trace(stack, np.zeros((1, row_size)))[0]).size)
-        if idx < 0 or idx >= width:
-            raise XaiError(
-                f"output_index {idx} out of range -- this row produces "
-                f"{width} output(s)"
-            )
-
-        def score_via_stack(batch: np.ndarray) -> float:
-            logits, _trace = _forward_trace(stack, batch)
-            return float(np.mean(np.asarray(logits, dtype=float)[:, idx]))
-
-        return score_via_stack
-
     if hasattr(estimator, "predict_proba"):
         idx = int(output_index)
         probe = np.asarray(
             estimator.predict_proba(np.zeros((1, row_size))), dtype=float
-        ).reshape(-1)
-        if idx < 0 or idx >= probe.size:
+        )
+        if probe.ndim != 2 or probe.shape[0] != 1:
+            raise XaiError(
+                "predict_proba must return a 2-D sample-by-class probability matrix"
+            )
+        if idx < 0 or idx >= probe.shape[1]:
             raise XaiError(
                 f"output_index {idx} out of range -- predict_proba "
-                f"offers {probe.size} class column(s)"
+                f"offers {probe.shape[1]} class column(s)"
             )
 
         def score_via_proba(batch: np.ndarray) -> float:
-            return float(
-                np.mean(np.asarray(estimator.predict_proba(batch), dtype=float)[:, idx])
-            )
+            values = np.asarray(estimator.predict_proba(batch), dtype=float)
+            if values.ndim != 2 or values.shape[1] <= idx:
+                raise XaiError(
+                    "predict_proba returned a malformed or narrower class matrix"
+                )
+            return float(np.mean(values[:, idx]))
 
         return score_via_proba
 
@@ -159,15 +144,37 @@ def _batch_scorer(
             values = np.asarray(estimator.predict(batch), dtype=float).reshape(
                 len(batch), -1
             )
+            if values.shape[1] < 1:
+                raise XaiError("predict returned no output columns")
             return float(np.mean(values[:, 0]))
 
         return score_via_predict
 
-    raise XaiError(
-        "feature permutation needs a numpy-engine estimator or something exposing "
-        "predict/predict_proba"
-    )
+    try:
+        stack = numpy_layer_stack(estimator)
+    except XaiError as exc:
+        raise XaiError(
+            "feature permutation needs an estimator exposing predict/predict_proba "
+            "or a numpy-engine layer stack"
+        ) from exc
+    if row_size != stack.n_features:
+        raise XaiError(
+            f"the row has {row_size} features but the network expects "
+            f"{stack.n_features}"
+        )
+    idx = int(output_index)
+    width = int(np.asarray(_forward_trace(stack, np.zeros((1, row_size)))[0]).size)
+    if idx < 0 or idx >= width:
+        raise XaiError(
+            f"output_index {idx} out of range -- this row produces "
+            f"{width} output(s)"
+        )
 
+    def score_via_stack(batch: np.ndarray) -> float:
+        logits, _trace = _forward_trace(stack, batch)
+        return float(np.mean(np.asarray(logits, dtype=float)[:, idx]))
+
+    return score_via_stack
 
 def _normalize_hidden_index(stack: LayerStack, layer_index: int) -> int:
     """Python-style hidden-layer indexing (negatives wrap) with a typed refusal."""
@@ -616,18 +623,18 @@ def feature_permutation(
     n_repeats: int = 16,
     seed: int | None = None,
     output_index: int = 0,
+    feature_indices: Any = None,
 ) -> AttributionResult:
-    """Permutation importance: the score drop when a column is shuffled (captum).
+    """Model-output sensitivity: mean output change when a column is shuffled (captum).
 
-    Each feature is permuted across ``X``'s rows ``n_repeats`` times
-    (captum redraws the identity permutation) and the mean drop of the
-    mean-per-row score is recorded -- the unsupervised reading of
-    captum's FeaturePermutation (no labels needed: the model's own
-    score drops instead of a labelled metric).  The estimator goes
-    through the same dual contract occlusion uses: the numpy engine's
-    layer stack when available, otherwise any ``predict`` /
-    ``predict_proba`` object.  ``row`` fixes the feature count and the
-    AttributionResult's shape; the values are dataset-level.
+    Each selected feature is permuted across the sample rows for each repeat,
+    then the signed change in the mean model output is recorded. This is
+    label-free output sensitivity, not a held-out predictive-performance
+    metric. Public estimator predictions are preferred (predict_proba for
+    classifiers and predict for regressors), so fitted Torch models use their
+    public probability/original-target scale. The numpy layer stack is only a
+    fallback for low-level network objects without estimator prediction
+    methods. The row fixes feature width; values are dataset-level.
 
     >>> net = _demo_network()
     >>> rng = np.random.default_rng(3)
@@ -649,22 +656,37 @@ def feature_permutation(
     baseline_score = score(matrix)
     rng = np.random.default_rng(seed)
     identity = np.arange(matrix.shape[0])
-    drops = np.zeros(x.size)
-    for feature in range(x.size):
+    if feature_indices is None:
+        selected = np.arange(x.size, dtype=int)
+    else:
+        raw_indices = np.asarray(feature_indices)
+        if raw_indices.ndim != 1 or raw_indices.size == 0:
+            raise XaiError("feature_indices must be a non-empty 1-D index list")
+        if raw_indices.dtype.kind not in "iu":
+            raise XaiError("feature_indices must contain integers")
+        selected = raw_indices.astype(int, copy=False)
+        if np.unique(selected).size != selected.size:
+            raise XaiError("feature_indices must not contain duplicates")
+        if np.any(selected < 0) or np.any(selected >= x.size):
+            raise XaiError(
+                f"feature_indices must be within 0..{x.size - 1}"
+            )
+    drops = np.zeros(selected.size)
+    for result_index, feature in enumerate(selected):
         for _repeat in range(n_repeats):
             order = rng.permutation(matrix.shape[0])
             while np.array_equal(order, identity):
                 order = rng.permutation(matrix.shape[0])
             permuted = matrix.copy()
             permuted[:, feature] = matrix[order, feature]
-            drops[feature] += baseline_score - score(permuted)
+            drops[result_index] += baseline_score - score(permuted)
     return AttributionResult(
         attributions=drops / n_repeats,
         method="feature_permutation",
         kind="perturbation",
         note=(
-            f"feature permutation: {n_repeats} repeats over "
-            f"{matrix.shape[0]} rows, seed={seed}"
+            f"feature permutation: {selected.size} of {x.size} features, "
+            f"{n_repeats} repeats over {matrix.shape[0]} rows, seed={seed}"
         ),
     )
 

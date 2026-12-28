@@ -70,7 +70,12 @@ const TUNE_ANSWER = {
       { number: 2, params: { learning_rate: 0.2 }, value: -0.9167 },
       { number: 3, params: { learning_rate: 0.455 }, value: -0.6667 },
     ],
-    refit_score: 0.9167,
+    score_role: "hyperparameter_selection",
+    objective_split: {
+      strategy: "seeded_random_holdout",
+      training_rows: 48,
+      validation_rows: 12,
+    },
     sampler: "random",
     seed: 0,
     searched: { learning_rate: { low: 0.001, high: 0.5, log: true } },
@@ -126,7 +131,12 @@ describe("dlApi.train — the DL-1 search lane", () => {
     expect(result.tune).not.toBeNull();
     expect(result.tune?.n_trials).toBe(4);
     expect(result.tune?.best_score).toBe(0.9167);
-    expect(result.tune?.refit_score).toBe(0.9167);
+    expect(result.tune?.score_role).toBe("hyperparameter_selection");
+    expect(result.tune?.objective_split).toEqual({
+      strategy: "seeded_random_holdout",
+      training_rows: 48,
+      validation_rows: 12,
+    });
     expect(result.tune?.trials).toHaveLength(4);
     expect(result.tune?.trials[2]?.params).toEqual({ learning_rate: 0.2 });
     expect(result.tune?.searched).toEqual({
@@ -218,11 +228,21 @@ describe("parseDLTuneReport — the strict parser", () => {
     );
   });
 
-  it("throws on a report without its refit score", () => {
+  it("throws when the objective split metadata is missing", () => {
     const broken = { ...TUNE_ANSWER.tune } as Record<string, unknown>;
-    delete broken["refit_score"];
+    delete broken["objective_split"];
     expect(() => parseDLTuneReport(broken, "tune")).toThrow(
-      /are not the report's own types/,
+      /objective_split/,
+    );
+  });
+
+  it("refuses a score role that could mislabel the tuning score", () => {
+    const broken = {
+      ...TUNE_ANSWER.tune,
+      score_role: "independent_test",
+    };
+    expect(() => parseDLTuneReport(broken, "tune")).toThrow(
+      /score_role/,
     );
   });
 });

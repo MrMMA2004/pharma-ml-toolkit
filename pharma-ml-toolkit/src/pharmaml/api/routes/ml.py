@@ -94,6 +94,7 @@ from pharmaml.ml.models import (
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
+from pharmaml.ml.xai import XaiError, feature_permutation
 from pharmaml.viz._compat import close_figure
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.ml_plots import plot_shap_beeswarm, plot_shap_importance
@@ -205,6 +206,18 @@ class MLReportRequest(BaseModel):
     model_id: str | None = None
     dataset_id: str | None = None
     mode: Literal["job", "sync"] = "sync"
+
+
+class FeaturePermutationRequest(BaseModel):
+    """Bounded, label-free output sensitivity for supervised tabular models."""
+
+    model_id: str
+    dataset_id: str | None = None
+    feature_columns: list[str] | None = Field(default=None, min_length=1, max_length=64)
+    max_rows: int = Field(default=128, ge=2, le=256)
+    n_repeats: int = Field(default=5, ge=1, le=10)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    output_index: int = Field(default=0, ge=0, le=255)
 
 
 class ExplainRequest(BaseModel):
@@ -1408,6 +1421,202 @@ def _explain_body(
             "ranking": ranking,
             "preview": preview,
             "artifacts": artifacts,
+        }
+    }
+
+
+@router.post("/feature-permutation")
+def feature_permutation_route(
+    req: FeaturePermutationRequest, request: Request
+) -> dict:
+    """Bounded, model-agnostic output-sensitivity diagnostic for tabular estimators."""
+    model_store = request.app.state.model_store
+    model_record = model_store.get(req.model_id)
+    if model_record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+    if model_record.task not in {"regression", "classification"}:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "feature permutation supports supervised tabular regression/classification "
+                "models; use the model family's dedicated explanation lane otherwise"
+            ),
+        )
+    if isinstance(model_record.model, GraphClassifier):
+        raise HTTPException(
+            status_code=422,
+            detail="graph models require graph-aware attribution, not tabular feature permutation",
+        )
+    if isinstance(
+        model_record.model,
+        (SequenceCNNClassifier, SequenceCNNRegressor, TabularAutoencoder),
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="this model family does not expose a compatible supervised tabular feature matrix",
+        )
+    if model_record.task == "classification" and not hasattr(
+        model_record.model, "predict_proba"
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="classification output sensitivity requires predict_proba support",
+        )
+
+    dataset_id = req.dataset_id or model_record.dataset_id
+    dataset_store = request.app.state.dataset_store
+    dataset = dataset_store.get(dataset_id) if dataset_id else None
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Unknown dataset_id; register a compatible dataset or pass dataset_id.",
+        )
+    if not isinstance(dataset.X, pd.DataFrame):
+        raise HTTPException(
+            status_code=422,
+            detail="feature permutation requires a tabular numeric dataset",
+        )
+    model_features = list(model_record.features)
+    if not model_features:
+        raise HTTPException(
+            status_code=422,
+            detail="the trained model record carries no input feature names",
+        )
+    missing = [name for name in model_features if name not in dataset.X.columns]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the selected dataset is missing model input features: "
+                + ", ".join(missing[:20])
+            ),
+        )
+
+    if req.feature_columns is None:
+        if len(model_features) > 64:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the model has {len(model_features)} features; choose at most 64 "
+                    "feature_columns explicitly to keep the permutation run bounded"
+                ),
+            )
+        selected_features = model_features
+    else:
+        selected_features = req.feature_columns
+        if len(set(selected_features)) != len(selected_features):
+            raise HTTPException(
+                status_code=422, detail="feature_columns must not contain duplicates"
+            )
+        unknown = [name for name in selected_features if name not in model_features]
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "feature_columns must be selected from the trained model's "
+                    "input features; unknown: " + ", ".join(unknown[:20])
+                ),
+            )
+
+    n_rows_available = len(dataset.X)
+    rng = np.random.default_rng(req.seed)
+    if n_rows_available > req.max_rows:
+        sample_rows = np.sort(
+            rng.choice(n_rows_available, size=req.max_rows, replace=False)
+        )
+    else:
+        sample_rows = np.arange(n_rows_available, dtype=int)
+
+    # Bound materialization BEFORE converting to NumPy: even very wide
+    # chemistry descriptor matrices are reduced to at most max_rows here.
+    try:
+        sampled_frame = dataset.X.iloc[sample_rows].loc[:, model_features]
+        sampled_matrix = sampled_frame.to_numpy(dtype=float, copy=False)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"the model's ordered input columns must be numeric: {exc}",
+        ) from exc
+
+    finite_mask = np.isfinite(sampled_matrix).all(axis=1)
+    matrix = sampled_matrix[finite_mask]
+    n_rows_sampled = len(sampled_matrix)
+    n_rows_complete = len(matrix)
+    n_rows_skipped = n_rows_sampled - n_rows_complete
+    if n_rows_complete < 2:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "feature permutation needs at least two complete finite rows "
+                f"within the bounded sample (sampled={n_rows_sampled}, "
+                f"complete={n_rows_complete}, skipped={n_rows_skipped})"
+            ),
+        )
+    feature_indices = [model_features.index(name) for name in selected_features]
+
+    try:
+        result = feature_permutation(
+            model_record.model,
+            matrix,
+            matrix[0],
+            n_repeats=req.n_repeats,
+            seed=req.seed,
+            output_index=req.output_index,
+            feature_indices=feature_indices,
+        )
+    except (XaiError, DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    rows = [
+        {
+            "feature": name,
+            "mean_output_drop": float(value),
+            "absolute_mean_output_change": float(abs(value)),
+        }
+        for name, value in zip(selected_features, result.attributions)
+    ]
+    rows.sort(key=lambda item: item["absolute_mean_output_change"], reverse=True)
+    classes = getattr(model_record.model, "classes_", None)
+    output_label = (
+        json_safe(classes[req.output_index])
+        if model_record.task == "classification"
+        and classes is not None
+        and req.output_index < len(classes)
+        else None
+    )
+    return {
+        "sensitivity": {
+            "model_id": model_record.model_id,
+            "model_name": model_record.name,
+            "task": model_record.task,
+            "dataset_id": dataset_id,
+            "dataset_name": dataset.name,
+            "n_rows_available": n_rows_available,
+            "n_rows_sampled": n_rows_sampled,
+            "n_rows_complete": n_rows_complete,
+            "n_rows_skipped": n_rows_skipped,
+            "n_samples": len(matrix),
+            "n_features_total": len(model_features),
+            "n_features_probed": len(selected_features),
+            "feature_columns": selected_features,
+            "n_repeats": req.n_repeats,
+            "seed": req.seed,
+            "output_index": req.output_index,
+            "output_label": output_label,
+            "score_kind": (
+                "mean_predicted_probability"
+                if model_record.task == "classification"
+                else "mean_prediction"
+            ),
+            "ranking": rows,
+            "method": "feature_permutation",
+            "method_note": result.note,
+            "interpretation_note": (
+                "Positive values mean the mean selected model output fell after "
+                "permutation; negative values mean it rose. This label-free "
+                "sensitivity is not a predictive-performance metric or causal effect. "
+                "Correlated inputs can share or distort permutation effects."
+            ),
         }
     }
 
@@ -2742,7 +2951,7 @@ def multitask_analyze(
         "schema": result["schema"],
         **result,
         "dataset_id": req.dataset_id,
-        "n_rows": int(len(frame)),
+        "n_rows": len(frame),
         "feature_columns": list(req.feature_columns),
         "engine": "pharmaml.ml.multitask",
     }

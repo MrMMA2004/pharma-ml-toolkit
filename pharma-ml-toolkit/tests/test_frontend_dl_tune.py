@@ -126,8 +126,12 @@ def test_the_client_carries_the_tune_block_and_parsers() -> None:
     assert "export function parseDLTuneResult(" in src, (
         "the full tune result parser was removed"
     )
-    assert "export interface DLTuneReport" in src, (
-        "the report surface was removed"
+    assert 'export type DLTuneReport = components["schemas"]["DLTuneReportResponse"]' in src, (
+        "the report surface stopped deriving from the generated OpenAPI schema"
+    )
+    generated = _read(FRONTEND / "src" / "types" / "api.d.ts")
+    assert "DLTuneReportResponse" in generated, (
+        "the generated API types lost the DL tune response schema"
     )
 
 
@@ -174,7 +178,7 @@ def test_the_api_test_file_carries_the_acceptance() -> None:
     assert "test_the_search_returns_a_trial_table_with_the_best_among_the_candidates" in (
         test_src
     )
-    assert "test_the_refit_metric_meets_the_fixed_config_baseline" in test_src
+    assert "test_the_final_refit_does_not_report_the_tuning_holdout_as_a_test_score" in test_src
     assert "test_cancellation_between_trials_lands_cancelled" in test_src
     assert "Cancelled between trials" in test_src or (
         "population-route precedent" in test_src
@@ -189,3 +193,31 @@ def test_roadmap_row_thirteen_is_marked_implemented() -> None:
     ) or (
         "**Implemented (round 383" in src
     ), "the DL-1 row's status was not trued to the r383 implementation"
+
+
+def test_tune_response_contract_stays_typed_across_backend_openapi_and_client() -> None:
+    """The score role/split metadata is one contract across all three layers."""
+    route = _read(ROUTE)
+    client = _read(CLIENT)
+    generated = _read(FRONTEND / "src" / "types" / "api.d.ts")
+    contract = json.loads(_read(CONTRACTS / "openapi.json"))
+
+    assert "class DLTuneReportResponse(BaseModel)" in route
+    assert "class DLObjectiveSplitResponse(BaseModel)" in route
+    assert '@router.post("/train", response_model=DLTrainResponse)' in route
+    operation_schema = contract["paths"]["/api/v1/dl/train"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+    response_refs = {item["$ref"] for item in operation_schema["anyOf"]}
+    assert "#/components/schemas/DLTrainSyncResponse" in response_refs
+    assert "#/components/schemas/DLTrainJobResponse" in response_refs
+    report_schema = contract["components"]["schemas"]["DLTuneReportResponse"]
+    assert report_schema["properties"]["score_role"]["const"] == (
+        "hyperparameter_selection"
+    )
+    assert "refit_score" not in report_schema["properties"]
+    assert "objective_split" in report_schema["properties"]
+    assert "DLTuneReportResponse" in generated
+    assert 'score_role: "hyperparameter_selection"' in generated
+    assert "objective_split:" in generated
+    assert "DLTrainSyncResponse" in generated and "DLTrainJobResponse" in generated
+    assert 'components["schemas"]["DLTrainSyncResponse"] | components["schemas"]["DLTrainJobResponse"]' in generated
+    assert "readonly refit_score" not in client

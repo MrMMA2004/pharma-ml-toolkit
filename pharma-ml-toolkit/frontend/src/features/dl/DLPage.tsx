@@ -96,6 +96,9 @@ import type { components } from "@/types/api.d";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
+import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
+import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
+import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
  * workflow:
@@ -1368,6 +1371,11 @@ export function DLPage({
   const [predictBusy, setPredictBusy] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
+
+  const [conformalStageResult, setConformalStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [sensitivityStageResult, setSensitivityStageResult] =
+    useState<StageResultPayload | null>(null);
 
   // stage 10: visualize (the loss-curve figure artifact)
   const [figureFormat, setFigureFormat] = useState<"PNG" | "SVG" | "TIFF" | "JPEG">("PNG");
@@ -2785,10 +2793,24 @@ export function DLPage({
         break;
       }
       case "evaluate-predictions": {
-        if (predictResult === null) return null;
+        if (
+          predictResult === null &&
+          conformalStageResult === null &&
+          sensitivityStageResult === null
+        ) {
+          return null;
+        }
         title = "Evaluation and predictions";
-        rows.push(...dlPredictRows(predictResult));
-        figures.push(...dlEvaluationFigures(predictResult));
+        if (predictResult !== null) {
+          rows.push(...dlPredictRows(predictResult));
+          figures.push(...dlEvaluationFigures(predictResult));
+        }
+        for (const payload of [conformalStageResult, sensitivityStageResult]) {
+          if (payload === null) continue;
+          rows.push(...(payload.rows ?? []));
+          figures.push(...(payload.figures ?? []));
+          artifacts.push(...(payload.artifacts ?? []));
+        }
         break;
       }
       case "visualize": {
@@ -3097,6 +3119,8 @@ export function DLPage({
     tuneResult,
     metricsPoints,
     predictResult,
+    conformalStageResult,
+    sensitivityStageResult,
     figureArtifact,
     figureFormat,
     checkpointArtifact,
@@ -3278,6 +3302,26 @@ export function DLPage({
             )}
           </CardContent>
         </Card>
+        {selected !== null ? (
+          <div className="mt-4 space-y-2">
+            <Card>
+              <CardContent>
+                <p className="text-sm font-medium text-[var(--color-foreground)]">
+                  ML feature-selection methods for tabular deep learning
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                  Reuses the Machine Learning workflow's leakage-aware Top-K
+                  selector. This is a diagnostic report: it does not silently
+                  alter the registered dataset or the DL model's input columns.
+                  Apply a chosen feature set by creating a derived dataset
+                  before training. This lane is for tabular datasets; it is not
+                  applied to graph, sequence, or image representations.
+                </p>
+              </CardContent>
+            </Card>
+            <FeatureSelectionLane selected={selected} />
+          </div>
+        ) : null}
         </>
       )}
 
@@ -3772,10 +3816,16 @@ export function DLPage({
                     <span className="font-semibold">
                       best of {tuneResult.n_trials} trial(s)
                     </span>{" "}
-                    — score {formatValue(tuneResult.best_score)} · refit{" "}
-                    {formatValue(tuneResult.refit_score)} · sampler{" "}
+                    — tuning score {formatValue(tuneResult.best_score)} · objective split{" "}
+                    {tuneResult.objective_split.training_rows} train /{" "}
+                    {tuneResult.objective_split.validation_rows} validation rows · sampler{" "}
                     {tuneResult.sampler} (seed {tuneResult.seed}) · best{" "}
                     {JSON.stringify(tuneResult.best_params)}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    This score is used to select hyperparameters and is not an independent test estimate.
+                    The final model is refit on all source rows; assess generalization with a separate,
+                    untouched test set.
                   </p>
                   <TuneTrialsChart report={tuneResult} />
                   <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
@@ -4056,6 +4106,16 @@ export function DLPage({
             ) : null}
           </CardContent>
         </Card>
+        <ConformalEvaluationLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setConformalStageResult}
+        />
+        <ModelOutputSensitivityLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setSensitivityStageResult}
+        />
         </>
       )}
 

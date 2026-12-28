@@ -121,6 +121,7 @@ def test_spot_lanes_stay_connected() -> None:
         ("GET", "/api/v1/amr/taxonomy/imports"),
         ("POST", "/api/v1/ml/report"),
         ("POST", "/api/v1/ml/feature-selection"),
+        ("POST", "/api/v1/ml/feature-permutation"),
         ("GET", "/api/v1/applicability-domain/catalog"),
         ("GET", "/api/v1/workflow/runs/{run_id}"),
         ("GET", "/api/v1/database/preferences/{key}"),

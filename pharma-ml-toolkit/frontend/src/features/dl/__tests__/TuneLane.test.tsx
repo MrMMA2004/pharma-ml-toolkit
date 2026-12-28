@@ -246,7 +246,12 @@ const TUNE_RESULT = {
         value: -0.6667,
       },
     ],
-    refit_score: 0.9167,
+    score_role: "hyperparameter_selection",
+    objective_split: {
+      strategy: "seeded_random_holdout",
+      training_rows: 48,
+      validation_rows: 12,
+    },
     sampler: "random",
     seed: 0,
     searched: {
@@ -367,7 +372,10 @@ describe("DLPage stage 7b — the DL-1 hyperparameter search lane", () => {
     expect(
       await screen.findByText(/best of 4 trial\(s\)/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/refit 0\.9167/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/used to select hyperparameters and is not an independent test estimate/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/48 train \/ 12 validation rows/)).toBeInTheDocument();
     const bestRow = screen
       .getByText('{"learning_rate":0.2}')
       .closest("tr");

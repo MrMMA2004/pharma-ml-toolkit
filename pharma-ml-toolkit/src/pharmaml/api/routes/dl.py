@@ -213,7 +213,7 @@ class DLTrainRequest(BaseModel):
         "tabular_transformer_regressor",
     ]
     hyperparams: dict[str, Any] | None = None
-    # DL-1 (the roadmap's row 13) — the search lane: `tune: true`
+    # DL-1 (the roadmap's row 13) — the search lane: tune=true
     # rides the same route with a bounded per-key search space over
     # the SAME constructor vocabulary (choices, or low/high — int
     # specs when both bounds are ints, float otherwise with optional
@@ -225,6 +225,61 @@ class DLTrainRequest(BaseModel):
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
     mode: Literal["job", "sync"] = "job"
 
+
+class DLObjectiveSplitResponse(BaseModel):
+    """The actual seeded objective split used for HPO candidate ranking."""
+
+    strategy: Literal["seeded_random_holdout"]
+    training_rows: int = Field(ge=1)
+    validation_rows: int = Field(ge=2)
+
+
+class DLTuneTrialResponse(BaseModel):
+    """One completed HPO trial in the study's smaller-is-better scale."""
+
+    number: int = Field(ge=0)
+    params: dict[str, Any]
+    value: float
+    duration: float | None = None
+
+
+class DLTuneReportResponse(BaseModel):
+    """Typed report for the DL hyperparameter-selection stage.
+
+    best_score is a model-selection score on the repeated objective
+    holdout, not an independent estimate of generalization. The final model
+    is refit on all source rows, so no post-refit score on that holdout is
+    published.
+    """
+
+    best_params: dict[str, Any]
+    best_score: float
+    score_role: Literal["hyperparameter_selection"]
+    objective_split: DLObjectiveSplitResponse
+    n_trials: int = Field(ge=1, le=50)
+    task: Literal["classification", "regression"]
+    trials: list[DLTuneTrialResponse]
+    sampler: Literal["tpe", "random"]
+    seed: int = Field(ge=0, le=2**31 - 1)
+    searched: dict[str, dict[str, Any]]
+
+
+class DLTrainSyncResponse(BaseModel):
+    """Synchronous response; tune is null for fixed-configuration fit."""
+
+    mode: Literal["sync"]
+    model: dict[str, Any]
+    tune: DLTuneReportResponse | None = None
+
+
+class DLTrainJobResponse(BaseModel):
+    """Managed-job submission response; its eventual result uses the job API."""
+
+    mode: Literal["job"]
+    job: dict[str, Any]
+
+
+DLTrainResponse = DLTrainSyncResponse | DLTrainJobResponse
 
 def _build_search_space(
     search: dict[str, dict[str, Any]] | None, network_name: str
@@ -398,8 +453,10 @@ def _dl_matrix_bytes(X) -> int:
     from pharmaml.ml.parallelism import _matrix_bytes
 
     return int(_matrix_bytes(X))
-@router.post("/train")
-def dl_train(req: DLTrainRequest, request: Request) -> dict:
+@router.post("/train", response_model=DLTrainResponse)
+def dl_train(
+    req: DLTrainRequest, request: Request
+) -> DLTrainJobResponse | DLTrainSyncResponse:
     store = request.app.state.dataset_store
     dataset = store.get(req.dataset_id)
     if dataset is None:
@@ -437,15 +494,17 @@ def dl_train(req: DLTrainRequest, request: Request) -> dict:
     if req.tune:
         if req.mode == "sync":
             assert space is not None  # built in the guard above
-            return {
-                "mode": "sync",
-                **_dl_tune_body(
-                    req.dataset_id, dataset.X, dataset.y, dataset.target,
-                    req.network, req.hyperparams, space,
-                    req.n_trials, req.sampler, req.seed,
-                    model_store, search_echo=req.search, bus=bus,
-                ),
-            }
+            tuned = _dl_tune_body(
+                req.dataset_id, dataset.X, dataset.y, dataset.target,
+                req.network, req.hyperparams, space,
+                req.n_trials, req.sampler, req.seed,
+                model_store, search_echo=req.search, bus=bus,
+            )
+            return DLTrainSyncResponse(
+                mode="sync",
+                model=tuned["model"],
+                tune=tuned["tune"],
+            )
         record = manager.submit(
             "dl.train",
             "deep-learning",
@@ -475,16 +534,17 @@ def dl_train(req: DLTrainRequest, request: Request) -> dict:
             bus=bus,
             manager=manager,
         )
-        return {"mode": "job", "job": record.public()}
+        return DLTrainJobResponse(mode="job", job=record.public())
     if req.mode == "sync":
-        return {
-            "mode": "sync",
-            **_dl_train_body(
+        return DLTrainSyncResponse(
+            mode="sync",
+            model=_dl_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.network, req.hyperparams, model_store,
                 bus=bus,
             ),
-        }
+            tune=None,
+        )
     record = manager.submit(
         "dl.train",
         "deep-learning",
@@ -511,7 +571,7 @@ def dl_train(req: DLTrainRequest, request: Request) -> dict:
         bus=bus,
         manager=manager,
     )
-    return {"mode": "job", "job": record.public()}
+    return DLTrainJobResponse(mode="job", job=record.public())
 
 
 # -- DL-1: the search lane body (the roadmap's row 13) ---------------------

@@ -3395,6 +3395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/feature-permutation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Feature Permutation Route */
+        post: operations["feature_permutation_api_v1_ml_feature_permutation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/feature-selection": {
         parameters: {
             query?: never;
@@ -6818,6 +6835,75 @@ export interface components {
              */
             tune: boolean;
         };
+        /** DLObjectiveSplitResponse */
+        DLObjectiveSplitResponse: {
+            /** @enum {string} */
+            strategy: "seeded_random_holdout";
+            /** Training Rows */
+            training_rows: number;
+            /** Validation Rows */
+            validation_rows: number;
+        };
+        /** DLTuneTrialResponse */
+        DLTuneTrialResponse: {
+            /** Number */
+            number: number;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Value */
+            value: number;
+            /** Duration */
+            duration?: number | null;
+        };
+        /** DLTuneReportResponse */
+        DLTuneReportResponse: {
+            /** Best Params */
+            best_params: {
+                [key: string]: unknown;
+            };
+            /** Best Score */
+            best_score: number;
+            /** @enum {string} */
+            score_role: "hyperparameter_selection";
+            objective_split: components["schemas"]["DLObjectiveSplitResponse"];
+            /** N Trials */
+            n_trials: number;
+            /** @enum {string} */
+            task: "classification" | "regression";
+            trials: components["schemas"]["DLTuneTrialResponse"][];
+            /** @enum {string} */
+            sampler: "tpe" | "random";
+            /** Seed */
+            seed: number;
+            /** Searched */
+            searched: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** DLTrainSyncResponse */
+        DLTrainSyncResponse: {
+            /** @enum {string} */
+            mode: "sync";
+            /** Model */
+            model: {
+                [key: string]: unknown;
+            };
+            /** Tune */
+            tune?: components["schemas"]["DLTuneReportResponse"] | null;
+        };
+        /** DLTrainJobResponse */
+        DLTrainJobResponse: {
+            /** @enum {string} */
+            mode: "job";
+            /** Job */
+            job: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * DatasetColumnsRequest
          * @description Ordered, bounded multi-column retrieval from one dataset.
@@ -7498,6 +7584,23 @@ export interface components {
             mode: "job" | "sync";
             /** Model Id */
             model_id: string;
+        };
+        /**
+         * FeaturePermutationRequest
+         * @description Bounded, label-free output sensitivity for supervised tabular models.
+         */
+        FeaturePermutationRequest: {
+            dataset_id?: string | null;
+            feature_columns?: string[] | null;
+            /** @default 128 */
+            max_rows?: number;
+            model_id: string;
+            /** @default 5 */
+            n_repeats?: number;
+            /** @default 0 */
+            output_index?: number;
+            /** @default 42 */
+            seed?: number;
         };
         /**
          * FactorSpecModel
@@ -15015,9 +15118,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DLTrainSyncResponse"] | components["schemas"]["DLTrainJobResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16942,6 +17043,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feature_permutation_api_v1_ml_feature_permutation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeaturePermutationRequest"];
             };
         };
         responses: {
