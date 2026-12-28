@@ -604,7 +604,7 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
     const setsTable = screen.getByLabelText(
       en.mlExplainability.labelSetRowsAria,
     );
-    expect(setsTable).toHaveTextContent("0 | 1");
+    expect(setsTable).toHaveTextContent("0, 1");
 
     // the runtime switch — the classification panel's aria names follow
     getSettingsStore().update({ language: "fa" });
@@ -616,7 +616,7 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText(fa.mlExplainability.labelSetRowsAria),
-    ).toHaveTextContent("0 | 1");
+    ).toHaveTextContent("0, 1");
     expect(
       screen.getByLabelText(fa.mlExplainability.perClassCoverageTableAria),
     ).toBeInTheDocument();
