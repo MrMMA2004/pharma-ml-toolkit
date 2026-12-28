@@ -145,8 +145,55 @@ async function runOdeSmoke(page) {
     "0 100 cmt=depot ii=12 addl=2",
   ].join("\n"));
   await page.getByLabel("the ODE NCA column").fill("C2");
+  const odeResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/pkpd/ode") &&
+      response.request().method() === "POST",
+    { timeout: 180_000 },
+  );
   await page.getByRole("button", { name: "Simulate ODE", exact: true })
     .click({ timeout: 180_000 });
+  const odeResponse = await odeResponsePromise;
+  if (!odeResponse.ok()) {
+    throw new Error(`Installed PK/PD ODE API returned HTTP ${odeResponse.status()}.`);
+  }
+  const odePayload = await odeResponse.json();
+  const odeTimes = odePayload.times;
+  const c2 = odePayload.outputs?.C2;
+  if (
+    odePayload.n_points !== 49 ||
+    !Array.isArray(odeTimes) ||
+    odeTimes.length !== 49 ||
+    !Array.isArray(c2) ||
+    c2.length !== 49 ||
+    odePayload.nca?.column !== "C2" ||
+    c2.some((value) => !Number.isFinite(value))
+  ) {
+    throw new Error("Installed PK/PD ODE response failed its 49-point C2/NCA contract.");
+  }
+  const referenceC2 = (time) =>
+    [0, 12, 24].reduce((total, doseTime) => {
+      const elapsed = time - doseTime;
+      if (elapsed < 0) return total;
+      return total +
+        (100 / (10 * (1 - 0.3))) *
+          (Math.exp(-0.3 * elapsed) - Math.exp(-elapsed));
+    }, 0);
+  const referenceChecks = [0.5, 12.5].map((time) => {
+    const index = odeTimes.findIndex((value) => Math.abs(value - time) < 1e-8);
+    if (index < 0) {
+      throw new Error(`Installed PK/PD ODE response omitted reference time ${time} h.`);
+    }
+    const expected = referenceC2(time);
+    const observed = c2[index];
+    const absoluteError = Math.abs(observed - expected);
+    if (absoluteError > 0.002) {
+      throw new Error(
+        `Installed PK/PD ODE C2 mismatch at ${time} h: ${observed} vs ${expected} mg/L.`,
+      );
+    }
+    return { time_h: time, expected_mg_l: expected, observed_mg_l: observed, absolute_error: absoluteError };
+  });
   await page.getByText(/states depot · centr/i).waitFor({
     state: "visible",
     timeout: 180_000,
@@ -163,6 +210,16 @@ async function runOdeSmoke(page) {
     state: "visible",
     timeout: 30_000,
   });
+  return {
+    model: "two-compartment oral depot -> central",
+    event: "100 mg at t=0; q12h; 2 additional doses",
+    time_grid_points: odePayload.n_points,
+    output: "C2 = centr / V",
+    nca_column: odePayload.nca.column,
+    nca_summary: odePayload.nca.summary,
+    engine: "ODEModel + solve_ode (RK4)",
+    analytical_reference_checks: referenceChecks,
+  };
 }
 
 async function runImportedStatPlotsSmoke(page, report) {
@@ -522,16 +579,8 @@ async function main() {
 
     // Exercise the real installed PK/PD ODE model parser, dosing events,
     // declared output, numerical solver and NCA-on-top through visible controls.
-    await runOdeSmoke(page);
+    report.checks.pkpdOdeReference = await runOdeSmoke(page);
     report.checks.installedPkpdOdeSimulation = true;
-    report.checks.pkpdOdeReference = {
-      model: "two-compartment oral depot -> central",
-      event: "100 mg at t=0; q12h; 2 additional doses",
-      time_grid_points: 49,
-      output: "C2 = centr / V",
-      nca_column: "C2",
-      engine: "ODEModel + solve_ode (RK4)",
-    };
 
     const initialSnapshot = windowsProcessSnapshot(hostPid);
     report.resourceSamples.push({
