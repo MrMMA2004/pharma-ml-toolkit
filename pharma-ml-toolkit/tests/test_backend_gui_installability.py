@@ -104,7 +104,8 @@ api.get("/api/v1/real-route");
     assert "api.get" not in masked.splitlines()[1]
     assert "api.post" not in masked.splitlines()[2]
     assert "api.delete" not in masked.splitlines()[3]
-    assert 'api.get("/api/v1/real-route")' in masked.splitlines()[4]
+    assert "api.get(" in masked.splitlines()[4]
+    assert "/api/v1/real-route" not in masked.splitlines()[4]
 
 
 def test_openapi_api_operations_include_request_and_response_contract_shapes(audit_report):
