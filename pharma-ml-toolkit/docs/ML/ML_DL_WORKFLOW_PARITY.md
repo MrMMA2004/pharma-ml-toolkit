@@ -42,21 +42,17 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **DL model explanation depth:** add validated gradient / integrated-gradient
-   attribution and local feature attribution for supported torch tabular models.
-   The existing shared permutation lane is output sensitivity, not a substitute
-   for gradient attributions or predictive-performance permutation importance.
-2. **DL cross-validation:** introduce fold-aware training with per-fold
+1. **DL cross-validation:** introduce fold-aware training with per-fold
    isolation of preprocessing, tuning, and early stopping. Only then surface
    fold metrics in the shared model comparison view.
-3. **Shared experiment configuration:** factor common split/seed/metric
+2. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining different
    model-specific controls.
-4. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
+3. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
    partitioning where the domain supports it, and record the selected split
    design in the evaluation result/provenance. The current shared panel uses a
    seeded random partition and explicitly states the exchangeability assumption.
-5. **Cross-family comparison:** compare ML and DL models only on a common,
+4. **Cross-family comparison:** compare ML and DL models only on a common,
    explicitly defined held-out dataset and metric contract; do not compare
    ML CV means with DL validation scores as if they were equivalent.
 
