@@ -1372,6 +1372,11 @@ export function DLPage({
   const [predictError, setPredictError] = useState<string | null>(null);
   const [predictResult, setPredictResult] = useState<PredictResponse | null>(null);
 
+  const [conformalStageResult, setConformalStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [sensitivityStageResult, setSensitivityStageResult] =
+    useState<StageResultPayload | null>(null);
+
   // stage 10: visualize (the loss-curve figure artifact)
   const [figureFormat, setFigureFormat] = useState<"PNG" | "SVG" | "TIFF" | "JPEG">("PNG");
   const [figureArtifact, setFigureArtifact] = useState<ArtifactView | null>(null);
@@ -2788,10 +2793,24 @@ export function DLPage({
         break;
       }
       case "evaluate-predictions": {
-        if (predictResult === null) return null;
+        if (
+          predictResult === null &&
+          conformalStageResult === null &&
+          sensitivityStageResult === null
+        ) {
+          return null;
+        }
         title = "Evaluation and predictions";
-        rows.push(...dlPredictRows(predictResult));
-        figures.push(...dlEvaluationFigures(predictResult));
+        if (predictResult !== null) {
+          rows.push(...dlPredictRows(predictResult));
+          figures.push(...dlEvaluationFigures(predictResult));
+        }
+        for (const payload of [conformalStageResult, sensitivityStageResult]) {
+          if (payload === null) continue;
+          rows.push(...(payload.rows ?? []));
+          figures.push(...(payload.figures ?? []));
+          artifacts.push(...(payload.artifacts ?? []));
+        }
         break;
       }
       case "visualize": {
@@ -3100,6 +3119,8 @@ export function DLPage({
     tuneResult,
     metricsPoints,
     predictResult,
+    conformalStageResult,
+    sensitivityStageResult,
     figureArtifact,
     figureFormat,
     checkpointArtifact,
@@ -4079,8 +4100,16 @@ export function DLPage({
             ) : null}
           </CardContent>
         </Card>
-        <ConformalEvaluationLane model={trainedModel} datasets={datasets} />
-        <ModelOutputSensitivityLane model={trainedModel} datasets={datasets} />
+        <ConformalEvaluationLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setConformalStageResult}
+        />
+        <ModelOutputSensitivityLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setSensitivityStageResult}
+        />
         </>
       )}
 
