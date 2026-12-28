@@ -420,7 +420,7 @@ def ode(req: OdeRequest, request: Request) -> dict:
     """
     try:
         model = ODEModel(req.model, name="api-ode")
-    except (ValueError, DataValidationError) as exc:
+    except (ArithmeticError, ValueError, DataValidationError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     default_cmt = model.states[0] if model.states else 1
     # the engine's own factory rides each row: it expands ii/addl
