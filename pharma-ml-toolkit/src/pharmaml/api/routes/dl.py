@@ -542,7 +542,7 @@ def dl_train(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.network, req.hyperparams, model_store,
                 bus=bus,
-            ),
+            )["model"],
             tune=None,
         )
     record = manager.submit(
