@@ -12,7 +12,7 @@ import math
 import operator
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable, cast
 
 _BINARY_OPERATORS = {
     ast.Add: operator.add,
@@ -149,7 +149,9 @@ def _evaluate_node(
         unary_operation = _UNARY_OPERATORS.get(type(node.op))
         if unary_operation is None:
             raise ValueError("unsupported unary operator")
-        return unary_operation(_evaluate_node(node.operand, variables, functions))
+        return cast(Callable[[Any], Any], unary_operation)(
+            _evaluate_node(node.operand, variables, functions)
+        )
     if isinstance(node, ast.Compare):
         left = _evaluate_node(node.left, variables, functions)
         result: Any = None
