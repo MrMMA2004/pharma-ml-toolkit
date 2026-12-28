@@ -1090,6 +1090,52 @@ export interface ExplainOptions {
 }
 
 /** Bounded, label-free model-output sensitivity by column permutation. */
+export interface IntegratedGradientsOptions {
+  readonly modelId: string;
+  readonly datasetId: string | null;
+  readonly rowIndex: number;
+  readonly steps: number;
+  readonly baseline: "dataset_median" | "zero";
+  readonly maxBaselineRows: number;
+  readonly seed: number;
+  readonly outputIndex: number;
+}
+
+export interface IntegratedGradientsRankingRow {
+  readonly feature: string;
+  readonly input_value: number;
+  readonly baseline_value: number;
+  readonly attribution: number;
+  readonly absolute_attribution: number;
+}
+
+export interface IntegratedGradientsResult {
+  readonly model_id: string;
+  readonly model_name: string;
+  readonly task: "regression" | "classification";
+  readonly dataset_id: string;
+  readonly dataset_name: string;
+  readonly row_index: number;
+  readonly n_features: number;
+  readonly steps: number;
+  readonly seed: number;
+  readonly output_index: number;
+  readonly output_label: unknown | null;
+  readonly score_kind: "predicted_probability" | "original_scale_prediction";
+  readonly output_value: number;
+  readonly baseline_output_value: number;
+  readonly baseline_strategy: "dataset_median" | "zero";
+  readonly baseline_rows_sampled: number;
+  readonly baseline_rows_complete: number;
+  readonly baseline_rows_skipped: number;
+  readonly convergence_delta: number;
+  readonly ranking: readonly IntegratedGradientsRankingRow[];
+  readonly method: "integrated_gradients";
+  readonly method_note: string;
+  readonly interpretation_note: string;
+}
+
+
 export interface FeaturePermutationOptions {
   readonly modelId: string;
   readonly datasetId: string | null;
@@ -2977,6 +3023,32 @@ export const mlApi = {
       request,
     );
     return parseFeaturePermutationResult(raw, "feature-permutation result");
+  },
+
+  /**
+   * POST /api/v1/ml/integrated-gradients — local autograd attribution
+   * for fitted tabular Torch MLP/Transformer models. The baseline is
+   * either zero in original feature units or a seeded bounded dataset
+   * median; the score is a class probability or original-scale target.
+   */
+  async integratedGradients(
+    options: IntegratedGradientsOptions,
+  ): Promise<IntegratedGradientsResult> {
+    const request = {
+      model_id: options.modelId,
+      dataset_id: options.datasetId,
+      row_index: options.rowIndex,
+      steps: options.steps,
+      baseline: options.baseline,
+      max_baseline_rows: options.maxBaselineRows,
+      seed: options.seed,
+      output_index: options.outputIndex,
+    };
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/ml/integrated-gradients",
+      request,
+    );
+    return parseIntegratedGradientsResult(raw, "integrated-gradients result");
   },
 
   /**
@@ -5946,6 +6018,193 @@ export function parseFeaturePermutationResult(
 }
 
 /** Narrow the `_explain_body` view — optional keys surface as null. */
+function parseIntegratedGradientsResult(
+  raw: unknown,
+  what: string,
+): IntegratedGradientsResult {
+  const root = expectObject(raw, what);
+  const r = expectObject(root["attribution"], `${what} attribution`);
+  const task = r["task"];
+  if (task !== "regression" && task !== "classification") {
+    throw new Error(`${what}: task must be regression or classification`);
+  }
+  const scoreKind =
+    task === "classification"
+      ? "predicted_probability"
+      : "original_scale_prediction";
+  if (r["score_kind"] !== scoreKind) {
+    throw new Error(`${what}: score_kind does not match the model task`);
+  }
+  const baselineStrategy = r["baseline_strategy"];
+  if (
+    baselineStrategy !== "zero" &&
+    baselineStrategy !== "dataset_median"
+  ) {
+    throw new Error(`${what}: unsupported baseline strategy`);
+  }
+  const strings = [
+    "model_id",
+    "model_name",
+    "dataset_id",
+    "dataset_name",
+    "method_note",
+    "interpretation_note",
+  ] as const;
+  for (const key of strings) {
+    if (typeof r[key] !== "string" || (r[key] as string).length === 0) {
+      throw new Error(`${what}: ${key} must be a non-empty string`);
+    }
+  }
+  if (r["method"] !== "integrated_gradients") {
+    throw new Error(`${what}: unsupported attribution method`);
+  }
+  const counts = [
+    "row_index",
+    "n_features",
+    "steps",
+    "seed",
+    "output_index",
+    "baseline_rows_sampled",
+    "baseline_rows_complete",
+    "baseline_rows_skipped",
+  ] as const;
+  const values = {} as Record<(typeof counts)[number], number>;
+  for (const key of counts) {
+    const value = r[key];
+    if (
+      typeof value !== "number" ||
+      !Number.isSafeInteger(value) ||
+      value < 0
+    ) {
+      throw new Error(`${what}: ${key} must be a non-negative safe integer`);
+    }
+    values[key] = value;
+  }
+  if (
+    values.n_features < 1 ||
+    values.n_features > 4096 ||
+    values.steps < 2 ||
+    values.steps > 256 ||
+    values.seed > 2147483647 ||
+    values.output_index > 255 ||
+    values.baseline_rows_sampled > 512 ||
+    values.baseline_rows_complete + values.baseline_rows_skipped !==
+      values.baseline_rows_sampled ||
+    (baselineStrategy === "zero" &&
+      (values.baseline_rows_sampled !== 0 ||
+        values.baseline_rows_complete !== 0 ||
+        values.baseline_rows_skipped !== 0)) ||
+    (baselineStrategy === "dataset_median" &&
+      values.baseline_rows_complete < 2)
+  ) {
+    throw new Error(`${what}: inconsistent feature, step, or baseline counts`);
+  }
+  if (task === "regression" && values.output_index !== 0) {
+    throw new Error(`${what}: regression output_index must be zero`);
+  }
+  const numericKeys = [
+    "output_value",
+    "baseline_output_value",
+    "convergence_delta",
+  ] as const;
+  const numeric = {} as Record<(typeof numericKeys)[number], number>;
+  for (const key of numericKeys) {
+    const value = r[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new Error(`${what}: ${key} must be finite`);
+    }
+    numeric[key] = value;
+  }
+  const outputLabel = r["output_label"];
+  if (
+    task === "regression" && outputLabel !== null ||
+    task === "classification" &&
+      !(typeof outputLabel === "string" ||
+        typeof outputLabel === "number" ||
+        typeof outputLabel === "boolean" ||
+        outputLabel === null)
+  ) {
+    throw new Error(`${what}: output_label is incompatible with the model task`);
+  }
+  const rowsRaw = r["ranking"];
+  if (!Array.isArray(rowsRaw) || rowsRaw.length !== values.n_features) {
+    throw new Error(`${what}: ranking length does not match n_features`);
+  }
+  const ranking: IntegratedGradientsRankingRow[] = rowsRaw.map(
+    (rawRow, index) => {
+      const row = expectObject(rawRow, `${what} ranking[${index}]`);
+      const feature = row["feature"];
+      const inputValue = row["input_value"];
+      const baselineValue = row["baseline_value"];
+      const attribution = row["attribution"];
+      const absolute = row["absolute_attribution"];
+      if (
+        typeof feature !== "string" ||
+        feature.length === 0 ||
+        typeof inputValue !== "number" ||
+        !Number.isFinite(inputValue) ||
+        typeof baselineValue !== "number" ||
+        !Number.isFinite(baselineValue) ||
+        typeof attribution !== "number" ||
+        !Number.isFinite(attribution) ||
+        typeof absolute !== "number" ||
+        !Number.isFinite(absolute) ||
+        absolute < 0 ||
+        Math.abs(Math.abs(attribution) - absolute) >
+          1e-8 * Math.max(1, absolute)
+      ) {
+        throw new Error(`${what} ranking[${index}] is malformed`);
+      }
+      return {
+        feature,
+        input_value: inputValue,
+        baseline_value: baselineValue,
+        attribution,
+        absolute_attribution: absolute,
+      };
+    },
+  );
+  const featureNames = new Set(ranking.map((row) => row.feature));
+  if (
+    featureNames.size !== ranking.length ||
+    ranking.some(
+      (row, index) =>
+        index > 0 &&
+        row.absolute_attribution > ranking[index - 1]!.absolute_attribution,
+    )
+  ) {
+    throw new Error(
+      `${what}: ranking must contain unique features ordered by absolute attribution`,
+    );
+  }
+  return {
+    model_id: r["model_id"] as string,
+    model_name: r["model_name"] as string,
+    task,
+    dataset_id: r["dataset_id"] as string,
+    dataset_name: r["dataset_name"] as string,
+    row_index: values.row_index,
+    n_features: values.n_features,
+    steps: values.steps,
+    seed: values.seed,
+    output_index: values.output_index,
+    output_label: outputLabel ?? null,
+    score_kind: scoreKind,
+    output_value: numeric.output_value,
+    baseline_output_value: numeric.baseline_output_value,
+    baseline_strategy: baselineStrategy,
+    baseline_rows_sampled: values.baseline_rows_sampled,
+    baseline_rows_complete: values.baseline_rows_complete,
+    baseline_rows_skipped: values.baseline_rows_skipped,
+    convergence_delta: numeric.convergence_delta,
+    ranking,
+    method: "integrated_gradients",
+    method_note: r["method_note"] as string,
+    interpretation_note: r["interpretation_note"] as string,
+  };
+}
+
+
 function parseExplainView(raw: unknown, what: string): ExplainResult {
   const r = expectObject(raw, what);
   const modelId = r["model_id"];
