@@ -486,6 +486,11 @@ class JobManager:
                 continue
             try:
                 future.result(timeout=max(0.0, deadline - time.monotonic()))
+            except SystemExit:
+                # A worker callable can raise SystemExit; the Future stores
+                # it as its exception, but it must not abort host shutdown
+                # before the executor receives its shutdown signal.
+                continue
             except Exception:  # noqa: BLE001 — drain is bounded and non-throwing
                 # A Future cancelled while still queued is a completed
                 # cancellation, not an undrained worker.
