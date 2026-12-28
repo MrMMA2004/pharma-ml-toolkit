@@ -290,3 +290,22 @@ describe("shared model-evaluation capabilities in DL", () => {
     ).toBeInTheDocument();
   });
 });
+
+
+describe("shared model-output sensitivity in DL", () => {
+  it("mounts the reusable permutation-sensitivity lane in Evaluate", async () => {
+    render(
+      <DLPage
+        stageRequest={{ stageId: "evaluate-predictions", nonce: 12 }}
+        onStageRequestConsumed={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Prediction Output Sensitivity — Feature Permutation/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Train or select a supervised tabular model to inspect its prediction sensitivity/i),
+    ).toBeInTheDocument();
+  });
+});
