@@ -27,6 +27,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -89,28 +91,32 @@ def test_the_native_thread_cap_keeps_the_global_sum() -> None:
     first = scheduler.admit("job-t1", 2, matrix_bytes=1_000)
     # 8 threads free of 8; 2 workers x 4 = 8 threads, none left
     assert first.total_native_threads == 8
-    second = scheduler.admit("job-t2", 2, matrix_bytes=1_000)
-    # zero threads free: the per-worker cap floors at the 1-thread
-    # minimum WITH the visible advisory
-    assert second.native_threads_per_worker == 1
-    assert "native-thread budget near-exhausted" in (second.advisory or "")
+    # zero threads free: the honest refusal (the overcommit floor the
+    # overcommit-refusal fix removed -- the sum must never exceed the
+    # process-wide ceiling)
+    with pytest.raises(
+        AdmissionRefused, match="global native-thread budget exhausted"
+    ):
+        scheduler.admit("job-t2", 2, matrix_bytes=1_000)
+    assert scheduler.state()["native_threads_in_use"] == 8
 
 
 def test_native_thread_budget_clamps_worker_count_to_remaining_slots() -> None:
     scheduler = ComputeScheduler(
-        max_total_workers=8, max_native_threads=8, ram_budget_bytes=10_000_000
+        max_total_workers=8, max_native_threads=7, ram_budget_bytes=10_000_000
     )
     first = scheduler.admit("job-native-first", 2, matrix_bytes=1_000)
-    assert first.total_native_threads == 8
+    # 7 threads free; 2 workers x 3 = 6 threads, exactly one left
+    assert first.total_native_threads == 6
 
-    # Six native threads are reserved, so the second job can admit only
-    # two one-thread workers even though the worker ceiling has room.
-    scheduler.release("job-native-first")
-    first = scheduler.admit("job-native-first", 2, matrix_bytes=1_000)
-    assert first.total_native_threads == 8
+    # One native thread remains: the second job's 4-worker request is
+    # clamped to the single remaining thread-slot so every worker
+    # receives at least one thread within the global ceiling.
     second = scheduler.admit("job-native-second", 4, matrix_bytes=1_000)
-    assert second.workers == 4  # threads_free is 0? should be refused above
-    assert second.total_native_threads <= 8
+    assert second.workers == 1
+    assert second.total_native_threads == 1
+    assert "native-thread budget clamp" in (second.advisory or "")
+    assert scheduler.state()["native_threads_in_use"] == 7
 
 
 def test_the_release_frees_the_reservation() -> None:
@@ -129,14 +135,16 @@ def test_the_release_frees_the_reservation() -> None:
 
 def test_the_telemetry_records_every_admission() -> None:
     scheduler = ComputeScheduler(
-        max_total_workers=4, max_native_threads=8, ram_budget_bytes=10_000_000
+        max_total_workers=8, max_native_threads=7, ram_budget_bytes=10_000_000
     )
-    scheduler.admit("job-x", 4, matrix_bytes=10_000)
+    scheduler.admit("job-x", 2, matrix_bytes=10_000)
     scheduler.admit("job-y", 4, matrix_bytes=10_000)
     rows = scheduler.telemetry()
     assert [row["job_id"] for row in rows] == ["job-x", "job-y"]
-    assert rows[0]["requested_workers"] == 4
-    assert rows[0]["admitted_workers"] == 4
+    assert rows[0]["requested_workers"] == 2
+    assert rows[0]["admitted_workers"] == 2
+    # the second job's 4-worker request clamps at the single remaining
+    # native-thread slot -- the clamped admission still records its row
     assert rows[1]["admitted_workers"] == 1
     assert rows[1]["advisory"] is not None
 
