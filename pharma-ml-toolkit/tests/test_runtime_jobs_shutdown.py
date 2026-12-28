@@ -145,6 +145,34 @@ def test_failed_future_is_drained_not_reported_as_still_running() -> None:
     assert record.state is JobState.FAILED
 
 
+def test_shutdown_reports_only_jobs_that_miss_the_drain_deadline() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+    started = threading.Event()
+    release = threading.Event()
+
+    def uncooperative_job() -> str:
+        started.set()
+        if not release.wait(5.0):
+            raise TimeoutError("test did not release uncooperative job")
+        return "finished"
+
+    record = manager.submit(
+        "test.shutdown.deadline",
+        "datasets",
+        uncooperative_job,
+        expensive=False,
+    )
+    assert started.wait(2.0)
+
+    report = manager.shutdown(drain_timeout=0.01)
+
+    assert report["remaining"] == [record.job_id]
+    assert report["drained"] == 0
+    release.set()
+    assert _wait_for(lambda: record.state is JobState.COMPLETED)
+    assert manager.is_shutdown
+
+
 def test_job_configuration_is_a_nested_submission_snapshot() -> None:
     manager = JobManager(EventBus())
     started = threading.Event()
