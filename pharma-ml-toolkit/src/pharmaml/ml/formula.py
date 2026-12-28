@@ -157,7 +157,7 @@ INTERCEPT = Term(frozenset({Factor("intercept", "1")}))
 _TOKEN_PATTERN = re.compile(
     r"""
     \s*(?:
-        (?P<op>\*\*|[-+*/:~^(),])          |
+        (?P<op><=|>=|==|!=|\*\*|[-+*/:~^(),<>]) |
         (?P<number>\d+\.?\d*)              |
         (?P<quoted>`[^`]+`)                |
         (?P<string>'[^']*'|"[^"]*")        |

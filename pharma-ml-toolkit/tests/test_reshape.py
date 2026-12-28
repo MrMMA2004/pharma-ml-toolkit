@@ -422,7 +422,7 @@ class TestFilter:
 
     def test_boolean_and_not_expression(self, long_frame):
         out, _ = filter_frame(long_frame, "compound in ['A', 'B'] and not (yield < 665)")
-        assert set(out["compound"]) == {"A", "B"}
+        assert set(out["compound"]) == {"B"}
         assert (out["yield"] >= 665).all()
 
     def test_backtick_column_with_spaces(self):

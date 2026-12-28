@@ -25,6 +25,17 @@ def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
     assert np.allclose(result, [4.0, 5.0])
 
 
+def test_rejects_extreme_literal_exponents_and_non_finite_literals() -> None:
+    with pytest.raises(ValueError, match="exponent magnitude"):
+        compile_numeric_expression(
+            "2 ** 1000000000", allowed_names=set(), allowed_functions=set()
+        )
+    with pytest.raises(ValueError, match="non-finite"):
+        compile_numeric_expression(
+            "1e309", allowed_names=set(), allowed_functions=set()
+        )
+
+
 @pytest.mark.parametrize(
     "expression",
     [
@@ -37,17 +48,6 @@ def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
         "sqrt(x, axis=0)",
     ],
 )
-def test_rejects_extreme_literal_exponents_and_non_finite_literals() -> None:
-    with pytest.raises(ValueError, match="exponent magnitude"):
-        compile_numeric_expression(
-            "2 ** 1000000000", allowed_names=set(), allowed_functions=set()
-        )
-    with pytest.raises(ValueError, match="non-finite"):
-        compile_numeric_expression(
-            "1e309", allowed_names=set(), allowed_functions=set()
-        )
-
-
 def test_rejects_non_numeric_or_unapproved_python_syntax(expression: str) -> None:
     with pytest.raises((ValueError, NameError)):
         compile_numeric_expression(

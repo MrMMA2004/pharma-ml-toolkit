@@ -1463,7 +1463,9 @@ def _run_pkpd_ode(
     conc = np.asarray(solution.states[:, state_index], dtype=float) / volume
     c_max = float(np.max(conc))
     t_max = float(times[int(np.argmax(conc))])
-    auc = float(np.trapezoid(conc, times))
+    from pharmaml.pharma.pk import auc_trapezoid
+
+    auc = float(auc_trapezoid(times, conc, method="linear"))
     trough = float(conc[-1])
     return {"ode_report": {
         "schema": "pharmaml-workflow-ode/1",

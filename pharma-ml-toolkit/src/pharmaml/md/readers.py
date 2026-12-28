@@ -114,10 +114,10 @@ def load_trajectory(
     MDAnalysisError
         The reader itself refused the file (its own message, verbatim).
     """
-    mda = require_mdanalysis()
     top = Path(topology_path)
     if not top.is_file():
         raise DataValidationError(f"topology file not found: {top}")
+    mda = require_mdanalysis()
     try:
         universe = (
             mda.Universe(str(top))
