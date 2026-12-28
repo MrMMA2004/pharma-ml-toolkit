@@ -79,14 +79,14 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     """r753: the census is EXPLICITLY one lane, not accidentally zero.
 
     The r426 connect-up wired all thirteen R424-classified lanes, so the
-    census stood at zero.  r753 adds exactly one deliberate host lane:
+    census stood at zero.  r753 added the host lane below; r773 adds the backend-first multitask analyze lane (the SPA panel is the registered next step).  Two deliberate host/backend-first lanes:
     POST /api/v1/system/shutdown, called by the Tauri sidecar supervisor
     on app close/restart (never by the SPA).  Any other move in this
     census is a real product decision — update the reason table and this
     pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 1, (
+    assert counts["backend_only"] == 2, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -95,7 +95,8 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
         r for r in audit()["rows"] if r["verdict"] == "BACKEND-ONLY"
     ]
     assert [(r["method"], r["path"]) for r in backend_only] == [
-        ("POST", "/api/v1/system/shutdown")
+        ("POST", "/api/v1/ml/multitask/analyze"),
+        ("POST", "/api/v1/system/shutdown"),
     ]
 
 

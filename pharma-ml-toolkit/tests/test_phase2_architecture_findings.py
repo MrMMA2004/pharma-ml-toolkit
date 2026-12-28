@@ -89,5 +89,12 @@ def test_r03_backend_only_lane_is_the_documented_tauri_shutdown() -> None:
     sys.modules.setdefault("connection_audit_phase2", module)
     spec.loader.exec_module(module)
     reasons = module.BACKEND_ONLY_REASONS
-    assert set(reasons) == {"POST /api/v1/system/shutdown"}
+    # r773: the multitask analyze lane joins the reason table (the
+    # backend-first delivery with the SPA panel the registered next
+    # step) -- two honest reasons now, one per deliberate lane.
+    assert set(reasons) == {
+        "POST /api/v1/ml/multitask/analyze",
+        "POST /api/v1/system/shutdown",
+    }
     assert "Tauri" in reasons["POST /api/v1/system/shutdown"]
+    assert "backend-first" in reasons["POST /api/v1/ml/multitask/analyze"]

@@ -3495,6 +3495,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/multitask/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Multitask Analyze
+         * @description Run the masked-label multi-task verdict over one dataset.
+         *
+         *     The engine is pure scikit-learn and needs no RDKit: the label mask
+         *     is derived from the frame itself (blank/None/NaN/non-numeric text
+         *     are missing -- never imputed), one estimator is fitted per task on
+         *     that task's labelled training rows only, and every task is scored
+         *     on its own labelled test rows.  Unknown datasets, missing or
+         *     overlapping columns, and unknown task types are typed 422s.
+         */
+        post: operations["multitask_analyze_api_v1_ml_multitask_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/predict": {
         parameters: {
             query?: never;
@@ -8799,6 +8826,43 @@ export interface components {
              * @enum {string}
              */
             weight_mode: "spread" | "random";
+        };
+        /**
+         * MultitaskAnalyzeRequest
+         * @description ``POST /ml/multitask/analyze`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.ml.multitask`: one dataset,
+         *     one feature block, several task columns whose labels are sparsely
+         *     observed.  The engine's explicit missing-label mask is reported
+         *     verbatim (per task: labelled / missing counts and the complete /
+         *     any / none row counts); training fits one clone per task on that
+         *     task's own labelled rows and scores it on its own labelled test
+         *     rows.  A task with no labelled test row reports ``None`` metrics --
+         *     never a fabricated number.  ``task_types`` maps a task column to
+         *     ``"regression"`` or ``"classification"`` (omitted tasks default
+         *     to regression).
+         */
+        MultitaskAnalyzeRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Feature Columns */
+            feature_columns: string[];
+            /**
+             * Random State
+             * @default 42
+             */
+            random_state: number;
+            /** Task Columns */
+            task_columns: string[];
+            /** Task Types */
+            task_types?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Test Size
+             * @default 0.25
+             */
+            test_size: number;
         };
         /** NcaRequest */
         NcaRequest: {
@@ -16828,6 +16892,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    multitask_analyze_api_v1_ml_multitask_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MultitaskAnalyzeRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

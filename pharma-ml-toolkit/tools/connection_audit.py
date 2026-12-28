@@ -513,6 +513,17 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "graceful backend stop on app close/restart (src-tauri/src/"
         "backend_manager.rs); not a SPA workflow action"
     ),
+    # r773: the multi-task masked-label analyze lane. The engine and the
+    # REST contract ship whole (tests/api/test_multitask_api.py drives the
+    # real masked evaluation end to end); the SPA panel (client function,
+    # generated types, the ML workspace lane and its bilingual strings) is
+    # the registered next step in docs/QA/PART35_IMPLEMENTATION_REPORT.md —
+    # recorded here rather than laundering the lane as connected.
+    "POST /api/v1/ml/multitask/analyze": (
+        "backend-first delivery: the masked-label multi-task analysis ships "
+        "with its engine + REST contract + API tests; the SPA panel is the "
+        "registered next step (PART35_IMPLEMENTATION_REPORT r773 entry)"
+    ),
 }
 def run_audit() -> dict[str, Any]:
     schema, ops, ws_paths = live_backend()

@@ -7783,6 +7783,67 @@
         "title": "MultiObjectiveOptimizeRequest",
         "type": "object"
       },
+      "MultitaskAnalyzeRequest": {
+        "description": "``POST /ml/multitask/analyze`` body.\n\nA thin contract over :mod:`pharmaml.ml.multitask`: one dataset,\none feature block, several task columns whose labels are sparsely\nobserved.  The engine's explicit missing-label mask is reported\nverbatim (per task: labelled / missing counts and the complete /\nany / none row counts); training fits one clone per task on that\ntask's own labelled rows and scores it on its own labelled test\nrows.  A task with no labelled test row reports ``None`` metrics --\nnever a fabricated number.  ``task_types`` maps a task column to\n``\"regression\"`` or ``\"classification\"`` (omitted tasks default\nto regression).",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "feature_columns": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Feature Columns",
+            "type": "array"
+          },
+          "random_state": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Random State",
+            "type": "integer"
+          },
+          "task_columns": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Task Columns",
+            "type": "array"
+          },
+          "task_types": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Types"
+          },
+          "test_size": {
+            "default": 0.25,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Test Size",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "feature_columns",
+          "task_columns"
+        ],
+        "title": "MultitaskAnalyzeRequest",
+        "type": "object"
+      },
       "NcaRequest": {
         "properties": {
           "conc": {
@@ -19975,6 +20036,50 @@
           }
         },
         "summary": "Model Catalog",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/multitask/analyze": {
+      "post": {
+        "description": "Run the masked-label multi-task verdict over one dataset.\n\nThe engine is pure scikit-learn and needs no RDKit: the label mask\nis derived from the frame itself (blank/None/NaN/non-numeric text\nare missing -- never imputed), one estimator is fitted per task on\nthat task's labelled training rows only, and every task is scored\non its own labelled test rows.  Unknown datasets, missing or\noverlapping columns, and unknown task types are typed 422s.",
+        "operationId": "multitask_analyze_api_v1_ml_multitask_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultitaskAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Multitask Analyze Api V1 Ml Multitask Analyze Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Multitask Analyze",
         "tags": [
           "ml"
         ]

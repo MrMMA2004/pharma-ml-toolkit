@@ -54,6 +54,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
+from .compute_scheduler import AdmissionRefused
 from .events import EventBus, EventType
 from .workloads import profile_for_operation
 
@@ -269,18 +270,40 @@ class JobManager:
                 if handle.cancel_event.is_set():
                     raise CancelledJob("Cancelled before start.")
 
-                # Admission happens only when execution can begin.
+                # Admission happens only when execution can begin: a
+                # refused global budget waits cancellably (running jobs
+                # free theirs in the same finally lanes that free the
+                # expensive slot, so the wait has guaranteed progress --
+                # the same cancellable-wait contract the slot acquire
+                # above honors) instead of failing a job that submitted
+                # against a busy machine.
                 if scheduler_budget:
-                    budget = self._compute_scheduler.admit(
-                        job_id,
-                        scheduler_budget["requested_workers"],
-                        matrix_bytes=scheduler_budget.get("matrix_bytes", 0),
-                        base_memory_bytes=scheduler_budget.get(
-                            "base_memory_bytes", 0
-                        ),
-                        workload=scheduler_budget.get("workload", "unspecified"),
-                        gpu_capable=scheduler_budget.get("gpu_capable", False),
-                    )
+                    while True:
+                        try:
+                            budget = self._compute_scheduler.admit(
+                                job_id,
+                                scheduler_budget["requested_workers"],
+                                matrix_bytes=scheduler_budget.get(
+                                    "matrix_bytes", 0
+                                ),
+                                base_memory_bytes=scheduler_budget.get(
+                                    "base_memory_bytes", 0
+                                ),
+                                workload=scheduler_budget.get(
+                                    "workload", "unspecified"
+                                ),
+                                gpu_capable=scheduler_budget.get(
+                                    "gpu_capable", False
+                                ),
+                            )
+                            break
+                        except AdmissionRefused:
+                            if handle.cancel_event.is_set():
+                                raise CancelledJob(
+                                    "Cancelled while waiting for the "
+                                    "global compute budget."
+                                )
+                            time.sleep(0.1)
                     if budget_aware:
                         run_kwargs["compute_budget"] = budget
 
