@@ -365,19 +365,46 @@ def _lgbm_reg():
     return LGBMRegressor(random_state=42, n_jobs=1, verbose=-1)
 
 
+def _catboost_tags_shim(base, estimator_type):
+    """The sklearn 1.10 tag contract for catboost 1.2.8 (the mirror's build).
+
+    sklearn's ``get_tags``/``check_is_fitted`` machinery requires
+    ``__sklearn_tags__`` on every estimator inside a pipeline; catboost
+    1.2.8 predates it (the pinned 1.2.10 carries it upstream, but the
+    local mirror resolves 1.2.8).  The subclass adds the minimal honest
+    tag set -- the estimator-type marker and a not-required target tag
+    -- so fittedness checks, clones and pipeline walks all behave, with
+    no behavior change beyond the tag answers themselves.
+    """
+
+    def __sklearn_tags__(self):
+        from sklearn.utils._tags import Tags, TargetTags
+
+        return Tags(estimator_type=estimator_type(), target_tags=TargetTags(required=False))
+
+    name = f"_Tagged{base.__name__}"
+    return type(name, (base,), {"__sklearn_tags__": __sklearn_tags__})
+
+
 def _cat_cls():
     from catboost import CatBoostClassifier
+    from sklearn.utils._tags import ClassifierTags
 
     # part23 §1.2: CatBoost's own default thread_count is every core —
     # safe-sequential at the factory; the resolved policy sets the
     # real count (thread_count is CatBoost's parameter name).
-    return CatBoostClassifier(random_state=42, verbose=False, thread_count=1)
+    return _catboost_tags_shim(CatBoostClassifier, ClassifierTags)(
+        random_state=42, verbose=False, thread_count=1
+    )
 
 
 def _cat_reg():
     from catboost import CatBoostRegressor
+    from sklearn.utils._tags import RegressorTags
 
-    return CatBoostRegressor(random_state=42, verbose=False, thread_count=1)
+    return _catboost_tags_shim(CatBoostRegressor, RegressorTags)(
+        random_state=42, verbose=False, thread_count=1
+    )
 
 
 def _dnn_cls():
