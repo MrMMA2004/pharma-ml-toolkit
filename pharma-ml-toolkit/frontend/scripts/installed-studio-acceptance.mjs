@@ -169,7 +169,9 @@ async function runOdeSmoke(page) {
     odePayload.nca?.column !== "C2" ||
     c2.some((value) => !Number.isFinite(value))
   ) {
-    throw new Error("Installed PK/PD ODE response failed its 49-point C2/NCA contract.");
+    throw new Error(
+      "Installed PK/PD ODE response failed its 49-point C2/NCA contract.",
+    );
   }
   const referenceC2 = (time) =>
     [0, 12, 24].reduce((total, doseTime) => {
@@ -192,7 +194,12 @@ async function runOdeSmoke(page) {
         `Installed PK/PD ODE C2 mismatch at ${time} h: ${observed} vs ${expected} mg/L.`,
       );
     }
-    return { time_h: time, expected_mg_l: expected, observed_mg_l: observed, absolute_error: absoluteError };
+    return {
+      time_h: time,
+      expected_mg_l: expected,
+      observed_mg_l: observed,
+      absolute_error: absoluteError,
+    };
   });
   await page.getByText(/states depot · centr/i).waitFor({
     state: "visible",
