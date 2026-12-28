@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
 from pharmaml.pharma.eventtable import find_steady_state
+from pharmaml.pharma.odesim import ODEModel
 
 TEST_TOKEN = "test-session-token-0123456789"
 
@@ -142,6 +143,50 @@ class TestOdeLane:
         # the output is the engine's own arithmetic
         assert payload["outputs"]["C2"][1] == pytest.approx(centr[1] / 10.0, rel=1e-6)
 
+    @pytest.mark.parametrize("effect_name", ["ETA1", "EPS1"])
+    def test_rhs_preserves_random_effect_parameter_overrides(self, effect_name):
+        model = ODEModel(f"d/dt(centr) = -{effect_name} * centr")
+        rhs = model.rhs_function({effect_name: 0.25})
+        derivative = rhs(0.0, np.asarray([4.0]), np.zeros(1))
+        assert derivative[0] == pytest.approx(-1.0)
+
+    def test_model_rejects_cyclic_output_dependencies_at_parse_time(self):
+        with pytest.raises(ValueError, match="output definitions form a cycle"):
+            ODEModel(
+                "d/dt(centr) = -k * centr; "
+                "A = B + 1; "
+                "B = A + 1; "
+                "k = 0.1"
+            )
+
+    def test_model_rejects_duplicate_output_definitions(self):
+        with pytest.raises(ValueError, match="duplicate ODE output definitions"):
+            ODEModel(
+                "d/dt(centr) = -k * centr; "
+                "A = centr; "
+                "A = centr * 2; "
+                "k = 0.1"
+            )
+
+    def test_rhs_resolves_dependent_outputs_in_dependency_order(self, client):
+        model = (
+            "d/dt(centr) = -k * B; "
+            "A = centr / V; "
+            "B = A * 2; "
+            "k = 0.1; V = 2.0"
+        )
+        response = _ode(
+            client,
+            model=model,
+            events=[{"time": 0.0, "amt": 100.0, "cmt": "centr"}],
+            times=[0.0, 0.01],
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["outputs"]["A"][0] == pytest.approx(50.0)
+        assert payload["outputs"]["B"][0] == pytest.approx(100.0)
+        assert payload["profiles"]["centr"][1] < payload["profiles"]["centr"][0]
+
     def test_infusion_event(self, client):
         """rate > 0 rides the mrgsolve duration rule (amt / rate)."""
         r = _ode(
@@ -193,6 +238,31 @@ class TestOdeLane:
         assert r.status_code == 422
         detail = r.json()["detail"]
         assert "bogus" in detail and "centr" in detail
+
+    def test_model_rejects_python_object_graph_expression_without_execution(
+        self, client, monkeypatch
+    ):
+        import os
+        import warnings
+
+        # The old constant-expression eval could reach __import__ through
+        # object.__subclasses__ even with __builtins__ removed.
+        _ = warnings.catch_warnings
+        calls = []
+        monkeypatch.setattr(os, "system", lambda command: calls.append(command) or 0)
+        payload = (
+            "[candidate for candidate in ().__class__.__base__.__subclasses__() "
+            "if candidate.__name__ == 'catch_warnings'][0].__init__.__globals__"
+            "['__builtins__']['__import__']('os').system('probe')"
+        )
+        response = _ode(
+            client,
+            model=f"cmt(centr); d/dt(centr) = -k * centr; k = {payload}",
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[0.0, 1.0],
+        )
+        assert response.status_code == 422
+        assert calls == []
 
     def test_model_without_odes_422(self, client):
         r = _ode(

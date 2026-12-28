@@ -126,6 +126,138 @@ function windowsProcessSnapshot(hostPid) {
 }
 
 
+async function runOdeSmoke(page) {
+  const pkpd = page.getByRole("button", { name: workspacePattern("PK/PD") }).first();
+  await pkpd.waitFor({ state: "visible", timeout: 30_000 });
+  await pkpd.click({ timeout: 15_000 });
+  const fitStage = page.getByRole("button", { name: /Fit\/Simulate/i }).first();
+  await fitStage.waitFor({ state: "visible", timeout: 30_000 });
+  await fitStage.click({ timeout: 15_000 });
+
+  await page.getByLabel("the ODE model source").fill([
+    "d/dt(depot) = -KA * depot",
+    "d/dt(centr) = KA * depot - KE * centr",
+    "C2 = centr / V",
+    "KA = 1.0; KE = 0.3; V = 10.0",
+  ].join("\n"));
+  await page.getByLabel("the ODE dosing event list").fill([
+    "# one dosing record per line: time amt [rate= cmt= ii= addl=]",
+    "0 100 cmt=depot ii=12 addl=2",
+  ].join("\n"));
+  await page.getByLabel("the ODE NCA column").fill("C2");
+  await page.getByRole("button", { name: "Simulate ODE", exact: true })
+    .click({ timeout: 180_000 });
+  await page.getByText(/states depot · centr/i).waitFor({
+    state: "visible",
+    timeout: 180_000,
+  });
+  await page.getByText(/outputs C2/i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+  await page.getByText(/NCA over C2/i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+  await page.getByText(/AUC/i).first().waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+}
+
+async function runImportedStatPlotsSmoke(page, report) {
+  // Load a real repository-provided QSAR regression sample so all six
+  // StatPlots kinds have several continuous, varying numeric columns.
+  const datasets = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
+  await datasets.click({ timeout: 15_000 });
+  // DemoDataSection is mounted in WorkflowShell's Overview extra, not in
+  // the currently selected calculation stage. Return to Overview before
+  // locating the repository sample card.
+  await page.getByRole("button", { name: /^Overview$/i }).first()
+    .click({ timeout: 15_000 });
+  const sampleRow = page.getByText(/qsar_regression\.csv/i).first().locator("xpath=ancestor::li");
+  const loadDemo = sampleRow.getByRole("button", { name: /^Load demo$/i });
+  await loadDemo.waitFor({ state: "visible", timeout: 30_000 });
+  await loadDemo.click();
+  const confirmLoad = sampleRow.getByRole("button", { name: /^Confirm load$/i });
+  await confirmLoad.waitFor({ state: "visible", timeout: 15_000 });
+  await confirmLoad.click();
+  await confirmLoad.waitFor({ state: "detached", timeout: 90_000 });
+  await sampleRow.getByText(/registered dataset /i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: workspacePattern("Visualization") }).first()
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^\d+ · Choose Visualization$/i })
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^Statplots \(/i })
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^\d+ · Variables$/i })
+    .click({ timeout: 15_000 });
+
+  const datasetSelect = page.getByLabel("Imported dataset for StatPlots");
+  await datasetSelect.waitFor({ state: "visible", timeout: 30_000 });
+  const option = datasetSelect.locator("option").filter({ hasText: "qsar_regression.csv" }).first();
+  await option.waitFor({ state: "attached", timeout: 30_000 });
+  const datasetId = await option.getAttribute("value");
+  if (!datasetId) throw new Error("The imported QSAR regression dataset has no registered id.");
+  await datasetSelect.selectOption(datasetId);
+
+  const kinds = ["box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"];
+  const results = [];
+  for (const [index, kind] of kinds.entries()) {
+    if (index > 0) {
+      await page.getByRole("button", { name: /^[0-9]+ · Variables$/i })
+        .click({ timeout: 15_000 });
+    }
+    await page.getByRole("button", { name: kind, exact: true })
+      .click({ timeout: 15_000 });
+
+    if (kind === "regression") {
+      await page.getByLabel("StatPlots x column").selectOption("descr_000");
+      await page.getByLabel("StatPlots y column").selectOption("pIC50");
+    } else if (kind === "pairgrid" || kind === "clustermap") {
+      for (const column of ["descr_000", "descr_001", "descr_002"]) {
+        const checkbox = page.getByRole("checkbox", { name: column, exact: true });
+        if (!(await checkbox.isChecked())) await checkbox.check();
+      }
+    } else {
+      await page.getByLabel("StatPlots values column").selectOption("descr_000");
+    }
+
+    await page.getByRole("button", { name: "Load aligned columns", exact: true })
+      .click({ timeout: 30_000 });
+    await page.getByText(new RegExp(kind + " from dataset", "i")).waitFor({
+      state: "visible",
+      timeout: 60_000,
+    });
+
+    await page.getByRole("button", { name: /^\d+ · Generate$/i })
+      .click({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Generate", exact: true })
+      .click({ timeout: 180_000 });
+    const summary = page.getByText(new RegExp("^" + kind + " stats — [0-9]+ points$"));
+    await page.getByRole("button", { name: /^\d+ · Inspect$/i })
+      .click({ timeout: 15_000 });
+    await summary.waitFor({ state: "visible", timeout: 120_000 });
+    const summaryText = await summary.textContent();
+    const points = Number(summaryText?.match(/(\d+) points$/)?.[1]);
+    if (!Number.isInteger(points) || points < (kind === "pairgrid" || kind === "clustermap" ? 6 : 4)) {
+      throw new Error(kind + " returned an invalid point/cell count: " + summaryText);
+    }
+    results.push({ kind, points, dataset_id: datasetId });
+  }
+
+  report.checks.installedImportedDatasetStatPlots = {
+    dataset_id: datasetId,
+    sample_id: "qsar-regression",
+    sample_origin: "repository examples/data/qsar_regression.csv (synthetic benchmark fixture)",
+    results,
+  };
+}
+
 function startNativeSaveDialogAutomation(targetPath) {
   const scriptPath = path.resolve("frontend/scripts/windows-native-save-dialog.ps1");
   const child = spawn(
@@ -284,6 +416,11 @@ async function main() {
     report.checks.installedDatasetInspectAndPreview = true;
     report.checks.installedVisualizationAndDownloadSurfaces = true;
 
+    await runImportedStatPlotsSmoke(page, report);
+    await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
+      .click({ timeout: 15_000 });
+    report.checks.importedDatasetStatPlotsPassed = true;
+
     // Exercise a real cheminformatics calculation in the installed GUI.
     // The test intentionally includes one malformed structure: valid
     // molecules must remain row-aligned and the rejected input must be
@@ -383,6 +520,19 @@ async function main() {
       ui_automation: dialogEvidence,
     };
 
+    // Exercise the real installed PK/PD ODE model parser, dosing events,
+    // declared output, numerical solver and NCA-on-top through visible controls.
+    await runOdeSmoke(page);
+    report.checks.installedPkpdOdeSimulation = true;
+    report.checks.pkpdOdeReference = {
+      model: "two-compartment oral depot -> central",
+      event: "100 mg at t=0; q12h; 2 additional doses",
+      time_grid_points: 49,
+      output: "C2 = centr / V",
+      nca_column: "C2",
+      engine: "ODEModel + solve_ode (RK4)",
+    };
+
     const initialSnapshot = windowsProcessSnapshot(hostPid);
     report.resourceSamples.push({
       at: new Date().toISOString(),
@@ -394,8 +544,10 @@ async function main() {
     const deadline = Date.now() + durationMs;
     let navigationIndex = 0;
     let scientificRunCount = 0;
+    let odeRunCount = 0;
     let nextNavigation = Date.now() + 30_000;
     let nextScientificRun = Date.now() + 5 * 60_000;
+    let nextOdeRun = Date.now() + 10 * 60_000;
     let nextSample = Date.now() + intervalSeconds * 1000;
     while (Date.now() < deadline) {
       if (page.isClosed()) throw new Error("Installed WebView2 page closed during soak.");
@@ -413,7 +565,7 @@ async function main() {
         const datasets = page.getByRole("button", { name: workspacePattern("Datasets") }).first();
         await datasets.click({ timeout: 15_000 });
         const descriptor = page.getByRole("button", {
-          name: /^Descriptor \/ Fingerprint Generation$/i,
+          name: /Descriptor \/ Fingerprint Generation/i,
         }).first();
         await descriptor.click({ timeout: 15_000 });
         await page.getByLabel("SMILES source").selectOption("direct");
@@ -429,6 +581,11 @@ async function main() {
         });
         scientificRunCount += 1;
         nextScientificRun = Date.now() + 5 * 60_000;
+      }
+      if (now >= nextOdeRun) {
+        await runOdeSmoke(page);
+        odeRunCount += 1;
+        nextOdeRun = Date.now() + 10 * 60_000;
       }
       if (now >= nextSample) {
         const snapshot = windowsProcessSnapshot(hostPid);
@@ -451,8 +608,12 @@ async function main() {
     report.checks.soakCompleted = true;
     report.checks.soakNavigationCycles = navigationIndex;
     report.checks.soakScientificRuns = scientificRunCount;
+    report.checks.soakOdeRuns = odeRunCount;
     if (soakMinutes >= 5 && scientificRunCount === 0) {
       throw new Error("The resource soak completed without a repeated scientific workload.");
+    }
+    if (soakMinutes >= 10 && odeRunCount === 0) {
+      throw new Error("The resource soak completed without a repeated PK/PD ODE workload.");
     }
 
     const grouped = new Map();

@@ -31,7 +31,7 @@ stay in their C/Fortran homes — this module integrates with its own
 fixed-step **RK4** (plus Euler for the teaching comparison), the event
 mesh clamping every step at dose/infusion boundaries so no
 discontinuity is ever stepped over; there is no C++ code generation —
-the DSL compiles to one Python lambda per model; steady-state
+the DSL uses prevalidated numeric-expression ASTs; steady-state
 advancing (``ss=1`` superposition iteration) and per-observation EPS
 residuals are left to the caller on the solved frames (ETAs per
 subject *are* implemented, mrgsolve-style).
@@ -72,6 +72,12 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from pharmaml.utils.expressions import (
+    NumericExpression,
+    compile_numeric_expression,
+    evaluate_numeric_expression,
+)
 
 _trapezoid: Any = getattr(np, "trapezoid", None) or getattr(np, "trapz", None)
 # numpy 1.x spells it trapz, 2.x renamed it trapezoid -- both supported
@@ -120,6 +126,28 @@ _SAFE_NAMESPACE: dict[str, object] = {
     "ln2": math.log(2.0),
     "inf": math.inf,
 }
+
+_SAFE_FUNCTIONS: dict[str, object] = {
+    name: value for name, value in _SAFE_NAMESPACE.items() if callable(value)
+}
+_SAFE_CONSTANTS = set(_SAFE_NAMESPACE) - set(_SAFE_FUNCTIONS)
+
+
+def _compile_ode_expression(expression: str, allowed_names: set[str]) -> NumericExpression:
+    """Compile a model expression using only the ODE numeric namespace."""
+    return compile_numeric_expression(
+        expression,
+        allowed_names=allowed_names | _SAFE_CONSTANTS,
+        allowed_functions=_SAFE_FUNCTIONS,
+    )
+
+
+def _evaluate_ode_constant(expression: str, variables: dict[str, float]) -> float:
+    code = _compile_ode_expression(expression, set(variables))
+    value = evaluate_numeric_expression(
+        code, variables=variables, functions=_SAFE_NAMESPACE
+    )
+    return float(value)
 
 
 # ---------------------------------------------------------------------------
@@ -430,11 +458,13 @@ class ODEModel:
     over the declared parameters is a *parameter*; one that references
     a state, ``t`` or an unknown name (an ETA) becomes an *output*
     evaluated at every observation — exactly how RxODE separates LHS
-    variables from ``theta``.  Outputs feed the ODEs they are used in
-    (dependency-ordered at compile time).  The right-hand sides
-    compile into a single Python lambda over the state vector, so a
-    4,800-step simulation costs one ``eval`` in total, not one per
-    step.
+    variables from ``theta``. Outputs feed the ODEs they are used in
+    (dependency-ordered at compile time). Expressions accept numeric
+    literals, declared names, arithmetic operators and whitelisted
+    numeric functions only; attributes, indexing, comprehensions,
+    lambdas, imports and arbitrary Python calls are rejected. The model
+    source is interpreted from validated numeric ASTs; it is never
+    executed as general Python code.
 
     Parameters
     ----------
@@ -469,7 +499,13 @@ class ODEModel:
         unknown = [s for s in self._odes if s not in self._state_set]
         if unknown:
             raise ValueError(f"ODE for undeclared state {unknown[0]!r}")
+        reserved_states = self._state_set & (set(_SAFE_NAMESPACE) | {"t"})
+        if reserved_states:
+            raise ValueError(
+                f"state name(s) reserved by the numeric DSL: {sorted(reserved_states)}"
+            )
         self._check_references()
+        self._validate_expressions()
 
     # -- parsing -----------------------------------------------------------
     def _parse(self, source: str) -> None:
@@ -522,6 +558,8 @@ class ODEModel:
                             f"{lhs!r} is a compartment — set its start via "
                             f"{lhs}(0) = …"
                         )
+                    if lhs in _SAFE_NAMESPACE or lhs == "t":
+                        raise ValueError(f"assignment name {lhs!r} is reserved by the ODE DSL")
                     assignments.append((lhs, rhs))
                     continue
                 raise ValueError(f"unparsable model line: {line!r}")
@@ -533,8 +571,8 @@ class ODEModel:
             for lhs, rhs in pending:
                 if lhs.endswith("(0)"):
                     try:
-                        self.inits[lhs[:-3]] = float(
-                            eval(rhs, {"__builtins__": {}}, dict(self.params))
+                        self.inits[lhs[:-3]] = _evaluate_ode_constant(
+                            rhs, dict(self.params)
                         )
                     except (NameError, TypeError):
                         rest.append((lhs, rhs))
@@ -545,9 +583,9 @@ class ODEModel:
                     self.outputs.append((lhs, rhs))
                     continue
                 try:
-                    self.params[lhs] = float(
-                        eval(rhs, {"__builtins__": {}}, dict(self.params))
-                    )
+                    if lhs in _SAFE_NAMESPACE or lhs == "t":
+                        raise ValueError(f"parameter name {lhs!r} is reserved by the ODE DSL")
+                    self.params[lhs] = _evaluate_ode_constant(rhs, dict(self.params))
                     progressed = True
                 except (NameError, TypeError):
                     rest.append((lhs, rhs))
@@ -562,6 +600,29 @@ class ODEModel:
                 )
             self.outputs.append((lhs, rhs))
 
+    def _validate_expressions(self) -> None:
+        """Reject Python syntax outside the numeric ODE DSL before compilation."""
+        allowed_names = (
+            set(self.params)
+            | set(self.states)
+            | {name for name, _ in self.outputs}
+            | {"t"}
+        )
+        output_names = [name for name, _ in self.outputs]
+        if len(output_names) != len(set(output_names)):
+            raise ValueError("duplicate ODE output definitions are not allowed")
+        # Validate graph topology at model construction, not only on the
+        # first numerical evaluation.
+        self._ordered_outputs()
+
+        expressions = list(self._odes.values()) + [rhs for _, rhs in self.outputs]
+        for expression in expressions:
+            expression_names = {
+                name for name in _IDENT.findall(expression)
+                if re.fullmatch(r"(?:ETA|EPS)\d+", name)
+            }
+            _compile_ode_expression(expression, allowed_names | expression_names)
+
     def _check_references(self) -> None:
         """Every identifier must be a state, param, output or builtin."""
         known = (
@@ -572,75 +633,124 @@ class ODEModel:
             | {"t"}
         )
 
-        def _is_eta(name: str) -> bool:
-            # mrgsolve's ETA(n)/EPS(n) convention lands as ETA1 … at
-            # compile time (simulate_subjects injects the draws)
-            return re.fullmatch(r"ET[AP]\d+", name) is not None
+        def _is_random_effect(name: str) -> bool:
+            # mrgsolve's ETA(n)/EPS(n) convention lands as ETA1/EPS1 at
+            # compile time (simulate_subjects injects ETA draws)
+            return re.fullmatch(r"(?:ETA|EPS)\d+", name) is not None
 
         for state, rhs in self._odes.items():
             for ident in set(_IDENT.findall(rhs)):
-                if ident not in known and not _is_eta(ident):
+                if ident not in known and not _is_random_effect(ident):
                     raise ValueError(
                         f"right-hand side of d/dt({state}) references unknown "
                         f"name {ident!r} (not a parameter, state or output)"
                     )
         for name, rhs in self.outputs:
             for ident in set(_IDENT.findall(rhs)):
-                if ident not in known and not _is_eta(ident):
+                if ident not in known and not _is_random_effect(ident):
                     raise ValueError(
                         f"output {name!r} references unknown name {ident!r}"
                     )
 
     # -- compilation ---------------------------------------------------------
     def _ordered_outputs(self) -> list[tuple[str, str]]:
-        """Outputs topologically sorted so dependents follow dependencies."""
+        """Return outputs in a stable topological dependency order.
+
+        An output may refer to another output declared later in the source.
+        Only outputs whose output-dependencies are already placed can be
+        emitted in each pass; a pass with no ready node is a dependency cycle.
+        """
         names = {name for name, _ in self.outputs}
-        placed: list[tuple[str, str]] = []
+        placed_names: set[str] = set()
         remaining = list(self.outputs)
+        ordered: list[tuple[str, str]] = []
+
         while remaining:
-            progressed = False
-            rest: list[tuple[str, str]] = []
-            for name, rhs in remaining:
-                refs = set(_IDENT.findall(rhs))
-                if refs & ({placed_name for placed_name, _ in placed} - {name}) and (
-                    refs & names - {name} - {p for p, _ in placed}
-                ):
-                    rest.append((name, rhs))
-                    continue
-                placed.append((name, rhs))
-                progressed = True
-            remaining = rest
-            if remaining and not progressed:
+            ready: list[tuple[str, str]] = []
+            for name, expression in remaining:
+                dependencies = set(_IDENT.findall(expression)) & names
+                if dependencies.issubset(placed_names):
+                    ready.append((name, expression))
+
+            if not ready:
                 cycle = ", ".join(name for name, _ in remaining)
                 raise ValueError(f"output definitions form a cycle: {cycle}")
-        return placed
+
+            ordered.extend(ready)
+            placed_names.update(name for name, _ in ready)
+            ready_names = {name for name, _ in ready}
+            remaining = [
+                (name, expression)
+                for name, expression in remaining
+                if name not in ready_names
+            ]
+
+        return ordered
+
+    def _merged_params(self, params: dict[str, float] | None) -> dict[str, float]:
+        """Validate parameter overrides as finite numeric values."""
+        merged = dict(self.params)
+        if not params:
+            return merged
+        reserved = set(_SAFE_NAMESPACE) | set(self.states) | {
+            name for name, _ in self.outputs
+        } | {"t"}
+        for name, value in params.items():
+            if not isinstance(name, str) or not name.isidentifier():
+                raise ValueError(f"invalid parameter name {name!r}")
+            if name in reserved:
+                raise ValueError(f"parameter name {name!r} is reserved by the ODE DSL")
+            try:
+                numeric = float(value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"parameter {name!r} must be numeric") from exc
+            if not math.isfinite(numeric):
+                raise ValueError(f"parameter {name!r} must be finite")
+            merged[name] = numeric
+        return merged
 
     def rhs_function(self, params: dict[str, float] | None = None) -> object:
         """Compile the right-hand side into ``f(t, y, rates) -> dydt``.
 
         ``params`` may override or extend the parsed parameters — the
         hook :func:`simulate_subjects` uses to inject ``ETA1 …`` draws.
-        Outputs the ODEs depend on are evaluated first through a
-        nested-lambda application (the dependency-ordered prefix).
+        Outputs that depend on other outputs are evaluated in dependency
+        order by the restricted numeric-expression interpreter.
         """
-        merged: dict[str, float] = dict(self.params)
-        if params:
-            merged.update(params)
+        merged = self._merged_params(params)
         ordered = self._ordered_outputs()
-        scope = dict(_SAFE_NAMESPACE)
-        scope.update(merged)
-        ode_list = ", ".join(self._odes[s] for s in self.states)
-        if ordered:
-            out_names = ", ".join(name for name, _ in ordered)
-            out_exprs = ", ".join(expr for _, expr in ordered)
-            body = f"(lambda {out_names}: [{ode_list}])({out_exprs})"
-        else:
-            body = f"[{ode_list}]"
-        src = f"lambda t, {', '.join(self.states)}: {body}"
-        fn = eval(src, scope)
+        allowed_names = (
+            set(merged)
+            | set(self.states)
+            | {name for name, _ in ordered}
+            | {"t"}
+        )
+        compiled_outputs = [
+            (name, _compile_ode_expression(expression, allowed_names))
+            for name, expression in ordered
+        ]
+        compiled_odes = [
+            (state, _compile_ode_expression(self._odes[state], allowed_names))
+            for state in self.states
+        ]
 
         def rhs(t: float, y: np.ndarray, rates: np.ndarray) -> np.ndarray:
-            deriv = np.asarray(fn(t, *y), dtype=float)
+            env: dict[str, Any] = dict(merged)
+            env["t"] = float(t)
+            env.update(dict(zip(self.states, (float(value) for value in y))))
+            for name, expression in compiled_outputs:
+                env[name] = evaluate_numeric_expression(
+                    expression, variables=env, functions=_SAFE_NAMESPACE
+                )
+            deriv = np.asarray(
+                [
+                    evaluate_numeric_expression(
+                        expression, variables=env, functions=_SAFE_NAMESPACE
+                    )
+                    for _, expression in compiled_odes
+                ],
+                dtype=float,
+            )
             if rates.any():
                 deriv = deriv + rates
             return deriv
@@ -652,12 +762,8 @@ class ODEModel:
         ordered = self._ordered_outputs()
         if not ordered:
             return None
-        merged: dict[str, float] = dict(self.params)
-        if params:
-            merged.update(params)
-        scope = dict(_SAFE_NAMESPACE)
-        scope.update(merged)
-        # evaluate layer by layer: each output may use the previous ones
+        merged = self._merged_params(params)
+        # Evaluate layer by layer: each output may use the previous ones.
         layers: list[list[tuple[str, str]]] = []
         pending = list(ordered)
         while pending:
@@ -676,19 +782,25 @@ class ODEModel:
             if pending and not layer:
                 cycle = ", ".join(n for n, _ in pending)
                 raise ValueError(f"output definitions form a cycle: {cycle}")
-        all_names = [name for layer in layers for name, _ in layer]
-        eval_globals: dict[str, object] = {"__builtins__": {}}
-        eval_globals.update(_SAFE_NAMESPACE)
+        evaluation_order = [item for layer in layers for item in layer]
+        all_names = [name for name, _ in evaluation_order]
+        allowed_names = set(merged) | set(self.states) | set(all_names) | {"t"}
+        compiled = [
+            (name, _compile_ode_expression(rhs, allowed_names))
+            for name, rhs in evaluation_order
+        ]
 
         def outputs(t: float, y: np.ndarray) -> list[float]:
-            env: dict[str, float] = dict(merged)
-            for name_layer in layers:
-                for name, rhs in name_layer:
-                    local = dict(env)
-                    local["t"] = t
-                    local.update(dict(zip(self.states, (float(v) for v in y))))
-                    env[name] = float(eval(rhs, eval_globals, local))
-            return [env[name] for name in all_names]
+            env: dict[str, Any] = dict(merged)
+            env["t"] = float(t)
+            env.update(dict(zip(self.states, (float(v) for v in y))))
+            for name, expression in compiled:
+                env[name] = float(
+                    evaluate_numeric_expression(
+                        expression, variables=env, functions=_SAFE_NAMESPACE
+                    )
+                )
+            return [float(env[name]) for name in all_names]
 
         outputs._names = all_names  # type: ignore[attr-defined]
         return outputs
