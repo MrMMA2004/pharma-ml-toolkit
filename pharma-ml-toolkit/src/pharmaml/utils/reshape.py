@@ -36,6 +36,7 @@ import io
 import keyword
 import re
 import tokenize
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -521,7 +522,7 @@ def rolling_window(
 
 
 def _replace_backtick_column_refs(
-    expression: str, alias_for: object
+    expression: str, alias_for: Callable[[str], str]
 ) -> str:
     """Replace backtick column refs without rewriting string literal contents."""
     parts: list[str] = []
@@ -545,7 +546,7 @@ def _replace_backtick_column_refs(
             end = expression.find("\x60", index + 1)
             if end < 0:
                 raise ValueError("unterminated backtick column reference")
-            parts.append(alias_for(expression[index + 1 : end].strip()))  # type: ignore[operator]
+            parts.append(alias_for(expression[index + 1 : end].strip()))
             index = end + 1
         else:
             parts.append(char)
