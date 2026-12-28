@@ -108,6 +108,33 @@ api.get("/api/v1/real-route");
     assert "/api/v1/real-route" not in masked.splitlines()[4]
 
 
+def test_api_call_scanner_resolves_nested_template_route_variables():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    from backend_gui_installability_audit import (
+        API_METHOD_CALL,
+        _mask_js_comments_and_strings,
+        _read_api_path_argument,
+    )
+
+    source = """
+const route = `/api/v1/datasets/${`${datasetId}`}/columns`;
+api.get(route);
+const samplePath = `/api/v1/samples${querySuffix}`;
+api.get(samplePath);
+"""
+    searchable = _mask_js_comments_and_strings(source)
+    matches = list(API_METHOD_CALL.finditer(searchable))
+    assert len(matches) == 2
+    assert _read_api_path_argument(source, matches[0].end(), matches[0].start()) == [
+        "/api/v1/datasets/{dynamic}/columns"
+    ]
+    assert _read_api_path_argument(source, matches[1].end(), matches[1].start()) == [
+        "/api/v1/samples"
+    ]
+
+
 def test_openapi_api_operations_include_request_and_response_contract_shapes(audit_report):
     operations = {
         (item["method"], item["path"]): item
