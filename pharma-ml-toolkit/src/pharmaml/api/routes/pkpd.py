@@ -437,7 +437,7 @@ def ode(req: OdeRequest, request: Request) -> dict:
                 addl=row.addl,
                 evid=row.evid,
             )
-    except ValueError as exc:
+    except (ArithmeticError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     try:
         result = solve_ode(
@@ -448,7 +448,7 @@ def ode(req: OdeRequest, request: Request) -> dict:
             method=req.method,
             h=req.h,
         )
-    except (ValueError, DataValidationError) as exc:
+    except (ArithmeticError, ValueError, DataValidationError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     payload: dict[str, Any] = {
         "states": list(result.state_names),
