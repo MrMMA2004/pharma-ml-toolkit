@@ -6835,6 +6835,81 @@ export interface components {
              */
             tune: boolean;
         };
+        /** DLObjectiveSplitResponse */
+        DLObjectiveSplitResponse: {
+            /** @enum {string} */
+            strategy: "seeded_random_holdout";
+            /** Training Rows */
+            training_rows: number;
+            /** Validation Rows */
+            validation_rows: number;
+        };
+        /** DLTuneTrialResponse */
+        DLTuneTrialResponse: {
+            /** Number */
+            number: number;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Value */
+            value: number;
+            /**
+             * Duration
+             * @default null
+             */
+            duration?: number | null;
+        };
+        /** DLTuneReportResponse */
+        DLTuneReportResponse: {
+            /** Best Params */
+            best_params: {
+                [key: string]: unknown;
+            };
+            /** Best Score */
+            best_score: number;
+            /** @enum {string} */
+            score_role: "hyperparameter_selection";
+            objective_split: components["schemas"]["DLObjectiveSplitResponse"];
+            /** N Trials */
+            n_trials: number;
+            /** @enum {string} */
+            task: "classification" | "regression";
+            trials: components["schemas"]["DLTuneTrialResponse"][];
+            /** @enum {string} */
+            sampler: "tpe" | "random";
+            /** Seed */
+            seed: number;
+            /** Searched */
+            searched: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** DLTrainSyncResponse */
+        DLTrainSyncResponse: {
+            /** @enum {string} */
+            mode: "sync";
+            /** Model */
+            model: {
+                [key: string]: unknown;
+            };
+            /**
+             * Tune
+             * @default null
+             */
+            tune?: components["schemas"]["DLTuneReportResponse"] | null;
+        };
+        /** DLTrainJobResponse */
+        DLTrainJobResponse: {
+            /** @enum {string} */
+            mode: "job";
+            /** Job */
+            job: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * DatasetColumnsRequest
          * @description Ordered, bounded multi-column retrieval from one dataset.
@@ -15049,9 +15124,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DLTrainSyncResponse"] | components["schemas"]["DLTrainJobResponse"];
                 };
             };
             /** @description Validation Error */
