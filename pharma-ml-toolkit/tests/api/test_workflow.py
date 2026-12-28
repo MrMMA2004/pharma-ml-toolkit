@@ -177,7 +177,8 @@ class TestTemplates:
         assert set(templates) == {
             "guided-qsar", "minimal-regression", "admet-triage",
             "docking-md", "docking-md-pkpd", "pkpd-scenario",
-        }  # r764: +1 admet-triage; r768: +1 docking-md; Phase5: +docking-md-pkpd
+            "research-pipeline",
+        }  # r764: +1 admet-triage; r768: +1 docking-md; Phase5: +docking-md-pkpd; +research-pipeline
         assert templates["admet-triage"]["node_count"] == 9
         guided = templates["guided-qsar"]
         assert guided["node_count"] == 10

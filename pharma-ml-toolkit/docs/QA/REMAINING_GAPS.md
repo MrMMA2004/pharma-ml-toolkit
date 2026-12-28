@@ -374,10 +374,18 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
   add a transporter predictor without a defensible endpoint and data source.
 - **Multi-task learning is missing (P3).** No engine module; add only with a
   missing-label mask contract and per-task metrics.
-- **Cross-workspace research pipeline contract is partial (P2).** Workflow
-  steps, runs/lineage, reproducibility bundles, and report routes exist, but
-  there is no single typed compound -> docking -> MD -> PK/PD -> report chain
-  with explicit edge contracts.
+- **Cross-workspace research pipeline contract — CLOSED (2026-12-27).**
+  `research-pipeline` is now a built-in template
+  (`pharmaml.workflow.templates`): import -> standardize -> docking.score +
+  md.timeseries + pkpd.nca + pkpd.scenario + admet.scorecard -> report.
+  Every wiring edge is declared with its port kind in
+  `metadata["edge_contracts"]` (derived by `_edge_contracts`, checked against
+  `STEP_REGISTRY` port kinds), and the handoff columns are named in
+  `metadata["handoff_note"]`. Evidence:
+  `tests/test_phase5_research_pipeline.py` (contract, end-to-end execution
+  over the real backends, inspector tables/lineage, verbatim failure,
+  missing-column handling). The chain still scores exported tables only:
+  no docking binary, no trajectory read, no ODE/NLME engine.
 - **External connectors are not implemented (P3, offline-first).** No ChEMBL,
   PubChem, DepMap, or GDSC connector exists in `src/pharmaml`.
 

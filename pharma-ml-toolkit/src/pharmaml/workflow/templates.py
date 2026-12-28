@@ -487,6 +487,161 @@ def _pkpd_scenario() -> WorkflowSpec:
     )
 
 
+def _edge_contracts(nodes: dict[str, NodeSpec]) -> list[dict[str, str]]:
+    """Derive the explicit typed edge contracts of a template.
+
+    Every wiring edge is described by its producer node/step/port, its
+    consumer node/step/port and the port kind that both sides agree on.
+    The engine's ``validate()`` already enforces the kind equality; this
+    table makes that contract readable from the template metadata and
+    the API template index (part35 Phase 4 cross-workspace pipeline gap).
+    """
+    from .contracts import STEP_REGISTRY
+
+    edges: list[dict[str, str]] = []
+    for node in nodes.values():
+        step = STEP_REGISTRY[node.step_id]
+        inputs = {p.name: p for p in step.inputs}
+        for port in sorted(node.wiring):
+            edge = node.wiring[port]
+            source = nodes[edge["node"]]
+            source_step = STEP_REGISTRY[source.step_id]
+            source_port = next(
+                p for p in source_step.outputs if p.name == edge["port"]
+            )
+            edges.append({
+                "from": source.node_id,
+                "from_step": source.step_id,
+                "from_port": edge["port"],
+                "to": node.node_id,
+                "to_step": node.step_id,
+                "to_port": port,
+                "kind": inputs[port].kind,
+            })
+            assert source_port.kind == inputs[port].kind
+    return edges
+
+
+def _research_pipeline() -> WorkflowSpec:
+    """The canonical cross-workspace research pipeline.
+
+    One typed chain: compound intake (import + standardization) ->
+    docking score -> MD timeseries -> PK/PD NCA + dose scenario ->
+    ADMET scorecard -> PDF report.  Every edge names its port kind
+    explicitly in ``metadata['edge_contracts']``; the offline handoff
+    table is one records list carrying every stage's columns.
+    """
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["standardize"] = NodeSpec(
+        node_id="standardize",
+        step_id="chem.standardize",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["docking_score"] = NodeSpec(
+        node_id="docking_score",
+        step_id="docking.score",
+        params={
+            "label_column": "ligand",
+            "affinity_column": "best_lowest_energy",
+            "atoms_column": "num_heavy_atoms",
+            "evidence_columns": "",
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["md_timeseries"] = NodeSpec(
+        node_id="md_timeseries",
+        step_id="md.timeseries",
+        params={
+            "time_column": "time",
+            "group_column": "ligand",
+            "metric_columns": "rmsd,rg",
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["pkpd_nca"] = NodeSpec(
+        node_id="pkpd_nca",
+        step_id="pkpd.nca",
+        params={
+            "time_column": "time",
+            "conc_column": "conc",
+            "group_column": "ligand",
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["pkpd_scenario"] = NodeSpec(
+        node_id="pkpd_scenario",
+        step_id="pkpd.scenario",
+        params={
+            "scenario_column": "scenario",
+            "dose_column": "dose",
+            "tau_column": "tau",
+            "n_doses_column": "n_doses",
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["admet"] = NodeSpec(
+        node_id="admet",
+        step_id="admet.scorecard",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "Cross-workspace research pipeline report"},
+        wiring={
+            "docking_report": {
+                "node": "docking_score", "port": "docking_report",
+            },
+            "md_report": {"node": "md_timeseries", "port": "md_report"},
+            "pkpd_report": {"node": "pkpd_nca", "port": "pkpd_report"},
+            "scenario_report": {
+                "node": "pkpd_scenario", "port": "scenario_report",
+            },
+            "admet_report": {"node": "admet", "port": "admet_report"},
+        },
+    )
+    return WorkflowSpec(
+        name="research-pipeline",
+        description=(
+            "The canonical cross-workspace chain: compound intake "
+            "(import + standardization) -> docking score -> MD "
+            "timeseries -> PK/PD NCA + dose scenario -> ADMET scorecard "
+            "-> one PDF report, with every edge's port kind declared."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> standardize -> docking.score + "
+                "md.timeseries + pkpd.nca + pkpd.scenario + "
+                "admet.scorecard -> report"
+            ),
+            "edge_contracts": _edge_contracts(nodes),
+            "handoff_note": (
+                "one records table carries every stage's columns: the "
+                "generic import columns (smiles, numeric pIC50), the "
+                "docking columns (ligand, best_lowest_energy, "
+                "num_heavy_atoms), the MD columns (time, rmsd, rg), the "
+                "PK/PD columns (conc), and the dosing-scenario columns "
+                "(scenario, dose, tau, n_doses); standardization drops "
+                "invalid SMILES rows and preserves every other column"
+            ),
+            "honest_scope": (
+                "the chain scores exported tables: no docking binary is "
+                "launched, no trajectory is read, and no ODE/NLME engine "
+                "runs; the ADMET scorecard uses the offline physchem/"
+                "radial grid"
+            ),
+        },
+    )
+
+
 TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "guided-qsar": _guided_qsar(),
     "minimal-regression": _minimal_regression(),
@@ -494,6 +649,7 @@ TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "docking-md": _docking_md(),
     "docking-md-pkpd": _docking_md_pkpd(),
     "pkpd-scenario": _pkpd_scenario(),
+    "research-pipeline": _research_pipeline(),
 }
 
 

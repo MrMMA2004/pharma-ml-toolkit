@@ -87,6 +87,7 @@ class TestTemplates:
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
             "docking-md", "docking-md-pkpd", "pkpd-scenario",
+            "research-pipeline",
         }
         for spec in TEMPLATE_REGISTRY.values():
             assert spec.validate() == []
