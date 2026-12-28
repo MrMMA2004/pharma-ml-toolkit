@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import type { DatasetView } from "@/services/datasets/client";
 import { datasetsApi } from "@/services/datasets/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 import {
   modelEvaluationApi,
   type ConformalClassificationResult,
@@ -126,22 +127,36 @@ function buildConformalIntervalTraces(
   ];
 }
 
+type ConformalStrings = ReturnType<typeof useTranslation>["t"]["mlExplainability"];
+
 function CoverageDiagnosticsTable({
   diagnostics,
   title,
+  ariaLabel,
+  strings,
 }: {
   readonly diagnostics: CoverageDiagnosticsBlock;
   readonly title: string;
+  readonly ariaLabel: string;
+  readonly strings: ConformalStrings;
 }) {
   const rows = [diagnostics.overall, ...diagnostics.groups];
   return (
     <div className="grid gap-2">
       <p className="text-sm font-medium text-[var(--color-foreground)]">{title}</p>
       <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
-        <table className="w-full text-xs" aria-label="Conformal coverage diagnostics">
+        <table className="w-full text-xs" aria-label={ariaLabel}>
           <thead className="sticky top-0 bg-[var(--color-muted)]">
             <tr>
-              {["Group", "Test rows", "Covered", "Coverage", "Lower bound", "Upper bound", "Mean size"].map((heading) => (
+              {[
+                strings.headerScaffoldGroup,
+                strings.headerNTest,
+                strings.headerNCovered,
+                strings.headerCoverage,
+                strings.headerLower,
+                strings.headerUpper,
+                strings.headerMeanSize,
+              ].map((heading) => (
                 <th key={heading} className="whitespace-nowrap px-3 py-2 text-left">{heading}</th>
               ))}
             </tr>
@@ -208,6 +223,32 @@ export function ConformalEvaluationLane({
   const [classificationResult, setClassificationResult] =
     useState<ConformalClassificationResult | null>(null);
   const [slice, setSlice] = useState<SliceSummary | null>(null);
+  const [catalogNotes, setCatalogNotes] = useState<readonly string[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const { t } = useTranslation();
+  const strings = t.mlExplainability;
+  const modelId = model?.model_id ?? null;
+
+  useEffect(() => {
+    let active = true;
+    if (modelId === null) {
+      setCatalogNotes([]);
+      setCatalogError(null);
+      return () => { active = false; };
+    }
+    void modelEvaluationApi.catalog()
+      .then((catalog) => {
+        if (!active) return;
+        setCatalogNotes(catalog.notes);
+        setCatalogError(null);
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setCatalogNotes([]);
+        setCatalogError(describeError(caught));
+      });
+    return () => { active = false; };
+  }, [modelId]);
 
   const selectedDataset = useMemo(
     () =>
@@ -609,34 +650,38 @@ export function ConformalEvaluationLane({
   return (
     <Card className="mt-4" data-testid="shared-conformal-evaluation">
       <CardHeader>
-        <CardTitle className="text-base">Conformal Prediction &amp; Coverage Evaluation</CardTitle>
-        <CardDescription>
-          Shared calibration and coverage evaluation for compatible ML and DL models.
-          Calibration and test rows are sampled from a separate registered dataset
-          and are disjoint after the seeded shuffle.
-        </CardDescription>
+        <CardTitle className="text-base">{strings.conformalTitle}</CardTitle>
+        <CardDescription>{strings.conformalDescription}</CardDescription>
+        {catalogError !== null ? (
+          <p role="alert" className="text-xs text-[var(--color-destructive)]">
+            {fmtN(strings.catalogErrorTemplate, [catalogError])}
+          </p>
+        ) : null}
+        {catalogNotes.map((note, index) => (
+          <p key={index} className="text-xs text-[var(--color-muted-foreground)]">
+            {note}
+          </p>
+        ))}
       </CardHeader>
       <CardContent className="grid gap-3">
         {model === null ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Train or select a compatible model before running conformal evaluation.
+            {strings.conformalSelectFirstNote}
           </p>
         ) : eligibleDatasets.length === 0 ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            No independent dataset is available. Register a separate dataset that
-            contains the model&apos;s feature columns and an observed target; the
-            model&apos;s training dataset is deliberately excluded.
+            {strings.noIndependentDatasetNote}
           </p>
         ) : (
           <>
             <p className="text-xs text-[var(--color-muted-foreground)]">
-              Model: {model.name} · task: {model.task} · training dataset: {model.dataset_id}
+              {fmtN(strings.modelDatasetLineTemplate, [model.name, model.dataset_id ?? ""])} · task: {model.task}
             </p>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                Independent calibration/test dataset
+                {strings.independentDatasetLabel}
                 <select
-                  aria-label="Independent calibration dataset"
+                  aria-label={strings.independentDatasetAria}
                   value={calibrationDatasetId}
                   onChange={(event) => setCalibrationDatasetId(event.target.value)}
                   className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm text-[var(--color-foreground)]"
@@ -649,9 +694,9 @@ export function ConformalEvaluationLane({
                 </select>
               </label>
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                Observed target column
+                {strings.targetColumnLabel}
                 <select
-                  aria-label="Conformal target column"
+                  aria-label={strings.targetColumnAria}
                   value={labelColumn}
                   onChange={(event) => setLabelColumn(event.target.value)}
                   className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm text-[var(--color-foreground)]"
@@ -666,14 +711,14 @@ export function ConformalEvaluationLane({
               </label>
               {model.task === "regression" ? (
                 <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                  SMILES column (optional)
+                  {strings.smilesColumnLabel}
                   <select
-                    aria-label="Conformal SMILES column"
+                    aria-label={strings.smilesColumnAria}
                     value={smilesColumn}
                     onChange={(event) => setSmilesColumn(event.target.value)}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm text-[var(--color-foreground)]"
                   >
-                    <option value="">No scaffold diagnostics</option>
+                    <option value="">{strings.smilesNoneOption}</option>
                     {selectedDataset?.columns
                       .filter((column) => !model.features.includes(column) && column !== labelColumn)
                       .map((column) => (
@@ -683,9 +728,9 @@ export function ConformalEvaluationLane({
                 </label>
               ) : null}
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                Alpha
+                {strings.alphaLabel}
                 <input
-                  aria-label="Conformal alpha"
+                  aria-label={strings.alphaAria}
                   type="number"
                   min="0.001"
                   max="0.999"
@@ -696,9 +741,9 @@ export function ConformalEvaluationLane({
                 />
               </label>
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                Calibration rows (max 2000)
+                {strings.calibrationRowsLabel}
                 <input
-                  aria-label="Calibration rows"
+                  aria-label={strings.calibrationRowsAria}
                   type="number"
                   min="2"
                   max={MAX_CALIBRATION_ROWS}
@@ -708,9 +753,9 @@ export function ConformalEvaluationLane({
                 />
               </label>
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                Test rows (max 1000)
+                {strings.testRowsLabel}
                 <input
-                  aria-label="Conformal test rows"
+                  aria-label={strings.testRowsAria}
                   type="number"
                   min="1"
                   max={MAX_TEST_ROWS}
@@ -720,9 +765,9 @@ export function ConformalEvaluationLane({
                 />
               </label>
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                Random seed
+                {strings.randomSeedLabel}
                 <input
-                  aria-label="Conformal random seed"
+                  aria-label={strings.randomSeedAria}
                   type="number"
                   min="0"
                   max="2147483647"
@@ -733,15 +778,15 @@ export function ConformalEvaluationLane({
               </label>
               {model.task === "classification" ? (
                 <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
-                  Classification mode
+                  {strings.conditionalLabel}
                   <select
-                    aria-label="Conformal classification mode"
+                    aria-label={strings.conditionalModeAria}
                     value={conditional}
                     onChange={(event) => setConditional(event.target.value as "split" | "label")}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm text-[var(--color-foreground)]"
                   >
-                    <option value="split">Marginal split conformal</option>
-                    <option value="label">Label-conditional conformal</option>
+                    <option value="split">{strings.conditionalSplitOption}</option>
+                    <option value="label">{strings.conditionalLabelOption}</option>
                   </select>
                 </label>
               ) : null}
@@ -753,23 +798,18 @@ export function ConformalEvaluationLane({
                 onChange={(event) => setIndependenceConfirmed(event.target.checked)}
                 className="mt-0.5 h-4 w-4"
               />
-              I confirm this dataset was not used for model fitting, tuning, feature
-              selection, or prior model selection, and does not duplicate training
-              observations.
+              {strings.independenceAttestation}
             </label>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The batch bridge may evenly sample the source dataset to the requested
-              row cap. Complete rows in that returned sample are then randomly
-              partitioned into disjoint calibration and test subsets using the seed
-              above. The finite-sample guarantee relies on exchangeability; this
-              interface cannot verify that assumption or detect duplicated
-              observations under different dataset IDs. Empirical test coverage is
-              not itself the conformal guarantee.
+              {strings.conformalIntroNote}
             </p>
             {selectedDataset !== null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                Feature contract: {model.features.length} ordered model features ·
-                target: {labelColumn || "not selected"} · independent source: {selectedDataset.name}
+                {fmtN(strings.modelFeatureContractTemplate, [
+                  String(model.features.length),
+                  labelColumn || "not selected",
+                  selectedDataset.name,
+                ])}
               </p>
             ) : null}
             <div>
@@ -778,7 +818,7 @@ export function ConformalEvaluationLane({
                 disabled={busy || !independenceConfirmed || selectedDataset === null}
                 onClick={() => void run()}
               >
-                {busy ? "Calibrating…" : "Calibrate and evaluate"}
+                {busy ? strings.calibratingLabel : strings.conformalButton}
               </Button>
             </div>
           </>
@@ -792,10 +832,13 @@ export function ConformalEvaluationLane({
 
         {slice !== null ? (
           <p className="text-xs text-[var(--color-muted-foreground)]" data-testid="conformal-slice-summary">
-            {slice.calibrationRows} calibration + {slice.testRows} disjoint test rows;
-            {slice.skippedRows} incomplete rows skipped; {slice.availableRows} complete
-            rows available from {slice.datasetRows} source rows; sampling={slice.samplingMethod};
-            {slice.truncated ? " source sample truncated." : " source sample not truncated."}
+            {fmtN(strings.sliceLineTemplate, [
+              String(slice.calibrationRows),
+              String(slice.testRows),
+              String(slice.skippedRows),
+              String(slice.datasetRows),
+            ])}
+            {slice.truncated ? strings.sliceTruncatedSuffix : ""}
             {smilesColumn !== "" && model?.task === "regression" && !slice.smilesDiagnostics
               ? " Scaffold diagnostics omitted because one or more test SMILES values were missing."
               : ""}
@@ -805,26 +848,33 @@ export function ConformalEvaluationLane({
         {regressionResult !== null ? (
           <section className="grid gap-2" aria-label="Conformal regression result">
             <p className="text-sm font-medium text-[var(--color-foreground)]">
-              Split-conformal regression · alpha {regressionResult.alpha} ·
-              calibration n={regressionResult.n_calibration} · rank={regressionResult.rank}
+              {fmtN(strings.regLineTemplate, [
+                String(regressionResult.alpha),
+                formatNumber(regressionResult.radius),
+                formatNumber(regressionResult.mean_width),
+                String(regressionResult.n_calibration),
+                String(regressionResult.rank),
+              ])}
             </p>
             <p className="text-sm text-[var(--color-muted-foreground)]">
               Radius: {formatNumber(regressionResult.radius)} · mean interval width: {formatNumber(regressionResult.mean_width)}
             </p>
             {regressionResult.empirical !== null ? (
               <p className="text-sm text-[var(--color-foreground)]">
-                Independent test coverage: {regressionResult.empirical.n_covered ?? "—"}/
-                {regressionResult.empirical.n_test} ·{" "}
-                {regressionResult.empirical.coverage === null
-                  ? "—"
-                  : `${(regressionResult.empirical.coverage * 100).toFixed(2)}%`}
+                {fmtN(strings.empiricalCoverageTemplate, [
+                  String(regressionResult.empirical.n_covered ?? "—"),
+                  "/" + String(regressionResult.empirical.n_test),
+                  regressionResult.empirical.coverage === null
+                    ? ""
+                    : " · " + (regressionResult.empirical.coverage * 100).toFixed(2) + "%",
+                ])}
               </p>
             ) : null}
             {regressionResult.intervals !== null ? (
               <>
                 <div>
                   <PlotlyFigure
-                    ariaLabel={`split-conformal prediction intervals over ${regressionResult.intervals.length} independent test rows`}
+                    ariaLabel={strings.intervalPlotTitle}
                     height={260}
                     data={buildConformalIntervalTraces(regressionResult.intervals)}
                     emptyHint="No interval rows to chart."
@@ -834,17 +884,17 @@ export function ConformalEvaluationLane({
                     }}
                   />
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    The conformal response does not include per-row test actuals; no actual points are drawn.
+                    {strings.perRowNote}
                   </p>
                 </div>
                 <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
-                <table className="w-full text-xs">
+                <table className="w-full text-xs" aria-label={strings.intervalRowsAria}>
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      <th className="px-3 py-2 text-left">Test row</th>
-                      <th className="px-3 py-2 text-left">Prediction</th>
-                      <th className="px-3 py-2 text-left">Lower</th>
-                      <th className="px-3 py-2 text-left">Upper</th>
+                      <th className="px-3 py-2 text-left">{strings.headerRow}</th>
+                      <th className="px-3 py-2 text-left">{strings.headerPrediction}</th>
+                      <th className="px-3 py-2 text-left">{strings.headerLower}</th>
+                      <th className="px-3 py-2 text-left">{strings.headerUpper}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -862,13 +912,15 @@ export function ConformalEvaluationLane({
               </>
             ) : (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                Calibration completed without test intervals.
+                {strings.noIntervalsNote}
               </p>
             )}
             {regressionResult.coverage_diagnostics !== null ? (
               <CoverageDiagnosticsTable
                 diagnostics={regressionResult.coverage_diagnostics}
-                title="Scaffold / group coverage diagnostics"
+                title={strings.headerScaffoldGroup}
+                ariaLabel={strings.coverageTableAria}
+                strings={strings}
               />
             ) : null}
           </section>
@@ -877,28 +929,37 @@ export function ConformalEvaluationLane({
         {classificationResult !== null ? (
           <section className="grid gap-2" aria-label="Conformal classification result">
             <p className="text-sm font-medium text-[var(--color-foreground)]">
-              Split-conformal classification · mode {classificationResult.conditional} ·
-              alpha {classificationResult.alpha} · calibration n={classificationResult.n_calibration}
+              {fmtN(strings.clsLineTemplate, [
+                String(classificationResult.alpha),
+                classificationResult.conditional,
+                String(classificationResult.n_calibration),
+                classificationResult.classes.map(String).join(", "),
+                classificationResult.threshold === null
+                  ? ""
+                  : fmtN(strings.thresholdSuffixTemplate, [String(classificationResult.threshold)]),
+              ])}
             </p>
             {classificationResult.empirical !== null ? (
               <p className="text-sm text-[var(--color-foreground)]">
-                Independent test coverage: {classificationResult.empirical.n_covered ?? "—"}/
-                {classificationResult.empirical.n_test} ·{" "}
-                {classificationResult.empirical.coverage === null
-                  ? "—"
-                  : `${(classificationResult.empirical.coverage * 100).toFixed(2)}%`} ·
-                mean set size {formatNumber(classificationResult.empirical.mean_set_size)}
+                {fmtN(strings.clsEmpiricalTemplate, [
+                  String(classificationResult.empirical.n_covered ?? "—"),
+                  "/" + String(classificationResult.empirical.n_test),
+                  classificationResult.empirical.coverage === null
+                    ? ""
+                    : " · " + (classificationResult.empirical.coverage * 100).toFixed(2) + "%",
+                  formatNumber(classificationResult.empirical.mean_set_size),
+                ])}
               </p>
             ) : null}
             {classificationResult.sets !== null ? (
               <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
-                <table className="w-full text-xs">
+                <table className="w-full text-xs" aria-label={strings.labelSetRowsAria}>
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      <th className="px-3 py-2 text-left">Test row</th>
-                      <th className="px-3 py-2 text-left">Prediction set</th>
-                      <th className="px-3 py-2 text-left">Set size</th>
-                      <th className="px-3 py-2 text-left">Covered</th>
+                      <th className="px-3 py-2 text-left">{strings.headerRow}</th>
+                      <th className="px-3 py-2 text-left">{strings.headerPredictionSet}</th>
+                      <th className="px-3 py-2 text-left">{strings.headerSetSize}</th>
+                      <th className="px-3 py-2 text-left">{strings.headerCovered}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -917,7 +978,9 @@ export function ConformalEvaluationLane({
             {classificationResult.per_class !== null ? (
               <CoverageDiagnosticsTable
                 diagnostics={classificationResult.per_class}
-                title="Per-class coverage diagnostics"
+                title={strings.headerClass}
+                ariaLabel={strings.perClassCoverageTableAria}
+                strings={strings}
               />
             ) : null}
           </section>
