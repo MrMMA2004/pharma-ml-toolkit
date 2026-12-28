@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
+import { en } from "@/services/i18n";
 import type { DatasetView } from "@/services/datasets/client";
 import type { TrainedModelView } from "@/services/ml/client";
 
@@ -207,8 +208,8 @@ describe("shared conformal evaluation lane", () => {
     const testRows = request.xTest.map((row) => row[0]!);
     expect(testRows.every((row: number) => !calibrationRows.has(row))).toBe(true);
     expect(request.modelId).toBe("model-reg");
-    expect(screen.getByText(/Independent test coverage/)).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Conformal coverage diagnostics" })).toBeInTheDocument();
+    expect(screen.getByText(/empirical coverage \(never the guarantee\)/)).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: en.mlExplainability.coverageTableAria })).toBeInTheDocument();
     expect(screen.getByText("C1")).toBeInTheDocument();
     await waitFor(() =>
       expect(onResult).toHaveBeenLastCalledWith(
