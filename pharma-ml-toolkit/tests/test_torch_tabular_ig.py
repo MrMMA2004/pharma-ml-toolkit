@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from pharmaml.ml._xai_core import XaiError, integrated_gradients
-from pharmaml.ml._xai_torch import supports_torch_tabular_attribution
+from pharmaml.ml._xai_torch import (\n    supports_torch_tabular_attribution,\n    torch_integrated_gradients,\n)
 from pharmaml.ml.neural import DeepMLPClassifier, DeepMLPRegressor
 from pharmaml.ml.transformer import TabularTransformerRegressor
 
@@ -145,7 +145,9 @@ def test_only_the_six_supervised_tabular_torch_families_are_accepted():
     )
     assert not supports_torch_tabular_attribution(NumpyLikeEstimator())
     with pytest.raises(XaiError, match="supports fitted DeepMLP"):
-        integrated_gradients(NumpyLikeEstimator(), [1.0, 2.0], steps=8)
+        torch_integrated_gradients(
+            NumpyLikeEstimator(), [1.0, 2.0], steps=8
+        )
 
 
 def test_integrated_gradients_validates_steps_and_baseline_width(
