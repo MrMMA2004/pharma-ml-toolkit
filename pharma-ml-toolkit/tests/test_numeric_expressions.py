@@ -37,6 +37,32 @@ def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
         "sqrt(x, axis=0)",
     ],
 )
+def test_ode_event_and_observation_times_reject_non_finite_or_negative_values() -> None:
+    import pytest
+
+    from pharmaml.pharma.odesim import Event, EventSchedule
+
+    for kwargs in (
+        {"time": -1.0},
+        {"time": float("nan")},
+        {"amt": float("inf")},
+        {"rate": float("nan")},
+        {"ii": float("inf")},
+        {"rate": -1.0},
+        {"ii": -1.0},
+        {"addl": -1},
+    ):
+        with pytest.raises(ValueError):
+            Event(**kwargs)
+
+    with pytest.raises(ValueError, match="observation times"):
+        EventSchedule(sampling=[-1.0])
+    with pytest.raises(ValueError, match="observation times"):
+        EventSchedule(sampling=[float("nan")])
+    with pytest.raises(ValueError, match="grid start, end, and delta"):
+        EventSchedule.grid(0.0, 1.0, float("inf"))
+
+
 def test_runtime_exponents_are_bounded_for_scalars_and_arrays() -> None:
     import numpy as np
     import pytest
