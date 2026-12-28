@@ -264,6 +264,36 @@ class TestOdeLane:
         assert response.status_code == 422
         assert calls == []
 
+    def test_non_finite_model_constants_and_runtime_outputs_are_422(self, client):
+        invalid_constant = _ode(
+            client,
+            model="d/dt(centr) = -k * centr; k = sqrt(-1)",
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[0.0, 1.0],
+        )
+        assert invalid_constant.status_code == 422
+        assert "finite" in invalid_constant.json()["detail"]
+
+        invalid_derivative = _ode(
+            client,
+            model="d/dt(centr) = sqrt(-1)",
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[0.0, 1.0],
+        )
+        assert invalid_derivative.status_code == 422
+        assert "derivative became non-finite" in invalid_derivative.json()["detail"]
+
+        invalid_output = _ode(
+            client,
+            model="d/dt(centr) = 0; C2 = sqrt(centr - 200)",
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[0.0, 1.0],
+        )
+        assert invalid_output.status_code == 422
+        assert "C2" in invalid_output.json()["detail"]
+        assert "became non-finite" in invalid_output.json()["detail"]
+
+
     def test_model_without_odes_422(self, client):
         r = _ode(
             client,

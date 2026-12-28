@@ -12,7 +12,9 @@ import math
 import operator
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, cast, Callable, cast
+from typing import Any, Callable, cast
+
+import numpy as np
 
 _BINARY_OPERATORS = {
     ast.Add: operator.add,
@@ -111,15 +113,21 @@ def compile_numeric_expression(
             continue
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in functions:
-                raise ValueError("only explicitly whitelisted function calls are allowed")
+                raise ValueError(
+                    "only explicitly whitelisted function calls are allowed"
+                )
             if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
                 raise ValueError("keyword and star arguments are not allowed")
             if len(node.args) > 32:
-                raise ValueError("numeric functions are limited to 32 positional arguments")
+                raise ValueError(
+                    "numeric functions are limited to 32 positional arguments"
+                )
             continue
         if type(node) in (*_BINARY_OPERATORS, *_UNARY_OPERATORS, *_COMPARE_OPERATORS):
             continue
-        raise ValueError(f"unsupported numeric-expression syntax: {type(node).__name__}")
+        raise ValueError(
+            f"unsupported numeric-expression syntax: {type(node).__name__}"
+        )
 
     return NumericExpression(tree=tree)
 
@@ -141,10 +149,16 @@ def _evaluate_node(
         binary_operation = _BINARY_OPERATORS.get(type(node.op))
         if binary_operation is None:
             raise ValueError("unsupported arithmetic operator")
-        return binary_operation(
-            _evaluate_node(node.left, variables, functions),
-            _evaluate_node(node.right, variables, functions),
-        )
+        left = _evaluate_node(node.left, variables, functions)
+        right = _evaluate_node(node.right, variables, functions)
+        if isinstance(node.op, ast.Pow):
+            try:
+                exponent = np.asarray(right, dtype=float)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("exponent must contain finite numeric values") from exc
+            if not np.isfinite(exponent).all() or np.any(np.abs(exponent) > 1000):
+                raise ValueError("runtime exponent magnitude is limited to 1000")
+        return binary_operation(left, right)
     if isinstance(node, ast.UnaryOp):
         unary_operation = _UNARY_OPERATORS.get(type(node.op))
         if unary_operation is None:
