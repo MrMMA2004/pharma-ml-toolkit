@@ -12,81 +12,43 @@ import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
 import { ExplainResultCard } from "@/components/explainability/ShapResultViews";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import { fmtN } from "@/services/i18n";
+import type { DatasetView } from "@/services/datasets/client";
+import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
 import { formatValue } from "@/components/evaluation/EvaluationCharts";
-import {
-  EXPLAIN_MAX_ROWS,
-  MODEL_EVALUATION_CONDITIONAL_LITERALS,
-} from "@/services/ml/client";
+import { EXPLAIN_MAX_ROWS } from "@/services/ml/client";
 import {
   ErrorBanner,
   MrCorrelationHeatmap,
   buildMrResidualCustomdata,
-  buildConformalIntervalTraces,
 } from "@/features/ml/MLPageHelperViews";
 
 type ExplainabilityStageProps = {
-  readonly cfAlpha: any;
-  readonly cfBusy: any;
-  readonly cfCalRows: any;
-  readonly cfCatalog: any;
-  readonly cfCatalogError: any;
-  readonly cfClsResult: any;
-  readonly cfConditional: any;
-  readonly cfError: any;
-  readonly cfRegResult: any;
-  readonly cfSlice: any;
-  readonly cfSmilesColumn: any;
-  readonly cfTestRows: any;
+  readonly datasets: readonly DatasetView[];
   readonly exArtifactStatuses: any;
   readonly exBusy: any;
   readonly exError: any;
   readonly exFigure: any;
   readonly exMaxRows: any;
   readonly exResult: any;
-  readonly handleConformalRun: any;
   readonly handleExplain: any;
   readonly handleExplainArtifactDownload: any;
-  readonly selected: any;
   readonly selectedTrained: any;
-  readonly setCfAlpha: any;
-  readonly setCfCalRows: any;
-  readonly setCfConditional: any;
-  readonly setCfSmilesColumn: any;
-  readonly setCfTestRows: any;
   readonly setExFigure: any;
   readonly setExMaxRows: any;
   readonly xaiStrings: any;
 };
 
 export function ExplainabilityStage({
-  cfAlpha,
-  cfBusy,
-  cfCalRows,
-  cfCatalog,
-  cfCatalogError,
-  cfClsResult,
-  cfConditional,
-  cfError,
-  cfRegResult,
-  cfSlice,
-  cfSmilesColumn,
-  cfTestRows,
+  datasets,
   exArtifactStatuses,
   exBusy,
   exError,
   exFigure,
   exMaxRows,
   exResult,
-  handleConformalRun,
   handleExplain,
   handleExplainArtifactDownload,
-  selected,
   selectedTrained,
-  setCfAlpha,
-  setCfCalRows,
-  setCfConditional,
-  setCfSmilesColumn,
-  setCfTestRows,
   setExFigure,
   setExMaxRows,
   xaiStrings,
@@ -160,398 +122,8 @@ export function ExplainabilityStage({
           </CardContent>
         </Card>
 
-        {/* ML-1 — the conformal calibration panel: the finished
-            /model-evaluation family's frontend consumer. The
-            calibration slice rides the bounded column bridge (the AD
-            stage's own lane), the honest caveat renders beside it. */}
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">{xaiStrings.conformalTitle}</CardTitle>
-            <CardDescription>
-              {xaiStrings.conformalDescription}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {selectedTrained === null ? (
-              <p className="text-sm text-[var(--color-muted-foreground)]">
-                {xaiStrings.conformalSelectFirstNote}
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-end gap-3">
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    {xaiStrings.alphaLabel}
-                    <input
-                      type="number"
-                      step={0.05}
-                      min={0.05}
-                      max={0.5}
-                      value={cfAlpha}
-                      aria-label={xaiStrings.alphaAria}
-                      onChange={(event) =>
-                        setCfAlpha(Number(event.target.value))
-                      }
-                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    {xaiStrings.calibrationRowsLabel}
-                    <input
-                      type="number"
-                      min={2}
-                      max={500}
-                      value={cfCalRows}
-                      aria-label={xaiStrings.calibrationRowsAria}
-                      onChange={(event) =>
-                        setCfCalRows(Number(event.target.value))
-                      }
-                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    {xaiStrings.testRowsLabel}
-                    <input
-                      type="number"
-                      min={1}
-                      max={500}
-                      value={cfTestRows}
-                      aria-label={xaiStrings.testRowsAria}
-                      onChange={(event) =>
-                        setCfTestRows(Number(event.target.value))
-                      }
-                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    />
-                  </label>
-                  {selectedTrained.task === "regression" ? (
-                    <label className="text-xs text-[var(--color-muted-foreground)]">
-                      {xaiStrings.smilesColumnLabel}
-                      <select
-                        value={cfSmilesColumn}
-                        aria-label={xaiStrings.smilesColumnAria}
-                        onChange={(event) =>
-                          setCfSmilesColumn(event.target.value)
-                        }
-                        className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
-                      >
-                        <option value="">{xaiStrings.smilesNoneOption}</option>
-                        {(selected?.columns ?? []).map((name: any) => (
-                          <option key={name} value={name}>{name}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <label className="text-xs text-[var(--color-muted-foreground)]">
-                      {xaiStrings.conditionalLabel}
-                      <select
-                        value={cfConditional}
-                        aria-label={xaiStrings.conditionalModeAria}
-                        onChange={(event) =>
-                          setCfConditional(
-                            event.target.value as "split" | "label",
-                          )
-                        }
-                        className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
-                      >
-                        {(MODEL_EVALUATION_CONDITIONAL_LITERALS as readonly string[]).map(
-                          (mode) => (
-                            <option key={mode} value={mode}>
-                              {mode === "split"
-                                ? xaiStrings.conditionalSplitOption
-                                : xaiStrings.conditionalLabelOption}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                    </label>
-                  )}
-                  <Button
-                    size="sm"
-                    disabled={cfBusy}
-                    onClick={() => void handleConformalRun()}
-                  >
-                    {cfBusy ? xaiStrings.calibratingLabel : xaiStrings.conformalButton}
-                  </Button>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  {xaiStrings.conformalIntroNote}
-                  {cfCatalog !== null && cfCatalog.notes.length > 0
-                    ? ` ${cfCatalog.notes.join(" ")}`
-                    : ""}
-                </p>
-                {cfCatalogError !== null ? (
-                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    {fmtN(xaiStrings.catalogErrorTemplate, [cfCatalogError])}
-                  </p>
-                ) : null}
-                {cfError !== null ? (
-                  <div className="mt-3">
-                    <ErrorBanner message={cfError} />
-                  </div>
-                ) : null}
-                {cfSlice !== null ? (
-                  <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                    {fmtN(xaiStrings.sliceLineTemplate, [
-                      String(cfSlice.cal),
-                      String(cfSlice.test),
-                      String(cfSlice.skipped),
-                      String(cfSlice.datasetRows),
-                    ])}
-                    {cfSlice.truncated ? xaiStrings.sliceTruncatedSuffix : ""}
-                    {cfSlice.smilesColumn !== null
-                      ? fmtN(xaiStrings.sliceSmilesSuffixTemplate, [
-                          cfSlice.smilesColumn,
-                        ])
-                      : ""}
-                  </p>
-                ) : null}
-                {cfRegResult !== null ? (
-                  <div className="mt-4 space-y-3">
-                    <p className="text-xs text-[var(--color-foreground)]">
-                      {fmtN(xaiStrings.regLineTemplate, [
-                        String(cfRegResult.alpha),
-                        formatValue(cfRegResult.radius),
-                        formatValue(cfRegResult.mean_width),
-                        String(cfRegResult.n_calibration),
-                        String(cfRegResult.rank),
-                      ])}
-                    </p>
-                    {cfRegResult.intervals !== null ? (
-                      <div>
-                        <p className="text-xs font-medium text-[var(--color-foreground)]">
-                          {xaiStrings.intervalPlotTitle}
-                        </p>
-                        <PlotlyFigure
-                          ariaLabel={`the split-conformal interval plot over ${cfRegResult.intervals.length} test rows`}
-                          height={260}
-                          data={buildConformalIntervalTraces(
-                            cfRegResult.intervals,
-                          )}
-                          emptyHint="No interval rows to chart."
-                          layout={{
-                            xaxis: { title: { text: "test row" } },
-                            yaxis: { title: { text: "prediction and bounds" } },
-                          }}
-                        />
-                        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                          {xaiStrings.perRowNote}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-[var(--color-muted-foreground)]">
-                        {xaiStrings.noIntervalsNote}
-                      </p>
-                    )}
-                    {cfRegResult.intervals !== null ? (
-                      <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-                        <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.intervalRowsAria}>
-                            <thead className="sticky top-0 bg-[var(--color-muted)]">
-                              <tr>
-                                {[xaiStrings.headerRow, xaiStrings.headerPrediction, xaiStrings.headerLower, xaiStrings.headerUpper].map((header) => (
-                                  <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                                    {header}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {cfRegResult.intervals.slice(0, 20).map((interval: any, i: any) => (
-                                <tr key={i} className="border-t border-[var(--color-border)]">
-                                  <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">test[{i}]</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{formatValue(interval.prediction)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{formatValue(interval.lower)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{formatValue(interval.upper)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ) : null}
-                    {cfRegResult.intervals !== null &&
-                    cfRegResult.intervals.length > 20 ? (
-                      <p className="text-xs text-[var(--color-muted-foreground)]">
-                        {fmtN(xaiStrings.first20IntervalsTemplate, [
-                          String(cfRegResult.intervals.length),
-                        ])}
-                      </p>
-                    ) : null}
-                    {cfRegResult.empirical !== null ? (
-                      <p className="text-xs text-[var(--color-foreground)]">
-                        {fmtN(xaiStrings.empiricalCoverageTemplate, [
-                          cfRegResult.empirical.n_covered !== null
-                            ? `${cfRegResult.empirical.n_covered}/`
-                            : "",
-                          String(cfRegResult.empirical.n_test),
-                          cfRegResult.empirical.coverage !== null
-                            ? ` · ${formatValue(cfRegResult.empirical.coverage * 100)}%`
-                            : "",
-                        ])}
-                      </p>
-                    ) : null}
-                    {cfRegResult.coverage_diagnostics !== null ? (
-                      <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-                        <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.coverageTableAria}>
-                            <thead className="sticky top-0 bg-[var(--color-muted)]">
-                              <tr>
-                                {[xaiStrings.headerScaffoldGroup, xaiStrings.headerNTest, xaiStrings.headerNCovered, xaiStrings.headerCoverage, xaiStrings.headerLower, xaiStrings.headerUpper, xaiStrings.headerMeanSize].map((header) => (
-                                  <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                                    {header}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {[
-                                cfRegResult.coverage_diagnostics.overall,
-                                ...cfRegResult.coverage_diagnostics.groups,
-                              ].map((row, i) => (
-                                <tr key={i} className={`border-t border-[var(--color-border)] ${i === 0 ? "bg-[var(--color-accent)]/40" : ""}`}>
-                                  <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{String(row.group)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.n_test}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.n_covered}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.coverage === null ? "—" : formatValue(row.coverage)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.lower === null ? "—" : formatValue(row.lower)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.upper === null ? "—" : formatValue(row.upper)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.mean_size === null ? "—" : formatValue(row.mean_size)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-                {cfClsResult !== null ? (
-                  <div className="mt-4 space-y-3">
-                    <p className="text-xs text-[var(--color-foreground)]">
-                      {fmtN(xaiStrings.clsLineTemplate, [
-                        String(cfClsResult.alpha),
-                        cfClsResult.conditional,
-                        String(cfClsResult.n_calibration),
-                        cfClsResult.classes.map((c: any) => String(c)).join(" / "),
-                        cfClsResult.threshold !== null
-                          ? fmtN(xaiStrings.thresholdSuffixTemplate, [
-                              formatValue(cfClsResult.threshold),
-                            ])
-                          : "",
-                      ])}
-                    </p>
-                    {cfClsResult.class_thresholds !== null ? (
-                      <p className="text-xs text-[var(--color-muted-foreground)]">
-                        {fmtN(xaiStrings.labelThresholdsTemplate, [
-                          Object.entries(cfClsResult.class_thresholds)
-                            .map(
-                              ([label, threshold]) =>
-                                `${label} = ${formatValue(threshold)}`,
-                            )
-                            .join(" · "),
-                        ])}
-                      </p>
-                    ) : null}
-                    {cfClsResult.sets !== null ? (
-                      <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-                        <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.labelSetRowsAria}>
-                            <thead className="sticky top-0 bg-[var(--color-muted)]">
-                              <tr>
-                                {[xaiStrings.headerRow, xaiStrings.headerPredictionSet, xaiStrings.headerSetSize, xaiStrings.headerCovered].map((header) => (
-                                  <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                                    {header}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {cfClsResult.sets.slice(0, 20).map((setRow: any, i: any) => (
-                                <tr key={i} className="border-t border-[var(--color-border)]">
-                                  <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">test[{i}]</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
-                                    {setRow.prediction_set
-                                      .map((label: any) => String(label))
-                                      .join(" | ")}
-                                  </td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{setRow.set_size}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
-                                    {setRow.covered === null
-                                      ? "—"
-                                      : setRow.covered
-                                        ? "yes"
-                                        : "no"}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ) : null}
-                    {cfClsResult.sets !== null && cfClsResult.sets.length > 20 ? (
-                      <p className="text-xs text-[var(--color-muted-foreground)]">
-                        {fmtN(xaiStrings.first20LabelSetsTemplate, [
-                          String(cfClsResult.sets.length),
-                        ])}
-                      </p>
-                    ) : null}
-                    <p className="text-xs text-[var(--color-muted-foreground)]">
-                      {xaiStrings.clsNoPlotNote}
-                    </p>
-                    {cfClsResult.empirical !== null ? (
-                      <p className="text-xs text-[var(--color-foreground)]">
-                        {fmtN(xaiStrings.clsEmpiricalTemplate, [
-                          cfClsResult.empirical.n_covered !== null
-                            ? `${cfClsResult.empirical.n_covered}/`
-                            : "",
-                          String(cfClsResult.empirical.n_test),
-                          cfClsResult.empirical.coverage !== null
-                            ? ` · ${formatValue(cfClsResult.empirical.coverage * 100)}%`
-                            : "",
-                          formatValue(cfClsResult.empirical.mean_set_size),
-                        ])}
-                      </p>
-                    ) : null}
-                    {cfClsResult.per_class !== null ? (
-                      <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-                        <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.perClassCoverageTableAria}>
-                            <thead className="sticky top-0 bg-[var(--color-muted)]">
-                              <tr>
-                                {[xaiStrings.headerClass, xaiStrings.headerNTest, xaiStrings.headerNCovered, xaiStrings.headerCoverage, xaiStrings.headerLower, xaiStrings.headerUpper, xaiStrings.headerMeanSize].map((header) => (
-                                  <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                                    {header}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {[
-                                cfClsResult.per_class.overall,
-                                ...cfClsResult.per_class.groups,
-                              ].map((row, i) => (
-                                <tr key={i} className={`border-t border-[var(--color-border)] ${i === 0 ? "bg-[var(--color-accent)]/40" : ""}`}>
-                                  <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{String(row.group)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.n_test}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.n_covered}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.coverage === null ? "—" : formatValue(row.coverage)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.lower === null ? "—" : formatValue(row.lower)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.upper === null ? "—" : formatValue(row.upper)}</td>
-                                  <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{row.mean_size === null ? "—" : formatValue(row.mean_size)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            )}
-          </CardContent>
-        </Card>
-    </>
+        <ConformalEvaluationLane model={selectedTrained} datasets={datasets} />
+      </>
   );
 }
 
