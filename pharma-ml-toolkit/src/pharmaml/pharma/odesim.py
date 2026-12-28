@@ -144,9 +144,10 @@ def _compile_ode_expression(expression: str, allowed_names: set[str]) -> Numeric
 
 def _evaluate_ode_constant(expression: str, variables: dict[str, float]) -> float:
     code = _compile_ode_expression(expression, set(variables))
-    value = evaluate_numeric_expression(
-        code, variables=variables, functions=_SAFE_NAMESPACE
-    )
+    with np.errstate(all="ignore"):
+        value = evaluate_numeric_expression(
+            code, variables=variables, functions=_SAFE_NAMESPACE
+        )
     numeric = float(value)
     if not math.isfinite(numeric):
         raise ValueError("ODE model constants must evaluate to finite values")
@@ -765,15 +766,16 @@ class ODEModel:
                 env[name] = evaluate_numeric_expression(
                     expression, variables=env, functions=_SAFE_NAMESPACE
                 )
-            deriv = np.asarray(
-                [
-                    evaluate_numeric_expression(
-                        expression, variables=env, functions=_SAFE_NAMESPACE
-                    )
-                    for _, expression in compiled_odes
-                ],
-                dtype=float,
-            )
+            with np.errstate(all="ignore"):
+                deriv = np.asarray(
+                    [
+                        evaluate_numeric_expression(
+                            expression, variables=env, functions=_SAFE_NAMESPACE
+                        )
+                        for _, expression in compiled_odes
+                    ],
+                    dtype=float,
+                )
             if rates.any():
                 deriv = deriv + rates
             if not np.isfinite(deriv).all():
@@ -822,11 +824,12 @@ class ODEModel:
             env["t"] = float(t)
             env.update(dict(zip(self.states, (float(v) for v in y))))
             for name, expression in compiled:
-                value = float(
-                    evaluate_numeric_expression(
-                        expression, variables=env, functions=_SAFE_NAMESPACE
+                with np.errstate(all="ignore"):
+                    value = float(
+                        evaluate_numeric_expression(
+                            expression, variables=env, functions=_SAFE_NAMESPACE
+                        )
                     )
-                )
                 if not math.isfinite(value):
                     raise FloatingPointError(
                         f"ODE output {name!r} became non-finite at t={t:g}"
@@ -1000,9 +1003,19 @@ def solve_ode(
                 y[:] = 0.0
                 rates[:] = 0.0
             if event.rate > 0:
-                rates[cmt_idx] += event.rate
+                rate_value = float(rates[cmt_idx]) + event.rate
+                if not math.isfinite(rate_value):
+                    raise FloatingPointError(
+                        f"ODE infusion rate became non-finite at t={t:g}"
+                    )
+                rates[cmt_idx] = rate_value
             elif event.evid in (1, 4):
-                y[cmt_idx] += event.amt
+                state_value = float(y[cmt_idx]) + event.amt
+                if not math.isfinite(state_value):
+                    raise FloatingPointError(
+                        f"ODE state became non-finite after dose at t={t:g}"
+                    )
+                y[cmt_idx] = state_value
         if not np.isfinite(y).all() or not np.isfinite(rates).all():
             raise FloatingPointError(
                 f"ODE state or infusion rate became non-finite after events at t={t:g}"
@@ -1019,7 +1032,8 @@ def solve_ode(
     for t_next in mesh[1:]:
         while t_next - t_now > 1e-12:
             step = min(h, t_next - t_now)
-            y = stepper(rhs, t_now, y, step, rates)
+            with np.errstate(all="ignore"):
+                y = stepper(rhs, t_now, y, step, rates)
             t_now += step
             if not np.isfinite(y).all():
                 raise FloatingPointError(
