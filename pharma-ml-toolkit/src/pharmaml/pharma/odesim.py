@@ -771,7 +771,8 @@ class ODEModel:
                     )
                     if not math.isfinite(value):
                         raise FloatingPointError(
-                            f"ODE output dependency {name!r} became non-finite at t={t:g}"
+                            f"ODE output dependency {name!r} became non-finite "
+                            f"at t={t:g}"
                         )
                     env[name] = value
                 deriv = np.asarray(
