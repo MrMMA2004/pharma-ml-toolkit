@@ -300,7 +300,7 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     expect(request.yTest).toHaveLength(4);
     const calibrationRows = new Set(request.xCal.map((row) => row[0]));
     expect(request.xTest.every((row) => !calibrationRows.has(row[0]))).toBe(true);
-    expect(await screen.findByText(/empirical coverage \\(never the guarantee\\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/empirical coverage \(never the guarantee\)/)).toBeInTheDocument();
   });
 
   it("does not offer or evaluate the model's training dataset as conformal data", async () => {

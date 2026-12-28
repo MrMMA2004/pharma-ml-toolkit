@@ -470,11 +470,6 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
         name: en.mlExplainability.independenceAttestation,
       }),
     );
-    await userEvent.click(
-      screen.getByRole("checkbox", {
-        name: fa.mlExplainability.independenceAttestation,
-      }),
-    );
     conformalMocks.conformalRegression.mockResolvedValueOnce(REGRESSION_PAYLOAD);
     await userEvent.click(
       screen.getByRole("button", {
@@ -541,6 +536,11 @@ describe("the ML conformal ARIA lane under the live locale (r567)", () => {
 
     // the calibration drive under the Persian locale: both tables carry
     // their Persian aria names with the machine rows standing
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: fa.mlExplainability.independenceAttestation,
+      }),
+    );
     conformalMocks.conformalRegression.mockResolvedValueOnce(REGRESSION_PAYLOAD);
     await userEvent.click(
       screen.getByRole("button", {

@@ -267,7 +267,7 @@ describe("shared conformal evaluation lane", () => {
       />,
     );
     await screen.findByRole("combobox", { name: "Independent calibration dataset" });
-    const runButton = screen.getByRole("button", { name: "Calibrate and evaluate" });
+    const runButton = screen.getByRole("button", { name: en.mlExplainability.conformalButton });
     expect(runButton).toBeDisabled();
     expect(mocks.columns).not.toHaveBeenCalled();
   });
