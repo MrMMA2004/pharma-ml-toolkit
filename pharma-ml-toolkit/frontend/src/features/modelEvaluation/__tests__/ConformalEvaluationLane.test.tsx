@@ -200,8 +200,8 @@ describe("shared conformal evaluation lane", () => {
     };
     expect(request.xCal).toHaveLength(4);
     expect(request.xTest).toHaveLength(2);
-    const calibrationRows = new Set(request.xCal.map((row: number[]) => row[0]));
-    const testRows = request.xTest.map((row: number[]) => row[0]);
+    const calibrationRows = new Set(request.xCal.map((row) => row[0]!));
+    const testRows = request.xTest.map((row) => row[0]!);
     expect(testRows.every((row: number) => !calibrationRows.has(row))).toBe(true);
     expect(request.modelId).toBe("model-reg");
     expect(screen.getByText(/Independent test coverage/)).toBeInTheDocument();
