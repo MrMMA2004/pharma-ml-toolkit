@@ -34,8 +34,8 @@ from __future__ import annotations
 import ast
 import io
 import keyword
-import re
 import tokenize
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -538,6 +538,46 @@ def rolling_window(
 # -- 03.12 filter -------------------------------------------------------------
 
 
+def _replace_backtick_column_refs(
+    expression: str, alias_for: Callable[[str], str]
+) -> str:
+    """Replace backtick column refs without rewriting strings or comments."""
+    parts: list[str] = []
+    index = 0
+    while index < len(expression):
+        char = expression[index]
+        if char in {"'", '"'}:
+            delimiter = char * 3 if expression.startswith(char * 3, index) else char
+            start = index
+            index += len(delimiter)
+            while index < len(expression):
+                if expression[index] == "\\":
+                    index += 2
+                elif expression.startswith(delimiter, index):
+                    index += len(delimiter)
+                    break
+                else:
+                    index += 1
+            parts.append(expression[start:index])
+        elif char == "#":
+            end = expression.find("\n", index + 1)
+            if end < 0:
+                parts.append(expression[index:])
+                break
+            parts.append(expression[index:end])
+            index = end
+        elif char == "\x60":
+            end = expression.find("\x60", index + 1)
+            if end < 0:
+                raise ValueError("unterminated backtick column reference")
+            parts.append(alias_for(expression[index + 1 : end].strip()))
+            index = end + 1
+        else:
+            parts.append(char)
+            index += 1
+    return "".join(parts)
+
+
 def _filter_column_aliases(
     expression: str, frame: pd.DataFrame
 ) -> tuple[str, dict[str, str], dict[str, object]]:
@@ -567,11 +607,8 @@ def _filter_column_aliases(
         raise ValueError("could not allocate a safe filter-column alias")
 
     # The \x60 delimiter supports names with spaces and punctuation.
-    prepared = re.sub(
-        r"\x60([^\x60]+)\x60",
-        lambda match: alias_for(match.group(1).strip()),
-        expression,
-    )
+    # It is recognized only outside Python string literals and comments.
+    prepared = _replace_backtick_column_refs(expression, alias_for)
 
     # Python keywords that are actual columns (pharma tables commonly use
     # "yield") cannot appear as bare ast.Name nodes. Tokenization avoids
