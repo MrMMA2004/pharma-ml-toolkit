@@ -34,11 +34,11 @@ Phase 8 names.  This module is the missing central ledger:
   JobManager's ``finally`` lane);
 * :meth:`state` — the live readout the API surface and the
   Performance Monitoring panel paint;
-* :meth:`telemetry` — the per-run records (requested vs admitted
-  workers, native threads, the RAM estimate including the workload's
-  base reserve, workload class, GPU capability + limitation note, and
-  the advisory when a clamp happened) — the "actual device and
-  resource use are recorded in run metadata" requirement.
+* :meth:`telemetry` — a bounded recent-admission history (requested vs
+  admitted workers, native threads, the RAM estimate including the
+  workload's base reserve, workload class, GPU capability + limitation
+  note, and the advisory when a clamp happened) — the "actual device
+  and resource use are recorded in run metadata" requirement.
 
 The discipline: the scheduler CLAMPS, it never inflates; every
 clamp carries its reason in the budget's ``advisory`` so the caller
@@ -61,6 +61,7 @@ from __future__ import annotations
 import datetime as _dt
 import os
 import threading
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -174,7 +175,7 @@ class ComputeScheduler:
         )
         self._lock = threading.RLock()
         self._live: dict[str, ComputeBudget] = {}
-        self._history: list[ComputeBudget] = []
+        self._history: deque[ComputeBudget] = deque(maxlen=2_000)
 
     # -- admission ---------------------------------------------------
 
@@ -328,6 +329,6 @@ class ComputeScheduler:
             }
 
     def telemetry(self) -> list[dict[str, Any]]:
-        """Every admission ever granted (the run-metadata record)."""
+        """The most recent 2,000 admissions; bounded for long-lived processes."""
         with self._lock:
             return [b.telemetry_dict() for b in self._history]

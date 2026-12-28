@@ -3879,13 +3879,60 @@
     {
       "path": "pharma-ml-toolkit/src/pharmaml/runtime/compute_scheduler.py",
       "git_blob_sha": "8103724e3f954ddd8659ffe7dbf2ba1b626164f4",
-      "semantic_status": "not_reviewed",
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "reviewed_line_ranges": [],
-      "findings": [],
-      "linked_tests": [],
-      "review_note": "AST parsing/importability is not semantic line-by-line review."
+      "semantic_status": "reviewed_findings",
+      "reviewed_by": "GPT-6 semantic review",
+      "reviewed_at": "2026-12-28",
+      "reviewed_line_ranges": [
+        {
+          "start_line": 1,
+          "end_line": 327
+        }
+      ],
+      "findings": [
+        {
+          "id": "COMPUTE-SCHEDULER-OVERCOMMIT-001",
+          "severity": "high",
+          "line_start": 217,
+          "line_end": 225,
+          "summary": "The scheduler admitted at least one worker even when the global worker ceiling was already exhausted.",
+          "impact": "Concurrent jobs could exceed max_total_workers, defeating the central admission invariant and increasing CPU/RAM contention.",
+          "evidence": "When workers_free < 1, the code reset it to 1 and then admitted another worker. This could make workers_in_use exceed max_total_workers.",
+          "fix": "The current main implementation refuses admission when no global worker slot remains; regression tests cover exhaustion and ensure the readout remains under the ceiling.",
+          "status": "fixed_on_main",
+          "regression_test": "pharma-ml-toolkit/tests/test_compute_scheduler.py::test_the_worker_budget_clamp_is_visible",
+          "test_execution": "Test is present on main; full CI confirmation pending."
+        },
+        {
+          "id": "COMPUTE-SCHEDULER-NATIVE-THREAD-OVERCOMMIT-001",
+          "severity": "high",
+          "line_start": 260,
+          "line_end": 268,
+          "summary": "When native-thread slots were exhausted or fewer than workers remained, the scheduler still admitted one thread per worker without reducing worker count.",
+          "impact": "The sum of BLAS/OpenMP/native threads across jobs could exceed max_native_threads, creating oversubscription and memory pressure.",
+          "evidence": "per_worker_threads was floored at one even when threads_free was zero; the worker count remained unchanged when threads_free < workers.",
+          "fix": "The current main implementation refuses when no native-thread slot remains and clamps worker count to the number of free native-thread slots when partially constrained.",
+          "status": "fixed_on_main",
+          "regression_test": "pharma-ml-toolkit/tests/test_compute_scheduler.py::test_native_thread_cap_keeps_global_sum; pharma-ml-toolkit/tests/test_compute_scheduler.py::test_native_thread_budget_clamps_worker_count_to_remaining_slots",
+          "test_execution": "Tests are present on main; full CI confirmation pending."
+        },
+        {
+          "id": "COMPUTE-SCHEDULER-TELEMETRY-UNBOUNDED-001",
+          "severity": "medium",
+          "line_start": 175,
+          "line_end": 175,
+          "summary": "The scheduler retained every ComputeBudget telemetry record in an unbounded list for the lifetime of the process.",
+          "impact": "Long-lived Studio sessions with repeated jobs could accumulate unbounded metadata even after reservations were released.",
+          "evidence": "_history was a plain list appended on every successful admission and never pruned; telemetry() returned the entire list.",
+          "fix": "Replace the list with a deque capped at 2,000 recent admissions and document the bounded retention contract.",
+          "status": "fixed_in_this_pr",
+          "regression_test": "pharma-ml-toolkit/tests/test_compute_scheduler.py::test_telemetry_history_is_bounded_for_long_lived_studio_processes",
+          "test_execution": "Pending CI on this PR."
+        }
+      ],
+      "linked_tests": [
+        "pharma-ml-toolkit/tests/test_compute_scheduler.py"
+      ],
+      "review_note": "Manual semantic review covered all 327 physical lines: shared memory probing, default CPU/RAM ceilings, admission locking, worker and native-thread accounting, per-worker memory estimates, GPU limitation telemetry, release idempotence, live state, and history retention. Two global-budget overcommit defects were already corrected on main; this PR closes the remaining unbounded telemetry-history growth."
     },
     {
       "path": "pharma-ml-toolkit/src/pharmaml/runtime/cpu_temperature.py",

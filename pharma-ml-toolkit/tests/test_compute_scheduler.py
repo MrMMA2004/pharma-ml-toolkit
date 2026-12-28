@@ -119,6 +119,23 @@ def test_native_thread_budget_clamps_worker_count_to_remaining_slots() -> None:
     assert scheduler.state()["native_threads_in_use"] == 7
 
 
+def test_telemetry_history_is_bounded_for_long_lived_studio_processes() -> None:
+    scheduler = ComputeScheduler(
+        max_total_workers=1,
+        max_native_threads=1,
+        ram_budget_bytes=10_000,
+    )
+    for index in range(2_005):
+        job_id = f"job-{index}"
+        scheduler.admit(job_id, 1, matrix_bytes=1)
+        scheduler.release(job_id)
+
+    records = scheduler.telemetry()
+    assert len(records) == 2_000
+    assert records[0]["job_id"] == "job-5"
+    assert records[-1]["job_id"] == "job-2004"
+
+
 def test_the_release_frees_the_reservation() -> None:
     scheduler = ComputeScheduler(
         max_total_workers=2, max_native_threads=4, ram_budget_bytes=1_000_000
