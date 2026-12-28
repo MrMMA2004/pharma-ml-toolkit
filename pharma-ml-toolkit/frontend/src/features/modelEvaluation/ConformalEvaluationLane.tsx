@@ -160,7 +160,10 @@ export function ConformalEvaluationLane({
       return "";
     });
     setSmilesColumn((current) =>
-      current !== "" && selectedDataset.columns.includes(current)
+      current !== "" &&
+      selectedDataset.columns.includes(current) &&
+      !model.features.includes(current) &&
+      current !== labelColumn
         ? current
         : (selectedDataset.columns.find(
             (name) =>
@@ -169,7 +172,7 @@ export function ConformalEvaluationLane({
               name !== labelColumn,
           ) ?? ""),
     );
-  }, [selectedDataset, model]);
+  }, [selectedDataset, model, labelColumn]);
 
   useEffect(() => {
     setRegressionResult(null);
