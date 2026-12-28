@@ -72,6 +72,10 @@ def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_
         ("GET", "/api/v1/amr/antibiotics"): "services/amr/client.ts",
         ("GET", "/api/v1/amr/organisms"): "services/amr/client.ts",
         ("GET", "/api/v1/artifacts"): "services/artifacts/client.ts",
+        ("GET", "/api/v1/audit"): "services/audit/client.ts",
+        ("GET", "/api/v1/chemistry/descriptor-catalog"): "services/chemistry/client.ts",
+        ("GET", "/api/v1/glossary"): "services/glossary/client.ts",
+        ("GET", "/api/v1/jobs"): "services/jobs/client.ts",
         ("GET", "/api/v1/runs"): "services/runs/client.ts",
         ("GET", "/api/v1/samples"): "services/samples/client.ts",
     }
