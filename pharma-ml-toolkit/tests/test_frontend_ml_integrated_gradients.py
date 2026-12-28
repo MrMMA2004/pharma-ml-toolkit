@@ -56,7 +56,7 @@ def test_integrated_gradients_route_matches_the_openapi_and_typescript_contract(
     }
     assert set(request_schema["required"]) == {"model_id", "row_index"}
     assert '"IntegratedGradientsRequest"' in types
-    assert '"integrated_gradients_route_api_v1_ml_integrated_gradients_post"' in types
+    assert "integrated_gradients_route_api_v1_ml_integrated_gradients_post:" in types
     assert '"/api/v1/ml/integrated-gradients"' in types
 
 
@@ -86,7 +86,7 @@ def test_integrated_gradients_is_mounted_only_in_the_dl_evaluate_stage_and_expor
     assert "IntegratedGradientsLane" in dl_page
     assert "integratedGradientsStageResult" in dl_page
     assert "baseline_rows_complete" in route
-    assert "not causal" in route
+    assert "not a causal effect" in route
     assert "graph, sequence" in torch_engine
     assert "integrated_gradient_feature" in lane
 
