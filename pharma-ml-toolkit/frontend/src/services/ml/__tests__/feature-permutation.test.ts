@@ -26,7 +26,7 @@ const RESULT = {
     n_rows_sampled: 32,
     n_rows_complete: 31,
     n_rows_skipped: 1,
-    n_samples: 32,
+    n_samples: 31,
     n_features_total: 3,
     n_features_probed: 2,
     feature_columns: ["x1", "x3"],
