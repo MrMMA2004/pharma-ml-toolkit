@@ -222,13 +222,23 @@ class TestDiagnosticsBundle:
         request_id = response.headers.get("X-Request-ID")
         assert request_id and len(request_id) == 16
         assert response.headers["X-Content-Type-Options"] == "nosniff"
-        assert response.headers["Access-Control-Allow-Origin"] == "https://tauri.localhost"
+        assert (
+            response.headers["Access-Control-Allow-Origin"]
+            == "https://tauri.localhost"
+        )
         assert "X-Request-ID" in response.headers["Access-Control-Expose-Headers"]
 
         assert rejected_origin.status_code == 500
         assert "Access-Control-Allow-Origin" not in rejected_origin.headers
         assert rejected_origin.headers["X-Content-Type-Options"] == "nosniff"
         assert rejected_origin.headers.get("X-Request-ID")
+
+        ring = recent_log_ring()
+        records = ring.recent()
+        assert any(
+            row.get("request_id") == request_id and row.get("status") == 500
+            for row in records
+        )
 
 
     def test_failed_request_lands_in_the_ring_with_its_id(self, client):
