@@ -219,7 +219,13 @@ class JobManager:
             (
                 handle
                 for handle in self._jobs.values()
-                if handle.record.state in _TERMINAL_JOB_STATES
+                if (
+                    handle.record.state in _TERMINAL_JOB_STATES
+                    and (
+                        handle.future is None
+                        or handle.future.done()
+                    )
+                )
             ),
             key=lambda handle: (
                 handle.record.created_at,
@@ -410,6 +416,7 @@ class JobManager:
                 with self._lock:
                     if handle.future is completed:
                         handle.future = None
+                    self._prune_terminal_jobs_locked()
 
             future.add_done_callback(_release_future)
         return record
