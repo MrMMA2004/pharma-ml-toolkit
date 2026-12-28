@@ -34,7 +34,6 @@ from __future__ import annotations
 import ast
 import io
 import keyword
-import re
 import tokenize
 from collections.abc import Callable
 from dataclasses import dataclass, field
