@@ -348,5 +348,8 @@ def test_openapi_publishes_typed_tune_report_and_no_post_refit_metric(client):
         "#/components/schemas/DLTuneTrialResponse"
     )
     assert "refit_score" not in report
-    assert schemas["DLTuneTrialResponse"]["properties"]["duration"]["default"] is None
-    assert schemas["DLTrainSyncResponse"]["properties"]["tune"]["default"] is None
+    duration = schemas["DLTuneTrialResponse"]["properties"]["duration"]
+    tune = schemas["DLTrainSyncResponse"]["properties"]["tune"]
+    assert duration["anyOf"][1] == {"type": "null"}
+    assert tune["anyOf"][1] == {"type": "null"}
+    assert "default" not in duration and "default" not in tune
