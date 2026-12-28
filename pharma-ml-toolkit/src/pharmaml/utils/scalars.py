@@ -29,14 +29,12 @@ def to_python_scalar(value: Any) -> Any:
     """
     if isinstance(value, np.generic):
         return value.item()
-    try:
-        arr = np.asarray(value)
-    except (TypeError, ValueError):
+    if not isinstance(value, np.ndarray):
         return value
-    if arr.ndim == 0:
-        return arr.item()
-    if arr.size == 1:
-        return arr.reshape(()).item()
+    if value.ndim == 0:
+        return value.item()
+    if value.size == 1:
+        return value.reshape(()).item()
     return value
 
 

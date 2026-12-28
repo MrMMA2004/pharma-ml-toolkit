@@ -675,14 +675,14 @@ def write_table(frame: pd.DataFrame, path: str | Path, index: bool = False) -> P
         frame.to_csv(file_path, index=index)
 
     _LOG.info("Wrote %d rows to %s", len(frame), file_path)
-    return file_path
+    return file_path.resolve()
 
 
 def ensure_directory(path: str | Path) -> Path:
     """Create ``path`` (and parents) if missing; return the resolved Path."""
     dir_path = Path(path)
     dir_path.mkdir(parents=True, exist_ok=True)
-    return dir_path
+    return dir_path.resolve()
 
 
 _UNSAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")

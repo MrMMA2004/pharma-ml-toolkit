@@ -115,6 +115,8 @@ class TestMerge:
         assert len(out) == 3
         # warfarin only exists in right → NaN for its ic50_y
         assert out.loc[out["compound"] == "naproxen", "ic50_y"].isna().all()
+        assert "2 matched output rows" in report.detail
+        assert "3 output rows" in report.detail
         assert "shared key values" in report.detail
 
     def test_inner_merge_keeps_overlap_only(self, assays):
@@ -124,11 +126,28 @@ class TestMerge:
     def test_outer_merge_reports_full_count(self, assays):
         out, report = merge_frames(assays[0], assays[1], on="compound", how="outer")
         assert len(out) == 4  # aspirin, ibuprofen, naproxen, warfarin
-        assert "4 matched rows" in report.detail
+        assert "2 matched output rows" in report.detail
+        assert "4 output rows" in report.detail
 
     def test_missing_key_column_named(self, assays):
         with pytest.raises(ValueError, match="left frame is missing column\\(s\\): batch"):
             merge_frames(assays[0], assays[1], on="batch")
+
+    def test_merge_preserves_user_column_matching_internal_indicator_name(self):
+        indicator = "__pharmaml_merge_origin__"
+        left = pd.DataFrame({
+            "compound": ["aspirin", "ibuprofen"],
+            indicator: ["left-one", "left-two"],
+        })
+        right = pd.DataFrame({
+            "compound": ["aspirin", "naproxen"],
+            "value": [1.0, 2.0],
+        })
+        out, report = merge_frames(left, right, on="compound", how="outer")
+        assert out.loc[out["compound"] == "aspirin", indicator].iloc[0] == "left-one"
+        assert out.loc[out["compound"] == "ibuprofen", indicator].iloc[0] == "left-two"
+        assert len(out) == 3
+        assert "1 matched output rows" in report.detail
 
     def test_many_to_many_fanout_warned(self):
         left = pd.DataFrame({"compound": ["x", "x"], "a": [1, 2]})
@@ -244,6 +263,15 @@ class TestCleanStrings:
         out, _ = clean_strings(frame, column="name", strip=False, uppercase=True)
         assert out["name"].tolist() == ["ASPIRIN", "IBUPROFEN"]
 
+    def test_case_only_transforms_are_included_in_change_count(self):
+        frame = pd.DataFrame({"name": ["Aspirin", "IBUPROFEN", None]})
+        out, report = clean_strings(
+            frame, column="name", strip=False, collapse_whitespace=False,
+            lowercase=True,
+        )
+        assert out["name"].tolist()[:2] == ["aspirin", "ibuprofen"]
+        assert "2 values changed" in report.detail
+
     def test_case_conflict_rejected(self):
         frame = pd.DataFrame({"name": ["x"]})
         with pytest.raises(ValueError, match="cannot both be requested"):
@@ -288,6 +316,16 @@ class TestResample:
         # window 00:00-00:59 holds rows 0.0, 5.1, 8.3 → mean 4.4667
         assert out.loc[out["time"] == pd.Timestamp("2026-01-01 00:00"), "conc"].item() == pytest.approx((0.0 + 5.1 + 8.3) / 3)
         assert "mean per 1h" in report.detail
+
+    def test_reserved_internal_column_name_is_preserved_as_a_value(self):
+        frame = pd.DataFrame({
+            "time": pd.to_datetime(["2026-01-01 00:00", "2026-01-01 00:30"]),
+            "__time__": [2.0, 4.0],
+        })
+        out, _ = resample_timeseries(
+            frame, time_column="time", value_columns=["__time__"], rule="1h",
+        )
+        assert out["__time__"].tolist() == [3.0]
 
     def test_invalid_rule_rejected_before_touching_data(self, time_frame):
         with pytest.raises(ValueError, match="invalid resample rule '5 minn'"):

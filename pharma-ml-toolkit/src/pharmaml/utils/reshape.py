@@ -193,17 +193,24 @@ def merge_frames(
 
     left_dups = int(left[on].duplicated().sum())
     right_dups = int(right[on].duplicated().sum())
-    out = pd.merge(left, right, on=on, how=how, sort=False)
+    indicator = "__pharmaml_merge_origin__"
+    while indicator in left.columns or indicator in right.columns:
+        indicator += "_"
+    merged = pd.merge(
+        left, right, on=on, how=how, sort=False, indicator=indicator
+    )
+    matched = int(merged[indicator].eq("both").sum())
+    out = merged.drop(columns=[indicator])
 
     parts = [f"{how} merge on '{on}'"]
-    matched = int(out[on].notna().sum()) if how != "inner" else len(out)
-    parts.append(f"{matched:,} matched rows")
+    parts.append(f"{matched:,} matched output rows")
+    parts.append(f"{len(out):,} output rows")
     if left_dups or right_dups:
         parts.append(
             f"warning: many-to-many fan-out (left dups {left_dups:,}, "
             f"right dups {right_dups:,}) — verify the key is unique per table"
         )
-    overlap = sorted(set(left[on].dropna()) & set(right[on].dropna()))
+    overlap = set(left[on].dropna()) & set(right[on].dropna())
     parts.append(f"{len(overlap):,} shared key values")
 
     report = ReshapeReport(
@@ -349,17 +356,19 @@ def clean_strings(
         raise ValueError("nothing to do — enable at least one cleaning option")
 
     n_missing_in = int(series.isna().sum())
-    cleaned = series.astype("string")
-    changed = 0
+    original = series.astype("string")
+    cleaned = original
     if strip or collapse_whitespace:
         cleaned = cleaned.str.strip()
         if collapse_whitespace:
             cleaned = cleaned.str.replace(r"\s+", " ", regex=True)
-        changed = int((cleaned.fillna("") != series.astype("string").fillna("")).sum())
     if lowercase:
         cleaned = cleaned.str.lower()
     if uppercase:
         cleaned = cleaned.str.upper()
+    # Count the complete transformation, including case-only changes.
+    # Missing values compare as unchanged rather than being conflated with "".
+    changed = int(cleaned.ne(original).fillna(False).sum())
 
     out = frame.copy()
     out[column] = cleaned.astype(object).where(cleaned.notna(), None)
@@ -433,9 +442,18 @@ def resample_timeseries(
             + (" …" if len(bad) > 5 else "")
         )
 
-    indexed = frame.assign(__time__=times).set_index("__time__")
+    # Avoid clobbering a user column named "__time__" when it is
+    # included among value_columns.
+    temporary_time_column = "__pharmaml_resample_time__"
+    while temporary_time_column in frame.columns:
+        temporary_time_column += "_"
+    indexed = frame.assign(**{temporary_time_column: times}).set_index(
+        temporary_time_column
+    )
     resampled = indexed[value_columns].resample(rule).agg(aggregation)
-    out = resampled.reset_index().rename(columns={"__time__": time_column})
+    out = resampled.reset_index().rename(
+        columns={temporary_time_column: time_column}
+    )
     n_empty = int(out[value_columns].isna().all(axis=1).sum())
 
     report = ReshapeReport(

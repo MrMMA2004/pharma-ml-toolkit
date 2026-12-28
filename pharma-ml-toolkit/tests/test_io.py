@@ -294,6 +294,13 @@ class TestWriteTable:
         assert written.name == "out.csv"
         assert not path.exists()
 
+    def test_relative_export_returns_absolute_resolved_path(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        written = write_table(pd.DataFrame({"a": [1]}), Path("relative") / "out.csv")
+        assert written == (tmp_path / "relative" / "out.csv").resolve()
+
     def test_returns_resolved_path(self, tmp_path: Path) -> None:
         written = write_table(pd.DataFrame({"a": [1]}), tmp_path / "x.csv")
         assert isinstance(written, Path)
@@ -305,6 +312,13 @@ class TestEnsureDirectory:
         result = ensure_directory(target)
         assert result.is_dir()
         assert result == target
+
+    def test_relative_path_returns_absolute_resolved_directory(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        result = ensure_directory(Path("relative") / "nested")
+        assert result == (tmp_path / "relative" / "nested").resolve()
 
     def test_idempotent(self, tmp_path: Path) -> None:
         ensure_directory(tmp_path / "d")

@@ -432,6 +432,13 @@ def test_windows_ci_probes_every_backend_module_in_frozen_and_staged_sidecar() -
 
 
 @pytest.mark.checkout_only
+def test_installed_acceptance_runner_tolerates_numbered_stage_navigation():
+    runner = (ROOT / "frontend" / "scripts" / "installed-studio-acceptance.mjs").read_text(
+        encoding="utf-8"
+    )
+    assert 'name: /Descriptor \/ Fingerprint Generation/i' in runner
+    assert 'name: /^Descriptor \/ Fingerprint Generation$/i' not in runner
+
 def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     """The MSI gate must automate the installed WebView2 host, not Vite."""
     workflow = _read(WORKFLOWS / "ci.yml")
