@@ -205,6 +205,10 @@ def test_tune_response_contract_stays_typed_across_backend_openapi_and_client() 
     assert "class DLTuneReportResponse(BaseModel)" in route
     assert "class DLObjectiveSplitResponse(BaseModel)" in route
     assert '@router.post("/train", response_model=DLTrainResponse)' in route
+    operation_schema = contract["paths"]["/api/v1/dl/train"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+    response_refs = {item["$ref"] for item in operation_schema["anyOf"]}
+    assert "#/components/schemas/DLTrainSyncResponse" in response_refs
+    assert "#/components/schemas/DLTrainJobResponse" in response_refs
     report_schema = contract["components"]["schemas"]["DLTuneReportResponse"]
     assert report_schema["properties"]["score_role"]["enum"] == [
         "hyperparameter_selection"
@@ -212,7 +216,8 @@ def test_tune_response_contract_stays_typed_across_backend_openapi_and_client() 
     assert "refit_score" not in report_schema["properties"]
     assert "objective_split" in report_schema["properties"]
     assert "DLTuneReportResponse" in generated
-    assert "score_role: \"hyperparameter_selection\"" in generated
+    assert 'score_role: "hyperparameter_selection"' in generated
     assert "objective_split:" in generated
     assert "DLTrainSyncResponse" in generated and "DLTrainJobResponse" in generated
+    assert 'components["schemas"]["DLTrainSyncResponse"] | components["schemas"]["DLTrainJobResponse"]' in generated
     assert "readonly refit_score" not in client
