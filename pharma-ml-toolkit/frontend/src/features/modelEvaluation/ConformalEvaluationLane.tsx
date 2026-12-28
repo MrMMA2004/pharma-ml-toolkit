@@ -162,8 +162,11 @@ export function ConformalEvaluationLane({
     setSmilesColumn((current) =>
       current !== "" && selectedDataset.columns.includes(current)
         ? current
-        : (selectedDataset.columns.find((name) =>
-            name.toLowerCase().includes("smiles"),
+        : (selectedDataset.columns.find(
+            (name) =>
+              name.toLowerCase().includes("smiles") &&
+              !model.features.includes(name) &&
+              name !== labelColumn,
           ) ?? ""),
     );
   }, [selectedDataset, model]);
@@ -278,6 +281,10 @@ export function ConformalEvaluationLane({
             nonNumeric.join(", "),
         );
       }
+      const labelSchema = batch.columns.find((column) => column.name === labelColumn);
+      if (model.task === "regression" && labelSchema?.numeric !== true) {
+        throw new Error("Regression conformal calibration requires a numeric target column.");
+      }
       const labelValues = batch.values[labelColumn];
       if (labelValues === undefined) {
         throw new Error("The selected label column was not returned by the dataset bridge.");
@@ -304,7 +311,7 @@ export function ConformalEvaluationLane({
         const validLabel =
           model.task === "regression"
             ? finiteNumber(label)
-            : typeof label === "number" && Number.isFinite(label)
+            : typeof label === "number" && Number.isInteger(label)
               ? label
               : typeof label === "string" && label.trim() !== ""
                 ? label
@@ -335,8 +342,17 @@ export function ConformalEvaluationLane({
       const shuffled = shuffledIndices(prepared.length, seedValue).map(
         (index) => prepared[index],
       );
+      // When fewer complete rows are available than requested, preserve the
+      // requested calibration:test ratio while reserving both disjoint sides.
+      const calibrationTarget =
+        shuffled.length >= requestedRows
+          ? calibrationCount
+          : Math.max(
+              2,
+              Math.floor((calibrationCount / requestedRows) * shuffled.length),
+            );
       const calibrationSize = Math.min(
-        calibrationCount,
+        calibrationTarget,
         MAX_CALIBRATION_ROWS,
         shuffled.length - 1,
       );
@@ -471,9 +487,11 @@ export function ConformalEvaluationLane({
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm text-[var(--color-foreground)]"
                   >
                     <option value="">No scaffold diagnostics</option>
-                    {selectedDataset?.columns.map((column) => (
-                      <option key={column} value={column}>{column}</option>
-                    ))}
+                    {selectedDataset?.columns
+                      .filter((column) => !model.features.includes(column) && column !== labelColumn)
+                      .map((column) => (
+                        <option key={column} value={column}>{column}</option>
+                      ))}
                   </select>
                 </label>
               ) : null}
