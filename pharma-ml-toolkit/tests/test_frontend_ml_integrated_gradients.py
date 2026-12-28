@@ -50,10 +50,7 @@ def test_integrated_gradients_route_matches_the_openapi_and_typescript_contract(
         "integrated_gradients_route_api_v1_ml_integrated_gradients_post"
     )
     request_schema = contract["components"]["schemas"]["IntegratedGradientsRequest"]
-    assert set(request_schema["properties"]) == fields - {"model_id", "row_index"} | {
-        "model_id",
-        "row_index",
-    }
+    assert set(request_schema["properties"]) == fields
     assert set(request_schema["required"]) == {"model_id", "row_index"}
     assert '"IntegratedGradientsRequest"' in types
     assert "integrated_gradients_route_api_v1_ml_integrated_gradients_post:" in types
