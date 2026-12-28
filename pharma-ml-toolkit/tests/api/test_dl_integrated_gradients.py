@@ -171,6 +171,86 @@ def test_integrated_gradients_refuses_invalid_row_and_class_index(
     assert "out of range" in bad_output.json()["detail"]
 
 
+def test_regression_attributions_use_original_target_units(client):
+    buffer = io.StringIO()
+    buffer.write("x1,x2,x3,y\\n")
+    for index in range(72):
+        x1 = (index % 17) / 4.0
+        x2 = (index % 7) / 3.0
+        x3 = (index % 5) / 2.0
+        target = 12.5 + 2.4 * x1 - 1.7 * x2 + 0.35 * x3
+        buffer.write(f"{x1:.6f},{x2:.6f},{x3:.6f},{target:.8f}\\n")
+    upload = client.post(
+        "/api/v1/datasets",
+        headers=auth_headers(),
+        files={
+            "file": ("regression-ig.csv", buffer.getvalue().encode(), "text/csv")
+        },
+        data={"target": "y", "mode": "sync"},
+    )
+    assert upload.status_code == 200, upload.text
+    dataset_id = upload.json()["dataset"]["dataset_id"]
+
+    trained = client.post(
+        "/api/v1/dl/train",
+        headers=auth_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "network": "deep_mlp_regressor",
+            "hyperparams": {
+                "hidden_layers": [8],
+                "epochs": 5,
+                "batch_size": 16,
+                "val_split": 0.0,
+                "random_state": 13,
+            },
+            "mode": "sync",
+        },
+    )
+    assert trained.status_code == 200, trained.text
+    model_id = trained.json()["model"]["model_id"]
+    answer = client.post(
+        "/api/v1/ml/integrated-gradients",
+        headers=auth_headers(),
+        json={
+            "model_id": model_id,
+            "dataset_id": dataset_id,
+            "row_index": 8,
+            "steps": 64,
+            "baseline": "dataset_median",
+            "seed": 23,
+        },
+    )
+    assert answer.status_code == 200, answer.text
+    result = answer.json()["attribution"]
+
+    model_record = client.app.state.model_store.get(model_id)
+    dataset = client.app.state.dataset_store.get(dataset_id)
+    features = list(model_record.features)
+    row = dataset.X.iloc[[8]].loc[:, features]
+    baseline = dataset.X.loc[:, features].median(axis=0).to_frame().T
+    direct_output = float(model_record.model.predict(row)[0])
+    direct_baseline = float(model_record.model.predict(baseline)[0])
+    attribution_sum = sum(item["attribution"] for item in result["ranking"])
+
+    assert result["task"] == "regression"
+    assert result["score_kind"] == "original_scale_prediction"
+    assert result["output_index"] == 0
+    assert result["output_label"] is None
+    assert result["output_value"] == pytest.approx(direct_output, abs=1e-6)
+    assert result["baseline_output_value"] == pytest.approx(
+        direct_baseline, abs=1e-6
+    )
+    assert result["convergence_delta"] == pytest.approx(
+        direct_output - direct_baseline - attribution_sum,
+        abs=1e-6,
+    )
+    assert all(
+        item["input_value"] == pytest.approx(float(row.iloc[0][item["feature"]]))
+        for item in result["ranking"]
+    )
+
+
 def test_integrated_gradients_refuses_unknown_model(client):
     answer = client.post(
         "/api/v1/ml/integrated-gradients",
