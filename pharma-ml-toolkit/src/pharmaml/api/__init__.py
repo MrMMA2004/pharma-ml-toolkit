@@ -335,7 +335,7 @@ def create_app(
     # _request_correlation, _nosniff_header and CORSMiddleware on the way
     # back out: the browser sees a fetch failure with no request ID, and
     # the diagnostics contract falsely claims every response is stamped.
-    def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
+    def _unhandled_error(request: Request, _exc: Exception) -> JSONResponse:
         response = JSONResponse(
             status_code=500,
             content={"detail": "Internal Server Error"},
