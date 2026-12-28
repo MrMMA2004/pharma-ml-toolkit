@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { gotoStage, renderAtStage } from "./dsStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -293,6 +293,18 @@ async function selectTheDataset(): Promise<void> {
   });
 }
 
+/** Return a Clean-stage workbench panel by its title text (the stage
+ * also mounts the SAR, scaffold, similarity, active-learning, multitask
+ * and transfer panels, so their shared labels are scoped out). */
+function workbench(title: string): HTMLElement {
+  const heading = screen.getByText(title);
+  const panel = heading.closest("div.rounded-lg");
+  if (!(panel instanceof HTMLElement)) {
+    throw new Error(`workbench not found: ${title}`);
+  }
+  return panel;
+}
+
 describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
   it("renders the need-dataset pointer from the dictionary with both workbenches honestly unmounted", async () => {
     await renderAtStage("Clean / Standardize / Select Columns");
@@ -329,8 +341,9 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     expect(
       screen.getByText(en.datasetsClean.standardizeTitle),
     ).toBeInTheDocument();
+    const standardizePanel = workbench(en.datasetsClean.standardizeTitle);
     expect(
-      screen.getByText(en.datasetsClean.smilesColumnLabel),
+      within(standardizePanel).getByText(en.datasetsClean.smilesColumnLabel),
     ).toBeInTheDocument();
     const tautomerBox = screen.getByLabelText(en.datasetsClean.tautomerCheck);
     const chainBox = screen.getByLabelText(en.datasetsClean.chainCheck);
@@ -377,9 +390,22 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     // both column selects, the placeholder stays, the engine's unit
     // vocabulary and the duplicate-aggregate vocabulary render
     // verbatim, and no busy label stands at idle
-    expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(2);
-    expect(screen.getAllByRole("option", { name: "solubility" })).toHaveLength(2);
-    expect(screen.getByRole("option", { name: "select…" })).toBeInTheDocument();
+    const endpointPanel = workbench(en.datasetsClean.endpointTitle);
+    expect(
+      within(standardizePanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
+    expect(
+      within(endpointPanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
+    expect(
+      within(standardizePanel).getAllByRole("option", { name: "solubility" }),
+    ).toHaveLength(1);
+    expect(
+      within(endpointPanel).getAllByRole("option", { name: "solubility" }),
+    ).toHaveLength(1);
+    expect(
+      within(standardizePanel).getByRole("option", { name: "select…" }),
+    ).toBeInTheDocument();
     for (const unit of ["nM", "uM", "µM", "mM", "M", "pM"]) {
       expect(screen.getByRole("option", { name: unit })).toBeInTheDocument();
     }
@@ -634,7 +660,14 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     // and the backend's own column names render verbatim
     expect(screen.getByRole("option", { name: "nM" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "keep" })).toBeInTheDocument();
-    expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(2);
+    const standardizePanel = workbench(fa.datasetsClean.standardizeTitle);
+    const endpointPanel = workbench(fa.datasetsClean.endpointTitle);
+    expect(
+      within(standardizePanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
+    expect(
+      within(endpointPanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
 
     datasetsMocks.endpoint.mockResolvedValueOnce(EP_RESPONSE);
     await userEvent.click(
