@@ -239,13 +239,34 @@
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/__init__.py",
       "git_blob_sha": "7e0f691ae32bac04640bd412accb0301ac5979ca",
-      "semantic_status": "not_reviewed",
-      "reviewed_by": null,
-      "reviewed_at": null,
-      "reviewed_line_ranges": [],
-      "findings": [],
-      "linked_tests": [],
-      "review_note": "AST parsing/importability is not semantic line-by-line review."
+      "semantic_status": "reviewed_findings",
+      "reviewed_by": "GPT-6 semantic review",
+      "reviewed_at": "2026-12-28",
+      "reviewed_line_ranges": [
+        {
+          "start_line": 1,
+          "end_line": 329
+        }
+      ],
+      "findings": [
+        {
+          "id": "API-ERROR-HEADERS-001",
+          "severity": "medium",
+          "line_start": 269,
+          "line_end": 309,
+          "summary": "Unhandled exceptions escaped the user middleware stack, so the generated 500 response bypassed request-correlation, nosniff, and trusted-origin CORS response headers.",
+          "impact": "The Studio WebView could see a generic fetch failure without an X-Request-ID, diagnostic correlation, or readable trusted-origin error response; the documented every-response security-header contract was false for unhandled 500s.",
+          "evidence": "_request_correlation re-raised exceptions after logging and set X-Request-ID only on the response returned by call_next; Starlette ServerErrorMiddleware generated the final 500 outside that middleware. _nosniff_header and CORSMiddleware likewise did not see the generated response.",
+          "fix": "Register a sanitized generic 500 handler, retain the request ID on request.state, and explicitly apply X-Request-ID, nosniff, and the same trusted-origin CORS/exposed-header policy to the outer 500 response.",
+          "status": "fixed",
+          "regression_test": "pharma-ml-toolkit/tests/test_phase6_observability_durability.py::TestDiagnosticsBundle::test_unhandled_500_keeps_correlation_security_and_trusted_cors_headers",
+          "test_execution": "pending CI on PR #102"
+        }
+      ],
+      "linked_tests": [
+        "pharma-ml-toolkit/tests/test_phase6_observability_durability.py"
+      ],
+      "review_note": "Manual semantic review covered all 329 physical lines: app assembly, session security wiring, CORS allow/expose policy, middleware ordering, request correlation/log-ring behavior, typed error mapping, startup recovery, persistence selection, and lifespan/job-manager lifecycle. One error-path response-header defect was identified and fixed in PR #102; regression test execution is pending CI."
     },
     {
       "path": "pharma-ml-toolkit/src/pharmaml/api/__main__.py",
