@@ -4552,6 +4552,75 @@
         "title": "ExplainRequest",
         "type": "object"
       },
+      "FeaturePermutationRequest": {
+        "description": "Bounded, label-free output sensitivity for supervised tabular models.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "feature_columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Columns"
+          },
+          "max_rows": {
+            "default": 128,
+            "maximum": 256,
+            "minimum": 2,
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "n_repeats": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 1,
+            "title": "N Repeats",
+            "type": "integer"
+          },
+          "output_index": {
+            "default": 0,
+            "maximum": 255,
+            "minimum": 0,
+            "title": "Output Index",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_id"
+        ],
+        "title": "FeaturePermutationRequest",
+        "type": "object"
+      },
       "FactorSpecModel": {
         "description": "One declared factor: name, range, optional unit.",
         "properties": {
@@ -12773,75 +12842,6 @@
         ],
         "title": "XvgRequest",
         "type": "object"
-      },
-      "FeaturePermutationRequest": {
-        "description": "Bounded, label-free output sensitivity for supervised tabular models.",
-        "properties": {
-          "dataset_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dataset Id"
-          },
-          "feature_columns": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 64,
-                "minItems": 1,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Feature Columns"
-          },
-          "max_rows": {
-            "default": 128,
-            "maximum": 256,
-            "minimum": 2,
-            "title": "Max Rows",
-            "type": "integer"
-          },
-          "model_id": {
-            "title": "Model Id",
-            "type": "string"
-          },
-          "n_repeats": {
-            "default": 5,
-            "maximum": 10,
-            "minimum": 1,
-            "title": "N Repeats",
-            "type": "integer"
-          },
-          "output_index": {
-            "default": 0,
-            "maximum": 255,
-            "minimum": 0,
-            "title": "Output Index",
-            "type": "integer"
-          },
-          "seed": {
-            "default": 42,
-            "maximum": 2147483647,
-            "minimum": 0,
-            "title": "Seed",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "model_id"
-        ],
-        "title": "FeaturePermutationRequest",
-        "type": "object"
       }
     }
   },
@@ -20064,6 +20064,50 @@
         ]
       }
     },
+    "/api/v1/ml/feature-permutation": {
+      "post": {
+        "description": "Bounded, model-agnostic output-sensitivity diagnostic for tabular estimators.",
+        "operationId": "feature_permutation_api_v1_ml_feature_permutation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturePermutationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Feature Permutation Route Api V1 Ml Feature Permutation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feature Permutation Route",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
     "/api/v1/ml/feature-selection": {
       "post": {
         "description": "part25 Phase 3 — the leakage-safe Top-K selection lane.",
@@ -24200,50 +24244,6 @@
         "summary": "Validate",
         "tags": [
           "workflow"
-        ]
-      }
-    },
-    "/api/v1/ml/feature-permutation": {
-      "post": {
-        "description": "Bounded, model-agnostic output-sensitivity diagnostic for tabular estimators.",
-        "operationId": "feature_permutation_api_v1_ml_feature_permutation_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeaturePermutationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Feature Permutation Route Api V1 Ml Feature Permutation Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Feature Permutation Route",
-        "tags": [
-          "ml"
         ]
       }
     }
