@@ -18,6 +18,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Trained-model registry and prediction | ML session model store and `POST /api/v1/ml/predict` | Both workflows | Already shared for compatible tabular estimators. DL graph models retain their dedicated graph prediction route because their input contract differs. |
 | Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*`, shared `ConformalEvaluationLane` | ML Explainability and DL Evaluate | Connected to both workflows. The shared UI excludes the recorded training dataset, requires an independence attestation, obtains aligned columns in one batch, and partitions eligible rows into disjoint seeded calibration/test subsets. The backend accepts both ML- and DL-trained tabular estimators. |
 | Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
+| Model-output sensitivity / feature permutation | Shared `ModelOutputSensitivityLane` + `/api/v1/ml/feature-permutation` | ML and tabular DL | Already surfaced in both Explainability workflows. It measures changes in model outputs after feature permutation; it is not target-based predictive feature importance. |
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Not currently supported by the SHAP engine: its route uses tree explainers and explicitly refuses torch networks. A separate gradient/permutation attribution engine with model-family-specific validation is needed before exposing this in DL. |
 | Model-output sensitivity | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
@@ -60,7 +61,7 @@ chosen columns before DL training. This avoids implying that the current
    explicitly defined held-out dataset and metric contract; do not compare
    ML CV means with DL validation scores as if they were equivalent.
 
-## Verification boundary
+## Additional audit correction\n\nThe repository already contains reusable `ConformalEvaluationLane` and\n`ModelOutputSensitivityLane` components. Both are mounted in the ML\nExplainability stage and in the DL prediction/evaluation stage. The first\nconnector-side draft briefly created a duplicate DL conformal component; it was\nremoved before completion. The shared component is the correct implementation\nand should remain the single source of truth.\n\n## Verification boundary
 
 The feature-selection UI is wired to the existing ML service and backend
 endpoint; no backend behavior or request schema was changed. A frontend
