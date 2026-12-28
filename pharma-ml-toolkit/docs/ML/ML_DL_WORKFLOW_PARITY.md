@@ -183,6 +183,13 @@ internal z-scores. The completeness residual is
 `f(x) - f(baseline) - sum(attributions)`; it is a numerical integration
 diagnostic, not predictive performance.
 
+Chemical interpretation boundary: the straight-line path and feature-wise
+median baseline live in descriptor/fingerprint space. Intermediate vectors
+may leave the valid molecular manifold and need not correspond to a real
+molecule; the result is not a molecular perturbation, counterfactual or causal
+effect. A feature attribution therefore describes the fitted model's local
+tabular response, not a change to a chemical structure.
+
 The tabular route is bounded to 4,096 model inputs and refuses graph,
 sequence-CNN, D-MPNN, autoencoder, sklearn and unsupported models. These
 families have different input representations or output semantics and must
