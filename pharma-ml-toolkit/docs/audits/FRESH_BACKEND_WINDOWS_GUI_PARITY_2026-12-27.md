@@ -95,7 +95,7 @@ The test verifies that the installed UI exposes the native export control and no
 
 The file backend-semantic-review-ledger.json now pins all 408 Python backend source files by Git blob SHA. Every entry starts as not_reviewed. The protocol file BACKEND_SEMANTIC_REVIEW_PROTOCOL.md defines line-range coverage, semantic dimensions, finding evidence, review invalidation on source changes, and the completion gate. This is a tracking mechanism only; it is not evidence that the 408 files have been semantically reviewed.
 
-The current main-based review branch records 4/408 files with complete line coverage (3 reviewed without findings; 1 reviewed with a finding). The 329-line `api/__init__.py` review found that unhandled 500 responses bypassed the user middleware stack and lost correlation, nosniff, and trusted-origin CORS headers. The remediation and regression test are in draft PR #102; execution is pending CI.
+The current main-based review branch records 6/408 files with complete line coverage (2 reviewed without findings; 4 reviewed with findings). The 327-line `runtime/compute_scheduler.py` review identified two global CPU/native-thread overcommit paths, now corrected on main, and an unbounded telemetry-history list; the latter is changed to a 2,000-entry bounded deque in draft PR #106. The 329-line `api/__init__.py` review found that unhandled 500 responses bypassed the user middleware stack and lost correlation, nosniff, and trusted-origin CORS headers. The remediation and regression test are in draft PR #102; execution is pending CI.
 
 ### Current acceptance status
 
