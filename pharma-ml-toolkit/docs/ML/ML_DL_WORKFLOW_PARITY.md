@@ -20,6 +20,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Not currently supported by the SHAP engine: its route uses tree explainers and explicitly refuses torch networks. A separate gradient/permutation attribution engine with model-family-specific validation is needed before exposing this in DL. |
+| Model-output sensitivity | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
 | CV model comparison | ML cross-validation lane | DL | DL's current train path reports a validation carve and explicitly carries no CV scores. Do not place DL models in CV-ranked comparisons until a leakage-safe DL CV protocol exists. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
 
@@ -41,10 +42,10 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **DL tabular explainability:** add a validated permutation or gradient
-   attribution path for supported torch tabular models; keep GNN explainers
-   specific to graph inputs and retain explicit refusal for unsupported
-   architectures.
+1. **DL model explanation depth:** add validated gradient / integrated-gradient
+   attribution and local feature attribution for supported torch tabular models.
+   The existing shared permutation lane is output sensitivity, not a substitute
+   for gradient attributions or predictive-performance permutation importance.
 2. **DL cross-validation:** introduce fold-aware training with per-fold
    isolation of preprocessing, tuning, and early stopping. Only then surface
    fold metrics in the shared model comparison view.
@@ -101,3 +102,31 @@ limitation explicit. The seeded random partition creates disjoint calibration
 and test subsets, but it does not establish exchangeability or remove
 distribution shift. Empirical test coverage remains an empirical estimate,
 not the conformal finite-sample guarantee.
+
+
+## Cross-workflow model-output sensitivity (r776)
+
+The existing `pharmaml.ml.xai.feature_permutation` engine supports fitted
+estimators that expose `predict` or `predict_proba`, including compatible
+classical sklearn and tabular Torch estimators. It is now exposed through
+`POST /api/v1/ml/feature-permutation` and a shared
+`ModelOutputSensitivityLane` mounted in ML → Explainability and DL → Evaluate.
+
+The request is bounded (2–256 input rows, 1–10 permutation repeats, at most
+64 selected model features). A wider descriptor model requires the user to
+select exact feature names; the UI does not arbitrarily choose the first
+columns. The route preserves the full ordered model input matrix and
+permutes only the requested feature indices. Missing/non-finite rows are
+excluded and counted. Classifiers must expose `predict_proba`, and the chosen
+probability output index follows the estimator's class order. Graph, sequence
+CNN, and autoencoder representations are rejected by this tabular route;
+GNN models retain their graph-specific explanation lane.
+
+Interpretation boundary: the score is the change in mean selected model
+output after shuffling one column. A positive signed drop means that the
+mean output fell; a negative value means it rose. This calculation uses no
+true target labels and does not measure held-out accuracy, R², AUC, or any
+other predictive-performance metric. It is not a causal effect. Correlated
+features and interactions can distribute or distort the measured change.
+The dataset controls the input distribution only; results should not be
+presented as causal or as a ranking of biological drivers.
