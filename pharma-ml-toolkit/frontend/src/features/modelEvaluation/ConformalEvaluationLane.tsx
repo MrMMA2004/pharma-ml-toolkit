@@ -654,11 +654,13 @@ export function ConformalEvaluationLane({
               observations.
             </label>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The selected dataset is randomly partitioned into disjoint calibration
-              and test rows using the seed above. The finite-sample guarantee relies
-              on exchangeability; this interface cannot verify that assumption or
-              detect duplicated observations under different dataset IDs. Empirical
-              test coverage is not itself the conformal guarantee.
+              The batch bridge may evenly sample the source dataset to the requested
+              row cap. Complete rows in that returned sample are then randomly
+              partitioned into disjoint calibration and test subsets using the seed
+              above. The finite-sample guarantee relies on exchangeability; this
+              interface cannot verify that assumption or detect duplicated
+              observations under different dataset IDs. Empirical test coverage is
+              not itself the conformal guarantee.
             </p>
             {selectedDataset !== null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
