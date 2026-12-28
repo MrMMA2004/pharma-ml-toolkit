@@ -113,15 +113,21 @@ def compile_numeric_expression(
             continue
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in functions:
-                raise ValueError("only explicitly whitelisted function calls are allowed")
+                raise ValueError(
+                    "only explicitly whitelisted function calls are allowed"
+                )
             if node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
                 raise ValueError("keyword and star arguments are not allowed")
             if len(node.args) > 32:
-                raise ValueError("numeric functions are limited to 32 positional arguments")
+                raise ValueError(
+                    "numeric functions are limited to 32 positional arguments"
+                )
             continue
         if type(node) in (*_BINARY_OPERATORS, *_UNARY_OPERATORS, *_COMPARE_OPERATORS):
             continue
-        raise ValueError(f"unsupported numeric-expression syntax: {type(node).__name__}")
+        raise ValueError(
+            f"unsupported numeric-expression syntax: {type(node).__name__}"
+        )
 
     return NumericExpression(tree=tree)
 
