@@ -625,17 +625,16 @@ def feature_permutation(
     output_index: int = 0,
     feature_indices: Any = None,
 ) -> AttributionResult:
-    """Permutation importance: the score drop when a column is shuffled (captum).
+    """Model-output sensitivity: mean output change when a column is shuffled (captum).
 
-    Each feature is permuted across ``X``'s rows ``n_repeats`` times
-    (captum redraws the identity permutation) and the mean drop of the
-    mean-per-row score is recorded -- the unsupervised reading of
-    captum's FeaturePermutation (no labels needed: the model's own
-    score drops instead of a labelled metric).  The estimator goes
-    through the same dual contract occlusion uses: the numpy engine's
-    layer stack when available, otherwise any ``predict`` /
-    ``predict_proba`` object.  ``row`` fixes the feature count and the
-    AttributionResult's shape; the values are dataset-level.
+    Each selected feature is permuted across the sample rows for each repeat,
+    then the signed change in the mean model output is recorded. This is
+    label-free output sensitivity, not a held-out predictive-performance
+    metric. Public estimator predictions are preferred (predict_proba for
+    classifiers and predict for regressors), so fitted Torch models use their
+    public probability/original-target scale. The numpy layer stack is only a
+    fallback for low-level network objects without estimator prediction
+    methods. The row fixes feature width; values are dataset-level.
 
     >>> net = _demo_network()
     >>> rng = np.random.default_rng(3)
