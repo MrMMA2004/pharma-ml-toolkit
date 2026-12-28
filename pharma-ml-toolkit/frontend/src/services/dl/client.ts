@@ -263,37 +263,13 @@ export interface DLTrainingSummary {
 }
 
 /** DL-1 — one trial row of the search report (the engine's own row). */
-export interface DLTuneTrial {
-  readonly number: number;
-  readonly params: Readonly<Record<string, unknown>>;
-  /** The negated smaller-is-better objective (the optuna rule). */
-  readonly value: number;
-  /** Wall-clock seconds the trial took (null when unrecorded). */
-  readonly duration?: number | null;
-}
-
 /**
- * DL-1 — the search report. best_score is the best objective score
- * used to select hyperparameters; it is not an independent test
- * estimate. The winning estimator is refit on all source rows, so
- * the objective holdout must not be rescored after that refit.
+ * The API's generated schema is the single source of truth for tune
+ * reports and trial rows. Runtime parsing below narrows untrusted
+ * response data into these generated contracts.
  */
-export interface DLTuneReport {
-  readonly best_params: Readonly<Record<string, unknown>>;
-  readonly best_score: number;
-  readonly score_role: "hyperparameter_selection";
-  readonly objective_split: {
-    readonly strategy: "seeded_random_holdout";
-    readonly training_rows: number;
-    readonly validation_rows: number;
-  };
-  readonly n_trials: number;
-  readonly task: string;
-  readonly trials: readonly DLTuneTrial[];
-  readonly sampler: string;
-  readonly seed: number;
-  readonly searched: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
-}
+export type DLTuneTrial = components["schemas"]["DLTuneTrialResponse"];
+export type DLTuneReport = components["schemas"]["DLTuneReportResponse"];
 
 /** The job-mode submission answer. */
 export interface DLJobResponse {
@@ -1345,8 +1321,8 @@ export function parseDLTuneReport(
     !Number.isInteger(nTrials) ||
     nTrials < 1 ||
     scoreRole !== "hyperparameter_selection" ||
-    typeof task !== "string" ||
-    typeof sampler !== "string" ||
+    (task !== "classification" && task !== "regression") ||
+    (sampler !== "tpe" && sampler !== "random") ||
     seed === null
   ) {
     throw new Error(
