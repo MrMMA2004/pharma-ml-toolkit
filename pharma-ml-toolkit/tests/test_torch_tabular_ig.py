@@ -6,12 +6,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("torch")
-
-from pharmaml.ml.neural import DeepMLPClassifier, DeepMLPRegressor
-from pharmaml.ml.transformer import TabularTransformerRegressor
 from pharmaml.ml._xai_core import XaiError, integrated_gradients
 from pharmaml.ml._xai_torch import supports_torch_tabular_attribution
+from pharmaml.ml.neural import DeepMLPClassifier, DeepMLPRegressor
+from pharmaml.ml.transformer import TabularTransformerRegressor
+
+pytest.importorskip("torch")
 
 
 @pytest.fixture()
