@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -258,8 +258,8 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     const datasetPicker = screen.getByRole("combobox", {
       name: en.mlExplainability.independentDatasetAria,
     });
-    expect(screen.queryByRole("option", { name: /training.csv/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /independent.csv/ })).toBeInTheDocument();
+    expect(within(datasetPicker).queryByRole("option", { name: /training.csv/ })).not.toBeInTheDocument();
+    expect(within(datasetPicker).getByRole("option", { name: /independent.csv/ })).toBeInTheDocument();
     expect(datasetPicker).toHaveValue("ds-independent");
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: en.mlExplainability.targetColumnAria })).toHaveValue("y"),

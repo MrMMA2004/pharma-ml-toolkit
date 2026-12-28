@@ -128,6 +128,13 @@ const DATASET: DatasetView = {
   created_at: "2026-11-29T00:00:00Z",
 };
 
+const INDEPENDENT_DATASET: DatasetView = {
+  ...DATASET,
+  dataset_id: "ds-2",
+  name: "independent-conformal-fixture.csv",
+  source_filename: "independent-conformal-fixture.csv",
+};
+
 const TRAINED_REGRESSION = {
   model_id: "mdl-cf1",
   name: "ridge",
@@ -261,7 +268,7 @@ const CATALOG_PAYLOAD = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
+  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET, INDEPENDENT_DATASET] });
   datasetsMocks.view.mockReset().mockResolvedValue(DATASET);
   datasetsMocks.column.mockReset().mockImplementation(
     async (_datasetId: string, column: string, _limit: number) => {

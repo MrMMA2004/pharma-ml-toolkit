@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DLPage } from "@/features/dl/DLPage";
@@ -256,12 +257,20 @@ describe("the global-search stage-request plumbing (part27 Phase 5, r447)", () =
 
 
 describe("ML capability reuse in the tabular DL workflow", () => {
-  it("exposes the leakage-aware ML feature selector in DL preprocessing", async () => {
+  it("exposes the leakage-aware ML feature selector after a tabular dataset is selected", async () => {
     render(
       <DLPage
-        stageRequest={{ stageId: "preprocess", nonce: 10 }}
+        stageRequest={{ stageId: "select-dataset", nonce: 10 }}
         onStageRequestConsumed={vi.fn()}
       />,
+    );
+
+    await userEvent.click(await screen.findByText("binary.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 · Preprocess" }),
     );
 
     expect(
@@ -284,10 +293,10 @@ describe("shared model-evaluation capabilities in DL", () => {
     );
 
     expect(
-      await screen.findByText(/Shared calibration and coverage evaluation for compatible ML and DL models/i),
+      await screen.findByText(en.mlExplainability.conformalTitle),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Train or select a compatible model before running conformal evaluation/i),
+      screen.getByText(en.mlExplainability.conformalSelectFirstNote),
     ).toBeInTheDocument();
   });
 });

@@ -126,6 +126,13 @@ const DATASET: DatasetView = {
   created_at: "2026-11-28T00:00:00Z",
 };
 
+const INDEPENDENT_DATASET: DatasetView = {
+  ...DATASET,
+  dataset_id: "ds-2",
+  name: "independent-xai-fixture.csv",
+  source_filename: "independent-xai-fixture.csv",
+};
+
 const TRAINED = {
   model_id: "tm-1",
   name: "random_forest",
@@ -189,7 +196,7 @@ const ME_CATALOG = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
+  datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET, INDEPENDENT_DATASET] });
   datasetsMocks.view.mockReset().mockResolvedValue(DATASET);
   mlMocks.trained.mockReset().mockResolvedValue({ models: [TRAINED] });
   mlMocks.trainedView.mockReset().mockResolvedValue(TRAINED);

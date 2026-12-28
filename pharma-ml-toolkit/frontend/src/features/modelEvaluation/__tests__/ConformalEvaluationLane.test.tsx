@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
@@ -179,8 +179,8 @@ describe("shared conformal evaluation lane", () => {
     const datasetPicker = await screen.findByRole("combobox", {
       name: "Independent calibration dataset",
     });
-    expect(screen.queryByRole("option", { name: /training.csv/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /independent.csv/ })).toBeInTheDocument();
+    expect(within(datasetPicker).queryByRole("option", { name: /training.csv/ })).not.toBeInTheDocument();
+    expect(within(datasetPicker).getByRole("option", { name: /independent.csv/ })).toBeInTheDocument();
     expect(datasetPicker).toHaveValue("external-ds");
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Conformal target column" })).toHaveValue("y"),
@@ -188,7 +188,7 @@ describe("shared conformal evaluation lane", () => {
 
     const confirmation = screen.getByRole("checkbox");
     fireEvent.click(confirmation);
-    fireEvent.click(screen.getByRole("button", { name: "Calibrate and evaluate" }));
+    fireEvent.click(screen.getByRole("button", { name: en.mlExplainability.conformalButton }));
 
     await waitFor(() => expect(mocks.conformalRegression).toHaveBeenCalledTimes(1));
     expect(mocks.columns).toHaveBeenCalledWith(
@@ -280,6 +280,6 @@ describe("shared conformal evaluation lane", () => {
       />,
     );
     expect(screen.getByText(/No independent dataset is available/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Calibrate and evaluate" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.mlExplainability.conformalButton })).not.toBeInTheDocument();
   });
 });
