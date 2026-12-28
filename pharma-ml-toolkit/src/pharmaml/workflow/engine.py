@@ -718,6 +718,7 @@ class RunRecord:
     seed: int
     started_at: str
     completed_at: str | None = None
+    spec: dict[str, Any] | None = None
     reproducibility: dict[str, Any] = field(default_factory=dict)
     inputs_summary: dict[str, Any] = field(default_factory=dict)
     nodes: list[NodeResult] = field(default_factory=list)
@@ -734,6 +735,7 @@ class RunRecord:
             "run_id": self.run_id,
             "workflow_name": self.workflow_name,
             "spec_digest": self.spec_digest,
+            "spec": self.spec,
             "state": self.state,
             "seed": self.seed,
             "started_at": self.started_at,
@@ -785,6 +787,7 @@ class RunRecord:
             run_id=str(payload.get("run_id", "")),
             workflow_name=str(payload.get("workflow_name", "")),
             spec_digest=str(payload.get("spec_digest", "")),
+            spec=payload.get("spec") if isinstance(payload.get("spec"), dict) else None,
             state=str(payload.get("state", "")),
             seed=int(payload.get("seed", 0)),
             started_at=str(payload.get("started_at", "")),
@@ -965,6 +968,7 @@ def execute(
         run_id=f"wf-run-{uuid.uuid4().hex[:12]}",
         workflow_name=spec.name,
         spec_digest=spec.canonical_digest(),
+        spec=spec.to_dict(),
         state="RUNNING",
         seed=seed,
         started_at=_now_iso(),

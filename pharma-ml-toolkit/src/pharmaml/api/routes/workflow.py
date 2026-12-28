@@ -216,6 +216,22 @@ class WorkflowCompareRequest(BaseModel):
     run_ids: list[str] = Field(min_length=2, max_length=5)
 
 
+class WorkflowReplayRequest(BaseModel):
+    """Re-run a previously persisted/in-session workflow run.
+
+    The run's stored spec is reused; optional overrides change the seed,
+    the records (or synthetic count) and per-node parameters.  A run
+    without a stored spec cannot be replayed and is refused verbatim.
+    """
+
+    seed: int | None = Field(default=None, ge=0, le=_MAX_SEED)
+    records: list[dict[str, Any]] | None = None
+    n_synthetic: int | None = Field(default=None, ge=12, le=30)
+    param_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    use_cache: bool = False
+    mode: Literal["sync", "job"] = "sync"
+
+
 class WorkflowPreflightRequest(BaseModel):
     """Preflight: a template or caller-built spec (+ overrides)."""
 
@@ -819,3 +835,130 @@ def compare(request: Request, body: WorkflowCompareRequest) -> dict:
         return compare_runs(records)
     except WorkflowComparisonError as exc:
         raise HTTPException(status_code=422, detail=exc.reason) from exc
+
+
+@router.post("/runs/{run_id}/replay")
+def replay_run(request: Request, run_id: str, body: WorkflowReplayRequest) -> dict:
+    """Replay a stored workflow run (item 12): reuse its spec, re-execute.
+
+    The run's stored spec is required; a run without one is refused
+    verbatim.  Optional overrides change the seed/records/params.
+    """
+    record = _get_run(request, run_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"unknown run_id {run_id!r} (in-session ledger; "
+                "persisted run records when persistence is on)"
+            ),
+        )
+    if not isinstance(record.spec, dict):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"run {run_id!r} has no stored spec to replay; rerun it "
+                "with a current build first"
+            ),
+        )
+    try:
+        resolved = WorkflowSpec.from_dict(record.spec)
+        resolved = _apply_overrides(resolved, body.param_overrides)
+        resolved = _resolved_with_assets(resolved)
+        errors = resolved.validate()
+        if errors:
+            raise WorkflowValidationError(errors)
+    except WorkflowValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "the workflow failed validation",
+                    "errors": exc.errors},
+        ) from exc
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    seed = body.seed if body.seed is not None else record.seed
+    if body.records is not None:
+        records = list(body.records)[:(
+            _MAX_RECORDS_SYNC if body.mode == "sync" else _MAX_RECORDS_JOB
+        )]
+        _validate_records(records)
+    elif body.n_synthetic is not None:
+        records = _synthetic_records(seed, body.n_synthetic)
+    else:
+        records = _synthetic_records(seed, 30)
+        # prefer the original inputs summary shape when available
+        try:
+            original_rows = (record.inputs_summary or {}).get("records", {}).get("rows")
+            if isinstance(original_rows, int) and original_rows > 0:
+                records = _synthetic_records(seed, min(original_rows, 30))
+        except Exception:  # pragma: no cover
+            pass
+    if len(resolved.nodes) > (
+        _MAX_NODES_SYNC if body.mode == "sync" else _MAX_NODES_JOB
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"a {body.mode}-mode replay is bounded to "
+                f"{(_MAX_NODES_SYNC if body.mode == 'sync' else _MAX_NODES_JOB)}"
+                " nodes"
+            ),
+        )
+
+    persistence = _persistence(request)
+    if body.mode == "sync":
+        new_run = _ENGINE.execute(
+            resolved,
+            initial_inputs={"records": records},
+            seed=seed,
+            use_cache=body.use_cache,
+        )
+        _persist_run(persistence, new_run)
+        return {"mode": "sync", "replayed_from": run_id, "run": new_run.public()}
+
+    manager = request.app.state.job_manager
+
+    def _job_body(
+        cancel_event: Any = None,
+        job_id: str | None = None,
+    ) -> dict[str, Any]:
+        def _progress(done: int, total: int, node_id: str, state: str) -> None:
+            if job_id:
+                manager.report_progress(
+                    job_id,
+                    int(100 * done // max(total, 1)),
+                    stage=f"node {done}/{total}: {node_id} {state}",
+                )
+
+        new_run = _ENGINE.execute(
+            resolved,
+            initial_inputs={"records": records},
+            seed=seed,
+            cancel_event=cancel_event,
+            progress=_progress,
+            use_cache=body.use_cache,
+        )
+        _persist_run(persistence, new_run)
+        return new_run.public()
+
+    job = manager.submit(
+        operation="workflow.run",
+        workspace="workflow",
+        fn=_job_body,
+        configuration={
+            "workflow": resolved.name,
+            "replayed_from": run_id,
+            "mode": "job",
+            "nodes": len(resolved.nodes),
+            "seed": seed,
+            "spec_digest": resolved.canonical_digest(),
+        },
+        expensive=True,
+    )
+    return {
+        "mode": "job",
+        "replayed_from": run_id,
+        "job_id": job.job_id,
+        "job_state": job.state.value,
+    }
