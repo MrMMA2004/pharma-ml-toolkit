@@ -115,9 +115,12 @@ classical sklearn and tabular Torch estimators. It is now exposed through
 The request is bounded (2–256 input rows, 1–10 permutation repeats, at most
 64 selected model features). A wider descriptor model requires the user to
 select exact feature names; the UI does not arbitrarily choose the first
-columns. The route preserves the full ordered model input matrix and
-permutes only the requested feature indices. Missing/non-finite rows are
-excluded and counted. Classifiers must expose `predict_proba`, and the chosen
+columns. The route samples source row indices before converting any values
+to a NumPy matrix, so the input matrix materialized for the scoring run is
+bounded by the requested row cap. It preserves the model's full ordered
+input-feature contract and permutes only the requested feature indices.
+Missing/non-finite rows within the bounded sample are excluded and counted
+separately from source rows that were not sampled. Classifiers must expose `predict_proba`, and the chosen
 probability output index follows the estimator's class order. Graph, sequence
 CNN, and autoencoder representations are rejected by this tabular route;
 GNN models retain their graph-specific explanation lane.
@@ -130,3 +133,21 @@ other predictive-performance metric. It is not a causal effect. Correlated
 features and interactions can distribute or distort the measured change.
 The dataset controls the input distribution only; results should not be
 presented as causal or as a ranking of biological drivers.
+
+
+### Bounded materialization refinement
+
+The permutation route now samples source row indices before materializing
+numeric values. The response distinguishes:
+
+- `n_rows_available`: rows in the selected registered source dataset;
+- `n_rows_sampled`: rows selected by the seeded bounded sampler;
+- `n_rows_complete`: sampled rows whose full model input vector is finite;
+- `n_rows_skipped`: sampled rows with at least one missing/non-finite input;
+- `n_samples`: complete rows actually used by the permutation engine.
+
+The contract enforces
+`n_rows_sampled <= n_rows_available` and
+`n_rows_complete + n_rows_skipped = n_rows_sampled`.
+This keeps the memory bound meaningful for wide descriptor frames instead
+of converting the complete dataset before applying the row cap.
