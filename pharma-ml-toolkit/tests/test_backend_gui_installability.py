@@ -92,6 +92,17 @@ def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_
         )
 
 
+def test_only_host_owned_or_non_spa_operations_remain_unmapped(audit_report):
+    uncovered = {
+        (item["method"], item["path"])
+        for item in audit_report["uncovered_api_operations"]
+    }
+    assert uncovered == {
+        ("HEAD", "/api/v1/artifacts/{artifact_id}/download"),
+        ("POST", "/api/v1/system/shutdown"),
+    }
+
+
 def test_api_call_scanner_ignores_comments_and_string_examples():
     import sys
 
