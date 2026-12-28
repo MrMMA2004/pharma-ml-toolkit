@@ -353,6 +353,58 @@ describe("ModelRegistry (part16 §15.3)", () => {
     expect(screen.getByText(/digest verified/)).toBeTruthy();
   });
 
+  it("requests the model card in the selected card format", async () => {
+    primeListing();
+    const cardArtifact = {
+      ...EXPORT_ARTIFACT,
+      artifact_id: "art-card-0002",
+      kind: "model_card",
+      filename: "logistic_regression-card.json",
+      content_type: "application/json",
+      size_bytes: 640,
+    };
+    mlMocks.modelCard.mockResolvedValue({
+      modelId: "mdl-20250601-0002",
+      fmt: "json",
+      markdown: "",
+      html: "",
+      artifact: cardArtifact,
+    });
+    downloadMock.mockResolvedValue({
+      blob: new Blob(["{}"]),
+      filename: "logistic_regression-card.json",
+      sha256: "0f0f0f0f0f0f0f0f",
+      actual_sha256: "0f0f0f0f0f0f0f0f",
+      digest_verified: true,
+    });
+
+    render(<ModelRegistry />);
+    await waitFor(() => {
+      expect(screen.getByText("2 / 16")).toBeTruthy();
+    });
+
+    await userEvent.selectOptions(
+      screen.getByLabelText("Card format"),
+      "json",
+    );
+    const cardButtons = screen.getAllByRole("button", {
+      name: "export the model card for logistic_regression",
+    });
+    const cardButton = cardButtons[0];
+    if (cardButton === undefined) {
+      throw new Error("the model card button did not render");
+    }
+    await userEvent.click(cardButton);
+
+    await waitFor(() => {
+      expect(mlMocks.modelCard).toHaveBeenCalledWith(
+        "mdl-20250601-0002",
+        { datasetId: "ds-20250601-0001", fmt: "json" },
+      );
+    });
+    expect(downloadMock).toHaveBeenCalledWith("art-card-0002");
+  });
+
   it("evicts on the two-click confirm — the row leaves, the status states the remainder", async () => {
     primeListing();
     mlMocks.evictTrained.mockResolvedValue({

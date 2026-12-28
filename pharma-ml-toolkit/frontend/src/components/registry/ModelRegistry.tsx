@@ -505,6 +505,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionStatus, setActionStatus] = useState<ActionStatus | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [cardFormat, setCardFormat] = useState<"md" | "html" | "json">("md");
 
   const refresh = useCallback(async () => {
     setCatalogBusy(true);
@@ -646,7 +647,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     try {
       const card = await mlApi.modelCard(model.model_id, {
         datasetId: model.dataset_id || null,
-        fmt: "md",
+        fmt: cardFormat,
       });
       const download = await artifactsApi.download(card.artifact.artifact_id);
       const outcome = await saveDownloadedBlob(
@@ -668,7 +669,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     } finally {
       setActionBusyId(null);
     }
-  }, []);
+  }, [cardFormat]);
 
   const evictModel = useCallback(
     async (model: TrainedModelView) => {
@@ -782,6 +783,21 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                     String(TRAINED_STORE_BOUND),
                   )}
             </span>
+            <label className="ml-auto flex items-center gap-1.5 text-[11px] text-[var(--color-muted-foreground)]">
+              {strings.cardFormatLabel}
+              <select
+                value={cardFormat}
+                onChange={(event) =>
+                  setCardFormat(event.target.value as "md" | "html" | "json")
+                }
+                aria-label={strings.cardFormatLabel}
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-0.5 text-[11px]"
+              >
+                <option value="md">{strings.cardFormatMd}</option>
+                <option value="html">{strings.cardFormatHtml}</option>
+                <option value="json">{strings.cardFormatJson}</option>
+              </select>
+            </label>
           </div>
           {trainedError !== null ? <ErrorBanner message={trainedError} /> : null}
           {actionError !== null ? <ErrorBanner message={actionError} /> : null}

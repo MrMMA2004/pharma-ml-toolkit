@@ -796,6 +796,7 @@ export function DatasetsPage({
     sizeBytes: number;
   } | null>(null);
   const [cardError, setCardError] = useState<string | null>(null);
+  const [cardFormat, setCardFormat] = useState<"md" | "html" | "json">("md");
 
   // part25 Phase 9 — the managed bulk lifecycle: the checkbox
   // selection + the trash view (soft delete -> restorable undo ->
@@ -1120,12 +1121,13 @@ export function DatasetsPage({
     [refreshRegistry, selectedId],
   );
 
-  const exportDatasetCard = useCallback(async (entry: DatasetView) => {
+  const exportDatasetCard = useCallback(
+    async (entry: DatasetView, fmt: "md" | "html" | "json") => {
     setCardError(null);
     setCardNotice(null);
     setCardBusyId(entry.dataset_id);
     try {
-      const card = await datasetsApi.datasetCard(entry.dataset_id, "md");
+      const card = await datasetsApi.datasetCard(entry.dataset_id, fmt);
       const download = await artifactsApi.download(card.artifact.artifact_id);
       const outcome = await saveDownloadedBlob(
         download,
@@ -1143,7 +1145,9 @@ export function DatasetsPage({
     }
     // inspectStrings is a render-time lookup, not a state dependency
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  },
+    [],
+  );
 
   // stage 1: upload (job mode — the backend's default lane)
   const handleUpload = useCallback(async () => {
@@ -2194,6 +2198,23 @@ export function DatasetsPage({
               <ErrorBanner message={bulkError} />
             </div>
           ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
+              {inspectStrings.cardFormatLabel}
+              <select
+                value={cardFormat}
+                onChange={(event) =>
+                  setCardFormat(event.target.value as "md" | "html" | "json")
+                }
+                aria-label={inspectStrings.cardFormatLabel}
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 text-xs"
+              >
+                <option value="md">{inspectStrings.cardFormatMd}</option>
+                <option value="html">{inspectStrings.cardFormatHtml}</option>
+                <option value="json">{inspectStrings.cardFormatJson}</option>
+              </select>
+            </label>
+          </div>
         </div>
         <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
           <div className="max-h-48 overflow-auto">
@@ -2254,7 +2275,7 @@ export function DatasetsPage({
                           disabled={cardBusyId === entry.dataset_id}
                           onClick={(event) => {
                             event.stopPropagation();
-                            void exportDatasetCard(entry);
+                            void exportDatasetCard(entry, cardFormat);
                           }}
                         >
                           <FileText aria-hidden className="h-3.5 w-3.5" />

@@ -691,6 +691,24 @@ walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
   `artifactsApi.download`, and save it through `saveDownloadedBlob`.
   Pinned by `ModelRegistry.test.tsx`, `client.test.ts` (datasets) and
   `tests/test_frontend_part35_followups.py`.
-- **Still open:** no browser run of the two new buttons; both export the
-  default Markdown format (HTML/JSON remain available through the route);
-  the workflow replay route stays backend-only.
+- **Still open:** no browser run of the two new buttons; the workflow replay
+  route stays backend-only.
+
+## Part 35 follow-ups — card format choice, multi-task panel truthing (2026-12-28)
+
+- **Card export format choice (delivered).** Both card export surfaces now
+  carry a Card format selector (Markdown / HTML / JSON, default Markdown) and
+  pass the chosen format to the existing routes: `DatasetsPage.tsx`
+  (`exportDatasetCard(entry, cardFormat)`) and `ModelRegistry.tsx`
+  (`exportCard` sends `fmt: cardFormat`). New i18n keys exist in both locales.
+  Evidence: `ModelRegistry.test.tsx` (selecting JSON sends `fmt: "json"`),
+  updated pins in `tests/test_frontend_part35_followups.py`.
+- **Multi-task panel recorded as wired (delivered earlier, audit truthed).**
+  The capability matrix row moved from P to V: the Datasets Clean stage
+  mounts `MultitaskPanel.tsx` over `POST /api/v1/ml/multitask/train`; a new
+  component test (`MultitaskPanel.test.tsx`) pins the request body, the
+  disabled state, the answer, and the typed refusal.
+- **Still open:** no browser run of the format selectors or the multi-task
+  panel; the panel shows the route's answer as JSON (no per-task table);
+  cross-workflow comparison export (matrix §4.9) stays partial; transporter
+  prediction stays data-blocked; external connectors stay not implemented.

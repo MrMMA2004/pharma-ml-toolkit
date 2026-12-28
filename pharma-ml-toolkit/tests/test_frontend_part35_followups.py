@@ -80,15 +80,18 @@ def test_card_export_is_wired_into_both_ui_surfaces():
         "mlApi.modelCard(model.model_id",
         "strings.cardAriaTemplate",
         "strings.cardStatusTemplate",
+        "strings.cardFormatLabel",
+        "fmt: cardFormat",
         "void exportCard(model)",
     ):
         assert needle in REGISTRY, f"ModelRegistry lost {needle!r}"
     for needle in (
         "const exportDatasetCard = useCallback(",
-        "datasetsApi.datasetCard(entry.dataset_id, \"md\")",
+        "datasetsApi.datasetCard(entry.dataset_id, fmt)",
         "inspectStrings.rowCardTemplate",
         "inspectStrings.cardNoticeTemplate",
-        "void exportDatasetCard(entry)",
+        "inspectStrings.cardFormatLabel",
+        "void exportDatasetCard(entry, cardFormat)",
     ):
         assert needle in DATASETS_PAGE, f"DatasetsPage lost {needle!r}"
 
@@ -97,6 +100,10 @@ def test_new_i18n_keys_exist_in_both_locales():
     for key in (
         "cardAriaTemplate:",
         "cardStatusTemplate:",
+        "cardFormatLabel:",
+        "cardFormatMd:",
+        "cardFormatHtml:",
+        "cardFormatJson:",
         "rowCardTemplate:",
         "cardButton:",
         "cardNoticeTemplate:",
