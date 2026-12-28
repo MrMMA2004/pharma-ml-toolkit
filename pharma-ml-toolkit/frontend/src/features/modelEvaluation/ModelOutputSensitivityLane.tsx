@@ -17,7 +17,7 @@ import {
 
 type ModelReference = Pick<
   TrainedModelView,
-  "model_id" | "dataset_id" | "name" | "task" | "features"
+  "model_id" | "dataset_id" | "name" | "task" | "features" | "capabilities"
 >;
 
 type ModelOutputSensitivityLaneProps = {
@@ -129,6 +129,15 @@ export function ModelOutputSensitivityLane({
     }
     if (model.task !== "regression" && model.task !== "classification") {
       setError("Model-output sensitivity supports supervised tabular regression/classification only.");
+      return;
+    }
+    if (
+      model.task === "classification" &&
+      model.capabilities?.predict_proba !== true
+    ) {
+      setError(
+        "This fitted classifier does not expose predict_proba; probability-output sensitivity is unavailable.",
+      );
       return;
     }
     if (
