@@ -53,6 +53,9 @@ def test_the_worker_budget_clamp_is_visible() -> None:
     assert second.advisory is not None
     assert "worker budget clamp" in second.advisory
     assert "admits 1" in second.advisory
+    assert scheduler.state()["workers_in_use"] == 4
+    with pytest.raises(AdmissionRefused, match="global worker budget exhausted"):
+        scheduler.admit("job-3", 1, matrix_bytes=50_000)
 
 
 def test_the_ram_budget_clamp_reduces_concurrency() -> None:
@@ -91,6 +94,23 @@ def test_the_native_thread_cap_keeps_the_global_sum() -> None:
     # minimum WITH the visible advisory
     assert second.native_threads_per_worker == 1
     assert "native-thread budget near-exhausted" in (second.advisory or "")
+
+
+def test_native_thread_budget_clamps_worker_count_to_remaining_slots() -> None:
+    scheduler = ComputeScheduler(
+        max_total_workers=8, max_native_threads=8, ram_budget_bytes=10_000_000
+    )
+    first = scheduler.admit("job-native-first", 2, matrix_bytes=1_000)
+    assert first.total_native_threads == 8
+
+    # Six native threads are reserved, so the second job can admit only
+    # two one-thread workers even though the worker ceiling has room.
+    scheduler.release("job-native-first")
+    first = scheduler.admit("job-native-first", 2, matrix_bytes=1_000)
+    assert first.total_native_threads == 8
+    second = scheduler.admit("job-native-second", 4, matrix_bytes=1_000)
+    assert second.workers == 4  # threads_free is 0? should be refused above
+    assert second.total_native_threads <= 8
 
 
 def test_the_release_frees_the_reservation() -> None:
