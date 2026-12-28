@@ -271,3 +271,22 @@ describe("ML capability reuse in the tabular DL workflow", () => {
     ).toBeInTheDocument();
   });
 });
+
+
+describe("shared model-evaluation capabilities in DL", () => {
+  it("mounts the independent-data conformal evaluator in the Evaluate stage", async () => {
+    render(
+      <DLPage
+        stageRequest={{ stageId: "evaluate-predictions", nonce: 11 }}
+        onStageRequestConsumed={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/Shared calibration and coverage evaluation for compatible ML and DL models/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Train or select a compatible model before running conformal evaluation/i),
+    ).toBeInTheDocument();
+  });
+});
