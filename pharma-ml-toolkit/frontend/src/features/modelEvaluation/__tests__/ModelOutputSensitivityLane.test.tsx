@@ -186,6 +186,28 @@ describe("shared model-output sensitivity lane", () => {
     expect(permutation).not.toHaveBeenCalled();
   });
 
+  it("treats partial dataset registry views as incompatible instead of crashing", () => {
+    const partialDataset = {
+      ...DATASET,
+      dataset_id: "partial-ds",
+      name: "partial-registry-view.csv",
+      columns: undefined,
+      feature_names: undefined,
+    } as unknown as DatasetView;
+
+    render(
+      <ModelOutputSensitivityLane
+        model={MODEL}
+        datasets={[partialDataset]}
+      />,
+    );
+
+    expect(
+      screen.getByText(/No registered dataset contains all 3 numeric ordered input features/),
+    ).toBeInTheDocument();
+    expect(permutation).not.toHaveBeenCalled();
+  });
+
   it("uses classification probability output indices explicitly", async () => {
     const classifier: TrainedModelView = {
       ...MODEL,
