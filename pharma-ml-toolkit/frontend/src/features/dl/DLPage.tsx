@@ -3816,10 +3816,16 @@ export function DLPage({
                     <span className="font-semibold">
                       best of {tuneResult.n_trials} trial(s)
                     </span>{" "}
-                    — score {formatValue(tuneResult.best_score)} · refit{" "}
-                    {formatValue(tuneResult.refit_score)} · sampler{" "}
+                    — tuning score {formatValue(tuneResult.best_score)} · objective split{" "}
+                    {tuneResult.objective_split.training_rows} train /{" "}
+                    {tuneResult.objective_split.validation_rows} validation rows · sampler{" "}
                     {tuneResult.sampler} (seed {tuneResult.seed}) · best{" "}
                     {JSON.stringify(tuneResult.best_params)}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    This score is used to select hyperparameters and is not an independent test estimate.
+                    The final model is refit on all source rows; assess generalization with a separate,
+                    untouched test set.
                   </p>
                   <TuneTrialsChart report={tuneResult} />
                   <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
