@@ -19,6 +19,7 @@ import { SarPanel } from "./SarPanel";
 import { ScaffoldNetworkPanel } from "./ScaffoldNetworkPanel";
 import { SimilarityPanel } from "./SimilarityPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
+import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
@@ -2727,6 +2728,9 @@ export function DatasetsPage({
                 </div>
                 <div className="mt-4">
                   <ActiveLearningPanel datasets={datasets} selectedId={selectedId} />
+                </div>
+                <div className="mt-4">
+                  <MultitaskPanel datasets={datasets} selectedId={selectedId} />
                 </div>
                 <div className="mt-4">
                   <TransferPanel datasets={datasets} selectedId={selectedId} />
