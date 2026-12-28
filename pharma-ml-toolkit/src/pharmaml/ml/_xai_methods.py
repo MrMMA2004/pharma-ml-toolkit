@@ -616,6 +616,7 @@ def feature_permutation(
     n_repeats: int = 16,
     seed: int | None = None,
     output_index: int = 0,
+    feature_indices: Any = None,
 ) -> AttributionResult:
     """Permutation importance: the score drop when a column is shuffled (captum).
 
@@ -649,22 +650,37 @@ def feature_permutation(
     baseline_score = score(matrix)
     rng = np.random.default_rng(seed)
     identity = np.arange(matrix.shape[0])
-    drops = np.zeros(x.size)
-    for feature in range(x.size):
+    if feature_indices is None:
+        selected = np.arange(x.size, dtype=int)
+    else:
+        raw_indices = np.asarray(feature_indices)
+        if raw_indices.ndim != 1 or raw_indices.size == 0:
+            raise XaiError("feature_indices must be a non-empty 1-D index list")
+        if raw_indices.dtype.kind not in "iu":
+            raise XaiError("feature_indices must contain integers")
+        selected = raw_indices.astype(int, copy=False)
+        if np.unique(selected).size != selected.size:
+            raise XaiError("feature_indices must not contain duplicates")
+        if np.any(selected < 0) or np.any(selected >= x.size):
+            raise XaiError(
+                f"feature_indices must be within 0..{x.size - 1}"
+            )
+    drops = np.zeros(selected.size)
+    for result_index, feature in enumerate(selected):
         for _repeat in range(n_repeats):
             order = rng.permutation(matrix.shape[0])
             while np.array_equal(order, identity):
                 order = rng.permutation(matrix.shape[0])
             permuted = matrix.copy()
             permuted[:, feature] = matrix[order, feature]
-            drops[feature] += baseline_score - score(permuted)
+            drops[result_index] += baseline_score - score(permuted)
     return AttributionResult(
         attributions=drops / n_repeats,
         method="feature_permutation",
         kind="perturbation",
         note=(
-            f"feature permutation: {n_repeats} repeats over "
-            f"{matrix.shape[0]} rows, seed={seed}"
+            f"feature permutation: {selected.size} of {x.size} features, "
+            f"{n_repeats} repeats over {matrix.shape[0]} rows, seed={seed}"
         ),
     )
 
