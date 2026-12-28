@@ -340,7 +340,7 @@ def test_openapi_publishes_typed_tune_report_and_no_post_refit_metric(client):
 
     schemas = document["components"]["schemas"]
     report = schemas["DLTuneReportResponse"]["properties"]
-    assert report["score_role"]["enum"] == ["hyperparameter_selection"]
+    assert report["score_role"]["const"] == "hyperparameter_selection"
     assert report["objective_split"]["$ref"] == (
         "#/components/schemas/DLObjectiveSplitResponse"
     )
