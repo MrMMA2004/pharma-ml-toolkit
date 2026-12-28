@@ -56,7 +56,11 @@ export function ModelOutputSensitivityLane({
             (dataset) =>
               dataset.deleted_at == null &&
               model.features.length > 0 &&
-              model.features.every((feature) => dataset.columns.includes(feature)),
+              model.features.every(
+                (feature) =>
+                  dataset.columns.includes(feature) &&
+                  dataset.feature_names.includes(feature),
+              ),
           ),
     [datasets, model],
   );
@@ -210,9 +214,14 @@ export function ModelOutputSensitivityLane({
           <p className="text-sm text-[var(--color-muted-foreground)]">
             Train or select a supervised tabular model to inspect its prediction sensitivity.
           </p>
+        ) : model.task !== "regression" && model.task !== "classification" ? (
+          <p className="text-sm text-[var(--color-muted-foreground)]">
+            This model family does not expose a compatible supervised tabular output for permutation sensitivity.
+            Use the model family&apos;s dedicated explanation workflow where available.
+          </p>
         ) : compatibleDatasets.length === 0 ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            No registered dataset contains all {model.features.length} ordered input features of this model.
+            No registered dataset contains all {model.features.length} numeric ordered input features of this model.
             Register a compatible numeric tabular dataset to continue.
           </p>
         ) : (
