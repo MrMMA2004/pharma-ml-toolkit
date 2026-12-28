@@ -10,11 +10,11 @@ from __future__ import annotations
 import ast
 import math
 import operator
-
-import numpy as np
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, cast
+
+import numpy as np
 
 _BINARY_OPERATORS = {
     ast.Add: operator.add,
