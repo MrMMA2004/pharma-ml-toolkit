@@ -321,3 +321,32 @@ def test_cancellation_between_trials_lands_cancelled(client):
         "cancellation between trials must land CANCELLED (the "
         f"population-route precedent); got {state}"
     )
+
+
+def test_openapi_publishes_typed_tune_report_and_no_post_refit_metric(client):
+    """The runtime OpenAPI schema must match the DL tune response contract."""
+    document = client.get("/openapi.json").json()
+    response_schema = (
+        document["paths"]["/api/v1/dl/train"]["post"]["responses"]["200"]
+        ["content"]["application/json"]["schema"]
+    )
+    response_refs = {
+        item["$ref"]
+        for item in response_schema["anyOf"]
+        if "$ref" in item
+    }
+    assert "#/components/schemas/DLTrainSyncResponse" in response_refs
+    assert "#/components/schemas/DLTrainJobResponse" in response_refs
+
+    schemas = document["components"]["schemas"]
+    report = schemas["DLTuneReportResponse"]["properties"]
+    assert report["score_role"]["enum"] == ["hyperparameter_selection"]
+    assert report["objective_split"]["$ref"] == (
+        "#/components/schemas/DLObjectiveSplitResponse"
+    )
+    assert report["trials"]["items"]["$ref"] == (
+        "#/components/schemas/DLTuneTrialResponse"
+    )
+    assert "refit_score" not in report
+    assert schemas["DLTuneTrialResponse"]["properties"]["duration"]["default"] is None
+    assert schemas["DLTrainSyncResponse"]["properties"]["tune"]["default"] is None
