@@ -145,6 +145,7 @@ export function ModelOutputSensitivityLane({
         output_index: result.output_index,
         output_label: result.output_label,
         n_rows_available: result.n_rows_available,
+        n_rows_sampled: result.n_rows_sampled,
         n_rows_complete: result.n_rows_complete,
         n_rows_skipped: result.n_rows_skipped,
         n_samples: result.n_samples,
@@ -443,8 +444,9 @@ export function ModelOutputSensitivityLane({
             <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-foreground)]">
               <span className="font-medium">Output sensitivity ranking</span>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                {result.dataset_name} · {result.n_samples}/{result.n_rows_complete} complete rows ·
-                {result.n_rows_skipped} skipped · {result.n_repeats} repeats · seed {result.seed}
+                {result.dataset_name} · {result.n_samples}/{result.n_rows_sampled} sampled rows complete ·
+                {result.n_rows_skipped} skipped · {result.n_rows_available} source rows ·
+                {result.n_repeats} repeats · seed {result.seed}
               </span>
             </div>
             <p className="text-xs text-[var(--color-muted-foreground)]">
