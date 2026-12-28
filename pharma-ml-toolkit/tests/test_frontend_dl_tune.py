@@ -210,9 +210,9 @@ def test_tune_response_contract_stays_typed_across_backend_openapi_and_client() 
     assert "#/components/schemas/DLTrainSyncResponse" in response_refs
     assert "#/components/schemas/DLTrainJobResponse" in response_refs
     report_schema = contract["components"]["schemas"]["DLTuneReportResponse"]
-    assert report_schema["properties"]["score_role"]["enum"] == [
+    assert report_schema["properties"]["score_role"]["const"] == (
         "hyperparameter_selection"
-    ]
+    )
     assert "refit_score" not in report_schema["properties"]
     assert "objective_split" in report_schema["properties"]
     assert "DLTuneReportResponse" in generated
