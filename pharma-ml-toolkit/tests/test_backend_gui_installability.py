@@ -88,6 +88,25 @@ def test_template_and_variable_api_paths_are_resolved_to_frontend_callers(audit_
         )
 
 
+def test_api_call_scanner_ignores_comments_and_string_examples():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    from backend_gui_installability_audit import _mask_js_comments_and_strings
+
+    source = '''
+// api.get("/api/v1/not-a-real-route")
+const example = "api.post('/api/v1/not-a-real-route')";
+/* api.delete("/api/v1/not-a-real-route") */
+api.get("/api/v1/real-route");
+'''
+    masked = _mask_js_comments_and_strings(source)
+    assert "api.get" not in masked.splitlines()[1]
+    assert "api.post" not in masked.splitlines()[2]
+    assert "api.delete" not in masked.splitlines()[3]
+    assert 'api.get("/api/v1/real-route")' in masked.splitlines()[4]
+
+
 def test_openapi_api_operations_include_request_and_response_contract_shapes(audit_report):
     operations = {
         (item["method"], item["path"]): item
