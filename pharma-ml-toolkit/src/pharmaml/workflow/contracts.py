@@ -49,6 +49,14 @@ PORT_KINDS: tuple[str, ...] = (
     "md_report",   # dict — the MD timeseries summary + correlations
     "pkpd_report", # dict — the PK/PD NCA summary (AUC, MRT, tmax, half-life)
     "scenario_report",  # dict — the dose-scenario comparison (per-scenario Cmax/AUC/trough)
+    "vina_report",  # dict — one real Vina docking run (poses + best affinity)
+    "ode_report",  # dict — one real ODE simulation (Cmax/Tmax/AUC + grid series)
+    "nlme_report",  # dict — one real NLME population fit (estimates + objective)
+    "similarity_report",  # dict — the similarity scan pairs + counts
+    "scaffold_report",  # dict — the scaffold network summary
+    "sar_report",   # dict — the SAR matched pairs / cliffs / transformation deltas
+    "mpo_report",   # dict — the molecule-level MPO ranking + constraints
+    "active_learning_report",  # dict — the active-learning query batch + rationale
     "report",      # dict — a generated report artifact record
 )
 
@@ -362,6 +370,207 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="chem.similarity",
+        title="Similarity Scan",
+        description=(
+            "Scan reference SMILES against the dataset's SMILES column "
+            "with the similarity backend's Tanimoto fingerprint scan: "
+            "the pairs at or above the threshold, sorted by descending "
+            "similarity."
+        ),
+        backend="pharmaml.chem.similarity.similarity_scan",
+        workspace="datasets",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description="the target library frame (a SMILES column)",
+        ),),
+        outputs=(PortSpec(
+            "similarity_report", "similarity_report",
+            description="the scan pairs + counts block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles",
+                      "the target SMILES column"),
+            ParamSpec("reference_smiles", "",
+                      "comma-separated reference SMILES to scan for"),
+            ParamSpec("threshold", 0.9,
+                      "minimum Tanimoto similarity to keep"),
+            ParamSpec("fingerprint", "rdkit", "rdkit | morgan"),
+            ParamSpec("n_bits", 2048, "fingerprint bit length"),
+            ParamSpec("radius", 2, "Morgan radius (morgan only)"),
+        ),
+        notes=(
+            "Honest scope: the scan needs RDKit and raises the backend's "
+            "typed DependencyError when it is absent (a FAILED node, "
+            "never an empty result); the report carries the pair count "
+            "and a bounded preview of the top pairs, not the whole matrix."
+        ),
+    ))
+    add(StepSpec(
+        step_id="chem.scaffold_network",
+        title="Scaffold Network",
+        description=(
+            "Build the two-tier Bemis-Murcko scaffold network for the "
+            "dataset's SMILES column: exact and generic scaffold nodes, "
+            "the edges between them, and the input accounting."
+        ),
+        backend="pharmaml.ml.scaffold_network.build_scaffold_network",
+        workspace="datasets",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description="a frame with a SMILES column",
+        ),),
+        outputs=(PortSpec(
+            "scaffold_report", "scaffold_report",
+            description="the scaffold network summary block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles",
+                      "the column holding the molecules"),
+        ),
+        notes=(
+            "Honest scope: the network needs RDKit and raises the "
+            "backend's typed DependencyError when it is absent (a FAILED "
+            "node, never an empty network); acyclic molecules and invalid "
+            "rows are counted separately and the first 12 invalid rows "
+            "are reported verbatim."
+        ),
+    ))
+    add(StepSpec(
+        step_id="chem.sar",
+        title="SAR Matched Pairs",
+        description=(
+            "Matched molecular pairs, activity cliffs and transformation "
+            "deltas over the dataset's SMILES and activity columns with "
+            "the SAR backend (pure-Python fragmentation, no RDKit)."
+        ),
+        backend=(
+            "pharmaml.ml.sar.matched_pairs, activity_cliffs, mmp_deltas"
+        ),
+        workspace="datasets",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "a frame with a SMILES column and a numeric activity "
+                "column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "sar_report", "sar_report",
+            description="the pairs / cliffs / deltas summary block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles", "the SMILES column"),
+            ParamSpec("activity_column", "pIC50",
+                      "the numeric activity column"),
+            ParamSpec("min_shared", 0,
+                      "minimum distinct molecules sharing a context"),
+            ParamSpec("min_delta", 1.0,
+                      "activity-cliff activity-delta threshold"),
+            ParamSpec("min_pairs", 1,
+                      "minimum pairs supporting a transformation"),
+        ),
+        notes=(
+            "Honest scope: the backend's fragmentation runs on the "
+            "toolkit's own molecular graph and needs no RDKit; non-finite "
+            "activity values and unparsable or empty SMILES are dropped "
+            "by the backend's documented contract and the report counts "
+            "those rows separately, never hiding them."
+        ),
+    ))
+    add(StepSpec(
+        step_id="ml.mpo",
+        title="Molecule MPO",
+        description=(
+            "Rank the dataset's molecules against the declared property "
+            "goals with the molecule-level multi-parameter optimisation "
+            "backend (Derringer-Suich desirabilities, weighted geometric "
+            "mean, optional acceptance gates)."
+        ),
+        backend="pharmaml.ml.mpo.score_mpo",
+        workspace="machine-learning",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "a frame with a SMILES column and any property columns "
+                "the constraints name"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "mpo_report", "mpo_report",
+            description="the MPO ranking + constraint block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles",
+                      "the column holding the molecules"),
+            ParamSpec(
+                "constraints", "",
+                "JSON list of property-constraint objects (property, "
+                "goal, low, high, target, weight, exponent, required)",
+            ),
+        ),
+        notes=(
+            "Honest scope: a property present as a frame column is used "
+            "verbatim; otherwise it is computed from SMILES through the "
+            "RDKit physchem panel (computed estimates, never experimental "
+            "facts).  Invalid rows are counted and listed verbatim by "
+            "the backend; the report carries a bounded preview of the "
+            "ranked rows."
+        ),
+    ))
+    add(StepSpec(
+        step_id="ml.active_learning",
+        title="Active-Learning Query",
+        description=(
+            "Split the dataset into a labeled set and an unlabeled pool "
+            "and rank the pool's next assay candidates with the "
+            "active-learning backend under the chosen strategy."
+        ),
+        backend=(
+            "pharmaml.ml.active_learning.ActiveLearningLoop.query"
+        ),
+        workspace="machine-learning",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "a frame with numeric features, the class-label column "
+                "and (optionally) a SMILES column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "active_learning_report", "active_learning_report",
+            description="the query batch + rationale block",
+        ),),
+        parameters=(
+            ParamSpec("smiles_column", "smiles", "the SMILES column"),
+            ParamSpec("target_column", "pIC50",
+                      "the class-label column"),
+            ParamSpec("id_column", "ligand",
+                      "the stable sample-ID column (empty = row index)"),
+            ParamSpec("feature_columns", "",
+                      "comma-separated numeric feature columns (empty = "
+                      "every other numeric column)"),
+            ParamSpec("n_query", 5,
+                      "how many pool molecules to select"),
+            ParamSpec("strategy", "uncertainty",
+                      "uncertainty | margin | entropy | committee | "
+                      "diversity | representative"),
+            ParamSpec("pool_fraction", 0.5,
+                      "fraction of rows held out as the unlabeled pool"),
+            ParamSpec("random_state", 42,
+                      "the deterministic split seed"),
+        ),
+        notes=(
+            "Honest scope: labels come only from the labeled rows; the "
+            "pool's target column is ignored and no experimental label "
+            "is fabricated.  Importing assay labels and retraining is "
+            "the engine's separate interactive loop "
+            "(import_experimental_labels + retrain), not run by this "
+            "one-shot query step; the pool split is a deterministic "
+            "seeded holdout."
+        ),
+    ))
+    add(StepSpec(
         step_id="docking.score",
         title="Docking Score Summary",
         description=(
@@ -536,6 +745,187 @@ def _steps() -> dict[str, StepSpec]:
         ),
     ))
     add(StepSpec(
+        step_id="docking.vina",
+        title="Vina Docking Run",
+        description=(
+            "Run one real AutoDock Vina docking on a receptor PDBQT and a "
+            "ligand PDBQT with an explicit search box, then parse the "
+            "output PDBQT's own affinity table into a ranked pose list."
+        ),
+        backend=(
+            "pharmaml.docking.workflow.run_vina, "
+            "pharmaml.docking.parsing.parse_vina_output"
+        ),
+        workspace="molecular-docking",
+        inputs=(),
+        outputs=(PortSpec(
+            "vina_report", "vina_report",
+            description="the run's pose table, best affinity and output path",
+        ),),
+        parameters=(
+            ParamSpec("receptor", "", "the receptor PDBQT file path"),
+            ParamSpec("ligand", "", "the ligand PDBQT file path"),
+            ParamSpec("out_path", "",
+                      "the output PDBQT path (empty = a fresh file in the "
+                      "workflow temp folder)"),
+            ParamSpec("center_x", 0.0, "search box centre x (angstrom)"),
+            ParamSpec("center_y", 0.0, "search box centre y (angstrom)"),
+            ParamSpec("center_z", 0.0, "search box centre z (angstrom)"),
+            ParamSpec("size_x", 20.0, "search box edge x (angstrom)"),
+            ParamSpec("size_y", 20.0, "search box edge y (angstrom)"),
+            ParamSpec("size_z", 20.0, "search box edge z (angstrom)"),
+            ParamSpec("exhaustiveness", 8, "Vina search depth"),
+            ParamSpec("num_modes", 9, "maximum number of poses written"),
+            ParamSpec("seed", 42, "Vina random seed"),
+            ParamSpec("timeout_s", 3600.0, "subprocess timeout (seconds)"),
+            ParamSpec("vina_bin", "vina",
+                      "the Vina executable name or explicit path"),
+            ParamSpec("engine_dir", "",
+                      "optional folder holding the Vina executable"),
+        ),
+        notes=(
+            "Honest scope: this step launches the real Vina executable "
+            "resolved by the docking backend (explicit path, engine_dir, "
+            "PATH, or a verified bundled binary) and parses Vina's own "
+            "output PDBQT.  When no executable resolves, the backend's "
+            "typed DockingError fails the node verbatim -- no pose is "
+            "invented.  Affinities are Vina's predicted estimates in "
+            "kcal/mol, never experimental facts, and no pose validity or "
+            "docking accuracy is claimed."
+        ),
+    ))
+    add(StepSpec(
+        step_id="md.trajectory",
+        title="MD Trajectory File Analysis",
+        description=(
+            "Read a real trajectory file pair (topology + optional "
+            "trajectory; a multi-model PDB carries its own frames) through "
+            "the MD file readers and compute per-frame RMSD to the first "
+            "frame and radius of gyration."
+        ),
+        backend=(
+            "pharmaml.md.readers.load_trajectory, "
+            "pharmaml.md.metrics.rmsd_trajectory, "
+            "pharmaml.md.metrics.radius_of_gyration_trajectory"
+        ),
+        workspace="molecular-dynamics-analysis",
+        inputs=(),
+        outputs=(PortSpec(
+            "md_report", "md_report",
+            description="the per-frame RMSD/Rg stats + guarded correlations",
+        ),),
+        parameters=(
+            ParamSpec("topology_path", "",
+                      "the topology file path (.pdb/.gro/.psf/.tpr)"),
+            ParamSpec("trajectory_path", "",
+                      "optional trajectory file path (.xtc/.dcd/.trr/.pdb); "
+                      "empty reads the topology file's own frames"),
+            ParamSpec("max_frames", 1000,
+                      "the frame-count parse bound (the backend cap)"),
+        ),
+        notes=(
+            "Honest scope: the files are read by the MD readers over the "
+            "optional MDAnalysis wheel; when the wheel is absent the "
+            "backend's typed DependencyError fails the node verbatim.  "
+            "RMSD is computed against the first frame after optimal "
+            "superposition and Rg is unweighted (the backend's geometric "
+            "form); the backend's frame/atom parse bounds apply."
+        ),
+    ))
+    add(StepSpec(
+        step_id="pkpd.ode",
+        title="PK/PD ODE Simulation",
+        description=(
+            "Integrate a one-compartment PK model with real dosing events "
+            "through the PK/PD ODE solver (IV bolus or first-order oral "
+            "absorption) and report Cmax, Tmax, trapezoidal AUC and trough."
+        ),
+        backend="pharmaml.pkpd.ode.solve_ode",
+        workspace="pkpd",
+        inputs=(),
+        outputs=(PortSpec(
+            "ode_report", "ode_report",
+            description="the simulated regimen's exposure summary + grid",
+        ),),
+        parameters=(
+            ParamSpec("route", "iv", "dosing route: 'iv' or 'oral'"),
+            ParamSpec("cl", 3.0, "clearance (volume/hour)"),
+            ParamSpec("volume", 20.0, "volume of distribution"),
+            ParamSpec("ka", 1.0,
+                      "first-order absorption rate (1/hour, oral only)"),
+            ParamSpec("dose", 100.0, "dose amount per administration"),
+            ParamSpec("tau", 12.0, "dosing interval (hours)"),
+            ParamSpec("n_doses", 3, "number of doses (>= 1)"),
+            ParamSpec("t_end", 48.0, "simulation horizon (hours)"),
+            ParamSpec("dt", 0.5, "output grid step (hours)"),
+        ),
+        notes=(
+            "Honest scope: the solver is the PK/PD backend's own RK45/RK4 "
+            "integrator with the dosing events it supports; the model is "
+            "linear one-compartment (no nonlinear elimination, no "
+            "covariates).  Exposure numbers are model outputs, never "
+            "measured patient data; a dosing event after t_end, a "
+            "non-positive parameter or a grid above 2000 points fails the "
+            "node verbatim."
+        ),
+    ))
+    add(StepSpec(
+        step_id="pkpd.nlme",
+        title="PK/PD Population NLME Fit",
+        description=(
+            "Fit a one-compartment population model to a concentration-time "
+            "table (one group per subject) with the PK/PD NLME engine and "
+            "report the fixed-effect estimates, objective and "
+            "information criteria."
+        ),
+        backend="pharmaml.pkpd.population.fit_nlme",
+        workspace="pkpd",
+        inputs=(PortSpec(
+            "dataset", "dataframe",
+            description=(
+                "the concentration-time table: a time column, a "
+                "concentration column and a subject column"
+            ),
+        ),),
+        outputs=(PortSpec(
+            "nlme_report", "nlme_report",
+            description="the population fit summary block",
+        ),),
+        parameters=(
+            ParamSpec("time_column", "time", "the sample time column"),
+            ParamSpec("conc_column", "conc",
+                      "the concentration column"),
+            ParamSpec("subject_column", "ligand",
+                      "the subject (group) column"),
+            ParamSpec("route", "iv", "model route: 'iv' or 'oral'"),
+            ParamSpec("dose", 20.0, "dose amount per administration"),
+            ParamSpec("volume", 20.0, "volume of distribution"),
+            ParamSpec("error_model", "additive",
+                      "'additive', 'proportional' or 'combined'"),
+            ParamSpec("theta0", "",
+                      "comma-separated initial fixed effects on the log "
+                      "scale (empty = route default)"),
+            ParamSpec("omega0", "",
+                      "comma-separated initial IIV variances (empty = "
+                      "route default)"),
+            ParamSpec("sigma0", "",
+                      "comma-separated initial residual-error parameters "
+                      "(empty = error-model default)"),
+            ParamSpec("outer_maxiter", 200,
+                      "Nelder-Mead iteration cap"),
+        ),
+        notes=(
+            "Honest scope: the fit is the PK/PD backend's own FOCEi-lite "
+            "engine (diagonal IIV only, finite-difference eta gradients, "
+            "no censoring) over the rows present in the table.  Rows with "
+            "non-finite time or concentration are dropped per subject and "
+            "counted; a subject needs at least two finite samples.  "
+            "Estimates are model estimates over the supplied data, never "
+            "experimental facts, and no trial design or dosing advice is "
+            "implied."
+        ),
+    ))
+    add(StepSpec(
         step_id="report.generate",
         title="Report Generation",
         description=(
@@ -565,6 +955,30 @@ def _steps() -> dict[str, StepSpec]:
                      required=False),
             PortSpec("scenario_report", "scenario_report",
                      description="the dose-scenario comparison block",
+                     required=False),
+            PortSpec("vina_report", "vina_report",
+                     description="the Vina docking run block",
+                     required=False),
+            PortSpec("ode_report", "ode_report",
+                     description="the PK/PD ODE simulation block",
+                     required=False),
+            PortSpec("nlme_report", "nlme_report",
+                     description="the PK/PD population NLME fit block",
+                     required=False),
+            PortSpec("similarity_report", "similarity_report",
+                     description="the similarity scan block",
+                     required=False),
+            PortSpec("scaffold_report", "scaffold_report",
+                     description="the scaffold network block",
+                     required=False),
+            PortSpec("sar_report", "sar_report",
+                     description="the SAR matched-pairs block",
+                     required=False),
+            PortSpec("mpo_report", "mpo_report",
+                     description="the molecule MPO block",
+                     required=False),
+            PortSpec("active_learning_report", "active_learning_report",
+                     description="the active-learning query block",
                      required=False),
         ),
         outputs=(PortSpec("report", "report",

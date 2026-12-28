@@ -518,7 +518,12 @@ def _edge_contracts(nodes: dict[str, NodeSpec]) -> list[dict[str, str]]:
                 "to_port": port,
                 "kind": inputs[port].kind,
             })
-            assert source_port.kind == inputs[port].kind
+            if source_port.kind != inputs[port].kind:
+                raise ValueError(
+                    f"edge contract kind mismatch: {source.node_id}."
+                    f"{edge['port']} is {source_port.kind!r} but "
+                    f"{node.node_id}.{port} needs {inputs[port].kind!r}"
+                )
     return edges
 
 
@@ -585,6 +590,36 @@ def _research_pipeline() -> WorkflowSpec:
         },
         wiring={"dataset": {"node": "standardize", "port": "dataset"}},
     )
+    nodes["pkpd_nlme"] = NodeSpec(
+        node_id="pkpd_nlme",
+        step_id="pkpd.nlme",
+        params={
+            "time_column": "time",
+            "conc_column": "conc",
+            "subject_column": "ligand",
+            "route": "iv",
+            "dose": 20.0,
+            "volume": 20.0,
+            "error_model": "additive",
+            "outer_maxiter": 120,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["pkpd_ode"] = NodeSpec(
+        node_id="pkpd_ode",
+        step_id="pkpd.ode",
+        params={
+            "route": "oral",
+            "cl": 3.0,
+            "volume": 20.0,
+            "ka": 1.0,
+            "dose": 100.0,
+            "tau": 12.0,
+            "n_doses": 3,
+            "t_end": 48.0,
+            "dt": 0.5,
+        },
+    )
     nodes["admet"] = NodeSpec(
         node_id="admet",
         step_id="admet.scorecard",
@@ -604,6 +639,10 @@ def _research_pipeline() -> WorkflowSpec:
             "scenario_report": {
                 "node": "pkpd_scenario", "port": "scenario_report",
             },
+            "ode_report": {"node": "pkpd_ode", "port": "ode_report"},
+            "nlme_report": {
+                "node": "pkpd_nlme", "port": "nlme_report",
+            },
             "admet_report": {"node": "admet", "port": "admet_report"},
         },
     )
@@ -612,7 +651,8 @@ def _research_pipeline() -> WorkflowSpec:
         description=(
             "The canonical cross-workspace chain: compound intake "
             "(import + standardization) -> docking score -> MD "
-            "timeseries -> PK/PD NCA + dose scenario -> ADMET scorecard "
+            "timeseries -> PK/PD NCA + dose scenario + real ODE "
+            "simulation + real population NLME fit -> ADMET scorecard "
             "-> one PDF report, with every edge's port kind declared."
         ),
         nodes=nodes,
@@ -620,7 +660,7 @@ def _research_pipeline() -> WorkflowSpec:
             "lineage": (
                 "import -> standardize -> docking.score + "
                 "md.timeseries + pkpd.nca + pkpd.scenario + "
-                "admet.scorecard -> report"
+                "pkpd.ode + pkpd.nlme + admet.scorecard -> report"
             ),
             "edge_contracts": _edge_contracts(nodes),
             "handoff_note": (
@@ -628,15 +668,155 @@ def _research_pipeline() -> WorkflowSpec:
                 "generic import columns (smiles, numeric pIC50), the "
                 "docking columns (ligand, best_lowest_energy, "
                 "num_heavy_atoms), the MD columns (time, rmsd, rg), the "
-                "PK/PD columns (conc), and the dosing-scenario columns "
-                "(scenario, dose, tau, n_doses); standardization drops "
-                "invalid SMILES rows and preserves every other column"
+                "PK/PD columns (conc, time and ligand as the NLME subject "
+                "groups), and the dosing-scenario columns (scenario, "
+                "dose, tau, n_doses); standardization drops invalid SMILES "
+                "rows and preserves every other column"
+            ),
+            "honest_scope": (
+                "this chain now runs the real PK/PD ODE solver "
+                "(pkpd.ode) and the real FOCEi-lite population NLME fit "
+                "(pkpd.nlme) alongside the table scorers; the docking "
+                "score and MD timeseries nodes still score exported "
+                "tables -- the real Vina binary run (docking.vina) and "
+                "real trajectory read (md.trajectory) are separate steps "
+                "that need a Vina executable or trajectory files and are "
+                "not wired into this table-only chain; the ADMET scorecard "
+                "uses the offline physchem/radial grid"
+            ),
+        },
+    )
+
+
+def _chem_analytics() -> WorkflowSpec:
+    """Chemistry-analytics chain over the existing Phase-4 engines.
+
+    One standardized compound table fans out to the similarity scan,
+    scaffold network, SAR matched pairs, molecule MPO and the
+    active-learning query; every answer lands in one PDF report.
+    """
+    nodes: dict[str, NodeSpec] = {}
+    nodes["import"] = NodeSpec(
+        node_id="import",
+        step_id="dataset.import",
+        params={"smiles_column": "smiles", "target_column": "pIC50"},
+    )
+    nodes["standardize"] = NodeSpec(
+        node_id="standardize",
+        step_id="chem.standardize",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "import", "port": "dataset"}},
+    )
+    nodes["similarity"] = NodeSpec(
+        node_id="similarity",
+        step_id="chem.similarity",
+        params={
+            "smiles_column": "smiles",
+            "reference_smiles": "c1ccccc1O",
+            "threshold": 0.5,
+            "fingerprint": "rdkit",
+            "n_bits": 2048,
+            "radius": 2,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["scaffold_network"] = NodeSpec(
+        node_id="scaffold_network",
+        step_id="chem.scaffold_network",
+        params={"smiles_column": "smiles"},
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["sar"] = NodeSpec(
+        node_id="sar",
+        step_id="chem.sar",
+        params={
+            "smiles_column": "smiles",
+            "activity_column": "pIC50",
+            "min_shared": 0,
+            "min_delta": 1.0,
+            "min_pairs": 1,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["mpo"] = NodeSpec(
+        node_id="mpo",
+        step_id="ml.mpo",
+        params={
+            "smiles_column": "smiles",
+            "constraints": (
+                '[{"property": "pIC50", "goal": "maximize", '
+                '"low": 3.0, "high": 9.0}]'
+            ),
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["active_learning"] = NodeSpec(
+        node_id="active_learning",
+        step_id="ml.active_learning",
+        params={
+            "smiles_column": "smiles",
+            "target_column": "active_class",
+            "id_column": "ligand",
+            "feature_columns": "feat_a,feat_b",
+            "n_query": 3,
+            "strategy": "uncertainty",
+            "pool_fraction": 0.4,
+            "random_state": 42,
+        },
+        wiring={"dataset": {"node": "standardize", "port": "dataset"}},
+    )
+    nodes["report"] = NodeSpec(
+        node_id="report",
+        step_id="report.generate",
+        params={"title": "Chemistry analytics workflow report"},
+        wiring={
+            "similarity_report": {
+                "node": "similarity", "port": "similarity_report",
+            },
+            "scaffold_report": {
+                "node": "scaffold_network", "port": "scaffold_report",
+            },
+            "sar_report": {"node": "sar", "port": "sar_report"},
+            "mpo_report": {"node": "mpo", "port": "mpo_report"},
+            "active_learning_report": {
+                "node": "active_learning",
+                "port": "active_learning_report",
+            },
+        },
+    )
+    return WorkflowSpec(
+        name="chem-analytics",
+        description=(
+            "Chemistry-analytics chain: compound intake (import + "
+            "standardization) -> similarity scan + scaffold network + "
+            "SAR matched pairs + molecule MPO + active-learning query "
+            "-> one PDF report, with every edge's port kind declared."
+        ),
+        nodes=nodes,
+        metadata={
+            "lineage": (
+                "import -> standardize -> chem.similarity + "
+                "chem.scaffold_network + chem.sar + ml.mpo + "
+                "ml.active_learning -> report"
+            ),
+            "edge_contracts": _edge_contracts(nodes),
+            "handoff_note": (
+                "one records table carries every stage's columns: the "
+                "generic import columns (smiles, numeric pIC50), a binary "
+                "class-label column (active_class) and numeric feature "
+                "columns (feat_a, feat_b); the similarity reference list "
+                "(reference_smiles) is the caller's seed compound and the "
+                "template default is the first example ligand; "
+                "standardization drops invalid SMILES rows and preserves "
+                "every other column"
             ),
             "honest_scope": (
                 "the chain scores exported tables: no docking binary is "
-                "launched, no trajectory is read, and no ODE/NLME engine "
-                "runs; the ADMET scorecard uses the offline physchem/"
-                "radial grid"
+                "launched, no trajectory is read, and no assay label is "
+                "fabricated; the similarity scan and scaffold network need "
+                "RDKit and fail their nodes verbatim when it is absent; "
+                "the active-learning step is a one-shot query, not a "
+                "retrain loop"
             ),
         },
     )
@@ -650,6 +830,7 @@ TEMPLATE_REGISTRY: dict[str, WorkflowSpec] = {
     "docking-md-pkpd": _docking_md_pkpd(),
     "pkpd-scenario": _pkpd_scenario(),
     "research-pipeline": _research_pipeline(),
+    "chem-analytics": _chem_analytics(),
 }
 
 

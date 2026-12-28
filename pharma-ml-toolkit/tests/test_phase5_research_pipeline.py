@@ -50,7 +50,7 @@ class TestResearchPipelineContract:
         assert EXPECTED_TEMPLATE in TEMPLATE_REGISTRY
         spec = TEMPLATE_REGISTRY[EXPECTED_TEMPLATE]
         assert spec.validate() == []
-        assert len(spec.nodes) == 8
+        assert len(spec.nodes) == 10
 
     def test_edge_contracts_match_the_declared_typed_wiring(self):
         spec = TEMPLATE_REGISTRY[EXPECTED_TEMPLATE]
@@ -65,7 +65,7 @@ class TestResearchPipelineContract:
         )
         # every analysis stage consumes the standardized compound frame
         for node in ("docking_score", "md_timeseries", "pkpd_nca",
-                     "pkpd_scenario", "admet"):
+                     "pkpd_scenario", "pkpd_nlme", "admet"):
             assert by_pair[
                 ("standardize", "dataset", node, "dataset")
             ] == "dataframe"
@@ -83,6 +83,12 @@ class TestResearchPipelineContract:
             ("pkpd_scenario", "scenario_report", "report", "scenario_report")
         ] == "scenario_report"
         assert by_pair[
+            ("pkpd_ode", "ode_report", "report", "ode_report")
+        ] == "ode_report"
+        assert by_pair[
+            ("pkpd_nlme", "nlme_report", "report", "nlme_report")
+        ] == "nlme_report"
+        assert by_pair[
             ("admet", "admet_report", "report", "admet_report")
         ] == "admet_report"
         # every declared kind is in the closed vocabulary
@@ -97,14 +103,16 @@ class TestResearchPipelineContract:
             spec, initial_inputs={"records": _pipeline_records()}, seed=7
         )
         assert run.state == "COMPLETED", [n.error for n in run.nodes]
-        assert len(run.nodes) == 8
-        assert run.counts()["COMPLETED"] == 8
+        assert len(run.nodes) == 10
+        assert run.counts()["COMPLETED"] == 10
         by_id = {n.node_id: n for n in run.nodes}
 
         assert by_id["docking_score"].artifacts[0].kind == "docking_report"
         assert by_id["md_timeseries"].artifacts[0].kind == "md_report"
         assert by_id["pkpd_nca"].artifacts[0].kind == "pkpd_report"
         assert by_id["pkpd_scenario"].artifacts[0].kind == "scenario_report"
+        assert by_id["pkpd_ode"].artifacts[0].kind == "ode_report"
+        assert by_id["pkpd_nlme"].artifacts[0].kind == "nlme_report"
         assert by_id["admet"].artifacts[0].kind == "admet_report"
 
         pkpd = by_id["pkpd_nca"].artifacts[0].summary
@@ -112,6 +120,16 @@ class TestResearchPipelineContract:
 
         scenario = by_id["pkpd_scenario"].artifacts[0].summary
         assert scenario["n_scenarios"] == len(_pipeline_records())
+
+        ode = by_id["pkpd_ode"].artifacts[0].summary
+        assert ode["model"] == "one_compartment_oral"
+        assert ode["n_steps"] > 0
+        assert ode["c_max"] > 0.0
+
+        nlme = by_id["pkpd_nlme"].artifacts[0].summary
+        assert nlme["n_subjects"] == 2
+        assert nlme["n_obs"] == len(_pipeline_records())
+        assert set(nlme["estimates"]) == {"cl"}
 
         report_artifact = by_id["report"].artifacts[0]
         assert report_artifact.kind == "report"
@@ -123,6 +141,8 @@ class TestResearchPipelineContract:
             ("md_timeseries", "md_report"),
             ("pkpd_nca", "pkpd_report"),
             ("pkpd_scenario", "scenario_report"),
+            ("pkpd_ode", "ode_report"),
+            ("pkpd_nlme", "nlme_report"),
             ("admet", "admet_report"),
             ("import", "dataset"),
             ("standardize", "dataset"),
@@ -137,12 +157,15 @@ class TestResearchPipelineContract:
         assert tables["md_timeseries"]["md_report"]["n_groups_total"] == 2
         assert tables["pkpd_nca"]["pkpd_report"]["n_groups_total"] == 2
         assert "n_scenarios" in tables["pkpd_scenario"]["scenario_report"]
+        assert "c_max" in tables["pkpd_ode"]["ode_report"]
+        assert "estimates" in tables["pkpd_nlme"]["nlme_report"]
         assert "n_molecules" in tables["admet"]["admet_report"]
         step_ids = {row["step_id"] for row in inspection["step_provenance"]}
         assert {
             "dataset.import", "chem.standardize", "docking.score",
             "md.timeseries", "pkpd.nca", "pkpd.scenario",
-            "admet.scorecard", "report.generate",
+            "pkpd.ode", "pkpd.nlme", "admet.scorecard",
+            "report.generate",
         } <= step_ids
         json.dumps(inspection)
 

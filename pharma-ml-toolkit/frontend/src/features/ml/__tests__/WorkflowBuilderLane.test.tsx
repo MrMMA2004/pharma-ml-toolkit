@@ -166,6 +166,15 @@ const WF_PORT_KINDS = [
   "docking_report",
   "md_report",
   "pkpd_report",
+  "scenario_report",
+  "vina_report",
+  "ode_report",
+  "nlme_report",
+  "similarity_report",
+  "scaffold_report",
+  "sar_report",
+  "mpo_report",
+  "active_learning_report",
   "report",
 ];
 
@@ -362,6 +371,86 @@ const WF_STEPS = {
       [{ name: "dataset", kind: "dataframe" }],
       [{ name: "pkpd_report", kind: "pkpd_report" }],
       [{ name: "time_column", default: "time" }],
+    ),
+    stepStub(
+      "pkpd.scenario",
+      "PK/PD Scenario Comparison",
+      "pharmaml.pharma.pk.bateman_profile",
+      "pkpd",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "scenario_report", kind: "scenario_report" }],
+    ),
+    stepStub(
+      "chem.similarity",
+      "Similarity Scan",
+      "pharmaml.chem.similarity.similarity_scan",
+      "datasets",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "similarity_report", kind: "similarity_report" }],
+    ),
+    stepStub(
+      "chem.scaffold_network",
+      "Scaffold Network",
+      "pharmaml.ml.scaffold_network.build_scaffold_network",
+      "datasets",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "scaffold_report", kind: "scaffold_report" }],
+    ),
+    stepStub(
+      "chem.sar",
+      "SAR Summary",
+      "pharmaml.ml.sar.matched_pairs, activity_cliffs, mmp_deltas",
+      "datasets",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "sar_report", kind: "sar_report" }],
+    ),
+    stepStub(
+      "ml.mpo",
+      "Molecule MPO",
+      "pharmaml.ml.mpo.score_mpo",
+      "machine-learning",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "mpo_report", kind: "mpo_report" }],
+    ),
+    stepStub(
+      "ml.active_learning",
+      "Active Learning Query",
+      "pharmaml.ml.active_learning.ActiveLearningLoop.query",
+      "machine-learning",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "active_learning_report", kind: "active_learning_report" }],
+    ),
+    stepStub(
+      "docking.vina",
+      "Vina Docking Run",
+      "pharmaml.docking.workflow.run_vina, pharmaml.docking.parsing.parse_vina_output",
+      "molecular-docking",
+      [],
+      [{ name: "vina_report", kind: "vina_report" }],
+    ),
+    stepStub(
+      "md.trajectory",
+      "MD Trajectory File Analysis",
+      "pharmaml.md.readers.load_trajectory, pharmaml.md.metrics.rmsd_trajectory",
+      "molecular-dynamics-analysis",
+      [],
+      [{ name: "md_report", kind: "md_report" }],
+    ),
+    stepStub(
+      "pkpd.ode",
+      "PK/PD ODE Simulation",
+      "pharmaml.pkpd.ode.solve_ode",
+      "pkpd",
+      [],
+      [{ name: "ode_report", kind: "ode_report" }],
+    ),
+    stepStub(
+      "pkpd.nlme",
+      "PK/PD Population NLME Fit",
+      "pharmaml.pkpd.population.fit_nlme",
+      "pkpd",
+      [{ name: "dataset", kind: "dataframe" }],
+      [{ name: "nlme_report", kind: "nlme_report" }],
     ),
     stepStub(
       "report.generate",
@@ -1107,12 +1196,12 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     // the registry's own numbers, never re-declared
     await waitFor(() => {
       expect(
-        screen.getByText(/The registry: 14 steps · 12 port kinds/),
+        screen.getByText(/The registry: 24 steps · 21 port kinds/),
       ).toBeInTheDocument();
     });
     // the closed port-kind vocabulary renders verbatim
     expect(
-      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · pkpd_report · report/),
+      screen.getByText(/records · dataframe · split · model · metrics · ad_report · shap_summary · admet_report · docking_report · md_report · pkpd_report · scenario_report · vina_report · ode_report · nlme_report · similarity_report · scaffold_report · sar_report · mpo_report · active_learning_report · report/),
     ).toBeInTheDocument();
     // the §8 assessment's own decision text rides the line
     expect(
@@ -1536,6 +1625,256 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     ).toBeInTheDocument();
     expect(
       screen.getByText(/docking.score → pharmaml\.docking\.scoring\.ligand_efficiency_series/),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the chem-analytics Result Inspector tables through the readable summaries", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowRuns.mockResolvedValue({
+      runs: [
+        {
+          run_id: "wf-run-abc123def456",
+          workflow_name: "chem-analytics",
+          state: "COMPLETED",
+          seed: 7,
+          started_at: "2026-12-27T00:00:00Z",
+          completed_at: "2026-12-27T00:00:05Z",
+          node_counts: { COMPLETED: 8, FAILED: 0, SKIPPED: 0, CANCELLED: 0 },
+        },
+      ],
+      note:
+        "the in-session ledger lives as long as the process; job-mode " +
+        "runs persist through the JobManager's own SQLite history",
+    });
+    mlMocks.workflowRunDetail.mockResolvedValue(runRecord());
+    mlMocks.workflowRunInspect.mockResolvedValue({
+      schema: "pharmaml-workflow-inspect/1",
+      producer: {
+        run_id: "wf-run-abc123def456",
+        workflow_name: "chem-analytics",
+        spec_digest: "5a4b".repeat(16),
+        state: "COMPLETED",
+        seed: 7,
+        started_at: "2026-12-27T00:00:00Z",
+        completed_at: "2026-12-27T00:00:05Z",
+        node_counts: { COMPLETED: 8 },
+        toolkit_version: "1.2.307",
+        artifact_schema: "pharmaml-artifact/1",
+      },
+      inputs: { records: { kind: "records", rows: 10, columns: [] } },
+      nodes: [],
+      tables: {
+        similarity: {
+          similarity_report: {
+            counts: { n_reference: 1, n_target: 10, n_pairs: 24 },
+            settings: {},
+            top_pairs: [],
+          },
+        },
+        scaffold_network: {
+          scaffold_report: {
+            n_input: 10,
+            n_valid: 10,
+            n_invalid: 0,
+            n_murcko_nodes: 2,
+            n_generic_nodes: 3,
+            n_edges: 4,
+          },
+        },
+        sar: {
+          sar_report: {
+            n_rows: 10,
+            n_invalid_rows: 0,
+            n_pairs: 24,
+            n_cliffs: 11,
+            n_transformations: 5,
+          },
+        },
+        mpo: {
+          mpo_report: {
+            n_rows: 10,
+            n_valid: 10,
+            n_invalid: 0,
+            n_feasible: 3,
+          },
+        },
+        active_learning: {
+          active_learning_report: {
+            strategy: "uncertainty",
+            counts: { n_labeled: 60, n_pool: 40 },
+            n_candidates: 3,
+          },
+        },
+      },
+      step_provenance: [
+        {
+          node: "mpo",
+          step_id: "ml.mpo",
+          title: "Molecule MPO",
+          backend: "pharmaml.ml.mpo.score_mpo",
+        },
+      ],
+      limitations: [],
+      notice: "the inspector reads the run's own record",
+    });
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Refresh the runs ledger" }),
+    );
+    const row = await screen.findByRole("row", {
+      name: "workflow run wf-run-abc123def456",
+    });
+    await user.click(row);
+    await waitFor(() => {
+      expect(mlMocks.workflowRunDetail).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Inspect result" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowRunInspect).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    expect(
+      await screen.findByText(
+        /similarity\.similarity_report: reference 1 · targets 10 · pairs 24/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /scaffold_network\.scaffold_report: valid 10\/10 · invalid 0 · murcko nodes 2 · generic nodes 3 · edges 4/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /sar\.sar_report: rows 10 · invalid 0 · pairs 24 · cliffs 11 · transformations 5/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /mpo\.mpo_report: rows 10 · valid 10 · invalid 0 · feasible 3/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /active_learning\.active_learning_report: strategy uncertainty · candidates 3 · labeled 60 · pool 40/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/ml\.mpo → pharmaml\.ml\.mpo\.score_mpo/),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the real-engine Result Inspector tables through the readable summaries", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowRuns.mockResolvedValue({
+      runs: [
+        {
+          run_id: "wf-run-abc123def456",
+          workflow_name: "research-pipeline",
+          state: "COMPLETED",
+          seed: 7,
+          started_at: "2026-12-27T00:00:00Z",
+          completed_at: "2026-12-27T00:00:05Z",
+          node_counts: { COMPLETED: 10, FAILED: 0, SKIPPED: 0, CANCELLED: 0 },
+        },
+      ],
+      note:
+        "the in-session ledger lives as long as the process; job-mode " +
+        "runs persist through the JobManager's own SQLite history",
+    });
+    mlMocks.workflowRunDetail.mockResolvedValue(runRecord());
+    mlMocks.workflowRunInspect.mockResolvedValue({
+      schema: "pharmaml-workflow-inspect/1",
+      producer: {
+        run_id: "wf-run-abc123def456",
+        workflow_name: "research-pipeline",
+        spec_digest: "6b7c".repeat(16),
+        state: "COMPLETED",
+        seed: 7,
+        started_at: "2026-12-27T00:00:00Z",
+        completed_at: "2026-12-27T00:00:05Z",
+        node_counts: { COMPLETED: 10 },
+        toolkit_version: "1.2.307",
+        artifact_schema: "pharmaml-artifact/1",
+      },
+      inputs: { records: { kind: "records", rows: 8, columns: [] } },
+      nodes: [],
+      tables: {
+        docking_vina: {
+          vina_report: { n_poses: 2, best_affinity: -7.5 },
+        },
+        pkpd_ode: {
+          ode_report: {
+            n_points: 97,
+            route: "oral",
+            c_max: 4.4,
+            t_max: 26,
+            auc: 98.41,
+            n_steps: 123,
+          },
+        },
+        pkpd_nlme: {
+          nlme_report: {
+            n_subjects: 3,
+            n_obs: 15,
+            estimates: { cl: 2.039 },
+            objf: -94.08,
+          },
+        },
+      },
+      step_provenance: [
+        {
+          node: "pkpd_ode",
+          step_id: "pkpd.ode",
+          title: "PK/PD ODE Simulation",
+          backend: "pharmaml.pkpd.ode.solve_ode",
+        },
+      ],
+      limitations: [],
+      notice: "the inspector reads the run's own record",
+    });
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Refresh the runs ledger" }),
+    );
+    const row = await screen.findByRole("row", {
+      name: "workflow run wf-run-abc123def456",
+    });
+    await user.click(row);
+    await waitFor(() => {
+      expect(mlMocks.workflowRunDetail).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Inspect result" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowRunInspect).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    expect(
+      await screen.findByText(
+        /docking_vina\.vina_report: poses 2 · best affinity -7\.5000 kcal\/mol/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /pkpd_ode\.ode_report: route oral · Cmax 4\.4000 · Tmax 26\.0000 · AUC 98\.4100 · steps 123/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /pkpd_nlme\.nlme_report: subjects 3 · obs 15 · cl=2\.0390 · objf -94\.0800/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/pkpd\.ode → pharmaml\.pkpd\.ode\.solve_ode/),
     ).toBeInTheDocument();
   });
 

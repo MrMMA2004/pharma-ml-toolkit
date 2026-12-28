@@ -3017,6 +3017,62 @@ export function MLPage({
         : 0;
       return `scenarios ${String(summary["n_scenarios"])} · ka ${num(summary["ka"])} · ke ${num(summary["ke"])} · profiles ${scenarios}`;
     }
+    const scanCounts = summary["counts"];
+    if (
+      typeof scanCounts === "object" &&
+      scanCounts !== null &&
+      "n_target" in (scanCounts as Record<string, unknown>)
+    ) {
+      const counts = scanCounts as Record<string, unknown>;
+      return `reference ${String(counts["n_reference"] ?? "—")} · targets ${String(counts["n_target"] ?? "—")} · pairs ${String(counts["n_pairs"] ?? "—")}`;
+    }
+    if (typeof summary["n_murcko_nodes"] === "number") {
+      return `valid ${String(summary["n_valid"])}/${String(summary["n_input"])} · invalid ${String(summary["n_invalid"] ?? 0)} · murcko nodes ${String(summary["n_murcko_nodes"])} · generic nodes ${String(summary["n_generic_nodes"] ?? 0)} · edges ${String(summary["n_edges"] ?? 0)}`;
+    }
+    if (
+      typeof summary["n_cliffs"] === "number" &&
+      typeof summary["n_pairs"] === "number"
+    ) {
+      return `rows ${String(summary["n_rows"])} · invalid ${String(summary["n_invalid_rows"] ?? 0)} · pairs ${String(summary["n_pairs"])} · cliffs ${String(summary["n_cliffs"])} · transformations ${String(summary["n_transformations"] ?? 0)}`;
+    }
+    if (typeof summary["n_feasible"] === "number") {
+      return `rows ${String(summary["n_rows"])} · valid ${String(summary["n_valid"])} · invalid ${String(summary["n_invalid"] ?? 0)} · feasible ${String(summary["n_feasible"])}`;
+    }
+    if (
+      typeof summary["n_candidates"] === "number" &&
+      typeof summary["strategy"] === "string"
+    ) {
+      const counts =
+        typeof summary["counts"] === "object" && summary["counts"] !== null
+          ? (summary["counts"] as Record<string, unknown>)
+          : {};
+      return `strategy ${summary["strategy"]} · candidates ${String(summary["n_candidates"])} · labeled ${String(counts["n_labeled"] ?? "—")} · pool ${String(counts["n_pool"] ?? "—")}`;
+    }
+    if (
+      typeof summary["n_poses"] === "number" &&
+      typeof summary["best_affinity"] === "number"
+    ) {
+      return `poses ${String(summary["n_poses"])} · best affinity ${num(summary["best_affinity"])} kcal/mol`;
+    }
+    if (
+      typeof summary["n_points"] === "number" &&
+      typeof summary["c_max"] === "number" &&
+      typeof summary["route"] === "string"
+    ) {
+      return `route ${summary["route"]} · Cmax ${num(summary["c_max"])} · Tmax ${num(summary["t_max"])} · AUC ${num(summary["auc"])} · steps ${String(summary["n_steps"] ?? "—")}`;
+    }
+    if (
+      typeof summary["n_subjects"] === "number" &&
+      typeof summary["objf"] === "number"
+    ) {
+      const estimates =
+        typeof summary["estimates"] === "object" && summary["estimates"] !== null
+          ? Object.entries(summary["estimates"] as Record<string, unknown>)
+              .map(([k, v]) => `${k}=${num(v)}`)
+              .join(", ")
+          : "—";
+      return `subjects ${String(summary["n_subjects"])} · obs ${String(summary["n_obs"] ?? "—")} · ${estimates} · objf ${num(summary["objf"])}`;
+    }
     return JSON.stringify(summary);
   };
 

@@ -386,6 +386,28 @@ classification matrix is in `docs/QA/PART35_PHASE4_CAPABILITY_MATRIX.md`.
   over the real backends, inspector tables/lineage, verbatim failure,
   missing-column handling). The chain still scores exported tables only:
   no docking binary, no trajectory read, no ODE/NLME engine.
+- **Chemistry-analytics workflow steps + template — delivered (2026-12-27).**
+  Five steps now wrap the existing Phase-4 engines in the Scientific Workflow
+  Engine: `chem.similarity` (`pharmaml.chem.similarity.similarity_scan`),
+  `chem.scaffold_network` (`pharmaml.ml.scaffold_network.build_scaffold_network`),
+  `chem.sar` (`pharmaml.ml.sar.matched_pairs`, `activity_cliffs`,
+  `mmp_deltas`), `ml.mpo` (`pharmaml.ml.mpo.score_mpo`) and
+  `ml.active_learning` (`pharmaml.ml.active_learning.ActiveLearningLoop.query`).
+  The `chem-analytics` template chains them: import -> standardize ->
+  similarity + scaffold network + SAR + MPO + active-learning query -> PDF
+  report, with explicit typed edge contracts in
+  `metadata["edge_contracts"]`. `PORT_KINDS` gains five report kinds
+  (`similarity_report`, `scaffold_report`, `sar_report`, `mpo_report`,
+  `active_learning_report`) and the report step/inspector render them.
+  Evidence: `tests/test_phase5_chem_analytics.py` (contract, end-to-end over
+  the real backends with RDKit, invalid-activity failure, single-row
+  active-learning refusal, malformed MPO constraint payload). Honest scope:
+  the similarity scan and scaffold network need RDKit and fail their nodes
+  verbatim when absent; the active-learning step is a one-shot query, not a
+  retrain loop; no docking binary, trajectory read, or assay label is
+  fabricated. Also hardened `_edge_contracts` to raise an explicit
+  `ValueError` on a kind mismatch instead of an `assert` (which `python -O`
+  strips).
 - **External connectors are not implemented (P3, offline-first).** No ChEMBL,
   PubChem, DepMap, or GDSC connector exists in `src/pharmaml`.
 
@@ -495,3 +517,86 @@ threat-model and CORS pins passed. NOT run: full ten-chunk backend gate,
 full frontend battery, browser E2E, Tauri/Rust build, Windows
 EXE/MSI/install-smoke lanes, same-SHA CI/Windows evidence, on-device
 walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
+
+## Part 35 follow-up — brainstorm items 3–5 (2026-12-27)
+
+- **Multi-task learning engine — delivered (item 3; engine module only).**
+  New `pharmaml.ml.multitask` (no API route, no UI):
+  `label_mask` / `label_mask_summary` define the missing-label mask
+  contract (a label is present only when the cell parses to a finite
+  number; `None`, blank or non-numeric text, NaN and infinity are
+  missing and are never imputed or guessed; per-task and complete/any/
+  none row counts are reported). `train_multitask` fits one cloned
+  pipeline per task (Ridge / LogisticRegression by default, or a
+  caller-supplied `base_estimator`) on that task's own labelled
+  training rows only, so missing labels in one task never drop rows
+  from another task; per-task test metrics are R2/RMSE/MAE for
+  regression and ROC-AUC/accuracy/F1 for classification, and a task
+  with no labelled test row reports `None`, never a number. The
+  per-task fits are independent — no shared trunk or cross-task label
+  transfer is claimed. Exported through the lazy `pharmaml.ml` surface;
+  evidence `tests/test_multitask.py` (18 pins) + module doctest.
+  Transporter prediction stays data-blocked and external connectors
+  stay not implemented (offline-first): no predictor, label or connector
+  was invented for this item.
+- **Evidence and verification gaps — partly closed (item 4).** The
+  Windows Release run `52155531982` verdict is collected: completed
+  **failure** on branch `feat/scientific-platform-modernization-part35-phase6`,
+  job `Build the Windows installer (NSIS EXE + MSI)`, failed step
+  `10. Backend unit tests`. Its five failures are stale pins on that
+  branch (architecture measurement 408 vs 409 files; `App` no longer
+  imports `DLPage`/`DockingPage` directly after the lazy
+  `workspacePages` split; `HelpTerm` import pin; `adStrings.driftHeader`
+  pin), not runtime defects. This branch re-runs
+  `tools/architecture_metrics.py` and `tools/build_docs_index.py` so the
+  committed measurements match the tree. The current branch is pushed
+  and a PR to `main` is opened. The local venv carries RDKit 2026.09.3,
+  so the RDKit-dependent workflow/chemistry tests run here (see the
+  focused check record). Still open and NOT done in this Linux sandbox:
+  Windows native memory provider, GPU memory probe, browser runtime
+  performance, CSV/Excel large-file limits, on-device walk.
+- **Research-pipeline honest-scope limits — real engine steps (item 2).**
+  Four new steps over real engines (STEP_REGISTRY 20 -> 24, PORT_KINDS
+  18 -> 21):
+  - `docking.vina` launches the real Vina executable through
+    `docking.workflow.run_vina` (explicit path, `engine_dir`, PATH or a
+    verified bundled binary) and parses Vina's own output PDBQT with
+    `parse_vina_output` into a ranked pose table (`vina_report` kind).
+    When no executable resolves, the backend's typed `DockingError`
+    fails the node verbatim -- no pose is invented. The pre-launch
+    PDBQT preflight still refuses a missing or PDB-content input first.
+  - `md.trajectory` reads a real topology/trajectory file pair with
+    `md.readers.load_trajectory` (MDAnalysis wheel; typed
+    `DependencyError` when absent) and computes per-frame RMSD to the
+    first frame and radius of gyration (`md_report` kind, same
+    inspector/report lane as `md.timeseries`).
+  - `pkpd.ode` integrates a one-compartment IV or oral model with real
+    bolus dosing events through `pkpd.ode.solve_ode` (`ode_report`
+    kind: Cmax, Tmax, trapezoidal AUC, trough, grid series).
+  - `pkpd.nlme` fits the FOCEi-lite population model
+    (`pkpd.population.fit_nlme`) to a concentration-time table with one
+    group per subject (`nlme_report` kind: fixed-effect estimates,
+    omega/sigma, objective, AIC/BIC).
+  The `research-pipeline` template now includes the two real PK/PD
+  engines (`pkpd_ode` + `pkpd_nlme` nodes, 10 nodes total) and wires
+  their reports into the PDF report and Result Inspector. Honest scope
+  still recorded in the template metadata: the docking score and MD
+  timeseries nodes score exported tables; `docking.vina` and
+  `md.trajectory` are separate steps that need a Vina executable or
+  trajectory files. Evidence: `tests/test_phase5_real_engines.py` (17
+  pins: stub-executable Vina invocation + missing-binary refusal +
+  preflight refusal, real multi-model PDB read over MDAnalysis, ODE
+  analytic check + refusals, NLME fit + refusals, pipeline end-to-end
+  with ODE/NLME lineage and inspector tables). The Vina step was NOT
+  run against the real Vina binary here (none is installed in this
+  Linux sandbox): the test uses a stub executable to verify the
+  invocation argument path and output parsing; the Windows release
+  lane must exercise the real binary.
+- **Workflow Builder inspector polish — delivered (item 5).**
+  `MLPage.tsx` `wfTableSummaryText` now formats the five new report
+  kinds (`similarity_report`, `scaffold_report`, `sar_report`,
+  `mpo_report`, `active_learning_report`) as readable one-line
+  summaries instead of raw JSON; the WorkflowBuilderLane Vitest stub
+  was trued to the real 20-step / 18-port-kind registry and a new test
+  covers the chem-analytics inspector tables. Not browser-verified
+  here (no browser run on the new tables).

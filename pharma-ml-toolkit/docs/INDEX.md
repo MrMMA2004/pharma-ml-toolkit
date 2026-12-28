@@ -276,6 +276,8 @@ after adding new public functions.
 | `MODEL_REGISTRY` | constant |  |
 | `MPO_GOALS` | constant |  |
 | `MPO_SCHEMA` | constant |  |
+| `MULTITASK_METRICS` | constant |  |
+| `MULTITASK_SCHEMA` | constant |  |
 | `NO_SCALE_MODELS` | constant |  |
 | `QUERY_STRATEGIES` | constant |  |
 | `REGRESSION_CV_METRICS` | constant |  |
@@ -288,6 +290,7 @@ after adding new public functions.
 | `SIMILARITY_METRICS` | constant |  |
 | `SPLIT_STRATEGIES` | constant |  |
 | `SYNTHETIC_KINDS` | constant |  |
+| `TASK_TYPES` | constant |  |
 | `ANNReport` | class | The bargain measured: recall against the exact baseline. |
 | `ANOVARow` | class | One Type-II row: the term, its SS, F and p. |
 | `ActiveLearningLoop` | class | The §14.1 workflow as one honest, serializable object. |
@@ -521,6 +524,8 @@ after adding new public functions.
 | `kde_fit` | function | Kernel density estimation (PDSH 05.13) for ONE numeric column. |
 | `kmeans_cluster` | function | k-means clustering (PDSH 05.11), with the elbow AND the silhouette. |
 | `knn_applicability_domain` | function | kNN-distance applicability domain (the upload's step 4-5). |
+| `label_mask` | function | Return the boolean ``(n_rows, n_tasks)`` label mask (True = present). |
+| `label_mask_summary` | function | Report the present/missing label counts per task and per row. |
 | `label_sequence` | function | Encode a protein with DeepDTA's exact labels, truncation and padding. |
 | `label_smiles` | function | Encode SMILES with DeepDTA's exact labels, truncation and zero padding. |
 | `laplace_mechanism` | function | The Laplace mechanism: exact (ε, 0)-differential privacy. |
@@ -540,6 +545,7 @@ after adding new public functions.
 | `minimal_attack_radius` | function | Bisect the smallest radius at which some pattern breaks the sample. |
 | `mse_loss` | function | Mean squared error (no gradient through the target). |
 | `multi_head_attention` | function | Multi-head self-attention over one sequence, seeded projections. |
+| `multitask_registry_payload` | function | The vocabulary: task types, metric names and the mask contract. |
 | `murcko_scaffold_key` | function | Canonical Bemis–Murcko scaffold SMILES for one molecule. |
 | `no_grad` | function | Disable graph construction (the inference-mode switch). |
 | `normality_report` | function | Both normality tests (the course's gate before choosing a test). |
@@ -593,6 +599,7 @@ after adding new public functions.
 | `tanh` | function |  |
 | `tensor_primer_report` | function | Walk a table through chapter 2's tensor vocabulary. |
 | `train_model` | function | Train (and optionally grid-search) one registry model. |
+| `train_multitask` | function | Fit one masked model per task and score each task on its own labels. |
 | `train_semi_supervised` | function | Fit one of the three semi-supervised methods on ``X`` / ``y``. |
 | `tune_model_multi` | function | Cross-validated multi-objective HPO over the sklearn registry models. |
 | `two_sample_ttest` | function | Two independent samples: Welch's t (default) or Student's t. |

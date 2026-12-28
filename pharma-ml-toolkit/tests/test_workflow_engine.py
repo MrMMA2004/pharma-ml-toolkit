@@ -55,10 +55,14 @@ def _records(seed: int = 11, n: int = 30) -> list[dict]:
 
 
 class TestStepRegistry:
-    def test_eleven_steps_each_with_one_real_runner(self) -> None:
+    def test_every_step_has_one_real_runner(self) -> None:
         # r764 (part34 Phase 5): +1 the admet.scorecard step
         # r768 (part34 Phase 5): +2 the docking.score + md.timeseries steps
-        assert len(STEP_REGISTRY) == 15
+        # Part 35 Phase 4 follow-up: +5 chem.similarity, chem.scaffold_network,
+        # chem.sar, ml.mpo, ml.active_learning
+        # Part 35 follow-up item 2: +4 docking.vina, md.trajectory,
+        # pkpd.ode, pkpd.nlme
+        assert len(STEP_REGISTRY) == 24
         assert set(STEP_REGISTRY) == set(STEP_RUNNERS)
 
     def test_ports_use_the_closed_kind_vocabulary(self) -> None:
@@ -87,7 +91,7 @@ class TestTemplates:
         assert set(TEMPLATE_REGISTRY) == {
             "guided-qsar", "minimal-regression", "admet-triage",
             "docking-md", "docking-md-pkpd", "pkpd-scenario",
-            "research-pipeline",
+            "research-pipeline", "chem-analytics",
         }
         for spec in TEMPLATE_REGISTRY.values():
             assert spec.validate() == []

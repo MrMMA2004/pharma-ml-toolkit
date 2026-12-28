@@ -1159,6 +1159,925 @@ def _run_pkpd_scenario(
     }}
 
 
+def _run_docking_vina(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+    import uuid
+
+    from pharmaml.docking.parsing import parse_vina_output
+    from pharmaml.docking.workflow import run_vina
+
+    receptor = str(params.get("receptor", "")).strip()
+    ligand = str(params.get("ligand", "")).strip()
+    if not receptor or not ligand:
+        raise ValueError(
+            "docking.vina: receptor and ligand PDBQT paths are required"
+        )
+    out_path = str(params.get("out_path", "")).strip()
+    if not out_path:
+        out_dir = Path(tempfile.gettempdir()) / "pharmaml-workflow-vina"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = str(out_dir / f"vina-{uuid.uuid4().hex[:12]}.pdbqt")
+    center = (
+        float(params.get("center_x", 0.0)),
+        float(params.get("center_y", 0.0)),
+        float(params.get("center_z", 0.0)),
+    )
+    size = (
+        float(params.get("size_x", 20.0)),
+        float(params.get("size_y", 20.0)),
+        float(params.get("size_z", 20.0)),
+    )
+    if any(not math.isfinite(v) for v in (*center, *size)):
+        raise ValueError("docking.vina: the search box values must be finite")
+    if any(v <= 0 for v in size):
+        raise ValueError("docking.vina: the search box sizes must be positive")
+    exhaustiveness = int(params.get("exhaustiveness", 8))
+    num_modes = int(params.get("num_modes", 9))
+    timeout_s = float(params.get("timeout_s", 3600.0))
+    if exhaustiveness < 1:
+        raise ValueError("docking.vina: exhaustiveness must be >= 1")
+    if num_modes < 1:
+        raise ValueError("docking.vina: num_modes must be >= 1")
+    if timeout_s <= 0:
+        raise ValueError("docking.vina: timeout_s must be positive")
+    seed = int(params.get("seed", 42))
+    vina_bin = str(params.get("vina_bin", "vina")).strip() or "vina"
+    engine_dir = str(params.get("engine_dir", "")).strip() or None
+
+    result = run_vina(
+        receptor,
+        ligand,
+        out_path,
+        center=center,
+        size=size,
+        exhaustiveness=exhaustiveness,
+        num_modes=num_modes,
+        seed=seed,
+        vina_bin=vina_bin,
+        timeout_s=timeout_s,
+        engine_dir=engine_dir,
+    )
+    if not result.ok:
+        raise ValueError(
+            f"docking.vina: {result.error or 'the Vina run failed'}"
+        )
+    poses = parse_vina_output(Path(result.log_file))
+    ordered = sorted(poses, key=lambda p: (p.affinity, p.mode))
+    best = ordered[0]
+    return {"vina_report": {
+        "schema": "pharmaml-workflow-vina/1",
+        "backend": (
+            "pharmaml.docking.workflow.run_vina, "
+            "pharmaml.docking.parsing.parse_vina_output"
+        ),
+        "receptor": receptor,
+        "ligand": ligand,
+        "out_path": str(result.log_file),
+        "n_poses": len(poses),
+        "best_affinity": float(best.affinity),
+        "poses": [
+            {
+                "mode": int(p.mode),
+                "affinity": float(p.affinity),
+                "rmsd_lb": float(p.rmsd_lb),
+                "rmsd_ub": float(p.rmsd_ub),
+            }
+            for p in ordered[:_MAX_REPORT_ROWS]
+        ],
+        "seconds": float(result.seconds),
+        "box": {"center": list(center), "size": list(size)},
+        "settings": {
+            "exhaustiveness": exhaustiveness,
+            "num_modes": num_modes,
+            "seed": seed,
+        },
+        "notes": [
+            ("the real Vina executable was launched; the pose table is "
+             "Vina's own output parsed verbatim"),
+            ("affinities are Vina's predicted estimates in kcal/mol, never "
+             "experimental facts; no pose validity or docking accuracy is "
+             "claimed"),
+        ],
+    }}
+
+
+def _run_md_trajectory(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+
+    from pharmaml.md.metrics import (
+        radius_of_gyration_trajectory,
+        rmsd_trajectory,
+    )
+    from pharmaml.md.readers import load_trajectory
+    from pharmaml.md.study import metric_correlations
+    from pharmaml.md.xvg import XvgSeries
+
+    topology_path = str(params.get("topology_path", "")).strip()
+    if not topology_path:
+        raise ValueError("md.trajectory: topology_path is required")
+    trajectory_path = str(params.get("trajectory_path", "")).strip() or None
+    max_frames = int(params.get("max_frames", 1000))
+    if max_frames < 1:
+        raise ValueError("md.trajectory: max_frames must be >= 1")
+    traj = load_trajectory(
+        topology_path, trajectory_path, max_frames=max_frames
+    )
+    times = np.asarray(traj.time, dtype=float)
+    n_frames = int(traj.coords.shape[0])
+    n_atoms = int(traj.coords.shape[1])
+    arrays = {
+        "rmsd": np.asarray(rmsd_trajectory(traj), dtype=float),
+        "rg": np.asarray(radius_of_gyration_trajectory(traj), dtype=float),
+    }
+    series_entries: list[dict[str, Any]] = []
+    series_map: dict[str, XvgSeries] = {}
+    for name, values in arrays.items():
+        finite = np.isfinite(values)
+        n_finite = int(finite.sum())
+        if n_finite == 0:
+            series_entries.append({
+                "name": name,
+                "n_finite": 0,
+                "n_missing": int(values.size),
+                "mean": None,
+                "std": None,
+                "min": None,
+                "max": None,
+                "final": None,
+            })
+            continue
+        finite_values = values[finite]
+        series_entries.append({
+            "name": name,
+            "n_finite": n_finite,
+            "n_missing": int(values.size - n_finite),
+            "mean": float(np.mean(finite_values)),
+            "std": float(np.std(finite_values)),
+            "min": float(np.min(finite_values)),
+            "max": float(np.max(finite_values)),
+            "final": float(finite_values[-1]),
+        })
+        if values.size == times.size:
+            series_map[name] = XvgSeries(
+                time=times,
+                values=np.where(finite, values, np.nan),
+                source="all",
+                label=name,
+            )
+    correlation = None
+    correlation_note = (
+        "guarded Pearson correlation across the trajectory's frames; "
+        "null entries are constant or NaN-bearing series (undefined, "
+        "not zero)"
+    )
+    if len(series_map) < 2 or n_frames < 2:
+        correlation_note = (
+            "no correlation block: fewer than two metrics with finite "
+            "values or fewer than two frames"
+        )
+    else:
+        result = metric_correlations(series_map)
+        if result is None:
+            correlation_note = (
+                "no correlation block: fewer than two metrics with finite "
+                "values"
+            )
+        else:
+            labels_out, matrix = result
+            correlation = {
+                "labels": [str(label) for label in labels_out],
+                "matrix": [
+                    [
+                        None if not math.isfinite(float(v)) else float(v)
+                        for v in row
+                    ]
+                    for row in np.asarray(matrix, dtype=float)
+                ],
+            }
+    return {"md_report": {
+        "schema": "pharmaml-md-trajectory/1",
+        "backend": "pharmaml.md.readers.load_trajectory",
+        "topology_path": topology_path,
+        "trajectory_path": trajectory_path,
+        "n_atoms": n_atoms,
+        "n_frames": n_frames,
+        "n_rows": n_frames,
+        "n_groups_total": 1,
+        "groups_analyzed": ["all"],
+        "groups_truncated": False,
+        "metrics": ["rmsd", "rg"],
+        "groups": [{
+            "group": "all",
+            "n_frames": n_frames,
+            "series": series_entries,
+            "correlations": correlation,
+            "correlation_note": correlation_note,
+        }],
+        "notes": [
+            ("the trajectory files are read by the MD readers over "
+             "MDAnalysis; no synthetic positions are substituted"),
+            ("RMSD is measured against the first frame after optimal "
+             "superposition; Rg is the unweighted geometric radius of "
+             "gyration"),
+            ("guarded Pearson correlations across frames; constant or "
+             "NaN-bearing series yield null, never zero"),
+        ],
+    }}
+
+
+def _run_pkpd_ode(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import numpy as np
+
+    from pharmaml.pkpd.ode import DosingEvent, solve_ode
+
+    route = str(params.get("route", "iv")).strip().lower()
+    if route not in ("iv", "oral"):
+        raise ValueError("pkpd.ode: route must be 'iv' or 'oral'")
+    cl = float(params.get("cl", 3.0))
+    volume = float(params.get("volume", 20.0))
+    ka = float(params.get("ka", 1.0))
+    dose = float(params.get("dose", 100.0))
+    tau = float(params.get("tau", 12.0))
+    n_doses = int(params.get("n_doses", 3))
+    t_end = float(params.get("t_end", 48.0))
+    dt = float(params.get("dt", 0.5))
+    if cl <= 0 or volume <= 0:
+        raise ValueError("pkpd.ode: cl and volume must be positive")
+    if route == "oral" and ka <= 0:
+        raise ValueError(
+            "pkpd.ode: ka must be positive for the oral route"
+        )
+    if dose <= 0 or tau <= 0:
+        raise ValueError("pkpd.ode: dose and tau must be positive")
+    if n_doses < 1:
+        raise ValueError("pkpd.ode: n_doses must be >= 1")
+    if t_end <= 0 or dt <= 0:
+        raise ValueError("pkpd.ode: t_end and dt must be positive")
+    last_dose_time = (n_doses - 1) * tau
+    if last_dose_time > t_end + 1e-12:
+        raise ValueError(
+            f"pkpd.ode: the last dose at t={last_dose_time:g} h lies "
+            f"after t_end={t_end:g} h"
+        )
+    n_points = int(np.floor(t_end / dt + 1e-9)) + 1
+    if n_points > 2000:
+        raise ValueError(
+            f"pkpd.ode: the output grid has {n_points} points -- the cap "
+            "is 2000 (raise dt or lower t_end)"
+        )
+    times = np.arange(n_points, dtype=float) * dt
+    ke = cl / volume
+    events = [
+        DosingEvent(time=float(i * tau), amount=dose, compartment=0)
+        for i in range(n_doses)
+    ]
+    if route == "iv":
+        y0: list[float] = [0.0]
+
+        def rhs(t: float, y: Any) -> list[float]:
+            return [-ke * y[0]]
+
+        model = "one_compartment_iv"
+        parameters: dict[str, float] = {
+            "cl": cl, "volume": volume, "ke": ke,
+        }
+        state_index = 0
+    else:
+        y0 = [0.0, 0.0]
+
+        def rhs(t: float, y: Any) -> list[float]:
+            return [-ka * y[0], ka * y[0] - ke * y[1]]
+
+        model = "one_compartment_oral"
+        parameters = {"cl": cl, "volume": volume, "ke": ke, "ka": ka}
+        state_index = 1
+    solution = solve_ode(rhs, times, y0, events)
+    conc = np.asarray(solution.states[:, state_index], dtype=float) / volume
+    c_max = float(np.max(conc))
+    t_max = float(times[int(np.argmax(conc))])
+    auc = float(np.trapezoid(conc, times))
+    trough = float(conc[-1])
+    return {"ode_report": {
+        "schema": "pharmaml-workflow-ode/1",
+        "backend": "pharmaml.pkpd.ode.solve_ode",
+        "model": model,
+        "route": route,
+        "parameters": parameters,
+        "regimen": {"dose": dose, "tau": tau, "n_doses": n_doses},
+        "t_end": t_end,
+        "dt": dt,
+        "n_points": int(times.size),
+        "n_steps": int(solution.n_steps),
+        "n_rejected": int(solution.n_rejected),
+        "method": solution.method,
+        "c_max": c_max,
+        "t_max": t_max,
+        "auc": auc,
+        "trough": trough,
+        "series": [
+            {"time": float(t), "conc": float(c)}
+            for t, c in zip(times, conc, strict=False)
+        ],
+        "notes": [
+            ("the PK/PD backend's own ODE integrator runs with real "
+             "dosing events (bolus doses on the output grid)"),
+            ("linear one-compartment model; exposure numbers are model "
+             "outputs, never measured patient data"),
+            ("AUC is the trapezoidal integral over the output grid and "
+             "trough is the last grid concentration"),
+        ],
+    }}
+
+
+def _run_pkpd_nlme(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import numpy as np
+    import pandas as pd
+
+    from pharmaml.pkpd.population import SubjectObservations, fit_nlme
+
+    frame: pd.DataFrame = inputs["dataset"]
+    time_col = str(params.get("time_column", "time"))
+    conc_col = str(params.get("conc_column", "conc"))
+    subject_col = str(params.get("subject_column", "ligand"))
+    for col, name in (
+        (time_col, "time"), (conc_col, "concentration"),
+        (subject_col, "subject"),
+    ):
+        if col not in frame.columns:
+            raise ValueError(
+                f"pkpd.nlme: missing {name} column {col!r} "
+                f"(found {list(frame.columns)})"
+            )
+    route = str(params.get("route", "iv")).strip().lower()
+    if route not in ("iv", "oral"):
+        raise ValueError("pkpd.nlme: route must be 'iv' or 'oral'")
+    dose = float(params.get("dose", 20.0))
+    volume = float(params.get("volume", 20.0))
+    if dose <= 0 or volume <= 0:
+        raise ValueError("pkpd.nlme: dose and volume must be positive")
+    error_model = str(params.get("error_model", "additive")).strip().lower()
+    if error_model not in ("additive", "proportional", "combined"):
+        raise ValueError(
+            "pkpd.nlme: error_model must be 'additive', 'proportional' "
+            "or 'combined'"
+        )
+    outer_maxiter = int(params.get("outer_maxiter", 200))
+    if outer_maxiter < 1:
+        raise ValueError("pkpd.nlme: outer_maxiter must be >= 1")
+
+    def _floats(raw: Any) -> list[float]:
+        if isinstance(raw, (list, tuple)):
+            return [float(v) for v in raw]
+        text = str(raw).strip()
+        if not text:
+            return []
+        return [float(v) for v in text.split(",")]
+
+    if route == "iv":
+        default_theta = [math.log(2.0)]
+        default_omega = [0.05]
+    else:
+        default_theta = [math.log(1.0), math.log(3.0)]
+        default_omega = [0.05, 0.05]
+    default_sigma = [0.05, 0.05] if error_model == "combined" else [0.05]
+    theta0 = _floats(params.get("theta0", "")) or default_theta
+    omega0 = _floats(params.get("omega0", "")) or default_omega
+    sigma0 = _floats(params.get("sigma0", "")) or default_sigma
+    if len(theta0) != len(default_theta) or len(omega0) != len(default_omega):
+        raise ValueError(
+            f"pkpd.nlme: the {route} route needs {len(default_theta)} "
+            f"theta0 value(s) and {len(default_omega)} omega0 value(s)"
+        )
+
+    raw_times = pd.to_numeric(frame[time_col], errors="coerce").to_numpy(
+        dtype=float
+    )
+    raw_concs = pd.to_numeric(frame[conc_col], errors="coerce").to_numpy(
+        dtype=float
+    )
+    raw_subjects = [str(v) for v in frame[subject_col]]
+    order: list[str] = []
+    rows_by_subject: dict[str, list[int]] = {}
+    for i, subj in enumerate(raw_subjects):
+        if subj not in rows_by_subject:
+            order.append(subj)
+            rows_by_subject[subj] = []
+        rows_by_subject[subj].append(i)
+    subjects: list[SubjectObservations] = []
+    skipped_subjects: list[str] = []
+    n_invalid_rows = 0
+    for subj in order:
+        idx = [
+            i for i in rows_by_subject[subj]
+            if math.isfinite(raw_times[i]) and math.isfinite(raw_concs[i])
+        ]
+        n_invalid_rows += len(rows_by_subject[subj]) - len(idx)
+        if len(idx) < 2:
+            skipped_subjects.append(subj)
+            continue
+        ordered = sorted(idx, key=lambda i: raw_times[i])
+        subjects.append(SubjectObservations(
+            times=raw_times[ordered].copy(),
+            values=raw_concs[ordered].copy(),
+        ))
+    if not subjects:
+        raise ValueError(
+            "pkpd.nlme: no subject has at least two finite samples "
+            f"(subjects seen: {order})"
+        )
+
+    if route == "iv":
+        def predict(theta: Any, eta: Any, times: Any) -> Any:
+            t = np.asarray(times, dtype=float)
+            ke = np.exp(theta[0] + eta[0]) / volume
+            return dose / volume * np.exp(-ke * t)
+    else:
+        def predict(theta: Any, eta: Any, times: Any) -> Any:
+            t = np.asarray(times, dtype=float)
+            ka = np.exp(theta[0] + eta[0])
+            cl = np.exp(theta[1] + eta[1])
+            ke = cl / volume
+            gap = ka - ke
+            if abs(gap) < 1e-9:
+                return dose * ka * t * np.exp(-ke * t) / volume
+            return (
+                dose * ka / (volume * gap)
+                * (np.exp(-ke * t) - np.exp(-ka * t))
+            )
+
+    fit = fit_nlme(
+        predict,
+        subjects,
+        theta0,
+        omega0,
+        error_model=error_model,
+        sigma0=sigma0,
+        outer_maxiter=outer_maxiter,
+    )
+    if route == "iv":
+        estimates = {"cl": float(np.exp(fit.theta[0]))}
+    else:
+        estimates = {
+            "ka": float(np.exp(fit.theta[0])),
+            "cl": float(np.exp(fit.theta[1])),
+        }
+    return {"nlme_report": {
+        "schema": "pharmaml-workflow-nlme/1",
+        "backend": "pharmaml.pkpd.population.fit_nlme",
+        "route": route,
+        "model": (
+            "one_compartment_iv" if route == "iv"
+            else "one_compartment_oral"
+        ),
+        "error_model": error_model,
+        "n_subjects": int(fit.n_subjects),
+        "n_obs": int(fit.n_obs),
+        "n_subjects_skipped": len(skipped_subjects),
+        "n_invalid_rows": int(n_invalid_rows),
+        "estimates": estimates,
+        "theta": [float(v) for v in fit.theta],
+        "omega_diag": [float(v) for v in fit.omega_diag],
+        "sigma": [float(v) for v in fit.sigma],
+        "objf": float(fit.objf),
+        "log_lik": float(fit.log_lik),
+        "aic": float(fit.aic),
+        "bic": float(fit.bic),
+        "standard_errors": (
+            None if fit.standard_errors is None
+            else [float(v) for v in fit.standard_errors]
+        ),
+        "notes": [
+            ("the fit is the PK/PD backend's own FOCEi-lite population "
+             "engine over the rows present in the table"),
+            ("diagonal IIV only, finite-difference eta gradients, no "
+             "censoring: the backend's documented honest boundary"),
+            ("estimates are model estimates over the supplied data, "
+             "never experimental facts; rows with non-finite time or "
+             "concentration are dropped per subject and counted"),
+        ],
+    }}
+
+
+def _clean_records(frame: Any) -> list[dict[str, Any]]:
+    """JSON-safe records: numpy scalars to Python, NaN/inf to None."""
+    import math
+
+    import numpy as np
+
+    out: list[dict[str, Any]] = []
+    for row in frame.to_dict("records"):
+        clean: dict[str, Any] = {}
+        for key, value in row.items():
+            if isinstance(value, (float, np.floating)):
+                value = float(value)
+                if not math.isfinite(value):
+                    value = None
+            elif hasattr(value, "item"):
+                value = value.item()
+            clean[str(key)] = value
+        out.append(clean)
+    return out
+
+
+# -- chem.similarity ---------------------------------------------------
+
+
+def _run_chem_similarity(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    from pharmaml.chem.similarity import similarity_scan
+
+    frame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    if smiles_column not in frame.columns:
+        raise ValueError(
+            f"chem.similarity: no {smiles_column!r} column in the frame "
+            f"(found {list(frame.columns)})"
+        )
+    raw_refs = params.get("reference_smiles", "")
+    if isinstance(raw_refs, (list, tuple)):
+        reference = [str(s).strip() for s in raw_refs if str(s).strip()]
+    else:
+        reference = [
+            s.strip() for s in str(raw_refs).split(",") if s.strip()
+        ]
+    if not reference:
+        raise ValueError(
+            "chem.similarity: reference_smiles is empty -- give one or "
+            "more comma-separated SMILES to scan for"
+        )
+    threshold = float(params.get("threshold", 0.9))
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError(
+            "chem.similarity: threshold must be within [0, 1]"
+        )
+    fingerprint = str(params.get("fingerprint", "rdkit"))
+    if fingerprint not in ("rdkit", "morgan"):
+        raise ValueError(
+            "chem.similarity: fingerprint must be 'rdkit' or 'morgan'"
+        )
+    n_bits = int(params.get("n_bits", 2048))
+    radius = int(params.get("radius", 2))
+    target = [str(s) for s in frame[smiles_column]]
+    pairs = similarity_scan(
+        reference,
+        target,
+        threshold=threshold,
+        fingerprint=fingerprint,  # type: ignore[arg-type]
+        n_bits=n_bits,
+        radius=radius,
+    )
+    preview = (
+        _clean_records(pairs.head(_MAX_REPORT_ROWS))
+        if len(pairs) else []
+    )
+    return {"similarity_report": {
+        "schema": "pharmaml-similarity-scan/1",
+        "backend": "pharmaml.chem.similarity.similarity_scan",
+        "settings": {
+            "smiles_column": smiles_column,
+            "n_reference": len(reference),
+            "threshold": threshold,
+            "fingerprint": fingerprint,
+            "n_bits": n_bits,
+            "radius": radius,
+        },
+        "counts": {
+            "n_reference": len(reference),
+            "n_target": len(target),
+            "n_pairs": len(pairs),
+        },
+        "top_pairs": preview,
+        "notes": [
+            ("Tanimoto similarity over the backend's own fingerprints; "
+             "pairs below the threshold are dropped by the backend"),
+            ("the report carries the pair count and a bounded preview of "
+             "the top pairs, not the whole matrix"),
+            ("RDKit is required; its typed DependencyError fails this "
+             "node verbatim"),
+        ],
+    }}
+
+
+# -- chem.scaffold_network ---------------------------------------------
+
+
+def _run_chem_scaffold_network(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    from pharmaml.ml.scaffold_network import (
+        build_scaffold_network,
+        scaffold_network_summary,
+    )
+
+    frame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    if smiles_column not in frame.columns:
+        raise ValueError(
+            f"chem.scaffold_network: no {smiles_column!r} column in the "
+            f"frame (found {list(frame.columns)})"
+        )
+    network = build_scaffold_network(frame[smiles_column].tolist())
+    summary = scaffold_network_summary(network)
+    return {"scaffold_report": {
+        "schema": summary["schema"],
+        "backend":
+            "pharmaml.ml.scaffold_network.build_scaffold_network",
+        "n_input": summary["n_input"],
+        "n_valid": summary["n_valid"],
+        "n_acyclic": summary["n_acyclic"],
+        "n_invalid": summary["n_invalid"],
+        "n_murcko_nodes": summary["n_murcko_nodes"],
+        "n_generic_nodes": summary["n_generic_nodes"],
+        "n_edges": summary["n_edges"],
+        "top_scaffolds": summary["top_scaffolds"],
+        "top_edges": summary["top_edges"],
+        "invalid_rows": summary["invalid_rows"],
+        "notes": [summary["note"]],
+    }}
+
+
+# -- chem.sar -----------------------------------------------------------
+
+
+def _run_chem_sar(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import math
+
+    import pandas as pd
+
+    from pharmaml.ml.sar import activity_cliffs, matched_pairs, mmp_deltas
+
+    frame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    activity_column = str(params.get("activity_column", "pIC50"))
+    for name, column in (
+        ("smiles", smiles_column), ("activity", activity_column),
+    ):
+        if column not in frame.columns:
+            raise ValueError(
+                f"chem.sar: missing {name} column {column!r} "
+                f"(found {list(frame.columns)})"
+            )
+    min_shared = int(params.get("min_shared", 0))
+    min_delta = float(params.get("min_delta", 1.0))
+    min_pairs = int(params.get("min_pairs", 1))
+    # honest invalid-row accounting: rows the backend's documented
+    # contract drops (empty/non-string SMILES or non-finite activity)
+    activities = pd.to_numeric(
+        frame[activity_column], errors="coerce"
+    ).to_numpy(dtype=float)
+    n_invalid = 0
+    for smiles, activity in zip(
+        frame[smiles_column].tolist(), activities, strict=False
+    ):
+        if (
+            not isinstance(smiles, str)
+            or not smiles.strip()
+            or not math.isfinite(float(activity))
+        ):
+            n_invalid += 1
+    pairs = matched_pairs(
+        frame, smiles_column, activity_column, min_shared=min_shared
+    )
+    cliffs = activity_cliffs(
+        frame, smiles_column, activity_column, min_delta=min_delta
+    )
+    deltas = mmp_deltas(
+        frame, smiles_column, activity_column, min_pairs=min_pairs
+    )
+    return {"sar_report": {
+        "schema": "pharmaml-sar/1",
+        "backend":
+            "pharmaml.ml.sar.matched_pairs, activity_cliffs, mmp_deltas",
+        "settings": {
+            "smiles_column": smiles_column,
+            "activity_column": activity_column,
+            "min_shared": min_shared,
+            "min_delta": min_delta,
+            "min_pairs": min_pairs,
+        },
+        "n_rows": int(frame.shape[0]),
+        "n_invalid_rows": int(n_invalid),
+        "n_pairs": len(pairs),
+        "n_cliffs": len(cliffs.pairs),
+        "n_transformations": len(deltas),
+        "summary": cliffs.summary(),
+        "top_pairs": (
+            _clean_records(pairs.head(_MAX_REPORT_ROWS))
+            if len(pairs) else []
+        ),
+        "top_cliffs": (
+            _clean_records(cliffs.pairs.head(_MAX_REPORT_ROWS))
+            if len(cliffs.pairs) else []
+        ),
+        "top_deltas": (
+            _clean_records(deltas.head(_MAX_REPORT_ROWS))
+            if len(deltas) else []
+        ),
+        "notes": [
+            ("MMP/cliffs/deltas use the backend's pure-Python "
+             "fragmentation over the toolkit molecular graph (no RDKit)"),
+            ("rows with empty/unparsable SMILES or non-finite activity "
+             "are dropped by the backend contract and counted here"),
+        ],
+    }}
+
+
+# -- ml.mpo -------------------------------------------------------------
+
+
+def _run_ml_mpo(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import json
+
+    from pharmaml.ml.mpo import score_mpo
+
+    frame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    raw = params.get("constraints", "")
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            raise ValueError(
+                "ml.mpo: constraints is empty -- give a JSON list of "
+                "property constraints"
+            )
+        try:
+            constraints = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                f"ml.mpo: constraints is not valid JSON ({exc})"
+            ) from exc
+    else:
+        constraints = raw
+    if not isinstance(constraints, list) or not constraints:
+        raise ValueError(
+            "ml.mpo: constraints must be a non-empty JSON list"
+        )
+    result = score_mpo(
+        frame, constraints, smiles_column=smiles_column
+    )
+    return {"mpo_report": {
+        "schema": result["schema"],
+        "backend": result["backend"],
+        "smiles_column": smiles_column,
+        "constraints": result["constraints"],
+        "n_rows": result["n_rows"],
+        "n_valid": result["n_valid"],
+        "n_invalid": result["n_invalid"],
+        "n_feasible": result["n_feasible"],
+        "invalid_rows": result["invalid_rows"],
+        "rows_truncated": result["rows_truncated"],
+        "best": result["best"],
+        "top_rows": result["rows"][:_MAX_REPORT_ROWS],
+        "notes": result["notes"],
+    }}
+
+
+# -- ml.active_learning -------------------------------------------------
+
+
+def _run_ml_active_learning(
+    inputs: dict[str, Any], params: dict[str, Any]
+) -> dict[str, Any]:
+    import pandas as pd
+
+    from pharmaml.ml.active_learning import (
+        QUERY_STRATEGIES,
+        ActiveLearningLoop,
+    )
+
+    frame = inputs["dataset"]
+    smiles_column = str(params.get("smiles_column", "smiles"))
+    target_column = str(params.get("target_column", "pIC50"))
+    id_column = str(params.get("id_column", "ligand"))
+    strategy = str(params.get("strategy", "uncertainty"))
+    if strategy not in QUERY_STRATEGIES:
+        raise ValueError(
+            f"ml.active_learning: unknown strategy {strategy!r}; one of "
+            f"{QUERY_STRATEGIES}"
+        )
+    if target_column not in frame.columns:
+        raise ValueError(
+            f"ml.active_learning: missing target column "
+            f"{target_column!r} (found {list(frame.columns)})"
+        )
+    pool_fraction = float(params.get("pool_fraction", 0.5))
+    if not 0.0 < pool_fraction < 1.0:
+        raise ValueError(
+            "ml.active_learning: pool_fraction must be within (0, 1)"
+        )
+    n_query = int(params.get("n_query", 5))
+    if n_query < 1:
+        raise ValueError("ml.active_learning: n_query must be >= 1")
+    random_state = int(params.get("random_state", 42))
+    requested = [
+        c.strip()
+        for c in str(params.get("feature_columns", "")).split(",")
+        if c.strip()
+    ]
+    excluded = {target_column}
+    if smiles_column in frame.columns:
+        excluded.add(smiles_column)
+    if id_column and id_column in frame.columns:
+        excluded.add(id_column)
+    if requested:
+        absent = [c for c in requested if c not in frame.columns]
+        if absent:
+            raise ValueError(
+                f"ml.active_learning: feature columns {absent} not in the "
+                f"frame (found {list(frame.columns)})"
+            )
+        feature_columns = [c for c in requested if c not in excluded]
+    else:
+        feature_columns = [
+            str(c) for c in frame.columns
+            if str(c) not in excluded
+            and pd.api.types.is_numeric_dtype(frame[c])
+        ]
+    if not feature_columns:
+        raise ValueError(
+            "ml.active_learning: no numeric feature column found besides "
+            "the target and identity columns"
+        )
+    if len(frame) < 2:
+        raise ValueError(
+            "ml.active_learning: at least two rows are needed (a labeled "
+            "set and a pool)"
+        )
+    shuffled = frame.sample(
+        frac=1.0, random_state=random_state
+    ).reset_index(drop=True)
+    n_pool = max(1, round(len(shuffled) * pool_fraction))
+    n_pool = min(n_pool, len(shuffled) - 1)
+    pool = shuffled.iloc[:n_pool].copy()
+    labeled = shuffled.iloc[n_pool:].reset_index(drop=True)
+    if target_column in pool.columns:
+        pool = pool.drop(columns=[target_column])
+    loop = ActiveLearningLoop(
+        labeled,
+        pool,
+        feature_columns=list(feature_columns),
+        target_column=target_column,
+        smiles_column=(
+            smiles_column if smiles_column in frame.columns else None
+        ),
+        id_column=(
+            id_column
+            if id_column and id_column in frame.columns else None
+        ),
+        random_state=random_state,
+    )
+    batch = loop.query(n_query=n_query, strategy=strategy)
+    candidates = _clean_records(batch)
+    return {"active_learning_report": {
+        "schema": "pharmaml-active-learning/1",
+        "backend":
+            "pharmaml.ml.active_learning.ActiveLearningLoop.query",
+        "strategy": strategy,
+        "settings": {
+            "smiles_column": smiles_column,
+            "target_column": target_column,
+            "id_column": id_column,
+            "feature_columns": list(feature_columns),
+            "n_query": n_query,
+            "pool_fraction": pool_fraction,
+            "random_state": random_state,
+        },
+        "counts": {
+            "n_rows": int(frame.shape[0]),
+            "n_labeled": int(labeled.shape[0]),
+            "n_pool": int(pool.shape[0]),
+            "n_candidates": len(batch),
+        },
+        "n_candidates": len(batch),
+        "candidates": candidates,
+        "notes": [
+            ("labels come only from the labeled rows; the pool target "
+             "column is ignored and no experimental label is fabricated"),
+            "the pool split is a deterministic seeded holdout",
+            ("importing assay labels and retraining is the engine's "
+             "separate interactive loop, not run by this one-shot query "
+             "step"),
+        ],
+    }}
+
+
 def _run_report_generate(
     inputs: dict[str, Any], params: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1290,6 +2209,148 @@ def _run_report_generate(
             tables["pkpd_scenario"] = pd.DataFrame(
                 scenario_rows[:_MAX_REPORT_ROWS]
             )
+    similarity = inputs.get("similarity_report")
+    if isinstance(similarity, dict):
+        counts = similarity.get("counts") or {}
+        tables["similarity_scan"] = pd.DataFrame(
+            [
+                ("n_reference", counts.get("n_reference")),
+                ("n_target", counts.get("n_target")),
+                ("n_pairs", counts.get("n_pairs")),
+            ],
+            columns=["field", "value"],
+        )
+        top = similarity.get("top_pairs") or []
+        if top:
+            tables["similarity_top_pairs"] = pd.DataFrame(
+                top[:_MAX_REPORT_ROWS]
+            )
+    scaffold = inputs.get("scaffold_report")
+    if isinstance(scaffold, dict):
+        tables["scaffold_network"] = pd.DataFrame(
+            [
+                ("n_input", scaffold.get("n_input")),
+                ("n_valid", scaffold.get("n_valid")),
+                ("n_acyclic", scaffold.get("n_acyclic")),
+                ("n_invalid", scaffold.get("n_invalid")),
+                ("n_murcko_nodes", scaffold.get("n_murcko_nodes")),
+                ("n_generic_nodes", scaffold.get("n_generic_nodes")),
+                ("n_edges", scaffold.get("n_edges")),
+            ],
+            columns=["field", "value"],
+        )
+        top = scaffold.get("top_scaffolds") or []
+        if top:
+            tables["scaffold_top_nodes"] = pd.DataFrame(
+                top[:_MAX_REPORT_ROWS]
+            )
+    sar = inputs.get("sar_report")
+    if isinstance(sar, dict):
+        tables["sar_matched_pairs"] = pd.DataFrame(
+            [
+                ("n_rows", sar.get("n_rows")),
+                ("n_invalid_rows", sar.get("n_invalid_rows")),
+                ("n_pairs", sar.get("n_pairs")),
+                ("n_cliffs", sar.get("n_cliffs")),
+                ("n_transformations", sar.get("n_transformations")),
+            ],
+            columns=["field", "value"],
+        )
+        top = sar.get("top_deltas") or []
+        if top:
+            tables["sar_top_transformations"] = pd.DataFrame(
+                top[:_MAX_REPORT_ROWS]
+            )
+    mpo = inputs.get("mpo_report")
+    if isinstance(mpo, dict):
+        tables["mpo_summary"] = pd.DataFrame(
+            [
+                ("n_rows", mpo.get("n_rows")),
+                ("n_valid", mpo.get("n_valid")),
+                ("n_invalid", mpo.get("n_invalid")),
+                ("n_feasible", mpo.get("n_feasible")),
+            ],
+            columns=["field", "value"],
+        )
+        top = mpo.get("top_rows") or []
+        if top:
+            tables["mpo_top_rows"] = pd.DataFrame([
+                {
+                    "smiles": row.get("smiles"),
+                    "score": row.get("score"),
+                    "feasible": row.get("feasible"),
+                }
+                for row in top[:_MAX_REPORT_ROWS]
+            ])
+    vina = inputs.get("vina_report")
+    if isinstance(vina, dict):
+        tables["vina_summary"] = pd.DataFrame(
+            [
+                ("n_poses", vina.get("n_poses")),
+                ("best_affinity", vina.get("best_affinity")),
+                ("seconds", vina.get("seconds")),
+            ],
+            columns=["field", "value"],
+        )
+        poses = vina.get("poses") or []
+        if poses:
+            tables["vina_poses"] = pd.DataFrame(poses[:_MAX_REPORT_ROWS])
+    ode = inputs.get("ode_report")
+    if isinstance(ode, dict):
+        tables["ode_summary"] = pd.DataFrame(
+            [
+                ("model", ode.get("model")),
+                ("route", ode.get("route")),
+                ("c_max", ode.get("c_max")),
+                ("t_max", ode.get("t_max")),
+                ("auc", ode.get("auc")),
+                ("trough", ode.get("trough")),
+                ("n_steps", ode.get("n_steps")),
+            ],
+            columns=["field", "value"],
+        )
+        series = ode.get("series") or []
+        if series:
+            tables["ode_series"] = pd.DataFrame(series[:_MAX_REPORT_ROWS])
+    nlme = inputs.get("nlme_report")
+    if isinstance(nlme, dict):
+        rows = [
+            ("n_subjects", nlme.get("n_subjects")),
+            ("n_obs", nlme.get("n_obs")),
+            ("error_model", nlme.get("error_model")),
+            ("objf", nlme.get("objf")),
+            ("aic", nlme.get("aic")),
+            ("bic", nlme.get("bic")),
+        ]
+        estimates = nlme.get("estimates") or {}
+        rows.extend((f"estimate_{k}", v) for k, v in estimates.items())
+        tables["nlme_summary"] = pd.DataFrame(
+            rows, columns=["field", "value"]
+        )
+    active = inputs.get("active_learning_report")
+    if isinstance(active, dict):
+        counts = active.get("counts") or {}
+        tables["active_learning_summary"] = pd.DataFrame(
+            [
+                ("strategy", active.get("strategy")),
+                ("n_labeled", counts.get("n_labeled")),
+                ("n_pool", counts.get("n_pool")),
+                ("n_candidates", active.get("n_candidates")),
+            ],
+            columns=["field", "value"],
+        )
+        top = active.get("candidates") or []
+        if top:
+            tables["active_learning_candidates"] = pd.DataFrame([
+                {
+                    "id": row.get("id"),
+                    "smiles": row.get("smiles"),
+                    "predicted": row.get("predicted"),
+                    "uncertainty": row.get("uncertainty"),
+                    "rationale": row.get("rationale"),
+                }
+                for row in top[:_MAX_REPORT_ROWS]
+            ])
     out_dir = Path(tempfile.gettempdir()) / "pharmaml-workflow-reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     scratch = out_dir / f"build-{uuid.uuid4().hex}.pdf"
@@ -1343,6 +2404,15 @@ STEP_RUNNERS: dict[
     "md.timeseries": _run_md_timeseries,
     "pkpd.nca": _run_pkpd_nca,
     "pkpd.scenario": _run_pkpd_scenario,
+    "docking.vina": _run_docking_vina,
+    "md.trajectory": _run_md_trajectory,
+    "pkpd.ode": _run_pkpd_ode,
+    "pkpd.nlme": _run_pkpd_nlme,
+    "chem.similarity": _run_chem_similarity,
+    "chem.scaffold_network": _run_chem_scaffold_network,
+    "chem.sar": _run_chem_sar,
+    "ml.mpo": _run_ml_mpo,
+    "ml.active_learning": _run_ml_active_learning,
     "report.generate": _run_report_generate,
 }
 

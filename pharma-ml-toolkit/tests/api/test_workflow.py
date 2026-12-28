@@ -144,7 +144,7 @@ class TestStepsRegistry:
         body = client.get(STEPS_URL, headers=auth_headers()).json()
         assert "records" in body["engine"]["port_kinds"]
         assert "dataframe" in body["engine"]["port_kinds"]
-        assert len(body["steps"]) == 15  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca, +1 pkpd.scenario (r770 truing: the wave-2 tip added the dose-scenario step without re-running this leg; the part35 continuation refactors it onto pharmaml.pkpd.compartments.scenario_summary)
+        assert len(body["steps"]) == 24  # r764: +1 admet.scorecard; r768: +2 docking.score, md.timeseries; Phase5: +1 pkpd.nca, +1 pkpd.scenario; Phase 4 follow-up: +5 chem/ml analytics steps; item 2: +4 real engine steps
 
     def test_every_step_carries_typed_ports_and_its_real_backend(
         self, client,
@@ -167,7 +167,10 @@ class TestStepsRegistry:
             "metrics", "ad_report", "shap_summary", "admet_report",
             "docking_report", "md_report", "pkpd_report",
             "scenario_report",
-        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs; Phase5: +pkpd_report +scenario_report
+            "vina_report", "ode_report", "nlme_report",
+            "similarity_report", "scaffold_report", "sar_report",
+            "mpo_report", "active_learning_report",
+        }  # r764: +1 admet_report; r768: metrics optional + docking/md inputs; Phase5: +pkpd_report +scenario_report; Phase 4 follow-up: +5; item 2: +3
 
 
 class TestTemplates:
@@ -177,8 +180,8 @@ class TestTemplates:
         assert set(templates) == {
             "guided-qsar", "minimal-regression", "admet-triage",
             "docking-md", "docking-md-pkpd", "pkpd-scenario",
-            "research-pipeline",
-        }  # r764: +1 admet-triage; r768: +1 docking-md; Phase5: +docking-md-pkpd; +research-pipeline
+            "research-pipeline", "chem-analytics",
+        }  # r764: +1 admet-triage; r768: +1 docking-md; Phase5: +docking-md-pkpd; +research-pipeline; Phase 4 follow-up: +chem-analytics
         assert templates["admet-triage"]["node_count"] == 9
         guided = templates["guided-qsar"]
         assert guided["node_count"] == 10
