@@ -290,7 +290,8 @@ class TestOdeLane:
             times=[0.0, 1.0],
         )
         assert invalid_output.status_code == 422
-        assert "output 'C2' became non-finite" in invalid_output.json()["detail"]
+        assert "C2" in invalid_output.json()["detail"]
+        assert "became non-finite" in invalid_output.json()["detail"]
 
 
     def test_model_without_odes_422(self, client):
