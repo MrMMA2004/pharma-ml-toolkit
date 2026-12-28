@@ -12842,6 +12842,206 @@
         ],
         "title": "XvgRequest",
         "type": "object"
+      },
+      "DLObjectiveSplitResponse": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "seeded_random_holdout"
+            ],
+            "title": "Strategy"
+          },
+          "training_rows": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Training Rows"
+          },
+          "validation_rows": {
+            "type": "integer",
+            "minimum": 2,
+            "title": "Validation Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "training_rows",
+          "validation_rows"
+        ],
+        "title": "DLObjectiveSplitResponse"
+      },
+      "DLTuneTrialResponse": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Number"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "params",
+          "value"
+        ],
+        "title": "DLTuneTrialResponse"
+      },
+      "DLTuneReportResponse": {
+        "properties": {
+          "best_params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Best Params"
+          },
+          "best_score": {
+            "type": "number",
+            "title": "Best Score"
+          },
+          "score_role": {
+            "type": "string",
+            "enum": [
+              "hyperparameter_selection"
+            ],
+            "title": "Score Role"
+          },
+          "objective_split": {
+            "$ref": "#/components/schemas/DLObjectiveSplitResponse"
+          },
+          "n_trials": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "title": "N Trials"
+          },
+          "task": {
+            "type": "string",
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "title": "Task"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/DLTuneTrialResponse"
+            },
+            "type": "array",
+            "title": "Trials"
+          },
+          "sampler": {
+            "type": "string",
+            "enum": [
+              "tpe",
+              "random"
+            ],
+            "title": "Sampler"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "title": "Seed"
+          },
+          "searched": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Searched"
+          }
+        },
+        "type": "object",
+        "required": [
+          "best_params",
+          "best_score",
+          "score_role",
+          "objective_split",
+          "n_trials",
+          "task",
+          "trials",
+          "sampler",
+          "seed",
+          "searched"
+        ],
+        "title": "DLTuneReportResponse"
+      },
+      "DLTrainSyncResponse": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "sync"
+            ],
+            "title": "Mode"
+          },
+          "model": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Model"
+          },
+          "tune": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DLTuneReportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tune"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "model"
+        ],
+        "title": "DLTrainSyncResponse"
+      },
+      "DLTrainJobResponse": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "job"
+            ],
+            "title": "Mode"
+          },
+          "job": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "job"
+        ],
+        "title": "DLTrainJobResponse"
       }
     }
   },
@@ -17639,9 +17839,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Dl Train Api V1 Dl Train Post",
-                  "type": "object"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DLTrainSyncResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DLTrainJobResponse"
+                    }
+                  ],
+                  "title": "Response Dl Train Api V1 Dl Train Post"
                 }
               }
             },
