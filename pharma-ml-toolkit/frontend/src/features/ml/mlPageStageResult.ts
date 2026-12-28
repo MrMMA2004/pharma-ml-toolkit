@@ -7,7 +7,6 @@ import type {
 import {
   buildMrResidualCustomdata,
   buildDriftPsiTraces,
-  buildConformalIntervalTraces,
 } from "@/features/ml/MLPageHelperViews";
 import type { ArtifactView } from "@/services/artifacts/client";
 import type { PredictResponse } from "@/services/ml/client";
@@ -112,8 +111,8 @@ export type MlStageResultInput = {
   readonly algorithmCatalogResult: any;
   readonly boxResult: any;
   readonly catalog: any;
-  readonly cfClsResult: any;
-  readonly cfRegResult: any;
+  readonly conformalStageResult: StageResultPayload | null;
+  readonly sensitivityStageResult: StageResultPayload | null;
   readonly cleaningResult: any;
   readonly cv: any;
   readonly datasets: any;
@@ -177,8 +176,8 @@ export function buildMlStageResult({
   algorithmCatalogResult,
   boxResult,
   catalog,
-  cfClsResult,
-  cfRegResult,
+  conformalStageResult,
+  sensitivityStageResult,
   cleaningResult,
   cv,
   datasets,
@@ -761,8 +760,8 @@ export function buildMlStageResult({
       case "explainability": {
         if (
           exResult === null &&
-          cfRegResult === null &&
-          cfClsResult === null
+          conformalStageResult === null &&
+          sensitivityStageResult === null
         ) {
           return null;
         }
@@ -818,64 +817,11 @@ export function buildMlStageResult({
             });
           }
         }
-        if (cfRegResult !== null) {
-          rows.push({
-            kind: "conformal_regression",
-            alpha: cfRegResult.alpha,
-            radius: cfRegResult.radius,
-            n_calibration: cfRegResult.n_calibration,
-            rank: cfRegResult.rank,
-            mean_width: cfRegResult.mean_width,
-            empirical: JSON.stringify(cfRegResult.empirical),
-          });
-          if (cfRegResult.intervals !== null) {
-            cfRegResult.intervals.forEach((interval: any, index: any) => {
-              rows.push({
-                kind: "conformal_interval",
-                index,
-                prediction: interval.prediction,
-                lower: interval.lower,
-                upper: interval.upper,
-              });
-            });
-            if (cfRegResult.intervals.length > 0) {
-              figures.push({
-                id: "ml-conformal-intervals",
-                label: "Conformal intervals",
-                description:
-                  "Predictions with their split-conformal lower and upper bounds.",
-                plotly: {
-                  data: buildConformalIntervalTraces(cfRegResult.intervals),
-                  layout: {
-                    xaxis: { title: { text: "test row" } },
-                    yaxis: { title: { text: "prediction and bounds" } },
-                  },
-                },
-              });
-            }
-          }
-        }
-        if (cfClsResult !== null) {
-          rows.push({
-            kind: "conformal_classification",
-            alpha: cfClsResult.alpha,
-            conditional: cfClsResult.conditional,
-            classes: cfClsResult.classes.join(", "),
-            n_calibration: cfClsResult.n_calibration,
-            threshold: cfClsResult.threshold,
-            empirical: JSON.stringify(cfClsResult.empirical),
-          });
-          if (cfClsResult.sets !== null) {
-            cfClsResult.sets.forEach((set: any, index: any) => {
-              rows.push({
-                kind: "conformal_set",
-                index,
-                prediction_set: set.prediction_set.join(", "),
-                set_size: set.set_size,
-                covered: set.covered,
-              });
-            });
-          }
+        for (const payload of [conformalStageResult, sensitivityStageResult]) {
+          if (payload === null) continue;
+          rows.push(...(payload.rows ?? []));
+          figures.push(...(payload.figures ?? []));
+          artifacts.push(...(payload.artifacts ?? []));
         }
         break;
       }
