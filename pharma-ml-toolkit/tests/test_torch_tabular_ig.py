@@ -11,7 +11,7 @@ from pharmaml.ml._xai_torch import (\n    supports_torch_tabular_attribution,\n 
 from pharmaml.ml.neural import DeepMLPClassifier, DeepMLPRegressor
 from pharmaml.ml.transformer import TabularTransformerRegressor
 
-pytest.importorskip("torch")
+torch = pytest.importorskip("torch")
 
 
 @pytest.fixture()
@@ -166,3 +166,43 @@ def test_integrated_gradients_validates_steps_and_baseline_width(
         integrated_gradients(estimator, row, steps=1)
     with pytest.raises(XaiError, match="baseline has 2 features"):
         integrated_gradients(estimator, row, steps=8, baseline=[0.0, 0.0])
+
+
+
+def test_cuda_fitted_mlp_and_transformer_predict_on_their_network_device(
+    regression_data,
+):
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA is not available in this test runner")
+    frame, target = regression_data
+    estimators = (
+        DeepMLPRegressor(
+            hidden_layers=(8,),
+            dropout=0.0,
+            epochs=3,
+            batch_size=16,
+            val_split=0.0,
+            random_state=31,
+            device="cuda",
+        ),
+        TabularTransformerRegressor(
+            d_model=8,
+            heads=2,
+            n_blocks=1,
+            dim_feedforward=16,
+            dropout=0.0,
+            epochs=3,
+            batch_size=16,
+            val_split=0.0,
+            random_state=37,
+            device="cuda",
+        ),
+    )
+    for estimator in estimators:
+        estimator.fit(frame, target)
+        first_parameter = next(estimator._network.parameters())
+        assert first_parameter.device.type == "cuda"
+        predictions = estimator.predict(frame.iloc[:5])
+        assert isinstance(predictions, np.ndarray)
+        assert predictions.shape == (5,)
+        assert np.isfinite(predictions).all()
