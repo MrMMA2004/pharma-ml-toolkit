@@ -273,20 +273,23 @@ export interface DLTuneTrial {
 }
 
 /**
- * DL-1 — the search report: the ML lane's TuneReport surface (the
- * trial table + the best configuration + the best score) plus the
- * honest extras — the refit's comparable score on the same carve,
- * and the searched block echoed.  `best_score`/`refit_score` are
- * bigger-is-better (accuracy / R², negated back from the study's
- * convention); the trial `value` rides the study's own convention.
+ * DL-1 — the search report. best_score is the best objective score
+ * used to select hyperparameters; it is not an independent test
+ * estimate. The winning estimator is refit on all source rows, so
+ * the objective holdout must not be rescored after that refit.
  */
 export interface DLTuneReport {
   readonly best_params: Readonly<Record<string, unknown>>;
   readonly best_score: number;
+  readonly score_role: "hyperparameter_selection";
+  readonly objective_split: {
+    readonly strategy: "seeded_random_holdout";
+    readonly training_rows: number;
+    readonly validation_rows: number;
+  };
   readonly n_trials: number;
   readonly task: string;
   readonly trials: readonly DLTuneTrial[];
-  readonly refit_score: number;
   readonly sampler: string;
   readonly seed: number;
   readonly searched: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
@@ -1331,21 +1334,42 @@ export function parseDLTuneReport(
   const r = expectObject(raw, what);
   const bestScore = asNumber(r["best_score"]);
   const nTrials = r["n_trials"];
-  const refitScore = asNumber(r["refit_score"]);
+  const scoreRole = r["score_role"];
+  const splitRaw = r["objective_split"];
   const task = r["task"];
   const sampler = r["sampler"];
   const seed = asNumber(r["seed"]);
   if (
     bestScore === null ||
     typeof nTrials !== "number" ||
-    refitScore === null ||
+    !Number.isInteger(nTrials) ||
+    nTrials < 1 ||
+    scoreRole !== "hyperparameter_selection" ||
     typeof task !== "string" ||
     typeof sampler !== "string" ||
     seed === null
   ) {
     throw new Error(
-      `${what}: best_score/n_trials/refit_score/task/sampler/seed ` +
+      `${what}: best_score/n_trials/score_role/task/sampler/seed ` +
         "are not the report's own types",
+    );
+  }
+  const split = expectObject(splitRaw, `${what} objective_split`);
+  const strategy = split["strategy"];
+  const trainingRows = split["training_rows"];
+  const validationRows = split["validation_rows"];
+  if (
+    strategy !== "seeded_random_holdout" ||
+    typeof trainingRows !== "number" ||
+    !Number.isInteger(trainingRows) ||
+    trainingRows < 1 ||
+    typeof validationRows !== "number" ||
+    !Number.isInteger(validationRows) ||
+    validationRows < 2
+  ) {
+    throw new Error(
+      `${what}: objective_split must contain a supported strategy and ` +
+        "positive integer training/validation row counts",
     );
   }
   const trialsRaw = r["trials"];
@@ -1389,7 +1413,12 @@ export function parseDLTuneReport(
     n_trials: nTrials,
     task,
     trials,
-    refit_score: refitScore,
+    score_role: scoreRole,
+    objective_split: {
+      strategy,
+      training_rows: trainingRows,
+      validation_rows: validationRows,
+    },
     sampler,
     seed,
     searched: searched as Record<string, Record<string, unknown>>,
