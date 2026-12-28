@@ -194,6 +194,43 @@ class TestDiagnosticsBundle:
         assert len(id_a) == 16
         assert id_a != id_b
 
+    def test_unhandled_500_keeps_correlation_security_and_trusted_cors_headers(
+        self, tmp_path
+    ):
+        app = create_app(token=TEST_TOKEN, data_dir=str(tmp_path / "studio"))
+
+        @app.get("/_test/unhandled")
+        def _unhandled():
+            raise RuntimeError("private internal exception detail")
+
+        with TestClient(
+            app,
+            base_url="http://127.0.0.1",
+            raise_server_exceptions=False,
+        ) as tc:
+            response = tc.get(
+                "/_test/unhandled",
+                headers={**auth_headers(), "Origin": "https://tauri.localhost"},
+            )
+            rejected_origin = tc.get(
+                "/_test/unhandled",
+                headers={**auth_headers(), "Origin": "https://evil.example"},
+            )
+
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Internal Server Error"}
+        request_id = response.headers.get("X-Request-ID")
+        assert request_id and len(request_id) == 16
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+        assert response.headers["Access-Control-Allow-Origin"] == "https://tauri.localhost"
+        assert "X-Request-ID" in response.headers["Access-Control-Expose-Headers"]
+
+        assert rejected_origin.status_code == 500
+        assert "Access-Control-Allow-Origin" not in rejected_origin.headers
+        assert rejected_origin.headers["X-Content-Type-Options"] == "nosniff"
+        assert rejected_origin.headers.get("X-Request-ID")
+
+
     def test_failed_request_lands_in_the_ring_with_its_id(self, client):
         missing = client.get(
             "/api/v1/system/does-not-exist", headers=auth_headers()
