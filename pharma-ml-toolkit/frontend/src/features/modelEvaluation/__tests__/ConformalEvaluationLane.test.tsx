@@ -19,6 +19,12 @@ vi.mock("@/services/datasets/client", async (importOriginal) => {
   };
 });
 
+vi.mock("@/components/charts/PlotlyFigure", () => ({
+  PlotlyFigure: (props: { readonly ariaLabel: string }) => (
+    <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+  ),
+}));
+
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/ml/client")>();
   return {
@@ -108,7 +114,28 @@ const REGRESSION_RESULT = {
     { prediction: 35, lower: 33.75, upper: 36.25 },
   ],
   empirical: { n_test: 2, n_covered: 2, coverage: 1 },
-  coverage_diagnostics: null,
+  coverage_diagnostics: {
+    mode: "scaffold",
+    confidence: 0.95,
+    overall: {
+      group: "overall",
+      n_test: 2,
+      n_covered: 2,
+      coverage: 1,
+      lower: 0.34,
+      upper: 1,
+      mean_size: 2.5,
+    },
+    groups: [{
+      group: "C1",
+      n_test: 2,
+      n_covered: 2,
+      coverage: 1,
+      lower: 0.34,
+      upper: 1,
+      mean_size: 2.5,
+    }],
+  },
 };
 
 const CLASSIFICATION_RESULT = {
@@ -176,6 +203,8 @@ describe("shared conformal evaluation lane", () => {
     expect(testRows.every((row: number) => !calibrationRows.has(row))).toBe(true);
     expect(request.modelId).toBe("model-reg");
     expect(screen.getByText(/Independent test coverage/)).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Conformal coverage diagnostics" })).toBeInTheDocument();
+    expect(screen.getByText("C1")).toBeInTheDocument();
   });
 
   it("supports classification conformal sets through the same independent-data contract", async () => {
