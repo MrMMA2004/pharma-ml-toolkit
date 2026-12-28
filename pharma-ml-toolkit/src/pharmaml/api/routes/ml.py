@@ -94,7 +94,7 @@ from pharmaml.ml.models import (
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
-from pharmaml.ml.xai import XaiError, feature_permutation
+from pharmaml.ml.xai import (\n    XaiError,\n    feature_permutation,\n    supports_torch_tabular_attribution,\n    torch_integrated_gradients,\n)
 from pharmaml.viz._compat import close_figure
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.ml_plots import plot_shap_beeswarm, plot_shap_importance
@@ -216,6 +216,19 @@ class FeaturePermutationRequest(BaseModel):
     feature_columns: list[str] | None = Field(default=None, min_length=1, max_length=64)
     max_rows: int = Field(default=128, ge=2, le=256)
     n_repeats: int = Field(default=5, ge=1, le=10)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    output_index: int = Field(default=0, ge=0, le=255)
+
+
+class IntegratedGradientsRequest(BaseModel):
+    """One local Integrated Gradients explanation for a tabular Torch model."""
+
+    model_id: str
+    dataset_id: str | None = None
+    row_index: int = Field(ge=0)
+    steps: int = Field(default=64, ge=2, le=256)
+    baseline: Literal["dataset_median", "zero"] = "dataset_median"
+    max_baseline_rows: int = Field(default=256, ge=2, le=512)
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
     output_index: int = Field(default=0, ge=0, le=255)
 
@@ -1616,6 +1629,240 @@ def feature_permutation_route(
                 "permutation; negative values mean it rose. This label-free "
                 "sensitivity is not a predictive-performance metric or causal effect. "
                 "Correlated inputs can share or distort permutation effects."
+            ),
+        }
+    }
+
+
+@router.post("/integrated-gradients")
+def integrated_gradients_route(
+    req: IntegratedGradientsRequest, request: Request
+) -> dict:
+    """Bounded local attribution for fitted tabular Torch estimators.
+
+    The selected row is explained through the estimator's public output:
+    class probability for classification, or original-scale prediction
+    for regression. The default reference is the per-feature median of
+    a seeded, bounded sample from the selected registered dataset.
+    """
+    model_store = request.app.state.model_store
+    model_record = model_store.get(req.model_id)
+    if model_record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+    if model_record.task not in {"regression", "classification"}:
+        raise HTTPException(
+            status_code=422,
+            detail="integrated gradients supports supervised tabular models only",
+        )
+    if not supports_torch_tabular_attribution(model_record.model):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "integrated gradients supports DeepMLP, ResidualMLP and "
+                "TabularTransformer classifiers/regressors; graph, sequence-CNN, "
+                "D-MPNN and autoencoder models require their own explanation lane"
+            ),
+        )
+
+    dataset_id = req.dataset_id or model_record.dataset_id
+    dataset = (
+        request.app.state.dataset_store.get(dataset_id)
+        if dataset_id is not None
+        else None
+    )
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Unknown dataset_id; register a compatible dataset or pass dataset_id.",
+        )
+    if not isinstance(dataset.X, pd.DataFrame):
+        raise HTTPException(
+            status_code=422,
+            detail="integrated gradients requires a numeric tabular dataset",
+        )
+    model_features = list(model_record.features)
+    if not model_features:
+        raise HTTPException(
+            status_code=422,
+            detail="the trained model record carries no ordered input feature names",
+        )
+    if len(model_features) > 4096:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"the model has {len(model_features)} input features; this local "
+                "attribution lane is bounded to 4096 features"
+            ),
+        )
+    missing = [name for name in model_features if name not in dataset.X.columns]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the selected dataset is missing model input features: "
+                + ", ".join(missing[:20])
+            ),
+        )
+    if req.row_index >= len(dataset.X):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"row_index {req.row_index} is out of range for the selected "
+                f"dataset ({len(dataset.X)} rows; zero-based positions)"
+            ),
+        )
+
+    try:
+        row_frame = dataset.X.iloc[[req.row_index]].loc[:, model_features]
+        row = row_frame.to_numpy(dtype=float, copy=False).reshape(-1)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"the model's ordered input columns must be numeric: {exc}",
+        ) from exc
+    if row.size != len(model_features) or not np.isfinite(row).all():
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the selected row contains missing or non-finite model inputs; "
+                "choose a complete finite row"
+            ),
+        )
+
+    baseline_rows_sampled = 0
+    baseline_rows_complete = 0
+    baseline_rows_skipped = 0
+    if req.baseline == "zero":
+        baseline = np.zeros_like(row)
+    else:
+        available = len(dataset.X)
+        rng = np.random.default_rng(req.seed)
+        if available > req.max_baseline_rows:
+            positions = np.sort(
+                rng.choice(
+                    available,
+                    size=req.max_baseline_rows,
+                    replace=False,
+                )
+            )
+        else:
+            positions = np.arange(available, dtype=int)
+        try:
+            baseline_frame = (
+                dataset.X.iloc[positions].loc[:, model_features]
+            )
+            baseline_matrix = baseline_frame.to_numpy(dtype=float, copy=False)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"the model's ordered input columns must be numeric: {exc}",
+            ) from exc
+        finite = np.isfinite(baseline_matrix).all(axis=1)
+        baseline_rows_sampled = int(len(baseline_matrix))
+        baseline_rows_complete = int(finite.sum())
+        baseline_rows_skipped = baseline_rows_sampled - baseline_rows_complete
+        if baseline_rows_complete < 2:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the dataset-median baseline needs at least two complete "
+                    "finite rows in its bounded sample "
+                    f"(sampled={baseline_rows_sampled}, "
+                    f"complete={baseline_rows_complete}, "
+                    f"skipped={baseline_rows_skipped})"
+                ),
+            )
+        baseline = np.median(baseline_matrix[finite], axis=0)
+
+    try:
+        result = torch_integrated_gradients(
+            model_record.model,
+            row,
+            steps=req.steps,
+            baseline=baseline,
+            output_index=req.output_index,
+        )
+        row_input = pd.DataFrame([row], columns=model_features)
+        baseline_input = pd.DataFrame([baseline], columns=model_features)
+        if model_record.task == "classification":
+            row_output = np.asarray(
+                model_record.model.predict_proba(row_input), dtype=float
+            ).reshape(1, -1)[0]
+            baseline_output = np.asarray(
+                model_record.model.predict_proba(baseline_input), dtype=float
+            ).reshape(1, -1)[0]
+            output_value = float(row_output[req.output_index])
+            baseline_output_value = float(baseline_output[req.output_index])
+            classes = getattr(model_record.model, "classes_", None)
+            output_label = (
+                json_safe(classes[req.output_index])
+                if classes is not None and req.output_index < len(classes)
+                else None
+            )
+            score_kind = "predicted_probability"
+        else:
+            output_value = float(
+                np.asarray(model_record.model.predict(row_input), dtype=float).reshape(-1)[0]
+            )
+            baseline_output_value = float(
+                np.asarray(model_record.model.predict(baseline_input), dtype=float).reshape(-1)[0]
+            )
+            output_label = None
+            score_kind = "original_scale_prediction"
+    except (
+        XaiError, DataValidationError, DependencyError, ModelError,
+        ValueError, TypeError, IndexError,
+    ) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    rows = [
+        {
+            "feature": feature,
+            "input_value": float(value),
+            "baseline_value": float(base_value),
+            "attribution": float(attribution),
+            "absolute_attribution": float(abs(attribution)),
+        }
+        for feature, value, base_value, attribution in zip(
+            model_features, row, baseline, result.attributions
+        )
+    ]
+    rows.sort(
+        key=lambda item: item["absolute_attribution"],
+        reverse=True,
+    )
+    return {
+        "attribution": {
+            "model_id": model_record.model_id,
+            "model_name": model_record.name,
+            "task": model_record.task,
+            "dataset_id": dataset_id,
+            "dataset_name": dataset.name,
+            "row_index": req.row_index,
+            "n_features": len(model_features),
+            "steps": req.steps,
+            "seed": req.seed,
+            "output_index": req.output_index,
+            "output_label": output_label,
+            "score_kind": score_kind,
+            "output_value": output_value,
+            "baseline_output_value": baseline_output_value,
+            "baseline_strategy": req.baseline,
+            "baseline_rows_sampled": baseline_rows_sampled,
+            "baseline_rows_complete": baseline_rows_complete,
+            "baseline_rows_skipped": baseline_rows_skipped,
+            "convergence_delta": float(result.convergence_delta or 0.0),
+            "ranking": rows,
+            "method": result.method,
+            "method_note": result.note,
+            "interpretation_note": (
+                "Integrated Gradients attributes the difference between the "
+                "selected row and the stated baseline to input features along "
+                "a straight-line path. Positive attribution pushes the selected "
+                "output above its baseline value; negative attribution pushes "
+                "it below. The convergence delta is the completeness residual, "
+                "not a model-accuracy score. Attribution depends on the selected "
+                "baseline and is not a causal effect."
             ),
         }
     }
