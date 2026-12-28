@@ -35,6 +35,7 @@ type ConformalEvaluationLaneProps = {
   readonly model: ConformalModelReference | null;
   readonly datasets: readonly DatasetView[];
   readonly onResult?: (payload: StageResultPayload | null) => void;
+  readonly loadCatalog?: boolean;
 };
 
 type PreparedRow = {
@@ -194,6 +195,7 @@ export function ConformalEvaluationLane({
   model,
   datasets,
   onResult,
+  loadCatalog = false,
 }: ConformalEvaluationLaneProps) {
   const eligibleDatasets = useMemo(
     () =>
@@ -231,7 +233,7 @@ export function ConformalEvaluationLane({
 
   useEffect(() => {
     let active = true;
-    if (modelId === null) {
+    if (!loadCatalog || modelId === null) {
       setCatalogNotes([]);
       setCatalogError(null);
       return () => { active = false; };
@@ -248,7 +250,7 @@ export function ConformalEvaluationLane({
         setCatalogError(describeError(caught));
       });
     return () => { active = false; };
-  }, [modelId]);
+  }, [loadCatalog, modelId]);
 
   const selectedDataset = useMemo(
     () =>
@@ -918,7 +920,7 @@ export function ConformalEvaluationLane({
             {regressionResult.coverage_diagnostics !== null ? (
               <CoverageDiagnosticsTable
                 diagnostics={regressionResult.coverage_diagnostics}
-                title={strings.headerScaffoldGroup}
+                title={strings.coverageDiagnosticsTitle}
                 ariaLabel={strings.coverageTableAria}
                 strings={strings}
               />
@@ -978,7 +980,7 @@ export function ConformalEvaluationLane({
             {classificationResult.per_class !== null ? (
               <CoverageDiagnosticsTable
                 diagnostics={classificationResult.per_class}
-                title={strings.headerClass}
+                title={strings.perClassCoverageTitle}
                 ariaLabel={strings.perClassCoverageTableAria}
                 strings={strings}
               />
