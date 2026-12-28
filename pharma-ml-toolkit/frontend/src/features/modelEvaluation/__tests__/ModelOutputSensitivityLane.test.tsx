@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
@@ -119,7 +119,7 @@ describe("shared model-output sensitivity lane", () => {
       outputIndex: 0,
     });
     expect(await screen.findByRole("table", { name: "Feature permutation output sensitivity" })).toBeInTheDocument();
-    expect(screen.getByText("x1")).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Feature permutation output sensitivity" })).getByText("x1")).toBeInTheDocument();
     expect(screen.getByText("-0.20000")).toBeInTheDocument();
     await waitFor(() =>
       expect(onResult).toHaveBeenLastCalledWith(
@@ -182,7 +182,7 @@ describe("shared model-output sensitivity lane", () => {
     render(
       <ModelOutputSensitivityLane model={MODEL} datasets={[incompatible]} />,
     );
-    expect(screen.getByText(/No registered dataset contains all 3 ordered input features/)).toBeInTheDocument();
+    expect(screen.getByText(/No registered dataset contains all 3 numeric ordered input features/)).toBeInTheDocument();
     expect(permutation).not.toHaveBeenCalled();
   });
 
