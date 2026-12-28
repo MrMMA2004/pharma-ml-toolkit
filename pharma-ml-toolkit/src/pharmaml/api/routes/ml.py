@@ -1867,7 +1867,11 @@ def integrated_gradients_route(
                 "output above its baseline value; negative attribution pushes "
                 "it below. The convergence delta is the completeness residual, "
                 "not a model-accuracy score. Attribution depends on the selected "
-                "baseline and is not a causal effect."
+                "baseline and is not a causal effect. The straight-line path and "
+                "feature-wise median baseline live in tabular feature space: for "
+                "chemical descriptors/fingerprints they may leave the valid "
+                "molecular manifold and need not correspond to a real molecule. "
+                "This is not a molecular perturbation or counterfactual."
             ),
         }
     }
