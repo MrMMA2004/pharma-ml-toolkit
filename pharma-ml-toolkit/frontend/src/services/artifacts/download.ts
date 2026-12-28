@@ -156,6 +156,9 @@ export function sanitizeArtifactFilename(
   const cleaned = base
      
     .replace(/[\u0000-\u001f\u007f"':<>|?*]/g, "")
+    // Chrome ignores a `download` attribute name that carries non-ASCII
+    // characters and falls back to "download" — keep the name portable
+    .replace(/[^\x20-\x7e]/g, "_")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^\.+/, "")

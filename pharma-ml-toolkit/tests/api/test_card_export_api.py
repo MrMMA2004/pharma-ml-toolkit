@@ -131,6 +131,29 @@ class TestDatasetCardRoute:
         assert dl.status_code == 200
         assert dl.text.startswith("# Dataset card")
 
+    def test_artifact_download_with_non_ascii_name(self, client, dataset_id):
+        r = client.get(
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
+            headers=auth_headers(),
+            params={"fmt": "md", "name": "Demo — Café"},
+        )
+        assert r.status_code == 200, r.text
+        artifact = r.json()["artifact"]
+        assert "—" in artifact["filename"]
+        dl = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert dl.status_code == 200, dl.text
+        assert dl.text.startswith("# Dataset card")
+        disposition = dl.headers["content-disposition"]
+        assert "filename*=UTF-8''" in disposition
+        head = client.head(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert head.status_code == 200
+
     def test_removed_aliases_and_post_routes_are_gone(self, client, dataset_id):
         for method, path in (
             ("GET", f"/api/v1/datasets/{dataset_id}/card"),
