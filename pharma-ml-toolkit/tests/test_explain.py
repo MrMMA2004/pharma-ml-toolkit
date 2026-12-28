@@ -1270,6 +1270,26 @@ class TestCaptum187:
         )
         assert np.allclose(additive.attributions, 0.0, atol=1e-12)
 
+    def test_feature_permutation_can_probe_a_selected_feature_subset(self) -> None:
+        from pharmaml.ml.xai import feature_permutation
+
+        matrix = self._background()
+        estimator = self._linear_scorer(np.array([2.0, -1.0, 0.5]))
+        full = feature_permutation(
+            estimator, matrix, self.ROW, n_repeats=4, seed=3
+        )
+        subset = feature_permutation(
+            estimator,
+            matrix,
+            self.ROW,
+            n_repeats=4,
+            seed=3,
+            feature_indices=[2, 0],
+        )
+        assert subset.attributions.shape == (2,)
+        assert np.allclose(subset.attributions, full.attributions[[2, 0]])
+        assert "2 of 3 features" in subset.note
+
     def test_feature_permutation_rejects_and_guards(self) -> None:
         from pharmaml.ml.xai import XaiError, feature_permutation
 
@@ -1284,6 +1304,16 @@ class TestCaptum187:
             )
         with pytest.raises(XaiError, match="at least 2 rows"):
             feature_permutation(self._net(), np.zeros((1, 3)), self.ROW)
+        with pytest.raises(XaiError, match="feature_indices must not contain duplicates"):
+            feature_permutation(
+                self._net(), self._background(), self.ROW,
+                feature_indices=[1, 1],
+            )
+        with pytest.raises(XaiError, match="within 0..2"):
+            feature_permutation(
+                self._net(), self._background(), self.ROW,
+                feature_indices=[3],
+            )
 
     # -- noise_tunnel ---------------------------------------------------
 
