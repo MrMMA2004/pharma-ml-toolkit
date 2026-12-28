@@ -23,7 +23,8 @@ const RESULT = {
     dataset_id: "ds-2",
     dataset_name: "independent.csv",
     n_rows_available: 40,
-    n_rows_complete: 39,
+    n_rows_sampled: 32,
+    n_rows_complete: 31,
     n_rows_skipped: 1,
     n_samples: 32,
     n_features_total: 3,
@@ -61,6 +62,7 @@ describe("feature-permutation result parser", () => {
     expect(parsed.ranking[1]?.mean_output_drop).toBe(-0.1);
     expect(parsed.score_kind).toBe("mean_prediction");
     expect(parsed.n_rows_skipped).toBe(1);
+    expect(parsed.n_rows_sampled).toBe(32);
   });
 
   it("rejects inconsistent row and feature counts", () => {
@@ -85,6 +87,19 @@ describe("feature-permutation result parser", () => {
     expect(() =>
       parseFeaturePermutationResult(hostile, "sensitivity"),
     ).toThrow(/ranking\[0\] is malformed/);
+  });
+
+  it("rejects a sample count larger than the source or mismatched sampled accounting", () => {
+    const tooMany = JSON.parse(JSON.stringify(RESULT));
+    tooMany.sensitivity.n_rows_sampled = 41;
+    expect(() => parseFeaturePermutationResult(tooMany, "sensitivity")).toThrow(
+      /inconsistent row, feature, or repeat counts/,
+    );
+    const inconsistent = JSON.parse(JSON.stringify(RESULT));
+    inconsistent.sensitivity.n_rows_sampled = 33;
+    expect(() => parseFeaturePermutationResult(inconsistent, "sensitivity")).toThrow(
+      /inconsistent row, feature, or repeat counts/,
+    );
   });
 
   it("requires probability output metadata for classification", () => {
