@@ -158,7 +158,11 @@ describe("shared conformal evaluation lane", () => {
       { limit: 300, sampling: "evenly" },
     );
 
-    const request = mocks.conformalRegression.mock.calls[0][0];
+    const request = mocks.conformalRegression.mock.calls[0]![0] as {
+      modelId: string;
+      xCal: number[][];
+      xTest: number[][];
+    };
     const calibrationRows = new Set(request.xCal.map((row: number[]) => row[0]));
     const testRows = request.xTest.map((row: number[]) => row[0]);
     expect(testRows.every((row: number) => !calibrationRows.has(row))).toBe(true);
@@ -194,7 +198,7 @@ describe("shared conformal evaluation lane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Calibrate and evaluate" }));
 
     await waitFor(() => expect(mocks.conformalClassification).toHaveBeenCalledTimes(1));
-    expect(mocks.conformalClassification.mock.calls[0][0].modelId).toBe("model-cls");
+    expect(mocks.conformalClassification.mock.calls[0]![0].modelId).toBe("model-cls");
     expect(screen.getByText(/mean set size/)).toBeInTheDocument();
   });
 
