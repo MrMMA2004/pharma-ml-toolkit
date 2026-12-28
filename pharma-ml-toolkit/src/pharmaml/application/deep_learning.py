@@ -265,6 +265,30 @@ def training_progress_hook(
     return on_epoch
 
 
+def _attach_training_summary(view: dict[str, Any], estimator: Any) -> None:
+    """Attach the fitted torch estimator's authoritative training record.
+
+    Fixed-configuration fits and tuned final refits both use this helper,
+    so the model registry response exposes the same optimizer/loss/device,
+    early-stopping and per-epoch history contract in either lane.
+    """
+    summary = getattr(estimator, "training_summary_", None)
+    if summary is None:
+        return
+    history = getattr(estimator, "history_", None) or []
+    view["training"] = {
+        **summary,
+        "history": [
+            {
+                "epoch": int(row["epoch"]),
+                "train_loss": json_safe(row["train_loss"]),
+                "val_loss": json_safe(row["val_loss"]),
+            }
+            for row in history
+        ],
+    }
+
+
 def train_tabular_network(
     dataset_id: str,
     dataset_X,
@@ -312,27 +336,8 @@ def train_tabular_network(
     view = record.view()
     view["engine"] = "torch"
     view["predict_url"] = "/api/v1/ml/predict"
-    # part23 §2.3 — the complete DL training bundle: the estimator's
-    # own summary (optimizer, loss function, epochs actually run,
-    # early-stopping outcome, the device ACTUALLY used — the resolved
-    # string, never merely the requested token) plus the full per-epoch
-    # loss history (the same stream the WS events carried live, now in
-    # the final answer). Bounded to the epochs cap the request schema
-    # already enforces — never a silent truncation.
-    summary = getattr(estimator, "training_summary_", None)
-    history = getattr(estimator, "history_", None)
-    if summary is not None:
-        view["training"] = {
-            **summary,
-            "history": [
-                {
-                    "epoch": int(h["epoch"]),
-                    "train_loss": json_safe(h["train_loss"]),
-                    "val_loss": json_safe(h["val_loss"]),
-                }
-                for h in (history or [])
-            ],
-        }
+    # part23 §2.3 — one authoritative training record for fixed and tuned fits.
+    _attach_training_summary(view, estimator)
     return {"model": view}
 
 
@@ -463,6 +468,10 @@ def tune_tabular_network(
     view = record.view()
     view["engine"] = "torch"
     view["predict_url"] = "/api/v1/ml/predict"
+    # The final full-data refit carries the same training summary/history
+    # contract as a fixed-configuration fit; the tune score remains
+    # explicitly a hyperparameter-selection score, not a test metric.
+    _attach_training_summary(view, estimator)
 
     return {
         "model": view,
