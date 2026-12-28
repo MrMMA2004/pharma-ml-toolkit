@@ -264,8 +264,14 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     await userEvent.type(screen.getByRole("spinbutton", { name: "Calibration rows" }), "8");
     await userEvent.clear(screen.getByRole("spinbutton", { name: "Conformal test rows" }));
     await userEvent.type(screen.getByRole("spinbutton", { name: "Conformal test rows" }), "4");
-    await userEvent.click(screen.getByRole("checkbox"));
-    await userEvent.click(runButton);
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: /I confirm this dataset was not used/i,
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Calibrate and evaluate" }),
+    );
 
     await waitFor(() => expect(conformalMocks.conformalRegression).toHaveBeenCalledTimes(1));
     expect(datasetsMocks.columns).toHaveBeenCalledWith(
