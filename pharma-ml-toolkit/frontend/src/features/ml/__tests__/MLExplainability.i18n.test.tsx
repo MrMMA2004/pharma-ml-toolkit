@@ -257,7 +257,7 @@ describe("the ML explainability lane under the live locale (r525)", () => {
     expect(
       screen.getByRole("button", { name: en.mlExplainability.explainButton }),
     ).toBeInTheDocument();
-    expect(screen.getByText("model random_forest · dataset ds-1")).toBeInTheDocument();
+    expect(screen.getAllByText("model random_forest · dataset ds-1")).toHaveLength(2);
     await waitFor(() => {
       expect(screen.getByText(/The explain lane rides POST \/api\/v1\/ml\/explain/)).toBeInTheDocument();
     });
@@ -308,7 +308,7 @@ describe("the ML explainability lane under the live locale (r525)", () => {
     expect(
       screen.getByRole("button", { name: fa.mlExplainability.explainButton }),
     ).toBeInTheDocument();
-    expect(screen.getByText("مدل random_forest · مجموعه‌داده ds-1")).toBeInTheDocument();
+    expect(screen.getAllByText("مدل random_forest · مجموعه‌داده ds-1")).toHaveLength(2);
     const intro = screen.getByText(/مسیرِ تفسیر سوارِ POST/);
     expect(intro.textContent ?? "").toContain("shap_summary");
     expect(intro.textContent ?? "").toContain("permutation-importance");
@@ -459,7 +459,7 @@ describe("the ML explainability lane under the live locale (r525)", () => {
       "The explain lane rides POST /api/v1/ml/explain — the real pharmaml.ml.explain.shap_summary engine (the tree-family SHAP lane) over the first max_rows rows of the model's dataset: the per-feature mean |SHAP| ranking, the bounded beeswarm preview, and the optional importance + beeswarm figure artifacts (digest-verified downloads below). Non-tree estimators are refused honestly with the engine's own message naming the permutation-importance sibling. The uncertainty surface that also runs today is the Applicability Domain stage's bootstrap ensemble (stage 10): per-row prediction_sd, the uncertainty_threshold cut and the reliable verdict.",
     );
     expect(en.mlExplainability.conformalDescription).toBe(
-      "the distribution-free interval / label-set lane over the selected trained model — the model-evaluation family's conformal-regression and conformal-classification routes",
+      "Distribution-free interval and label-set calibration for a selected model, evaluated only on a separate registered dataset distinct from its training data — through the model-evaluation family's conformal-regression and conformal-classification routes.",
     );
 
     // the machine tokens stay Latin inside the Persian prose

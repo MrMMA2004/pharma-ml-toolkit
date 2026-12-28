@@ -252,7 +252,7 @@ describe("shared conformal evaluation lane", () => {
       expect(screen.getByRole("combobox", { name: "Conformal target column" })).toHaveValue("y"),
     );
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "Calibrate and evaluate" }));
+    fireEvent.click(screen.getByRole("button", { name: en.mlExplainability.conformalButton }));
 
     await waitFor(() => expect(mocks.conformalClassification).toHaveBeenCalledTimes(1));
     expect(mocks.conformalClassification.mock.calls[0]![0].modelId).toBe("model-cls");

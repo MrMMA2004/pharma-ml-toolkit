@@ -1447,8 +1447,9 @@ def feature_permutation_route(
             detail="graph models require graph-aware attribution, not tabular feature permutation",
         )
     if isinstance(
-        model_record.model, (SequenceCNNClassifier, SequenceCNNRegressor)
-    ) or isinstance(model_record.model, TabularAutoencoder):
+        model_record.model,
+        (SequenceCNNClassifier, SequenceCNNRegressor, TabularAutoencoder),
+    ):
         raise HTTPException(
             status_code=422,
             detail="this model family does not expose a compatible supervised tabular feature matrix",
