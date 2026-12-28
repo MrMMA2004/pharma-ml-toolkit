@@ -2623,3 +2623,125 @@ def transfer_evaluate(
         },
         "engine": "pharmaml.ml.metalearn",
     }
+
+
+# -- part35 follow-up: multi-task learning (the masked-label engine) lane ----
+
+
+class MultitaskAnalyzeRequest(BaseModel):
+    """``POST /ml/multitask/analyze`` body.
+
+    A thin contract over :mod:`pharmaml.ml.multitask`: one dataset,
+    one feature block, several task columns whose labels are sparsely
+    observed.  The engine's explicit missing-label mask is reported
+    verbatim (per task: labelled / missing counts and the complete /
+    any / none row counts); training fits one clone per task on that
+    task's own labelled rows and scores it on its own labelled test
+    rows.  A task with no labelled test row reports ``None`` metrics --
+    never a fabricated number.  ``task_types`` maps a task column to
+    ``"regression"`` or ``"classification"`` (omitted tasks default
+    to regression).
+    """
+
+    dataset_id: str = Field(min_length=1)
+    feature_columns: list[str] = Field(min_length=1)
+    task_columns: list[str] = Field(min_length=1)
+    task_types: dict[str, str] | None = None
+    test_size: float = Field(default=0.25, gt=0.0, lt=1.0)
+    random_state: int = Field(default=42, ge=0, le=2_147_483_647)
+
+
+@router.post("/multitask/analyze")
+def multitask_analyze(
+    req: MultitaskAnalyzeRequest, request: Request
+) -> dict:
+    """Run the masked-label multi-task verdict over one dataset.
+
+    The engine is pure scikit-learn and needs no RDKit: the label mask
+    is derived from the frame itself (blank/None/NaN/non-numeric text
+    are missing -- never imputed), one estimator is fitted per task on
+    that task's labelled training rows only, and every task is scored
+    on its own labelled test rows.  Unknown datasets, missing or
+    overlapping columns, and unknown task types are typed 422s.
+    """
+    from pharmaml.ml.multitask import TASK_TYPES, train_multitask
+
+    store = request.app.state.dataset_store
+    dataset = store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.dataset_id!r}.",
+        )
+    frame = getattr(dataset, "frame", None)
+    if frame is None:
+        raise HTTPException(
+            status_code=422,
+            detail=f"dataset {req.dataset_id!r} has no frame to analyze",
+        )
+    columns = [str(c) for c in frame.columns]
+    missing_columns = [
+        c for c in list(req.feature_columns) + list(req.task_columns)
+        if c not in columns
+    ]
+    if missing_columns:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"columns {missing_columns} are not in the dataset; "
+                f"available: {columns[:24]}"
+            ),
+        )
+    overlap = sorted(set(req.feature_columns) & set(req.task_columns))
+    if overlap:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"columns {overlap} appear in both feature_columns and "
+                "task_columns -- a label column cannot also be a feature"
+            ),
+        )
+    task_types = dict(req.task_types or {})
+    unknown_tasks = [t for t in task_types if t not in req.task_columns]
+    if unknown_tasks:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"task_types names tasks {unknown_tasks} that are not in "
+                "task_columns"
+            ),
+        )
+    bad_types = {
+        t: v for t, v in task_types.items() if v not in TASK_TYPES
+    }
+    if bad_types:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"task types {bad_types} are invalid; valid: "
+                f"{sorted(TASK_TYPES)}"
+            ),
+        )
+    try:
+        result = train_multitask(
+            frame,
+            list(req.feature_columns),
+            list(req.task_columns),
+            task_types=task_types or None,
+            test_size=req.test_size,
+            random_state=req.random_state,
+        )
+    except DataValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"multitask contract violation: {exc}",
+        ) from exc
+    return {
+        "mode": "sync",
+        "schema": result["schema"],
+        **result,
+        "dataset_id": req.dataset_id,
+        "n_rows": int(len(frame)),
+        "feature_columns": list(req.feature_columns),
+        "engine": "pharmaml.ml.multitask",
+    }
