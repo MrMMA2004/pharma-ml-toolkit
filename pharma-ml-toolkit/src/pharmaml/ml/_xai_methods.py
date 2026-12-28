@@ -100,53 +100,38 @@ def _concept_input_matrix(X: Any, n_features: int) -> np.ndarray:
 def _batch_scorer(
     estimator: Any, row_size: int, output_index: int
 ) -> Callable[[np.ndarray], float]:
-    """A mean-per-row scalar scorer over a batch -- occlusion's dual contract, batched.
+    """A mean-per-row scalar scorer over a batch.
 
-    The numpy engine scores through its own forward; every other engine
-    scores through ``predict`` (regression) or ``predict_proba``
-    (classification, ``output_index`` picks the class column) -- the
-    same ladder :func:`_occlusion_score` walks, lifted one dimension so
-    the permutation family can score whole datasets.
+    Prefer the estimator's public prediction contract whenever it exists:
+    predict_proba for a classifier and predict for a regressor. This is
+    essential for fitted Torch estimators whose internal layer stack may
+    expose logits or target-standardized outputs rather than their public
+    probability/original-target predictions. The numpy engine's layer
+    stack remains the fallback for low-level network objects without
+    estimator prediction methods.
     """
-    try:
-        stack = numpy_layer_stack(estimator)
-    except XaiError:
-        stack = None
-    if stack is not None:
-        if row_size != stack.n_features:
-            raise XaiError(
-                f"the row has {row_size} features but the network expects "
-                f"{stack.n_features}"
-            )
-        idx = int(output_index)
-        width = int(np.asarray(_forward_trace(stack, np.zeros((1, row_size)))[0]).size)
-        if idx < 0 or idx >= width:
-            raise XaiError(
-                f"output_index {idx} out of range -- this row produces "
-                f"{width} output(s)"
-            )
-
-        def score_via_stack(batch: np.ndarray) -> float:
-            logits, _trace = _forward_trace(stack, batch)
-            return float(np.mean(np.asarray(logits, dtype=float)[:, idx]))
-
-        return score_via_stack
-
     if hasattr(estimator, "predict_proba"):
         idx = int(output_index)
         probe = np.asarray(
             estimator.predict_proba(np.zeros((1, row_size))), dtype=float
-        ).reshape(-1)
-        if idx < 0 or idx >= probe.size:
+        )
+        if probe.ndim != 2 or probe.shape[0] != 1:
+            raise XaiError(
+                "predict_proba must return a 2-D sample-by-class probability matrix"
+            )
+        if idx < 0 or idx >= probe.shape[1]:
             raise XaiError(
                 f"output_index {idx} out of range -- predict_proba "
-                f"offers {probe.size} class column(s)"
+                f"offers {probe.shape[1]} class column(s)"
             )
 
         def score_via_proba(batch: np.ndarray) -> float:
-            return float(
-                np.mean(np.asarray(estimator.predict_proba(batch), dtype=float)[:, idx])
-            )
+            values = np.asarray(estimator.predict_proba(batch), dtype=float)
+            if values.ndim != 2 or values.shape[1] <= idx:
+                raise XaiError(
+                    "predict_proba returned a malformed or narrower class matrix"
+                )
+            return float(np.mean(values[:, idx]))
 
         return score_via_proba
 
@@ -159,15 +144,37 @@ def _batch_scorer(
             values = np.asarray(estimator.predict(batch), dtype=float).reshape(
                 len(batch), -1
             )
+            if values.shape[1] < 1:
+                raise XaiError("predict returned no output columns")
             return float(np.mean(values[:, 0]))
 
         return score_via_predict
 
-    raise XaiError(
-        "feature permutation needs a numpy-engine estimator or something exposing "
-        "predict/predict_proba"
-    )
+    try:
+        stack = numpy_layer_stack(estimator)
+    except XaiError as exc:
+        raise XaiError(
+            "feature permutation needs an estimator exposing predict/predict_proba "
+            "or a numpy-engine layer stack"
+        ) from exc
+    if row_size != stack.n_features:
+        raise XaiError(
+            f"the row has {row_size} features but the network expects "
+            f"{stack.n_features}"
+        )
+    idx = int(output_index)
+    width = int(np.asarray(_forward_trace(stack, np.zeros((1, row_size)))[0]).size)
+    if idx < 0 or idx >= width:
+        raise XaiError(
+            f"output_index {idx} out of range -- this row produces "
+            f"{width} output(s)"
+        )
 
+    def score_via_stack(batch: np.ndarray) -> float:
+        logits, _trace = _forward_trace(stack, batch)
+        return float(np.mean(np.asarray(logits, dtype=float)[:, idx]))
+
+    return score_via_stack
 
 def _normalize_hidden_index(stack: LayerStack, layer_index: int) -> int:
     """Python-style hidden-layer indexing (negatives wrap) with a typed refusal."""
