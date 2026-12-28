@@ -189,3 +189,26 @@ def test_roadmap_row_thirteen_is_marked_implemented() -> None:
     ) or (
         "**Implemented (round 383" in src
     ), "the DL-1 row's status was not trued to the r383 implementation"
+
+
+def test_tune_response_contract_stays_typed_across_backend_openapi_and_client() -> None:
+    """The score role/split metadata is one contract across all three layers."""
+    route = _read(ROUTE)
+    client = _read(CLIENT)
+    generated = _read(FRONTEND / "src" / "types" / "api.d.ts")
+    contract = json.loads(_read(CONTRACTS / "openapi.json"))
+
+    assert "class DLTuneReportResponse(BaseModel)" in route
+    assert "class DLObjectiveSplitResponse(BaseModel)" in route
+    assert '@router.post("/train", response_model=DLTrainResponse)' in route
+    report_schema = contract["components"]["schemas"]["DLTuneReportResponse"]
+    assert report_schema["properties"]["score_role"]["enum"] == [
+        "hyperparameter_selection"
+    ]
+    assert "refit_score" not in report_schema["properties"]
+    assert "objective_split" in report_schema["properties"]
+    assert "DLTuneReportResponse" in generated
+    assert "score_role: \"hyperparameter_selection\"" in generated
+    assert "objective_split:" in generated
+    assert "DLTrainSyncResponse" in generated and "DLTrainJobResponse" in generated
+    assert "readonly refit_score" not in client
