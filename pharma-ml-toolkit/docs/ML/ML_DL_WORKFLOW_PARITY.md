@@ -173,3 +173,19 @@ sizes and score role, but deliberately does not rescore that refitted model
 on the same rows. Use a separate untouched test set or a properly nested
 validation design for final performance assessment. The DL model registry
 continues to mark CV fields as unavailable rather than fabricating CV scores.
+
+
+## Typed DL training response contract
+
+The synchronous `POST /api/v1/dl/train` response is described by
+`DLTrainSyncResponse`. Its optional `tune` payload uses the typed
+`DLTuneReportResponse` and includes the score role plus the seeded objective
+split dimensions. Fixed-configuration fits serialize `tune: null`.
+
+The managed-job submission response is described by `DLTrainJobResponse`.
+The completed job payload is retrieved through the generic jobs result
+endpoint, whose result schema remains job-category agnostic. The DL client
+therefore keeps a strict runtime parser for that result payload and uses the
+same generated `DLTuneReportResponse` contract for the nested `tune` block.
+This distinction avoids claiming that a generic job-result endpoint has a
+DL-specific static response schema.
