@@ -60,7 +60,16 @@ chosen columns before DL training. This avoids implying that the current
    explicitly defined held-out dataset and metric contract; do not compare
    ML CV means with DL validation scores as if they were equivalent.
 
-## Additional audit correction\n\nThe repository already contains reusable `ConformalEvaluationLane` and\n`ModelOutputSensitivityLane` components. Both are mounted in the ML\nExplainability stage and in the DL prediction/evaluation stage. The first\nconnector-side draft briefly created a duplicate DL conformal component; it was\nremoved before completion. The shared component is the correct implementation\nand should remain the single source of truth.\n\n## Verification boundary
+## Additional audit correction
+
+The repository already contains reusable `ConformalEvaluationLane` and
+`ModelOutputSensitivityLane` components. Both are mounted in the ML
+Explainability stage and in the DL prediction/evaluation stage. The first
+connector-side draft briefly created a duplicate DL conformal component; it was
+removed before completion. The shared component is the correct implementation
+and should remain the single source of truth.
+
+## Verification boundary
 
 The feature-selection UI is wired to the existing ML service and backend
 endpoint; no backend behavior or request schema was changed. A frontend
@@ -151,3 +160,16 @@ The contract enforces
 `n_rows_complete + n_rows_skipped = n_rows_sampled`.
 This keeps the memory bound meaningful for wide descriptor frames instead
 of converting the complete dataset before applying the row cap.
+
+
+## DL hyperparameter-search score boundary
+
+The DL tune lane uses one seeded random holdout to compare candidate
+configurations. Its `best_score` is therefore a **hyperparameter-selection
+score**, not an unbiased estimate of final generalization: the same holdout
+participates in selecting among the trials. The selected estimator is then
+refit on the complete source dataset. The API reports the objective split
+sizes and score role, but deliberately does not rescore that refitted model
+on the same rows. Use a separate untouched test set or a properly nested
+validation design for final performance assessment. The DL model registry
+continues to mark CV fields as unavailable rather than fabricating CV scores.
