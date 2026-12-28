@@ -157,6 +157,46 @@ def test_job_registry_and_completed_future_references_are_bounded() -> None:
         manager.shutdown(drain_timeout=3.0)
 
 
+def test_job_registry_never_evicts_queued_or_running_jobs() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+    started = threading.Event()
+    release = threading.Event()
+    records = []
+
+    def hold_worker() -> str:
+        started.set()
+        if not release.wait(5.0):
+            raise TimeoutError("test did not release queued jobs")
+        return "released"
+
+    try:
+        for _ in range(505):
+            records.append(
+                manager.submit(
+                    "test.registry.active-retention",
+                    "datasets",
+                    hold_worker,
+                    expensive=False,
+                )
+            )
+        assert started.wait(2.0)
+        assert len(manager.list_jobs()) == 505
+        assert all(
+            record.state in {JobState.QUEUED, JobState.RUNNING}
+            for record in records
+        )
+
+        release.set()
+        assert _wait_for(
+            lambda: all(record.state is JobState.COMPLETED for record in records),
+            timeout=10.0,
+        )
+        assert _wait_for(lambda: len(manager.list_jobs()) == 500, timeout=3.0)
+    finally:
+        release.set()
+        manager.shutdown(drain_timeout=3.0)
+
+
 def test_job_configuration_is_a_nested_submission_snapshot() -> None:
     manager = JobManager(EventBus())
     started = threading.Event()
