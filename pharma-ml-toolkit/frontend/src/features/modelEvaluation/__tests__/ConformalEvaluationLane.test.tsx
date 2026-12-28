@@ -163,10 +163,12 @@ beforeEach(() => {
 
 describe("shared conformal evaluation lane", () => {
   it("excludes the model's training dataset and uses disjoint rows from an independent dataset", async () => {
+    const onResult = vi.fn();
     render(
       <ConformalEvaluationLane
         model={REGRESSION_MODEL}
         datasets={[TRAINING_DATASET, INDEPENDENT_DATASET]}
+        onResult={onResult}
       />,
     );
 
@@ -205,6 +207,20 @@ describe("shared conformal evaluation lane", () => {
     expect(screen.getByText(/Independent test coverage/)).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Conformal coverage diagnostics" })).toBeInTheDocument();
     expect(screen.getByText("C1")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(onResult).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: "Conformal prediction and coverage evaluation",
+          rows: expect.arrayContaining([
+            expect.objectContaining({ kind: "conformal_regression" }),
+            expect.objectContaining({ kind: "conformal_interval" }),
+          ]),
+          figures: expect.arrayContaining([
+            expect.objectContaining({ id: "shared-conformal-intervals" }),
+          ]),
+        }),
+      ),
+    );
   });
 
   it("supports classification conformal sets through the same independent-data contract", async () => {
