@@ -190,6 +190,7 @@ type TrainSplitSpec = components["schemas"]["TrainSplitSpec"];
 type PredictRequest = components["schemas"]["PredictRequest"];
 type ExplainRequest = components["schemas"]["ExplainRequest"];
 type FeaturePermutationRequest = components["schemas"]["FeaturePermutationRequest"];
+type IntegratedGradientsRequest = components["schemas"]["IntegratedGradientsRequest"];
 type ADAnalyzeRequest = components["schemas"]["ADAnalyzeRequest"];
 type WilliamsRequest = components["schemas"]["WilliamsRequest"];
 type AdmetScoreRequest = components["schemas"]["AdmetScoreRequest"];
@@ -3034,7 +3035,7 @@ export const mlApi = {
   async integratedGradients(
     options: IntegratedGradientsOptions,
   ): Promise<IntegratedGradientsResult> {
-    const request = {
+    const request: IntegratedGradientsRequest = {
       model_id: options.modelId,
       dataset_id: options.datasetId,
       row_index: options.rowIndex,
