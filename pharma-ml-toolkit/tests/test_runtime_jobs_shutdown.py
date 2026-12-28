@@ -124,6 +124,27 @@ def test_shutdown_cancels_running_and_slot_queued_jobs_without_stuck_queue() -> 
     assert manager.is_shutdown
 
 
+def test_failed_future_is_drained_not_reported_as_still_running() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+
+    def fail_job() -> None:
+        raise RuntimeError("expected worker failure")
+
+    record = manager.submit(
+        "test.expected-failure",
+        "datasets",
+        fail_job,
+        expensive=False,
+    )
+    assert _wait_for(lambda: record.state is JobState.FAILED)
+
+    report = manager.shutdown(drain_timeout=3.0)
+
+    assert report["remaining"] == []
+    assert report["drained"] == 1
+    assert record.state is JobState.FAILED
+
+
 def test_job_configuration_is_a_nested_submission_snapshot() -> None:
     manager = JobManager(EventBus())
     started = threading.Event()
