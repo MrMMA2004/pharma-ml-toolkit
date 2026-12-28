@@ -91,10 +91,12 @@ beforeEach(() => {
 
 describe("shared model-output sensitivity lane", () => {
   it("uses the trained model feature contract and renders signed sensitivities", async () => {
+    const onResult = vi.fn();
     render(
       <ModelOutputSensitivityLane
         model={MODEL}
         datasets={[DATASET, INDEPENDENT_DATASET]}
+        onResult={onResult}
       />,
     );
 
@@ -118,6 +120,20 @@ describe("shared model-output sensitivity lane", () => {
     expect(await screen.findByRole("table", { name: "Feature permutation output sensitivity" })).toBeInTheDocument();
     expect(screen.getByText("x1")).toBeInTheDocument();
     expect(screen.getByText("-0.20000")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(onResult).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: "Prediction output sensitivity",
+          rows: expect.arrayContaining([
+            expect.objectContaining({
+              kind: "feature_output_sensitivity",
+              feature: "x1",
+              mean_output_drop: 0.6,
+            }),
+          ]),
+        }),
+      ),
+    );
   });
 
   it("requires an explicit feature subset for models wider than 64 inputs", async () => {
