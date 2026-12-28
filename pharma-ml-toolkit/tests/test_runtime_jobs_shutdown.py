@@ -195,6 +195,53 @@ def test_job_registry_never_evicts_queued_or_running_jobs() -> None:
     finally:
         release.set()
         manager.shutdown(drain_timeout=3.0)
+def test_failed_future_is_drained_not_reported_as_still_running() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+
+    def fail_job() -> None:
+        raise RuntimeError("expected worker failure")
+
+    record = manager.submit(
+        "test.expected-failure",
+        "datasets",
+        fail_job,
+        expensive=False,
+    )
+    assert _wait_for(lambda: record.state is JobState.FAILED)
+
+    report = manager.shutdown(drain_timeout=3.0)
+
+    assert report["remaining"] == []
+    assert report["drained"] == 1
+    assert record.state is JobState.FAILED
+
+
+def test_shutdown_reports_only_jobs_that_miss_the_drain_deadline() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+    started = threading.Event()
+    release = threading.Event()
+
+    def uncooperative_job() -> str:
+        started.set()
+        if not release.wait(5.0):
+            raise TimeoutError("test did not release uncooperative job")
+        return "finished"
+
+    record = manager.submit(
+        "test.shutdown.deadline",
+        "datasets",
+        uncooperative_job,
+        expensive=False,
+    )
+    assert started.wait(2.0)
+
+    report = manager.shutdown(drain_timeout=0.01)
+
+    assert report["remaining"] == [record.job_id]
+    assert report["drained"] == 0
+    release.set()
+    assert _wait_for(lambda: record.state is JobState.COMPLETED)
+    assert manager.is_shutdown
 
 
 def test_job_configuration_is_a_nested_submission_snapshot() -> None:
@@ -301,3 +348,26 @@ def test_persistence_writes_cannot_overwrite_a_newer_job_state() -> None:
         first.join(timeout=2.0)
         second.join(timeout=2.0)
         manager.shutdown(drain_timeout=1.0)
+
+
+def test_worker_system_exit_does_not_abort_manager_shutdown() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+
+    def exit_from_worker() -> None:
+        raise SystemExit("worker requested process exit")
+
+    record = manager.submit(
+        "test.worker.system-exit",
+        "datasets",
+        exit_from_worker,
+        expensive=False,
+    )
+    assert _wait_for(lambda: record.state is JobState.FAILED)
+
+    report = manager.shutdown(drain_timeout=3.0)
+
+    assert report["remaining"] == []
+    assert report["drained"] == 1
+    assert record.state is JobState.FAILED
+    assert manager.is_shutdown
+
