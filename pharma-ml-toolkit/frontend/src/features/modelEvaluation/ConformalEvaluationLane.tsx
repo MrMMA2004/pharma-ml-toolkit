@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import {
   Card,
   CardContent,
@@ -14,6 +15,8 @@ import {
   modelEvaluationApi,
   type ConformalClassificationResult,
   type ConformalRegressionResult,
+  type CoverageDiagnosticsBlock,
+  type ConformalIntervalRow,
   type TrainedModelView,
 } from "@/services/ml/client";
 
@@ -78,6 +81,83 @@ function formatNumber(value: number | null | undefined, digits = 4): string {
   return typeof value === "number" && Number.isFinite(value)
     ? value.toFixed(digits)
     : "—";
+}
+
+function buildConformalIntervalTraces(
+  intervals: readonly ConformalIntervalRow[],
+): readonly PlotTrace[] {
+  const x = intervals.map((_, index) => index);
+  const bounds = {
+    type: "scatter" as const,
+    mode: "lines" as const,
+    x,
+    interactive: false,
+    line: { color: "var(--chart-4)", width: 1.5, dash: "dot" },
+  };
+  return [
+    {
+      type: "scatter",
+      mode: "markers",
+      name: "prediction",
+      x,
+      y: intervals.map((row) => row.prediction),
+      customdata: intervals.map((row, index) => [
+        index,
+        row.lower,
+        row.prediction,
+        row.upper,
+      ]),
+      hovertemplate:
+        "test[%{customdata[0]}]" +
+        "<br>prediction %{customdata[2]:.4g}" +
+        "<br>interval [%{customdata[1]:.4g}, %{customdata[3]:.4g}]<extra></extra>",
+      marker: { color: "var(--chart-1)", size: 7 },
+    },
+    { ...bounds, name: "lower bound", y: intervals.map((row) => row.lower) },
+    { ...bounds, name: "upper bound", y: intervals.map((row) => row.upper) },
+  ];
+}
+
+function CoverageDiagnosticsTable({
+  diagnostics,
+  title,
+}: {
+  readonly diagnostics: CoverageDiagnosticsBlock;
+  readonly title: string;
+}) {
+  const rows = [diagnostics.overall, ...diagnostics.groups];
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm font-medium text-[var(--color-foreground)]">{title}</p>
+      <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
+        <table className="w-full text-xs" aria-label="Conformal coverage diagnostics">
+          <thead className="sticky top-0 bg-[var(--color-muted)]">
+            <tr>
+              {["Group", "Test rows", "Covered", "Coverage", "Lower bound", "Upper bound", "Mean size"].map((heading) => (
+                <th key={heading} className="whitespace-nowrap px-3 py-2 text-left">{heading}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index} className="border-t border-[var(--color-border)]">
+                <td className="px-3 py-1.5 font-medium">{String(row.group)}</td>
+                <td className="px-3 py-1.5 tabular-nums">{row.n_test}</td>
+                <td className="px-3 py-1.5 tabular-nums">{row.n_covered}</td>
+                <td className="px-3 py-1.5 tabular-nums">{formatNumber(row.coverage, 3)}</td>
+                <td className="px-3 py-1.5 tabular-nums">{formatNumber(row.lower, 3)}</td>
+                <td className="px-3 py-1.5 tabular-nums">{formatNumber(row.upper, 3)}</td>
+                <td className="px-3 py-1.5 tabular-nums">{formatNumber(row.mean_size, 3)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        Wilson confidence level: {(diagnostics.confidence * 100).toFixed(1)}% · grouping mode: {diagnostics.mode}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -635,7 +715,23 @@ export function ConformalEvaluationLane({
               </p>
             ) : null}
             {regressionResult.intervals !== null ? (
-              <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
+              <>
+                <div>
+                  <PlotlyFigure
+                    ariaLabel={`split-conformal prediction intervals over ${regressionResult.intervals.length} independent test rows`}
+                    height={260}
+                    data={buildConformalIntervalTraces(regressionResult.intervals)}
+                    emptyHint="No interval rows to chart."
+                    layout={{
+                      xaxis: { title: { text: "independent test row" } },
+                      yaxis: { title: { text: "prediction and interval bounds" } },
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    The conformal response does not include per-row test actuals; no actual points are drawn.
+                  </p>
+                </div>
+                <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
@@ -657,11 +753,18 @@ export function ConformalEvaluationLane({
                   </tbody>
                 </table>
               </div>
+              </>
             ) : (
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 Calibration completed without test intervals.
               </p>
             )}
+            {regressionResult.coverage_diagnostics !== null ? (
+              <CoverageDiagnosticsTable
+                diagnostics={regressionResult.coverage_diagnostics}
+                title="Scaffold / group coverage diagnostics"
+              />
+            ) : null}
           </section>
         ) : null}
 
@@ -704,6 +807,12 @@ export function ConformalEvaluationLane({
                   </tbody>
                 </table>
               </div>
+            ) : null}
+            {classificationResult.per_class !== null ? (
+              <CoverageDiagnosticsTable
+                diagnostics={classificationResult.per_class}
+                title="Per-class coverage diagnostics"
+              />
             ) : null}
           </section>
         ) : null}
