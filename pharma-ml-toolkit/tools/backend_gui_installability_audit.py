@@ -58,7 +58,6 @@ def _mask_js_comments_and_strings(source: str) -> str:
     index = 0
     while index < len(source):
         if source[index] in {"'", '"', chr(96)}:
-            quote = source[index]
             end = (
                 _skip_js_template(source, index)
                 if source[index] == chr(96)
@@ -84,6 +83,8 @@ def _mask_js_comments_and_strings(source: str) -> str:
         else:
             index += 1
     return "".join(chars)
+
+
 PAGE_NAME = re.compile(r"Page\.tsx$")
 
 
