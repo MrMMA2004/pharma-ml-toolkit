@@ -494,15 +494,17 @@ def dl_train(
     if req.tune:
         if req.mode == "sync":
             assert space is not None  # built in the guard above
-            return {
-                "mode": "sync",
-                **_dl_tune_body(
-                    req.dataset_id, dataset.X, dataset.y, dataset.target,
-                    req.network, req.hyperparams, space,
-                    req.n_trials, req.sampler, req.seed,
-                    model_store, search_echo=req.search, bus=bus,
-                ),
-            }
+            tuned = _dl_tune_body(
+                req.dataset_id, dataset.X, dataset.y, dataset.target,
+                req.network, req.hyperparams, space,
+                req.n_trials, req.sampler, req.seed,
+                model_store, search_echo=req.search, bus=bus,
+            )
+            return DLTrainSyncResponse(
+                mode="sync",
+                model=tuned["model"],
+                tune=tuned["tune"],
+            )
         record = manager.submit(
             "dl.train",
             "deep-learning",
@@ -532,16 +534,17 @@ def dl_train(
             bus=bus,
             manager=manager,
         )
-        return {"mode": "job", "job": record.public()}
+        return DLTrainJobResponse(mode="job", job=record.public())
     if req.mode == "sync":
-        return {
-            "mode": "sync",
-            **_dl_train_body(
+        return DLTrainSyncResponse(
+            mode="sync",
+            model=_dl_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.network, req.hyperparams, model_store,
                 bus=bus,
             ),
-        }
+            tune=None,
+        )
     record = manager.submit(
         "dl.train",
         "deep-learning",
@@ -568,7 +571,7 @@ def dl_train(
         bus=bus,
         manager=manager,
     )
-    return {"mode": "job", "job": record.public()}
+    return DLTrainJobResponse(mode="job", job=record.public())
 
 
 # -- DL-1: the search lane body (the roadmap's row 13) ---------------------
