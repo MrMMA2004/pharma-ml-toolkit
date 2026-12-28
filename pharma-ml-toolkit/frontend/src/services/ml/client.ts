@@ -6019,7 +6019,7 @@ export function parseFeaturePermutationResult(
 }
 
 /** Narrow the `_explain_body` view — optional keys surface as null. */
-function parseIntegratedGradientsResult(
+export function parseIntegratedGradientsResult(
   raw: unknown,
   what: string,
 ): IntegratedGradientsResult {
