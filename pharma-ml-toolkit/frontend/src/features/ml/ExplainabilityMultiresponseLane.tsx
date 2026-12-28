@@ -14,6 +14,7 @@ import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsC
 import { fmtN } from "@/services/i18n";
 import type { DatasetView } from "@/services/datasets/client";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
+import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
 import { formatValue } from "@/components/evaluation/EvaluationCharts";
 import { EXPLAIN_MAX_ROWS } from "@/services/ml/client";
 import {
@@ -123,6 +124,7 @@ export function ExplainabilityStage({
         </Card>
 
         <ConformalEvaluationLane model={selectedTrained} datasets={datasets} />
+        <ModelOutputSensitivityLane model={selectedTrained} datasets={datasets} />
       </>
   );
 }
