@@ -132,6 +132,7 @@ class WorkflowSpec:
 
     name: str
     description: str = ""
+    version: int = 1
     nodes: dict[str, NodeSpec] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -141,6 +142,7 @@ class WorkflowSpec:
         return {
             "name": self.name,
             "description": self.description,
+            "version": int(self.version),
             "nodes": [
                 {
                     "node_id": node.node_id,
@@ -157,6 +159,23 @@ class WorkflowSpec:
             ],
             "metadata": dict(self.metadata),
         }
+
+    @classmethod
+    def migrate(cls, raw: dict[str, Any]) -> dict[str, Any]:
+        """Upgrade an older saved spec dict to the current schema in place.
+
+        Older specs (without a ``version`` key) are treated as v1 and
+        receive the current version stamp; the input dict is not mutated.
+        """
+        out = dict(raw or {})
+        try:
+            version = int(out.get("version", 1) or 1)
+        except (TypeError, ValueError):
+            version = 1
+        if version < 1:
+            version = 1
+        out["version"] = version
+        return out
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> WorkflowSpec:
@@ -183,9 +202,17 @@ class WorkflowSpec:
                 )
             seen.add(node.node_id)
             nodes[node.node_id] = node
+        # migrate older saved specs: a missing version is v1
+        try:
+            version = int(raw.get("version", 1) or 1)
+        except (TypeError, ValueError):
+            version = 1
+        if version < 1:
+            version = 1
         return cls(
             name=str(raw.get("name", "")),
             description=str(raw.get("description", "")),
+            version=version,
             nodes=nodes,
             metadata=dict(raw.get("metadata", {}) or {}),
         )
