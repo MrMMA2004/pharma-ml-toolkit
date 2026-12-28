@@ -286,7 +286,7 @@ export function ModelOutputSensitivityLane({
                 </p>
                 {model.features.length <= MAX_PROBED_FEATURES ? (
                   <Button
-                    size="xs"
+                    size="sm"
                     variant="ghost"
                     onClick={() =>
                       setSelectedFeatures(
