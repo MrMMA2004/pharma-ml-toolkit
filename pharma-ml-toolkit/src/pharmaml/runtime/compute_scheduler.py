@@ -24,12 +24,11 @@ Phase 8 names.  This module is the missing central ledger:
 * :attr:`ram_budget_bytes` — the global RAM budget (default: 75% of
   the available memory reported by the shared cross-platform probe,
   the same headroom rule the per-job policy uses);
-* :meth:`admit` — the memory-aware admission: a job requests workers
+* :meth:`admit` — the resource-aware admission: a job requests workers
   and a conservative base-memory reserve for its workload class, the
-  scheduler answers with the CLAMPED budget (reduced, never silently
-  inflated; refused only when even one worker cannot fit the
-  remaining RAM — and then as a visible, honest refusal with the
-  reason, never a silent queue); GPU-capable jobs admit on CPU/RAM
+  scheduler answers with a CLAMPED budget (reduced, never silently
+  inflated); it refuses visibly when no global worker/native-thread slot
+  remains or when even one worker cannot fit the remaining RAM; GPU-capable jobs admit on CPU/RAM
   only and record that GPU memory is not probed;
 * :meth:`release` — the reservation frees when the job ends (the
   JobManager's ``finally`` lane);
@@ -82,9 +81,11 @@ RAM_HEADROOM = 0.75
 
 
 class AdmissionRefused(RuntimeError):
-    """Even one worker does not fit the remaining budget — the honest
-    refusal (the caller surfaces the reason; nothing silently
-    queues)."""
+    """A global CPU/native-thread/RAM budget cannot admit this job.
+
+    The caller surfaces the reason; the scheduler never overcommits or
+    silently queues a request that cannot be admitted.
+    """
 
 
 def _filesystem_available_memory() -> int:
@@ -202,9 +203,9 @@ class ComputeScheduler:
         GPU-capable jobs still admit on CPU workers and RAM only, and
         their ``gpu_note`` states that limitation explicitly.
 
-        Raises :class:`AdmissionRefused` only when even a single
-        worker cannot fit the remaining RAM budget — the honest
-        visible refusal.
+        Raises :class:`AdmissionRefused` when no global worker/native-thread
+        slot remains or even one worker cannot fit the remaining RAM
+        budget — the honest visible refusal.
         """
         requested = max(1, requested_workers)
         with self._lock:
@@ -216,13 +217,12 @@ class ComputeScheduler:
             # (a) the global worker budget
             workers_free = self.max_total_workers - workers_in_use
             if workers_free < 1:
-                workers_free = 1  # one worker minimum — the RAM check below decides
-                advisories.append(
-                    f"worker budget exhausted ({workers_in_use}/"
-                    f"{self.max_total_workers} in use); clamped to the "
-                    "single-worker minimum"
+                raise AdmissionRefused(
+                    f"job {job_id}: global worker budget exhausted "
+                    f"({workers_in_use}/{self.max_total_workers} workers in use); "
+                    "refusing rather than exceeding the process-wide ceiling"
                 )
-            workers = min(requested, max(1, workers_free))
+            workers = min(requested, workers_free)
             if workers < requested:
                 advisories.append(
                     f"worker budget clamp: requested {requested}, the "
@@ -258,14 +258,21 @@ class ComputeScheduler:
             # (c) the native-thread budget: the per-worker cap shrinks
             # so this job's pool never pushes the SUM over the ceiling
             threads_free = self.max_native_threads - threads_in_use
-            per_worker_threads = max(1, threads_free // workers)
-            if threads_free < workers:
-                # the floor engaged: the remaining budget cannot give
-                # every worker even one native thread
-                advisories.append(
-                    "native-thread budget near-exhausted; per-worker "
-                    "cap at the 1-thread minimum"
+            if threads_free < 1:
+                raise AdmissionRefused(
+                    f"job {job_id}: global native-thread budget exhausted "
+                    f"({threads_in_use}/{self.max_native_threads} threads in use); "
+                    "refusing rather than exceeding the process-wide ceiling"
                 )
+            if workers > threads_free:
+                previous_workers = workers
+                workers = threads_free
+                advisories.append(
+                    f"native-thread budget clamp: reduced workers from "
+                    f"{previous_workers} to {workers} so every worker receives "
+                    "at least one thread within the global ceiling"
+                )
+            per_worker_threads = max(1, threads_free // workers)
 
             budget = ComputeBudget(
                 job_id=job_id,
