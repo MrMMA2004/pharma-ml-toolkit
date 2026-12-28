@@ -126,8 +126,12 @@ def test_the_client_carries_the_tune_block_and_parsers() -> None:
     assert "export function parseDLTuneResult(" in src, (
         "the full tune result parser was removed"
     )
-    assert "export interface DLTuneReport" in src, (
-        "the report surface was removed"
+    assert 'export type DLTuneReport = components["schemas"]["DLTuneReportResponse"]' in src, (
+        "the report surface stopped deriving from the generated OpenAPI schema"
+    )
+    generated = _read(FRONTEND / "src" / "types" / "api.d.ts")
+    assert "DLTuneReportResponse" in generated, (
+        "the generated API types lost the DL tune response schema"
     )
 
 
