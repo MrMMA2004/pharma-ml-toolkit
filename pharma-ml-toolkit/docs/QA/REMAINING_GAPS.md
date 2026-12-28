@@ -600,3 +600,18 @@ walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
   was trued to the real 20-step / 18-port-kind registry and a new test
   covers the chem-analytics inspector tables. Not browser-verified
   here (no browser run on the new tables).
+
+
+## Current-status addendum — r774 (2026-12-28)
+
+The older entries above are historical snapshots and should not be read as
+the current multi-task status. The masked-label engine, API route, generated
+request contract, Studio ML client, and Multi-Response Regression panel are
+now connected. Regression and classification tasks can be selected
+independently over one feature block; missing labels remain masked and
+per-task metrics are evaluated only on that task's observed test labels.
+
+Still outside this increment: persistent multi-task model registration,
+prediction/export, cross-validation, group/scaffold/temporal splitting,
+and external validation. The branch CI run and native Windows acceptance
+remain the verification gates; this connector session cannot execute them.

@@ -23,6 +23,7 @@ import { RepurposingLane } from "@/features/ml/RepurposingLane";
 import { DrugResponseLane } from "@/features/ml/DrugResponseLane";
 import { PharmacogenomicsLane } from "@/features/ml/PharmacogenomicsLane";
 import { MultiobjectiveLane } from "@/features/ml/MultiobjectiveLane";
+import { MultiTaskLearningLane } from "@/features/ml/MultiTaskLearningLane";
 import {
   DatasetSelectionStage,
   TargetFeaturesStage,
@@ -4174,6 +4175,7 @@ export function MLPage({
           setMrTestSize={setMrTestSize}
           setMrWeightsText={setMrWeightsText}
         />
+        <MultiTaskLearningLane datasets={datasets} />
       )}
 
       {stage === "experimental-design" && (

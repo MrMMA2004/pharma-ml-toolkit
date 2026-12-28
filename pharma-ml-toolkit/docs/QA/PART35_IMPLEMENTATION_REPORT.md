@@ -695,3 +695,49 @@ named in `metadata["handoff_note"]`. Evidence:
 The backend presence audit also gained `collect_submodules("pharmaml")`
 in the Windows sidecar spec plus its spec pin (see
 `docs/QA/BACKEND_PRESENCE_AUDIT.md`).
+
+
+## 13. Multi-task learning Studio connection (2026-12-28; r774)
+
+The r773 backend-first multi-task delivery is now connected to the Studio
+Machine Learning workspace. The Multi-Response Regression stage mounts a
+dedicated masked-label panel without adding a redundant workflow stage.
+
+Delivered:
+- The frontend ML client consumes the generated MultitaskAnalyzeRequest DTO
+  and strictly narrows the synchronous response, including the per-task
+  mask, split counts, regression/classification metric keys, and nullable
+  metric values.
+- The panel selects one registered dataset, numeric feature columns, two or
+  more numeric task columns, per-task regression/classification types, a
+  test fraction, and a seed. Feature/task overlap is prevented in the UI.
+- The result presents observed/missing label counts, complete/any/none row
+  counts, per-task train/test label counts, and each task's own metrics.
+  A task with zero labelled test rows is shown as not scored; null metrics
+  remain null and are never rendered as invented zeroes.
+- The UI states the scientific boundary: labels are not imputed, each task
+  is fit independently, classification requires integer class codes, and
+  the route's random row split is not scaffold/group/temporal/external
+  validation. No shared-trunk or cross-task transfer claim is made.
+- The connection audit no longer classifies the multi-task analyze operation
+  as backend-only; the sole deliberate backend-only operation remains the
+  Tauri host's authenticated shutdown route.
+
+Added regression coverage:
+- Frontend service tests pin the endpoint, generated request DTO, strict
+  metric response parser, nullable metrics, and rejection of malformed
+  metric values.
+- Component tests exercise selection, request payload, result rendering,
+  no-test-label disclosure, API refusals, and the empty-dataset state.
+- Connection-audit and architecture pins now assert that only the Tauri
+  shutdown operation remains backend-only.
+
+Verification boundary: the repository connector can read and write GitHub
+content but cannot execute the local Python, Vitest, TypeScript, Vite, Rust,
+or Windows installer toolchains. The tests are committed for the branch CI
+run; no local test result, browser acceptance, Windows install, or MSI
+verification is claimed.
+
+Skills read for this increment: pharmaml-skill-router (router instructions
+read; CLI execution unavailable in this connector-only environment),
+react-patterns, react-testing, and mle-workflow.

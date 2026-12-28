@@ -505,3 +505,21 @@ def test_hooks_bind_the_services_through_react_stores() -> None:
     # the singleton stream/tracker (§5.2's application services)
     assert "getEventStream" in hooks
     assert "getJobTracker" in hooks
+
+
+def test_masked_multitask_route_is_consumed_by_the_ml_workspace() -> None:
+    """r774: generated DTO, typed client, UI panel, and live route stay connected."""
+    client = _read(FRONTEND / "src" / "services" / "ml" / "client.ts")
+    panel = _read(FRONTEND / "src" / "features" / "ml" / "MultiTaskLearningLane.tsx")
+    page = _read(FRONTEND / "src" / "features" / "ml" / "MLPage.tsx")
+    connection_audit = _read(ROOT / "tools" / "connection_audit.py")
+    route = "/api/v1/ml/multitask/analyze"
+
+    assert route in client
+    assert "MultitaskAnalyzeRequest" in client
+    assert "parseMultitaskAnalyzeResponse" in client
+    assert "mlApi.multitaskAnalyze" in panel
+    assert "MultiTaskLearningLane" in page
+    assert "never imputed" in panel
+    assert "No labelled test rows" in panel
+    assert route not in connection_audit

@@ -104,3 +104,32 @@ The vitest suite (6) and the drift guard (12) pin the frontend contract.
   other ML lanes.
 - The demo frame is SYNTHETIC — every number it produces is a model
   estimate over generated data, never an experimental fact.
+
+
+## Independent masked-label multi-task analysis (Studio)
+
+The Multi-Response Regression workspace also exposes a separate masked-label
+evaluator backed by pharmaml.ml.multitask. Do not conflate it with the
+per_target missing-value strategy described above: the latter is one
+MultiOutputRegressor fit strategy inside the generic multi-response trainer;
+the masked-label route fits one independent estimator per endpoint.
+
+The Studio panel sends POST /api/v1/ml/multitask/analyze with a registered
+dataset ID, one shared numeric feature block, at least two task columns,
+per-task regression/classification types, a test fraction, and a random seed.
+The response reports the explicit finite-value label mask, per-task labelled
+and missing counts, the common row split, and per-task test metrics.
+
+Missing, blank, non-numeric, NaN, and infinite task labels are treated as
+unobserved; they are never imputed or used to drop observations from another
+task. Feature median imputation and scaling are fitted inside each task's
+labelled training rows. Regression reports R2/RMSE/MAE; classification reports
+ROC-AUC/accuracy/weighted F1 for integer class codes. Metrics remain null
+where the engine cannot support a statistic, and a task with no labelled test
+rows is explicitly not scored.
+
+Scope boundaries: this route is a synchronous report/evaluation operation.
+It does not register persistent models, expose a prediction endpoint, or
+claim a shared representation, cross-task transfer, group/scaffold/time split,
+or external validation. The seeded random row split is not a substitute for
+those validation designs.

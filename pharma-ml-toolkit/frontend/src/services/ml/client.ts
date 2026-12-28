@@ -201,6 +201,8 @@ type PharmacogenomicsAnalyzeRequest =
   components["schemas"]["PharmacogenomicsAnalyzeRequest"];
 type MultiobjectiveOptimizeRequest =
   components["schemas"]["MultiObjectiveOptimizeRequest"];
+export type MultitaskAnalyzeRequest =
+  components["schemas"]["MultitaskAnalyzeRequest"];
 type WorkflowRunRequest = components["schemas"]["WorkflowRunRequest"];
 type SemiSupervisedTrainRequest =
   components["schemas"]["SemiSupervisedTrainRequest"];
@@ -1743,6 +1745,61 @@ export interface PharmacogenomicsAnalyzeResponse {
   };
   readonly provenance: PharmacogenomicsProvenance;
   readonly note: string;
+}
+
+// -- the masked-label multi-task evaluator (r774 SPA connection) ------
+
+export type MultiTaskTaskType = "regression" | "classification";
+
+export interface MultitaskMaskTaskRow {
+  readonly task: string;
+  readonly n_labeled: number;
+  readonly n_missing: number;
+  readonly label_rate: number;
+}
+
+export interface MultitaskMaskSummary {
+  readonly schema: "pharmaml-multitask/1";
+  readonly n_rows: number;
+  readonly n_tasks: number;
+  readonly n_labeled_total: number;
+  readonly n_missing_total: number;
+  readonly n_rows_complete: number;
+  readonly n_rows_any: number;
+  readonly n_rows_none: number;
+  readonly per_task: readonly MultitaskMaskTaskRow[];
+}
+
+export interface MultitaskTaskResult {
+  readonly task: string;
+  readonly task_type: MultiTaskTaskType;
+  readonly model: string;
+  readonly n_train_labeled: number;
+  readonly n_train_missing: number;
+  readonly n_test_labeled: number;
+  readonly n_test_missing: number;
+  readonly metrics: Readonly<Record<string, number | null>>;
+}
+
+export interface MultitaskAnalyzeResponse {
+  readonly mode: "sync";
+  readonly schema: "pharmaml-multitask/1";
+  readonly dataset_id: string;
+  readonly n_rows: number;
+  readonly features: readonly string[];
+  readonly feature_columns: readonly string[];
+  readonly tasks: readonly string[];
+  readonly task_types: Readonly<Record<string, MultiTaskTaskType>>;
+  readonly split: {
+    readonly test_size: number;
+    readonly random_state: number;
+    readonly n_rows_train: number;
+    readonly n_rows_test: number;
+  };
+  readonly mask: MultitaskMaskSummary;
+  readonly per_task: readonly MultitaskTaskResult[];
+  readonly notes: readonly string[];
+  readonly engine: string;
 }
 
 // -- the multi-objective HPO lane (part13 Phase 5's last remainder item) ---
@@ -3471,6 +3528,22 @@ export const mlApi = {
       raw,
       "pharmacogenomics analyze",
     );
+  },
+
+  /**
+   * POST /api/v1/ml/multitask/analyze — the masked-label, independent
+   * per-task evaluator. The request DTO comes from generated OpenAPI
+   * types; the strict parser preserves null metrics and each task's
+   * own observed-label counts rather than fabricating a score.
+   */
+  async multitaskAnalyze(
+    params: MultitaskAnalyzeRequest,
+  ): Promise<MultitaskAnalyzeResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/ml/multitask/analyze",
+      params,
+    );
+    return parseMultitaskAnalyzeResponse(raw, "multi-task analyze");
   },
 
   /**
@@ -7206,6 +7279,326 @@ function parsePharmacogenomicsAnalyzeResponse(
 }
 
 // -- the multi-objective lane's §8.1 runtime parsers ---------------------
+
+function requiredMultiTaskNumber(
+  value: unknown,
+  what: string,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(what + " must be a finite number");
+  }
+  return value;
+}
+
+function requiredMultiTaskCount(value: unknown, what: string): number {
+  const count = requiredMultiTaskNumber(value, what);
+  if (!Number.isInteger(count) || count < 0) {
+    throw new Error(what + " must be a non-negative integer");
+  }
+  return count;
+}
+
+function nullableMultiTaskNumber(
+  value: unknown,
+  what: string,
+): number | null {
+  if (value === null) return null;
+  return requiredMultiTaskNumber(value, what);
+}
+
+function requiredMultiTaskStrings(value: unknown, what: string): string[] {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
+    throw new Error(what + " must be an array of strings");
+  }
+  return [...value];
+}
+
+function parseMultiTaskMetrics(
+  raw: unknown,
+  taskType: MultiTaskTaskType,
+  what: string,
+): Readonly<Record<string, number | null>> {
+  const record = expectObject(raw, what);
+  const expected =
+    taskType === "regression"
+      ? ["r2", "rmse", "mae"]
+      : ["roc_auc", "accuracy", "f1"];
+  const actual = Object.keys(record).sort();
+  const expectedSorted = [...expected].sort();
+  if (
+    actual.length !== expectedSorted.length ||
+    actual.some((key, index) => key !== expectedSorted[index])
+  ) {
+    throw new Error(what + " does not match the " + taskType + " metric contract");
+  }
+  const metrics: Record<string, number | null> = {};
+  for (const name of expected) {
+    metrics[name] = nullableMultiTaskNumber(record[name], what + "." + name);
+  }
+  return metrics;
+}
+
+/** Strictly narrow the real masked-label analysis result. */
+export function parseMultitaskAnalyzeResponse(
+  raw: unknown,
+  what: string,
+): MultitaskAnalyzeResponse {
+  const r = expectObject(raw, what);
+  if (r["mode"] !== "sync") throw new Error(what + ": mode is not sync");
+  if (r["schema"] !== "pharmaml-multitask/1") {
+    throw new Error(what + ": unexpected schema");
+  }
+  if (r["engine"] !== "pharmaml.ml.multitask") {
+    throw new Error(what + ": unexpected engine");
+  }
+
+  const features = requiredMultiTaskStrings(r["features"], what + " features");
+  const featureColumns = requiredMultiTaskStrings(
+    r["feature_columns"],
+    what + " feature_columns",
+  );
+  const tasks = requiredMultiTaskStrings(r["tasks"], what + " tasks");
+  if (
+    features.length !== featureColumns.length ||
+    features.some((column, index) => column !== featureColumns[index])
+  ) {
+    throw new Error(what + ": features and feature_columns differ");
+  }
+  if (tasks.length < 2 || new Set(tasks).size !== tasks.length) {
+    throw new Error(what + ": tasks must contain at least two unique columns");
+  }
+
+  const taskTypesRaw = expectObject(r["task_types"], what + " task_types");
+  const taskTypes: Record<string, MultiTaskTaskType> = {};
+  for (const task of tasks) {
+    const value = taskTypesRaw[task];
+    if (value !== "regression" && value !== "classification") {
+      throw new Error(what + ": invalid task type for " + task);
+    }
+    taskTypes[task] = value;
+  }
+  if (Object.keys(taskTypesRaw).length !== tasks.length) {
+    throw new Error(what + ": task_types does not match tasks");
+  }
+
+  const splitRaw = expectObject(r["split"], what + " split");
+  const maskRaw = expectObject(r["mask"], what + " mask");
+  if (maskRaw["schema"] !== "pharmaml-multitask/1") {
+    throw new Error(what + ": unexpected mask schema");
+  }
+  const maskRowsRaw = maskRaw["per_task"];
+  if (!Array.isArray(maskRowsRaw)) {
+    throw new Error(what + ": mask.per_task is not an array");
+  }
+  const maskRows = maskRowsRaw.map((item, index) => {
+    const row = expectObject(item, what + " mask.per_task[" + index + "]");
+    const task = row["task"];
+    if (typeof task !== "string" || !tasks.includes(task)) {
+      throw new Error(what + ": mask.per_task contains an unknown task");
+    }
+    return {
+      task,
+      n_labeled: requiredMultiTaskCount(
+        row["n_labeled"],
+        what + " mask.per_task.n_labeled",
+      ),
+      n_missing: requiredMultiTaskCount(
+        row["n_missing"],
+        what + " mask.per_task.n_missing",
+      ),
+      label_rate: requiredMultiTaskNumber(
+        row["label_rate"],
+        what + " mask.per_task.label_rate",
+      ),
+    };
+  });
+  if (
+    maskRows.length !== tasks.length ||
+    tasks.some((task) => !maskRows.some((row) => row.task === task))
+  ) {
+    throw new Error(what + ": mask.per_task does not match tasks");
+  }
+
+  const perTaskRaw = r["per_task"];
+  if (!Array.isArray(perTaskRaw)) {
+    throw new Error(what + ": per_task is not an array");
+  }
+  const perTask = perTaskRaw.map((item, index) => {
+    const row = expectObject(item, what + " per_task[" + index + "]");
+    const task = row["task"];
+    if (typeof task !== "string" || !tasks.includes(task)) {
+      throw new Error(what + ": per_task contains an unknown task");
+    }
+    const taskType = row["task_type"];
+    if (taskType !== "regression" && taskType !== "classification") {
+      throw new Error(what + ": per_task task type is invalid");
+    }
+    if (taskType !== taskTypes[task]) {
+      throw new Error(what + ": per_task task type does not match task_types");
+    }
+    if (typeof row["model"] !== "string") {
+      throw new Error(what + ": per_task model is not a string");
+    }
+    return {
+      task,
+      task_type: taskType,
+      model: row["model"],
+      n_train_labeled: requiredMultiTaskCount(
+        row["n_train_labeled"],
+        what + " per_task.n_train_labeled",
+      ),
+      n_train_missing: requiredMultiTaskCount(
+        row["n_train_missing"],
+        what + " per_task.n_train_missing",
+      ),
+      n_test_labeled: requiredMultiTaskCount(
+        row["n_test_labeled"],
+        what + " per_task.n_test_labeled",
+      ),
+      n_test_missing: requiredMultiTaskCount(
+        row["n_test_missing"],
+        what + " per_task.n_test_missing",
+      ),
+      metrics: parseMultiTaskMetrics(
+        row["metrics"],
+        taskType,
+        what + " per_task.metrics",
+      ),
+    };
+  });
+  if (
+    perTask.length !== tasks.length ||
+    tasks.some((task) => !perTask.some((row) => row.task === task))
+  ) {
+    throw new Error(what + ": per_task does not match tasks");
+  }
+
+  const responseRows = requiredMultiTaskCount(r["n_rows"], what + " n_rows");
+  const trainRows = requiredMultiTaskCount(
+    splitRaw["n_rows_train"],
+    what + " split.n_rows_train",
+  );
+  const testRows = requiredMultiTaskCount(
+    splitRaw["n_rows_test"],
+    what + " split.n_rows_test",
+  );
+  const maskRowsCount = requiredMultiTaskCount(maskRaw["n_rows"], what + " mask.n_rows");
+  const maskTaskCount = requiredMultiTaskCount(maskRaw["n_tasks"], what + " mask.n_tasks");
+  const labelledTotal = requiredMultiTaskCount(
+    maskRaw["n_labeled_total"],
+    what + " mask.n_labeled_total",
+  );
+  const missingTotal = requiredMultiTaskCount(
+    maskRaw["n_missing_total"],
+    what + " mask.n_missing_total",
+  );
+  const rowsAny = requiredMultiTaskCount(maskRaw["n_rows_any"], what + " mask.n_rows_any");
+  const rowsNone = requiredMultiTaskCount(maskRaw["n_rows_none"], what + " mask.n_rows_none");
+  const rowsComplete = requiredMultiTaskCount(
+    maskRaw["n_rows_complete"],
+    what + " mask.n_rows_complete",
+  );
+  if (trainRows + testRows !== responseRows) {
+    throw new Error(what + ": split row counts do not sum to n_rows");
+  }
+  if (maskRowsCount !== responseRows || maskTaskCount !== tasks.length) {
+    throw new Error(what + ": label mask dimensions do not match the dataset");
+  }
+  if (labelledTotal + missingTotal !== responseRows * tasks.length) {
+    throw new Error(what + ": aggregate label counts do not match mask dimensions");
+  }
+  if (rowsAny + rowsNone !== responseRows || rowsComplete > rowsAny) {
+    throw new Error(what + ": complete/any/none row counts are inconsistent");
+  }
+  if (
+    maskRows.reduce((total, row) => total + row.n_labeled, 0) !== labelledTotal ||
+    maskRows.reduce((total, row) => total + row.n_missing, 0) !== missingTotal ||
+    maskRows.some((row) => row.n_labeled + row.n_missing !== responseRows)
+  ) {
+    throw new Error(what + ": per-task mask counts are inconsistent");
+  }
+  for (const row of perTask) {
+    if (row.n_train_labeled + row.n_train_missing !== trainRows) {
+      throw new Error(what + ": per-task training counts do not match split");
+    }
+    if (row.n_test_labeled + row.n_test_missing !== testRows) {
+      throw new Error(what + ": per-task test counts do not match split");
+    }
+    if (
+      row.n_test_labeled === 0 &&
+      Object.values(row.metrics).some((value) => value !== null)
+    ) {
+      throw new Error(what + ": metrics must be null when a task has no labelled test rows");
+    }
+  }
+  const notesRaw = r["notes"];
+  const notes = Array.isArray(notesRaw)
+    ? notesRaw.filter((note): note is string => typeof note === "string")
+    : [];
+  if (typeof r["dataset_id"] !== "string") {
+    throw new Error(what + ": dataset_id is not a string");
+  }
+  return {
+    mode: "sync",
+    schema: "pharmaml-multitask/1",
+    dataset_id: r["dataset_id"],
+    n_rows: requiredMultiTaskCount(r["n_rows"], what + " n_rows"),
+    features,
+    feature_columns: featureColumns,
+    tasks,
+    task_types: taskTypes,
+    split: {
+      test_size: requiredMultiTaskNumber(
+        splitRaw["test_size"],
+        what + " split.test_size",
+      ),
+      random_state: requiredMultiTaskCount(
+        splitRaw["random_state"],
+        what + " split.random_state",
+      ),
+      n_rows_train: requiredMultiTaskCount(
+        splitRaw["n_rows_train"],
+        what + " split.n_rows_train",
+      ),
+      n_rows_test: requiredMultiTaskCount(
+        splitRaw["n_rows_test"],
+        what + " split.n_rows_test",
+      ),
+    },
+    mask: {
+      schema: "pharmaml-multitask/1",
+      n_rows: requiredMultiTaskCount(maskRaw["n_rows"], what + " mask.n_rows"),
+      n_tasks: requiredMultiTaskCount(
+        maskRaw["n_tasks"],
+        what + " mask.n_tasks",
+      ),
+      n_labeled_total: requiredMultiTaskCount(
+        maskRaw["n_labeled_total"],
+        what + " mask.n_labeled_total",
+      ),
+      n_missing_total: requiredMultiTaskCount(
+        maskRaw["n_missing_total"],
+        what + " mask.n_missing_total",
+      ),
+      n_rows_complete: requiredMultiTaskCount(
+        maskRaw["n_rows_complete"],
+        what + " mask.n_rows_complete",
+      ),
+      n_rows_any: requiredMultiTaskCount(
+        maskRaw["n_rows_any"],
+        what + " mask.n_rows_any",
+      ),
+      n_rows_none: requiredMultiTaskCount(
+        maskRaw["n_rows_none"],
+        what + " mask.n_rows_none",
+      ),
+      per_task: maskRows,
+    },
+    per_task: perTask,
+    notes,
+    engine: "pharmaml.ml.multitask",
+  };
+}
 
 /** Narrow the multi-objective provenance + scope block. */
 function parseMultiobjectiveProvenance(

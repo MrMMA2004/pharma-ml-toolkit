@@ -13,10 +13,9 @@ these pins turn its invariants red the moment a lane drifts.
   exist);
 * ZERO unclassified backend-only lanes (a new lane without a SPA caller
   forces an honest BACKEND_ONLY_REASONS entry, never a silent pass);
-* the backend-only census is ZERO (the r426 connect-up — the owner's
-  standing directive wired all thirteen R424-classified lanes: every
-  one of the 230 live operations now has a SPA consumer; a change
-  here is a real product decision this pin makes explicit);
+* exactly one BACKEND-ONLY operation remains: the Tauri host's shutdown
+  endpoint (host lifecycle, never called by the SPA); all other HTTP
+  operations must have a frontend caller and generated contract pins;
 * spot-pins: representative lanes stay CONNECTED with their known
   client files (chemistry descriptors, amr workspace-audit, the jobs
   lane, the runs lineage lane).
