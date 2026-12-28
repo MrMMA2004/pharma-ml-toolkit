@@ -26,9 +26,6 @@ def test_compiles_arithmetic_and_whitelisted_vector_functions() -> None:
 
 
 def test_runtime_exponents_are_bounded_for_scalars_and_arrays() -> None:
-    import numpy as np
-    import pytest
-
     expression = compile_numeric_expression(
         "base ** power",
         allowed_names={"base", "power"},
@@ -50,8 +47,6 @@ def test_runtime_exponents_are_bounded_for_scalars_and_arrays() -> None:
 
 
 def test_ode_event_and_observation_inputs_must_be_finite_and_non_negative() -> None:
-    import pytest
-
     from pharmaml.pharma.odesim import Event, EventSchedule
 
     for kwargs in (
@@ -77,8 +72,6 @@ def test_ode_event_and_observation_inputs_must_be_finite_and_non_negative() -> N
 
 
 def test_ode_rejects_non_finite_steps_and_dose_event_overflow() -> None:
-    import pytest
-
     from pharmaml.pharma.odesim import EventSchedule, ODEModel, solve_ode
 
     model = ODEModel("d/dt(a) = 0; a(0) = 1e308")
