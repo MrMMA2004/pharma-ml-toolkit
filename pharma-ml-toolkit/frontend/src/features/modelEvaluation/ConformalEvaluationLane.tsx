@@ -134,11 +134,13 @@ function CoverageDiagnosticsTable({
   diagnostics,
   title,
   ariaLabel,
+  groupHeader,
   strings,
 }: {
   readonly diagnostics: CoverageDiagnosticsBlock;
   readonly title: string;
   readonly ariaLabel: string;
+  readonly groupHeader: string;
   readonly strings: ConformalStrings;
 }) {
   const rows = [diagnostics.overall, ...diagnostics.groups];
@@ -150,7 +152,7 @@ function CoverageDiagnosticsTable({
           <thead className="sticky top-0 bg-[var(--color-muted)]">
             <tr>
               {[
-                strings.headerScaffoldGroup,
+                groupHeader,
                 strings.headerNTest,
                 strings.headerNCovered,
                 strings.headerCoverage,
@@ -233,11 +235,7 @@ export function ConformalEvaluationLane({
 
   useEffect(() => {
     let active = true;
-    if (!loadCatalog || modelId === null) {
-      setCatalogNotes([]);
-      setCatalogError(null);
-      return () => { active = false; };
-    }
+    if (!loadCatalog || modelId === null) return;
     void modelEvaluationApi.catalog()
       .then((catalog) => {
         if (!active) return;
@@ -654,16 +652,18 @@ export function ConformalEvaluationLane({
       <CardHeader>
         <CardTitle className="text-base">{strings.conformalTitle}</CardTitle>
         <CardDescription>{strings.conformalDescription}</CardDescription>
-        {catalogError !== null ? (
+        {loadCatalog && model !== null && catalogError !== null ? (
           <p role="alert" className="text-xs text-[var(--color-destructive)]">
             {fmtN(strings.catalogErrorTemplate, [catalogError])}
           </p>
         ) : null}
-        {catalogNotes.map((note, index) => (
-          <p key={index} className="text-xs text-[var(--color-muted-foreground)]">
-            {note}
-          </p>
-        ))}
+        {loadCatalog && model !== null
+          ? catalogNotes.map((note, index) => (
+              <p key={index} className="text-xs text-[var(--color-muted-foreground)]">
+                {note}
+              </p>
+            ))
+          : null}
       </CardHeader>
       <CardContent className="grid gap-3">
         {model === null ? (
@@ -841,6 +841,9 @@ export function ConformalEvaluationLane({
               String(slice.datasetRows),
             ])}
             {slice.truncated ? strings.sliceTruncatedSuffix : ""}
+            {smilesColumn !== "" && slice.smilesDiagnostics
+              ? fmtN(strings.sliceSmilesSuffixTemplate, [smilesColumn])
+              : ""}
             {smilesColumn !== "" && model?.task === "regression" && !slice.smilesDiagnostics
               ? " Scaffold diagnostics omitted because one or more test SMILES values were missing."
               : ""}
@@ -857,9 +860,6 @@ export function ConformalEvaluationLane({
                 String(regressionResult.n_calibration),
                 String(regressionResult.rank),
               ])}
-            </p>
-            <p className="text-sm text-[var(--color-muted-foreground)]">
-              Radius: {formatNumber(regressionResult.radius)} · mean interval width: {formatNumber(regressionResult.mean_width)}
             </p>
             {regressionResult.empirical !== null ? (
               <p className="text-sm text-[var(--color-foreground)]">
@@ -911,6 +911,9 @@ export function ConformalEvaluationLane({
                   </tbody>
                 </table>
               </div>
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                {fmtN(strings.first20IntervalsTemplate, [String(regressionResult.intervals.length)])}
+              </p>
               </>
             ) : (
               <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -922,6 +925,7 @@ export function ConformalEvaluationLane({
                 diagnostics={regressionResult.coverage_diagnostics}
                 title={strings.coverageDiagnosticsTitle}
                 ariaLabel={strings.coverageTableAria}
+                groupHeader={strings.headerScaffoldGroup}
                 strings={strings}
               />
             ) : null}
@@ -941,6 +945,11 @@ export function ConformalEvaluationLane({
                   : fmtN(strings.thresholdSuffixTemplate, [String(classificationResult.threshold)]),
               ])}
             </p>
+            {classificationResult.class_thresholds !== null ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                {fmtN(strings.labelThresholdsTemplate, [JSON.stringify(classificationResult.class_thresholds)])}
+              </p>
+            ) : null}
             {classificationResult.empirical !== null ? (
               <p className="text-sm text-[var(--color-foreground)]">
                 {fmtN(strings.clsEmpiricalTemplate, [
@@ -954,6 +963,7 @@ export function ConformalEvaluationLane({
               </p>
             ) : null}
             {classificationResult.sets !== null ? (
+              <>
               <div className="max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                 <table className="w-full text-xs" aria-label={strings.labelSetRowsAria}>
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
@@ -976,12 +986,20 @@ export function ConformalEvaluationLane({
                   </tbody>
                 </table>
               </div>
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                {fmtN(strings.first20LabelSetsTemplate, [String(classificationResult.sets.length)])}
+              </p>
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                {strings.clsNoPlotNote}
+              </p>
+              </>
             ) : null}
             {classificationResult.per_class !== null ? (
               <CoverageDiagnosticsTable
                 diagnostics={classificationResult.per_class}
                 title={strings.perClassCoverageTitle}
                 ariaLabel={strings.perClassCoverageTableAria}
+                groupHeader={strings.headerClass}
                 strings={strings}
               />
             ) : null}
