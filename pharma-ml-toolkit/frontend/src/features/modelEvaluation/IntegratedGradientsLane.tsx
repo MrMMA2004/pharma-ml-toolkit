@@ -392,7 +392,9 @@ export function IntegratedGradientsLane({
               value; negative attribution pushes it below. The convergence
               delta is the completeness residual, not an accuracy metric.
               Attributions depend on the chosen baseline and are not causal
-              effects.
+              effects. In QSAR/descriptor space, the straight-line path and
+              feature-wise median may leave the valid descriptor/fingerprint
+              manifold and need not correspond to a real molecule.
             </p>
             <div>
               <Button
