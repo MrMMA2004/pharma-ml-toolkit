@@ -6854,10 +6854,7 @@ export interface components {
             };
             /** Value */
             value: number;
-            /**
-             * Duration
-             * @default null
-             */
+            /** Duration */
             duration?: number | null;
         };
         /** DLTuneReportResponse */
@@ -6895,10 +6892,7 @@ export interface components {
             model: {
                 [key: string]: unknown;
             };
-            /**
-             * Tune
-             * @default null
-             */
+            /** Tune */
             tune?: components["schemas"]["DLTuneReportResponse"] | null;
         };
         /** DLTrainJobResponse */
