@@ -99,12 +99,15 @@ const BATCH = {
 const REGRESSION_RESULT = {
   alpha: 0.1,
   radius: 1.25,
-  n_calibration: 5,
+  n_calibration: 4,
   rank: 5,
   mean_width: 2.5,
   feature_names: ["x1"],
-  intervals: [{ prediction: 25, lower: 23.75, upper: 26.25 }],
-  empirical: { n_test: 1, n_covered: 1, coverage: 1 },
+  intervals: [
+    { prediction: 25, lower: 23.75, upper: 26.25 },
+    { prediction: 35, lower: 33.75, upper: 36.25 },
+  ],
+  empirical: { n_test: 2, n_covered: 2, coverage: 1 },
   coverage_diagnostics: null,
 };
 
@@ -112,12 +115,15 @@ const CLASSIFICATION_RESULT = {
   alpha: 0.1,
   conditional: "split",
   classes: ["active", "inactive"],
-  n_calibration: 5,
+  n_calibration: 4,
   threshold: 0.2,
   class_thresholds: null,
   calibration_summary: null,
-  sets: [{ prediction_set: ["active"], set_size: 1, covered: true }],
-  empirical: { n_test: 1, n_covered: 1, coverage: 1, mean_set_size: 1 },
+  sets: [
+    { prediction_set: ["active"], set_size: 1, covered: true },
+    { prediction_set: ["inactive"], set_size: 1, covered: true },
+  ],
+  empirical: { n_test: 2, n_covered: 2, coverage: 1, mean_set_size: 1 },
   per_class: null,
 };
 
@@ -163,6 +169,8 @@ describe("shared conformal evaluation lane", () => {
       xCal: number[][];
       xTest: number[][];
     };
+    expect(request.xCal).toHaveLength(4);
+    expect(request.xTest).toHaveLength(2);
     const calibrationRows = new Set(request.xCal.map((row: number[]) => row[0]));
     const testRows = request.xTest.map((row: number[]) => row[0]);
     expect(testRows.every((row: number) => !calibrationRows.has(row))).toBe(true);
