@@ -115,6 +115,8 @@ def test_integrated_gradients_explains_the_public_class_probability(
     assert abs(result["convergence_delta"]) < 0.02
     assert result["method"] == "integrated_gradients"
     assert "not a causal effect" in result["interpretation_note"]
+    assert "molecular manifold" in result["interpretation_note"]
+    assert "not a molecular perturbation" in result["interpretation_note"]
 
 
 def test_zero_baseline_is_explicit_and_has_no_dataset_baseline_census(
