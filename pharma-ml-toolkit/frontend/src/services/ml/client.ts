@@ -1113,6 +1113,7 @@ export interface FeaturePermutationResult {
   readonly dataset_id: string;
   readonly dataset_name: string;
   readonly n_rows_available: number;
+  readonly n_rows_sampled: number;
   readonly n_rows_complete: number;
   readonly n_rows_skipped: number;
   readonly n_samples: number;
@@ -5818,6 +5819,7 @@ export function parseFeaturePermutationResult(
   }
   const countKeys = [
     "n_rows_available",
+    "n_rows_sampled",
     "n_rows_complete",
     "n_rows_skipped",
     "n_samples",
@@ -5836,7 +5838,8 @@ export function parseFeaturePermutationResult(
     counts[key] = value;
   }
   if (
-    counts.n_rows_complete + counts.n_rows_skipped !== counts.n_rows_available ||
+    counts.n_rows_sampled > counts.n_rows_available ||
+    counts.n_rows_complete + counts.n_rows_skipped !== counts.n_rows_sampled ||
     counts.n_samples < 2 ||
     counts.n_samples > counts.n_rows_complete ||
     counts.n_samples > 256 ||
@@ -5923,6 +5926,7 @@ export function parseFeaturePermutationResult(
     dataset_id: r["dataset_id"] as string,
     dataset_name: r["dataset_name"] as string,
     n_rows_available: counts.n_rows_available,
+    n_rows_sampled: counts.n_rows_sampled,
     n_rows_complete: counts.n_rows_complete,
     n_rows_skipped: counts.n_rows_skipped,
     n_samples: counts.n_samples,
