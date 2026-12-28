@@ -66,7 +66,7 @@ const RESULT: FeaturePermutationResult = {
   n_rows_sampled: 32,
   n_rows_complete: 31,
   n_rows_skipped: 1,
-  n_samples: 32,
+  n_samples: 31,
   n_features_total: 3,
   n_features_probed: 3,
   feature_columns: ["x1", "x2", "x3"],
@@ -81,7 +81,7 @@ const RESULT: FeaturePermutationResult = {
     { feature: "x3", mean_output_drop: 0.05, absolute_mean_output_change: 0.05 },
   ],
   method: "feature_permutation",
-  method_note: "feature permutation: 3 of 3 features",
+  method_note: "feature permutation: 3 of 3 features, 5 repeats over 31 rows, seed=42",
   interpretation_note: "not a predictive-performance metric or causal effect",
 };
 
