@@ -16,7 +16,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Leakage-aware Top-K feature selection | ML `FeatureSelectionLane`, `POST /api/v1/ml/feature-selection` | DL → Preprocess (tabular datasets) | Connected in this branch. The panel reports fold-aware selection; it does not mutate the registered dataset or silently change DL input columns. |
 | Hyperparameter optimization | DL and ML training routes | Both workflows | Already share `pharmaml.ml.hpo.HPOStudy`. DL exposes a bounded custom search space with TPE/random sampling; ML currently uses each estimator registry's parameter grid. Do not fork the HPO engine. |
 | Trained-model registry and prediction | ML session model store and `POST /api/v1/ml/predict` | Both workflows | Already shared for compatible tabular estimators. DL graph models retain their dedicated graph prediction route because their input contract differs. |
-| Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*` | ML and DL trained models | Backend explicitly accepts models trained by either `/api/v1/ml/train` or `/api/v1/dl/train`. Keep calibration rows independent of model-training rows; empirical coverage is not the formal guarantee. |
+| Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*`, shared `ConformalEvaluationLane` | ML Explainability and DL Evaluate | Connected to both workflows. The shared UI excludes the recorded training dataset, requires an independence attestation, obtains aligned columns in one batch, and partitions eligible rows into disjoint seeded calibration/test subsets. The backend accepts both ML- and DL-trained tabular estimators. |
 | Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Not currently supported by the SHAP engine: its route uses tree explainers and explicitly refuses torch networks. A separate gradient/permutation attribution engine with model-family-specific validation is needed before exposing this in DL. |
@@ -51,9 +51,10 @@ chosen columns before DL training. This avoids implying that the current
 3. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining different
    model-specific controls.
-4. **Common evaluation panel:** extract the existing conformal workflow UI
-   into a reusable component so it can be mounted in both ML and DL without
-   duplicating its bounded column bridge or calibration/test separation.
+4. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
+   partitioning where the domain supports it, and record the selected split
+   design in the evaluation result/provenance. The current shared panel uses a
+   seeded random partition and explicitly states the exchangeability assumption.
 5. **Cross-family comparison:** compare ML and DL models only on a common,
    explicitly defined held-out dataset and metric contract; do not compare
    ML CV means with DL validation scores as if they were equivalent.
@@ -65,3 +66,38 @@ endpoint; no backend behavior or request schema was changed. A frontend
 plumbing regression test was added. This connector session cannot execute
 Vitest, TypeScript, browser, Python, or native desktop acceptance; CI remains
 the required verification gate.
+
+
+## Independent-data conformal workflow (r775)
+
+The conformal panel is now a shared frontend component mounted in both ML
+(Explainability & Uncertainty) and DL (Evaluate). The previous ML panel pulled
+calibration and test rows from the model's own training dataset. That violated
+the backend's documented calibration boundary, so the old path was removed.
+
+The shared panel now:
+- excludes the dataset ID stored on the trained model from the calibration/test
+  dataset selector;
+- requires an explicit user attestation that the selected dataset was not used
+  for fitting, tuning, feature selection, or prior model selection and does not
+  duplicate training observations;
+- requests the model's exact ordered feature columns, one observed target
+  column, and an optional SMILES column through one aligned batch-column read;
+- filters rows with missing/non-numeric features or missing targets, then
+  applies a deterministic seeded shuffle and partitions non-overlapping rows
+  into calibration and test subsets;
+- mirrors the backend bounds (2–2000 calibration rows; 1–1000 test rows) and
+  reports rows skipped, available, sampled, and whether source truncation
+  occurred;
+- uses the same service and strict response parsers for regression intervals
+  and classification prediction sets, regardless of whether the model was
+  trained in ML or tabular DL.
+
+Scientific boundary: excluding the exact training dataset ID is necessary but
+not sufficient to prove independence. The app cannot detect duplicate or
+derived datasets under different IDs, indirect leakage through feature/model
+selection, or non-exchangeable sampling. The attestation and warning make this
+limitation explicit. The seeded random partition creates disjoint calibration
+and test subsets, but it does not establish exchangeability or remove
+distribution shift. Empirical test coverage remains an empirical estimate,
+not the conformal finite-sample guarantee.
