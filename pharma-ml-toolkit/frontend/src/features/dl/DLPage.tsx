@@ -96,6 +96,7 @@ import type { components } from "@/types/api.d";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
+import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
  * workflow:
@@ -3279,6 +3280,26 @@ export function DLPage({
           </CardContent>
         </Card>
         </>
+        {selected !== null ? (
+          <div className="mt-4 space-y-2">
+            <Card>
+              <CardContent>
+                <p className="text-sm font-medium text-[var(--color-foreground)]">
+                  ML feature-selection methods for tabular deep learning
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                  Reuses the Machine Learning workflow's leakage-aware Top-K
+                  selector. This is a diagnostic report: it does not silently
+                  alter the registered dataset or the DL model's input columns.
+                  Apply a chosen feature set by creating a derived dataset
+                  before training. This lane is for tabular datasets; it is not
+                  applied to graph, sequence, or image representations.
+                </p>
+              </CardContent>
+            </Card>
+            <FeatureSelectionLane selected={selected} />
+          </div>
+        ) : null}
       )}
 
       {stage === "select-architecture" && (
