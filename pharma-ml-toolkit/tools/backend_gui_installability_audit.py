@@ -365,9 +365,12 @@ def _openapi_schema_shape(
         if not reference.startswith(prefix):
             return {"ref": reference, "resolved": False}
         name = reference[len(prefix):]
+        schema_components = components.get("schemas", components)
+        if not isinstance(schema_components, dict):
+            return {"ref": name, "resolved": False}
         if name in seen:
-            return {"ref": name, "resolved": name in components, "recursive": True}
-        target = components.get(name)
+            return {"ref": name, "resolved": name in schema_components, "recursive": True}
+        target = schema_components.get(name)
         if not isinstance(target, dict):
             return {"ref": name, "resolved": False}
         nested_seen = set(seen)
