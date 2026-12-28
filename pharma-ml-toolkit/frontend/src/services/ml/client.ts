@@ -5839,6 +5839,7 @@ export function parseFeaturePermutationResult(
     counts.n_rows_complete + counts.n_rows_skipped !== counts.n_rows_available ||
     counts.n_samples < 2 ||
     counts.n_samples > counts.n_rows_complete ||
+    counts.n_samples > 256 ||
     counts.n_features_probed < 1 ||
     counts.n_features_probed > 64 ||
     counts.n_features_probed > counts.n_features_total ||
@@ -5888,16 +5889,29 @@ export function parseFeaturePermutationResult(
       absolute_mean_output_change: absolute,
     };
   });
+  const rankingFeatures = new Set(ranking.map((row) => row.feature));
+  if (
+    rankingFeatures.size !== ranking.length ||
+    featureColumns.some((feature) => !rankingFeatures.has(feature)) ||
+    ranking.some(
+      (row, index) =>
+        index > 0 &&
+        row.absolute_mean_output_change > ranking[index - 1]!.absolute_mean_output_change,
+    )
+  ) {
+    throw new Error(`${what}: ranking must contain every selected feature once, ordered by absolute change`);
+  }
   const outputLabel = r["output_label"];
   if (
     task === "regression" && outputLabel !== null ||
     task === "classification" &&
-      !(typeof outputLabel === "string" || typeof outputLabel === "number" || outputLabel === null)
+      !(typeof outputLabel === "string" || typeof outputLabel === "number" || typeof outputLabel === "boolean" || outputLabel === null)
   ) {
     throw new Error(`${what}: output_label is incompatible with the model task`);
   }
   if (
     task === "regression" && counts.output_index !== 0 ||
+    counts.output_index > 255 ||
     counts.seed > 2147483647
   ) {
     throw new Error(`${what}: output_index or seed is out of range`);
