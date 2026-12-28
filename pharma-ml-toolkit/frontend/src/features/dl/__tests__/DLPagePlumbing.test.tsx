@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DLPage } from "@/features/dl/DLPage";
+import { en } from "@/services/i18n";
 import type { DatasetView } from "@/services/datasets/client";
 
 /**
@@ -264,7 +265,7 @@ describe("ML capability reuse in the tabular DL workflow", () => {
     );
 
     expect(
-      await screen.findByText("ML feature-selection methods for tabular deep learning"),
+      await screen.findByText(en.mlFeatureSelection.title),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/does not silently alter the registered dataset or the DL model's input columns/i),
