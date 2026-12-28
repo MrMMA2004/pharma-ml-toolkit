@@ -102,7 +102,8 @@ def test_regression_output_sensitivity_probes_selected_model_features() -> None:
         assert result["task"] == "regression"
         assert result["score_kind"] == "mean_prediction"
         assert result["n_rows_available"] == 72
-        assert result["n_rows_complete"] == 72
+        assert result["n_rows_sampled"] == 32
+        assert result["n_rows_complete"] == 32
         assert result["n_rows_skipped"] == 0
         assert result["n_samples"] == 32
         assert result["n_features_total"] == 3
@@ -165,3 +166,42 @@ def test_unknown_model_and_invalid_feature_selection_are_refused() -> None:
         )
         assert response.status_code == 422
         assert "trained model's input features" in response.json()["detail"]
+
+def test_non_finite_rows_are_counted_inside_the_bounded_sample() -> None:
+    with _client() as client:
+        train_id = _upload_regression(client)
+        model = _train(client, train_id, "regression")
+        csv = (
+            "x1,x2,x3\\n"
+            "1,2,3\\n"
+            ",4,5\\n"
+            "3,4,5\\n"
+            "4,5,6\\n"
+            "5,6,7\\n"
+        )
+        uploaded = client.post(
+            "/api/v1/datasets",
+            headers=_headers(),
+            files={"file": ("sample-with-missing.csv", csv.encode(), "text/csv")},
+            data={"mode": "sync"},
+        )
+        assert uploaded.status_code == 200, uploaded.text
+        dataset_id = uploaded.json()["dataset"]["dataset_id"]
+        response = client.post(
+            "/api/v1/ml/feature-permutation",
+            headers=_headers(),
+            json={
+                "model_id": model["model_id"],
+                "dataset_id": dataset_id,
+                "max_rows": 5,
+                "n_repeats": 2,
+                "seed": 3,
+            },
+        )
+        assert response.status_code == 200, response.text
+        result = response.json()["sensitivity"]
+        assert result["n_rows_available"] == 5
+        assert result["n_rows_sampled"] == 5
+        assert result["n_rows_complete"] + result["n_rows_skipped"] == 5
+        assert result["n_samples"] == result["n_rows_complete"]
+
