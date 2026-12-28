@@ -12,7 +12,9 @@ import math
 import operator
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, cast, Callable, cast
+from typing import Any, Callable, cast
+
+import numpy as np
 
 _BINARY_OPERATORS = {
     ast.Add: operator.add,
