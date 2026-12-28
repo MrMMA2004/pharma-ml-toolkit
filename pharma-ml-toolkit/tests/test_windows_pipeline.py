@@ -450,6 +450,15 @@ def test_installed_acceptance_runs_all_six_imported_dataset_statplots():
     for kind in ("box", "histogram", "ecdf", "regression", "pairgrid", "clustermap"):
         assert f'"{kind}"' in runner
 
+def test_statplots_acceptance_returns_to_overview_before_loading_demo():
+    runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
+    helper = runner.split("async function runImportedStatPlotsSmoke", 1)[1].split(
+        "function startNativeSaveDialogAutomation", 1
+    )[0]
+    assert 'name: /^Overview$/i' in helper
+    assert "DemoDataSection is mounted in WorkflowShell's Overview extra" in helper
+
+
 def test_pkpd_ode_acceptance_uses_unanchored_numbered_stage_locator():
     runner = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
     assert "name: /Fit" in runner
