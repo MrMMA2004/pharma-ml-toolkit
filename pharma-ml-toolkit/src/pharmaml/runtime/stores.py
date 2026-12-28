@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import builtins
 import hashlib
+import json
 import pickle
 import threading
 import time
@@ -1030,19 +1031,21 @@ class ActiveLearningRunRecord:
 
 
 class ActiveLearningRunStore:
-    """Bound session registry of active-learning query runs.
+    """Bounded session registry of active-learning query runs.
 
-    Deliberately NOT persistent: a run holds a live loop (a fitted
-    model + the labeled/pool frames), and the honest contract is
-    "exported IDs stay verifiable for this session".  Oldest-first
-    eviction at the cap matches every other session store.
+    When constructed with a :class:`~pharmaml.runtime.persistence.Persistence`
+    backend the runs (including the live loop) are written through to
+    SQLite + the file vault and recovered on startup, so exported IDs
+    stay verifiable across restarts.  Oldest-first eviction at the cap
+    matches every other session store.
     """
 
     MAX_ENTRIES = MAX_ACTIVE_LEARNING_RUNS
 
-    def __init__(self) -> None:
+    def __init__(self, persistence: Any = None) -> None:
         self._items: dict[str, ActiveLearningRunRecord] = {}
         self._lock = threading.RLock()
+        self._persistence = persistence
 
     def register(
         self,
@@ -1077,9 +1080,19 @@ class ActiveLearningRunStore:
         with self._lock:
             while len(self._items) >= self.MAX_ENTRIES:
                 oldest = next(iter(self._items))
-                self._items.pop(oldest, None)
+                self._forget(oldest)
             self._items[run_id] = record
+            if self._persistence is not None:
+                import pickle
+
+                payload = pickle.dumps(loop, protocol=pickle.HIGHEST_PROTOCOL)
+                self._persistence.save_active_learning_run(record.view(), payload)
         return record
+
+    def _forget(self, run_id: str) -> None:
+        record = self._items.pop(run_id, None)
+        if record is not None and self._persistence is not None:
+            self._persistence.delete_active_learning_run(run_id)
 
     def get(self, run_id: str) -> ActiveLearningRunRecord | None:
         with self._lock:
@@ -1091,6 +1104,13 @@ class ActiveLearningRunStore:
             record = self._items.get(run_id)
             if record is not None:
                 record.imported_ids.extend(ids)
+                if self._persistence is not None:
+                    import pickle
+
+                    self._persistence.save_active_learning_run(
+                        record.view(),
+                        pickle.dumps(record.loop, protocol=pickle.HIGHEST_PROTOCOL),
+                    )
 
     def mark_retrained(
         self, run_id: str, import_count: int, round_index: int
@@ -1101,6 +1121,13 @@ class ActiveLearningRunStore:
             if record is not None:
                 record.retrained_import_count = int(import_count)
                 record.retrained_round = int(round_index)
+                if self._persistence is not None:
+                    import pickle
+
+                    self._persistence.save_active_learning_run(
+                        record.view(),
+                        pickle.dumps(record.loop, protocol=pickle.HIGHEST_PROTOCOL),
+                    )
 
     def list(self) -> list[dict]:
         with self._lock:
@@ -1108,4 +1135,55 @@ class ActiveLearningRunStore:
 
     def evict(self, run_id: str) -> bool:
         with self._lock:
-            return self._items.pop(run_id, None) is not None
+            if run_id not in self._items:
+                return False
+            self._forget(run_id)
+            return True
+
+    def recover(self, persistence: Any) -> int:
+        """Rehydrate runs from the persistence backend."""
+        import pickle
+
+        count = 0
+        try:
+            rows = persistence.list_active_learning_runs()
+        except Exception:  # noqa: BLE001
+            return 0
+        for row in rows:
+            try:
+                payload = persistence.load_active_learning_run_payload(
+                    row["run_id"]
+                )
+                if payload is None:
+                    raise ValueError("vault payload missing")
+                loop = pickle.loads(payload)
+                record = ActiveLearningRunRecord(
+                    row["run_id"],
+                    loop,
+                    row["labeled_dataset_id"],
+                    row["pool_dataset_id"],
+                    json.loads(row["feature_columns_json"] or "[]"),
+                    row["target_column"],
+                    row["smiles_column"],
+                    row["id_column"],
+                    row["strategy"],
+                    int(row["n_query"]),
+                    int(row["random_state"]),
+                    json.loads(row["exported_ids_json"] or "[]"),
+                )
+                record.imported_ids = json.loads(
+                    row["imported_ids_json"] or "[]"
+                )
+                record.retrained_import_count = int(
+                    row["retrained_import_count"] or 0
+                )
+                record.retrained_round = int(row["retrained_round"] or 0)
+                record.created_at = row["created_at"]
+                self._items[row["run_id"]] = record
+                count += 1
+            except Exception:  # noqa: BLE001
+                try:
+                    persistence.delete_active_learning_run(row["run_id"])
+                except Exception:  # noqa: BLE001
+                    pass
+        return count

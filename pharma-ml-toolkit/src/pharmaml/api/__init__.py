@@ -187,7 +187,9 @@ def create_app(
     # part35 Phase 4 (slice 5) — the active-learning run registry: the
     # session store whose exported-ID ledger lets the label-import route
     # verify IDs against a real query run before mutating the loop.
-    app.state.active_learning_runs = ActiveLearningRunStore()
+    app.state.active_learning_runs = ActiveLearningRunStore(
+        persistence=persistence
+    )
     # part16 §15.2 (Phase 12) — the experiment-run registry (run
     # lineage recorded at the ml.train completion/failure points).
     app.state.run_store = RunStore(persistence=persistence)
@@ -215,6 +217,10 @@ def create_app(
         app.state.audit_store.load_events(
             persistence.list_audit_events(limit=10_000)
         )
+        try:
+            app.state.active_learning_runs.recover(persistence)
+        except Exception:  # noqa: BLE001
+            pass
 
     def guard(request: Request) -> None:
         secure.guard_request(request)
