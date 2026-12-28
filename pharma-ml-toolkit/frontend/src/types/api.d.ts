@@ -7524,14 +7524,14 @@ export interface components {
             dataset_id?: string | null;
             feature_columns?: string[] | null;
             /** @default 128 */
-            max_rows: number;
+            max_rows?: number;
             model_id: string;
             /** @default 5 */
-            n_repeats: number;
+            n_repeats?: number;
             /** @default 0 */
-            output_index: number;
+            output_index?: number;
             /** @default 42 */
-            seed: number;
+            seed?: number;
         };
         /**
          * FactorSpecModel
