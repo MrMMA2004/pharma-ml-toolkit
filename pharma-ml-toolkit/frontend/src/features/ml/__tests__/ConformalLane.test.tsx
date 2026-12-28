@@ -259,8 +259,7 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
       expect(screen.getByRole("combobox", { name: "Conformal target column" })).toHaveValue("y"),
     );
 
-    const runButton = screen.getByRole("button", { name: "Calibrate and evaluate" });
-    expect(runButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Calibrate and evaluate" })).toBeDisabled();
     await userEvent.clear(screen.getByRole("spinbutton", { name: "Calibration rows" }));
     await userEvent.type(screen.getByRole("spinbutton", { name: "Calibration rows" }), "8");
     await userEvent.clear(screen.getByRole("spinbutton", { name: "Conformal test rows" }));
