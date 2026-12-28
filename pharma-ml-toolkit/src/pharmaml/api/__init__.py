@@ -70,8 +70,8 @@ from pharmaml.exceptions import (
 _logger = logging.getLogger(__name__)
 
 _TRUSTED_ORIGIN_RE = re.compile(
-    r"^https?://tauri\\.localhost$"
-    r"|^https?://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:\\d+)?$"
+    r"^https?://tauri\.localhost$"
+    r"|^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
 )
 _EXPOSED_RESPONSE_HEADERS = (
     "ETag",
