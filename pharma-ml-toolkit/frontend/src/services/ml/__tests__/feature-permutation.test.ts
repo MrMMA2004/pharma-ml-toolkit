@@ -40,7 +40,7 @@ const RESULT = {
       { feature: "x3", mean_output_drop: -0.1, absolute_mean_output_change: 0.1 },
     ],
     method: "feature_permutation",
-    method_note: "feature permutation: 2 of 3 features, 3 repeats over 32 rows, seed=7",
+    method_note: "feature permutation: 2 of 3 features, 3 repeats over 31 rows, seed=7",
     interpretation_note: "not a predictive-performance metric or causal effect",
   },
 };
