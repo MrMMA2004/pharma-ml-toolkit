@@ -1270,6 +1270,47 @@ class TestCaptum187:
         )
         assert np.allclose(additive.attributions, 0.0, atol=1e-12)
 
+    def test_feature_permutation_prefers_public_probability_api_over_layer_stack(self) -> None:
+        from pharmaml.ml.xai import feature_permutation
+
+        matrix = self._background(rows=32, seed=17)
+        matrix[:, 1] = 0.8 * matrix[:, 0] + 0.2 * matrix[:, 1]
+
+        class _Classifier:
+            def predict_proba(self, values: np.ndarray) -> np.ndarray:
+                values = np.asarray(values, dtype=float)
+                logits = 2.0 * values[:, 0] + 1.5 * values[:, 1]
+                positive = 1.0 / (1.0 + np.exp(-logits))
+                return np.column_stack([1.0 - positive, positive])
+
+        class _ClassifierWithInternalStack(_Classifier):
+            pass
+
+        with_stack = _ClassifierWithInternalStack()
+        with_stack._network = self._net()
+        public_only = _Classifier()
+
+        via_stack_bearing_estimator = feature_permutation(
+            with_stack,
+            matrix,
+            self.ROW,
+            n_repeats=5,
+            seed=9,
+            output_index=1,
+        )
+        via_public_estimator = feature_permutation(
+            public_only,
+            matrix,
+            self.ROW,
+            n_repeats=5,
+            seed=9,
+            output_index=1,
+        )
+        assert np.allclose(
+            via_stack_bearing_estimator.attributions,
+            via_public_estimator.attributions,
+        )
+
     def test_feature_permutation_can_probe_a_selected_feature_subset(self) -> None:
         from pharmaml.ml.xai import feature_permutation
 
