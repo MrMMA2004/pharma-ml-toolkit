@@ -486,16 +486,23 @@ class JobManager:
                 continue
             try:
                 future.result(timeout=max(0.0, deadline - time.monotonic()))
-            except SystemExit:
-                # A worker callable can raise SystemExit; the Future stores
-                # it as its exception, but it must not abort host shutdown
-                # before the executor receives its shutdown signal.
-                continue
-            except Exception:  # noqa: BLE001 — drain is bounded and non-throwing
-                # A Future cancelled while still queued is a completed
-                # cancellation, not an undrained worker.
-                if handle.record.state is not JobState.CANCELLED:
+            except TimeoutError:
+                # Only a Future that is still running exceeded the drain
+                # deadline. A worker callable may itself raise TimeoutError;
+                # that Future is done and must not be reported as remaining.
+                if (
+                    not future.done()
+                    and handle.record.state is not JobState.CANCELLED
+                ):
                     remaining.append(handle.record.job_id)
+            except BaseException:  # noqa: BLE001 — worker failures are already recorded
+                # _run() records BaseException as FAILED before completing
+                # its Future. Do not let worker-originated SystemExit,
+                # KeyboardInterrupt, or other BaseException abort host
+                # shutdown. A caller interrupt while the Future is pending
+                # still propagates.
+                if not future.done():
+                    raise
         self._executor.shutdown(wait=False, cancel_futures=True)
         return {
             "drained": len(handles) - len(remaining),
