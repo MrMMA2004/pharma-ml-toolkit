@@ -1550,7 +1550,7 @@ def feature_permutation_route(
             output_index=req.output_index,
             feature_indices=feature_indices,
         )
-    except (XaiError, DataValidationError, ModelError, ValueError, TypeError) as exc:
+    except (XaiError, DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     rows = [
