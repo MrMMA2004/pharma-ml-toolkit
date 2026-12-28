@@ -392,6 +392,11 @@ class TestFilter:
         out, _ = filter_frame(frame, "\x60assay value\x60 > 2")
         assert out["compound"].tolist() == ["B"]
 
+    def test_backticks_inside_comments_are_not_column_aliases(self):
+        frame = pd.DataFrame({"yield": [1.0, 2.0]})
+        out, _ = filter_frame(frame, "yield > 1 # `not_a_column`")
+        assert out["yield"].tolist() == [2.0]
+
     def test_backticks_inside_string_literals_are_not_column_aliases(self):
         frame = pd.DataFrame(
             {"compound": ["`yield`", "yield"], "yield": [1.0, 2.0]}
