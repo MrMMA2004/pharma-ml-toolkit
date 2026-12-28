@@ -180,7 +180,10 @@ function CoverageDiagnosticsTable({
         </table>
       </div>
       <p className="text-xs text-[var(--color-muted-foreground)]">
-        Wilson confidence level: {(diagnostics.confidence * 100).toFixed(1)}% · grouping mode: {diagnostics.mode}
+        {fmtN(strings.wilsonConfidenceTemplate, [
+          (diagnostics.confidence * 100).toFixed(1),
+          diagnostics.mode,
+        ])}
       </p>
     </div>
   );
@@ -703,7 +706,7 @@ export function ConformalEvaluationLane({
                   onChange={(event) => setLabelColumn(event.target.value)}
                   className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm text-[var(--color-foreground)]"
                 >
-                  <option value="">Select target</option>
+                  <option value="">{strings.targetNoneOption}</option>
                   {selectedDataset?.columns
                     .filter((column) => !model.features.includes(column))
                     .map((column) => (
@@ -809,7 +812,7 @@ export function ConformalEvaluationLane({
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 {fmtN(strings.modelFeatureContractTemplate, [
                   String(model.features.length),
-                  labelColumn || "not selected",
+                  labelColumn || strings.notSelectedLabel,
                   selectedDataset.name,
                 ])}
               </p>
@@ -845,13 +848,13 @@ export function ConformalEvaluationLane({
               ? fmtN(strings.sliceSmilesSuffixTemplate, [smilesColumn])
               : ""}
             {smilesColumn !== "" && model?.task === "regression" && !slice.smilesDiagnostics
-              ? " Scaffold diagnostics omitted because one or more test SMILES values were missing."
+              ? " " + strings.scaffoldDiagnosticsOmittedTemplate
               : ""}
           </p>
         ) : null}
 
         {regressionResult !== null ? (
-          <section className="grid gap-2" aria-label="Conformal regression result">
+          <section className="grid gap-2" aria-label={strings.conformalRegressionResultAria}>
             <p className="text-sm font-medium text-[var(--color-foreground)]">
               {fmtN(strings.regLineTemplate, [
                 String(regressionResult.alpha),
@@ -879,10 +882,10 @@ export function ConformalEvaluationLane({
                     ariaLabel={strings.intervalPlotTitle}
                     height={260}
                     data={buildConformalIntervalTraces(regressionResult.intervals)}
-                    emptyHint="No interval rows to chart."
+                    emptyHint={strings.intervalPlotEmptyHint}
                     layout={{
-                      xaxis: { title: { text: "independent test row" } },
-                      yaxis: { title: { text: "prediction and interval bounds" } },
+                      xaxis: { title: { text: strings.intervalXAxisTitle } },
+                      yaxis: { title: { text: strings.intervalYAxisTitle } },
                     }}
                   />
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
@@ -933,7 +936,7 @@ export function ConformalEvaluationLane({
         ) : null}
 
         {classificationResult !== null ? (
-          <section className="grid gap-2" aria-label="Conformal classification result">
+          <section className="grid gap-2" aria-label={strings.conformalClassificationResultAria}>
             <p className="text-sm font-medium text-[var(--color-foreground)]">
               {fmtN(strings.clsLineTemplate, [
                 String(classificationResult.alpha),
@@ -980,7 +983,7 @@ export function ConformalEvaluationLane({
                         <td className="px-3 py-1.5">{index + 1}</td>
                         <td className="px-3 py-1.5">{row.prediction_set.map(String).join(", ")}</td>
                         <td className="px-3 py-1.5 tabular-nums">{row.set_size}</td>
-                        <td className="px-3 py-1.5">{row.covered === null ? "—" : row.covered ? "Yes" : "No"}</td>
+                        <td className="px-3 py-1.5">{row.covered === null ? "—" : row.covered ? strings.yesLabel : strings.noLabel}</td>
                       </tr>
                     ))}
                   </tbody>
