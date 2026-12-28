@@ -252,3 +252,22 @@ describe("the global-search stage-request plumbing (part27 Phase 5, r447)", () =
     expect(onConsumed).toHaveBeenCalledTimes(2);
   });
 });
+
+
+describe("ML capability reuse in the tabular DL workflow", () => {
+  it("exposes the leakage-aware ML feature selector in DL preprocessing", async () => {
+    render(
+      <DLPage
+        stageRequest={{ stageId: "preprocess", nonce: 10 }}
+        onStageRequestConsumed={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText("ML feature-selection methods for tabular deep learning"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/does not silently alter the registered dataset or the DL model's input columns/i),
+    ).toBeInTheDocument();
+  });
+});
