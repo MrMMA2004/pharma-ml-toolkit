@@ -1211,11 +1211,6 @@ export function MLPage({
     setSelectedModel("");
     setSplitSmilesColumn("");
     setSplitGroupColumn("");
-    setCfRegResult(null);
-    setCfClsResult(null);
-    setCfSlice(null);
-    setCfError(null);
-    setCfSmilesColumn("");
     try {
       const view = await datasetsApi.view(datasetId);
       setSelected(view);
@@ -3512,6 +3507,8 @@ export function MLPage({
         cleaningResult,
         algorithmCatalogResult,
         featureSelectionResult,
+        cfClsResult: null,
+        cfRegResult: null,
         adCatalogResult,
       }),
     [
