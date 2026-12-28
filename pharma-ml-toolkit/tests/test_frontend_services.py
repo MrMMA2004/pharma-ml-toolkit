@@ -315,7 +315,18 @@ def test_dataset_rest_surface_covered() -> None:
         # confirmation surface (read-only by design)
         "/api/v1/datasets/bulk-preview": {"POST"},
     }
-    assert backend == expected | quality_lane, (
+    # r774 (the part35-followups absorption): the card-export family —
+    # backend-first lanes (the SPA card surface is the registered next
+    # step; BACKEND_ONLY_REASONS in tools/connection_audit.py carries
+    # the census), so like the quality lane they ride the backend
+    # surface without a datasets-client coverage demand.
+    card_lanes = {
+        "/api/v1/datasets/{dataset_id}/card": {"GET", "POST"},
+        "/api/v1/datasets/{dataset_id}/dataset-card": {"GET", "POST"},
+        "/api/v1/datasets/card": {"POST"},
+        "/api/v1/datasets/dataset-card": {"POST"},
+    }
+    assert backend == expected | quality_lane | card_lanes, (
         f"the backend dataset routes moved: {backend}"
     )
 

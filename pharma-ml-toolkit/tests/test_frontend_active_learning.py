@@ -93,7 +93,10 @@ class TestActiveLearningImportPins:
         init = _read(API_INIT)
         assert "from .stores import (" in init
         assert "ActiveLearningRunStore," in init
-        assert "app.state.active_learning_runs = ActiveLearningRunStore()" in init
+        assert (
+        "app.state.active_learning_runs = ActiveLearningRunStore(" in init
+        and "persistence=persistence" in init
+    ), "the run-store registration left the app state"
         stores = _read(RUNTIME_STORES)
         assert "class ActiveLearningRunStore:" in stores
         assert "class ActiveLearningRunRecord:" in stores

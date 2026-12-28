@@ -10,6 +10,7 @@ refusal is verbatim; no pose, trajectory or estimate is fabricated.
 from __future__ import annotations
 
 import copy
+import os
 import stat
 
 import pandas as pd
@@ -39,7 +40,33 @@ def _pdbqt_atom(name: str) -> str:
 
 
 def _fake_vina(tmp_path) -> str:
-    """An executable that writes a two-pose Vina output PDBQT."""
+    """An executable that writes a two-pose Vina output PDBQT.
+
+    POSIX keeps the /bin/sh stub. Windows gets a .bat twin: a POSIX
+    script is not a valid Win32 application (WinError 193), so the
+    stub-executable probe must speak the host's launcher dialect. Both
+    variants consume ``--out <path>`` from argv and emit the same two
+    poses; the docking resolver accepts either (a non-PE file passes
+    ``_pe_argv`` through as a plain argv head).
+    """
+    if os.name == "nt":
+        script = tmp_path / "fake-vina.bat"
+        script.write_text(
+            "@echo off\r\n"
+            "setlocal enabledelayedexpansion\r\n"
+            'set "out="\r\n'
+            'set "prev="\r\n'
+            "for %%a in (%*) do (\r\n"
+            '  if "!prev!"=="--out" set "out=%%a"\r\n'
+            '  set "prev=%%a"\r\n'
+            ")\r\n"
+            '> "!out!" echo REMARK VINA RESULT:    -7.5      0.000      0.000\r\n'
+            '>> "!out!" echo REMARK VINA RESULT:    -6.2      1.234      2.345\r\n'
+            '>> "!out!" echo END\r\n'
+            "exit /b 0\r\n",
+            encoding="utf-8",
+        )
+        return str(script)
     script = tmp_path / "fake-vina"
     script.write_text(
         "#!/bin/sh\n"

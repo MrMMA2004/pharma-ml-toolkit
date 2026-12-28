@@ -536,13 +536,16 @@ def dl_train(
         )
         return DLTrainJobResponse(mode="job", job=record.public())
     if req.mode == "sync":
+        # r774 (the absorption): the use case's contract is
+        # ``{"model": view}`` — unwrap it so the typed response carries
+        # the model view directly (the tune lane's own precedent).
         return DLTrainSyncResponse(
             mode="sync",
             model=_dl_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.network, req.hyperparams, model_store,
                 bus=bus,
-            ),
+            )["model"],
             tune=None,
         )
     record = manager.submit(

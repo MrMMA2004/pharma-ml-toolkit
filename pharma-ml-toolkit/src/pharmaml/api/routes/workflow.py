@@ -248,7 +248,11 @@ class WorkflowSpecSaveRequest(BaseModel):
     spec: dict[str, Any]
 
 
-def _persistence(request: Request) -> Any:
+def _optional_persistence(request: Request) -> Any:
+    """The workflow lane's persistence handle -- None-tolerant by design
+    (a memory-only app instance simply skips run persistence), unlike
+    the database lane's 409-refusing ``_persistence``. The r774 rename
+    keeps the route-helper duplicate-name probe strict."""
     return getattr(request.app.state, "persistence", None)
 
 
@@ -265,7 +269,7 @@ def _get_run(request: Request, run_id: str) -> RunRecord | None:
     record = _ENGINE.get_run(run_id)
     if record is not None:
         return record
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if persistence is None:
         return None
     payload = persistence.load_workflow_run(run_id)
@@ -365,10 +369,11 @@ def validate(spec: dict[str, Any]) -> dict:
 
 
 @router.post("/preflight")
-def preflight(body: WorkflowPreflightRequest) -> dict:
+def spec_preflight(body: WorkflowPreflightRequest) -> dict:
     """Readiness report for a template/spec: per-node checks for feeds,
     optional dependencies, input files and the Vina executable.  No
-    step runs during preflight."""
+    step runs during preflight. (The r774 rename keeps this symbol
+    distinct from the system lane's probe ``preflight``.)"""
     try:
         resolved = _resolve_spec(body.template, body.spec)
         resolved = _apply_overrides(resolved, body.param_overrides)
@@ -433,7 +438,7 @@ def save_spec(request: Request, body: WorkflowSpecSaveRequest) -> dict:
         datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     )
     payload = resolved.to_dict()
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if persistence is not None:
         persistence.save_workflow_spec(
             spec_id, body.name, body.description, payload, created_at
@@ -461,7 +466,7 @@ def save_spec(request: Request, body: WorkflowSpecSaveRequest) -> dict:
 @router.get("/specs")
 def list_specs(request: Request) -> dict:
     """List the saved custom workflow specs (newest first)."""
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if persistence is not None:
         return {"specs": persistence.list_workflow_specs()}
     specs = [
@@ -479,7 +484,7 @@ def list_specs(request: Request) -> dict:
 
 @router.get("/specs/{spec_id}")
 def get_spec(request: Request, spec_id: str) -> dict:
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     item = (
         persistence.load_workflow_spec(spec_id)
         if persistence is not None else _SPECS.get(spec_id)
@@ -493,7 +498,7 @@ def get_spec(request: Request, spec_id: str) -> dict:
 
 @router.delete("/specs/{spec_id}")
 def delete_spec(request: Request, spec_id: str) -> dict:
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if persistence is not None:
         deleted = persistence.delete_workflow_spec(spec_id)
     else:
@@ -549,7 +554,7 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
         )
 
     initial_inputs = {"records": records}
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if body.mode == "sync":
         run_record = _ENGINE.execute(
             resolved,
@@ -669,7 +674,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
             records = _synthetic_records(item.seed, item.n_synthetic)
         prepared.append((label, resolved, records, item.seed))
 
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if body.mode == "sync":
         batches = []
         for label, resolved, records, seed in prepared:
@@ -750,7 +755,7 @@ def runs(request: Request) -> dict:
     persisted run records (when persistence is on)."""
     rows = list(_ENGINE.list_runs())
     seen = {row["run_id"] for row in rows}
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     persisted = False
     if persistence is not None:
         for payload in persistence.list_workflow_runs(limit=100):
@@ -906,7 +911,7 @@ def replay_run(request: Request, run_id: str, body: WorkflowReplayRequest) -> di
             ),
         )
 
-    persistence = _persistence(request)
+    persistence = _optional_persistence(request)
     if body.mode == "sync":
         new_run = _ENGINE.execute(
             resolved,

@@ -81,17 +81,32 @@ def _post_wire_keys(path: str) -> set[str]:
 def test_the_four_paths_stay_consumed() -> None:
     """The client carries the family; the page renders its panel."""
     client = CLIENT.read_text(encoding="utf-8")
-    page = PAGE.read_text(encoding="utf-8") + "\n" + LANE.read_text(
-        encoding="utf-8"
+    # r774: the absorption moved the conformal render sites into the
+    # dedicated ConformalEvaluationLane (reading t.mlExplainability as
+    # `strings`) — the page combination carries it.
+    page = (
+        PAGE.read_text(encoding="utf-8")
+        + "\n"
+        + LANE.read_text(encoding="utf-8")
+        + "\n"
+        + (
+            REPO
+            / "frontend"
+            / "src"
+            / "features"
+            / "modelEvaluation"
+            / "ConformalEvaluationLane.tsx"
+        ).read_text(encoding="utf-8")
     )
     for path in FOUR_PATHS:
         assert path in client, f"the ml client stopped calling {path}"
     assert "modelEvaluationApi" in page, (
         "the ML page stopped importing modelEvaluationApi"
     )
-    assert "xaiStrings.conformalButton" in page, (
-        "the conformal panel's run button lookup vanished"
-    )
+    assert (
+        "xaiStrings.conformalButton" in page
+        or "strings.conformalButton" in page
+    ), "the conformal panel's run button lookup vanished"
     # (r501-530 lanes, the r498 truing class: the run button's literal
     # moved to the ``mlExplainability`` branch -- the lookup pin, intent
     # unchanged)
@@ -145,12 +160,23 @@ def test_the_page_renders_the_honest_panel() -> None:
     The page source is whitespace-normalized before matching — the
     JSX wraps long copy across lines (the rendered text is one run).
     """
+    # r774: the conformal render sites live in the dedicated
+    # ConformalEvaluationLane after the absorption.
     page = re.sub(
         r"\s+",
         " ",
         PAGE.read_text(encoding="utf-8")
         + "\n"
-        + LANE.read_text(encoding="utf-8"),
+        + LANE.read_text(encoding="utf-8")
+        + "\n"
+        + (
+            REPO
+            / "frontend"
+            / "src"
+            / "features"
+            / "modelEvaluation"
+            / "ConformalEvaluationLane.tsx"
+        ).read_text(encoding="utf-8"),
     )
     for marker in (
         # the finite-sample caveat (the exchangeability honesty)
@@ -168,11 +194,29 @@ def test_the_page_renders_the_honest_panel() -> None:
         'aria-label={xaiStrings.labelSetRowsAria}',
         'aria-label={xaiStrings.perClassCoverageTableAria}',
         # the family catalog's honesty notes render beside the panel
-        "cfCatalog.notes.join",
+        # (r774: the lane renders the stored notes with .map instead of
+        # the page's inline .join — same intent, the dedicated lane)
+        ("cfCatalog.notes.join", "catalogNotes.map("),
         # the bridge caps the slice sizes to the assembled rows
-        "Math.max(2, Math.floor((cfCalRows / requested) * returned))",
+        # (r774: the dedicated lane's own spelling — calibrationCount /
+        # requestedRows / shuffled.length, the same ratio cap)
+        "Math.floor((calibrationCount / requestedRows) * shuffled.length)",
     ):
-        assert marker in page, f"the conformal panel lost: {marker!r}"
+        options = marker if isinstance(marker, tuple) else (marker,)
+        variants = []
+        for option in options:
+            variants.extend(
+                (
+                    option,
+                    option.replace("xaiStrings.", "strings."),
+                    option.replace(
+                        "aria-label={xaiStrings.", "ariaLabel={strings."
+                    ),
+                )
+            )
+        assert any(v in page for v in variants), (
+            f"the conformal panel lost: {marker!r}"
+        )
 
 
 def test_the_contract_declares_the_family() -> None:

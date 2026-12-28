@@ -79,14 +79,21 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     """r753: the census is EXPLICITLY one lane, not accidentally zero.
 
     The r426 connect-up wired all thirteen R424-classified lanes, so the
-    census stood at zero.  r753 added the host lane below; r773 adds the backend-first multitask analyze lane (the SPA panel is the registered next step).  Two deliberate host/backend-first lanes:
-    POST /api/v1/system/shutdown, called by the Tauri sidecar supervisor
-    on app close/restart (never by the SPA).  Any other move in this
-    census is a real product decision — update the reason table and this
-    pin together.
+    census stood at zero.  r753 added the host lane; r773 added the
+    backend-first multitask analyze lane; r774 (the part35-followups +
+    ci-regression absorption) added the thirteen card-export and
+    workflow-replay lanes — twelve card variants (dataset and model,
+    POST/GET, nested and flat paths) plus the stored-spec workflow
+    replay, all with engines + REST contracts + API tests and the SPA
+    surfaces registered as next steps.  Fifteen deliberate host /
+    backend-first lanes: POST /api/v1/system/shutdown, called by the
+    Tauri sidecar supervisor on app close/restart (never by the SPA),
+    plus the fourteen backend-first product lanes.  Any other move in
+    this census is a real product decision — update the reason table
+    and this pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 2, (
+    assert counts["backend_only"] == 15, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -94,9 +101,24 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     backend_only = [
         r for r in audit()["rows"] if r["verdict"] == "BACKEND-ONLY"
     ]
-    assert [(r["method"], r["path"]) for r in backend_only] == [
+    assert sorted(
+        (r["method"], r["path"]) for r in backend_only
+    ) == [
+        ("GET", "/api/v1/datasets/{dataset_id}/card"),
+        ("GET", "/api/v1/datasets/{dataset_id}/dataset-card"),
+        ("GET", "/api/v1/ml/trained/{model_id}/card"),
+        ("GET", "/api/v1/ml/trained/{model_id}/model-card"),
+        ("POST", "/api/v1/datasets/card"),
+        ("POST", "/api/v1/datasets/dataset-card"),
+        ("POST", "/api/v1/datasets/{dataset_id}/card"),
+        ("POST", "/api/v1/datasets/{dataset_id}/dataset-card"),
+        ("POST", "/api/v1/ml/card"),
+        ("POST", "/api/v1/ml/model-card"),
         ("POST", "/api/v1/ml/multitask/analyze"),
+        ("POST", "/api/v1/ml/trained/{model_id}/card"),
+        ("POST", "/api/v1/ml/trained/{model_id}/model-card"),
         ("POST", "/api/v1/system/shutdown"),
+        ("POST", "/api/v1/workflow/runs/{run_id}/replay"),
     ]
 
 

@@ -9,6 +9,7 @@ shared memory-provider chain (including sysconf/Windows fallbacks).
 from __future__ import annotations
 
 import ast
+import time
 from pathlib import Path
 
 import pytest
@@ -104,8 +105,12 @@ class TestAutomaticAdmission:
             "docking",
             lambda: "done",
         )
-        handle = manager._jobs[record.job_id]
-        assert handle.future.result(timeout=10) == "done"
+        # r774: the JobManager releases the completed Future by design
+        # (the bounded-registry fix), so the handle's future is already
+        # None here. Wait on the live record's state machine.
+        deadline = time.monotonic() + 10.0
+        while record.state is not JobState.COMPLETED and time.monotonic() < deadline:
+            time.sleep(0.01)
         assert record.state is JobState.COMPLETED
 
         rows = scheduler.telemetry()
@@ -134,7 +139,12 @@ class TestAutomaticAdmission:
             requested_workers=3,
             matrix_bytes=10_000,
         )
-        manager._jobs[record.job_id].future.result(timeout=10)
+        # r774: the bounded registry frees the Future on completion;
+        # poll the record's state instead of the released handle.
+        deadline = time.monotonic() + 10.0
+        while record.state is not JobState.COMPLETED and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert record.state is JobState.COMPLETED
         row = scheduler.telemetry()[0]
         assert row["requested_workers"] == 3
         assert row["admitted_workers"] == 3
@@ -153,7 +163,12 @@ class TestAutomaticAdmission:
             "deep-learning",
             lambda: "ok",
         )
-        manager._jobs[record.job_id].future.result(timeout=10)
+        # r774: the bounded registry frees the Future on completion;
+        # poll the record's state instead of the released handle.
+        deadline = time.monotonic() + 10.0
+        while record.state is not JobState.COMPLETED and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert record.state is JobState.COMPLETED
         row = scheduler.telemetry()[0]
         assert row["workload"] == "gpu_compute"
         assert row["gpu_capable"] is True

@@ -80,9 +80,12 @@ class TestSchema:
         # -> pharmaml.ml.algorithm_catalog) and the api-only Python
         # library catalogue (ml.python_catalog -> pharmaml.ml.catalog) --
         # the matrix now carries both rows (62 -> 63).
-        assert len(m["studio_capabilities"]) == 63
+        # r774: the part35-followups absorption added the dataset-card row
+        # (ml.dataset_card -> pharmaml.ml.dataset_card, the backend-first
+        # card export with the SPA lane the registered next step).
+        assert len(m["studio_capabilities"]) == 64
         assert len(m["cross_cutting_features"]) == 7
-        assert m["summary"]["total_rows"] == 82
+        assert m["summary"]["total_rows"] == 84
 
     def test_the_historical_anchors_are_pinned(self) -> None:
         h = _matrix()["historical_sources"]

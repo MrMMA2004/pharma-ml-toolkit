@@ -25,6 +25,7 @@ library layer:
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -190,10 +191,19 @@ def test_the_jobmanager_integration_draws_and_frees() -> None:
         requested_workers=2,
         matrix_bytes=50_000,
     )
-    handle = manager._jobs[record.job_id]
-    handle.future.result(timeout=10)
+    # r774: the JobManager releases the completed Future by design
+    # (the bounded-registry fix), so a fast job's handle.future is
+    # already None by the time an outside observer looks. Wait on the
+    # live record's state machine instead of reaching into the handle.
+    deadline = time.monotonic() + 10.0
+    while record.state is not JobState.COMPLETED and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert record.state is JobState.COMPLETED
-    # the finally lane freed the reservation
+    # the finally lane freed the reservation (poll: the state flip
+    # precedes the finally's release by a hair)
+    deadline = time.monotonic() + 10.0
+    while scheduler.state()["workers_in_use"] != 0 and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert scheduler.state()["workers_in_use"] == 0
     assert scheduler.state()["live_jobs"] == []
 
@@ -214,14 +224,18 @@ def test_the_jobmanager_failure_lane_still_frees() -> None:
         boom,
         requested_workers=2,
     )
-    handle = manager._jobs[record.job_id]
-    try:
-        handle.future.result(timeout=10)
-        raise AssertionError("the job should have failed")
-    except RuntimeError:
-        pass
+    # r774: same release-futures contract as the success lane -- the
+    # failure Future is released on completion; the live record's
+    # state machine is the observable.
+    deadline = time.monotonic() + 10.0
+    while record.state is not JobState.FAILED and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert record.state is JobState.FAILED
-    # the failure's finally still freed the budget (no leak)
+    # the failure's finally still freed the budget (no leak; poll for
+    # the same release-ordering reason as the success lane)
+    deadline = time.monotonic() + 10.0
+    while scheduler.state()["workers_in_use"] != 0 and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert scheduler.state()["workers_in_use"] == 0
 
 

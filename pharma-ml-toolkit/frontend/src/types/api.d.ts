@@ -1557,6 +1557,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dataset Card Top */
+        post: operations["dataset_card_top_api_v1_datasets_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/dataset-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dataset Card Top */
+        post: operations["dataset_card_top_api_v1_datasets_dataset_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/trash": {
         parameters: {
             query?: never;
@@ -1590,6 +1624,24 @@ export interface paths {
         post?: never;
         /** Delete Dataset */
         delete: operations["delete_dataset_api_v1_datasets__dataset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Card Get */
+        get: operations["dataset_card_get_api_v1_datasets__dataset_id__card_get"];
+        put?: never;
+        /** Dataset Card Route */
+        post: operations["dataset_card_route_api_v1_datasets__dataset_id__card_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1671,6 +1723,24 @@ export interface paths {
          *     contract for the one-dimensional kinds.
          */
         post: operations["dataset_columns_batch_api_v1_datasets__dataset_id__columns_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/dataset-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dataset Card Get */
+        get: operations["dataset_card_get_api_v1_datasets__dataset_id__dataset_card_get"];
+        put?: never;
+        /** Dataset Card Route */
+        post: operations["dataset_card_route_api_v1_datasets__dataset_id__dataset_card_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3351,6 +3421,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Model Card Route */
+        post: operations["model_card_route_api_v1_ml_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/drift": {
         parameters: {
             query?: never;
@@ -3404,8 +3491,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Feature Permutation Route */
-        post: operations["feature_permutation_api_v1_ml_feature_permutation_post"];
+        /**
+         * Feature Permutation Route
+         * @description Bounded, model-agnostic output-sensitivity diagnostic for tabular estimators.
+         */
+        post: operations["feature_permutation_route_api_v1_ml_feature_permutation_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3489,6 +3579,23 @@ export interface paths {
          *       ``bundle`` block verbatim instead of being re-claimed here.
          */
         post: operations["import_model_bundle_api_v1_ml_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/model-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Model Card Route */
+        post: operations["model_card_route_api_v1_ml_model_card_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3672,6 +3779,42 @@ export interface paths {
          *     no-op.
          */
         delete: operations["evict_trained_model_api_v1_ml_trained__model_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/trained/{model_id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model Card For Trained Get */
+        get: operations["model_card_for_trained_get_api_v1_ml_trained__model_id__card_get"];
+        put?: never;
+        /** Model Card For Trained Post */
+        post: operations["model_card_for_trained_post_api_v1_ml_trained__model_id__card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/trained/{model_id}/model-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model Card For Trained Get */
+        get: operations["model_card_for_trained_get_api_v1_ml_trained__model_id__model_card_get"];
+        put?: never;
+        /** Model Card For Trained Post */
+        post: operations["model_card_for_trained_post_api_v1_ml_trained__model_id__model_card_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5293,12 +5436,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Preflight
+         * Spec Preflight
          * @description Readiness report for a template/spec: per-node checks for feeds,
          *     optional dependencies, input files and the Vina executable.  No
-         *     step runs during preflight.
+         *     step runs during preflight. (The r774 rename keeps this symbol
+         *     distinct from the system lane's probe ``preflight``.)
          */
-        post: operations["preflight_api_v1_workflow_preflight_post"];
+        post: operations["spec_preflight_api_v1_workflow_preflight_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5408,6 +5552,29 @@ export interface paths {
         get: operations["run_inspect_api_v1_workflow_runs__run_id__inspect_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/runs/{run_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay Run
+         * @description Replay a stored workflow run (item 12): reuse its spec, re-execute.
+         *
+         *     The run's stored spec is required; a run without one is refused
+         *     verbatim.  Optional overrides change the seed/records/params.
+         */
+        post: operations["replay_run_api_v1_workflow_runs__run_id__replay_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6788,6 +6955,36 @@ export interface components {
              */
             scope: "local" | "global";
         };
+        /**
+         * DLObjectiveSplitResponse
+         * @description The actual seeded objective split used for HPO candidate ranking.
+         */
+        DLObjectiveSplitResponse: {
+            /**
+             * Strategy
+             * @constant
+             */
+            strategy: "seeded_random_holdout";
+            /** Training Rows */
+            training_rows: number;
+            /** Validation Rows */
+            validation_rows: number;
+        };
+        /**
+         * DLTrainJobResponse
+         * @description Managed-job submission response; its eventual result uses the job API.
+         */
+        DLTrainJobResponse: {
+            /** Job */
+            job: {
+                [key: string]: unknown;
+            };
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "job";
+        };
         /** DLTrainRequest */
         DLTrainRequest: {
             /** Dataset Id */
@@ -6835,17 +7032,74 @@ export interface components {
              */
             tune: boolean;
         };
-        /** DLObjectiveSplitResponse */
-        DLObjectiveSplitResponse: {
-            /** @enum {string} */
-            strategy: "seeded_random_holdout";
-            /** Training Rows */
-            training_rows: number;
-            /** Validation Rows */
-            validation_rows: number;
+        /**
+         * DLTrainSyncResponse
+         * @description Synchronous response; tune is null for fixed-configuration fit.
+         */
+        DLTrainSyncResponse: {
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "sync";
+            /** Model */
+            model: {
+                [key: string]: unknown;
+            };
+            tune?: components["schemas"]["DLTuneReportResponse"] | null;
         };
-        /** DLTuneTrialResponse */
+        /**
+         * DLTuneReportResponse
+         * @description Typed report for the DL hyperparameter-selection stage.
+         *
+         *     best_score is a model-selection score on the repeated objective
+         *     holdout, not an independent estimate of generalization. The final model
+         *     is refit on all source rows, so no post-refit score on that holdout is
+         *     published.
+         */
+        DLTuneReportResponse: {
+            /** Best Params */
+            best_params: {
+                [key: string]: unknown;
+            };
+            /** Best Score */
+            best_score: number;
+            /** N Trials */
+            n_trials: number;
+            objective_split: components["schemas"]["DLObjectiveSplitResponse"];
+            /**
+             * Sampler
+             * @enum {string}
+             */
+            sampler: "tpe" | "random";
+            /**
+             * Score Role
+             * @constant
+             */
+            score_role: "hyperparameter_selection";
+            /** Searched */
+            searched: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Seed */
+            seed: number;
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "classification" | "regression";
+            /** Trials */
+            trials: components["schemas"]["DLTuneTrialResponse"][];
+        };
+        /**
+         * DLTuneTrialResponse
+         * @description One completed HPO trial in the study's smaller-is-better scale.
+         */
         DLTuneTrialResponse: {
+            /** Duration */
+            duration?: number | null;
             /** Number */
             number: number;
             /** Params */
@@ -6854,55 +7108,31 @@ export interface components {
             };
             /** Value */
             value: number;
-            /** Duration */
-            duration?: number | null;
         };
-        /** DLTuneReportResponse */
-        DLTuneReportResponse: {
-            /** Best Params */
-            best_params: {
-                [key: string]: unknown;
-            };
-            /** Best Score */
-            best_score: number;
-            /** @enum {string} */
-            score_role: "hyperparameter_selection";
-            objective_split: components["schemas"]["DLObjectiveSplitResponse"];
-            /** N Trials */
-            n_trials: number;
-            /** @enum {string} */
-            task: "classification" | "regression";
-            trials: components["schemas"]["DLTuneTrialResponse"][];
-            /** @enum {string} */
-            sampler: "tpe" | "random";
-            /** Seed */
-            seed: number;
-            /** Searched */
-            searched: {
-                [key: string]: {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        /** DLTrainSyncResponse */
-        DLTrainSyncResponse: {
-            /** @enum {string} */
-            mode: "sync";
-            /** Model */
-            model: {
-                [key: string]: unknown;
-            };
-            /** Tune */
-            tune?: components["schemas"]["DLTuneReportResponse"] | null;
-        };
-        /** DLTrainJobResponse */
-        DLTrainJobResponse: {
-            /** @enum {string} */
-            mode: "job";
-            /** Job */
-            job: {
-                [key: string]: unknown;
-            };
+        /**
+         * DatasetCardRequest
+         * @description ``POST /api/v1/datasets/{id}/card`` — render a dataset card.
+         */
+        DatasetCardRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /**
+             * Fmt
+             * @default md
+             */
+            fmt: string;
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /** Name */
+            name?: string | null;
+            /** Target */
+            target?: string | null;
+            /** Task */
+            task?: string | null;
         };
         /**
          * DatasetColumnsRequest
@@ -7586,23 +7816,6 @@ export interface components {
             model_id: string;
         };
         /**
-         * FeaturePermutationRequest
-         * @description Bounded, label-free output sensitivity for supervised tabular models.
-         */
-        FeaturePermutationRequest: {
-            dataset_id?: string | null;
-            feature_columns?: string[] | null;
-            /** @default 128 */
-            max_rows?: number;
-            model_id: string;
-            /** @default 5 */
-            n_repeats?: number;
-            /** @default 0 */
-            output_index?: number;
-            /** @default 42 */
-            seed?: number;
-        };
-        /**
          * FactorSpecModel
          * @description One declared factor: name, range, optional unit.
          */
@@ -7729,6 +7942,38 @@ export interface components {
             n_jobs: number;
             /** Target */
             target?: string | null;
+        };
+        /**
+         * FeaturePermutationRequest
+         * @description Bounded, label-free output sensitivity for supervised tabular models.
+         */
+        FeaturePermutationRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Feature Columns */
+            feature_columns?: string[] | null;
+            /**
+             * Max Rows
+             * @default 128
+             */
+            max_rows: number;
+            /** Model Id */
+            model_id: string;
+            /**
+             * N Repeats
+             * @default 5
+             */
+            n_repeats: number;
+            /**
+             * Output Index
+             * @default 0
+             */
+            output_index: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
         };
         /**
          * FeatureSelectionRequest
@@ -8659,7 +8904,7 @@ export interface components {
              */
             mode: "job" | "sync";
             /** Model Id */
-            model_id: string;
+            model_id?: string | null;
         };
         /**
          * MctsOptimizeRequest
@@ -8848,6 +9093,34 @@ export interface components {
             /** Model Id */
             model_id: string;
             provenance?: components["schemas"]["ArtifactProvenance"] | null;
+        };
+        /**
+         * ModelCardRequest
+         * @description ``POST /api/v1/ml/model-card`` — render a model card for a
+         *     session-trained model.
+         *
+         *     ``dataset_id`` (optional) feeds the applicability-domain box from
+         *     the registered training frame; without it the card carries the box
+         *     recorded at train time (if any) and says so honestly otherwise.
+         *     ``fmt`` selects the rendered artefact (``md`` / ``html`` / ``json``);
+         *     the card dict is always returned alongside.
+         */
+        ModelCardRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /**
+             * Fmt
+             * @default md
+             */
+            fmt: string;
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /** Model Id */
+            model_id?: string | null;
         };
         /**
          * MpnnPredictRequest
@@ -11458,6 +11731,41 @@ export interface components {
             } | null;
             /** Template */
             template?: string | null;
+        };
+        /**
+         * WorkflowReplayRequest
+         * @description Re-run a previously persisted/in-session workflow run.
+         *
+         *     The run's stored spec is reused; optional overrides change the seed,
+         *     the records (or synthetic count) and per-node parameters.  A run
+         *     without a stored spec cannot be replayed and is refused verbatim.
+         */
+        WorkflowReplayRequest: {
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "sync" | "job";
+            /** N Synthetic */
+            n_synthetic?: number | null;
+            /** Param Overrides */
+            param_overrides?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Records */
+            records?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Use Cache
+             * @default false
+             */
+            use_cache: boolean;
         };
         /**
          * WorkflowRunRequest
@@ -14116,6 +14424,76 @@ export interface operations {
             };
         };
     };
+    dataset_card_top_api_v1_datasets_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_card_top_api_v1_datasets_dataset_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_dataset_trash_api_v1_datasets_trash_get: {
         parameters: {
             query?: never;
@@ -14181,6 +14559,81 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_card_get_api_v1_datasets__dataset_id__card_get: {
+        parameters: {
+            query?: {
+                target?: string | null;
+                task?: string | null;
+                name?: string | null;
+                fmt?: string;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_card_route_api_v1_datasets__dataset_id__card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DatasetCardRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -14289,6 +14742,81 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ColumnsBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_card_get_api_v1_datasets__dataset_id__dataset_card_get: {
+        parameters: {
+            query?: {
+                target?: string | null;
+                task?: string | null;
+                name?: string | null;
+                fmt?: string;
+            };
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_card_route_api_v1_datasets__dataset_id__dataset_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DatasetCardRequest"] | null;
             };
         };
         responses: {
@@ -16998,6 +17526,41 @@ export interface operations {
             };
         };
     };
+    model_card_route_api_v1_ml_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     drift_api_v1_ml_drift_post: {
         parameters: {
             query?: never;
@@ -17068,7 +17631,7 @@ export interface operations {
             };
         };
     };
-    feature_permutation_api_v1_ml_feature_permutation_post: {
+    feature_permutation_route_api_v1_ml_feature_permutation_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -17183,6 +17746,41 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_import_model_bundle_api_v1_ml_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_card_route_api_v1_ml_model_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCardRequest"];
             };
         };
         responses: {
@@ -17482,6 +18080,152 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_card_for_trained_get_api_v1_ml_trained__model_id__card_get: {
+        parameters: {
+            query?: {
+                dataset_id?: string | null;
+                fmt?: string;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_card_for_trained_post_api_v1_ml_trained__model_id__card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ModelCardRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_card_for_trained_get_api_v1_ml_trained__model_id__model_card_get: {
+        parameters: {
+            query?: {
+                dataset_id?: string | null;
+                fmt?: string;
+            };
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_card_for_trained_post_api_v1_ml_trained__model_id__model_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ModelCardRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -20004,7 +20748,7 @@ export interface operations {
             };
         };
     };
-    preflight_api_v1_workflow_preflight_post: {
+    spec_preflight_api_v1_workflow_preflight_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -20174,6 +20918,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_run_api_v1_workflow_runs__run_id__replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowReplayRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
