@@ -677,7 +677,7 @@ export function ConformalEvaluationLane({
         ) : (
           <>
             <p className="text-xs text-[var(--color-muted-foreground)]">
-              {fmtN(strings.modelDatasetLineTemplate, [model.name, model.dataset_id ?? ""])} · task: {model.task}
+              {fmtN(strings.modelDatasetLineTemplate, [model.name, model.dataset_id ?? ""])}
             </p>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <label className="grid gap-1 text-xs text-[var(--color-muted-foreground)]">
