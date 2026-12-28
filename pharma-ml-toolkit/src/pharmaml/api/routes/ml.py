@@ -83,8 +83,8 @@ from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import SequenceCNNClassifier, SequenceCNNRegressor
 from pharmaml.ml.drift import detect_drift
 from pharmaml.ml.explain import shap_summary
-from pharmaml.ml.xai import XaiError, feature_permutation
 from pharmaml.ml.feature_selection import top_k_report
+from pharmaml.ml.xai import XaiError, feature_permutation
 from pharmaml.ml.gnn import GraphClassifier
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
@@ -1516,7 +1516,7 @@ def feature_permutation_route(
                 ),
             )
 
-    n_rows_available = int(len(dataset.X))
+    n_rows_available = len(dataset.X))
     rng = np.random.default_rng(req.seed)
     if n_rows_available > req.max_rows:
         sample_rows = np.sort(
@@ -1538,8 +1538,8 @@ def feature_permutation_route(
 
     finite_mask = np.isfinite(sampled_matrix).all(axis=1)
     matrix = sampled_matrix[finite_mask]
-    n_rows_sampled = int(len(sampled_matrix))
-    n_rows_complete = int(len(matrix))
+    n_rows_sampled = len(sampled_matrix))
+    n_rows_complete = len(matrix))
     n_rows_skipped = n_rows_sampled - n_rows_complete
     if n_rows_complete < 2:
         raise HTTPException(
@@ -1593,9 +1593,9 @@ def feature_permutation_route(
             "n_rows_sampled": n_rows_sampled,
             "n_rows_complete": n_rows_complete,
             "n_rows_skipped": n_rows_skipped,
-            "n_samples": int(len(matrix)),
-            "n_features_total": int(len(model_features)),
-            "n_features_probed": int(len(selected_features)),
+            "n_samples": len(matrix)),
+            "n_features_total": len(model_features)),
+            "n_features_probed": len(selected_features)),
             "feature_columns": selected_features,
             "n_repeats": req.n_repeats,
             "seed": req.seed,
@@ -2949,7 +2949,7 @@ def multitask_analyze(
         "schema": result["schema"],
         **result,
         "dataset_id": req.dataset_id,
-        "n_rows": int(len(frame)),
+        "n_rows": len(frame)),
         "feature_columns": list(req.feature_columns),
         "engine": "pharmaml.ml.multitask",
     }
