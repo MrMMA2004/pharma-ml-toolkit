@@ -249,6 +249,10 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
       await screen.findByText(/Shared calibration and coverage evaluation for compatible ML and DL models/i),
     ).toBeInTheDocument();
 
+    expect(
+      await screen.findByText(/Prediction Output Sensitivity — Feature Permutation/i),
+    ).toBeInTheDocument();
+
     const datasetPicker = screen.getByRole("combobox", {
       name: "Independent calibration dataset",
     });
