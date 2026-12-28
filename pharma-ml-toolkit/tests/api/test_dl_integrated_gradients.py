@@ -175,13 +175,13 @@ def test_integrated_gradients_refuses_invalid_row_and_class_index(
 
 def test_regression_attributions_use_original_target_units(client):
     buffer = io.StringIO()
-    buffer.write("x1,x2,x3,y\\n")
+    buffer.write("x1,x2,x3,y\n")
     for index in range(72):
         x1 = (index % 17) / 4.0
         x2 = (index % 7) / 3.0
         x3 = (index % 5) / 2.0
         target = 12.5 + 2.4 * x1 - 1.7 * x2 + 0.35 * x3
-        buffer.write(f"{x1:.6f},{x2:.6f},{x3:.6f},{target:.8f}\\n")
+        buffer.write(f"{x1:.6f},{x2:.6f},{x3:.6f},{target:.8f}\n")
     upload = client.post(
         "/api/v1/datasets",
         headers=auth_headers(),

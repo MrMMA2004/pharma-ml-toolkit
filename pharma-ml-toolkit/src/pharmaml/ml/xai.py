@@ -76,10 +76,6 @@ from pharmaml.ml._xai_core import (  # noqa: F401 -- pure re-export (the r469 tu
     tabular_anchor,
     token_pairs,
 )
-from pharmaml.ml._xai_torch import (
-    supports_torch_tabular_attribution,
-    torch_integrated_gradients,
-)
 from pharmaml.ml._xai_methods import (
     attribution_effectiveness,
     cav_directional_derivative,
@@ -98,27 +94,28 @@ from pharmaml.ml._xai_methods import (
     shapley_value,
 )
 
+from pharmaml.ml._xai_torch import (
+    supports_torch_tabular_attribution,
+    torch_integrated_gradients,
+)
+
 __all__ = [
-    "ATTRIBUTION_METHODS",
     "ActivationRecord",
     "AnchorCondition",
     "AnchorResult",
-    "AttributionResult",
-    "ComplexityResult",
-    "FaithfulnessResult",
-    "LayerStack",
-    "SensitivityResult",
-    "XaiError",
-    "XaiMetrics",
     "attribution_complexity",
     "attribution_effectiveness",
     "attribution_methods",
+    "ATTRIBUTION_METHODS",
+    "AttributionResult",
     "cav_directional_derivative",
+    "ComplexityResult",
     "deep_lift",
     "demo_attention_layers",
     "diverging_hex",
     "evaluate_attribution_metrics",
     "faithfulness_estimate",
+    "FaithfulnessResult",
     "feature_permutation",
     "fgsm_attack",
     "gradient_shap",
@@ -130,6 +127,7 @@ __all__ = [
     "layer_activation_summary",
     "layer_activation_trace",
     "layer_conductance",
+    "LayerStack",
     "lime_tabular",
     "lrp",
     "max_sensitivity",
@@ -140,10 +138,13 @@ __all__ = [
     "pgd_attack",
     "positive_negative_split",
     "sensitivity_max",
+    "SensitivityResult",
     "shapley_value",
     "smoothgrad_attributions",
     "supports_torch_tabular_attribution",
     "tabular_anchor",
-    "torch_integrated_gradients",
     "token_pairs",
+    "torch_integrated_gradients",
+    "XaiError",
+    "XaiMetrics",
 ]

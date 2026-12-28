@@ -1763,7 +1763,7 @@ def integrated_gradients_route(
                 detail=f"the model's ordered input columns must be numeric: {exc}",
             ) from exc
         finite = np.isfinite(baseline_matrix).all(axis=1)
-        baseline_rows_sampled = int(len(baseline_matrix))
+        baseline_rows_sampled = len(baseline_matrix)
         baseline_rows_complete = int(finite.sum())
         baseline_rows_skipped = baseline_rows_sampled - baseline_rows_complete
         if baseline_rows_complete < 2:
