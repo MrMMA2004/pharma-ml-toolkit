@@ -62,6 +62,7 @@ NON_STUDIO_API_ASSIGNMENTS: dict[str, str] = {
     "pharmaml.ml.calibration": "machine-learning",
     "pharmaml.ml.comparison": "machine-learning",
     "pharmaml.ml.model_card": "machine-learning",
+    "pharmaml.ml.dataset_card": "datasets",
     "pharmaml.ml.multiplicity": "machine-learning",
     "pharmaml.ml.power": "machine-learning",
     # r772: the registry-honesty absorption's own strict-reachability check

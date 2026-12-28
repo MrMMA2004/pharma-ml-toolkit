@@ -175,12 +175,12 @@ def test_non_finite_rows_are_counted_inside_the_bounded_sample() -> None:
         train_id = _upload_regression(client)
         model = _train(client, train_id, "regression")
         csv = (
-            "x1,x2,x3,y\\n"
-            "1,2,3,10\\n"
-            ",4,5,20\\n"
-            "3,4,5,30\\n"
-            "4,5,6,40\\n"
-            "5,6,7,50\\n"
+            "x1,x2,x3,y\n"
+            "1,2,3,10\n"
+            ",4,5,20\n"
+            "3,4,5,30\n"
+            "4,5,6,40\n"
+            "5,6,7,50\n"
         )
         uploaded = client.post(
             "/api/v1/datasets",
