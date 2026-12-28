@@ -3395,6 +3395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/feature-permutation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Feature Permutation Route */
+        post: operations["feature_permutation_api_v1_ml_feature_permutation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/feature-selection": {
         parameters: {
             query?: never;
@@ -7498,6 +7515,23 @@ export interface components {
             mode: "job" | "sync";
             /** Model Id */
             model_id: string;
+        };
+        /**
+         * FeaturePermutationRequest
+         * @description Bounded, label-free model-output sensitivity over selected tabular features.
+         */
+        FeaturePermutationRequest: {
+            dataset_id?: string | null;
+            feature_columns?: string[] | null;
+            /** @default 128 */
+            max_rows: number;
+            model_id: string;
+            /** @default 5 */
+            n_repeats: number;
+            /** @default 0 */
+            output_index: number;
+            /** @default 42 */
+            seed: number;
         };
         /**
          * FactorSpecModel
@@ -16942,6 +16976,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feature_permutation_api_v1_ml_feature_permutation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeaturePermutationRequest"];
             };
         };
         responses: {
