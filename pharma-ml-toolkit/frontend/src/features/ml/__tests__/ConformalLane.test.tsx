@@ -104,6 +104,7 @@ const INDEPENDENT_DATASET: DatasetView = {
   name: "independent.csv",
   source_filename: "independent.csv",
   columns: ["x", "y"],
+  shape: [12, 2],
 };
 
 const TRAINED = {
@@ -154,8 +155,10 @@ const REGRESSION_RESULT = {
   intervals: [
     { prediction: 1.2, lower: 0.95, upper: 1.45 },
     { prediction: 2.4, lower: 2.15, upper: 2.65 },
+    { prediction: 3.6, lower: 3.35, upper: 3.85 },
+    { prediction: 4.8, lower: 4.55, upper: 5.05 },
   ],
-  empirical: { n_test: 2, n_covered: 2, coverage: 1.0 },
+  empirical: { n_test: 4, n_covered: 4, coverage: 1.0 },
   coverage_diagnostics: null,
 };
 
@@ -258,6 +261,10 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
 
     const runButton = screen.getByRole("button", { name: "Calibrate and evaluate" });
     expect(runButton).toBeDisabled();
+    await userEvent.clear(screen.getByRole("spinbutton", { name: "Calibration rows" }));
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Calibration rows" }), "8");
+    await userEvent.clear(screen.getByRole("spinbutton", { name: "Conformal test rows" }));
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Conformal test rows" }), "4");
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(runButton);
 
@@ -265,7 +272,7 @@ describe("shared conformal evaluator in the Machine Learning workspace", () => {
     expect(datasetsMocks.columns).toHaveBeenCalledWith(
       "ds-independent",
       ["x", "y"],
-      { limit: 300, sampling: "evenly" },
+      { limit: 12, sampling: "evenly" },
     );
 
     const request = conformalMocks.conformalRegression.mock.calls[0]![0] as {
