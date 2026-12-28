@@ -94,7 +94,12 @@ from pharmaml.ml.models import (
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
-from pharmaml.ml.xai import (\n    XaiError,\n    feature_permutation,\n    supports_torch_tabular_attribution,\n    torch_integrated_gradients,\n)
+from pharmaml.ml.xai import (
+    XaiError,
+    feature_permutation,
+    supports_torch_tabular_attribution,
+    torch_integrated_gradients,
+)
 from pharmaml.viz._compat import close_figure
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.ml_plots import plot_shap_beeswarm, plot_shap_importance
