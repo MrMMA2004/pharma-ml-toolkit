@@ -1,12 +1,6 @@
 import { ArrowDownToLine, Info, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { HelpTerm } from "@/components/help/HelpTerm";
 import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
 import { ExplainResultCard } from "@/components/explainability/ShapResultViews";
@@ -15,7 +9,6 @@ import { fmtN } from "@/services/i18n";
 import type { DatasetView } from "@/services/datasets/client";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
 import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
-import { formatValue } from "@/components/evaluation/EvaluationCharts";
 import { EXPLAIN_MAX_ROWS } from "@/services/ml/client";
 import {
   ErrorBanner,
