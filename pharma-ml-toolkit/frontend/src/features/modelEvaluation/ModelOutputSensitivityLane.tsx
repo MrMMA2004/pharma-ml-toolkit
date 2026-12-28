@@ -9,6 +9,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { DatasetView } from "@/services/datasets/client";
+import type {
+  StageResultPayload,
+  StageResultRow,
+} from "@/components/workflow/StageVisualizationDownload";
 import {
   mlApi,
   type FeaturePermutationResult,
@@ -23,6 +27,7 @@ type ModelReference = Pick<
 type ModelOutputSensitivityLaneProps = {
   readonly model: ModelReference | null;
   readonly datasets: readonly DatasetView[];
+  readonly onResult?: (payload: StageResultPayload | null) => void;
 };
 
 const MAX_PROBED_FEATURES = 64;
@@ -46,6 +51,7 @@ function formatNumber(value: number): string {
 export function ModelOutputSensitivityLane({
   model,
   datasets,
+  onResult,
 }: ModelOutputSensitivityLaneProps) {
   const compatibleDatasets = useMemo(
     () =>
@@ -121,6 +127,49 @@ export function ModelOutputSensitivityLane({
       visible: filtered.slice(0, MAX_VISIBLE_FEATURE_OPTIONS),
     };
   }, [featureSearch, model?.features]);
+
+  useEffect(() => {
+    if (result === null) {
+      onResult?.(null);
+      return;
+    }
+    const rows: StageResultRow[] = [
+      {
+        kind: "feature_permutation_summary",
+        model_id: result.model_id,
+        model_name: result.model_name,
+        task: result.task,
+        dataset_id: result.dataset_id,
+        dataset_name: result.dataset_name,
+        score_kind: result.score_kind,
+        output_index: result.output_index,
+        output_label: result.output_label,
+        n_rows_available: result.n_rows_available,
+        n_rows_complete: result.n_rows_complete,
+        n_rows_skipped: result.n_rows_skipped,
+        n_samples: result.n_samples,
+        n_features_total: result.n_features_total,
+        n_features_probed: result.n_features_probed,
+        n_repeats: result.n_repeats,
+        seed: result.seed,
+        method: result.method,
+        method_note: result.method_note,
+        interpretation_note: result.interpretation_note,
+      },
+      ...result.ranking.map((row) => ({
+        kind: "feature_output_sensitivity",
+        feature: row.feature,
+        mean_output_drop: row.mean_output_drop,
+        absolute_mean_output_change: row.absolute_mean_output_change,
+      })),
+    ];
+    onResult?.({
+      title: "Prediction output sensitivity",
+      rows,
+    });
+  }, [result, onResult]);
+
+  useEffect(() => () => onResult?.(null), [onResult]);
 
   const run = async () => {
     if (model === null) {
