@@ -228,3 +228,26 @@ def test_persistence_writes_cannot_overwrite_a_newer_job_state() -> None:
         first.join(timeout=2.0)
         second.join(timeout=2.0)
         manager.shutdown(drain_timeout=1.0)
+
+
+def test_worker_system_exit_does_not_abort_manager_shutdown() -> None:
+    manager = JobManager(EventBus(), worker_threads=1)
+
+    def exit_from_worker() -> None:
+        raise SystemExit("worker requested process exit")
+
+    record = manager.submit(
+        "test.worker.system-exit",
+        "datasets",
+        exit_from_worker,
+        expensive=False,
+    )
+    assert _wait_for(lambda: record.state is JobState.FAILED)
+
+    report = manager.shutdown(drain_timeout=3.0)
+
+    assert report["remaining"] == []
+    assert report["drained"] == 1
+    assert record.state is JobState.FAILED
+    assert manager.is_shutdown
+
