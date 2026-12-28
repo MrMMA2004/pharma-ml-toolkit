@@ -796,6 +796,11 @@ export function MLPage({
     Record<string, string>
   >({});
 
+  const [conformalStageResult, setConformalStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [sensitivityStageResult, setSensitivityStageResult] =
+    useState<StageResultPayload | null>(null);
+
   // stage 13: export + the verified download
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
   const [exportArtifact, setExportArtifact] = useState<ArtifactView | null>(null);
@@ -1208,6 +1213,8 @@ export function MLPage({
     setExportArtifact(null);
     setExportSaveOutcome(null);
     setDigestStatus(null);
+    setConformalStageResult(null);
+    setSensitivityStageResult(null);
     setSelectedModel("");
     setSplitSmilesColumn("");
     setSplitGroupColumn("");
@@ -3507,8 +3514,8 @@ export function MLPage({
         cleaningResult,
         algorithmCatalogResult,
         featureSelectionResult,
-        cfClsResult: null,
-        cfRegResult: null,
+        conformalStageResult,
+        sensitivityStageResult,
         adCatalogResult,
       }),
     [
@@ -3568,6 +3575,8 @@ export function MLPage({
     cleaningResult,
     algorithmCatalogResult,
     featureSelectionResult,
+    conformalStageResult,
+    sensitivityStageResult,
     adCatalogResult,
     ],
   );
@@ -3973,6 +3982,8 @@ export function MLPage({
       {stage === "explainability" && (
         <ExplainabilityStage
           datasets={datasets}
+          onConformalResult={setConformalStageResult}
+          onSensitivityResult={setSensitivityStageResult}
           exArtifactStatuses={exArtifactStatuses}
           exBusy={exBusy}
           exError={exError}
