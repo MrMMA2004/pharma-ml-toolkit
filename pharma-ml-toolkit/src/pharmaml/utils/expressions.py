@@ -141,10 +141,16 @@ def _evaluate_node(
         binary_operation = _BINARY_OPERATORS.get(type(node.op))
         if binary_operation is None:
             raise ValueError("unsupported arithmetic operator")
-        return binary_operation(
-            _evaluate_node(node.left, variables, functions),
-            _evaluate_node(node.right, variables, functions),
-        )
+        left = _evaluate_node(node.left, variables, functions)
+        right = _evaluate_node(node.right, variables, functions)
+        if isinstance(node.op, ast.Pow):
+            try:
+                exponent = np.asarray(right, dtype=float)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("exponent must contain finite numeric values") from exc
+            if not np.isfinite(exponent).all() or np.any(np.abs(exponent) > 1000):
+                raise ValueError("runtime exponent magnitude is limited to 1000")
+        return binary_operation(left, right)
     if isinstance(node, ast.UnaryOp):
         unary_operation = _UNARY_OPERATORS.get(type(node.op))
         if unary_operation is None:
