@@ -513,6 +513,71 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "graceful backend stop on app close/restart (src-tauri/src/"
         "backend_manager.rs); not a SPA workflow action"
     ),
+    "POST /api/v1/datasets/card": (
+        "card export: model/dataset card export API routes (part35 "
+        "follow-ups); no SPA caller yet — exported as an artifact, "
+        "consumed via the artifact service"
+    ),
+    "POST /api/v1/datasets/dataset-card": (
+        "card export: dataset card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "GET /api/v1/datasets/{dataset_id}/card": (
+        "card export: dataset card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/datasets/{dataset_id}/card": (
+        "card export: dataset card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "GET /api/v1/datasets/{dataset_id}/dataset-card": (
+        "card export: dataset card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/datasets/{dataset_id}/dataset-card": (
+        "card export: dataset card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/ml/card": (
+        "card export: model card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/ml/model-card": (
+        "card export: model card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/ml/trained/{model_id}/card": (
+        "card export: model card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/ml/trained/{model_id}/model-card": (
+        "card export: model card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "GET /api/v1/ml/trained/{model_id}/card": (
+        "card export: model card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "GET /api/v1/ml/trained/{model_id}/model-card": (
+        "card export: model card export API route (part35 follow-ups); "
+        "no SPA caller yet — exported as an artifact, consumed via the "
+        "artifact service"
+    ),
+    "POST /api/v1/workflow/runs/{run_id}/replay": (
+        "workflow run replay from stored spec (part35 follow-ups); "
+        "no SPA caller yet — replayed runs surface through the runs "
+        "ledger"
+    ),
 }
 def run_audit() -> dict[str, Any]:
     schema, ops, ws_paths = live_backend()

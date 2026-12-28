@@ -86,7 +86,7 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 1, (
+    assert counts["backend_only"] == 14, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -95,7 +95,20 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
         r for r in audit()["rows"] if r["verdict"] == "BACKEND-ONLY"
     ]
     assert [(r["method"], r["path"]) for r in backend_only] == [
-        ("POST", "/api/v1/system/shutdown")
+        ("POST", "/api/v1/datasets/{dataset_id}/dataset-card"),
+        ("POST", "/api/v1/datasets/{dataset_id}/card"),
+        ("GET", "/api/v1/datasets/{dataset_id}/dataset-card"),
+        ("GET", "/api/v1/datasets/{dataset_id}/card"),
+        ("POST", "/api/v1/datasets/dataset-card"),
+        ("POST", "/api/v1/datasets/card"),
+        ("POST", "/api/v1/ml/card"),
+        ("POST", "/api/v1/ml/model-card"),
+        ("POST", "/api/v1/ml/trained/{model_id}/model-card"),
+        ("POST", "/api/v1/ml/trained/{model_id}/card"),
+        ("GET", "/api/v1/ml/trained/{model_id}/model-card"),
+        ("GET", "/api/v1/ml/trained/{model_id}/card"),
+        ("POST", "/api/v1/workflow/runs/{run_id}/replay"),
+        ("POST", "/api/v1/system/shutdown"),
     ]
 
 
