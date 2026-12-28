@@ -7518,7 +7518,7 @@ export interface components {
         };
         /**
          * FeaturePermutationRequest
-         * @description Bounded, label-free model-output sensitivity over selected tabular features.
+         * @description Bounded, label-free output sensitivity for supervised tabular models.
          */
         FeaturePermutationRequest: {
             dataset_id?: string | null;
