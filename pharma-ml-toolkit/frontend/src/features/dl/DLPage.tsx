@@ -3279,7 +3279,6 @@ export function DLPage({
             )}
           </CardContent>
         </Card>
-        </>
         {selected !== null ? (
           <div className="mt-4 space-y-2">
             <Card>
@@ -3300,6 +3299,7 @@ export function DLPage({
             <FeatureSelectionLane selected={selected} />
           </div>
         ) : null}
+        </>
       )}
 
       {stage === "select-architecture" && (
