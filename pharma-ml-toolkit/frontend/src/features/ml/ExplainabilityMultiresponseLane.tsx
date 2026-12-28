@@ -125,6 +125,7 @@ export function ExplainabilityStage({
           model={selectedTrained}
           datasets={datasets}
           onResult={onConformalResult}
+          loadCatalog
         />
         <ModelOutputSensitivityLane
           model={selectedTrained}
