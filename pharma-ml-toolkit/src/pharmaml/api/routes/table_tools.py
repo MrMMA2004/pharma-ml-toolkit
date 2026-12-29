@@ -162,6 +162,15 @@ def _estimate_merge_rows(
     return matched_rows + unmatched_left + unmatched_right
 
 
+def _guard_estimated_shape(operation: str, rows: int, columns: int) -> None:
+    estimated_cells = rows * columns
+    if estimated_cells > MAX_TABLE_TOOL_OUTPUT_CELLS:
+        raise ValueError(
+            f"{operation} is estimated to produce {rows:,} rows × {columns:,} "
+            f"columns ({estimated_cells:,} cells), exceeding the Table Tools "
+            f"output budget of {MAX_TABLE_TOOL_OUTPUT_CELLS:,} cells."
+        )
+
 def _execute_operation(
     source: pd.DataFrame,
     second: pd.DataFrame | None,
@@ -181,6 +190,16 @@ def _execute_operation(
 
     if req.operation == "combine":
         assert second is not None
+        if req.axis == 0:
+            union_columns = list(dict.fromkeys([*source.columns, *second.columns]))
+            if "source_frame" not in union_columns:
+                union_columns.append("source_frame")
+            estimated_rows = len(source) + len(second)
+            estimated_columns = len(union_columns)
+        else:
+            estimated_rows = len(source)
+            estimated_columns = source.shape[1] + second.shape[1]
+        _guard_estimated_shape("Combine", estimated_rows, estimated_columns)
         return combine_frames(
             [source, second],
             axis=req.axis,
@@ -218,6 +237,19 @@ def _execute_operation(
     if req.operation == "groupby":
         if not req.by:
             raise ValueError("GroupBy requires at least one grouping column.")
+        missing_keys = [column for column in req.by if column not in source.columns]
+        if missing_keys:
+            raise ValueError(f"GroupBy key column(s) are missing: {missing_keys}")
+        group_count = int(source.groupby(req.by, dropna=False, sort=False).ngroups)
+        if req.aggregations is None:
+            aggregation_count = len(source.select_dtypes(include="number").columns) * 5
+        else:
+            aggregation_count = sum(len(items) for items in req.aggregations.values())
+        _guard_estimated_shape(
+            "GroupBy",
+            group_count,
+            len(req.by) + aggregation_count,
+        )
         return groupby_summary(
             source,
             by=req.by,
@@ -228,6 +260,20 @@ def _execute_operation(
             raise ValueError(
                 "Pivot requires row index, pivot column, and value column."
             )
+        missing_columns = [
+            column
+            for column in [*req.index, req.columns, req.values]
+            if column not in source.columns
+        ]
+        if missing_columns:
+            raise ValueError(f"Pivot column(s) are missing: {missing_columns}")
+        unique_rows = int(source[req.index].drop_duplicates().shape[0])
+        unique_pivot_values = int(source[req.columns].nunique(dropna=True))
+        _guard_estimated_shape(
+            "Pivot",
+            unique_rows,
+            len(req.index) + unique_pivot_values,
+        )
         return pivot_table(
             source,
             index=req.index,
