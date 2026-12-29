@@ -1809,6 +1809,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/reshape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reshape Dataset
+         * @description Preview a table operation, then optionally register its derived dataset.
+         */
+        post: operations["reshape_dataset_api_v1_datasets__dataset_id__reshape_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/split": {
         parameters: {
             query?: never;
@@ -11512,6 +11532,112 @@ export interface components {
          *     auto-detection (scaffold); ``group_column`` is the group lane's
          *     required input, never guessed (the DS-1 prerequisites verbatim).
          */
+        /**
+         * TableReshapeRequest
+         * @description One bounded table operation over registered datasets.
+         */
+        TableReshapeRequest: {
+            /**
+             * Action
+             * @default preview
+             * @enum {string}
+             */
+            action?: "preview" | "register";
+            /**
+             * Aggregation
+             * @default mean
+             * @enum {string}
+             */
+            aggregation?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+            /** Aggregations */
+            aggregations?: { [key: string]: string[]; } | null;
+            /**
+             * Aggfunc
+             * @default mean
+             * @enum {string}
+             */
+            aggfunc?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+            /**
+             * Axis
+             * @default 0
+             * @enum {number}
+             */
+            axis?: 0 | 1;
+            /** By */
+            by?: string[];
+            /** Column */
+            column?: string | null;
+            /** Columns */
+            columns?: string | null;
+            /**
+             * Collapse Whitespace
+             * @default true
+             */
+            collapse_whitespace?: boolean;
+            /**
+             * Drop Missing
+             * @default false
+             */
+            drop_missing?: boolean;
+            /** Expression */
+            expression?: string | null;
+            /**
+             * How
+             * @default left
+             * @enum {string}
+             */
+            how?: "inner" | "left" | "outer";
+            /** Index */
+            index?: string[];
+            /** Keys */
+            keys?: string[] | null;
+            /**
+             * Lowercase
+             * @default false
+             */
+            lowercase?: boolean;
+            /**
+             * Min Periods
+             * @default 1
+             */
+            min_periods?: number;
+            /** On */
+            on?: string | null;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "combine" | "merge" | "groupby" | "pivot" | "clean_strings" | "resample" | "rolling" | "filter";
+            /** Rule */
+            rule?: string | null;
+            /** Second Dataset Id */
+            second_dataset_id?: string | null;
+            /**
+             * Strip
+             * @default true
+             */
+            strip?: boolean;
+            /** Target */
+            target?: string | null;
+            /** Task */
+            task?: ("classification" | "regression") | null;
+            /** Time Column */
+            time_column?: string | null;
+            /**
+             * Uppercase
+             * @default false
+             */
+            uppercase?: boolean;
+            /** Values */
+            values?: string | null;
+            /** Value Columns */
+            value_columns?: string[];
+            /**
+             * Window
+             * @default 3
+             */
+            window?: number;
+        };
         TrainSplitSpec: {
             /** Group Column */
             group_column?: string | null;
@@ -14935,6 +15061,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QualityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reshape_dataset_api_v1_datasets__dataset_id__reshape_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableReshapeRequest"];
             };
         };
         responses: {
