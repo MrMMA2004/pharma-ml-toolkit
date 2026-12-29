@@ -2725,6 +2725,12 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/generative/surgery": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Molecule Surgery */
+        post: operations["molecule_surgery_api_v1_generative_surgery_post"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
     "/api/v1/generative/figure": {
         parameters: {
             query?: never;
@@ -8512,6 +8518,19 @@ export interface components {
          * GenerativeFigureRequest
          * @description POST /api/v1/generative/figure — extra generative-run chart artifact.
          */
+        /** MoleculeSurgeryRequest */
+        MoleculeSurgeryRequest: {
+            /** Mode */ mode: "topology" | "breed";
+            /** Smiles */ smiles?: string | null;
+            /** Parent A */ parent_a?: string | null;
+            /** Parent B */ parent_b?: string | null;
+            /** Children @default 4 */ children?: number;
+            /** Seed @default 42 */ seed?: number;
+            /** Min Ring Size @default 5 */ min_ring_size?: number;
+            /** Max Ring Size @default 8 */ max_ring_size?: number;
+            /** Max Smiles Length @default 120 */ max_smiles_length?: number;
+            /** Min Heavy Atoms @default 3 */ min_heavy_atoms?: number;
+        };
         GenerativeFigureRequest: {
             /**
              * Dpi
@@ -17035,6 +17054,16 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+        };
+    };
+    molecule_surgery_api_v1_generative_surgery_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["MoleculeSurgeryRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
         };
     };
     generative_figure_api_v1_generative_figure_post: {
