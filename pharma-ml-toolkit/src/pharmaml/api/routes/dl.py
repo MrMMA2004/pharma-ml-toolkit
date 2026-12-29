@@ -34,8 +34,9 @@ api → application → runtime → domain is enforced by
   both bounds are ints, float otherwise with optional ``log``
   sampling) over the SAME constructor vocabulary the route validates;
   the trials run through the in-house TPE/Random engine
-  (:class:`pharmaml.ml.hpo.HPOStudy` — the same engine the classical
-  ML lane's ``tune`` flag rides): each candidate is built and fit on
+  (:class:`pharmaml.ml.hpo.HPOStudy` — distinct from the classical
+  ML ``train_model`` path, which uses scikit-learn ``GridSearchCV``): each
+  candidate is built and fit on
   a seeded train side and scored on the held-out val side (the
   sklearn mixin semantics — accuracy / R², negated inside the study,
   the optuna rule).  Cancellation lands BETWEEN trials (the
