@@ -1134,6 +1134,7 @@ def _ml_cv_body(
 
 
 def _ml_nested_validation_body(
+    dataset_id: str,
     dataset_frame: pd.DataFrame,
     dataset_X: pd.DataFrame,
     dataset_y: pd.Series,
@@ -1205,7 +1206,7 @@ def _ml_nested_validation_body(
         raise CancelledJob(str(exc)) from exc
 
     return {
-        "dataset_id": None,
+        "dataset_id": dataset_id,
         "task": task,
         "features": features,
         "target": target,
@@ -1267,6 +1268,7 @@ def ml_nested_validation(
                 detail="group_column must be metadata, not a feature or target",
             )
     call_args = {
+        "dataset_id": req.dataset_id,
         "dataset_frame": frame,
         "dataset_X": dataset.X,
         "dataset_y": dataset.y,
