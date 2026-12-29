@@ -23,6 +23,8 @@ type Props = {
   readonly onResult?: (payload: StageResultPayload | null) => void;
 };
 
+const EMPTY_FEATURE_COLUMNS: readonly string[] = [];
+
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -59,7 +61,7 @@ export function MLNestedValidationLane({ dataset, onResult }: Props) {
     jobView.state === "CANCELLATION_REQUESTED"
   );
 
-  const featureColumns = dataset?.feature_names ?? [];
+  const featureColumns = dataset?.feature_names ?? EMPTY_FEATURE_COLUMNS;
   const metadataColumns = useMemo(
     () => dataset === null
       ? []
