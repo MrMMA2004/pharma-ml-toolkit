@@ -1233,6 +1233,17 @@ export function MLPage({
     }
   }, []);
 
+  const handleDerivedFeatureDataset = useCallback(
+    (dataset: DatasetView) => {
+      setDatasets((current) => [
+        dataset,
+        ...current.filter((item) => item.dataset_id !== dataset.dataset_id),
+      ]);
+      void selectDataset(dataset.dataset_id);
+    },
+    [selectDataset],
+  );
+
   const selectTrainedModel = useCallback(async (modelId: string) => {
     setSelectedTrainedId(modelId);
     setPredictResult(null);
@@ -4200,6 +4211,7 @@ export function MLPage({
         <FeatureSelectionLane
           selected={selected}
           onResult={setFeatureSelectionResult}
+          onDerivedDataset={handleDerivedFeatureDataset}
         />
       )}
 
