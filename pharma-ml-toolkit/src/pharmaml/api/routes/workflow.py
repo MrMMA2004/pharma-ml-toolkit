@@ -888,12 +888,19 @@ def replay_run(request: Request, run_id: str, body: WorkflowReplayRequest) -> di
     else:
         records = _synthetic_records(seed, 30)
         # prefer the original inputs summary shape when available
-        try:
-            original_rows = (record.inputs_summary or {}).get("records", {}).get("rows")
-            if isinstance(original_rows, int) and original_rows > 0:
-                records = _synthetic_records(seed, min(original_rows, 30))
-        except Exception:  # pragma: no cover
-            pass
+        summary = (
+            record.inputs_summary
+            if isinstance(record.inputs_summary, dict)
+            else {}
+        )
+        record_summary = summary.get("records")
+        original_rows = (
+            record_summary.get("rows")
+            if isinstance(record_summary, dict)
+            else None
+        )
+        if isinstance(original_rows, int) and original_rows > 0:
+            records = _synthetic_records(seed, min(original_rows, 30))
     if len(resolved.nodes) > (
         _MAX_NODES_SYNC if body.mode == "sync" else _MAX_NODES_JOB
     ):

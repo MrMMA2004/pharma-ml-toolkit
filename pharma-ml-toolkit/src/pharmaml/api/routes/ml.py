@@ -3416,7 +3416,8 @@ def _model_card_body(req: ModelCardRequest, request: Request) -> dict:
                 **({"dataset_id": req.dataset_id} if req.dataset_id else {}),
             },
         ).view()
-    except Exception:  # pragma: no cover - artifact store full is environmental
+    except ValueError:
+        # The artifact store's documented size cap refuses oversized cards.
         artifact = None
 
     return {
