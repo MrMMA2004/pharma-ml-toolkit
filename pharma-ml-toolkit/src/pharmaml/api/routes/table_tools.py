@@ -160,6 +160,7 @@ def _estimate_merge_rows(
     unmatched_right = int(right_n[left_n == 0].sum())
     return matched_rows + unmatched_left + unmatched_right
 
+
 def _execute_operation(
     source: pd.DataFrame,
     second: pd.DataFrame | None,
@@ -188,6 +189,14 @@ def _execute_operation(
         assert second is not None
         if not req.on:
             raise ValueError("Merge requires a shared key column.")
+        if req.on not in source.columns:
+            raise ValueError(
+                f"Merge key {req.on!r} is missing from the selected dataset."
+            )
+        if req.on not in second.columns:
+            raise ValueError(
+                f"Merge key {req.on!r} is missing from the second dataset."
+            )
         estimated_rows = _estimate_merge_rows(
             source,
             second,
