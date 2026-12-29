@@ -7146,6 +7146,56 @@
         "title": "HbondRequest",
         "type": "object"
       },
+      "ImageMatrixRequest": {
+        "description": "Bounded numeric matrix projection for the migrated Image Lab explorer.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 2,
+            "title": "Columns",
+            "type": "array"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "row_label": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Row Label"
+          },
+          "row_limit": {
+            "default": 200,
+            "maximum": 200,
+            "minimum": 2,
+            "title": "Row Limit",
+            "type": "integer"
+          },
+          "standardize": {
+            "default": false,
+            "title": "Standardize",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "columns"
+        ],
+        "title": "ImageMatrixRequest",
+        "type": "object"
+      },
       "InferentialAnalyzeRequest": {
         "description": "Bounded independent-group input for Welch ANOVA and two post-hocs.",
         "properties": {
@@ -25581,6 +25631,50 @@
           }
         },
         "summary": "Interactive",
+        "tags": [
+          "visualization"
+        ]
+      }
+    },
+    "/api/v1/visualization/matrix": {
+      "post": {
+        "description": "Return a bounded numeric dataset matrix and its stable row/column labels.",
+        "operationId": "image_lab_matrix_api_v1_visualization_matrix_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageMatrixRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Image Lab Matrix",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Image Lab Matrix",
         "tags": [
           "visualization"
         ]
