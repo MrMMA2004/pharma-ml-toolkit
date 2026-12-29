@@ -171,6 +171,7 @@ def _guard_estimated_shape(operation: str, rows: int, columns: int) -> None:
             f"output budget of {MAX_TABLE_TOOL_OUTPUT_CELLS:,} cells."
         )
 
+
 def _execute_operation(
     source: pd.DataFrame,
     second: pd.DataFrame | None,
@@ -496,6 +497,11 @@ def reshape_dataset(
             right_prefix = (
                 Path(second_record.source_filename).stem or "second"
             )
+            if left_prefix == right_prefix:
+                left_prefix = f"{left_prefix}_{dataset_id[-6:]}"
+                right_prefix = (
+                    f"{right_prefix}_{req.second_dataset_id[-6:]}"
+                )
             result.columns = [
                 *[
                     f"{left_prefix}::{column}" if counts[column] > 1 else column
