@@ -78,7 +78,7 @@ export function MLNestedValidationLane({ dataset, onResult }: Props) {
     setError(null);
     setJobId(null);
     relayed.current = false;
-  }, [dataset?.dataset_id]);
+  }, [dataset?.dataset_id, featureColumns, metadataColumns]);
 
   useEffect(() => {
     if (
