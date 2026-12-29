@@ -72,6 +72,7 @@ Status meanings:
 
 ## 5. Verification boundary and remaining work
 
+- This is a capability-level and architecture-level comparison, not a semantic line-by-line audit of all 921 Playground functions or every archived PySide callback. The legacy sources are large and include UI glue, data transformations and scientific routines; any future attempt to revive a specific legacy algorithm must still review that routine and its tests individually.
 - Source changes and regression tests were authored, but this review environment did not execute the repository's full Vitest/Pytest suites or regenerate `api.d.ts` with the project's pinned `openapi-typescript` binary. The generated-contract CI check must still confirm byte-for-byte type output.
 - The installed MSI was not rebuilt or exercised after these changes. The previous Windows acceptance artifact predates this branch and cannot prove that the new lanes work in the installed app.
 - A fresh Windows run must verify: Datasets CSV append/split and re-import; ML nested regression and classification jobs, progress, cancellation and result downloads; no API 4xx/5xx; and no memory/CPU regression.
