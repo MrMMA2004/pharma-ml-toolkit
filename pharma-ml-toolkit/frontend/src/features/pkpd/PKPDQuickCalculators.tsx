@@ -209,10 +209,10 @@ function InfusionCalculator({ onRows }: { readonly onRows: (rows: PKPDQuickCalcu
           <NumberInput id="pkpd-infusion-ke" label="Elimination rate ke" unit="1/h" value={keText} onChange={setKeText} min="0.000001" />
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <NumberInput id="pkpd-infusion-ev-dose" label="Extravascular dose" unit="mg" value={evDoseText} onChange={setEvDoseText} min="0.000001" />
-          <NumberInput id="pkpd-infusion-ev-auc" label="Extravascular AUC" unit="mg·h/L" value={evAucText} onChange={setEvAucText} min="0.000001" />
-          <NumberInput id="pkpd-infusion-iv-dose" label="IV dose" unit="mg" value={ivDoseText} onChange={setIvDoseText} min="0.000001" />
-          <NumberInput id="pkpd-infusion-iv-auc" label="IV AUC" unit="mg·h/L" value={ivAucText} onChange={setIvAucText} min="0.000001" />
+          <NumberInput id="pkpd-infusion-ev-dose" label="Extravascular dose" unit="mg" value={evDoseText} onChange={setEvDoseText} min="0.000001" optional />
+          <NumberInput id="pkpd-infusion-ev-auc" label="Extravascular AUC" unit="mg·h/L" value={evAucText} onChange={setEvAucText} min="0.000001" optional />
+          <NumberInput id="pkpd-infusion-iv-dose" label="IV dose" unit="mg" value={ivDoseText} onChange={setIvDoseText} min="0.000001" optional />
+          <NumberInput id="pkpd-infusion-iv-auc" label="IV AUC" unit="mg·h/L" value={ivAucText} onChange={setIvAucText} min="0.000001" optional />
         </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Rate for target Css" value={targetRate} unit="mg/h" formula="R = CL × Css" />
@@ -240,9 +240,14 @@ function TdmCalculator({ onRows }: { readonly onRows: (rows: PKPDQuickCalculator
   const ratio = measured !== null && target !== null ? target / measured : null;
   const ratioError = ratio !== null && (ratio < 0.2 || ratio > 5);
   const rawDose = dose !== null && ratio !== null && !ratioError ? dose * ratio : null;
-  const adjusted = rawDose === null ? null : minimum === null ? rawDose : Math.max(rawDose, minimum);
-  const floored = adjusted !== null && rawDose !== null && adjusted > rawDose;
   const minimumError = minimumText.trim() !== "" && minimum === null;
+  const adjusted =
+    rawDose === null || minimumError
+      ? null
+      : minimum === null
+        ? rawDose
+        : Math.max(rawDose, minimum);
+  const floored = adjusted !== null && rawDose !== null && adjusted > rawDose;
 
   useEffect(() => {
     onRows(adjusted === null ? [] : [{
