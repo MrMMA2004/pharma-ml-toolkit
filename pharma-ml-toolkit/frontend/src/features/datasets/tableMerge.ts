@@ -58,8 +58,11 @@ export function parseDelimitedTable(
     if (quoteClosed && char !== selectedDelimiter && char !== "\r" && char !== "\n" && char !== " " && char !== "\t") {
       throw new Error(`Unexpected character after a quoted field at character ${index + 1}.`);
     }
+    if (quoteClosed && (char === " " || char === "\t")) continue;
     if (char === '"' && cell.length === 0 && !quoteClosed) {
       quoted = true;
+    } else if (char === '"' && !quoteClosed) {
+      throw new Error(`Unexpected quote inside an unquoted field at character ${index + 1}.`);
     } else if (char === selectedDelimiter) {
       row.push(cell);
       cell = "";
