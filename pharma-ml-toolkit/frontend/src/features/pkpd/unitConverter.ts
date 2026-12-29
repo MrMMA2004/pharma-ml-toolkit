@@ -36,5 +36,10 @@ export function convertUnits(value: number, fromUnit: string, toUnit: string): n
   if (fromDimension !== toDimension) {
     throw new UnitConversionError(`Cannot convert ${fromDimension} "${from}" to ${toDimension} "${to}".`);
   }
-  return value * UNIT_SCALES[fromDimension][from] / UNIT_SCA[toDimension][to];
+  const fromScale = UNIT_SCALES[fromDimension][from];
+  const toScale = UNIT_SCA[toDimension][to];
+  if (fromScale === undefined || toScale === undefined) {
+    throw new UnitConversionError("The selected unit is not registered for its dimension.");
+  }
+  return value * fromScale / toScale;
 }
