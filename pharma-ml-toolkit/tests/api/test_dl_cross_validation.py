@@ -189,3 +189,87 @@ def test_group_cv_refuses_single_class_validation_partitions(client):
     assert response.status_code == 422
     assert "validation partition contains" in response.json()["detail"]
     assert "of 2 classes" in response.json()["detail"]
+
+
+
+def test_group_cv_refuses_training_partition_missing_a_target_class(client):
+    rows = 72
+    groups = np.repeat(np.arange(6), 12)
+    # The minority class is present in >= folds rows, but confined to one
+    # group. A GroupKFold partition therefore cannot train every fold on
+    # the complete class set; it must fail rather than silently omit it.
+    target = (groups == 0).astype(int)
+    frame = pd.DataFrame(
+        {
+            "x1": np.linspace(-1.0, 1.0, rows),
+            "x2": np.sin(np.arange(rows, dtype=float)),
+            "batch": [f"plate-{value}" for value in groups],
+            "y": target,
+        }
+    )
+    dataset_id = _upload(client, frame, "dl-cv-missing-train-class.csv")
+    response = client.post(
+        "/api/v1/dl/cross-validation",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "network": "deep_mlp_classifier",
+            "hyperparams": _classifier_params(),
+            "folds": 3,
+            "strategy": "group",
+            "group_column": "batch",
+            "seed": 17,
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 422
+    assert "training partition contains" in response.json()["detail"]
+    assert "of 2 classes" in response.json()["detail"]
+
+
+def test_cancellation_during_fit_discards_the_in_progress_fold(monkeypatch):
+    from threading import Event
+
+    from pharmaml.application import deep_learning
+
+    cancel_event = Event()
+
+    class CancelDuringFit:
+        def __init__(self, **_kwargs):
+            self.training_summary_ = {}
+
+        def fit(self, _features, _target):
+            cancel_event.set()
+            return self
+
+        def predict(self, _features):
+            raise AssertionError("cancelled fold must not be scored")
+
+    monkeypatch.setitem(
+        deep_learning.NETWORKS,
+        "deep_mlp_classifier",
+        (CancelDuringFit, "classification"),
+    )
+    features = pd.DataFrame(
+        {
+            "x1": np.linspace(-1.0, 1.0, 12),
+            "x2": np.cos(np.arange(12, dtype=float)),
+        }
+    )
+    target = np.asarray([0, 1] * 6)
+
+    with pytest.raises(
+        deep_learning.UseCaseCancelled,
+        match="in-progress fit has finished.*fold result was discarded",
+    ):
+        deep_learning.cross_validate_tabular_network(
+            dataset_id="ds-cancel",
+            dataset_X=features,
+            dataset_y=target,
+            network_name="deep_mlp_classifier",
+            hyperparams={},
+            folds=2,
+            strategy="stratified",
+            seed=11,
+            cancel_event=cancel_event,
+        )
