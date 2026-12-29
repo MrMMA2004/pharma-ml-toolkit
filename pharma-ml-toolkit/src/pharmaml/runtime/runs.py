@@ -773,8 +773,8 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
             or signature["dataset_sha256"] != first["dataset_sha256"]
         ):
             raise DataValidationError(
-                f"incomparable dataset fingerprint for run {run_id}: "
-                "dataset content hash, shape, or target differs"
+                f"incomparable datasets (content fingerprint mismatch) for "
+                f"run {run_id}: dataset SHA-256, shape, or target differs"
             )
         if signature["feature_order_sha256"] != first["feature_order_sha256"]:
             raise DataValidationError(
