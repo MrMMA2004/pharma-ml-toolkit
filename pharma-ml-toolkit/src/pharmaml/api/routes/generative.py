@@ -51,6 +51,7 @@ api → application → runtime → domain is enforced by
 
 from __future__ import annotations
 
+import random
 import uuid  # noqa: F401 — the route module historically imported it; the id minting moved with the bodies
 from typing import Any, Literal
 
@@ -1486,3 +1487,232 @@ def generative_figure(req: GenerativeFigureRequest, request: Request) -> dict:
     except (DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"family": req.family, "artifact": artifact}
+
+
+
+class MoleculeSurgeryRequest(BaseModel):
+    """Bounded ring-topology enumeration or seeded scaffold-hop crossover."""
+
+    mode: Literal["topology", "breed"]
+    smiles: str | None = Field(default=None, max_length=300)
+    parent_a: str | None = Field(default=None, max_length=300)
+    parent_b: str | None = Field(default=None, max_length=300)
+    children: int = Field(default=4, ge=1, le=8)
+    seed: int = Field(default=42, ge=0, le=999_999)
+    min_ring_size: int = Field(default=5, ge=3, le=11)
+    max_ring_size: int = Field(default=8, ge=4, le=12)
+    max_smiles_length: int = Field(default=120, ge=20, le=300)
+    min_heavy_atoms: int = Field(default=3, ge=1, le=100)
+
+
+def _molecule_surgery_grid(entries: list[tuple[str, str | None]], title: str) -> Any:
+    """Render a bounded RDKit structure grid for the surgery result."""
+    import matplotlib
+
+    matplotlib.use("Agg", force=True)
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from rdkit import Chem
+    from rdkit.Chem import Draw
+
+    count = max(len(entries), 1)
+    columns = 3 if count <= 6 else 4
+    rows = max(1, -(-count // columns))
+    figure, axes = plt.subplots(
+        rows, columns, figsize=(3.1 * columns, 3.0 * rows + 0.5), squeeze=False
+    )
+    panels = [panel for row_axes in axes for panel in row_axes]
+    for panel in panels:
+        for spine in panel.spines.values():
+            spine.set_visible(False)
+        panel.set_xticks([])
+        panel.set_yticks([])
+    if not entries:
+        panels[0].text(0.5, 0.5, "nothing to draw", ha="center", va="center")
+    for panel, (caption, smiles) in zip(panels, entries):
+        molecule = Chem.MolFromSmiles(smiles) if smiles else None
+        if molecule is None:
+            panel.text(
+                0.5,
+                0.5,
+                f"{caption}\n(no viable structure)",
+                ha="center",
+                va="center",
+                fontsize=9,
+            )
+            continue
+        raster = np.asarray(Draw.MolToImage(molecule, size=(300, 300)))
+        panel.imshow(raster)
+        panel.set_title(caption[:34], fontsize=8, pad=6)
+    figure.suptitle(title, fontsize=10)
+    figure.tight_layout(rect=(0, 0, 1, 0.96))
+    return figure
+
+
+@router.post("/surgery")
+def molecule_surgery(req: MoleculeSurgeryRequest, request: Request) -> dict[str, Any]:
+    """Expose the legacy ring-topology and BREED-style scaffold-hop operators."""
+    try:
+        try:
+            from rdkit import Chem, rdBase
+        except ImportError as exc:
+            raise DependencyError(
+                "RDKit is required for molecule surgery. Install the Chemistry extra."
+            ) from exc
+
+        from pharmaml.generative import ring_topology_moves, scaffold_hop_crossover
+
+        if req.mode == "topology":
+            if req.smiles is None or not req.smiles.strip():
+                raise HTTPException(
+                    status_code=422,
+                    detail="smiles must be a non-empty molecular string for topology mode.",
+                )
+            source = req.smiles.strip()
+            molecule = Chem.MolFromSmiles(source)
+            if molecule is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="The molecule did not parse; check the SMILES string.",
+                )
+            if req.max_ring_size < req.min_ring_size:
+                raise HTTPException(
+                    status_code=422,
+                    detail="max_ring_size must be greater than or equal to min_ring_size.",
+                )
+            canonical = Chem.MolToSmiles(molecule, canonical=True)
+            mutants = ring_topology_moves(
+                canonical,
+                min_ring_size=req.min_ring_size,
+                max_ring_size=req.max_ring_size,
+            )
+            entries = [
+                (f"Mutant {index + 1} — {smiles}", smiles)
+                for index, smiles in enumerate(mutants[:24])
+            ]
+            summary = (
+                f"{len(mutants)} distinct one-step ring-size mutant(s) — "
+                "saturated, non-fused ring contraction/expansion candidates."
+                if mutants
+                else (
+                    "No qualifying saturated ring was found. Aromatic and fused/spiro "
+                    "rings are conservatively excluded; acyclic molecules have no moves."
+                )
+            )
+            if len(mutants) > 24:
+                summary += " The structure grid shows the first 24 candidates."
+            figure = _molecule_surgery_grid(
+                entries,
+                f"Ring topology moves — {len(mutants)} candidate(s)",
+            )
+            from ._figure_utils import register_figure
+
+            artifact = register_figure(
+                request.app.state.artifact_store,
+                figure,
+                "molecule-surgery-topology",
+                format="PNG",
+                meta={
+                    "mode": "topology",
+                    "source_smiles": canonical,
+                    "n_mutants": len(mutants),
+                    "rdkit_version": rdBase.rdkitVersion,
+                },
+                provenance={"workflow": "generative", "operation": "ring-topology"},
+            )
+            return json_safe({
+                "mode": "topology",
+                "source": canonical,
+                "mutants": mutants,
+                "summary": summary,
+                "grid_panels": len(entries),
+                "elapsed_engine": "ring_topology_moves",
+                "rdkit_version": rdBase.rdkitVersion,
+                "artifact": artifact,
+            })
+
+        if req.parent_a is None or not req.parent_a.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="parent_a must be a non-empty SMILES string for breed mode.",
+            )
+        if req.parent_b is None or not req.parent_b.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="parent_b must be a non-empty SMILES string for breed mode.",
+            )
+        parent_a_mol = Chem.MolFromSmiles(req.parent_a.strip())
+        parent_b_mol = Chem.MolFromSmiles(req.parent_b.strip())
+        if parent_a_mol is None:
+            raise HTTPException(status_code=422, detail="Parent A did not parse; check its SMILES.")
+        if parent_b_mol is None:
+            raise HTTPException(status_code=422, detail="Parent B did not parse; check its SMILES.")
+        parent_a = Chem.MolToSmiles(parent_a_mol, canonical=True)
+        parent_b = Chem.MolToSmiles(parent_b_mol, canonical=True)
+
+        rng = random.Random(req.seed)
+        litter: list[str | None] = []
+        for _ in range(req.children):
+            litter.append(
+                scaffold_hop_crossover(
+                    parent_a,
+                    parent_b,
+                    rng,
+                    max_smiles_length=req.max_smiles_length,
+                    min_heavy_atoms=req.min_heavy_atoms,
+                )
+            )
+        viable = [child for child in litter if child]
+        entries: list[tuple[str, str | None]] = [
+            ("Parent A", parent_a),
+            ("Parent B", parent_b),
+        ]
+        entries.extend(
+            (f"Child {index + 1}", child)
+            for index, child in enumerate(litter[:22])
+        )
+        summary = (
+            f"{len(viable)}/{req.children} viable scaffold-hop children "
+            f"(seed {req.seed}). The operator uses homologous ring/linker/bridge cuts; "
+            "no child is a synthesis or activity prediction."
+        )
+        figure = _molecule_surgery_grid(
+            entries[:24],
+            f"Scaffold-hop litter — {len(viable)}/{req.children} viable",
+        )
+        from ._figure_utils import register_figure
+
+        artifact = register_figure(
+            request.app.state.artifact_store,
+            figure,
+            "molecule-surgery-breed",
+            format="PNG",
+            meta={
+                "mode": "breed",
+                "parent_a": parent_a,
+                "parent_b": parent_b,
+                "requested_children": req.children,
+                "viable_children": len(viable),
+                "seed": req.seed,
+                "rdkit_version": rdBase.rdkitVersion,
+            },
+            provenance={"workflow": "generative", "operation": "scaffold-hop"},
+        )
+        return json_safe({
+            "mode": "breed",
+            "parent_a": parent_a,
+            "parent_b": parent_b,
+            "children": req.children,
+            "seed": req.seed,
+            "litter": litter,
+            "viable": len(viable),
+            "summary": summary,
+            "grid_panels": len(entries[:24]),
+            "rdkit_version": rdBase.rdkitVersion,
+            "artifact": artifact,
+        })
+    except HTTPException:
+        raise
+    except (DataValidationError, DependencyError, ModelError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
