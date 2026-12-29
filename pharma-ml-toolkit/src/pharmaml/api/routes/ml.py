@@ -1192,6 +1192,7 @@ def ml_cross_validation(
     groups = None
     smiles = None
     if strategy == "group":
+        assert frame is not None  # validated for group/scaffold strategies above
         if not req.group_column:
             raise HTTPException(
                 status_code=422, detail="group CV requires an explicit group_column"
@@ -1212,6 +1213,7 @@ def ml_cross_validation(
             status_code=422, detail="group_column is only accepted for group CV"
         )
     if strategy == "scaffold":
+        assert frame is not None  # validated for group/scaffold strategies above
         if not req.smiles_column:
             raise HTTPException(
                 status_code=422,

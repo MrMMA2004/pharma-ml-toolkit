@@ -694,6 +694,9 @@ def build_dl_cross_validation_run(
             "cv_executed": status == "completed",
             "split_fingerprint": protocol.get("split_fingerprint"),
             "fold_index_fingerprints": protocol.get("fold_index_fingerprints"),
+            "training_row_indices_sha256": protocol.get(
+                "training_row_indices_sha256"
+            ),
         },
         evaluation={
             "cv_scores": cv_scores,

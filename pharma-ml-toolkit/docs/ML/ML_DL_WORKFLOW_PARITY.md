@@ -21,7 +21,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Still tree-only: `shap_summary` explicitly refuses Torch estimators. DL now has a separate local Integrated Gradients lane for the six supervised tabular Torch families; it is not presented as SHAP or as a replacement for graph/sequence-specific explainers. |
 | Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
-| Cross-validation | ML training CV (`ml.train`) and DL-CV (`dl.cross_validation`) | DL → Evaluate | DL-CV success, failure and cancellation now enter the existing RunStore. Records include dataset SHA-256, ordered-feature and target-vector hashes, per-fold train/validation index hashes, a combined split fingerprint, metric definitions and environment provenance. This is not yet a fair ML-vs-DL comparison: ML GridSearchCV now persists matching immutable fold fingerprints, but both families now share sklearn scorer contracts, and the shared comparator remains ML-only. Do not rank their CV scores together. |
+| Cross-validation | Fixed-configuration ML-CV (`ml.cross_validation`) and DL-CV (`dl.cross_validation`) | Both → Evaluate | Both use the same split generator, provenance hashes, sklearn scorer contract and RunStore. Cross-family comparison is permitted only for completed fixed-configuration CV runs with matching dataset content, target, feature order, exact fold membership and metric implementation. ML training/GridSearchCV selection scores remain a separate protocol and are not mixed with fixed-CV scores. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
 
 ## Implemented in this increment
@@ -42,14 +42,14 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **Fair ML/DL comparison:** both ML GridSearchCV and DL-CV now use the
-   same fold-provenance builder and persist source-row, feature-order,
-   target-vector and per-fold index hashes. ML run comparisons now refuse
-   missing or mismatched provenance. DL-CV now uses the same sklearn
-   scorer contracts as ML GridSearchCV (roc_auc_ovo and
-   neg_root_mean_squared_error). The remaining cross-family work is a
-   fixed-configuration ML-CV lane with the same splitter choices and a
-   comparison policy that excludes hyperparameter-selection scores.
+1. **Nested model selection:** fixed-configuration ML-CV and DL-CV now share
+   the same splitter choices, scorer contract, provenance builder and
+   compatibility-gated RunStore comparison. The comparator refuses missing
+   or mismatched dataset, target, feature-order, fold-membership or metric
+   provenance. Do not compare these fixed-CV results with ML GridSearchCV
+   selection scores. The next statistical step is nested CV: inner-fold HPO
+   inside each outer training fold, with the untouched outer fold used only
+   for final scoring.
 2. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining model-specific
    controls and explicit representation boundaries.
@@ -274,3 +274,17 @@ presenting those scores as an unbiased final estimate is selection bias;
 use nested CV (inner selection inside each outer training fold) for that
 question. The existing DL tune holdout remains a model-selection score and
 is not interchangeable with CV performance.
+
+
+## Fixed-configuration ML/DL cross-validation parity
+
+The ML and DL Evaluate stages now expose matching fixed-configuration CV
+operations for tabular classification and regression. Both use the shared
+`build_cv_provenance` contract and persist successful, failed and cancelled
+runs in the existing `RunStore`. A comparison is allowed only when the
+source dataset SHA-256, ordered feature hash, ordered target hash, exact
+fold-membership fingerprint, training-row hash, task, metric contract,
+metric implementation, metric direction and hyperparameter-selection policy
+all match. The comparison is descriptive CV evidence, not an untouched-test
+estimate and not proof of scientific superiority. ML `ml.train`/GridSearchCV
+scores are not interchangeable with these fixed-configuration CV scores.

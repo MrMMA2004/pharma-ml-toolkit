@@ -254,9 +254,11 @@ def run_environment_card(run_id: str, request: Request) -> dict:
 def compare_runs(payload: RunComparisonRequest, request: Request) -> dict:
     """The G-7 cross-workflow comparison — compatibility-gated.
 
-    Only completed ``ml.train`` runs over the same dataset, task type
-    and metric definition compare; everything else is refused with the
-    dimension named (part24: never compare heterogeneous schemas).
+    Completed ``ml.cross_validation`` and ``dl.cross_validation`` runs
+    compare only when dataset, target, ordered features, exact fold
+    membership and metric implementation match. Completed ``ml.train``
+    CV records are also accepted only under the same selection policy.
+    Heterogeneous or legacy records are refused, never coerced.
     """
     store = request.app.state.run_store
     views: list[dict] = []

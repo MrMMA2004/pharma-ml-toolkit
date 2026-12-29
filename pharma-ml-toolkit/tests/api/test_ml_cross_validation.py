@@ -145,6 +145,11 @@ def test_ml_fixed_cv_records_provenance_and_compares_exactly_with_dl(client):
     dl_record = dl_record_response.json()
     assert ml_record["family"] == "ml.cross_validation"
     assert dl_record["family"] == "dl.cross_validation"
+    assert len(ml_record["cross_validation"]["training_row_indices_sha256"]) == 64
+    assert len(dl_record["cross_validation"]["training_row_indices_sha256"]) == 64
+    assert ml_record["cross_validation"]["training_row_indices_sha256"] == (
+        dl_record["cross_validation"]["training_row_indices_sha256"]
+    )
     assert ml_record["evaluation"]["cv_metric_contract"] == (
         dl_record["evaluation"]["cv_metric_contract"]
     )

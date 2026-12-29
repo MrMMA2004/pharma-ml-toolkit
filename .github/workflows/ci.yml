@@ -652,6 +652,14 @@ jobs:
         run: |
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
 
+      # Keep the live generated contract as a diagnostic artifact without
+      # mutating the checked-in contract before its drift tests run.
+      - name: Generate live OpenAPI candidate
+        run: |
+          trap 'git restore --source=HEAD -- contracts/openapi.json' EXIT
+          python tools/export_openapi.py
+          cp contracts/openapi.json "$RUNNER_TEMP/openapi-candidate.json"
+
       # Part33 §3.4/§3.5 gate: the catalog-format parity and the real
       # export contract audit (MIME + SHA-256 + round-trip) run as their
       # own named step so a format or MIME drift fails loudly before the
@@ -670,6 +678,15 @@ jobs:
           python -m pytest tests/api -o addopts="-q --tb=short"
           --cov=pharmaml.api --cov-report=term-missing --cov-fail-under=85
           --junitxml="$RUNNER_TEMP/junit-api.xml"
+
+      - name: Keep live OpenAPI candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-openapi-candidate
+          path: ${{ runner.temp }}/openapi-candidate.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Collect failure diagnostics
         if: failure()

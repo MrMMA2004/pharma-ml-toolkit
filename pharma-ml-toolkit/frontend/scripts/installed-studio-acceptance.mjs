@@ -528,7 +528,9 @@ async function main() {
     await descriptorStage.click();
     await page.getByLabel("SMILES source").selectOption("direct");
     await page.getByLabel(/descriptor set/i).selectOption("rdkit_all");
-    const directSmiles = page.getByLabel(/Direct SMILES input/i);
+    const directSmiles = page.getByRole("textbox", {
+      name: /Direct SMILES input/i,
+    });
     await directSmiles.fill("CCO\nnot-a-smiles\nCCC");
     await page.getByRole("button", { name: /^Compute descriptors$/i }).click();
     await page.getByText(/2 molecules × .* descriptor columns/).waitFor({
