@@ -305,7 +305,9 @@ def test_dataset_rest_surface_covered() -> None:
         # DS-5 (r388): the pIC50 endpoint-preparation lane — the
         # potency-target verb over the REAL prepare_pic50_dataset engine
         "/api/v1/datasets/{dataset_id}/endpoint": {"POST"},
-        # Legacy Table Tools migrated to the installable Datasets Inspect surface.\n        "/api/v1/datasets/{dataset_id}/reshape": {"POST"},\n        # part25 Phase 9 — the managed bulk lifecycle: the trash view,
+        # Legacy Table Tools migrated to the installable Datasets Inspect surface.
+        "/api/v1/datasets/{dataset_id}/reshape": {"POST"},
+        # part25 Phase 9 — the managed bulk lifecycle: the trash view,
         # the dependency preview, and the bulk delete/restore pair
         "/api/v1/datasets/trash": {"GET"},
         "/api/v1/datasets/bulk-delete": {"POST"},
