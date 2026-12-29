@@ -268,6 +268,32 @@ def test_groupby_and_pivot_use_the_validated_engines(client):
     assert pivoted.json()["shape"][0] == 2
 
 
+def test_groupby_numeric_key_does_not_duplicate_a_statistic_column(client):
+    source = _upload(
+        client,
+        "dose-response.csv",
+        "dose,pIC50,batch\\n1,5.1,b1\\n1,6.1,b2\\n2,7.2,b1\\n",
+        "pIC50",
+    )
+    response = _reshape(
+        client,
+        source["dataset_id"],
+        operation="groupby",
+        by=["dose"],
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["shape"] == [2, 6]
+    assert body["preview"]["columns"] == [
+        "dose",
+        "pIC50_mean",
+        "pIC50_std",
+        "pIC50_min",
+        "pIC50_max",
+        "pIC50_count",
+    ]
+
+
 def test_invalid_filter_expression_is_refused_by_safe_filter_engine(client):
     source = _upload(client, "potency.csv", SOURCE_CSV, "pIC50")
     response = _reshape(
