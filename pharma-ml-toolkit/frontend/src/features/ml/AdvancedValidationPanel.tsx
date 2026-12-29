@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ShieldCheck, Sigma } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -192,6 +192,16 @@ export function AdvancedValidationPanel({
 
   const selectedDataset =
     datasets.find((entry) => entry.dataset_id === datasetId) ?? null;
+
+  useEffect(() => {
+    setDatasetId(selected?.dataset_id ?? "");
+    setFeaturesText(selected?.feature_names.join(", ") ?? "");
+    setTarget(selected?.target ?? "");
+    setResult(null);
+    setResultMode(null);
+    setError(null);
+    onResult(null);
+  }, [selected?.dataset_id, onResult]);
 
   const uniqueDatasetChoices = useMemo(
     () => datasets,
