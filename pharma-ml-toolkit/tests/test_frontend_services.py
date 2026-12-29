@@ -345,6 +345,17 @@ def test_dataset_rest_surface_covered() -> None:
     )
 
 
+def test_molecule_surgery_route_is_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("generative.py")
+    path = "/api/v1/generative/surgery"
+    assert backend.get(path) == {"POST"}, (
+        f"the Generative molecule-surgery route moved: {backend.get(path)}"
+    )
+
+    client = _read(SERVICES / "generative" / "surgery.ts")
+    assert path in _frontend_path_set(client), "the molecule-surgery client lost its API route"
+
+
 def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None:
     backend = _backend_routes("advanced_validation.py")
     expected = {
