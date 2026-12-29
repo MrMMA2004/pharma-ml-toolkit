@@ -227,14 +227,6 @@ export function MultitaskPanel({ datasets, selectedId }: MultitaskPanelProps) {
               Download JSON
             </Button>
           </div>
-          <details>
-            <summary className="cursor-pointer text-xs text-[var(--color-muted-foreground)]">
-              Raw answer
-            </summary>
-            <pre className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-3 text-[11px]">
-              {JSON.stringify(result, null, 2)}
-            </pre>
-          </details>
         </div>
       ) : null}
     </section>

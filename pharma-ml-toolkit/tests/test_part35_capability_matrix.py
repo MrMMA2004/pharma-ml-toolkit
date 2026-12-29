@@ -24,7 +24,8 @@ def test_matrix_exists_and_records_multi_task_as_wired() -> None:
 def test_matrix_keeps_partial_and_missing_rows_honest() -> None:
     text = MATRIX.read_text(encoding="utf-8")
     assert "Cross-workflow experiment comparison" in text
-    assert "| P |" in text
+    assert "RunLineage.tsx" in text
+    assert "POST /api/v1/runs/compare" in text
     assert "Transporter prediction" in text
     assert "| M |" in text
 

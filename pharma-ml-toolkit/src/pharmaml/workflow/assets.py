@@ -27,7 +27,6 @@ import hashlib
 import os
 import re
 import shutil
-import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -71,7 +70,11 @@ def asset_root() -> Path:
     if override:
         root = Path(override).expanduser() / "workflow-assets"
     else:
-        root = Path(tempfile.gettempdir()) / "pharmaml-workflow-assets"
+        # Durable by default: keep uploaded assets under the user's home
+        # directory instead of the process-local temp folder, so they
+        # survive a restart and a temp-folder cleanup. Tests and ephemeral
+        # callers override this with ``root=`` or monkeypatch.
+        root = Path.home() / ".pharmaml-studio" / "workflow-assets"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

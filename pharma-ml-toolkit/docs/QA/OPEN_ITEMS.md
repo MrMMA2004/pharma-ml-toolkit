@@ -12,13 +12,13 @@ Short register of what is still open. Historical rounds live in
 
 ## Features still partial or missing
 
-- Cross-workflow comparison export (matrix §4.9, P).
+- Cross-workflow comparison export: implemented as the G-7 `POST /api/v1/runs/compare` lane plus a Download JSON button in `RunLineage.tsx` (matrix §4.9, V).
 - Workflow replay route is backend-only by design (no UI caller).
 - Transporter prediction (data-blocked; policy in TRANSPORTER_ENDPOINT_POLICY.md).
-- External connectors (offline-first cached import only).
+- External connectors: offline PubChem CSV mapper implemented (`pharmaml.connectors`); UI/cached import still pending.
 - Persisted workflow runs do not serve raw frames or fitted models.
-- Uploaded workflow assets live in a durable folder only when
-  `PHARMAML_STUDIO_DATA` is set; otherwise they are temp-folder only.
+- Uploaded workflow assets now default to a durable folder under the
+  user's home directory; `PHARMAML_STUDIO_DATA` still overrides it.
 - Active-learning run store is in-memory and session-scoped (32 runs).
 
 ## Platform and measurement (needs hardware or a runner)

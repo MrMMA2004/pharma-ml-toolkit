@@ -28,6 +28,9 @@ const runsMocks = vi.hoisted(() => ({
   compare: vi.fn(),
   environmentCard: vi.fn(),
 }));
+const downloadMocks = vi.hoisted(() => ({
+  downloadJson: vi.fn(),
+}));
 vi.mock("@/services/runs/client", () => ({
   runsApi: {
     list: runsMocks.list,
@@ -36,6 +39,9 @@ vi.mock("@/services/runs/client", () => ({
     compare: runsMocks.compare,
     environmentCard: runsMocks.environmentCard,
   },
+}));
+vi.mock("@/services/downloadJson", () => ({
+  downloadJson: downloadMocks.downloadJson,
 }));
 
 import { RunLineage } from "@/components/runs/RunLineage";
@@ -187,6 +193,7 @@ beforeEach(() => {
   runsMocks.trash.mockReset();
   runsMocks.compare.mockReset();
   runsMocks.environmentCard.mockReset();
+  downloadMocks.downloadJson.mockReset();
   runsMocks.trash.mockResolvedValue([]);
 });
 
@@ -281,6 +288,14 @@ describe("the G-7 comparison lane", () => {
     expect(
       screen.getByText(/descriptive comparison only/),
     ).toBeInTheDocument();
+    const downloadButton = screen.getByRole("button", {
+      name: "Download JSON",
+    });
+    await userEvent.click(downloadButton);
+    expect(downloadMocks.downloadJson).toHaveBeenCalledWith(
+      "cross-workflow-comparison.json",
+      COMPARISON,
+    );
   });
 
   it("keeps the compare button disabled until two rows are checked", async () => {

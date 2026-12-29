@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/card";
 import { countedNoun, fmtN, useTranslation } from "@/services/i18n";
 import { runsApi } from "@/services/runs/client";
+import { downloadJson } from "@/services/downloadJson";
 import type {
   RunComparisonView,
   RunEnvironmentCard,
@@ -786,6 +787,15 @@ export function RunLineage({ className }: RunLineageProps) {
               <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
                 {comparison.notice}
               </p>
+              <div className="mt-2 flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => downloadJson("cross-workflow-comparison.json", comparison)}
+                >
+                  Download JSON
+                </Button>
+              </div>
             </div>
           ) : null}
         </div>

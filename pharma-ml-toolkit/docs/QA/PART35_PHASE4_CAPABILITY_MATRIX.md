@@ -91,13 +91,13 @@ frontend feature files, tests, and demo data. Classifications:
 | --- | --- | --- |
 | Run records / lineage / artifact ownership | `api/routes/runs.py`, `api/routes/artifacts.py`, `api/routes/workflow.py` | V |
 | Reproducibility bundle | artifacts route zips artifacts + reproducibility manifest | V |
-| Cross-workflow experiment comparison / reproducibility report | Compare stages + `compare` route exist per ML/DL; no unified cross-workflow comparison export | P |
+| Cross-workflow experiment comparison / reproducibility report | `POST /api/v1/runs/compare` (`api/routes/runs.py`), `RunLineage.tsx` (G-7 compare + Download JSON export via `downloadJson`), `tests/test_frontend_runs.py`, `tests/test_part35_capability_matrix.py` | V (compatibility-gated cross-workflow compare + client-side JSON export) |
 
 ## 4.10 External scientific resources
 
 | Source | Evidence | Class |
 | --- | --- | --- |
-| ChEMBL / PubChem / DepMap / GDSC connectors | no connector client found in `src/pharmaml` (only a ChEMBL name mention in `chem/csv_standardize.py`); offline-first design | M |
+| ChEMBL / PubChem / DepMap / GDSC connectors | `pharmaml.connectors.map_pubchem_compounds` (offline PubChem CSV mapper) + `tests/test_pubchem_connector.py`; live connectors still absent (offline-first) | E (engine only) |
 
 ## Implementation queue (vertical slices)
 
