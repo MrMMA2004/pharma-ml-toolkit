@@ -132,7 +132,7 @@ export function DatasetTableUtilitiesLane({
 
   function selectMergedFile() {
     if (merged === null) return;
-    onSelectMergedFile(new File([encodeCsv(merged)], "merged-dataset.csv", {
+    onSelectMergedFile(new File([encodeCsv(merged)], "appended-dataset.csv", {
       type: "text/csv;charset=utf-8",
     }));
   }
@@ -176,7 +176,7 @@ export function DatasetTableUtilitiesLane({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Merge aria-hidden className="h-4 w-4" />
-            Merge CSV / TSV tables
+            Append CSV / TSV tables
           </CardTitle>
           <CardDescription>
             Append rows from multiple files using a first-seen union of column names.
@@ -209,12 +209,12 @@ export function DatasetTableUtilitiesLane({
                 <p className="text-xs font-semibold">Download</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" disabled={busy || merged.rows.length === 0}
-                    onClick={() => downloadText("merged-dataset.csv", encodeCsv(merged))}>
+                    onClick={() => downloadText("appended-dataset.csv", encodeCsv(merged))}>
                     Download merged CSV
                   </Button>
                   <Button size="sm" disabled={busy || merged.rows.length === 0} onClick={selectMergedFile}>
                     <FileSpreadsheet aria-hidden className="h-4 w-4" />
-                    Use merged file in dataset upload
+                    Use appended file in dataset upload
                   </Button>
                 </div>
               </div>
