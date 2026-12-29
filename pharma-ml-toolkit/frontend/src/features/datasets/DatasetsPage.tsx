@@ -22,6 +22,7 @@ import { SimilarityPanel } from "./SimilarityPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
 import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
+import { TableToolsPanel } from "./TableToolsPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -2840,6 +2841,11 @@ export function DatasetsPage({
                 </div>
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <TableToolsPanel />
           </CardContent>
         </Card>
         </>
