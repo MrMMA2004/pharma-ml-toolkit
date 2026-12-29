@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/card";
 import {
   convertUnits,
-  dimensionOf,
   UNIT_SCALES,
   unitsForDimension,
   type UnitDimension,
