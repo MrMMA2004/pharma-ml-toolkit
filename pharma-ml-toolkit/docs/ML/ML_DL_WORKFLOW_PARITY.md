@@ -14,12 +14,12 @@ a tabular method applies to graph, sequence, or image representations.
 | Capability | Existing owner | Destination / shared behavior | Status and boundary |
 |---|---|---|---|
 | Leakage-aware Top-K feature selection | ML `FeatureSelectionLane`, `POST /api/v1/ml/feature-selection` | DL → Preprocess (tabular datasets) | Connected in this branch. The panel reports fold-aware selection; it does not mutate the registered dataset or silently change DL input columns. |
-| Hyperparameter optimization | DL and ML training routes | Both workflows | Already share `pharmaml.ml.hpo.HPOStudy`. DL exposes a bounded custom search space with TPE/random sampling; ML currently uses each estimator registry's parameter grid. Do not fork the HPO engine. |
+| Hyperparameter optimization | ML `train_model` / `GridSearchCV`; DL `tune_tabular_network` / `HPOStudy` | Both workflows, with distinct search protocols | Both expose hyperparameter search, but they do **not** currently share one execution engine: classical ML evaluates registry `param_grid` values with scikit-learn `GridSearchCV`; DL validates a network-specific bounded search space and runs TPE/random trials through `pharmaml.ml.hpo.HPOStudy`. Keep this distinction explicit; a future shared adapter may normalize progress, cancellation and provenance, but must not erase the search-space or scoring differences. |
 | Trained-model registry and prediction | ML session model store and `POST /api/v1/ml/predict` | Both workflows | Already shared for compatible tabular estimators. DL graph models retain their dedicated graph prediction route because their input contract differs. |
 | Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*`, shared `ConformalEvaluationLane` | ML Explainability and DL Evaluate | Connected to both workflows. The shared UI excludes the recorded training dataset, requires an independence attestation, obtains aligned columns in one batch, and partitions eligible rows into disjoint seeded calibration/test subsets. The backend accepts both ML- and DL-trained tabular estimators. |
 | Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
-| SHAP explainability | ML SHAP route | Tabular DL | Still tree-only: `shap_summary` explicitly refuses Torch estimators. DL now has a separate local Integrated Gradients lane for the six supervised tabular Torch families; it is not presented as SHAP or as a replacement for graph/sequence-specific explainers. |
+| SHAP and local attribution | ML SHAP route; shared Integrated Gradients component and `POST /api/v1/ml/integrated-gradients` | ML + DL tabular Torch | SHAP remains limited to supported tree estimators. The shared Integrated Gradients lane is mounted in both ML → Explainability and DL → Evaluate for the six supervised tabular Torch families. Graph, sequence-CNN, D-MPNN and autoencoder families remain outside this tabular IG route and retain representation-specific explanation paths. |
 | Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
 | Cross-validation | Fixed-configuration ML-CV (`ml.cross_validation`) and DL-CV (`dl.cross_validation`) | Both → Evaluate | Both use the same split generator, provenance hashes, sklearn scorer contract and RunStore. Cross-family comparison is permitted only for completed fixed-configuration CV runs with matching dataset content, target, feature order, exact fold membership and metric implementation. ML training/GridSearchCV selection scores remain a separate protocol and are not mixed with fixed-CV scores. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
@@ -42,20 +42,18 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **Nested model selection:** fixed-configuration ML-CV and DL-CV now share
-   the same splitter choices, scorer contract, provenance builder and
-   compatibility-gated RunStore comparison. The comparator refuses missing
-   or mismatched dataset, target, feature-order, fold-membership or metric
-   provenance. Do not compare these fixed-CV results with ML GridSearchCV
-   selection scores. The next statistical step is nested CV: inner-fold HPO
-   inside each outer training fold, with the untouched outer fold used only
-   for final scoring.
+1. **Nested model selection:** fixed-configuration ML-CV and DL-CV share
+   split choices, scorer semantics, provenance and compatibility-gated RunStore
+   comparison. They do not run nested CV yet. Add inner-fold HPO inside each
+   outer training fold before presenting post-selection outer scores; do not
+   compare ML GridSearchCV selection scores or DL tune-holdout scores with
+   fixed-configuration CV estimates.
 2. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining model-specific
    controls and explicit representation boundaries.
-3. **Nested model selection:** add inner-fold HPO within each outer training
-   fold before reporting post-selection estimates; fixed-parameter DL CV must
-   remain clearly labelled as such.
+3. **HPO observability parity:** align trial progress, cancellation summaries,
+   trial-table fields and provenance across ML GridSearchCV and DL HPOStudy
+   without implying that their search spaces or optimizers are identical.
 4. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
    partitioning where the domain supports it, and record the selected split
    design in evaluation provenance. The current shared panel uses a seeded
@@ -240,6 +238,17 @@ This distinction avoids claiming that a generic job-result endpoint has a
 DL-specific static response schema.
 
 
+
+## Shared Integrated Gradients in ML and DL
+
+The same `IntegratedGradientsLane` now appears in ML → Explainability and
+DL → Evaluate. Both use `POST /api/v1/ml/integrated-gradients` and the same
+strict client parser. The result relay is wired into the ML Explainability
+stage's existing table/export surface; it is not duplicated as a second
+attribution engine. This path is limited to the six supervised tabular Torch
+estimators. The ML SHAP route remains a separate tree-explanation method, and
+graph, sequence-CNN, D-MPNN and autoencoder models are not coerced into this
+route.
 
 ## Fold-isolated ML cross-validation
 
