@@ -31,8 +31,7 @@ function formatNumber(value: number): string {
 function parseGroups(source: string): InferentialGroupInput[] {
   const groups: InferentialGroupInput[] = [];
   const labels = new Set<string>();
-  const lines = source.split(/\r?
-/);
+  const lines = source.split(/\r?\n/);
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index].trim();
@@ -174,9 +173,7 @@ export function InferentialTestsPanel({
   readonly onResult?: (payload: StageResultPayload | null) => void;
 }) {
   const [groupsText, setGroupsText] = useState(
-    "Control: 1.2, 1.4, 1.1, 1.5, 1.3
-Dose A: 1.8, 2.0, 1.7, 2.1, 1.9
-Dose B: 2.6, 2.4, 2.8, 2.7, 2.5",
+    "Control: 1.2, 1.4, 1.1, 1.5, 1.3\\nDose A: 1.8, 2.0, 1.7, 2.1, 1.9\\nDose B: 2.6, 2.4, 2.8, 2.7, 2.5",
   );
   const [result, setResult] = useState<InferentialAnalysisResult | null>(null);
   const [submittedGroups, setSubmittedGroups] = useState<readonly InferentialGroupInput[]>([]);
