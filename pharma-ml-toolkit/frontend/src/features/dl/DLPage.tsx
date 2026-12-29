@@ -3134,6 +3134,8 @@ export function DLPage({
     predictResult,
     conformalStageResult,
     sensitivityStageResult,
+    integratedGradientsStageResult,
+    crossValidationStageResult,
     figureArtifact,
     figureFormat,
     checkpointArtifact,
