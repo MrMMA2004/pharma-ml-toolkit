@@ -21,6 +21,7 @@ purpose: every round keeps its evidence. This page is the way in.
 | [STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md](STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md) | What was and was not verified this round |
 | [PROJECT_REMEDIATION_REPORT.md](PROJECT_REMEDIATION_REPORT.md) | Defects fixed this round with root cause and evidence |
 | [REMAINING_GAPS.md](REMAINING_GAPS.md) | Honest open items after this round |
+| [WINDOWS_GUI_PARITY_REVIEW_2026-12-29.md](WINDOWS_GUI_PARITY_REVIEW_2026-12-29.md) | Source-based parity review of the legacy Playground, PySide Studio, Web GUI and uploaded code against the installable Windows GUI |
 
 ## Security
 
