@@ -609,10 +609,17 @@ def cross_validate_tabular_network(
     for fold_number, (train_idx, validation_idx) in enumerate(splits, start=1):
         if train_idx.size < 3 or validation_idx.size < 2:
             raise DataValidationError(f"fold {fold_number} is degenerate")
-        if task == "classification" and np.unique(y_values[train_idx]).size < 2:
-            raise DataValidationError(
-                f"fold {fold_number} training side has fewer than two classes"
-            )
+        if task == "classification":
+            if np.unique(y_values[train_idx]).size < 2:
+                raise DataValidationError(
+                    f"fold {fold_number} training side has fewer than two classes"
+                )
+            if np.unique(y_values[validation_idx]).size < 2:
+                raise DataValidationError(
+                    f"fold {fold_number} validation side has fewer than two classes; "
+                    "group/scaffold splits cannot support the configured "
+                    "classification metrics on this partition"
+                )
 
     fold_results: list[dict[str, Any]] = []
     metric_rows: list[dict[str, float]] = []

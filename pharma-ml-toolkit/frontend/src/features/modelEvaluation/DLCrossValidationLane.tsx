@@ -13,6 +13,7 @@ import type { DatasetView } from "@/services/datasets/client";
 import {
   dlApi,
   parseDLCrossValidationResult,
+  type DLCrossValidationOptions,
   type DLCrossValidationResult,
   type DLCrossValidationStrategy,
   type DLModelView,

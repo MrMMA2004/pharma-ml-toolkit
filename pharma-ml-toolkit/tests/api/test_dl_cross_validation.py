@@ -154,3 +154,37 @@ def test_regression_auto_strategy_uses_kfold(client):
         np.isfinite(list(row["metrics"].values())).all()
         for row in result["fold_results"]
     )
+
+
+
+def test_group_cv_refuses_single_class_validation_partitions(client):
+    rows = 72
+    groups = np.repeat(np.arange(6), 12)
+    target = (groups >= 4).astype(int)
+    x1 = np.linspace(-1.0, 1.0, rows)
+    x2 = np.cos(np.arange(rows, dtype=float))
+    frame = pd.DataFrame(
+        {
+            "x1": x1,
+            "x2": x2,
+            "batch": [f"plate-{value}" for value in groups],
+            "y": target,
+        }
+    )
+    dataset_id = _upload(client, frame, "dl-cv-single-class-validation.csv")
+    response = client.post(
+        "/api/v1/dl/cross-validation",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "network": "deep_mlp_classifier",
+            "hyperparams": _classifier_params(),
+            "folds": 3,
+            "strategy": "group",
+            "group_column": "batch",
+            "seed": 17,
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 422
+    assert "validation side has fewer than two classes" in response.json()["detail"]
