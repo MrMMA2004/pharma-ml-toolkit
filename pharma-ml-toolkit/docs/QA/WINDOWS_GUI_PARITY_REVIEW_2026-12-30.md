@@ -206,6 +206,7 @@ Safety and lifecycle rules:
 - Merge cardinality is estimated from per-key counts before materializing the join; oversized many-to-many output is rejected before the expensive allocation.
 - Combine, GroupBy, and Pivot also preflight their expected output dimensions against the cell budget; all operations retain a final post-engine size check.
 - Side-by-side Combine preserves source column names and prefixes duplicate names with source-file identifiers so preview headers and target selection remain stable.
+- Default GroupBy aggregation excludes numeric grouping keys; explicitly aggregating a key is rejected with a clear validation message instead of producing duplicate output columns.
 - Final result cell counts are checked again after the engine returns.
 - The filter action uses the existing safe expression parser; it does not use `eval` or `DataFrame.query`.
 - A second registered dataset is required for Combine and Merge.
