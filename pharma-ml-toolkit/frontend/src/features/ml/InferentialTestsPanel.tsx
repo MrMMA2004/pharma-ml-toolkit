@@ -365,7 +365,7 @@ export function InferentialTestsPanel({
         ) : null}
         {invalidated ? (
           <p className="text-xs text-[var(--color-muted-foreground)]">
-            Inputs changed. Run the analysis again to create a new result.
+            Group inputs changed after this result. Run the analysis again to create a new result.
           </p>
         ) : null}
       </CardContent>

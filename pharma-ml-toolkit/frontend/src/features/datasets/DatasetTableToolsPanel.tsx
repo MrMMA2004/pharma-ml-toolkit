@@ -197,6 +197,12 @@ export function DatasetTableToolsPanel({
       setError("Select a registered dataset in Inspect before running Table Tools.");
       return;
     }
+    if (operation === "filter" && filterExpression.trim().length === 0) {
+      setPreview(null);
+      setPreviewSignature("");
+      setError("Filter requires an expression.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);

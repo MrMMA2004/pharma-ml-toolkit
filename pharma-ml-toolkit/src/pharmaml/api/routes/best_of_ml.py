@@ -581,13 +581,13 @@ def association_rules(req: AssociationRulesRequest) -> dict[str, Any]:
             max_length=req.max_length,
         )
         frequent_rows = [
-            {"itemset": sorted(list(row["itemsets"])), "support": float(row["support"])}
+            {"itemset": sorted(item for item in row["itemsets"]), "support": float(row["support"])}
             for _, row in result.frequent.head(500).iterrows()
         ]
         rule_rows = [
             {
-                "antecedent": sorted(list(row["antecedent"])),
-                "consequent": sorted(list(row["consequent"])),
+                "antecedent": sorted(item for item in row["antecedent"]),
+                "consequent": sorted(item for item in row["consequent"]),
                 "support": float(row["support"]),
                 "confidence": float(row["confidence"]),
                 "lift": float(row["lift"]),
