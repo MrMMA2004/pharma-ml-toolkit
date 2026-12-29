@@ -420,8 +420,11 @@ export function parseMLNestedValidationResult(
   if (!Array.isArray(features) || !features.every((item) => typeof item === "string")) {
     throw new Error(`${what}.features: expected an array of column names`);
   }
-  if (typeof raw["dataset_id"] !== "string" || typeof raw["target"] !== "string" ||
-      typeof raw["limitations"] !== "string") {
+  const datasetId = raw["dataset_id"];
+  const target = raw["target"];
+  const limitations = raw["limitations"];
+  if (typeof datasetId !== "string" || typeof target !== "string" ||
+      typeof limitations !== "string") {
     throw new Error(`${what}: missing dataset, target, or limitations metadata`);
   }
   const integer = (key: string) => {
@@ -432,11 +435,11 @@ export function parseMLNestedValidationResult(
     return item;
   };
   return {
-    dataset_id: raw["dataset_id"],
+    dataset_id: datasetId,
     task,
     model,
     features,
-    target: raw["target"],
+    target,
     group: typeof raw["group"] === "string" ? raw["group"] : null,
     outer_folds: integer("outer_folds"),
     inner_folds: integer("inner_folds"),
@@ -444,7 +447,7 @@ export function parseMLNestedValidationResult(
     metric_name: metricName,
     mean_metric: mean,
     folds,
-    limitations: raw["limitations"],
+    limitations,
   };
 }
 
