@@ -18,6 +18,7 @@ from . import (
     applicability_domain,
     artifacts,
     audit,
+    best_of_ml,
     capabilities,
     chemistry,
     cleaning,
@@ -82,6 +83,7 @@ api_router.include_router(inferential.router)
 api_router.include_router(cleaning.router)
 api_router.include_router(sampling.router)
 api_router.include_router(ml.router)
+api_router.include_router(best_of_ml.router)
 api_router.include_router(artifacts.router)
 api_router.include_router(dl.router)
 api_router.include_router(semi_supervised.router)
