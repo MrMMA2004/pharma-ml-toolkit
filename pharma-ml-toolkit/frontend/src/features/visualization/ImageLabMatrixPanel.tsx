@@ -40,14 +40,6 @@ interface RoiStatistics {
   readonly maximum: number | null;
 }
 
-function parseBound(value: string, label: string): number {
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 0) {
-    throw new Error(`${label} must be a non-negative integer.`);
-  }
-  return number;
-}
-
 function roiStatistics(
   result: ImageLabMatrixResponse,
   bounds: RoiBounds,
