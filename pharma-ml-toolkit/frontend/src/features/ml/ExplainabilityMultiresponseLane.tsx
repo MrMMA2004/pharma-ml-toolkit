@@ -10,6 +10,7 @@ import type { DatasetView } from "@/services/datasets/client";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
 import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
+import { IntegratedGradientsLane } from "@/features/modelEvaluation/IntegratedGradientsLane";
 import { EXPLAIN_MAX_ROWS } from "@/services/ml/client";
 import {
   ErrorBanner,
@@ -21,6 +22,7 @@ type ExplainabilityStageProps = {
   readonly datasets: readonly DatasetView[];
   readonly onConformalResult: (payload: StageResultPayload | null) => void;
   readonly onSensitivityResult: (payload: StageResultPayload | null) => void;
+  readonly onIntegratedGradientsResult: (payload: StageResultPayload | null) => void;
   readonly exArtifactStatuses: any;
   readonly exBusy: any;
   readonly exError: any;
@@ -39,6 +41,7 @@ export function ExplainabilityStage({
   datasets,
   onConformalResult,
   onSensitivityResult,
+  onIntegratedGradientsResult,
   exArtifactStatuses,
   exBusy,
   exError,
@@ -131,6 +134,11 @@ export function ExplainabilityStage({
           model={selectedTrained}
           datasets={datasets}
           onResult={onSensitivityResult}
+        />
+        <IntegratedGradientsLane
+          model={selectedTrained}
+          datasets={datasets}
+          onResult={onIntegratedGradientsResult}
         />
       </>
   );
