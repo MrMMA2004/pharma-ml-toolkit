@@ -428,8 +428,8 @@ def adversarial_robustness(req: AdversarialAuditRequest, request: Request) -> di
             "features": req.features,
             "target": req.target,
             "task": req.task,
-            "train_rows": int(x_train.shape[0]),
-            "audited_test_rows": int(x_test.shape[0]),
+            "train_rows": x_train.shape[0],
+            "audited_test_rows": x_test.shape[0],
             "test_fraction": req.test_fraction,
             "class_labels": labels.tolist() if req.task == "classification" else None,
             "audit": {
