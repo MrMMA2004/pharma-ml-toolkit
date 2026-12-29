@@ -3351,6 +3351,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/advanced-validation/nested": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Nested Validation */
+        post: operations["nested_validation_api_v1_ml_advanced_validation_nested_post"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/probability-calibration": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Probability Calibration */
+        post: operations["probability_calibration_api_v1_ml_advanced_validation_probability_calibration_post"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/uncertainty": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Uncertainty Analysis */
+        post: operations["uncertainty_analysis_api_v1_ml_advanced_validation_uncertainty_post"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
     "/api/v1/ml/best-of-ml/adversarial": {
         parameters: {
             query?: never;
@@ -8888,6 +8906,40 @@ export interface components {
          *     plotly.express one-liner, server-side).
          */
         /** ImageMatrixRequest */
+        /** NestedValidationRequest */
+        NestedValidationRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Task */ task: "classification" | "regression";
+            /** Group */ group?: string | null;
+            /** Outer Folds @default 3 */ outer_folds?: number;
+            /** Inner Folds @default 3 */ inner_folds?: number;
+            /** Seed @default 42 */ seed?: number;
+        };
+        /** ProbabilityCalibrationRequest */
+        ProbabilityCalibrationRequest: {
+            /** Train Dataset Id */ train_dataset_id: string;
+            /** Calibration Dataset Id */ calibration_dataset_id: string;
+            /** Test Dataset Id */ test_dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Key */ key: string;
+            /** Positive Label */ positive_label: string;
+        };
+        /** UncertaintyRequest */
+        UncertaintyRequest: {
+            /** Train Dataset Id */ train_dataset_id: string;
+            /** Calibration Dataset Id */ calibration_dataset_id: string;
+            /** Test Dataset Id */ test_dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Key */ key: string;
+            /** Group */ group?: string | null;
+            /** Task */ task: "classification" | "regression";
+            /** Alpha @default 0.1 */ alpha?: number;
+            /** Diagnostics @default false */ diagnostics?: boolean;
+        };
         ImageMatrixRequest: {
             /** Dataset Id */ dataset_id: string;
             /** Columns */ columns: string[];
@@ -20930,6 +20982,36 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+        };
+    };
+    nested_validation_api_v1_ml_advanced_validation_nested_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["NestedValidationRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
+        };
+    };
+    probability_calibration_api_v1_ml_advanced_validation_probability_calibration_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["ProbabilityCalibrationRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
+        };
+    };
+    uncertainty_analysis_api_v1_ml_advanced_validation_uncertainty_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["UncertaintyRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
         };
     };
     image_lab_matrix_api_v1_visualization_matrix_post: {
