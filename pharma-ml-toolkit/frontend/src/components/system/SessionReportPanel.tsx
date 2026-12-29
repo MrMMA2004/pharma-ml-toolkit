@@ -125,9 +125,14 @@ function buildTables(
       environment: run.environment,
       logs: run.logs,
     }));
-    snapshot.detailErrors.forEach((error) => rows.push({ detail_error: error }));
     if (rows.length > 0) {
       tables.push({ heading: "Run configuration and environment snapshots", rows });
+    }
+    if (snapshot.detailErrors.length > 0) {
+      tables.push({
+        heading: "Run detail retrieval warnings",
+        rows: snapshot.detailErrors.map((error) => ({ detail_error: error })),
+      });
     }
   }
   return tables;
