@@ -647,6 +647,11 @@ def cross_validate_tabular_network(
         started = time.perf_counter()
         estimator.fit(X_train, y_train)
         fit_seconds = time.perf_counter() - started
+        if cancel_event is not None and cancel_event.is_set():
+            raise UseCaseCancelled(
+                f"CV cancelled during fold {fold_number}/{folds}; "
+                "the in-progress fit has finished and its fold result was discarded"
+            )
         predicted = np.asarray(estimator.predict(X_validation)).reshape(-1)
         if predicted.size != validation_idx.size:
             raise DataValidationError(f"fold {fold_number} returned an invalid prediction count")
@@ -705,6 +710,10 @@ def cross_validate_tabular_network(
                 event=EventType.TRAINING_PROGRESS,
             )
 
+    if cancel_event is not None and cancel_event.is_set():
+        raise UseCaseCancelled(
+            "CV cancelled before aggregate metrics were finalized"
+        )
     names = list(metric_rows[0])
     metric_mean = {name: float(np.mean([row[name] for row in metric_rows])) for name in names}
     metric_std = {name: float(np.std([row[name] for row in metric_rows], ddof=1)) for name in names}
@@ -723,6 +732,7 @@ def cross_validate_tabular_network(
             "grouping_unit": grouping_unit,
             "group_splits_disjoint": strategy in {"group", "scaffold"},
             "fold_execution": "sequential_single_estimator",
+            "cancellation_granularity": "after_in_progress_fit_at_fold_boundary",
         },
     }
 
