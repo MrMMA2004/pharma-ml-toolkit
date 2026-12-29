@@ -10032,7 +10032,7 @@ export interface components {
             /** Keep Whole Chains */
             keep_whole_chains?: boolean;
             /** Ligand Coords */
-            ligand_coords: number[][][];
+            ligand_coords: number[][];
             /**
              * Protein Pdb Text
              * @maxLength 4000000
