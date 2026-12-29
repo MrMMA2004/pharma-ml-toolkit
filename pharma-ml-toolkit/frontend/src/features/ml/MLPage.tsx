@@ -16,6 +16,7 @@ import { DistributionsLane } from "@/features/ml/DistributionsLane";
 import { InferentialTestsPanel } from "@/features/ml/InferentialTestsPanel";
 import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
+import { BestOfMLPanel } from "@/features/ml/BestOfMLPanel";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
@@ -3606,6 +3607,8 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [algorithmCatalogResult, setAlgorithmCatalogResult] =
     useState<StageResultPayload | null>(null);
+  const [bestOfMlResult, setBestOfMlResult] =
+    useState<StageResultPayload | null>(null);
   const [featureSelectionResult, setFeatureSelectionResult] =
     useState<StageResultPayload | null>(null);
   const [adCatalogResult, setAdCatalogResult] =
@@ -3701,6 +3704,7 @@ export function MLPage({
         distributionsResult: combinedDistributionsResult,
         cleaningResult,
         algorithmCatalogResult,
+        bestOfMlResult,
         featureSelectionResult,
         conformalStageResult,
         sensitivityStageResult,
@@ -3764,6 +3768,7 @@ export function MLPage({
     combinedDistributionsResult,
     cleaningResult,
     algorithmCatalogResult,
+    bestOfMlResult,
     featureSelectionResult,
     conformalStageResult,
     sensitivityStageResult,
@@ -4373,7 +4378,10 @@ export function MLPage({
         /api/v1/algorithms: the categorised model cards with the
         engine audit (native / external / reference). */}
       {stage === "algorithm-catalog" && (
-        <AlgorithmCatalogLane onResult={setAlgorithmCatalogResult} />
+        <>
+          <AlgorithmCatalogLane onResult={setAlgorithmCatalogResult} />
+          <BestOfMLPanel selected={selected} onResult={setBestOfMlResult} />
+        </>
       )}
 
       {/* part25 Phase 3 (the r426 connect-up) — the leakage-safe
