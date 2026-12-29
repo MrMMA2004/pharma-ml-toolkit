@@ -11875,7 +11875,7 @@ export interface components {
             /** Text */
             text: string;
         };
-    };            DLCrossValidationFoldResponse: {
+            DLCrossValidationFoldResponse: {
                 fold: number;
                 seed: number;
                 train_rows: number;

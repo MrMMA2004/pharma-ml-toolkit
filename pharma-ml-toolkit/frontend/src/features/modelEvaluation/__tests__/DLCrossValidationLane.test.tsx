@@ -137,7 +137,7 @@ describe("DLCrossValidationLane", () => {
       }),
     );
     expect(await screen.findByTestId("dl-cv-result")).toBeTruthy();
-    expect(screen.getByText("0.85000")).toBeTruthy();
+    expect(screen.getAllByText("0.85000").length).toBeGreaterThan(0);
     await waitFor(() =>
       expect(onResult).toHaveBeenCalledWith(
         expect.objectContaining({

@@ -569,6 +569,7 @@ def dl_cross_validation(
             detail="group/scaffold CV requires the original row-aligned dataset frame",
         )
     if strategy == "group":
+        assert frame is not None  # validated for group/scaffold strategies above
         if not req.group_column:
             raise HTTPException(status_code=422, detail="group CV requires an explicit group_column")
         if req.group_column not in frame.columns:
@@ -579,6 +580,7 @@ def dl_cross_validation(
     elif req.group_column is not None:
         raise HTTPException(status_code=422, detail="group_column is only accepted for group CV")
     if strategy == "scaffold":
+        assert frame is not None  # validated for group/scaffold strategies above
         if not req.smiles_column:
             raise HTTPException(status_code=422, detail="scaffold CV requires an explicit smiles_column")
         if req.smiles_column not in frame.columns:

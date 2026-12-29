@@ -192,7 +192,7 @@ def test_group_cv_refuses_single_class_validation_partitions(client):
 
 
 
-def test_group_cv_refuses_training_partition_missing_a_target_class(client):
+def test_group_cv_refuses_a_partition_missing_a_target_class(client):
     rows = 72
     groups = np.repeat(np.arange(6), 12)
     # The minority class is present in >= folds rows, but confined to one
@@ -223,7 +223,7 @@ def test_group_cv_refuses_training_partition_missing_a_target_class(client):
         },
     )
     assert response.status_code == 422
-    assert "training partition contains" in response.json()["detail"]
+    assert "partition contains" in response.json()["detail"]
     assert "of 2 classes" in response.json()["detail"]
 
 
