@@ -170,7 +170,7 @@ The Web Console remains a separate Next.js surface. Its 31 playground components
 
 ### Newly sharpened gap candidates
 
-1. **Inferential statistics (Foundations):** the legacy page uses `compare_groups`, `welch_anova`, `tukey_hsd` and `games_howell`. Windows already has distribution/sampling and profiling counterparts, but the inferential tests tab has no dedicated route/panel confirmed in this audit.
+1. **Inferential statistics (Foundations):** resolved in this branch. The archived Welch ANOVA / Tukey HSD / Games–Howell tab now has a session-guarded API and a panel in the existing ML → Distributions stage. The other Best of ML, Image Lab ROI, nested-validation, uncertainty and diagnostics candidates remain subject to separate verification.
 2. **Best of ML add-ons:** the legacy UI calls `ml.privacy`, `ml.recommend`, `ml.annsearch`, `ml.adversarial`, `ml.timeseries` and `ml.apriori`. No dedicated matching API router/panel was confirmed for these in the current Windows surface. These are candidates, not approved ports: privacy guarantees, recommenders, ANN recall, adversarial threat models and association-rule support require their own scientific/validation criteria.
 3. **Image Lab ROI / screening:** current Windows covers similarity, drug response and interactive/heatmap visualizations, but ROI selection and the exact legacy response-screen workflow remain unverified. Any port must reuse the current chart/selection components and avoid a second matrix engine.
 4. **Nested validation and uncertainty:** the legacy dialogs expose grouped nested CV, probability recalibration, independent-partition uncertainty and report comparison. Current general CV, conformal evaluation and applicability-domain work are related but not automatically equivalent.
