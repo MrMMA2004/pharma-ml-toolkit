@@ -3028,6 +3028,8 @@ def _card_format(fmt: str | None) -> str:
         return "html"
     if value in {"json"}:
         return "json"
+    if value in {"pdf"}:
+        return "pdf"
     return "md"
 
 
@@ -3036,6 +3038,8 @@ def _card_content_type(fmt: str) -> str:
         return "text/html; charset=utf-8"
     if fmt == "json":
         return "application/json"
+    if fmt == "pdf":
+        return "application/pdf"
     return "text/markdown; charset=utf-8"
 
 
@@ -3044,6 +3048,8 @@ def _card_extension(fmt: str) -> str:
         return "html"
     if fmt == "json":
         return "json"
+    if fmt == "pdf":
+        return "pdf"
     return "md"
 
 
@@ -3083,6 +3089,7 @@ def _model_card_body(
         build_model_card,
         model_card_html,
         model_card_markdown,
+        model_card_pdf,
     )
     from pharmaml.ml.persistence import (
         feature_ranges_from_frame,
@@ -3134,11 +3141,16 @@ def _model_card_body(
     html_text = model_card_html(card)
 
     if fmt == "html":
-        content = html_text
+        content: str | None = html_text
     elif fmt == "json":
         content = json.dumps(card, indent=2, sort_keys=True, default=str)
     else:
         content = markdown
+
+    if fmt == "pdf":
+        data = model_card_pdf(card)
+    else:
+        data = str(content).encode("utf-8")
 
     artifact_store = request.app.state.artifact_store
     artifact = None
@@ -3147,7 +3159,7 @@ def _model_card_body(
             kind="model_card",
             filename=f"{record.name or 'model'}-card.{_card_extension(fmt)}",
             content_type=_card_content_type(fmt),
-            data=content.encode("utf-8"),
+            data=data,
             meta={"model_id": record.model_id, "fmt": fmt},
             provenance={
                 "workflow": "ml",
@@ -3158,7 +3170,7 @@ def _model_card_body(
     except Exception:  # pragma: no cover - artifact store full is environmental  # noqa: BLE001
         artifact = None
 
-    return {
+    answer = {
         "mode": "sync",
         "engine": "pharmaml.ml.model_card",
         "model_id": record.model_id,
@@ -3171,9 +3183,18 @@ def _model_card_body(
         "md": markdown,
         "text": markdown,
         "html": html_text,
-        "content": content,
         "artifact": artifact,
+        "pdf_bytes": len(data) if fmt == "pdf" else None,
+        "pdf_note": (
+            "the PDF bytes ride the registered artifact (the digest-"
+            "verified artifacts lane); JSON never carries the binary"
+            if fmt == "pdf"
+            else None
+        ),
     }
+    if fmt != "pdf":
+        answer["content"] = content
+    return answer
 
 
 @router.get("/trained/{model_id}/model-card")

@@ -82,17 +82,19 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     census stood at zero.  r753 added the host lane; r773 added the
     backend-first multitask analyze lane; r774 (the part35-followups
     absorption) added the thirteen card-export and workflow-replay
-    lanes, and the part35 follow-ups then collapsed the twelve card
-    variants to two GET lanes wired into the Model Registry and
-    Datasets Inspect UI — the census stands at three deliberate
-    backend-first lanes: POST /api/v1/system/shutdown, called by the
-    Tauri sidecar supervisor on app close/restart (never by the SPA),
-    plus the masked multitask analyze lane and the stored-spec
-    workflow replay.  Any other move in this census is a real product
-    decision — update the reason table and this pin together.
+    lanes; the part35 follow-ups collapsed the twelve card variants to
+    two GET lanes wired into the Model Registry and Datasets Inspect
+    UI; and r776 CLOSED the last two backend-first product lanes —
+    the MultitaskPanel's analyze action (mlApi.multitaskAnalyze) and
+    the ledger drill-down's Replay button (mlApi.workflowReplayRun).
+    The census stands at ONE deliberate lane: POST
+    /api/v1/system/shutdown, called by the Tauri sidecar supervisor
+    on app close/restart (never by the SPA).  Any other move in this
+    census is a real product decision — update the reason table and
+    this pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 3, (
+    assert counts["backend_only"] == 1, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -103,9 +105,7 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     assert sorted(
         (r["method"], r["path"]) for r in backend_only
     ) == [
-        ("POST", "/api/v1/ml/multitask/analyze"),
         ("POST", "/api/v1/system/shutdown"),
-        ("POST", "/api/v1/workflow/runs/{run_id}/replay"),
     ]
 
 

@@ -796,7 +796,9 @@ export function DatasetsPage({
     sizeBytes: number;
   } | null>(null);
   const [cardError, setCardError] = useState<string | null>(null);
-  const [cardFormat, setCardFormat] = useState<"md" | "html" | "json">("md");
+  const [cardFormat, setCardFormat] = useState<
+    "md" | "html" | "json" | "pdf"
+  >("md");
 
   // part25 Phase 9 — the managed bulk lifecycle: the checkbox
   // selection + the trash view (soft delete -> restorable undo ->
@@ -1122,7 +1124,7 @@ export function DatasetsPage({
   );
 
   const exportDatasetCard = useCallback(
-    async (entry: DatasetView, fmt: "md" | "html" | "json") => {
+    async (entry: DatasetView, fmt: "md" | "html" | "json" | "pdf") => {
     setCardError(null);
     setCardNotice(null);
     setCardBusyId(entry.dataset_id);
@@ -2224,6 +2226,7 @@ export function DatasetsPage({
                 <option value="md">{inspectStrings.cardFormatMd}</option>
                 <option value="html">{inspectStrings.cardFormatHtml}</option>
                 <option value="json">{inspectStrings.cardFormatJson}</option>
+                <option value="pdf">{inspectStrings.cardFormatPdf}</option>
               </select>
             </label>
           </div>

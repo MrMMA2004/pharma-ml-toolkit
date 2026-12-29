@@ -712,3 +712,56 @@ walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
   panel; the panel shows the route's answer as JSON (no per-task table);
   cross-workflow comparison export (matrix §4.9) stays partial; transporter
   prediction stays data-blocked; external connectors stay not implemented.
+
+## The r776 six-item follow-up round — the r775 brainstorm, implemented (2026-12-29)
+
+The r775 brainstorm's six items, delivered at source:
+
+- **Item 1 — the seated dl-sync absorption: HONESTLY DEFERRED again.**
+  `fix/dl-sync-response-envelope-2026-12-29` moved its tip inside this
+  firing's own window (105 commits and still growing at the census
+  re-check) — the concurrent-seat protocol holds; absorbing a live
+  seat betrays the authoring session. The `fix/cpu-temperature-wire-
+  contract-and-ruff-cleanup` seat (quiet 3h51m) WAS absorbed instead
+  as a true merge and its ref deleted.
+- **Item 2 — the workflow-replay SPA action: SHIPPED.** The ledger
+  drill-down carries a Replay action (`mlApi.workflowReplayRun` over
+  `POST /api/v1/workflow/runs/{run_id}/replay`) with optional
+  seed/synthetic overrides, sync answers seeding the detail cache,
+  and job mode riding the JobRunCard relay. The
+  BACKEND_ONLY_REASONS entry removed; the census stands at ONE lane
+  (the desktop-host shutdown).
+- **Item 3 — the MultitaskPanel-analyze SPA panel: SHIPPED.** The
+  panel's second lane (`mlApi.multitaskAnalyze` over
+  `POST /api/v1/ml/multitask/analyze`) renders the label-mask
+  verdict (per-task labelled/missing/label-rate, the row-coverage
+  counts, the split record) plus the per-task estimator table and
+  the engine notes. The r773 registration closed.
+- **Item 4 — the unsigned-installer signing lane: SHIPPED.** The
+  Windows release workflow carries steps 20b/20c: with
+  `WINDOWS_SIGNING_CERT_B64` + `WINDOWS_SIGNING_PASSWORD` present,
+  both installers are Authenticode-signed (SHA-256 + RFC-3161
+  timestamp) and verified before the checksum walk; without them the
+  lane skips explicitly and `signing-status.json` + the manifest
+  record `signed: false` with the reason. The Install Smoke reports
+  the signature status honestly (Valid and NotSigned both pass;
+  anything else fails). TAURI_RELEASE_PIPELINE.md documents the
+  secrets and the SmartScreen reputation reality.
+- **Item 5 — the card-export PDF variant: SHIPPED.** Both card routes
+  accept `fmt=pdf`; the shared `ml/card_pdf.py` renders the card's
+  own markdown through fpdf2 with the bundled Vazirmatn faces (no
+  latin-1 `?` degradation); the bytes ride the digest-verified
+  artifacts lane (`application/pdf`), never JSON. Both SPA format
+  selectors offer PDF.
+- **Item 6 — the i18n coverage for the new card strings: SHIPPED.**
+  The MultitaskPanel is bilingual end-to-end (both lanes, the mask
+  table, the notes), the card format selectors carry `cardFormatPdf`
+  in both locales, and the replay action's strings ride
+  `mlWorkflowBuilder` in en + fa with the same `{N}` placeholders.
+
+**Still open (honest):** no browser run of the new actions (replay,
+analyze, the PDF format) — component tests + typecheck + the audit
+regeneration only; the signing lane is pipeline-ready but
+unexercised against a real certificate (no certificate exists in
+this environment — the honest unsigned default); the dl-sync
+absorption waits for its seat to finish.

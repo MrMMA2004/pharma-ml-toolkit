@@ -513,25 +513,14 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "graceful backend stop on app close/restart (src-tauri/src/"
         "backend_manager.rs); not a SPA workflow action"
     ),
-    # r773: the multi-task masked-label analyze lane. The engine and the
-    # REST contract ship whole (tests/api/test_multitask_api.py drives the
-    # real masked evaluation end to end); the SPA panel (client function,
-    # generated types, the ML workspace lane and its bilingual strings) is
-    # the registered next step in docs/QA/PART35_IMPLEMENTATION_REPORT.md —
-    # recorded here rather than laundering the lane as connected.
-    "POST /api/v1/ml/multitask/analyze": (
-        "backend-first delivery: the masked-label multi-task analysis ships "
-        "with its engine + REST contract + API tests; the SPA panel is the "
-        "registered next step (PART35_IMPLEMENTATION_REPORT r773 entry)"
-    ),
-    # part35 follow-up: the 12 card-export routes were collapsed to two
-    # GET lanes and wired into the SPA (Model Registry and Datasets
-    # Inspect), so they are CONNECTED and carry no entry here.
-    "POST /api/v1/workflow/runs/{run_id}/replay": (
-        "backend-first workflow replay: the stored-spec re-execution ships "
-        "with its engine + REST contract + API tests; no SPA caller yet — "
-        "replayed runs surface through the runs ledger (part35 follow-ups)"
-    ),
+    # r776: BOTH backend-first lanes are CONNECTED now — the
+    # workflow-replay action (the ledger drill-down's Replay button
+    # over mlApi.workflowReplayRun, POST /api/v1/workflow/runs/
+    # {run_id}/replay) and the multi-task analyze panel (the
+    # MultitaskPanel's second lane over mlApi.multitaskAnalyze, POST
+    # /api/v1/ml/multitask/analyze) — their entries came out rather
+    # than being laundered; only the desktop-host lifecycle control
+    # stays.
 }
 
 

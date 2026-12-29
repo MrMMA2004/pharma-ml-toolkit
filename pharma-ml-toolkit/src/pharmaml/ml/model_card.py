@@ -56,6 +56,7 @@ __all__ = [
     "build_model_card",
     "model_card_html",
     "model_card_markdown",
+    "model_card_pdf",
     "write_model_card",
 ]
 
@@ -379,6 +380,24 @@ def model_card_html(card: dict[str, Any]) -> str:
         f"<style>{_CARD_CSS}</style></head><body>\n"
         + "\n".join(out)
         + "\n</body></html>\n"
+    )
+
+
+def model_card_pdf(card: dict[str, Any]) -> bytes:
+    """Render the card dict as a PDF document (bytes).
+
+    The part35 follow-up PDF variant: the card's own markdown is the
+    single source (nothing is re-derived here); the shared
+    :mod:`pharmaml.ml.card_pdf` writer renders it with the bundled
+    Vazirmatn faces, so latin AND non-latin feature names / labels
+    render real glyphs.  A missing fpdf2 raises the typed
+    ``DependencyError`` naming the extra.
+    """
+    from pharmaml.ml.card_pdf import card_pdf_bytes
+
+    return card_pdf_bytes(
+        model_card_markdown(card),
+        title=f"Model card: {card.get('model_name', card.get('name', 'model'))}",
     )
 
 

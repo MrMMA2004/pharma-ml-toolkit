@@ -664,7 +664,9 @@ export function ModelRegistry({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionStatus, setActionStatus] = useState<ActionStatus | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [cardFormat, setCardFormat] = useState<"md" | "html" | "json">("md");
+  const [cardFormat, setCardFormat] = useState<
+    "md" | "html" | "json" | "pdf"
+  >("md");
 
   // r762 — the import lane (the card's top lane) + the apply lane's
   // own dataset listing (the registry reads the SAME dataset listing
@@ -1096,6 +1098,7 @@ export function ModelRegistry({
                 <option value="md">{strings.cardFormatMd}</option>
                 <option value="html">{strings.cardFormatHtml}</option>
                 <option value="json">{strings.cardFormatJson}</option>
+                <option value="pdf">{strings.cardFormatPdf}</option>
               </select>
             </label>
           </div>

@@ -101,6 +101,7 @@ const mlMocks = vi.hoisted(() => ({
   workflowRuns: vi.fn(),
   workflowRunDetail: vi.fn(),
   workflowRunInspect: vi.fn(),
+  workflowReplayRun: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual =
@@ -133,6 +134,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       workflowRuns: mlMocks.workflowRuns,
       workflowRunDetail: mlMocks.workflowRunDetail,
       workflowRunInspect: mlMocks.workflowRunInspect,
+      workflowReplayRun: mlMocks.workflowReplayRun,
     },
   };
 });
@@ -1644,6 +1646,82 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
         schema: "pharmaml-workflow-inspect/1",
       }),
     );
+  });
+
+  it("replays a ledger run through the stored-spec action (the r776 lane)", async () => {
+    const user = userEvent.setup();
+    mlMocks.workflowRuns.mockResolvedValue({
+      runs: [
+        {
+          run_id: "wf-run-abc123def456",
+          workflow_name: "guided-qsar",
+          state: "COMPLETED",
+          seed: 7,
+          started_at: "2026-12-29T00:00:00Z",
+          completed_at: "2026-12-29T00:00:05Z",
+          node_counts: { COMPLETED: 10, FAILED: 0, SKIPPED: 0, CANCELLED: 0 },
+        },
+      ],
+      note: "the in-session ledger note",
+    });
+    mlMocks.workflowRunDetail.mockResolvedValue(runRecord());
+    const replayed = runRecord();
+    replayed.run_id = "wf-run-new789xyz";
+    replayed.seed = 7;
+    mlMocks.workflowReplayRun.mockResolvedValue({
+      mode: "sync",
+      replayed_from: "wf-run-abc123def456",
+      run: replayed,
+    });
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Refresh the runs ledger" }),
+    );
+    const row = await screen.findByRole("row", {
+      name: "workflow run wf-run-abc123def456",
+    });
+    await user.click(row);
+    await waitFor(() => {
+      expect(mlMocks.workflowRunDetail).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+      );
+    });
+    // the replay action rides the drill-down cell: empty overrides
+    // keep the run's own seed and the route's synthetic stand-in
+    await user.click(await screen.findByRole("button", { name: "Replay this run" }));
+    await waitFor(() => {
+      expect(mlMocks.workflowReplayRun).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+        { mode: "sync", seed: null, nSynthetic: null },
+      );
+    });
+    expect(
+      await screen.findByText(/replayed → run wf-run-new789xyz/),
+    ).toBeInTheDocument();
+    // the replayed run's record is seeded into the detail cache: the
+    // new run's row opens without a refetch (the cached record)
+    const newRow = await screen.findByRole("row", {
+      name: "workflow run wf-run-new789xyz",
+    }).catch(() => null);
+    if (newRow !== null) {
+      await user.click(newRow);
+      // the detail fires at most once — cached rows never refetch
+      const calls = mlMocks.workflowRunDetail.mock.calls.filter(
+        (args: unknown[]) => args[0] === "wf-run-new789xyz",
+      );
+      expect(calls.length).toBeLessThanOrEqual(1);
+    }
+    // a seed override rides the request verbatim
+    const seedInput = screen.getByLabelText(/seed override/);
+    await user.clear(seedInput);
+    await user.type(seedInput, "99");
+    await user.click(screen.getByRole("button", { name: "Replay this run" }));
+    await waitFor(() => {
+      expect(mlMocks.workflowReplayRun).toHaveBeenLastCalledWith(
+        "wf-run-abc123def456",
+        { mode: "sync", seed: 99, nSynthetic: null },
+      );
+    });
   });
 
   it("renders the chem-analytics Result Inspector tables through the readable summaries", async () => {

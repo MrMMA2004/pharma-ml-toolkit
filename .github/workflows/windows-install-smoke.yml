@@ -307,6 +307,36 @@ jobs:
             }
           }
 
+      # ---- 5b. the installer signature status (the r776 signing
+      # lane's honest smoke leg): Authenticode verdict per installer —
+      # Valid / NotSigned are BOTH pass states (unsigned is the
+      # documented default when no certificate secret is provided);
+      # a hash-mismatched or invalid signature FAILS the lane.
+      - name: "5b. Report the installer signature status (signed or the documented unsigned default)"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          foreach ($name in @(
+            "PharmaML_Studio_Setup_v$($env:RELEASE_VERSION).exe",
+            "PharmaML_Studio_v$($env:RELEASE_VERSION).msi"
+          )) {
+            $file = Join-Path $env:ASSET_DIR $name
+            $sig = Get-AuthenticodeSignature -FilePath $file
+            $statusText = $sig.Status.ToString()
+            $signerText = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { "none" }
+            "=== Signature: $name ===`nStatus: $statusText`nSigner: $signerText" |
+              Add-Content "$env:EVIDENCE_DIR/signature-status.txt"
+            Write-Host "SIGNATURE: $name -> $statusText (signer: $signerText)"
+            if ($sig.Status -eq "Valid") {
+              Write-Host "  signed build — the certificate lane lit up."
+            } elseif ($sig.Status -eq "NotSigned") {
+              Write-Host "  UNSIGNED (the documented default — WINDOWS_SIGNING_CERT_B64 not provided at build time)"
+            } else {
+              Write-Host "::error::the signature is neither Valid nor NotSigned ($statusText) — a broken signature never ships as unsigned"
+              exit 1
+            }
+          }
+
       # ---- 6. install the WiX MSI silently + verify the tree -------
       - name: "6. Install the WiX MSI silently + verify the installed tree"
         shell: pwsh

@@ -85,6 +85,51 @@ ritual. The remaining required evidence is the offline install/start,
 upgrade/data-retention and uninstall flow on a genuinely clean Windows
 10/11 machine.
 
+## The code-signing lane (r776 — the unsigned-installer follow-up)
+
+The release workflow carries an **optional Authenticode signing
+lane** (steps 20b/20c) that activates when the certificate secrets are
+present and **skips explicitly, recording the honest reason, when
+they are not** — an unsigned installer is the documented default,
+never a silent or half state.
+
+**How to light it up** (repository Settings → Secrets and variables
+→ Actions):
+
+| Secret / variable | What it carries | Required |
+| --- | --- | --- |
+| `WINDOWS_SIGNING_CERT_B64` | The code-signing certificate as **base64-encoded PFX** (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`) | to sign |
+| `WINDOWS_SIGNING_PASSWORD` | The PFX passphrase | to sign (fails the build if the cert is set without it) |
+| `WINDOWS_TIMESTAMP_URL` (variable, not secret) | The RFC-3161 timestamp server; default `http://timestamp.digicert.com` | optional |
+
+**What the lane does when lit**: `signtool sign /fd SHA256 /tr <ts>
+/td SHA256` on the NSIS EXE and the WiX MSI (AFTER the step-20 copy
+into `RELEASE_DIR`, BEFORE the step-22 checksum walk — so
+`SHA256SUMS.txt` always covers the SIGNED bytes), then `signtool
+verify /pa` on both. The verdict (signed, certificate subject,
+timestamp server, algorithms) lands in `signing-status.json`, rides
+the release as an asset with its own checksum entry, and is merged
+into `RELEASE_MANIFEST.json`'s `signing` block. The Windows Install
+Smoke lane reports the signature status of both downloaded
+installers in its evidence bundle: `Valid` and `NotSigned` are both
+honest pass states; any other signature status (hash mismatch,
+broken chain) fails the smoke.
+
+**What the lane does when dark**: `signing-status.json` records
+`{"signed": false, "reason": "no certificate secret
+(WINDOWS_SIGNING_CERT_B64)"}` and the build proceeds exactly as
+before — no signature is forged, no warning is suppressed, the
+manifest carries the `signed: false` verdict.
+
+**The SmartScreen reality, stated honestly**: even with a valid OV
+code-signing certificate, Windows SmartScreen keeps showing the
+"unknown publisher" warning until the certificate builds reputation
+across installs; only EV certificates (hardware-token backed) get
+immediate reputation. Signing with a real certificate establishes
+cryptographic provenance and satisfies enterprise policy
+environments that require signed installers; it is not a
+SmartScreen bypass.
+
 ## The honest labels (part11_2 §12)
 
 * **PASS** — executed and verified on the Windows runner: backend

@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 416,
-  "internal_modules": 416,
-  "internal_edges": 1122,
+  "measured_files": 417,
+  "internal_modules": 417,
+  "internal_edges": 1125,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -655,12 +655,20 @@
       "to": "pharmaml.chem.descriptors"
     },
     {
+      "from": "pharmaml.ml.card_pdf",
+      "to": "pharmaml.exceptions"
+    },
+    {
       "from": "pharmaml.ml.dataset",
       "to": "pharmaml.ml.benchmetrics"
     },
     {
       "from": "pharmaml.ml.dataset_card",
       "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.ml.dataset_card",
+      "to": "pharmaml.ml.card_pdf"
     },
     {
       "from": "pharmaml.ml.distributions",
@@ -713,6 +721,10 @@
     {
       "from": "pharmaml.ml.model_card",
       "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.ml.model_card",
+      "to": "pharmaml.ml.card_pdf"
     },
     {
       "from": "pharmaml.ml.model_card",
@@ -1098,7 +1110,7 @@
     },
     {
       "file": "pharmaml/api/routes/ml.py",
-      "lines": 3190
+      "lines": 3211
     },
     {
       "file": "pharmaml/workflow/runners.py",
@@ -1141,12 +1153,12 @@
       "lines": 1701
     },
     {
-      "file": "pharmaml/runtime/persistence.py",
-      "lines": 1681
+      "file": "pharmaml/api/routes/system.py",
+      "lines": 1683
     },
     {
-      "file": "pharmaml/api/routes/system.py",
-      "lines": 1678
+      "file": "pharmaml/runtime/persistence.py",
+      "lines": 1681
     },
     {
       "file": "pharmaml/api/routes/md.py",
@@ -1158,7 +1170,7 @@
     },
     {
       "file": "pharmaml/api/routes/datasets.py",
-      "lines": 1572
+      "lines": 1591
     },
     {
       "file": "pharmaml/ml/applicability.py",
@@ -1176,7 +1188,7 @@
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 3190,
+      "lines": 3211,
       "endpoints": 20
     },
     {
@@ -1191,7 +1203,7 @@
     },
     {
       "file": "api/routes/system.py",
-      "lines": 1678,
+      "lines": 1683,
       "endpoints": 8
     },
     {
@@ -1201,7 +1213,7 @@
     },
     {
       "file": "api/routes/datasets.py",
-      "lines": 1572,
+      "lines": 1591,
       "endpoints": 18
     },
     {
@@ -1396,17 +1408,17 @@
     },
     "application": {
       "application": 9,
-      "cross-cutting": 5,
       "domain": 24,
-      "runtime": 5
+      "runtime": 5,
+      "cross-cutting": 5
     },
     "cross-cutting": {
       "cross-cutting": 77,
       "domain": 62
     },
     "domain": {
-      "domain": 290,
-      "cross-cutting": 400
+      "domain": 292,
+      "cross-cutting": 401
     },
     "runtime": {
       "runtime": 6,

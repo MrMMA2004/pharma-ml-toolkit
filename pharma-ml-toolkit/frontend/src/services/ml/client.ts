@@ -2565,6 +2565,42 @@ export type WorkflowRunResponse =
   | WorkflowRunSyncResponse
   | WorkflowRunJobResponse;
 
+/** `POST /api/v1/workflow/runs/{run_id}/replay` sync mode — the new
+ * run's full record inline, anchored to the run it replays. */
+export interface WorkflowReplaySyncResponse {
+  readonly mode: "sync";
+  readonly replayed_from: string;
+  readonly run: WorkflowRunRecordView;
+}
+
+/** `POST /api/v1/workflow/runs/{run_id}/replay` job mode — the
+ * re-execution rides the JobManager lane (progress + cooperative
+ * cancellation through the jobs client). */
+export interface WorkflowReplayJobResponse {
+  readonly mode: "job";
+  readonly replayed_from: string;
+  readonly job_id: string;
+  readonly job_state: string;
+}
+
+export type WorkflowReplayResponse =
+  | WorkflowReplaySyncResponse
+  | WorkflowReplayJobResponse;
+
+/** The replay request's caller-visible knobs (the route's own
+ * WorkflowReplayRequest): optional seed / synthetic-count overrides
+ * and per-node param overrides — the run's STORED spec is reused,
+ * never re-entered. */
+export interface WorkflowReplayOptions {
+  readonly mode?: "sync" | "job";
+  readonly seed?: number | null;
+  readonly nSynthetic?: number | null;
+  readonly useCache?: boolean;
+  readonly paramOverrides?: Readonly<
+    Record<string, Readonly<Record<string, unknown>>>
+  >;
+}
+
 /** One row of the bounded in-session run ledger. */
 export interface WorkflowRunsLedgerRow {
   readonly run_id: string;
@@ -2856,7 +2892,10 @@ export const mlApi = {
    */
   async modelCard(
     modelId: string,
-    options?: { datasetId?: string | null; fmt?: "md" | "html" | "json" },
+    options?: {
+      datasetId?: string | null;
+      fmt?: "md" | "html" | "json" | "pdf";
+    },
   ): Promise<ModelCardResult> {
     const params = new URLSearchParams();
     params.set("fmt", options?.fmt ?? "md");
@@ -3982,6 +4021,40 @@ export const mlApi = {
   },
 
   /**
+   * `POST /api/v1/workflow/runs/{run_id}/replay` — the stored-spec
+   * re-execution (item 12): the run's own spec is reused and
+   * re-validated; optional seed / synthetic-count / per-node param
+   * overrides. Sync answers carry the new run record inline; job
+   * mode rides the JobManager lane (progress + cancellation).
+   * A run without a stored spec surfaces the route's 422 verbatim.
+   */
+  async workflowReplayRun(
+    runId: string,
+    options?: WorkflowReplayOptions,
+  ): Promise<WorkflowReplayResponse> {
+    const body: Record<string, unknown> = {
+      mode: options?.mode ?? "sync",
+    };
+    if (options?.seed !== undefined && options.seed !== null) {
+      body["seed"] = options.seed;
+    }
+    if (options?.nSynthetic !== undefined && options.nSynthetic !== null) {
+      body["n_synthetic"] = options.nSynthetic;
+    }
+    if (options?.useCache === true) {
+      body["use_cache"] = true;
+    }
+    if (options?.paramOverrides !== undefined) {
+      body["param_overrides"] = options.paramOverrides;
+    }
+    const raw = await api.post<Record<string, unknown>>(
+      `/api/v1/workflow/runs/${encodeURIComponent(runId)}/replay`,
+      body,
+    );
+    return parseWorkflowReplayResponse(raw, `workflow replay ${runId}`);
+  },
+
+  /**
    * `POST /api/v1/workflow/compare` — compare two to five in-session
    * runs; compatibility-gated on the same workflow + spec digest
    * (a heterogeneous selection surfaces the route's 422 verbatim).
@@ -4077,6 +4150,28 @@ export const mlApi = {
   }): Promise<Record<string, unknown>> {
     return api.post<Record<string, unknown>>(
       "/api/v1/ml/multitask/train",
+      request,
+    );
+  },
+
+  /**
+   * `POST /api/v1/ml/multitask/analyze` — the masked-label multi-task
+   * ANALYSIS over one registered dataset (the r773-registered SPA
+   * panel lane): the label-mask verdict verbatim (per task:
+   * labelled/missing counts + the complete/any/none row coverage)
+   * plus one estimator per task scored on its own labelled rows —
+   * missing labels are never imputed or guessed.
+   */
+  async multitaskAnalyze(request: {
+    dataset_id: string;
+    feature_columns: readonly string[];
+    task_columns: readonly string[];
+    task_types?: Readonly<Record<string, "regression" | "classification">>;
+    test_size?: number;
+    random_state?: number;
+  }): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>(
+      "/api/v1/ml/multitask/analyze",
       request,
     );
   },
@@ -9402,6 +9497,44 @@ export function parseWorkflowBatchRunResponse(
 }
 
 /** Narrow the `GET /runs` answer (the bounded in-session ledger). */
+/** Narrow the `POST /runs/{run_id}/replay` answer — sync (the new run
+ * record inline) or job mode (the JobManager lane's job id). */
+export function parseWorkflowReplayResponse(
+  raw: unknown,
+  what: string,
+): WorkflowReplayResponse {
+  const r = expectObject(raw, what);
+  const replayedFrom = r["replayed_from"];
+  if (typeof replayedFrom !== "string") {
+    throw new Error(`${what}: replayed_from is not a string`);
+  }
+  const mode = r["mode"];
+  if (mode === "sync") {
+    if (typeof r["run"] !== "object" || r["run"] === null) {
+      throw new Error(`${what}: the sync answer has no run record`);
+    }
+    return {
+      mode: "sync",
+      replayed_from: replayedFrom,
+      run: parseWorkflowRunRecord(r["run"], `${what} run`),
+    };
+  }
+  if (mode === "job") {
+    const jobId = r["job_id"];
+    const jobState = r["job_state"];
+    if (typeof jobId !== "string" || typeof jobState !== "string") {
+      throw new Error(`${what}: job_id/job_state have wrong shapes`);
+    }
+    return {
+      mode: "job",
+      replayed_from: replayedFrom,
+      job_id: jobId,
+      job_state: jobState,
+    };
+  }
+  throw new Error(`${what}: mode is neither sync nor job`);
+}
+
 export function parseWorkflowRunsResponse(
   raw: unknown,
   what: string,

@@ -1484,6 +1484,8 @@ def _dataset_card_format(fmt: str | None) -> str:
         return "html"
     if value in {"json"}:
         return "json"
+    if value in {"pdf"}:
+        return "pdf"
     return "md"
 
 
@@ -1504,6 +1506,7 @@ def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
         build_dataset_card,
         dataset_card_html,
         dataset_card_markdown,
+        dataset_card_pdf,
     )
 
     card = build_dataset_card(record.frame, name=name, target=target, task=task)
@@ -1512,33 +1515,40 @@ def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
 
     fmt = _dataset_card_format(req.fmt)
     if fmt == "html":
-        content = html_text
+        content: str | None = html_text
     elif fmt == "json":
         content = json.dumps(card, indent=2, sort_keys=True, default=str)
     else:
         content = markdown
+
+    if fmt == "pdf":
+        data = dataset_card_pdf(card)
+    else:
+        data = str(content).encode("utf-8")
 
     artifact_store = request.app.state.artifact_store
     artifact = None
     try:
         artifact = artifact_store.register(
             kind="dataset_card",
-            filename=f"{name or 'dataset'}-card.{fmt if fmt != 'md' else 'md'}",
+            filename=f"{name or 'dataset'}-card.{fmt}",
             content_type=(
                 "text/html; charset=utf-8"
                 if fmt == "html"
                 else "application/json"
                 if fmt == "json"
+                else "application/pdf"
+                if fmt == "pdf"
                 else "text/markdown; charset=utf-8"
             ),
-            data=content.encode("utf-8"),
+            data=data,
             meta={"dataset_id": record.dataset_id, "fmt": fmt},
             provenance={"workflow": "datasets", "dataset_id": record.dataset_id},
         ).view()
     except Exception:  # pragma: no cover  # noqa: BLE001
         artifact = None
 
-    return {
+    answer = {
         "mode": "sync",
         "engine": "pharmaml.ml.dataset_card",
         "dataset_id": record.dataset_id,
@@ -1550,9 +1560,18 @@ def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
         "md": markdown,
         "text": markdown,
         "html": html_text,
-        "content": content,
         "artifact": artifact,
+        "pdf_bytes": len(data) if fmt == "pdf" else None,
+        "pdf_note": (
+            "the PDF bytes ride the registered artifact (the digest-"
+            "verified artifacts lane); JSON never carries the binary"
+            if fmt == "pdf"
+            else None
+        ),
     }
+    if fmt != "pdf":
+        answer["content"] = content
+    return answer
 
 
 @router.get("/{dataset_id}/dataset-card")

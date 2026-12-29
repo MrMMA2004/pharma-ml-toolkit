@@ -110,6 +110,38 @@ class TestDatasetCardRoute:
         assert body["fmt"] == "json"
         assert body["card"]["n_rows"] == 30
 
+    def test_get_pdf_rides_the_artifact_lane(self, client, dataset_id):
+        """r776: the PDF variant — the bytes never ride JSON.
+
+        The answer carries the artifact + the honest size note; the
+        PDF bytes themselves ride the digest-verified artifacts lane
+        and open with the %PDF- header.
+        """
+        r = client.get(
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
+            headers=auth_headers(),
+            params={"fmt": "pdf"},
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["fmt"] == "pdf"
+        assert "content" not in body, (
+            "binary PDF bytes must never ride the JSON answer"
+        )
+        assert body["pdf_bytes"] > 0
+        assert "digest-verified artifacts lane" in body["pdf_note"]
+        artifact = body["artifact"]
+        assert artifact["filename"].endswith("-card.pdf")
+        assert artifact["content_type"] == "application/pdf"
+        assert artifact["size_bytes"] == body["pdf_bytes"]
+        dl = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert dl.status_code == 200
+        assert dl.content[:5] == b"%PDF-"
+        assert len(dl.content) == body["pdf_bytes"]
+
     def test_unknown_dataset_is_404(self, client):
         r = client.get(
             "/api/v1/datasets/ds-missing/dataset-card",
@@ -202,6 +234,32 @@ class TestModelCardRoute:
         body = r.json()
         assert body["fmt"] == "json"
         assert body["card"]["name"]
+
+    def test_get_pdf_rides_the_artifact_lane(self, client, model_id, dataset_id):
+        """r776: the model card's PDF variant — same artifact lane
+        contract as the dataset card, plus the Vazirmatn-backed glyph
+        coverage (no latin-1 ? degradation)."""
+        r = client.get(
+            f"/api/v1/ml/trained/{model_id}/model-card",
+            headers=auth_headers(),
+            params={"dataset_id": dataset_id, "fmt": "pdf"},
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["fmt"] == "pdf"
+        assert "content" not in body
+        assert body["pdf_bytes"] > 0
+        artifact = body["artifact"]
+        assert artifact["filename"].endswith("-card.pdf")
+        assert artifact["content_type"] == "application/pdf"
+        assert artifact["size_bytes"] == body["pdf_bytes"]
+        dl = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert dl.status_code == 200
+        assert dl.content[:5] == b"%PDF-"
+        assert len(dl.content) == body["pdf_bytes"]
 
     def test_unknown_model_is_404(self, client):
         r = client.get(

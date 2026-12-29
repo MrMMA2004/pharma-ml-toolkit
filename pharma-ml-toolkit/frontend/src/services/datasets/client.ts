@@ -564,7 +564,7 @@ export const datasetsApi = {
    */
   async datasetCard(
     datasetId: string,
-    fmt: "md" | "html" | "json" = "md",
+    fmt: "md" | "html" | "json" | "pdf" = "md",
   ): Promise<DatasetCardResult> {
     const raw = await api.get<Record<string, unknown>>(
       `/api/v1/datasets/${encodeURIComponent(datasetId)}/dataset-card?fmt=${encodeURIComponent(fmt)}`,

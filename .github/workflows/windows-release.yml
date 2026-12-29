@@ -376,6 +376,77 @@ jobs:
           Copy-Item $nsis "$env:RELEASE_DIR/PharmaML_Studio_Setup_v$version.exe"
           Copy-Item $msi  "$env:RELEASE_DIR/PharmaML_Studio_v$version.msi"
 
+      # ---- 20b. code-sign the installers (the r776 signing lane) --
+      # The honest-optional signing lane: with the certificate secrets
+      # present the NSIS EXE + the WiX MSI are Authenticode-signed
+      # (SHA-256 file digest + RFC-3161 timestamp) and VERIFIED before
+      # anything else touches them; without the secrets the lane
+      # SKIPS EXPLICITLY and records `signed: false` with the reason --
+      # the artifact stays unsigned, never silently-something-else.
+      # The signing runs BEFORE the step-22 sums walk so the checksums
+      # always cover the SIGNED bytes.
+      - name: "20b. Code-sign the installers (when the certificate is provided)"
+        shell: pwsh
+        env:
+          SIGNING_CERT_B64: ${{ secrets.WINDOWS_SIGNING_CERT_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+          SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $setup = "$env:RELEASE_DIR/PharmaML_Studio_Setup_v$version.exe"
+          $msi   = "$env:RELEASE_DIR/PharmaML_Studio_v$version.msi"
+          if (-not $env:SIGNING_CERT_B64 -or $env:SIGNING_CERT_B64.Length -eq 0) {
+            Write-Host "SIGNING SKIPPED — WINDOWS_SIGNING_CERT_B64 is not set: the installers ship UNSIGNED (the documented default)."
+            @{ signed = $false; reason = "no certificate secret (WINDOWS_SIGNING_CERT_B64)" } |
+              ConvertTo-Json | Set-Content "$env:RELEASE_DIR/signing-status.json"
+            exit 0
+          }
+          if (-not $env:SIGNING_PASSWORD) {
+            Write-Host "::error::WINDOWS_SIGNING_CERT_B64 is set but WINDOWS_SIGNING_PASSWORD is missing"
+            exit 1
+          }
+          # locate signtool (the Windows SDK ships it; pick the newest)
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { Write-Host "::error::signtool.exe not found on the runner"; exit 1 }
+          Write-Host "signing with $($signtool.FullName)"
+          $certPath = Join-Path $env:RUNNER_TEMP "signing-cert.pfx"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:SIGNING_CERT_B64))
+          $timestamp = if ($env:SIGNING_TIMESTAMP_URL) { $env:SIGNING_TIMESTAMP_URL } else { "http://timestamp.digicert.com" }
+          foreach ($target in @($setup, $msi)) {
+            & $signtool.FullName sign /fd SHA256 /tr $timestamp /td SHA256 /f $certPath /p $env:SIGNING_PASSWORD $target
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error::signtool failed to sign $target"; exit 1 }
+            & $signtool.FullName verify /pa /v $target
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error::signature verification failed for $target"; exit 1 }
+          }
+          Remove-Item $certPath -Force
+          $subject = "unknown"
+          try {
+            $line = (& $signtool.FullName verify /pa /v $setup) | Select-String -Pattern "Issued to:" | Select-Object -First 1
+            if ($line) { $subject = ($line -replace "^.*Issued to:\s*", "").Trim() }
+          } catch { $subject = "unknown (subject parse failed)" }
+          @{ signed = $true; subject = $subject; timestamp = $timestamp; algorithm = "SHA-256 (file) + SHA-256 (RFC-3161 digest)" } |
+            ConvertTo-Json | Set-Content "$env:RELEASE_DIR/signing-status.json"
+          Write-Host "SIGNING OK — both installers signed and verified (subject: $subject)."
+
+      # ---- 20c. record the signing status -----------------------
+      # The manifest carries the honest verdict either way; a missing
+      # status file (an older run) records `unknown`, never a guess.
+      - name: "20c. Record the signing status"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (Test-Path "$env:RELEASE_DIR/signing-status.json") {
+            Write-Host "signing status:"
+            Get-Content "$env:RELEASE_DIR/signing-status.json"
+          } else {
+            @{ signed = $null; reason = "no signing status recorded (pre-signing-lane build)" } |
+              ConvertTo-Json | Set-Content "$env:RELEASE_DIR/signing-status.json"
+            Write-Host "signing status: none recorded (unknown)"
+          }
+
       # ---- 21. release metadata ---------------------------------
       - name: "21. Generate the release manifest"
         shell: pwsh
@@ -394,6 +465,9 @@ jobs:
             rust = $env:RUST_TOOLCHAIN
             pyinstaller = "6.22.3"
             webview2 = "offlineInstaller (bundled, no online bootstrapper)"
+            signing = (
+              Get-Content "$env:RELEASE_DIR/signing-status.json" -Raw | ConvertFrom-Json
+            )
             artifacts = @(
               @{ name = "PharmaML_Studio_Setup_v$version.exe"; bytes = (Get-Item $setup).Length },
               @{ name = "PharmaML_Studio_v$version.msi"; bytes = (Get-Item $msi).Length }
@@ -530,6 +604,12 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "BUILD DONE — the artifacts uploaded above are REAL."
+          $signing = Get-Content "$env:RELEASE_DIR/signing-status.json" -Raw | ConvertFrom-Json
+          if ($signing.signed) {
+            Write-Host "SIGNING: the installers are Authenticode-signed (subject: $($signing.subject))."
+          } else {
+            Write-Host "SIGNING: the installers are UNSIGNED ($($signing.reason)) — see signing-status.json."
+          }
           Write-Host "STILL UNVERIFIED (a runner is a build env, NOT a clean machine):"
           Write-Host "  BLOCKED: clean-Windows-10/11 installation test (Windows Sandbox / clean VM)"
           Write-Host "  BLOCKED: offline launch flows (dataset import -> descriptors -> ML -> plots)"

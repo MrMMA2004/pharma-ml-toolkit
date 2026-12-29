@@ -151,6 +151,8 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
         "15. Build the frontend",
         "16-19. Build the Tauri app",
         "20. Validate the installer artifacts",
+        "20b. Code-sign the installers (when the certificate is provided)",
+        "20c. Record the signing status",
         "21. Generate the release manifest",
         # r751 reorder: the SBOM (22b) precedes the sums walk (22) — the
         # merge-aware step 22 must find the fresh sbom already owned in
@@ -182,6 +184,44 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
     assert "BLOCKED: clean-Windows-10/11 installation test" in src, (
         "the closing note must label the clean-machine stages BLOCKED — "
         "a runner build is not a clean-machine verification"
+    )
+
+
+def test_the_release_lane_carries_the_honest_signing_lane() -> None:
+    """r776: the code-signing lane — optional, explicit, never silent.
+
+    The Windows release workflow signs the installers only when the
+    certificate secret is provided, records the verdict either way in
+    ``signing-status.json``, merges it into the release manifest, and
+    orders the signing BEFORE the checksum walk so the sums cover the
+    signed bytes; the Install Smoke reports the signature status
+    honestly (Valid and NotSigned both pass; anything else fails).
+    """
+    src = _read(WORKFLOWS / "windows-release.yml")
+    # the gating secret + its explicit skip
+    assert "secrets.WINDOWS_SIGNING_CERT_B64" in src
+    assert "SIGNING SKIPPED" in src, (
+        "the unsigned path must be an EXPLICIT skip with the reason, "
+        "never a silent one"
+    )
+    # SHA-256 file digest + RFC-3161 timestamp + verification
+    assert "/fd SHA256" in src and "/tr $timestamp" in src
+    assert "verify /pa" in src, "a signed artifact is verified before it ships"
+    # the status artifact + the manifest merge
+    assert "signing-status.json" in src
+    assert "signing = (" in src, "RELEASE_MANIFEST.json carries the verdict"
+    # ordering: sign BEFORE the sums walk (the checksums cover signed bytes)
+    assert src.index("20b. Code-sign") < src.index("22. Generate SHA256SUMS.txt")
+    # the cert-without-password class fails the build rather than guessing
+    assert "WINDOWS_SIGNING_CERT_B64 is set but WINDOWS_SIGNING_PASSWORD is missing" in src
+    # the honest closing note reports the signing state either way
+    assert "SIGNING: the installers are UNSIGNED" in src
+    assert "Authenticode-signed" in src
+
+    smoke = _read(WORKFLOWS / "windows-install-smoke.yml")
+    assert "Get-AuthenticodeSignature" in smoke
+    assert "NotSigned" in smoke and "Valid" in smoke, (
+        "the smoke lane records both honest signature states"
     )
 
 

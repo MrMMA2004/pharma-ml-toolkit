@@ -55,7 +55,10 @@ import {
   ExperimentalDesignStage,
   ExportStage,
 } from "@/features/ml/ExperimentalDesignExportLane";
-import { WorkflowRunDetailBlock } from "@/features/ml/MLPageHelperViews";
+import {
+  JobRunCard,
+  WorkflowRunDetailBlock,
+} from "@/features/ml/MLPageHelperViews";
 import { buildMlStageResult } from "@/features/ml/mlPageStageResult";
 import {
   BOX_METADATA_SAMPLE,
@@ -136,6 +139,7 @@ import {
   type WorkflowBatchItemRequest,
   type WorkflowBatchRunResponse,
   type WorkflowCompareView,
+  type WorkflowReplayResponse,
   type WorkflowRunInspectView,
   type WorkflowRunRecordView,
   type WorkflowRunsResponse,
@@ -737,6 +741,19 @@ export function MLPage({
   const [wfCompare, setWfCompare] = useState<WorkflowCompareView | null>(null);
   const [wfCompareBusy, setWfCompareBusy] = useState(false);
   const [wfCompareError, setWfCompareError] = useState<string | null>(null);
+  // the r776 replay lane — the stored-spec re-execution action
+  // (POST /api/v1/workflow/runs/{run_id}/replay, the part35
+  // follow-up that closed the last backend-first product lane):
+  // per-run busy/error + the replayed answer + the optional
+  // seed/synthetic overrides (empty = the run's own recorded seed
+  // and the route's synthetic stand-in)
+  const [wfReplayBusyRunId, setWfReplayBusyRunId] = useState<string | null>(null);
+  const [wfReplayRunId, setWfReplayRunId] = useState<string | null>(null);
+  const [wfReplay, setWfReplay] = useState<WorkflowReplayResponse | null>(null);
+  const [wfReplayJobId, setWfReplayJobId] = useState<string | null>(null);
+  const [wfReplayError, setWfReplayError] = useState<string | null>(null);
+  const [wfReplaySeedText, setWfReplaySeedText] = useState("");
+  const [wfReplaySyntheticText, setWfReplaySyntheticText] = useState("");
   // part35 follow-ups — preflight, asset upload and saved custom specs
   const [wfPreflight, setWfPreflight] = useState<Record<string, unknown> | null>(
     null,
@@ -2965,6 +2982,78 @@ export function MLPage({
         ) : null}
       </div>
     );
+    const replayBlock = (
+      <div className="mt-2" data-testid="wf-replay">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {builderStrings.replaySeedLabel}
+            <input
+              type="number"
+              min={0}
+              value={wfReplaySeedText}
+              onChange={(event) => setWfReplaySeedText(event.target.value)}
+              placeholder={fmtN(builderStrings.replaySeedPlaceholder, [
+                String(detail?.seed ?? 0),
+              ])}
+              className="mt-1 block w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+            />
+          </label>
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {builderStrings.replaySyntheticLabel}
+            <input
+              type="number"
+              min={WORKFLOW_MIN_SYNTHETIC}
+              max={WORKFLOW_MAX_SYNTHETIC}
+              value={wfReplaySyntheticText}
+              onChange={(event) =>
+                setWfReplaySyntheticText(event.target.value)
+              }
+              placeholder={builderStrings.replaySyntheticPlaceholder}
+              className="mt-1 block w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+            />
+          </label>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void handleWorkflowReplay(runId)}
+            disabled={wfReplayBusyRunId !== null}
+          >
+            {wfReplayBusyRunId === runId
+              ? builderStrings.replayBusyLabel
+              : builderStrings.replayButton}
+          </Button>
+        </div>
+        <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+          {fmtN(builderStrings.replayNote, [runId])}
+        </p>
+        {wfReplayRunId === runId && wfReplayError !== null ? (
+          <p role="alert" className="mt-1 text-xs text-[var(--color-status-error)]">
+            {wfReplayError}
+          </p>
+        ) : null}
+        {wfReplayRunId === runId && wfReplay !== null && wfReplay.mode === "sync" ? (
+          <p className="mt-1 text-xs text-[var(--color-foreground)]">
+            {fmtN(builderStrings.replayResultTemplate, [
+              wfReplay.run.run_id,
+              wfReplay.run.workflow_name,
+              wfReplay.run.state,
+              String(wfReplay.run.seed),
+              String(wfReplay.run.node_counts["COMPLETED"] ?? 0),
+              String(wfReplay.run.node_counts["FAILED"] ?? 0),
+            ])}
+          </p>
+        ) : null}
+        {wfReplayJobId !== null ? (
+          <div className="mt-2">
+            <JobRunCard
+              jobId={wfReplayJobId}
+              resultLabel={builderStrings.replayJobResultLabel}
+              onResult={handleWfReplayResult}
+            />
+          </div>
+        ) : null}
+      </div>
+    );
     if (wfDetailBusyRunId === runId && detail === undefined) {
       return (
         <>
@@ -2972,6 +3061,7 @@ export function MLPage({
             loading the run record…
           </p>
           {inspectBlock}
+          {replayBlock}
         </>
       );
     }
@@ -2984,6 +3074,7 @@ export function MLPage({
             </p>
           ) : null}
           {inspectBlock}
+          {replayBlock}
         </>
       );
     }
@@ -2991,6 +3082,7 @@ export function MLPage({
       <>
         <WorkflowRunDetailBlock run={detail} />
         {inspectBlock}
+        {replayBlock}
       </>
     );
   };
@@ -3006,6 +3098,62 @@ export function MLPage({
       setWfInspectError(describeError(error));
     } finally {
       setWfInspectBusy(false);
+    }
+  }, []);
+
+  // the r776 replay lane — POST /api/v1/workflow/runs/{run_id}/replay:
+  // the run's STORED spec is re-executed (optional seed / synthetic
+  // overrides — empty keeps the run's own seed and the route's
+  // stand-in); sync answers land inline (the new run record is ALSO
+  // seeded into the detail cache so the ledger drill-down opens
+  // without a refetch), job mode rides the JobRunCard relay.
+  const handleWorkflowReplay = useCallback(async (runId: string) => {
+    setWfReplayBusyRunId(runId);
+    setWfReplayRunId(runId);
+    setWfReplayError(null);
+    setWfReplay(null);
+    setWfReplayJobId(null);
+    const parsedSeed = Number(wfReplaySeedText.trim());
+    const parsedSynthetic = Number(wfReplaySyntheticText.trim());
+    try {
+      const replayed = await mlApi.workflowReplayRun(runId, {
+        mode: wfMode,
+        seed:
+          wfReplaySeedText.trim() !== "" && Number.isFinite(parsedSeed)
+            ? Math.trunc(parsedSeed)
+            : null,
+        nSynthetic:
+          wfReplaySyntheticText.trim() !== "" && Number.isFinite(parsedSynthetic)
+            ? Math.trunc(parsedSynthetic)
+            : null,
+      });
+      setWfReplay(replayed);
+      if (replayed.mode === "sync") {
+        setWfDetails((prev) => ({
+          ...prev,
+          [replayed.run.run_id]: replayed.run,
+        }));
+        setWfRun(replayed.run);
+      } else {
+        setWfReplayJobId(replayed.job_id);
+      }
+    } catch (error) {
+      setWfReplay(null);
+      setWfReplayError(describeError(error));
+    } finally {
+      setWfReplayBusyRunId(null);
+    }
+  }, [wfMode, wfReplaySeedText, wfReplaySyntheticText]);
+
+  // the job-mode replay's relay: the JobManager result carries the
+  // new run record — same cache-seeding + ledger refresh as sync
+  const handleWfReplayResult = useCallback((result: unknown) => {
+    try {
+      const record = parseWorkflowRunRecord(result, "workflow replay job result");
+      setWfDetails((prev) => ({ ...prev, [record.run_id]: record }));
+      setWfRun(record);
+    } catch (error) {
+      setWfReplayError(describeError(error));
     }
   }, []);
 

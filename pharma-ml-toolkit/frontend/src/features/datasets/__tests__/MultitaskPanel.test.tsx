@@ -82,6 +82,55 @@ const ANSWER = {
   engine: "pharmaml.ml.multitask",
 };
 
+// the ANALYZE route's flat answer (the r773 lane): the mask, the
+// split and per_task ride the top level, never wrapped in `result`
+const ANALYZE_ANSWER = {
+  mode: "sync",
+  schema: "pharmaml-multitask/1",
+  features: ["x1", "x2"],
+  tasks: ["y_a", "y_b"],
+  task_types: { y_a: "regression", y_b: "regression" },
+  n_rows: 30,
+  dataset_id: "ds-mt",
+  split: { test_size: 0.25, random_state: 42, n_rows_train: 22, n_rows_test: 8 },
+  mask: {
+    schema: "pharmaml-multitask/1",
+    n_rows: 30,
+    n_tasks: 2,
+    n_rows_complete: 18,
+    n_rows_any: 6,
+    n_rows_none: 6,
+    per_task: [
+      { task: "y_a", n_labeled: 22, n_missing: 8, label_rate: 0.7333 },
+      { task: "y_b", n_labeled: 18, n_missing: 12, label_rate: 0.6 },
+    ],
+  },
+  per_task: [
+    {
+      task: "y_a",
+      task_type: "regression",
+      model: "Ridge",
+      n_train_labeled: 16,
+      n_train_missing: 6,
+      n_test_labeled: 6,
+      n_test_missing: 2,
+      metrics: { r2: 0.81, rmse: 0.4 },
+    },
+    {
+      task: "y_b",
+      task_type: "regression",
+      model: "Ridge",
+      n_train_labeled: 13,
+      n_train_missing: 9,
+      n_test_labeled: 5,
+      n_test_missing: 3,
+      metrics: { r2: 0.62, rmse: 0.7 },
+    },
+  ],
+  notes: ["one estimator per task on its own labelled rows"],
+  engine: "pharmaml.ml.multitask",
+};
+
 function chooseFeaturesAndTasks() {
   fireEvent.click(screen.getByRole("checkbox", { name: "x1" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "x2" }));
@@ -155,5 +204,56 @@ describe("MultitaskPanel (part35 follow-up)", () => {
   it("shows the empty-registry note when no dataset exists", () => {
     render(<MultitaskPanel datasets={[]} selectedId={null} />);
     expect(screen.getByText("No datasets available.")).toBeTruthy();
+  });
+
+  // -- r776: the analyze lane (the r773-registered SPA panel) ---------
+
+  it("sends the analyze request body and renders the label-mask verdict", async () => {
+    vi.mocked(api.post).mockResolvedValue(ANALYZE_ANSWER);
+    render(<MultitaskPanel datasets={[DATASET]} selectedId="ds-mt" />);
+    chooseFeaturesAndTasks();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Analyze masked labels" }),
+    );
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/ml/multitask/analyze", {
+        dataset_id: "ds-mt",
+        feature_columns: ["x1", "x2"],
+        task_columns: ["y_a", "y_b"],
+        task_types: undefined,
+        test_size: 0.25,
+        random_state: 42,
+      });
+    });
+    const block = await screen.findByTestId("multitask-analyze");
+    // the mask verdict renders: the row-coverage line, the per-task
+    // labelled/missing/rate table
+    expect(block.textContent).toContain("30");
+    expect(block.textContent).toContain("18 / 6 / 6");
+    expect(block.textContent).toContain("73.3%");
+    expect(block.textContent).toContain("60.0%");
+    // the split record renders the engine's own numbers
+    expect(block.textContent).toContain("22 train / 8 test");
+    // the per-task estimator table renders the metrics verbatim
+    expect(block.textContent).toContain('"r2":0.81');
+    // the engine notes render
+    expect(block.textContent).toContain("one estimator per task");
+    expect(
+      screen.getByRole("button", { name: "Download JSON" }),
+    ).toBeTruthy();
+  });
+
+  it("shows the analyze refusal verbatim without the verdict block", async () => {
+    vi.mocked(api.post).mockRejectedValue(
+      new ApiError(422, "columns ['x9'] are not in the dataset"),
+    );
+    render(<MultitaskPanel datasets={[DATASET]} selectedId="ds-mt" />);
+    chooseFeaturesAndTasks();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Analyze masked labels" }),
+    );
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.some((a) => a.textContent?.includes("API 422"))).toBe(true);
+    expect(screen.queryByTestId("multitask-analyze")).toBeNull();
   });
 });
