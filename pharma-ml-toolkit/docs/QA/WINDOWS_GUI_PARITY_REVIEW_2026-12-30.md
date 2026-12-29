@@ -95,6 +95,87 @@ Legend: **Present** = current Windows GUI has an owned workflow; **Implemented i
 | Web-only Chem Lab, ligand reconciliation, consensus re-score, MCTS, Vina folder scan, session report, studio diagnostics | Existing domain workflow only where supported | Gap / intentionally deferred | These require individual local-first contracts and should not be copied wholesale from the Web Console. |
 | Utilities, settings, theme, system/resource information | Introduction / application shell | Present / verify | Preserve current application settings and system-monitor contracts; no duplicate legacy settings window. |
 
+## Detailed legacy page audit
+
+This table records the 29 legacy UI page/dialog modules individually. "Present" means the current Windows workflow owns the same user task; it does not imply pixel-level parity with the retired Qt UI. "Partial" means only part of the old task or a neighboring implementation is present.
+
+| Legacy module | Current Windows owner / evidence | Parity | Transfer decision |
+|---|---|---|---|
+| `bestofml.py` | ML algorithm catalogue/search, current model training/evaluation, Datasets similarity/feature tools | Partial | Catalogue is present. Differential privacy, recommender evaluation, generic ANN/LSH benchmarking, adversarial audit, generic time-series and Apriori association mining do not have a confirmed owned Windows lane/API. Assess independently; do not copy this legacy page as a whole. |
+| `biology.py` | Bacteriology & AMR workflow; ML drug-response and multi-response lanes | Partial | AMR/genomics are present. Cell-line assay design, response-matrix screening and legacy biology analyses require a separate input/output parity map; AMR is not a substitute for them. |
+| `calibration_dialog.py` | ML model evaluation / model-evaluation workflows | Partial | Cross-validation and conformal evaluation exist. The legacy file-based binary probability recalibration workflow is not yet demonstrated as the same Windows action. |
+| `campaign_status_dialog.py` | Docking jobs, campaign lane and Job Center | Present / verify | Use the current job lifecycle and progress events; do not add a parallel Qt-style status manager. |
+| `campaign_wizard.py` | Molecular Docking → Campaign lane | Present / verify | Keep review-before-launch, path validation, cancellation boundaries and engine provenance. Never adopt the old executable-path defaults or bundle arbitrary binaries from `upload/`. |
+| `chemistry.py` | Datasets descriptor/fingerprint panels, chemistry service and Docking structure-import lane | Present / verify | Keep RDKit descriptor/fingerprint selection and current feature-manifest semantics; avoid a second chemistry workbench. |
+| `dashboard.py` | Introduction workflow and application shell | Present | Version, workflow entry points and current run/session information belong to the supported shell, not a second dashboard. |
+| `data_explorer.py` | Datasets → Import / Inspect / Validate / Export | Present | Dataset registry, preview, profile, column selection and provenance are authoritative. |
+| `declared_manifest_dialog.py` | Dataset cards, run records and experiment provenance | Partial / verify | Current lineage and run metadata exist; exact parity with the legacy user-declared split/parameter manifest and its save/export affordance remains to be demonstrated. |
+| `deep_learning.py` | Deep Learning workflow | Present | Preserve the current DL model configuration, training, evaluation and explainability stages. |
+| `docking.py` | Molecular Docking workflow | Present | Preserve receptor/ligand preparation, grids, scoring, pose inspection, export and campaign lifecycle already owned by Docking. |
+| `file_split_audit_dialog.py` | Datasets → Split & Leakage Audit | Present | Use the canonical split/manifest lane rather than the old standalone dialog. |
+| `foundations.py` | Datasets profile/inspect; ML distributions and cleaning/sampling panels; Distribution and Sampling APIs | Partial | Profiling and sample/distribution work have current counterparts. The old Inferential Tests tab (Welch ANOVA, Tukey HSD, Games–Howell over grouped observations) has no confirmed dedicated Windows lane/API and remains a concrete gap candidate. |
+| `generative.py` | Generative AI workflow | Present / verify | Prior training, GA, RL, MCTS, constraints, validation, properties and export have current ownership. Compare every historic objective/transform against the live objective catalogue before claiming exact parity. |
+| `image_lab.py` | Datasets Similarity panel, ML Drug Response, Visualization matrix/interactive figure lanes | Partial | Similarity and response visualization overlap. A 1:1 ROI workflow and exact legacy response-screen matrix interaction are not confirmed; avoid adding another generic heatmap if current Visualization already covers the same data/selection task. |
+| `ml_workbench.py` | Machine Learning workflow | Present | Current ML lanes own dataset selection, feature prep, model fitting, evaluation, comparison and explainability. |
+| `model_analysis.py` | ML Train/Evaluate and Model Evaluation components | Present / verify | The current workflow owns modelling and results. The legacy standalone dialogs for recalibration, nested validation and independent-partition uncertainty still need feature-by-feature parity evidence. |
+| `molecular_dynamics.py` | Molecular Dynamics Analysis workflow | Present | Keep trajectory loading, analysis selection, execution, visualization and export in the current MD stages. |
+| `pkpd.py` | PK/PD workflow | Present | Preserve current PK, PD, exposure-response, DDI, NCA and parameter-estimation lanes. |
+| `preparation_dialog.py` | Datasets clean/standardize; Docking ligand/receptor preparation | Present / verify | Reuse domain-owned preparation steps; compare file formats, warnings and validation before claiming full parity. |
+| `reproducibility_dialog.py` | Runs, dataset provenance and experiment records | Partial / verify | Current run records and dataset lineage exist; a complete environment/dependency snapshot and user-facing reproducibility bundle should be validated against exact legacy outputs. |
+| `responseai.py` | ML Drug Response, Multiresponse, Explainability and pharmacogenomics lanes | Present / verify | The main response-modeling workflows are represented; verify historic report formats and cell-line-specific input assumptions individually. |
+| `settings_page.py` | Application shell settings and design-system theme controls | Present | Keep settings centralized; do not port a second legacy settings screen. |
+| `table_tools.py` | Datasets → Inspect → Table Tools panel on this branch | Implemented in this branch | Eight validated operations restored; see implementation section. |
+| `uncertainty_dialog.py` | ML Conformal Evaluation, applicability domain and model-evaluation diagnostics | Partial | Current uncertainty-related measures exist, but the old independent-partition uncertainty workbench and saved-report comparison need exact API parity verification. |
+| `unsupervised.py` | ML → Unsupervised Learning | Present | Keep clustering/dimensionality-reduction ownership in the current ML workflow. |
+| `utilities.py` | Datasets tools, chemistry, Docking file/ligand workflows and export | Partial | Table merge/filter overlaps are now covered. Legacy table-compare, SMILES annotation, approved-drug filtering and arbitrary docking-folder file operations are not a single coherent new Windows feature; port only those with supported domain contracts and safe managed storage. |
+| `validation_dialog.py` | Datasets validation and ML/DL validation/evaluation | Partial | Data-quality validation is present; nested logistic/ridge validation with inner/outer folds, group handling and fold-boundary cancellation is not confirmed as the same ML action. |
+
+## Detailed Web Console component audit
+
+The Web Console remains a separate Next.js surface. Its 31 playground components were compared individually; an existing backend engine or similarly named workflow is not by itself proof that the Windows interaction is present.
+
+| Web Console component | Closest Windows owner | Parity / disposition |
+|---|---|---|
+| `batch-configs.tsx` | Workflow/configuration controls | Configuration support exists in owning workflows; no separate desktop card required. |
+| `biology-playground.tsx` | Bacteriology & AMR; ML Drug Response | Partial; cell-line and screening tasks need an exact mapping. |
+| `calc-ui.tsx` | PK/PD and workflow calculators | Partial; only domain-validated calculations should be ported. |
+| `calibration-widget.tsx` | ML / Model Evaluation | Partial; compare with legacy probability recalibration and current conformal lanes. |
+| `card-directory.ts` | Workflow registry/search | Present at the workflow-navigation level; Web Console cards do not become desktop workflows. |
+| `card-finder.tsx` | Workflow search | Present in the current shell's workflow search/navigation. |
+| `chem-lab.tsx` | Datasets chemistry/descriptor and Molecular Docking | Partial; only missing chemistry operations with stable backend contracts should move. |
+| `consensus-rescore.tsx` | Generative AI / Docking | Not confirmed; no direct port until scoring provenance, reference set and calibration semantics are specified. |
+| `data-extras.tsx` | Datasets | Partial; each utility must map to a supported dataset lifecycle and avoid parallel import/export paths. |
+| `data-tools.tsx` | Datasets → Inspect; Table Tools | Table transforms restored on this branch; compare remaining file/table utilities separately. |
+| `deep-learning-card.tsx` | Deep Learning | Present at workflow level; compare only card-specific missing actions. |
+| `docking-extras.tsx` | Molecular Docking | Partial; Docking owns core tasks, while folder scanning and extras need separate safety review. |
+| `docking-parser.tsx` | Molecular Docking results/pose import | Partial / verify exact supported file formats and parser failure handling. |
+| `feature-factory.tsx` | Datasets descriptors/fingerprints/feature generation | Present; current descriptor catalog and feature-manifest path are authoritative. |
+| `generative-extras.tsx` | Generative AI | Partial; do not assume every card is wired to the real shared objective/validation pipeline. |
+| `heatmap-explorer.tsx` | Visualization / ML figures | Present / verify; avoid a duplicate heatmap implementation. |
+| `ligand-prep.tsx` | Molecular Docking ligand preparation | Present at workflow level; validate format and protonation parity. |
+| `ligand-reconciler.tsx` | Molecular Docking / chemistry | Not confirmed; reconcile by stable molecule identity and preserve provenance before porting. |
+| `mcts-card.tsx` | Generative AI MCTS lane | Present. |
+| `md-analysis.tsx` | Molecular Dynamics Analysis | Present. |
+| `ml-playground.tsx` | Machine Learning | Present at workflow level. |
+| `nca-panel.tsx` | PK/PD | Present / verify NCA action parity and assumptions. |
+| `pd-effect.tsx` | PK/PD | Present / verify. |
+| `pharma-calcs.tsx` | PK/PD and domain calculators | Partial; keep calculations in their domain-specific workflow. |
+| `pk-simulator.tsx` | PK/PD | Present / verify. |
+| `responseai-card.tsx` | ML Drug Response / Multiresponse | Present / verify. |
+| `sa-score-card.tsx` | Generative AI properties/validation | Present / verify; keep one SA-score authority and bundled-resource behavior. |
+| `session-report.tsx` | Runs, dataset cards and export | Partial; full session-summary/report generation is not confirmed as a desktop affordance. |
+| `studio-diagnostics.tsx` | Settings / system monitor / diagnostics | Partial; verify resource telemetry and actionable diagnostics in the installed application. |
+| `surgery-cards.tsx` | Dataset cleaning / chemistry preparation | Not transferred wholesale; each data-changing surgery needs explicit operation semantics, source immutability and lineage. |
+| `vina-folder-scan.tsx` | Molecular Docking campaign/folder import | Not confirmed; preserve safe file selection and provenance; do not copy Web-only directory traversal. |
+
+### Newly sharpened gap candidates
+
+1. **Inferential statistics (Foundations):** the legacy page uses `compare_groups`, `welch_anova`, `tukey_hsd` and `games_howell`. Windows already has distribution/sampling and profiling counterparts, but the inferential tests tab has no dedicated route/panel confirmed in this audit.
+2. **Best of ML add-ons:** the legacy UI calls `ml.privacy`, `ml.recommend`, `ml.annsearch`, `ml.adversarial`, `ml.timeseries` and `ml.apriori`. No dedicated matching API router/panel was confirmed for these in the current Windows surface. These are candidates, not approved ports: privacy guarantees, recommenders, ANN recall, adversarial threat models and association-rule support require their own scientific/validation criteria.
+3. **Image Lab ROI / screening:** current Windows covers similarity, drug response and interactive/heatmap visualizations, but ROI selection and the exact legacy response-screen workflow remain unverified. Any port must reuse the current chart/selection components and avoid a second matrix engine.
+4. **Nested validation and uncertainty:** the legacy dialogs expose grouped nested CV, probability recalibration, independent-partition uncertainty and report comparison. Current general CV, conformal evaluation and applicability-domain work are related but not automatically equivalent.
+5. **Session report / studio diagnostics:** Web Console cards should be considered only after the installed Tauri shell's run report, resource telemetry and diagnostics contracts are verified end-to-end.
+
 ## Implemented in this branch: Datasets Table Tools
 
 ### Backend
