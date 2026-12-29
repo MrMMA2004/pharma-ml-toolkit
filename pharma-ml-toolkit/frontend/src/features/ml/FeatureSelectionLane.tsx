@@ -24,7 +24,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { DatasetView } from "@/services/datasets/client";
+import {
+  datasetsApi,
+  type DatasetView,
+} from "@/services/datasets/client";
 import {
   mlApi,
   type TopKReportView,
@@ -56,9 +59,11 @@ function describeError(error: unknown): string {
 export function FeatureSelectionLane({
   selected,
   onResult,
+  onDerivedDataset,
 }: {
   readonly selected: DatasetView | null;
   readonly onResult?: (payload: StageResultPayload | null) => void;
+  readonly onDerivedDataset?: (dataset: DatasetView) => void;
 }) {
   const [method, setMethod] = useState<MethodValue>("f_classif");
   const [kText, setKText] = useState("5");
@@ -66,6 +71,10 @@ export function FeatureSelectionLane({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TopKReportView | null>(null);
+  const [reportSourceSha256, setReportSourceSha256] = useState<string | null>(null);
+  const [applyBusy, setApplyBusy] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [appliedDataset, setAppliedDataset] = useState<DatasetView | null>(null);
 
   useEffect(() => {
     if (onResult === undefined) return;
@@ -73,22 +82,37 @@ export function FeatureSelectionLane({
       onResult(null);
       return;
     }
+    const rows: Record<string, unknown>[] = report.frequency.map((entry) => ({
+      feature: entry.feature,
+      folds_selected: entry.foldsSelected,
+      score: report.scores?.[entry.feature] ?? null,
+      method: report.method,
+      k: report.k,
+      cv: report.cv,
+      selected: report.selectedColumns.includes(entry.feature),
+      claims_predictive_relevance: report.claimsPredictiveRelevance,
+      selection_note: report.selectionNote,
+      fewer_than_k_reason: report.fewerThanKReason,
+    }));
+    if (appliedDataset !== null) {
+      rows.push({
+        section: "applied feature selection",
+        dataset_id: appliedDataset.dataset_id,
+        dataset_name: appliedDataset.name,
+        dataset_sha256: appliedDataset.sha256 ?? null,
+        target: appliedDataset.target,
+        task: appliedDataset.task,
+        selected_columns: [...report.selectedColumns],
+        source_dataset_id: report.datasetId,
+      });
+    }
     onResult({
-      title: "Feature selection report",
-      rows: report.frequency.map((entry) => ({
-        feature: entry.feature,
-        folds_selected: entry.foldsSelected,
-        score: report.scores?.[entry.feature] ?? null,
-        method: report.method,
-        k: report.k,
-        cv: report.cv,
-        selected: report.selectedColumns.includes(entry.feature),
-        claims_predictive_relevance: report.claimsPredictiveRelevance,
-        selection_note: report.selectionNote,
-        fewer_than_k_reason: report.fewerThanKReason,
-      })),
+      title: appliedDataset === null
+        ? "Feature selection report"
+        : "Feature selection and derived dataset",
+      rows,
     });
-  }, [report, onResult]);
+  }, [report, appliedDataset, selected?.dataset_id, onResult]);
   useEffect(() => () => onResult?.(null), [onResult]);
 
   // (part27 Phase 6, r535 — the thirty-rounds firing continuing) the ML
@@ -126,6 +150,10 @@ export function FeatureSelectionLane({
     setBusy(true);
     setError(null);
     setReport(null);
+    setReportSourceSha256(null);
+    setAppliedDataset(null);
+    setApplyError(null);
+    const sourceSha256 = selected.sha256 ?? null;
     try {
       const response = await mlApi.featureSelection({
         datasetId: selected.dataset_id,
@@ -136,6 +164,7 @@ export function FeatureSelectionLane({
       });
       if (response.mode === "sync") {
         setReport(response.report);
+        setReportSourceSha256(sourceSha256);
       }
     } catch (err) {
       setError(describeError(err));
@@ -143,6 +172,52 @@ export function FeatureSelectionLane({
       setBusy(false);
     }
   }, [selected, kText, cvText, method]);
+
+  const applySelection = useCallback(async () => {
+    if (selected === null || report === null) {
+      setApplyError("Run feature selection on a dataset before applying a selection.");
+      return;
+    }
+    if (selected.target === null || selected.task === null) {
+      setApplyError(
+        "Applying a Top-K projection requires a registered target and task. Unsupervised selection without a target remains available for inspection only.",
+      );
+      return;
+    }
+    if (
+      !reportSourceSha256 ||
+      !selected.sha256 ||
+      selected.sha256 !== reportSourceSha256
+    ) {
+      setApplyError(
+        "The dataset content changed after this Top-K report was produced, or its source SHA-256 is unavailable. Re-run feature selection before applying.",
+      );
+      return;
+    }
+    if (report.selectedColumns.length === 0) {
+      setApplyError("No stable feature columns survived selection; no derived dataset was created.");
+      return;
+    }
+    setApplyBusy(true);
+    setApplyError(null);
+    try {
+      const result = await datasetsApi.projectFeatures({
+        datasetId: selected.dataset_id,
+        sourceSha256: reportSourceSha256,
+        selectedColumns: report.selectedColumns,
+        method: report.method as MethodValue,
+        k: report.k,
+        cv: report.cv,
+        randomState: report.randomState,
+      });
+      setAppliedDataset(result.dataset);
+      onDerivedDataset?.(result.dataset);
+    } catch (caught) {
+      setApplyError(describeError(caught));
+    } finally {
+      setApplyBusy(false);
+    }
+  }, [selected, report, reportSourceSha256, onDerivedDataset]);
 
   const supervised = method === "f_classif" || method === "mutual_info";
 
@@ -313,6 +388,67 @@ export function FeatureSelectionLane({
                   {featureSelectionStrings.noPredictiveRelevance}
                 </span>
               )}
+            </p>
+          </div>
+        ) : null}
+        {applyError !== null ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-[var(--color-status-error)] bg-[var(--color-status-error-bg)] px-4 py-3 text-sm text-[var(--color-status-error)]"
+          >
+            {applyError}
+          </div>
+        ) : null}
+        {report !== null && report.selectedColumns.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] p-3">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Apply selected features</div>
+              <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                Create a new immutable dataset containing only the selected features and the original target. The source dataset remains unchanged. Missing cells and row order are retained.
+              </p>
+              {selected?.target === null || selected?.task === null ? (
+                <p className="mt-1 text-xs text-[var(--color-status-warning)]">
+                  A registered target and task are required to create a model-ready projection.
+                </p>
+              ) : null}
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void applySelection()}
+              disabled={
+                applyBusy ||
+                busy ||
+                appliedDataset !== null ||
+                selected === null ||
+                selected.dataset_id !== report.datasetId ||
+                selected.target === null ||
+                selected.task === null ||
+                !selected.sha256 ||
+                selected.sha256 !== reportSourceSha256 ||
+                report.selectedColumns.length === 0
+              }
+            >
+              {applyBusy
+                ? "Creating derived dataset…"
+                : appliedDataset !== null
+                  ? "Derived dataset created"
+                  : "Create derived dataset"}
+            </Button>
+          </div>
+        ) : null}
+        {appliedDataset !== null ? (
+          <div className="rounded-lg border border-[var(--color-status-success)] bg-[var(--color-status-success-bg)] p-3 text-sm" data-testid="feature-selection-derived-dataset">
+            <div className="font-semibold">Derived dataset registered</div>
+            <div className="mt-1">{appliedDataset.name}</div>
+            <div className="font-mono text-xs text-[var(--color-muted-foreground)]">
+              {appliedDataset.dataset_id}
+            </div>
+            <div className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+              {appliedDataset.shape[0].toLocaleString("en-US")} rows · {appliedDataset.feature_names.length} selected features · target: {appliedDataset.target}
+            </div>
+            <p className="mt-1 text-xs">
+              The new dataset is selected in the ML Workflow and available to the next preprocessing/training stages.
             </p>
           </div>
         ) : null}
