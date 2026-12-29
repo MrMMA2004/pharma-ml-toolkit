@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BarChart3, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -185,6 +185,8 @@ Dose B: 2.6, 2.4, 2.8, 2.7, 2.5",
   const [error, setError] = useState<string | null>(null);
   const [invalidated, setInvalidated] = useState(false);
 
+  const groupsTextRef = useRef(groupsText);
+
   const resultIsCurrent = result !== null && submittedText === groupsText;
 
   const traces = useMemo<readonly PlotTrace[]>(
@@ -201,13 +203,15 @@ Dose B: 2.6, 2.4, 2.8, 2.7, 2.5",
   );
 
   const runAnalysis = async () => {
+    const inputSnapshot = groupsText;
     setBusy(true);
     setError(null);
     try {
-      const parsed = parseGroups(groupsText);
+      const parsed = parseGroups(inputSnapshot);
       const response = await inferentialApi.analyze(parsed);
+      if (groupsTextRef.current !== inputSnapshot) return;
       setSubmittedGroups(parsed);
-      setSubmittedText(groupsText);
+      setSubmittedText(inputSnapshot);
       setResult(response);
       setInvalidated(false);
       const figures = [{
@@ -261,6 +265,7 @@ Dose B: 2.6, 2.4, 2.8, 2.7, 2.5",
             className={TEXTAREA_CLASS}
             value={groupsText}
             onChange={(event) => {
+              groupsTextRef.current = event.target.value;
               setGroupsText(event.target.value);
               if (result !== null) {
                 setResult(null);
