@@ -931,6 +931,347 @@
         "title": "BatemanRequest",
         "type": "object"
       },
+      "BestOfMlAdversarialRequest": {
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Features",
+            "type": "array"
+          },
+          "regression_tolerance": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "title": "Regression Tolerance",
+            "type": "number"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "title": "Task",
+            "type": "string"
+          },
+          "test_fraction": {
+            "default": 0.25,
+            "exclusiveMinimum": 0.1,
+            "maximum": 0.4,
+            "title": "Test Fraction",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "features",
+          "target",
+          "task"
+        ],
+        "title": "BestOfMlAdversarialRequest",
+        "type": "object"
+      },
+      "BestOfMlAnnRequest": {
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Features",
+            "type": "array"
+          },
+          "k": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "K",
+            "type": "integer"
+          },
+          "n_queries": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 5,
+            "title": "N Queries",
+            "type": "integer"
+          },
+          "probes": {
+            "default": 2,
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Probes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "features"
+        ],
+        "title": "BestOfMlAnnRequest",
+        "type": "object"
+      },
+      "BestOfMlAssociationRequest": {
+        "properties": {
+          "max_length": {
+            "default": 4,
+            "maximum": 4,
+            "minimum": 2,
+            "title": "Max Length",
+            "type": "integer"
+          },
+          "min_confidence": {
+            "default": 0.5,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Min Confidence",
+            "type": "number"
+          },
+          "min_support": {
+            "default": 0.05,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Min Support",
+            "type": "number"
+          },
+          "transactions": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "maxItems": 2000,
+            "minItems": 2,
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "title": "BestOfMlAssociationRequest",
+        "type": "object"
+      },
+      "BestOfMlPrivacyRequest": {
+        "properties": {
+          "accountant_epsilon": {
+            "default": 4,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
+            "title": "Accountant Epsilon",
+            "type": "number"
+          },
+          "column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "delta": {
+            "default": 0.00001,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Delta",
+            "type": "number"
+          },
+          "epsilon": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Epsilon",
+            "type": "number"
+          },
+          "histogram_bins": {
+            "default": 8,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Histogram Bins",
+            "type": "integer"
+          },
+          "lower_bound": {
+            "title": "Lower Bound",
+            "type": "number"
+          },
+          "steps": {
+            "default": 1500,
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Steps",
+            "type": "integer"
+          },
+          "upper_bound": {
+            "title": "Upper Bound",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "column",
+          "lower_bound",
+          "upper_bound"
+        ],
+        "title": "BestOfMlPrivacyRequest",
+        "type": "object"
+      },
+      "BestOfMlRecommenderRequest": {
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "item_column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Item Column",
+            "type": "string"
+          },
+          "method": {
+            "default": "item",
+            "enum": [
+              "user",
+              "item"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "neighbours": {
+            "default": 8,
+            "maximum": 40,
+            "minimum": 1,
+            "title": "Neighbours",
+            "type": "integer"
+          },
+          "rating_column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Rating Column",
+            "type": "string"
+          },
+          "top_n": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Top N",
+            "type": "integer"
+          },
+          "user_column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "User Column",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "user_column",
+          "item_column",
+          "rating_column"
+        ],
+        "title": "BestOfMlRecommenderRequest",
+        "type": "object"
+      },
+      "BestOfMlTimeSeriesRequest": {
+        "properties": {
+          "changepoint_alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Changepoint Alpha",
+            "type": "number"
+          },
+          "column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "max_lag": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Max Lag",
+            "type": "integer"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Order By"
+          },
+          "period": {
+            "default": 24,
+            "maximum": 168,
+            "minimum": 2,
+            "title": "Period",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "column"
+        ],
+        "title": "BestOfMlTimeSeriesRequest",
+        "type": "object"
+      },
       "BindingSiteSpec": {
         "description": "part25 Phase 5 -- the reference site for bad-residue proximity.\n\n``center`` is the docking grid-box center (angstrom, exactly three\nfinite values); ``radius`` the proximity radius around it.",
         "properties": {
@@ -21300,6 +21641,270 @@
         "summary": "Active Learning Retrain",
         "tags": [
           "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/adversarial": {
+      "post": {
+        "operationId": "adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlAdversarialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response AdversarialRobustness ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adversarial Robustness",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/ann-search": {
+      "post": {
+        "operationId": "ann_search_api_v1_ml_best_of_ml_ann_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlAnnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response AnnSearch ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ann Search",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/association-rules": {
+      "post": {
+        "operationId": "association_rules_api_v1_ml_best_of_ml_association_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlAssociationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response AssociationRules ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Association Rules",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/privacy": {
+      "post": {
+        "operationId": "differential_privacy_api_v1_ml_best_of_ml_privacy_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlPrivacyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response DifferentialPrivacy ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Differential Privacy",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/recommender": {
+      "post": {
+        "operationId": "recommender_api_v1_ml_best_of_ml_recommender_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlRecommenderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Recommender ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recommender",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/time-series": {
+      "post": {
+        "operationId": "time_series_analysis_api_v1_ml_best_of_ml_time_series_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlTimeSeriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response TimeSeriesAnalysis ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Time Series Analysis",
+        "tags": [
+          "ml",
+          "best-of-ml"
         ]
       }
     },
