@@ -19,6 +19,7 @@ Upload contract (the Phase-Eight preview delivered with this row):
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import tempfile
 from math import ceil
@@ -1192,6 +1193,151 @@ def dataset_columns(
 
 
 @router.delete("/{dataset_id}")
+
+class DatasetFeatureProjectionRequest(BaseModel):
+    """Create an immutable derived dataset from an explicit feature subset."""
+
+    selected_columns: list[str] = Field(min_length=1, max_length=5000)
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    method: Literal["f_classif", "mutual_info", "variance", "redundancy"]
+    k: int = Field(ge=1, le=5000)
+    cv: int | None = Field(default=None, ge=2, le=10)
+    random_state: int | None = None
+
+
+@router.post("/{dataset_id}/select-features")
+def project_selected_features(
+    dataset_id: str,
+    req: DatasetFeatureProjectionRequest,
+    request: Request,
+) -> dict:
+    """Register a new dataset with exactly the user-approved Top-K features.
+
+    The source is never mutated.  The expected SHA-256 binds the apply
+    action to the exact dataset version whose feature-selection report was
+    displayed.  Target, task, row order and cell values are preserved; the
+    selected columns are kept in the user's explicit order.
+    """
+    store: DatasetStore = request.app.state.dataset_store
+    source = store.get(dataset_id)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if source.sha256 is None:
+        raise HTTPException(
+            status_code=409,
+            detail="The source dataset has no registered SHA-256; a provenance-safe projection cannot be created.",
+        )
+    if source.sha256 != req.source_sha256:
+        raise HTTPException(
+            status_code=409,
+            detail="The source dataset changed after feature selection. Re-run Top-K on the current dataset.",
+        )
+    if source.target is None or source.task is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Apply selected features requires a dataset with a registered target and task. Unsupervised selection can still be inspected without a target.",
+        )
+    if len(set(req.selected_columns)) != len(req.selected_columns):
+        raise HTTPException(
+            status_code=422,
+            detail="selected_columns contains duplicate feature names.",
+        )
+    if len(req.selected_columns) > req.k:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Selected feature count ({len(req.selected_columns)}) exceeds the requested Top-K ({req.k}).",
+        )
+    target = source.target
+    if target in req.selected_columns:
+        raise HTTPException(
+            status_code=422,
+            detail="The target column cannot be selected as an input feature.",
+        )
+    available = set(source.X.columns)
+    missing = [name for name in req.selected_columns if name not in available]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown or non-feature column(s): {', '.join(missing[:8])}.",
+        )
+    if req.method in {"f_classif", "mutual_info"} and req.cv is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Supervised feature-selection provenance requires the CV fold count.",
+        )
+    if req.method in {"variance", "redundancy"} and req.cv is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="Unsupervised feature-selection provenance must not claim CV folds.",
+        )
+
+    ordered_columns = [*req.selected_columns, target]
+    projected = source.frame.loc[:, ordered_columns].copy()
+    if projected.empty or len(projected) != len(source.frame):
+        raise HTTPException(
+            status_code=422,
+            detail="Feature projection would change the source row count; the derived dataset was not created.",
+        )
+    row_order_digest = hashlib.sha256(
+        json.dumps(
+            [str(index) for index in source.frame.index.tolist()],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="pharmaml-topk-") as tmp_str:
+        csv_path = Path(tmp_str) / "selected-features.csv"
+        projected.to_csv(csv_path, index=False)
+        raw_bytes = csv_path.read_bytes()
+        derived_dataset = load_dataset(
+            csv_path,
+            target=target,
+            task=source.task,
+        )
+    if len(derived_dataset.frame) != len(source.frame):
+        raise HTTPException(
+            status_code=422,
+            detail="The derived dataset loader changed the row count; the source was left untouched.",
+        )
+    if list(derived_dataset.X.columns) != req.selected_columns:
+        raise HTTPException(
+            status_code=422,
+            detail="The derived dataset feature order does not match the requested selection.",
+        )
+    provenance = {
+        "workflow": "ml",
+        "kind": "feature-selected",
+        "source_dataset_id": dataset_id,
+        "source_dataset_sha256": source.sha256,
+        "source_row_count": len(source.frame),
+        "source_row_order_sha256": row_order_digest,
+        "selected_columns": list(req.selected_columns),
+        "target": target,
+        "task": source.task,
+        "selection_method": req.method,
+        "selection_k": req.k,
+        "selection_cv": req.cv,
+        "selection_random_state": req.random_state,
+        "row_order_preserved": True,
+        "target_preserved": True,
+        "missing_values_preserved": True,
+    }
+    record = store.register(
+        derived_dataset,
+        name=f"{source.name} (Top-{len(req.selected_columns)} features)",
+        source_bytes=len(raw_bytes),
+        source_filename=f"{safe_filename(source.name) or 'dataset'}-topk.csv",
+        raw_bytes=raw_bytes,
+        derived=provenance,
+    )
+    return {
+        "source_dataset_id": dataset_id,
+        "source_sha256": source.sha256,
+        "selected_columns": list(req.selected_columns),
+        "dataset": record.view(preview_rows=10),
+        "provenance": provenance,
+    }
+
 def delete_dataset(dataset_id: str, request: Request) -> dict:
     store: DatasetStore = request.app.state.dataset_store
     if not store.evict(dataset_id):
