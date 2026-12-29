@@ -5718,6 +5718,23 @@ export interface paths {
             patch?: never;
             trace?: never;
         };
+        "/api/v1/ml/cross-validation": {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            get?: never;
+            put?: never;
+            /** Ml Cross Validation */
+            post: operations["ml_cross_validation_api_v1_ml_cross_validation_post"];
+            delete?: never;
+            options?: never;
+            head?: never;
+            patch?: never;
+            trace?: never;
+        };
 
 }
 export type webhooks = Record<string, never>;
@@ -11929,6 +11946,45 @@ export interface components {
                 seed?: number;
                 /** @default 64 */
                 steps?: number;
+            };
+            /** Fixed-configuration classical ML cross-validation. */
+            MLCrossValidationRequest: {
+                dataset_id: string;
+                /**
+                 * Folds
+                 * @default 5
+                 */
+                folds?: number;
+                /** Group Column */
+                group_column?: string | null;
+                /**
+                 * Mode
+                 * @default job
+                 * @enum {string}
+                 */
+                mode?: "job" | "sync";
+                /** Model */
+                model: string;
+                /** Model Params */
+                model_params?: { [key: string]: unknown } | null;
+                /**
+                 * Preprocess
+                 * @default true
+                 */
+                preprocess?: boolean;
+                /**
+                 * Seed
+                 * @default 42
+                 */
+                seed?: number;
+                /** Smiles Column */
+                smiles_column?: string | null;
+                /**
+                 * Strategy
+                 * @default auto
+                 * @enum {string}
+                 */
+                strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
             };
 
     };
@@ -21314,6 +21370,42 @@ export interface operations {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["IntegratedGradientsRequest"];
+                };
+            };
+            responses: {
+                /** @description Successful Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPValidationError"];
+                    };
+                };
+            };
+        };
+
+        ml_cross_validation_api_v1_ml_cross_validation_post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MLCrossValidationRequest"];
                 };
             };
             responses: {
