@@ -5423,6 +5423,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visualization/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Lab Matrix */
+        post: operations["image_lab_matrix_api_v1_visualization_matrix_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visualization/md-series": {
         parameters: {
             query?: never;
@@ -8870,6 +8887,14 @@ export interface components {
          *     ``x``/``y``/``color`` columns — ``express_figure``, the
          *     plotly.express one-liner, server-side).
          */
+        /** ImageMatrixRequest */
+        ImageMatrixRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Columns */ columns: string[];
+            /** Row Label */ row_label?: string | null;
+            /** Row Limit @default 200 */ row_limit?: number;
+            /** Standardize @default false */ standardize?: boolean;
+        };
         InteractiveFigureRequest: {
             /** Color */
             color?: string | null;
@@ -20905,6 +20930,16 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+        };
+    };
+    image_lab_matrix_api_v1_visualization_matrix_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["ImageMatrixRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
         };
     };
     interactive_api_v1_visualization_interactive_post: {
