@@ -3001,6 +3001,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inferential/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analyze Inferential Groups
+         * @description Run Welch ANOVA, Tukey HSD and Games-Howell on named groups.
+         */
+        post: operations["analyze_inferential_groups_api_v1_inferential_analyze_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -11536,6 +11556,21 @@ export interface components {
          * TableReshapeRequest
          * @description One bounded table operation over registered datasets.
          */
+        /**
+         * InferentialAnalyzeRequest
+         * @description Bounded independent-group input for Welch ANOVA and two post-hocs.
+         */
+        InferentialAnalyzeRequest: {
+            /** Groups */
+            groups: components["schemas"]["InferentialGroup"][];
+        };
+        /** InferentialGroup */
+        InferentialGroup: {
+            /** Label */
+            label: string;
+            /** Values */
+            values: number[];
+        };
         TableReshapeRequest: {
             /**
              * Action
@@ -12097,6 +12132,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analyze_inferential_groups_api_v1_inferential_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InferentialAnalyzeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     endpoints_api_v1_admet_endpoints_get: {
         parameters: {
             query?: never;
