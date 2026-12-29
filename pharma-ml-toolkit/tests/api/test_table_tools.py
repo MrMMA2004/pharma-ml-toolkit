@@ -170,6 +170,48 @@ def test_merge_preview_uses_a_second_registered_dataset(client):
     assert body["second_dataset_id"] == right["dataset_id"]
 
 
+def test_side_by_side_combine_preserves_disambiguated_column_names(client):
+    left = _upload(
+        client,
+        "left.csv",
+        "SMILES,pIC50,batch\\nCCO,6.1,b1\\nCC,5.2,b1\\nCCC,7.3,b2\\nC,4.4,b2\\n",
+        "pIC50",
+    )
+    right = _upload(
+        client,
+        "right.csv",
+        "SMILES,solubility\\nCCO,1.1\\nCC,2.2\\nCCC,3.3\\nC,4.4\\n",
+        "solubility",
+    )
+
+    preview = _reshape(
+        client,
+        left["dataset_id"],
+        operation="combine",
+        second_dataset_id=right["dataset_id"],
+        axis=1,
+    )
+    assert preview.status_code == 200, preview.text
+    columns = preview.json()["preview"]["columns"]
+    assert "left::SMILES" in columns
+    assert "right::SMILES" in columns
+    assert "pIC50" in columns
+    assert "solubility" in columns
+
+    registered = _reshape(
+        client,
+        left["dataset_id"],
+        operation="combine",
+        action="register",
+        second_dataset_id=right["dataset_id"],
+        axis=1,
+        target="pIC50",
+    )
+    assert registered.status_code == 200, registered.text
+    derived = registered.json()["dataset"]
+    assert derived["shape"] == [4, 6]
+    assert derived["target"] == "pIC50"
+
 def test_merge_preflights_many_to_many_output_before_materializing(client):
     duplicate_rows = 3_200
     left_csv = "compound,pIC50\\n" + ("A,6.1\\n" * duplicate_rows)
