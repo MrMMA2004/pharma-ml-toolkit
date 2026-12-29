@@ -31,29 +31,11 @@ interface SessionSnapshot {
   readonly createdAt: string;
 }
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : value;
-}
-
 function countStatus<T extends { readonly status: string }>(
   rows: readonly T[],
   wanted: string,
 ): number {
   return rows.filter((row) => row.status.toLowerCase() === wanted).length;
-}
-
-function display(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return "[unserializable]";
-  }
 }
 
 function buildTables(
