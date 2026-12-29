@@ -59,10 +59,6 @@ function numberValue(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : value === null || value === undefined ? "" : String(value);
-}
-
 function resultRows(result: BestOfMlResult): Record<string, unknown>[] {
   const rows: Record<string, unknown>[] = [];
   for (const [section, value] of Object.entries(result)) {
