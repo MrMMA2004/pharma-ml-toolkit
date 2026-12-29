@@ -57,3 +57,8 @@ registered in `routes/workflow.py`. The glossary false-negative correction
 is source-level verified, but a fresh complete CI run is still needed to
 confirm the post-fix operation census. No routes were removed merely to
 improve the coverage ratio.
+
+
+## Addendum — nested validation route added after the baseline
+
+The 290-operation denominator and 17-item gap table above describe the source snapshot used for this review. The later Windows Studio parity pass added `POST /api/v1/ml/nested-validation` and a matching typed frontend client/lane. This route is therefore outside the original 290-operation census. Re-run `tools/backend_gui_installability_audit.py` on the updated branch before publishing a refreshed API/UI coverage denominator; do not reuse 290 as the current count.
