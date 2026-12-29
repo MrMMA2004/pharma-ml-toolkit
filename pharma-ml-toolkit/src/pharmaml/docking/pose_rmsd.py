@@ -1269,6 +1269,10 @@ def extract_pocket(
     pocket_keys = [
         key for key, dist in distances.items() if dist < residue_cutoff
     ]
+    if not pocket_keys:
+        raise DataValidationError(
+            f"No protein residues were found within {residue_cutoff:g} Å of the ligand coordinates"
+        )
     if keep_whole_chains:
         pocket_chains = {key[0] for key in pocket_keys}
         keep = {key for key in residues if key[0] in pocket_chains}
