@@ -727,8 +727,13 @@ class TestCompareRunRecordsUnit:
         with pytest.raises(DataValidationError, match="fingerprint"):
             compare_run_records([
                 self._record(),
-                self._record(run_id="run-f2",
-                             dataset={"shape": [100, 7], "target": "y"}),
+                self._record(
+                    run_id="run-f2",
+                    dataset={
+                        **self._record()["dataset"],
+                        "shape": [100, 7],
+                    },
+                ),
             ])
 
     def test_family_mismatch_refused(self):
