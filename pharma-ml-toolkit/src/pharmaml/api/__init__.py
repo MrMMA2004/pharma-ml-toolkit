@@ -232,7 +232,7 @@ def create_app(
         )
         try:
             app.state.active_learning_runs.recover(persistence)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110
             pass
 
     def guard(request: Request) -> None:

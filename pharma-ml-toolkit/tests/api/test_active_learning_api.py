@@ -10,7 +10,6 @@ validation gates.
 
 from __future__ import annotations
 
-import io
 from typing import get_args
 
 import numpy as np

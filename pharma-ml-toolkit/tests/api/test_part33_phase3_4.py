@@ -44,21 +44,21 @@ def client():
 
 
 MISSING_CSV = (
-    "a,b,y\n"
-    "1,10,2.1\n"
-    "2,,4.2\n"
-    "3,30,6.3\n"
-    "4,40,8.4\n"
-).encode()
+    b"a,b,y\n"
+    b"1,10,2.1\n"
+    b"2,,4.2\n"
+    b"3,30,6.3\n"
+    b"4,40,8.4\n"
+)
 
 
 CATEGORY_CSV = (
-    "a,b,label,y\n"
-    "1,10,cat,2.1\n"
-    "2,20,dog,4.2\n"
-    "3,30,cat,6.3\n"
-    "4,40,dog,8.4\n"
-).encode()
+    b"a,b,label,y\n"
+    b"1,10,cat,2.1\n"
+    b"2,20,dog,4.2\n"
+    b"3,30,cat,6.3\n"
+    b"4,40,dog,8.4\n"
+)
 
 
 def _upload_regression(client, data: bytes, name: str) -> dict:

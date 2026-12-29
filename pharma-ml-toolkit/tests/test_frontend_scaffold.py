@@ -31,9 +31,9 @@ def _read(path: Path) -> str:
 def _ts_branch(path: Path, name: str) -> dict[str, str]:
     """Flat `key: "value"` pairs inside one top-level dictionary branch."""
     text = _read(path)
-    match = re.search(rf"^  {name}: \{{(.*?)^  \}},", text, re.S | re.M)
+    match = re.search(rf"^  {name}: \{{(.*?)^  \}},", text, re.DOTALL | re.MULTILINE)
     assert match, f"{name} branch missing from {path.name}"
-    return dict(re.findall(r'^\s{4}(\w+): "(.*)",$', match.group(1), re.M))
+    return dict(re.findall(r'^\s{4}(\w+): "(.*)",$', match.group(1), re.MULTILINE))
 
 
 class TestScaffoldNetworkRoutePins:

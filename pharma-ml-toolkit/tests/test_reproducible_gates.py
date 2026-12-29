@@ -16,8 +16,9 @@ These tests pin the three Phase 1.3 surfaces so they cannot drift silently:
 from __future__ import annotations
 
 import re
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]  # pharma-ml-toolkit/
 REPO = ROOT.parent

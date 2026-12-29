@@ -27,6 +27,7 @@ from pharmaml.ml.decision import (
     treat_all_net_benefit,
 )
 
+
 # (r759) the module-level ``logging.disable(logging.CRITICAL)`` this
 # replaces leaked for the WHOLE pytest process and killed the phase-6
 # observability ring's WARNING on the Windows Release lane's full-suite

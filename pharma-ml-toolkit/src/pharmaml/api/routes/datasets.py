@@ -1535,7 +1535,7 @@ def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
             meta={"dataset_id": record.dataset_id, "fmt": fmt},
             provenance={"workflow": "datasets", "dataset_id": record.dataset_id},
         ).view()
-    except Exception:  # pragma: no cover
+    except Exception:  # pragma: no cover  # noqa: BLE001
         artifact = None
 
     return {

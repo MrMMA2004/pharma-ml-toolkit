@@ -341,10 +341,15 @@ def _stdlib_system() -> dict:
             "available": False,
             "celsius": None,
             "label": None,
+            "sensor_label": None,
+            "provider": "psutil",
             "reason": (
                 "CPU temperature is absent without psutil "
                 "(the optional §15 reference) — never estimated"
             ),
+            "error_code": "provider-not-installed",
+            "last_updated": None,
+            "stale": False,
         },
         "notes": [
             ("memory, swap and cpu_percent are absent without psutil "
