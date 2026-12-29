@@ -25,7 +25,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from pharmaml.fair_metadata import fair_metadata
