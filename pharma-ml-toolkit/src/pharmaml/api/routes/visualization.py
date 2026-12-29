@@ -330,6 +330,16 @@ class MdSeriesRequest(BaseModel):
     format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
 
 
+class ImageMatrixRequest(BaseModel):
+    """Bounded numeric matrix projection for the migrated Image Lab explorer."""
+
+    dataset_id: str = Field(min_length=1)
+    columns: list[str] = Field(min_length=2, max_length=40)
+    row_label: str | None = Field(default=None, max_length=256)
+    row_limit: int = Field(default=200, ge=2, le=200)
+    standardize: bool = False
+
+
 class VisualizationTableRequest(BaseModel):
     # renamed for a unique OpenAPI component name — see
     # routes/artifacts.py
@@ -1234,6 +1244,86 @@ def interactive(req: InteractiveFigureRequest, request: Request) -> dict:
         **({"row_cap_applied": True} if row_cap_applied else {}),
         "artifact": record.view(),
     }
+
+
+@router.post("/matrix")
+def image_lab_matrix(req: ImageMatrixRequest, request: Request) -> dict:
+    """Return a bounded numeric dataset matrix and its stable row/column labels."""
+    store = request.app.state.dataset_store
+    record = store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    frame = record.frame
+    if not frame.columns.is_unique:
+        raise HTTPException(status_code=422, detail="The selected dataset has duplicate column names.")
+    if len(set(req.columns)) != len(req.columns):
+        raise HTTPException(status_code=422, detail="Matrix columns must be unique.")
+    missing = [column for column in req.columns if column not in frame.columns]
+    if missing:
+        raise HTTPException(status_code=422, detail=f"Unknown matrix columns: {missing}")
+    non_numeric = [
+        column for column in req.columns
+        if not pd.api.types.is_numeric_dtype(frame[column])
+    ]
+    if non_numeric:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Matrix columns must be numeric: {non_numeric}",
+        )
+    if req.row_label is not None and req.row_label not in frame.columns:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown row label column {req.row_label!r}.",
+        )
+    selected = frame.iloc[: req.row_limit]
+    if selected.empty:
+        raise HTTPException(status_code=422, detail="The selected dataset has no rows.")
+    matrix = selected[req.columns].to_numpy(dtype=float, na_value=float("nan"))
+    matrix[~np.isfinite(matrix)] = np.nan
+    missing_cells = int(np.isnan(matrix).sum())
+    notes: list[str] = []
+    if req.standardize:
+        for index in range(matrix.shape[1]):
+            column = matrix[:, index]
+            valid = np.isfinite(column)
+            if not valid.any():
+                notes.append(
+                    f"{req.columns[index]}: no finite values; column remains missing"
+                )
+                continue
+            mean = float(column[valid].mean())
+            std = float(column[valid].std())
+            if std <= 1e-12:
+                column[valid] = 0.0
+                notes.append(
+                    f"{req.columns[index]}: constant column; finite entries set to zero"
+                )
+            else:
+                column[valid] = (column[valid] - mean) / std
+
+    if req.row_label is not None:
+        labels = [
+            str(value) if not pd.isna(value) else f"missing-{index + 1}"
+            for index, value in enumerate(selected[req.row_label].tolist())
+        ]
+    else:
+        labels = [str(value) for value in selected.index.tolist()]
+
+    return json_safe({
+        "dataset_id": req.dataset_id,
+        "dataset_name": record.name,
+        "columns": list(req.columns),
+        "row_labels": labels,
+        "matrix": matrix,
+        "source_rows": int(len(frame)),
+        "n_rows": int(matrix.shape[0]),
+        "n_columns": int(matrix.shape[1]),
+        "missing_cells": missing_cells,
+        "truncated": len(frame) > len(selected),
+        "standardization": "z-score per selected column" if req.standardize else "none",
+        "notes": notes,
+        "source_immutable": True,
+    })
 
 
 @router.post("/table")
