@@ -169,10 +169,10 @@ from pharmaml.ml.mpnn import DMPNN
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.pruning import count_sparsity, magnitude_mask
 from pharmaml.ml.quantization import quantization_report
-from ..runs import build_dl_cross_validation_run
 from pharmaml.viz.report import export_table
 
 from ..jobs import CancelledJob
+from ..runs import build_dl_cross_validation_run
 from ..stores import json_safe
 
 router = APIRouter(prefix="/dl", tags=["dl"])
