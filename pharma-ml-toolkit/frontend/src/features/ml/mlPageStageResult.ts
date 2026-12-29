@@ -115,6 +115,7 @@ export type MlStageResultInput = {
   readonly sensitivityStageResult: StageResultPayload | null;
   readonly integratedGradientsStageResult: StageResultPayload | null;
   readonly mlCrossValidationStageResult: StageResultPayload | null;
+  readonly nestedValidationStageResult: StageResultPayload | null;
   readonly cleaningResult: any;
   readonly cv: any;
   readonly datasets: any;
@@ -182,6 +183,7 @@ export function buildMlStageResult({
   sensitivityStageResult,
   integratedGradientsStageResult,
   mlCrossValidationStageResult,
+  nestedValidationStageResult,
   cleaningResult,
   cv,
   datasets,
@@ -285,7 +287,9 @@ export function buildMlStageResult({
         break;
       }
       case "configure-split-cv": {
-        title = "Split and cross-validation configuration";
+        title = nestedValidationStageResult === null
+          ? "Split and cross-validation configuration"
+          : "Split configuration and nested validation";
         rows.push({
           cv,
           tune,
@@ -296,6 +300,11 @@ export function buildMlStageResult({
           n_jobs: nJobs,
           random_state: randomState,
         });
+        if (nestedValidationStageResult !== null) {
+          rows.push(...nestedValidationStageResult.rows);
+          figures.push(...(nestedValidationStageResult.figures ?? []));
+          artifacts.push(...(nestedValidationStageResult.artifacts ?? []));
+        }
         break;
       }
       case "select-algorithm": {
