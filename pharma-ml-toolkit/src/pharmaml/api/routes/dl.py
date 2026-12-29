@@ -121,6 +121,7 @@ from pharmaml.application.deep_learning import (
     MIN_TUNE_ROWS,
     NETWORKS,
     accepted_keys,
+    cross_validate_tabular_network,
     network_catalog,
     parse_smiles_rows,
     resolve_hyperparams,
@@ -129,7 +130,6 @@ from pharmaml.application.deep_learning import (
     train_gnn_network,
     train_tabular_autoencoder,
     train_tabular_network,
-    cross_validate_tabular_network,
     training_progress_hook,
     tune_tabular_network,
 )
