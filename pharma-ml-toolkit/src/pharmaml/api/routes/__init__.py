@@ -32,6 +32,7 @@ from . import (
     generative,
     glossary,
     health,
+    inferential,
     jobs,
     md,
     ml,
@@ -77,6 +78,7 @@ api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
 api_router.include_router(table_tools.router)
 api_router.include_router(distributions.router)
+api_router.include_router(inferential.router)
 api_router.include_router(cleaning.router)
 api_router.include_router(sampling.router)
 api_router.include_router(ml.router)
