@@ -345,6 +345,23 @@ def test_dataset_rest_surface_covered() -> None:
     )
 
 
+def test_best_of_ml_rest_surface_covered() -> None:
+    backend = _backend_routes("best_of_ml.py")
+    expected = {
+        "/api/v1/ml/best-of-ml/privacy": {"POST"},
+        "/api/v1/ml/best-of-ml/recommender": {"POST"},
+        "/api/v1/ml/best-of-ml/ann-search": {"POST"},
+        "/api/v1/ml/best-of-ml/adversarial": {"POST"},
+        "/api/v1/ml/best-of-ml/time-series": {"POST"},
+        "/api/v1/ml/best-of-ml/association-rules": {"POST"},
+    }
+    assert backend == expected, f"Best-of-ML backend routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "bestOfMl.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, f"Best-of-ML frontend client lost routes: {sorted(missing)}"
+
+
 def test_inferential_analysis_rest_surface_covered() -> None:
     backend = _backend_routes("inferential.py")
     expected = {"/api/v1/inferential/analyze": {"POST"}}
