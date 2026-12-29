@@ -56,6 +56,7 @@ import {
   type ObjectiveResponse,
   type PlifRow,
   type PoseRmsdResponse,
+  type PocketExtractionResponse,
   type ReceptorPrepareResponse,
   type VinaParseResponse,
   type VinaPoseRow,
@@ -65,6 +66,7 @@ import {
   type Molecule3DAtom,
 } from "@/components/molecular3d/Molecule3D";
 import { GridBoxViewer } from "@/components/docking/GridBoxViewer";
+import { PocketExtractionLane } from "@/features/docking/PocketExtractionLane";
 // part27 Phase 11 (r669) — the structured engine-failure report panel
 import { EngineDiagnosticsPanel } from "@/components/docking/EngineDiagnosticsPanel";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
@@ -1221,6 +1223,7 @@ export function DockingPage({  stageRequest = null,
     readonly counts: Readonly<Record<string, number>>;
   } | null>(null);
   const [receptorResult, setReceptorResult] = useState<ReceptorPrepareResponse | null>(null);
+  const [pocketResult, setPocketResult] = useState<PocketExtractionResponse | null>(null);
   const [receptorError, setReceptorError] = useState<string | null>(null);
   const [receptorBusy, setReceptorBusy] = useState(false);
   const [receptorDigest, setReceptorDigest] = useState<string | null>(null);
@@ -2837,17 +2840,61 @@ export function DockingPage({  stageRequest = null,
         artifacts: [ligandResult.artifact],
       };
     }
-    if (stage === "receptor" && receptorResult !== null) {
-      return {
-        title: "Prepared receptor",
-        rows: receptorResult.report
-          ? Object.entries(receptorResult.report).map(([key, value]) => ({
-              metric: key,
-              value,
-            }))
-          : [],
-        artifacts: receptorResult.artifact ? [receptorResult.artifact] : [],
-      };
+    if (stage === "receptor") {
+      const rows: Record<string, unknown>[] = [];
+      const artifacts: ArtifactView[] = [];
+      if (receptorResult !== null) {
+        rows.push(
+          ...Object.entries(receptorResult.report).map(([key, value]) => ({
+            section: "receptor preparation",
+            metric: key,
+            value,
+          })),
+        );
+        artifacts.push(receptorResult.artifact);
+      }
+      if (pocketResult !== null) {
+        rows.push(
+          {
+            section: "MOAD pocket extraction",
+            metric: "residues",
+            value: pocketResult.residues.length,
+          },
+          {
+            section: "MOAD pocket extraction",
+            metric: "chains",
+            value: pocketResult.chains.join(", "),
+          },
+          {
+            section: "MOAD pocket extraction",
+            metric: "atoms",
+            value: pocketResult.n_atoms,
+          },
+          {
+            section: "MOAD pocket extraction",
+            metric: "minimum ligand distance (Å)",
+            value: pocketResult.min_ligand_distance,
+          },
+          {
+            section: "MOAD pocket extraction",
+            metric: "residue cutoff (Å)",
+            value: pocketResult.residue_cutoff,
+          },
+        );
+        artifacts.push(pocketResult.artifact);
+      }
+      return rows.length > 0 || artifacts.length > 0
+        ? {
+            title:
+              receptorResult !== null && pocketResult !== null
+                ? "Receptor preparation and pocket extraction"
+                : pocketResult !== null
+                  ? "MOAD pocket extraction"
+                  : "Prepared receptor",
+            rows,
+            artifacts,
+          }
+        : null;
     }
     if (stage === "engine" && enginesCatalog !== null) {
       return {
@@ -2936,6 +2983,7 @@ export function DockingPage({  stageRequest = null,
     ligandText,
     ligandResult,
     receptorResult,
+    pocketResult,
     enginesCatalog,
     dockRowsView,
     vinaResult,
@@ -3516,6 +3564,10 @@ export function DockingPage({  stageRequest = null,
             </Card>
           )}
         </div>
+        <PocketExtractionLane
+          proteinPdbText={receptorText}
+          onResult={setPocketResult}
+        />
         </>
       )}
 
