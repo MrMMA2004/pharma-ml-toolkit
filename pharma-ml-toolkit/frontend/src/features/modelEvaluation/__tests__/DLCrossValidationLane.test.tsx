@@ -143,8 +143,19 @@ describe("DLCrossValidationLane", () => {
         expect.objectContaining({
           title: "DL cross-validation",
           rows: expect.arrayContaining([
-            expect.objectContaining({ kind: "cross_validation_summary" }),
-            expect.objectContaining({ kind: "cross_validation_fold", fold: 1 }),
+            expect.objectContaining({
+              kind: "cross_validation_summary",
+              accuracy: 0.85,
+              sd_accuracy: 0.02,
+              outer_validation_isolated: true,
+            }),
+            expect.objectContaining({
+              kind: "cross_validation_fold",
+              fold: 1,
+              accuracy: 0.85,
+              device_used: "cpu",
+              epochs_run: 4,
+            }),
           ]),
         }),
       ),

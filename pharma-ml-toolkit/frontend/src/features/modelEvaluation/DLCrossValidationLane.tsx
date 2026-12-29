@@ -151,12 +151,11 @@ export function DLCrossValidationLane({
       onResult?.(null);
       return;
     }
-    const metricSummary = Object.fromEntries(
-      Object.entries(result.metric_mean).flatMap(([name, mean]) => [
-        [name, mean],
-        [`sd_${name}`, result.metric_std[name] ?? null],
-      ]),
-    );
+    const metricSummary: Record<string, number | null> = {};
+    for (const [name, mean] of Object.entries(result.metric_mean)) {
+      metricSummary[name] = mean;
+      metricSummary[`sd_${name}`] = result.metric_std[name] ?? null;
+    }
     const rows: Array<Record<string, unknown>> = [
       {
         kind: "cross_validation_summary",
