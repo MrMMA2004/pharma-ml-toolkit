@@ -2498,6 +2498,12 @@ export const fa: Dictionary = {
     topKAria: "کرانِ top-k",
     cvFoldsAria: "شمارِ foldهایِ cross-validation",
     frequencyTableAria: "جدولِ بسامدِ گزینش",
+    jobTracking: "Tracking feature-selection job…",
+    jobProgressAria: "Feature-selection progress",
+    jobProgressTemplate: "{0}% complete",
+    jobCancelButton: "Cancel job",
+    jobFailed: "Top-K feature-selection job failed.",
+    jobCancelled: "Top-K feature-selection job was cancelled.",
   },
   /**
    * Persian twin of ``mlAdMethodCatalog`` (a real translation; AD and

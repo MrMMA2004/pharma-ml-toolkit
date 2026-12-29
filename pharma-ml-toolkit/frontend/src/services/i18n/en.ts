@@ -2807,6 +2807,12 @@ export const en = {
     topKAria: "The top-k bound",
     cvFoldsAria: "The cross-validation fold count",
     frequencyTableAria: "The selection frequency table",
+    jobTracking: "Tracking feature-selection job…",
+    jobProgressAria: "Feature-selection progress",
+    jobProgressTemplate: "{0}% complete",
+    jobCancelButton: "Cancel job",
+    jobFailed: "Top-K feature-selection job failed.",
+    jobCancelled: "Top-K feature-selection job was cancelled.",
   },
   /**
    * part27 Phase 6 (flight 58 — the AD-method catalog annex lane, the
