@@ -113,6 +113,7 @@ export type MlStageResultInput = {
   readonly catalog: any;
   readonly conformalStageResult: StageResultPayload | null;
   readonly sensitivityStageResult: StageResultPayload | null;
+  readonly integratedGradientsStageResult: StageResultPayload | null;
   readonly mlCrossValidationStageResult: StageResultPayload | null;
   readonly cleaningResult: any;
   readonly cv: any;
@@ -179,6 +180,7 @@ export function buildMlStageResult({
   catalog,
   conformalStageResult,
   sensitivityStageResult,
+  integratedGradientsStageResult,
   mlCrossValidationStageResult,
   cleaningResult,
   cv,
@@ -777,7 +779,8 @@ export function buildMlStageResult({
         if (
           exResult === null &&
           conformalStageResult === null &&
-          sensitivityStageResult === null
+          sensitivityStageResult === null &&
+          integratedGradientsStageResult === null
         ) {
           return null;
         }
@@ -833,7 +836,11 @@ export function buildMlStageResult({
             });
           }
         }
-        for (const payload of [conformalStageResult, sensitivityStageResult]) {
+        for (const payload of [
+          conformalStageResult,
+          sensitivityStageResult,
+          integratedGradientsStageResult,
+        ]) {
           if (payload === null) continue;
           rows.push(...(payload.rows ?? []));
           figures.push(...(payload.figures ?? []));
