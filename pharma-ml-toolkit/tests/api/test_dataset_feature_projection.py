@@ -72,12 +72,19 @@ class TestDatasetFeatureProjection:
         ).json()
         assert source_after["sha256"] == source["sha256"]
         assert source_after["columns"] == ["x1", "x2", "x3", "y"]
+        source_preview = client.get(
+            f"/api/v1/datasets/{source_id}/preview?limit=24",
+            headers=auth_headers(),
+        ).json()
         derived_preview = client.get(
             f"/api/v1/datasets/{derived['dataset_id']}/preview?limit=24",
             headers=auth_headers(),
         ).json()
         assert derived_preview["columns"] == ["x2", "x1", "y"]
-        assert derived_preview["rows"][0] == [0, 0, 0]
+        assert derived_preview["rows"] == [
+            [row[1], row[0], row[3]] for row in source_preview["rows"]
+        ]
+        assert body["provenance"]["projected_values_sha256"]
 
     def test_preserves_missing_feature_cells_and_original_target(self, client: TestClient):
         rows = ["x1,x2,y", "1,,0", "2,4,1", "3,6,0"]

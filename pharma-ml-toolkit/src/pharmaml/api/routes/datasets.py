@@ -1283,6 +1283,17 @@ def project_selected_features(
             separators=(",", ":"),
         ).encode("utf-8")
     ).hexdigest()
+    def _projected_values_sha256(frame: pd.DataFrame) -> str:
+        """Hash selected values in row/column order, normalizing missing cells."""
+        rows = [
+            [None if pd.isna(value) else str(value) for value in row]
+            for row in frame.itertuples(index=False, name=None)
+        ]
+        return hashlib.sha256(
+            json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+
+    projected_values_sha256 = _projected_values_sha256(projected)
     with tempfile.TemporaryDirectory(prefix="pharmaml-topk-") as tmp_str:
         csv_path = Path(tmp_str) / "selected-features.csv"
         projected.to_csv(csv_path, index=False)
@@ -1302,6 +1313,18 @@ def project_selected_features(
             status_code=422,
             detail="The derived dataset feature order does not match the requested selection.",
         )
+    derived_values_sha256 = _projected_values_sha256(
+        derived_dataset.frame.loc[:, ordered_columns]
+    )
+    if derived_values_sha256 != projected_values_sha256:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "The derived dataset changed selected values, missing cells, or row order "
+                "during serialization; the source was left untouched."
+            ),
+        )
+
     provenance = {
         "workflow": "ml",
         "kind": "feature-selected",
@@ -1309,6 +1332,7 @@ def project_selected_features(
         "source_dataset_sha256": source.sha256,
         "source_row_count": len(source.frame),
         "source_row_order_sha256": row_order_digest,
+        "projected_values_sha256": projected_values_sha256,
         "selected_columns": list(req.selected_columns),
         "target": target,
         "task": source.task,
