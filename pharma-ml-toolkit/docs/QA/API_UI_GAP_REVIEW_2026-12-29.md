@@ -43,8 +43,8 @@ Do not treat 273/290 as the post-fix count.
 - **One scanner false negative** (glossary) has been corrected in
   `tools/backend_gui_installability_audit.py`, with a regression test in
   `tests/test_backend_gui_installability.py`.
-- **Eleven route declarations in the table are compatibility aliases or
-  protocol/host-lifecycle operations**, not eleven missing GUI features.
+- **Twelve route declarations in the table are compatibility aliases; two more
+  are protocol/host-lifecycle operations**, not eleven missing GUI features.
 - **Two operations are genuine follow-up product opportunities**:
   multitask analysis and workflow-run replay (both P2; neither is silently
   claimed as implemented).
