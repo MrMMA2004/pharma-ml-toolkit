@@ -3174,7 +3174,7 @@ export function DatasetsPage({
             {chemError !== null ? <div className="mt-3"><ErrorBanner message={chemError} /></div> : null}
             {chemJobId !== null ? (
               <div className="mt-3">
-                <JobRunCard jobId={chemJobId} resultLabel="the featurization payload" onResult={handleChemResult} />
+                <JobRunCard key={chemJobId} jobId={chemJobId} resultLabel="the featurization payload" onResult={handleChemResult} />
               </div>
             ) : null}
 
