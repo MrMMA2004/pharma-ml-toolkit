@@ -247,10 +247,9 @@ explicit nonblank SMILES column and keeps scaffold groups intact.
 Every fold constructs a new estimator. Feature/target scaling and optional
 early stopping are learned from that fold's outer training rows only. The
 outer validation fold is used only for scoring. Classification training
-and validation partitions must both contain at least two classes; the
-engine refuses a group/scaffold partition that cannot support the
-configured classification metrics rather than returning misleading
-single-class balanced-accuracy values.
+and validation partitions must both contain the complete dataset class
+set; the engine refuses a group/scaffold partition that omits a class
+rather than calculating non-comparable fold metrics.
 
 Fold execution is sequential with one active estimator to avoid multiplying
 CPU/GPU memory use; temporary fold estimators are not registered in the

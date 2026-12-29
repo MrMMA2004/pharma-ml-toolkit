@@ -187,4 +187,5 @@ def test_group_cv_refuses_single_class_validation_partitions(client):
         },
     )
     assert response.status_code == 422
-    assert "validation side has fewer than two classes" in response.json()["detail"]
+    assert "validation partition contains" in response.json()["detail"]
+    assert "of 2 classes" in response.json()["detail"]

@@ -565,7 +565,7 @@ def cross_validate_tabular_network(
     if strategy == "stratified":
         if task != "classification":
             raise DataValidationError("stratified CV is only valid for classification")
-        _, counts = np.unique(y_values, return_counts=True)
+        counts = pd.Series(y_values).value_counts(dropna=True).to_numpy()
         if counts.size < 2 or int(counts.min()) < folds:
             raise DataValidationError(
                 f"stratified {folds}-fold CV needs at least {folds} rows in every class"
@@ -606,19 +606,31 @@ def cross_validate_tabular_network(
     splits = list(split_iter)
     if len(splits) != folds:
         raise DataValidationError(f"split engine returned {len(splits)} folds, expected {folds}")
+    n_classes = (
+        int(pd.Series(y_values).nunique(dropna=True))
+        if task == "classification"
+        else None
+    )
     for fold_number, (train_idx, validation_idx) in enumerate(splits, start=1):
         if train_idx.size < 3 or validation_idx.size < 2:
             raise DataValidationError(f"fold {fold_number} is degenerate")
         if task == "classification":
-            if np.unique(y_values[train_idx]).size < 2:
+            train_classes = int(pd.Series(y_values[train_idx]).nunique(dropna=True))
+            validation_classes = int(
+                pd.Series(y_values[validation_idx]).nunique(dropna=True)
+            )
+            if train_classes != n_classes:
                 raise DataValidationError(
-                    f"fold {fold_number} training side has fewer than two classes"
+                    f"fold {fold_number} training partition contains "
+                    f"{train_classes} of {n_classes} classes; every fold "
+                    "must retain the complete target class set"
                 )
-            if np.unique(y_values[validation_idx]).size < 2:
+            if validation_classes != n_classes:
                 raise DataValidationError(
-                    f"fold {fold_number} validation side has fewer than two classes; "
-                    "group/scaffold splits cannot support the configured "
-                    "classification metrics on this partition"
+                    f"fold {fold_number} validation partition contains "
+                    f"{validation_classes} of {n_classes} classes; group/scaffold "
+                    "splits cannot support comparable classification metrics "
+                    "without every target class"
                 )
 
     fold_results: list[dict[str, Any]] = []
