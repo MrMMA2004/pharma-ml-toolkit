@@ -43,6 +43,15 @@ def _flatten(obj: Any, path: str = "") -> dict[str, str]:
         for index, value in enumerate(obj):
             flat.update(_flatten(value, f"{path}[{index}]"))
         return flat
+    # JSON has one number type: 50 and 50.0 are the same numeric
+    # value. Python's repr distinguishes int from float, which made
+    # dependency/runtime changes look like hundreds of real schema
+    # changes even though the OpenAPI contract was semantically equal.
+    # Keep booleans distinct (bool is an int subclass in Python).
+    if isinstance(obj, (int, float)) and not isinstance(obj, bool):
+        if isinstance(obj, float) and obj.is_integer():
+            return {path: str(int(obj))}
+        return {path: repr(obj)}
     return {path: repr(obj)}
 
 

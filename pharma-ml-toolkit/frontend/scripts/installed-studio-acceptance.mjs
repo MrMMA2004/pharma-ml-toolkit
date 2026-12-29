@@ -273,7 +273,11 @@ async function runImportedStatPlotsSmoke(page, report) {
 
   const datasetSelect = page.getByLabel("Imported dataset for StatPlots");
   await datasetSelect.waitFor({ state: "visible", timeout: 30_000 });
-  const option = datasetSelect.locator("option").filter({ hasText: "qsar_regression.csv" }).first();
+  // Sample imports register the curated display title as DatasetRecord.name;
+  // the source filename remains provenance metadata and is not the option label.
+  const option = datasetSelect.locator("option")
+    .filter({ hasText: /QSAR regression set \(pIC50\)/i })
+    .first();
   await option.waitFor({ state: "attached", timeout: 30_000 });
   const datasetId = await option.getAttribute("value");
   if (!datasetId) throw new Error("The imported QSAR regression dataset has no registered id.");
