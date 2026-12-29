@@ -469,6 +469,133 @@ def build_ml_train_failed_run(
     )
 
 
+def build_ml_cross_validation_run(
+    *,
+    mode: str,
+    job_id: str | None,
+    dataset_view: dict[str, Any],
+    model_name: str,
+    task: str,
+    model_params: dict[str, Any] | None,
+    preprocess: bool,
+    folds: int,
+    strategy: str,
+    random_seed: int,
+    result: dict[str, Any] | None,
+    environment: dict[str, Any],
+    toolkit_version: str,
+    started_at: str,
+    completed_at: str,
+    status: str = "completed",
+    error: str | None = None,
+) -> ExperimentRunRecord:
+    """Record fixed-configuration ML-CV alongside DL-CV in RunStore."""
+    payload = result or {}
+    protocol = payload.get("protocol") or {}
+    metric_mean = payload.get("metric_mean") or {}
+    metric_std = payload.get("metric_std") or {}
+    fold_results = payload.get("fold_results") or []
+    primary_metric = protocol.get("metric_name")
+    legacy_primary_metric = (
+        "roc_auc_ovo (balanced_accuracy without predict_proba)"
+        if task == "classification"
+        else "neg_root_mean_squared_error"
+    )
+
+    if status == "completed" and primary_metric:
+        cv_scores = [
+            float(row["metrics"][primary_metric])
+            for row in fold_results
+        ]
+        cv_mean = (
+            float(metric_mean[primary_metric])
+            if primary_metric in metric_mean
+            else None
+        )
+        cv_std = (
+            float(metric_std[primary_metric])
+            if primary_metric in metric_std
+            else None
+        )
+    else:
+        cv_scores = None
+        cv_mean = None
+        cv_std = None
+
+    return ExperimentRunRecord(
+        run_id=f"run-{uuid_hex12()}",
+        family="ml.cross_validation",
+        mode=mode,
+        status=status,
+        job_id=job_id,
+        dataset=_dataset_lineage(dataset_view),
+        feature_configuration=_feature_configuration(dataset_view),
+        preprocessing={
+            "enabled": bool(preprocess),
+            "pipeline": (
+                _PREPROCESS_PIPELINE
+                if preprocess
+                else "none (raw features)"
+            ),
+        },
+        algorithm={
+            "name": model_name,
+            "task": task,
+            "engine": "sklearn",
+            "toolkit_version": toolkit_version,
+            "convergence": None,
+        },
+        hyperparameters={
+            "requested": json_safe(dict(model_params or {})),
+            "tuned": False,
+            "best_params": None,
+        },
+        random_seed=int(random_seed),
+        cross_validation={
+            "cv_folds": int(folds),
+            "cv_strategy": strategy,
+            "tuning": False,
+            "protocol": json_safe(protocol),
+            "cv_executed": status == "completed",
+            "split_fingerprint": protocol.get("split_fingerprint"),
+            "fold_index_fingerprints": protocol.get("fold_index_fingerprints"),
+            "training_row_indices_sha256": protocol.get(
+                "training_row_indices_sha256"
+            ),
+        },
+        evaluation={
+            "cv_scores": cv_scores,
+            "cv_mean": cv_mean,
+            "cv_std": cv_std,
+            "primary_metric": legacy_primary_metric,
+            "cv_executed": status == "completed",
+            "cv_metric": primary_metric,
+            "cv_metric_direction": protocol.get("metric_direction"),
+            "cv_metric_implementation": protocol.get("metric_implementation"),
+            "cv_metric_contract": protocol.get("metric_contract"),
+            "metric_direction": protocol.get("metric_direction"),
+            "metric_implementation": protocol.get("metric_implementation"),
+            "metric_contract": protocol.get("metric_contract"),
+            "metrics_mean": json_safe(metric_mean) if status == "completed" else None,
+            "metrics_std": json_safe(metric_std) if status == "completed" else None,
+        },
+        model_artifact=None,
+        environment=environment,
+        logs={
+            "job_id": job_id,
+            "stage": status,
+            "history": (
+                f"GET /api/v1/jobs/{job_id}"
+                if job_id
+                else "sync mode (no job history)"
+            ),
+        },
+        started_at=started_at,
+        completed_at=completed_at,
+        error=error,
+    )
+
+
 def build_dl_cross_validation_run(
     *,
     mode: str,
@@ -608,7 +735,7 @@ def training_result_primary_metric(task: str) -> str:
 
 
 def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Compare completed ML runs only when their scientific CV protocol matches.
+    """Compare only completed runs with identical dataset, features, scorer and CV folds.
 
     Dataset identity alone is insufficient: this gate also requires
     the exact source-data hash, ordered feature and target hashes, the
@@ -629,10 +756,15 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
                 f"cannot compare run {run_id}: status is "
                 f"{record.get('status')!r}, only completed runs carry CV metrics"
             )
-        if record.get("family") != "ml.train":
+        family = record.get("family")
+        if family not in {
+            "ml.train",
+            "ml.cross_validation",
+            "dl.cross_validation",
+        }:
             raise DataValidationError(
-                f"cannot compare run {run_id}: family is "
-                f"{record.get('family')!r}, the lane only covers ml.train records"
+                f"cannot compare run {run_id}: family is {family!r}; "
+                "only ML/DL cross-validation and ML train runs are supported"
             )
         evaluation = record.get("evaluation") or {}
         cross_validation = record.get("cross_validation") or {}
@@ -643,6 +775,22 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         if evaluation.get("cv_executed") is not True:
             raise DataValidationError(
                 f"cannot compare run {run_id}: no cross-validation was executed"
+            )
+        hyperparameter_selection = protocol.get(
+            "hyperparameter_selection",
+            family == "ml.train",
+        )
+        if family == "ml.train" and hyperparameter_selection is not True:
+            raise DataValidationError(
+                f"cannot compare run {run_id}: ML train CV lacks an explicit "
+                "hyperparameter-selection protocol"
+            )
+        if family in {"ml.cross_validation", "dl.cross_validation"} and (
+            hyperparameter_selection is not False
+        ):
+            raise DataValidationError(
+                f"cannot compare run {run_id}: fixed-configuration CV must "
+                "explicitly disable hyperparameter selection"
             )
         required = {
             "dataset SHA-256": dataset.get("sha256"),
@@ -711,6 +859,8 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
             )
         return {
             "run_id": run_id,
+            "family": family,
+            "hyperparameter_selection": hyperparameter_selection,
             "task": record.get("task"),
             "primary_metric": evaluation.get("primary_metric"),
             "cv_metric": evaluation.get("cv_metric"),
@@ -738,6 +888,13 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     first = signatures[0]
     for signature in signatures[1:]:
         run_id = signature["run_id"]
+        if (
+            signature["hyperparameter_selection"]
+            != first["hyperparameter_selection"]
+        ):
+            raise DataValidationError(
+                f"incomparable hyperparameter-selection policies for run {run_id}"
+            )
         if signature["task"] != first["task"]:
             raise DataValidationError(
                 f"incomparable task types: {first['task']!r} vs "
@@ -798,7 +955,15 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         evaluation = record.get("evaluation") or {}
         rows.append({
             "run_id": record.get("run_id"),
-            "model_name": record.get("model_name"),
+            "family": record.get("family"),
+            "model_name": record.get("model_name") or (
+                record.get("algorithm") or {}
+            ).get("name"),
+            "hyperparameter_selection": (
+                (record.get("cross_validation") or {})
+                .get("protocol", {})
+                .get("hyperparameter_selection")
+            ),
             "mode": record.get("mode"),
             "random_seed": record.get("random_seed"),
             "cv_mean": evaluation.get("cv_mean"),
@@ -840,7 +1005,7 @@ def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
         "best_run_id": best["run_id"],
         "notice": (
             "descriptive comparison only — these are cross-validation "
-            "model-selection scores, not an untouched-test estimate; "
+            "scores, not an untouched-test estimate; "
             "identical fold membership and metric semantics do not prove "
             "scientific superiority"
         ),
