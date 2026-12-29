@@ -1192,8 +1192,6 @@ def dataset_columns(
     }
 
 
-@router.delete("/{dataset_id}")
-
 class DatasetFeatureProjectionRequest(BaseModel):
     """Create an immutable derived dataset from an explicit feature subset."""
 
@@ -1338,6 +1336,7 @@ def project_selected_features(
         "provenance": provenance,
     }
 
+@router.delete("/{dataset_id}")
 def delete_dataset(dataset_id: str, request: Request) -> dict:
     store: DatasetStore = request.app.state.dataset_store
     if not store.evict(dataset_id):
