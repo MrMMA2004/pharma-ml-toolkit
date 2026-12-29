@@ -13673,6 +13673,54 @@
         ],
         "title": "MLCrossValidationRequest",
         "type": "object"
+      },
+      "PocketExtractRequest": {
+        "description": "MOAD-style residue-level PDB pocket extraction.",
+        "properties": {
+          "protein_pdb_text": {
+            "maxLength": 4000000,
+            "minLength": 1,
+            "title": "Protein Pdb Text",
+            "type": "string"
+          },
+          "ligand_coords": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ligand Coords",
+            "type": "array"
+          },
+          "residue_cutoff": {
+            "default": 5,
+            "exclusiveMinimum": 0,
+            "maximum": 50,
+            "title": "Residue Cutoff",
+            "type": "number"
+          },
+          "keep_whole_chains": {
+            "default": false,
+            "title": "Keep Whole Chains",
+            "type": "boolean"
+          },
+          "include_hetatm": {
+            "default": false,
+            "title": "Include Hetatm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "protein_pdb_text",
+          "ligand_coords"
+        ],
+        "title": "PocketExtractRequest",
+        "type": "object"
       }
     }
   },
@@ -26026,6 +26074,50 @@
         "summary": "Ml Cross Validation",
         "tags": [
           "ml"
+        ]
+      }
+    },
+    "/api/v1/docking/pocket/extract": {
+      "post": {
+        "description": "Extract MOAD-style residues near ligand coordinates and register the resulting PDB as a docking artifact.",
+        "operationId": "pocket_extract_api_v1_docking_pocket_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PocketExtractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pocket Extract Api V1 Docking Pocket Extract Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pocket Extract",
+        "tags": [
+          "docking"
         ]
       }
     }
