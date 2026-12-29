@@ -653,6 +653,24 @@ export interface PoseRmsdOptions {
   readonly poses: readonly (readonly (readonly number[])[])[];
 }
 
+export interface PocketExtractionOptions {
+  readonly proteinPdbText: string;
+  readonly ligandCoords: readonly (readonly number[])[];
+  readonly residueCutoff: number;
+  readonly keepWholeChains: boolean;
+  readonly includeHetatm: boolean;
+}
+
+export interface PocketExtractionResponse {
+  readonly residues: readonly (readonly [string, string, string])[];
+  readonly chains: readonly string[];
+  readonly n_atoms: number;
+  readonly min_ligand_distance: number;
+  readonly residue_cutoff: number;
+  readonly pdb_text: string;
+  readonly artifact: ArtifactView;
+}
+
 /**
  * part25 Phase 6 — the grid-box provenance the dock run records
  * (where the submitted center/size came from).  The camelCase input
@@ -779,6 +797,75 @@ export const dockingApi = {
       request,
     )) as Record<string, unknown>;
     return parseObjectiveResponse(raw, "dockstring objective");
+  },
+
+  /**
+   * `POST /api/v1/docking/pocket/extract` — MOAD-style residue extraction
+   * from the submitted receptor PDB/PDBQT and a ligand coordinate frame.
+   * The PDB is registered as a workflow-owned, digest-verified artifact.
+   */
+  async extractPocket(
+    options: PocketExtractionOptions,
+  ): Promise<PocketExtractionResponse> {
+    const request = {
+      protein_pdb_text: options.proteinPdbText,
+      ligand_coords: options.ligandCoords.map((row) => [...row]),
+      residue_cutoff: options.residueCutoff,
+      keep_whole_chains: options.keepWholeChains,
+      include_hetatm: options.includeHetatm,
+    };
+    const raw = (await api.post(
+      "/api/v1/docking/pocket/extract",
+      request,
+    )) as Record<string, unknown>;
+    const r = expectObject(raw, "docking pocket extraction");
+    const residuesRaw = r["residues"];
+    const chainsRaw = r["chains"];
+    if (!Array.isArray(residuesRaw)) {
+      throw new Error("docking pocket extraction.residues is not an array");
+    }
+    const residues = residuesRaw.map((row, index) => {
+      if (
+        !Array.isArray(row) ||
+        row.length !== 3 ||
+        !row.every((value) => typeof value === "string")
+      ) {
+        throw new Error(
+          `docking pocket extraction.residues[${index}] is not a chain/residue/insertion-code triple`,
+        );
+      }
+      return [row[0], row[1], row[2]] as const;
+    });
+    if (
+      !Array.isArray(chainsRaw) ||
+      !chainsRaw.every((value) => typeof value === "string")
+    ) {
+      throw new Error("docking pocket extraction.chains is not a string array");
+    }
+    const artifact = r["artifact"];
+    if (typeof artifact !== "object" || artifact === null) {
+      throw new Error("docking pocket extraction returned no artifact");
+    }
+    const numberField = (key: string): number => {
+      const value = r[key];
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new Error(`docking pocket extraction.${key} is not finite`);
+      }
+      return value;
+    };
+    const pdbText = r["pdb_text"];
+    if (typeof pdbText !== "string" || pdbText.length === 0) {
+      throw new Error("docking pocket extraction returned no PDB text");
+    }
+    return {
+      residues,
+      chains: chainsRaw as string[],
+      n_atoms: numberField("n_atoms"),
+      min_ligand_distance: numberField("min_ligand_distance"),
+      residue_cutoff: numberField("residue_cutoff"),
+      pdb_text: pdbText,
+      artifact: parseArtifactView(artifact, "docking pocket artifact"),
+    };
   },
 
   /**
