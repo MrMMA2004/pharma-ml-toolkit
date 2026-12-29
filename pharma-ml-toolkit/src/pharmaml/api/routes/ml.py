@@ -3155,7 +3155,7 @@ def _model_card_body(
                 **({"dataset_id": dataset_id} if dataset_id else {}),
             },
         ).view()
-    except Exception:  # pragma: no cover - artifact store full is environmental
+    except Exception:  # pragma: no cover - artifact store full is environmental  # noqa: BLE001
         artifact = None
 
     return {

@@ -897,7 +897,7 @@ def replay_run(request: Request, run_id: str, body: WorkflowReplayRequest) -> di
             original_rows = (record.inputs_summary or {}).get("records", {}).get("rows")
             if isinstance(original_rows, int) and original_rows > 0:
                 records = _synthetic_records(seed, min(original_rows, 30))
-        except Exception:  # pragma: no cover
+        except Exception:  # pragma: no cover  # noqa: BLE001, S110
             pass
     if len(resolved.nodes) > (
         _MAX_NODES_SYNC if body.mode == "sync" else _MAX_NODES_JOB
