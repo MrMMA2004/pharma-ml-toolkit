@@ -113,6 +113,7 @@ export type MlStageResultInput = {
   readonly catalog: any;
   readonly conformalStageResult: StageResultPayload | null;
   readonly sensitivityStageResult: StageResultPayload | null;
+  readonly mlCrossValidationStageResult: StageResultPayload | null;
   readonly cleaningResult: any;
   readonly cv: any;
   readonly datasets: any;
@@ -178,6 +179,7 @@ export function buildMlStageResult({
   catalog,
   conformalStageResult,
   sensitivityStageResult,
+  mlCrossValidationStageResult,
   cleaningResult,
   cv,
   datasets,
@@ -411,10 +413,24 @@ export function buildMlStageResult({
         break;
       }
       case "evaluate-predictions": {
-        if (predictResult === null) return null;
-        title = "Evaluation and predictions";
-        rows.push(...mlPredictRows(predictResult));
-        figures.push(...mlEvaluationFigures(predictResult));
+        if (predictResult === null && mlCrossValidationStageResult === null) {
+          return null;
+        }
+        title =
+          predictResult !== null && mlCrossValidationStageResult !== null
+            ? "Evaluation, predictions and cross-validation"
+            : predictResult !== null
+              ? "Evaluation and predictions"
+              : "ML cross-validation";
+        if (predictResult !== null) {
+          rows.push(...mlPredictRows(predictResult));
+          figures.push(...mlEvaluationFigures(predictResult));
+        }
+        if (mlCrossValidationStageResult !== null) {
+          rows.push(...(mlCrossValidationStageResult.rows ?? []));
+          figures.push(...(mlCrossValidationStageResult.figures ?? []));
+          artifacts.push(...(mlCrossValidationStageResult.artifacts ?? []));
+        }
         break;
       }
       case "compare": {

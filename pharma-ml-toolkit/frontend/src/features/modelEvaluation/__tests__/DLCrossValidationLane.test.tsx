@@ -142,6 +142,9 @@ describe("DLCrossValidationLane", () => {
       expect(onResult).toHaveBeenCalledWith(
         expect.objectContaining({
           title: "DL cross-validation",
+          figures: expect.arrayContaining([
+            expect.objectContaining({ id: "dl-cv-accuracy" }),
+          ]),
           rows: expect.arrayContaining([
             expect.objectContaining({
               kind: "cross_validation_summary",

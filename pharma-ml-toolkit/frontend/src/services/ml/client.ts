@@ -36,6 +36,12 @@
  *   result payload is `{model: TrainedModelView}` — the page relays
  *   the authoritative REST result through the jobs client (§13),
  *   never the WS event payload alone.
+ * * `POST /api/v1/ml/cross-validation` — fixed-configuration,
+ *   fold-isolated classical ML evaluation. A fresh estimator and
+ *   training-fold-only preprocessing are fitted per outer fold;
+ *   managed jobs expose progress/cancellation through the existing
+ *   JobManager. The result parser checks fold counts, metrics and
+ *   the outer-validation isolation contract before the UI consumes it.
  * * `POST /api/v1/ml/predict` — `PredictRequest` in dataset mode →
  *   the sync answer `{mode: "sync", model_id, n_rows, predictions,
  *   probabilities?}` (probabilities only when the estimator exposes
@@ -292,6 +298,227 @@ export interface TrainedModelView {
 
 export interface TrainedModelListResponse {
   readonly models: readonly TrainedModelView[];
+}
+
+/** The ML-CV split policy mirrors MLCrossValidationRequest. */
+export type MLCrossValidationStrategy =
+  | "auto"
+  | "stratified"
+  | "kfold"
+  | "group"
+  | "scaffold";
+
+export interface MLCrossValidationOptions {
+  readonly datasetId: string;
+  readonly model: string;
+  readonly modelParams: Readonly<Record<string, unknown>> | null;
+  readonly preprocess: boolean;
+  readonly folds: number;
+  readonly strategy: MLCrossValidationStrategy;
+  readonly groupColumn?: string | null;
+  readonly smilesColumn?: string | null;
+  readonly seed: number;
+  readonly mode?: "job" | "sync";
+}
+
+export interface MLCrossValidationFoldResult {
+  readonly fold: number;
+  readonly seed: number;
+  readonly train_rows: number;
+  readonly validation_rows: number;
+  readonly fit_seconds: number;
+  readonly metrics: Readonly<Record<string, number>>;
+  readonly training: Readonly<Record<string, unknown>>;
+  readonly group_count_train?: number | null;
+  readonly group_count_validation?: number | null;
+  readonly groups_disjoint?: boolean | null;
+}
+
+export interface MLCrossValidationResult {
+  readonly dataset_id: string;
+  readonly model: string;
+  readonly task: "classification" | "regression";
+  readonly strategy: Exclude<MLCrossValidationStrategy, "auto">;
+  readonly folds: number;
+  readonly seed: number;
+  readonly metric_mean: Readonly<Record<string, number>>;
+  readonly metric_std: Readonly<Record<string, number>>;
+  readonly fold_results: readonly MLCrossValidationFoldResult[];
+  readonly protocol: Readonly<Record<string, unknown>>;
+}
+
+export type MLCrossValidationSubmission =
+  | { readonly mode: "job"; readonly job: JobView }
+  | { readonly mode: "sync"; readonly result: MLCrossValidationResult };
+
+function cvRecordValue(value: unknown, what: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`${what}: expected an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function cvMetricRecord(value: unknown, what: string): Record<string, number> {
+  const raw = cvRecordValue(value, what);
+  const output: Record<string, number> = {};
+  for (const [key, item] of Object.entries(raw)) {
+    if (typeof item !== "number" || !Number.isFinite(item)) {
+      throw new Error(`${what}.${key}: expected a finite number`);
+    }
+    output[key] = item;
+  }
+  return output;
+}
+
+/** Strictly validate the ML-CV REST/job result before rendering or export. */
+export function parseMLCrossValidationResult(
+  value: unknown,
+  what = "ML cross-validation result",
+): MLCrossValidationResult {
+  const raw = cvRecordValue(value, what);
+  const task = raw["task"];
+  const strategy = raw["strategy"];
+  if (task !== "classification" && task !== "regression") {
+    throw new Error(`${what}: unknown task`);
+  }
+  if (!["stratified", "kfold", "group", "scaffold"].includes(String(strategy))) {
+    throw new Error(`${what}: unknown split strategy`);
+  }
+  const folds = raw["folds"];
+  const seed = raw["seed"];
+  if (!Number.isInteger(folds) || Number(folds) < 2 || Number(folds) > 10) {
+    throw new Error(`${what}: invalid fold count`);
+  }
+  if (!Number.isInteger(seed) || Number(seed) < 0 || Number(seed) > 2147483647) {
+    throw new Error(`${what}: invalid seed`);
+  }
+  if (
+    typeof raw["dataset_id"] !== "string" ||
+    raw["dataset_id"].length === 0 ||
+    typeof raw["model"] !== "string" ||
+    raw["model"].length === 0
+  ) {
+    throw new Error(`${what}: missing dataset or model identity`);
+  }
+
+  const means = cvMetricRecord(raw["metric_mean"], `${what}.metric_mean`);
+  const deviations = cvMetricRecord(raw["metric_std"], `${what}.metric_std`);
+  const metricNames = Object.keys(means).sort();
+  if (
+    metricNames.length === 0 ||
+    metricNames.join("|") !== Object.keys(deviations).sort().join("|") ||
+    Object.values(deviations).some((item) => item < 0)
+  ) {
+    throw new Error(`${what}: aggregate metric mean/std mismatch`);
+  }
+
+  const rawFolds = raw["fold_results"];
+  if (!Array.isArray(rawFolds) || rawFolds.length !== folds) {
+    throw new Error(`${what}: fold_results length does not match folds`);
+  }
+  const foldResults = rawFolds.map((item, index): MLCrossValidationFoldResult => {
+    const row = cvRecordValue(item, `${what}.fold_results[${index}]`);
+    const integerField = (key: string, minimum: number): number => {
+      const field = row[key];
+      if (
+        typeof field !== "number" ||
+        !Number.isSafeInteger(field) ||
+        field < minimum
+      ) {
+        throw new Error(`${what}.fold_results[${index}].${key}: invalid integer`);
+      }
+      return field;
+    };
+    const fitSeconds = row["fit_seconds"];
+    if (
+      typeof fitSeconds !== "number" ||
+      !Number.isFinite(fitSeconds) ||
+      fitSeconds < 0
+    ) {
+      throw new Error(`${what}.fold_results[${index}].fit_seconds: invalid duration`);
+    }
+    const foldSeed = integerField("seed", 0);
+    if (foldSeed > 2147483647) {
+      throw new Error(`${what}.fold_results[${index}].seed: invalid seed`);
+    }
+    const metrics = cvMetricRecord(
+      row["metrics"],
+      `${what}.fold_results[${index}].metrics`,
+    );
+    const training = cvRecordValue(
+      row["training"],
+      `${what}.fold_results[${index}].training`,
+    );
+    const groupDisjoint = row["groups_disjoint"];
+    if (
+      groupDisjoint !== undefined &&
+      groupDisjoint !== null &&
+      typeof groupDisjoint !== "boolean"
+    ) {
+      throw new Error(`${what}.fold_results[${index}].groups_disjoint: invalid flag`);
+    }
+    const groupCountTrain = row["group_count_train"];
+    const groupCountValidation = row["group_count_validation"];
+    for (const [key, value] of [
+      ["group_count_train", groupCountTrain],
+      ["group_count_validation", groupCountValidation],
+    ] as const) {
+      if (
+        value !== undefined &&
+        value !== null &&
+        (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+      ) {
+        throw new Error(`${what}.fold_results[${index}].${key}: invalid count`);
+      }
+    }
+    return {
+      fold: integerField("fold", 1),
+      seed: foldSeed,
+      train_rows: integerField("train_rows", 1),
+      validation_rows: integerField("validation_rows", 2),
+      fit_seconds: fitSeconds,
+      metrics,
+      training,
+      group_count_train:
+        typeof groupCountTrain === "number" ? groupCountTrain : null,
+      group_count_validation:
+        typeof groupCountValidation === "number" ? groupCountValidation : null,
+      groups_disjoint:
+        typeof groupDisjoint === "boolean" ? groupDisjoint : null,
+    };
+  });
+
+  const protocol = cvRecordValue(raw["protocol"], `${what}.protocol`);
+  if (protocol["outer_validation_used_for_fitting_or_preprocessing"] !== false) {
+    throw new Error(`${what}: outer validation isolation was not confirmed`);
+  }
+  for (const [index, fold] of foldResults.entries()) {
+    if (
+      fold.fold !== index + 1 ||
+      Object.keys(fold.metrics).sort().join("|") !== metricNames.join("|")
+    ) {
+      throw new Error(`${what}: fold numbering or metric keys are inconsistent`);
+    }
+    if (
+      (strategy === "group" || strategy === "scaffold") &&
+      fold.groups_disjoint !== true
+    ) {
+      throw new Error(`${what}: group/scaffold separation was not confirmed`);
+    }
+  }
+
+  return {
+    dataset_id: raw["dataset_id"],
+    model: raw["model"],
+    task,
+    strategy: strategy as MLCrossValidationResult["strategy"],
+    folds: Number(folds),
+    seed: Number(seed),
+    metric_mean: means,
+    metric_std: deviations,
+    fold_results: foldResults,
+    protocol,
+  };
 }
 
 /** `DELETE /api/v1/ml/trained/{model_id}` — the registry's evict answer. */
@@ -2932,6 +3159,44 @@ export const mlApi = {
       form,
     );
     return parseImportBundleResponse(raw, `import of ${file.name}`);
+  },
+
+  /**
+   * `POST /api/v1/ml/cross-validation` — fixed-configuration,
+   * fold-isolated classical ML. The backend fits a fresh estimator and
+   * learns preprocessing inside each outer training fold. Job mode is
+   * used by Studio; the completed result is parsed through the same
+   * strict contract as synchronous responses.
+   */
+  async crossValidate(
+    options: MLCrossValidationOptions,
+  ): Promise<MLCrossValidationSubmission> {
+    const request = {
+      dataset_id: options.datasetId,
+      model: options.model,
+      model_params: options.modelParams === null ? null : { ...options.modelParams },
+      preprocess: options.preprocess,
+      folds: options.folds,
+      strategy: options.strategy,
+      group_column: options.groupColumn ?? null,
+      smiles_column: options.smilesColumn ?? null,
+      seed: options.seed,
+      mode: options.mode ?? "job",
+    };
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/ml/cross-validation",
+      request,
+    );
+    if (raw["mode"] === "sync") {
+      return {
+        mode: "sync",
+        result: parseMLCrossValidationResult(raw, "ml-cross-validation(sync)"),
+      };
+    }
+    return {
+      mode: "job",
+      job: parseJobView(raw["job"], "ml-cross-validation(job)"),
+    };
   },
 
   /**

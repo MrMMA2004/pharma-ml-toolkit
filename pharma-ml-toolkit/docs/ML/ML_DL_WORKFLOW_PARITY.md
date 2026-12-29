@@ -241,6 +241,37 @@ DL-specific static response schema.
 
 
 
+## Fold-isolated ML cross-validation
+
+The `POST /api/v1/ml/cross-validation` endpoint evaluates a fixed classical
+estimator configuration across 2–10 outer folds. The Evaluate stage uses the
+selected ML model's estimator family and saved parameter configuration as
+inputs, then refits a fresh estimator in each fold; it does not score the
+already-fitted model object. The default split is stratified for classification
+and shuffled K-Fold for regression. Group K-Fold requires an explicit metadata
+column; scaffold K-Fold requires an explicit SMILES column and keeps
+Bemis–Murcko groups intact.
+
+When preprocessing is enabled, categorical encoding, imputation and scaling
+are fitted inside each outer training fold only. The validation fold is used
+only for scoring. The engine executes folds sequentially with one active
+estimator to constrain peak memory and supports cooperative cancellation at
+fold boundaries. Group/scaffold leakage is checked explicitly, and
+classification splits that omit a class from either side are refused.
+
+Classification reports the configured primary scorer plus accuracy, balanced
+accuracy, macro precision, macro recall and macro F1. Regression reports the
+primary negative-RMSE scorer plus R², MAE and RMSE. The API returns per-fold
+metrics, sample counts, fit duration, mean and sample standard deviation.
+The Studio Evaluate stage renders those results and provides a per-metric
+fold chart plus the existing tabular download.
+
+The saved parameter set is fixed throughout the evaluation. When it was
+selected after inspecting these same folds, use nested CV for an unbiased
+post-selection estimate. The endpoint does not perform hyperparameter search;
+the training workflow's GridSearchCV score and this fixed-configuration
+cross-validation score are different statistical quantities.
+
 ## Fold-isolated DL cross-validation
 
 The `POST /api/v1/dl/cross-validation` endpoint evaluates a fixed tabular
@@ -278,13 +309,14 @@ is not interchangeable with CV performance.
 
 ## Fixed-configuration ML/DL cross-validation parity
 
-The ML and DL Evaluate stages now expose matching fixed-configuration CV
+The ML and DL Evaluate stages expose matching fixed-configuration CV
 operations for tabular classification and regression. Both use the shared
 `build_cv_provenance` contract and persist successful, failed and cancelled
-runs in the existing `RunStore`. A comparison is allowed only when the
-source dataset SHA-256, ordered feature hash, ordered target hash, exact
-fold-membership fingerprint, training-row hash, task, metric contract,
-metric implementation, metric direction and hyperparameter-selection policy
-all match. The comparison is descriptive CV evidence, not an untouched-test
-estimate and not proof of scientific superiority. ML `ml.train`/GridSearchCV
-scores are not interchangeable with these fixed-configuration CV scores.
+runs in the existing `RunStore`. The backend comparison route accepts runs
+only when the source dataset SHA-256, ordered feature hash, ordered target
+hash, exact fold-membership fingerprint, training-row hash, task, metric
+contract, metric implementation, metric direction and hyperparameter-selection
+policy all match. This comparison is descriptive CV evidence, not an
+untouched-test estimate and not proof of scientific superiority. ML
+`ml.train`/GridSearchCV scores are not interchangeable with these
+fixed-configuration CV scores.

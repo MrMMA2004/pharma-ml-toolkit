@@ -49,6 +49,10 @@ function formatMetric(value: number): string {
   return Number.isFinite(value) ? value.toFixed(5) : "—";
 }
 
+function metricId(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 export function DLCrossValidationLane({
   model,
   datasets,
@@ -192,7 +196,29 @@ export function DLCrossValidationLane({
         group_count_validation: fold.group_count_validation ?? null,
       })),
     ];
-    onResult?.({ title: "DL cross-validation", rows });
+    const figures = Object.keys(result.metric_mean).map((name) => ({
+      id: `dl-cv-${metricId(name)}`,
+      label: `${name.replaceAll("_", " ")} by fold`,
+      description:
+        `Per-fold ${name.replaceAll("_", " ")} scores. The aggregate mean and sample standard deviation are shown in the result summary.`,
+      plotly: {
+        data: [
+          {
+            type: "bar",
+            name,
+            x: result.fold_results.map((fold) => `Fold ${fold.fold}`),
+            y: result.fold_results.map((fold) => fold.metrics[name]),
+            marker: { color: "var(--chart-1)" },
+            hovertemplate: "%{x}: %{y:.5f}<extra></extra>",
+          },
+        ],
+        layout: {
+          xaxis: { title: { text: "Outer validation fold" } },
+          yaxis: { title: { text: name.replaceAll("_", " ") } },
+        },
+      },
+    }));
+    onResult?.({ title: "DL cross-validation", rows, figures });
   }, [onResult, result]);
 
   useEffect(() => () => onResult?.(null), [onResult]);
