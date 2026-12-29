@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DatasetTableUtilitiesLane } from "../DatasetTableUtilitiesLane";
 
 describe("DatasetTableUtilitiesLane", () => {
-  it("merges selected files and hands the resulting CSV to the dataset upload flow", async () => {
+  it("appends selected files and hands the resulting CSV to the dataset upload flow", async () => {
     const onSelectMergedFile = vi.fn();
     render(<DatasetTableUtilitiesLane onSelectMergedFile={onSelectMergedFile} />);
     const files = [
@@ -15,7 +15,7 @@ describe("DatasetTableUtilitiesLane", () => {
     fireEvent.click(screen.getByRole("button", { name: /use merged file in dataset upload/i }));
     await waitFor(() => expect(onSelectMergedFile).toHaveBeenCalledOnce());
     const merged = onSelectMergedFile.mock.calls[0]?.[0] as File;
-    expect(merged.name).toBe("merged-dataset.csv");
+    expect(merged.name).toBe("appended-dataset.csv");
     expect(await merged.text()).toContain("SMILES,activity,batch");
     expect(await merged.text()).toContain("CCN,,A");
   });
