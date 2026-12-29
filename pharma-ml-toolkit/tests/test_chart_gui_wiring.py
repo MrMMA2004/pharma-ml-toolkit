@@ -32,7 +32,7 @@ def _read(path: Path) -> str:
 
 def _families(path: Path, name: str) -> list[str]:
     text = _read(path)
-    match = re.search(rf"{name}[^=]*=\s*\((.*?)\)", text, re.S)
+    match = re.search(rf"{name}[^=]*=\s*\((.*?)\)", text, re.DOTALL)
     assert match is not None, f"{name} registry not found in {path.name}"
     return re.findall(r'"([a-z0-9-]+)"', match.group(1))
 
@@ -224,7 +224,7 @@ def test_new_figure_routes_have_gui_callsites() -> None:
     ):
         assert callsite in frontend, f"{callsite} has no feature/component callsite"
     dl_page = _read(FRONTEND / "features" / "dl" / "DLPage.tsx")
-    ml_page = _read(FRONTEND / "features" / "ml" / "MLPage.tsx")
+    _read(FRONTEND / "features" / "ml" / "MLPage.tsx")
     # r765 addendum-3: the TrainEvaluateLane extraction (d406b51a) moved the
     # eval-family wiring out of MLPage.tsx -- this pin re-points at the lane
     # module per the r765 stale-source-pin precedent (test_frontend_split_

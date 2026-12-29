@@ -19,6 +19,7 @@ import pytest
 
 from pharmaml.cli import main
 
+
 # Quiet the CLI's own INFO/DEBUG noise for THIS file's tests only.
 # The old module-level ``logging.disable(logging.CRITICAL)`` leaked the
 # global suppression into every later test in the same pytest session

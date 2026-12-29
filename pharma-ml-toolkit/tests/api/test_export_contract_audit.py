@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import zipfile
+from typing import ClassVar
 
 import joblib
 import openpyxl
@@ -339,14 +340,14 @@ def _train_sync(client: TestClient, dataset_id: str) -> dict:
 
 
 class TestExportContractAuditTable:
-    _TABLE_MIME = {
+    _TABLE_MIME: ClassVar[dict[str, str]] = {
         "csv": "text/csv",
         "tsv": "text/tab-separated-values",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }
     # the visualization table route serves the rendered lane's three
     # additional formats (the catalog advertises all six)
-    _VIS_TABLE_MIME = {
+    _VIS_TABLE_MIME: ClassVar[dict[str, str]] = {
         "md": "text/markdown",
         "json": "application/json",
         "html": "text/html",

@@ -172,8 +172,7 @@ class WorkflowSpec:
             version = int(out.get("version", 1) or 1)
         except (TypeError, ValueError):
             version = 1
-        if version < 1:
-            version = 1
+        version = max(version, 1)
         out["version"] = version
         return out
 
@@ -207,8 +206,7 @@ class WorkflowSpec:
             version = int(raw.get("version", 1) or 1)
         except (TypeError, ValueError):
             version = 1
-        if version < 1:
-            version = 1
+        version = max(version, 1)
         return cls(
             name=str(raw.get("name", "")),
             description=str(raw.get("description", "")),

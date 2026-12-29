@@ -237,7 +237,7 @@ class TestPageAndParserContract:
         assert "top_groups" in src
 
     def test_ml_page_pins_the_leakage_verdict_and_the_group_gate(self):
-        src = ML_PAGE.read_text(encoding="utf-8")
+        ML_PAGE.read_text(encoding="utf-8")
         # r765 addendum-3 re-point: the TrainEvaluateLane extraction (d406b51a)
         # moved the carve/verdict strings, the group-gate expression and the
         # census readout out of MLPage.tsx -- the pins follow the lane module

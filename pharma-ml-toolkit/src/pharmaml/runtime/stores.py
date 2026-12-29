@@ -1184,6 +1184,6 @@ class ActiveLearningRunStore:
             except Exception:  # noqa: BLE001
                 try:
                     persistence.delete_active_learning_run(row["run_id"])
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001, S110
                     pass
         return count

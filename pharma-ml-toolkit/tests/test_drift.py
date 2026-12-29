@@ -26,6 +26,7 @@ from pharmaml.ml.drift import (
 )
 from pharmaml.ml.persistence import bundle_metadata, load_model, save_model
 
+
 # (r759) the module-level ``logging.disable(logging.CRITICAL)`` this
 # replaces leaked for the WHOLE pytest process and killed the phase-6
 # observability ring's WARNING on the Windows Release lane's full-suite

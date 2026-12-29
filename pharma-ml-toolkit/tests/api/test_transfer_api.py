@@ -10,15 +10,12 @@ from-scratch), and the typed validation gates.
 
 from __future__ import annotations
 
-import io
-
 import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
-from pharmaml.api.routes.ml import TransferEvaluateRequest
 
 TEST_TOKEN = "test-session-token-0123456789"
 
