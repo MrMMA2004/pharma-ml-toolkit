@@ -23,6 +23,7 @@ from . import (
     cleaning,
     database,
     datasets,
+    table_tools,
     distributions,
     dl,
     docking,
@@ -74,6 +75,7 @@ api_router.include_router(amr.router)
 api_router.include_router(algorithms.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
+api_router.include_router(table_tools.router)
 api_router.include_router(distributions.router)
 api_router.include_router(cleaning.router)
 api_router.include_router(sampling.router)
