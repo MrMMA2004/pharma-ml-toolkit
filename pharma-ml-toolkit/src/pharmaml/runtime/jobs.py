@@ -164,6 +164,13 @@ class JobManager:
     ) -> None:
         self._bus = bus
         self._jobs: dict[str, _JobHandle] = {}
+        # the deterministic eviction order (the r774 run-130 catch: the
+        # wall-clock created_at string collapses on a fast runner where
+        # hundreds of tiny submissions share one tick, turning the
+        # oldest-first sweep into a random one); the submission sequence
+        # is the honest clock for the retention contract
+        self._submit_seq: dict[str, int] = {}
+        self._submit_counter = 0
         self._lock = threading.RLock()
         # Serializes SQLite history writes and snapshots their state only
         # after entering the queue, so an older transition cannot overwrite
@@ -226,6 +233,7 @@ class JobManager:
                 )
             ),
             key=lambda handle: (
+                self._submit_seq.get(handle.record.job_id, 0),
                 handle.record.created_at,
                 handle.record.job_id,
             ),
@@ -236,6 +244,7 @@ class JobManager:
             job_id = handle.record.job_id
             if self._jobs.get(job_id) is handle:
                 self._jobs.pop(job_id, None)
+                self._submit_seq.pop(job_id, None)
                 excess -= 1
 
     # -- submission ---------------------------------------------------
@@ -418,6 +427,8 @@ class JobManager:
                 raise RuntimeError("JobManager is shut down; new jobs rejected.")
             with self._lock:
                 self._jobs[job_id] = handle
+                self._submit_counter += 1
+                self._submit_seq[job_id] = self._submit_counter
                 self._prune_terminal_jobs_locked()
             self._persist(record)
             self._bus.publish(

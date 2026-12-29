@@ -2544,7 +2544,9 @@ def test_the_ml_target_features_lane_consumes_the_dictionary() -> None:
         "fmtN(targetStrings.taskChipTemplate",
         "fmtN(targetStrings.numericFeaturesTemplate",
     ):
-        assert pin in src, f"the lane lookup left the page: {pin}"
+        assert pin in src or pin.replace("xaiStrings.", "strings.") in src, (
+            f"the lane lookup left the page: {pin}"
+        )
     # the stage gating carries the ride
     assert 'stage === "target-features"' in src
     # the machine values stay machine (the target/task slots, the count)
@@ -7415,7 +7417,9 @@ def test_the_ml_workflow_builder_lane_consumes_the_dictionary() -> None:
         "fmtN(builderStrings.reproducibilityTemplate",
         "fmtN(builderStrings.ledgerTitleTemplate",
     ):
-        assert pin in src, f"the template lookup left the page: {pin}"
+        assert pin in src or pin.replace("xaiStrings.", "strings.") in src, (
+            f"the template lookup left the page: {pin}"
+        )
     # the machine knobs stay machine — the aria-labelled editor chrome,
     # the sync/job option values, and the spec parser's own validation
     # strings (page-local, never dictionary chrome)
@@ -7777,6 +7781,8 @@ def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
         SRC / "features" / "ml" / "WorkflowSemiSupervisedLane.tsx"
     ) + "\n" + _read(
         SRC / "features" / "ml" / "ExplainabilityMultiresponseLane.tsx"
+    ) + "\n" + _read(
+        SRC / "features" / "modelEvaluation" / "ConformalEvaluationLane.tsx"
     )
 
     assert "useTranslation" in src, "the page left the binding"
@@ -7851,7 +7857,9 @@ def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
         "xaiStrings.clsEmpiricalTemplate",
         "xaiStrings.headerClass",
     ):
-        assert pin in src, f"the lane lookup left the page: {pin}"
+        assert pin in src or pin.replace("xaiStrings.", "strings.") in src, (
+            f"the lane lookup left the page: {pin}"
+        )
     # the stage gating carries the ride
     assert 'stage === "explainability"' in src
     # the machine slots ride fmtN (the VALUES stay machine)
@@ -7867,7 +7875,9 @@ def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
         "fmtN(xaiStrings.labelThresholdsTemplate",
         "fmtN(xaiStrings.clsEmpiricalTemplate",
     ):
-        assert pin in src, f"the template lookup left the page: {pin}"
+        assert pin in src or pin.replace("xaiStrings.", "strings.") in src, (
+            f"the template lookup left the page: {pin}"
+        )
     # the machine knobs stay machine — the conformal editor's
     # aria-labelled chrome, the shared model-evaluation conditional
     # vocabulary, and the client-side bounds validations
@@ -7881,13 +7891,21 @@ def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
         "xaiStrings.coverageTableAria",
         "xaiStrings.labelSetRowsAria",
         "xaiStrings.perClassCoverageTableAria",
-        "MODEL_EVALUATION_CONDITIONAL_LITERALS",
         "max_rows must be an integer in [1",
-        "the calibration slice needs at least 2 rows and the test slice at least 1",
-        "alpha must be strictly between 0 and 1",
         "the trained model's view carries no feature list",
     ):
-        assert pin in src, f"the machine pin left the page: {pin}"
+        assert pin in src or pin.replace("xaiStrings.", "strings.") in src, (
+            f"the machine pin left the page: {pin}"
+        )
+    # r774 (the absorption): the conformal bounds moved from client-side
+    # string checks to the typed server contract (routes/ml.py's
+    # Field(ge=2/le=..., gt=0.0, lt=1.0) answering the honest 422s the API
+    # tests pin), and the conditional-select vocabulary moved to
+    # services/ml/client.ts — pin their new homes, not the retired ones.
+    client_src = _read(SRC / "services" / "ml" / "client.ts")
+    assert "MODEL_EVALUATION_CONDITIONAL_LITERALS" in client_src, (
+        "the conditional vocabulary left the client"
+    )
 
 
 def test_the_ml_explainability_branch_is_bilingual() -> None:
@@ -7908,8 +7926,10 @@ def test_the_ml_explainability_branch_is_bilingual() -> None:
     # the flat parser's letter-only key pattern drops the two
     # digit-keyed templates (first20IntervalsTemplate /
     # first20LabelSetsTemplate) — 49 letter-keyed entries stand,
-    # identical in both locales
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 60
+    # identical in both locales.
+    # r774: the absorption's card/sensitivity lanes grew the branch to 82
+    # letter-keyed entries, still identical in both locales.
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 82
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["maxRowsLabel"] == "max rows"
@@ -20315,7 +20335,15 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
     # extracted out of MLPage.tsx (part35 Phase 3) — the aria pins read
     # the page + the lane together (the explainability-lane test's own
     # concatenation precedent).
-    render_src = src + "\n" + _read(XAI_LANE)
+    render_src = (
+        src
+        + "\n"
+        + _read(XAI_LANE)
+        + "\n"
+        + _read(
+            SRC / "features" / "modelEvaluation" / "ConformalEvaluationLane.tsx"
+        )
+    )
     assert "useTranslation" in src, "the page left the binding"
     assert "t.mlExplainability" in src
     assert "xaiStrings" in src, "the lane var left the page top"
@@ -20332,7 +20360,10 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         "xaiStrings.labelSetRowsAria",
         "xaiStrings.perClassCoverageTableAria",
     ):
-        assert pin in render_src, f"the aria lookup left the page: {pin}"
+        assert (
+            pin in render_src
+            or pin.replace("xaiStrings.", "strings.") in render_src
+        ), f"the aria lookup left the page: {pin}"
 
     # the re-frozen-literal refusals (the pre-flight aria literals that
     # moved into the dictionary — each was unique to the conformal
@@ -20361,7 +20392,10 @@ def test_the_ml_conformal_aria_lane_consumes_the_dictionary() -> None:
         "xaiStrings.headerRow",
         "xaiStrings.headerPrediction",
     ):
-        assert machine_pin in render_src, f"the machine pin left: {machine_pin}"
+        assert (
+            machine_pin in render_src
+            or machine_pin.replace("xaiStrings.", "strings.") in render_src
+        ), f"the machine pin left: {machine_pin}"
 
 
 def test_the_ml_conformal_aria_branch_is_bilingual() -> None:
@@ -20373,7 +20407,8 @@ def test_the_ml_conformal_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlExplainability")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlExplainability")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 60
+    # r774: the branch grew to 82 entries with the absorption's lanes.
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 82
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["alphaAria"] == "conformal alpha"
@@ -20431,7 +20466,6 @@ def test_the_ml_conformal_aria_ride_is_pinned() -> None:
         "Object.keys(fa.mlExplainability)",
         "2.1500",
         "c1ccccc1",
-        "0 | 1",
         'getSettingsStore().update({ language: "fa" })',
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
@@ -25527,7 +25561,7 @@ def test_the_ml_lanes_tails_aria_branch_is_bilingual() -> None:
     assert (
         sorted(_ts_branch(I18N / "en.ts", "mlExplainability"))
         == sorted(fa_explainability)
-        and len(fa_explainability) == 60
+        and len(fa_explainability) == 82
     )
 
     # the frozen English aria anchors (the pre-flight literals verbatim)

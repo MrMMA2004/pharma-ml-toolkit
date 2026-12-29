@@ -4621,74 +4621,6 @@
         "title": "FeaturePermutationRequest",
         "type": "object"
       },
-      "IntegratedGradientsRequest": {
-        "description": "One local Integrated Gradients explanation for a tabular Torch model.",
-        "properties": {
-          "baseline": {
-            "default": "dataset_median",
-            "enum": [
-              "dataset_median",
-              "zero"
-            ],
-            "title": "Baseline",
-            "type": "string"
-          },
-          "dataset_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dataset Id"
-          },
-          "max_baseline_rows": {
-            "default": 256,
-            "maximum": 512,
-            "minimum": 2,
-            "title": "Max Baseline Rows",
-            "type": "integer"
-          },
-          "model_id": {
-            "title": "Model Id",
-            "type": "string"
-          },
-          "output_index": {
-            "default": 0,
-            "maximum": 255,
-            "minimum": 0,
-            "title": "Output Index",
-            "type": "integer"
-          },
-          "row_index": {
-            "minimum": 0,
-            "title": "Row Index",
-            "type": "integer"
-          },
-          "seed": {
-            "default": 42,
-            "maximum": 2147483647,
-            "minimum": 0,
-            "title": "Seed",
-            "type": "integer"
-          },
-          "steps": {
-            "default": 64,
-            "maximum": 256,
-            "minimum": 2,
-            "title": "Steps",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "model_id",
-          "row_index"
-        ],
-        "title": "IntegratedGradientsRequest",
-        "type": "object"
-      },
       "FactorSpecModel": {
         "description": "One declared factor: name, range, optional unit.",
         "properties": {
@@ -7203,13 +7135,17 @@
             "type": "string"
           },
           "model_id": {
-            "title": "Model Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
           }
         },
-        "required": [
-          "model_id"
-        ],
         "title": "MLReportRequest",
         "type": "object"
       },
@@ -12912,47 +12848,35 @@
         "type": "object"
       },
       "DLObjectiveSplitResponse": {
+        "description": "The actual seeded objective split used for HPO candidate ranking.",
         "properties": {
           "strategy": {
-            "type": "string",
+            "const": "seeded_random_holdout",
             "title": "Strategy",
-            "const": "seeded_random_holdout"
+            "type": "string"
           },
           "training_rows": {
-            "type": "integer",
             "minimum": 1,
-            "title": "Training Rows"
+            "title": "Training Rows",
+            "type": "integer"
           },
           "validation_rows": {
-            "type": "integer",
             "minimum": 2,
-            "title": "Validation Rows"
+            "title": "Validation Rows",
+            "type": "integer"
           }
         },
-        "type": "object",
         "required": [
           "strategy",
           "training_rows",
           "validation_rows"
         ],
-        "title": "DLObjectiveSplitResponse"
+        "title": "DLObjectiveSplitResponse",
+        "type": "object"
       },
       "DLTuneTrialResponse": {
+        "description": "One completed HPO trial in the study's smaller-is-better scale.",
         "properties": {
-          "number": {
-            "type": "integer",
-            "minimum": 0,
-            "title": "Number"
-          },
-          "params": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Params"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
           "duration": {
             "anyOf": [
               {
@@ -12961,81 +12885,96 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Duration"
+          },
+          "number": {
+            "minimum": 0,
+            "title": "Number",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
           }
         },
-        "type": "object",
         "required": [
           "number",
           "params",
           "value"
         ],
-        "title": "DLTuneTrialResponse"
+        "title": "DLTuneTrialResponse",
+        "type": "object"
       },
       "DLTuneReportResponse": {
+        "description": "Typed report for the DL hyperparameter-selection stage.\n\nbest_score is a model-selection score on the repeated objective\nholdout, not an independent estimate of generalization. The final model\nis refit on all source rows, so no post-refit score on that holdout is\npublished.",
         "properties": {
           "best_params": {
             "additionalProperties": true,
-            "type": "object",
-            "title": "Best Params"
+            "title": "Best Params",
+            "type": "object"
           },
           "best_score": {
-            "type": "number",
-            "title": "Best Score"
+            "title": "Best Score",
+            "type": "number"
           },
-          "score_role": {
-            "type": "string",
-            "title": "Score Role",
-            "const": "hyperparameter_selection"
+          "n_trials": {
+            "maximum": 50,
+            "minimum": 1,
+            "title": "N Trials",
+            "type": "integer"
           },
           "objective_split": {
             "$ref": "#/components/schemas/DLObjectiveSplitResponse"
           },
-          "n_trials": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 50,
-            "title": "N Trials"
-          },
-          "task": {
-            "type": "string",
-            "enum": [
-              "classification",
-              "regression"
-            ],
-            "title": "Task"
-          },
-          "trials": {
-            "items": {
-              "$ref": "#/components/schemas/DLTuneTrialResponse"
-            },
-            "type": "array",
-            "title": "Trials"
-          },
           "sampler": {
-            "type": "string",
             "enum": [
               "tpe",
               "random"
             ],
-            "title": "Sampler"
+            "title": "Sampler",
+            "type": "string"
           },
-          "seed": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "title": "Seed"
+          "score_role": {
+            "const": "hyperparameter_selection",
+            "title": "Score Role",
+            "type": "string"
           },
           "searched": {
             "additionalProperties": {
               "additionalProperties": true,
               "type": "object"
             },
-            "type": "object",
-            "title": "Searched"
+            "title": "Searched",
+            "type": "object"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "title": "Task",
+            "type": "string"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/DLTuneTrialResponse"
+            },
+            "title": "Trials",
+            "type": "array"
           }
         },
-        "type": "object",
         "required": [
           "best_params",
           "best_score",
@@ -13048,19 +12987,21 @@
           "seed",
           "searched"
         ],
-        "title": "DLTuneReportResponse"
+        "title": "DLTuneReportResponse",
+        "type": "object"
       },
       "DLTrainSyncResponse": {
+        "description": "Synchronous response; tune is null for fixed-configuration fit.",
         "properties": {
           "mode": {
-            "type": "string",
+            "const": "sync",
             "title": "Mode",
-            "const": "sync"
+            "type": "string"
           },
           "model": {
             "additionalProperties": true,
-            "type": "object",
-            "title": "Model"
+            "title": "Model",
+            "type": "object"
           },
           "tune": {
             "anyOf": [
@@ -13073,32 +13014,279 @@
             ]
           }
         },
-        "type": "object",
         "required": [
           "mode",
           "model"
         ],
-        "title": "DLTrainSyncResponse"
+        "title": "DLTrainSyncResponse",
+        "type": "object"
       },
       "DLTrainJobResponse": {
+        "description": "Managed-job submission response; its eventual result uses the job API.",
         "properties": {
-          "mode": {
-            "type": "string",
-            "title": "Mode",
-            "const": "job"
-          },
           "job": {
             "additionalProperties": true,
-            "type": "object",
-            "title": "Job"
+            "title": "Job",
+            "type": "object"
+          },
+          "mode": {
+            "const": "job",
+            "title": "Mode",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "mode",
           "job"
         ],
-        "title": "DLTrainJobResponse"
+        "title": "DLTrainJobResponse",
+        "type": "object"
+      },
+      "DatasetCardRequest": {
+        "description": "``POST /api/v1/datasets/{id}/card`` — render a dataset card.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "fmt": {
+            "default": "md",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          }
+        },
+        "title": "DatasetCardRequest",
+        "type": "object"
+      },
+      "ModelCardRequest": {
+        "description": "``POST /api/v1/ml/model-card`` — render a model card for a\nsession-trained model.\n\n``dataset_id`` (optional) feeds the applicability-domain box from\nthe registered training frame; without it the card carries the box\nrecorded at train time (if any) and says so honestly otherwise.\n``fmt`` selects the rendered artefact (``md`` / ``html`` / ``json``);\nthe card dict is always returned alongside.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "fmt": {
+            "default": "md",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          }
+        },
+        "title": "ModelCardRequest",
+        "type": "object"
+      },
+      "WorkflowReplayRequest": {
+        "description": "Re-run a previously persisted/in-session workflow run.\n\nThe run's stored spec is reused; optional overrides change the seed,\nthe records (or synthetic count) and per-node parameters.  A run\nwithout a stored spec cannot be replayed and is refused verbatim.",
+        "properties": {
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "sync",
+              "job"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "n_synthetic": {
+            "anyOf": [
+              {
+                "maximum": 30,
+                "minimum": 12,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Synthetic"
+          },
+          "param_overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Param Overrides",
+            "type": "object"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "use_cache": {
+            "default": false,
+            "title": "Use Cache",
+            "type": "boolean"
+          }
+        },
+        "title": "WorkflowReplayRequest",
+        "type": "object"
+      },
+      "IntegratedGradientsRequest": {
+        "description": "One local Integrated Gradients explanation for a tabular Torch model.",
+        "properties": {
+          "baseline": {
+            "default": "dataset_median",
+            "enum": [
+              "dataset_median",
+              "zero"
+            ],
+            "title": "Baseline",
+            "type": "string"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "max_baseline_rows": {
+            "default": 256,
+            "maximum": 512,
+            "minimum": 2,
+            "title": "Max Baseline Rows",
+            "type": "integer"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "output_index": {
+            "default": 0,
+            "maximum": 255,
+            "minimum": 0,
+            "title": "Output Index",
+            "type": "integer"
+          },
+          "row_index": {
+            "minimum": 0,
+            "title": "Row Index",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "steps": {
+            "default": 64,
+            "maximum": 256,
+            "minimum": 2,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_id",
+          "row_index"
+        ],
+        "title": "IntegratedGradientsRequest",
+        "type": "object"
       },
       "DLCrossValidationRequest": {
         "properties": {
@@ -20625,7 +20813,7 @@
     "/api/v1/ml/feature-permutation": {
       "post": {
         "description": "Bounded, model-agnostic output-sensitivity diagnostic for tabular estimators.",
-        "operationId": "feature_permutation_api_v1_ml_feature_permutation_post",
+        "operationId": "feature_permutation_route_api_v1_ml_feature_permutation_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -20793,50 +20981,6 @@
           }
         },
         "summary": "Import Model Bundle",
-        "tags": [
-          "ml"
-        ]
-      }
-    },
-    "/api/v1/ml/integrated-gradients": {
-      "post": {
-        "description": "Bounded local attribution for fitted tabular Torch estimators.\n\nThe selected row is explained through the estimator's public output:\nclass probability for classification, or original-scale prediction\nfor regression. The default reference is the per-feature median of\na seeded, bounded sample from the selected registered dataset.",
-        "operationId": "integrated_gradients_route_api_v1_ml_integrated_gradients_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IntegratedGradientsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Integrated Gradients Route Api V1 Ml Integrated Gradients Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Integrated Gradients Route",
         "tags": [
           "ml"
         ]
@@ -24360,8 +24504,8 @@
     },
     "/api/v1/workflow/preflight": {
       "post": {
-        "description": "Readiness report for a template/spec: per-node checks for feeds,\noptional dependencies, input files and the Vina executable.  No\nstep runs during preflight.",
-        "operationId": "preflight_api_v1_workflow_preflight_post",
+        "description": "Readiness report for a template/spec: per-node checks for feeds,\noptional dependencies, input files and the Vina executable.  No\nstep runs during preflight. (The r774 rename keeps this symbol\ndistinct from the system lane's probe ``preflight``.)",
+        "operationId": "spec_preflight_api_v1_workflow_preflight_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -24378,7 +24522,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Preflight Api V1 Workflow Preflight Post",
+                  "title": "Response Spec Preflight Api V1 Workflow Preflight Post",
                   "type": "object"
                 }
               }
@@ -24396,7 +24540,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Preflight",
+        "summary": "Spec Preflight",
         "tags": [
           "workflow"
         ]
@@ -24846,6 +24990,857 @@
         "summary": "Validate",
         "tags": [
           "workflow"
+        ]
+      }
+    },
+    "/api/v1/datasets/card": {
+      "post": {
+        "operationId": "dataset_card_top_api_v1_datasets_card_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Card Top Api V1 Datasets Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Card Top",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/dataset-card": {
+      "post": {
+        "operationId": "dataset_card_top_api_v1_datasets_dataset_card_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Card Top Api V1 Datasets Dataset Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Card Top",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/card": {
+      "get": {
+        "operationId": "dataset_card_get_api_v1_datasets__dataset_id__card_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "task",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fmt",
+            "required": false,
+            "schema": {
+              "default": "md",
+              "title": "Fmt",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Card Get Api V1 Datasets  Dataset Id  Card Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Card Get",
+        "tags": [
+          "datasets"
+        ]
+      },
+      "post": {
+        "operationId": "dataset_card_route_api_v1_datasets__dataset_id__card_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DatasetCardRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Card Route Api V1 Datasets  Dataset Id  Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Card Route",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/dataset-card": {
+      "get": {
+        "operationId": "dataset_card_get_api_v1_datasets__dataset_id__dataset_card_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "task",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fmt",
+            "required": false,
+            "schema": {
+              "default": "md",
+              "title": "Fmt",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Card Get Api V1 Datasets  Dataset Id  Dataset Card Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Card Get",
+        "tags": [
+          "datasets"
+        ]
+      },
+      "post": {
+        "operationId": "dataset_card_route_api_v1_datasets__dataset_id__dataset_card_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DatasetCardRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Card Route Api V1 Datasets  Dataset Id  Dataset Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Card Route",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/ml/card": {
+      "post": {
+        "operationId": "model_card_route_api_v1_ml_card_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Model Card Route Api V1 Ml Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Card Route",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/model-card": {
+      "post": {
+        "operationId": "model_card_route_api_v1_ml_model_card_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Model Card Route Api V1 Ml Model Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Card Route",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/trained/{model_id}/card": {
+      "get": {
+        "operationId": "model_card_for_trained_get_api_v1_ml_trained__model_id__card_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dataset_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fmt",
+            "required": false,
+            "schema": {
+              "default": "md",
+              "title": "Fmt",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Model Card For Trained Get Api V1 Ml Trained  Model Id  Card Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Card For Trained Get",
+        "tags": [
+          "ml"
+        ]
+      },
+      "post": {
+        "operationId": "model_card_for_trained_post_api_v1_ml_trained__model_id__card_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ModelCardRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Model Card For Trained Post Api V1 Ml Trained  Model Id  Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Card For Trained Post",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/trained/{model_id}/model-card": {
+      "get": {
+        "operationId": "model_card_for_trained_get_api_v1_ml_trained__model_id__model_card_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dataset_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fmt",
+            "required": false,
+            "schema": {
+              "default": "md",
+              "title": "Fmt",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Model Card For Trained Get Api V1 Ml Trained  Model Id  Model Card Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Card For Trained Get",
+        "tags": [
+          "ml"
+        ]
+      },
+      "post": {
+        "operationId": "model_card_for_trained_post_api_v1_ml_trained__model_id__model_card_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ModelCardRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Model Card For Trained Post Api V1 Ml Trained  Model Id  Model Card Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Card For Trained Post",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/workflow/runs/{run_id}/replay": {
+      "post": {
+        "description": "Replay a stored workflow run (item 12): reuse its spec, re-execute.\n\nThe run's stored spec is required; a run without one is refused\nverbatim.  Optional overrides change the seed/records/params.",
+        "operationId": "replay_run_api_v1_workflow_runs__run_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowReplayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Replay Run Api V1 Workflow Runs  Run Id  Replay Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay Run",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/v1/ml/integrated-gradients": {
+      "post": {
+        "description": "Bounded local attribution for fitted tabular Torch estimators.\n\nThe selected row is explained through the estimator's public output:\nclass probability for classification, or original-scale prediction\nfor regression. The default reference is the per-feature median of\na seeded, bounded sample from the selected registered dataset.",
+        "operationId": "integrated_gradients_route_api_v1_ml_integrated_gradients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegratedGradientsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Integrated Gradients Route Api V1 Ml Integrated Gradients Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Integrated Gradients Route",
+        "tags": [
+          "ml"
         ]
       }
     },

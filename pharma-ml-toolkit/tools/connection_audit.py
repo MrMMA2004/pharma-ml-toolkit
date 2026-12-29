@@ -524,7 +524,86 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "with its engine + REST contract + API tests; the SPA panel is the "
         "registered next step (PART35_IMPLEMENTATION_REPORT r773 entry)"
     ),
+    # r774 (the part35-followups absorption): the card-export family —
+    # dataset cards and model cards rendered as Markdown/HTML artifacts
+    # through the datasets and ml routes. The engines and the twelve REST
+    # variants ship whole (tests/api/test_card_export_api.py drives both
+    # card kinds end to end, artifact download included); the SPA surface
+    # (a card lane in the Datasets and Model workspaces) is the registered
+    # next step — the capability registry records the same honesty
+    # (ml.model_card / ml.dataset_card seated as "api").
+    "POST /api/v1/datasets/{dataset_id}/dataset-card": (
+        "backend-first card export: the dataset card renders via the "
+        "datasets route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "GET /api/v1/datasets/{dataset_id}/dataset-card": (
+        "backend-first card export: the dataset card renders via the "
+        "datasets route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "POST /api/v1/datasets/{dataset_id}/card": (
+        "backend-first card export: the dataset card renders via the "
+        "datasets route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "GET /api/v1/datasets/{dataset_id}/card": (
+        "backend-first card export: the dataset card renders via the "
+        "datasets route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "POST /api/v1/datasets/dataset-card": (
+        "backend-first card export: the dataset card renders via the "
+        "datasets route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "POST /api/v1/datasets/card": (
+        "backend-first card export: the dataset card renders via the "
+        "datasets route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "POST /api/v1/ml/card": (
+        "backend-first card export: the model card renders via the ml "
+        "route family with API tests; the SPA card lane is the registered "
+        "next step (r774)"
+    ),
+    "POST /api/v1/ml/model-card": (
+        "backend-first card export: the model card renders via the ml "
+        "route family with API tests; the SPA card lane is the registered "
+        "next step (r774)"
+    ),
+    "POST /api/v1/ml/trained/{model_id}/model-card": (
+        "backend-first card export: the trained model's card renders via "
+        "the ml route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "POST /api/v1/ml/trained/{model_id}/card": (
+        "backend-first card export: the trained model's card renders via "
+        "the ml route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "GET /api/v1/ml/trained/{model_id}/model-card": (
+        "backend-first card export: the trained model's card renders via "
+        "the ml route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    "GET /api/v1/ml/trained/{model_id}/card": (
+        "backend-first card export: the trained model's card renders via "
+        "the ml route family with API tests; the SPA card lane is the "
+        "registered next step (r774)"
+    ),
+    # r774 (the part35-followups absorption): the workflow replay lane.
+    # The stored-spec replay ships whole (engine + route + API tests);
+    # the SPA replay action in the Workflow workspace is the registered
+    # next step.
+    "POST /api/v1/workflow/runs/{run_id}/replay": (
+        "backend-first workflow replay: the stored-spec re-execution ships "
+        "with its engine + REST contract + API tests; the SPA replay "
+        "action is the registered next step (r774)"
+    ),
 }
+
+
 def run_audit() -> dict[str, Any]:
     schema, ops, ws_paths = live_backend()
 

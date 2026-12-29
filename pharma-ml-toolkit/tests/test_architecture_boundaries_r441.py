@@ -530,7 +530,14 @@ cancellation signal), AND the two runtime modules whose record types
         live outside this layer, the science below it."""
         expected = {
             "events": set(),
-            "jobs": {"pharmaml.runtime.events", "pharmaml.runtime.workloads"},
+            # r774 truing: the r773 cancellable admission wait needs the
+            # scheduler's AdmissionRefused type — a runtime-sibling import
+            # (intra-layer, like events/workloads), never a cross-layer edge.
+            "jobs": {
+                "pharmaml.runtime.compute_scheduler",
+                "pharmaml.runtime.events",
+                "pharmaml.runtime.workloads",
+            },
             # Part 35 Phase 3: the scheduler shares the one cross-cutting
             # memory probe (utils.resources) instead of duplicating it.
             "compute_scheduler": {"pharmaml.utils.resources"},

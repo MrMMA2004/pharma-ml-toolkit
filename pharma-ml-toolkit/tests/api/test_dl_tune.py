@@ -338,6 +338,8 @@ def test_cancellation_between_trials_lands_cancelled(client):
 
 def test_openapi_publishes_typed_tune_report_and_no_post_refit_metric(client):
     """The runtime OpenAPI schema must match the DL tune response contract."""
+    # r774: the app's own contract route (§9.4 — docs disabled, the
+    # schema lives at /api/openapi.json)
     document = client.get("/api/openapi.json").json()
     response_schema = (
         document["paths"]["/api/v1/dl/train"]["post"]["responses"]["200"]

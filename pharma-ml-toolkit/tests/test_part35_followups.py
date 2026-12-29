@@ -6,6 +6,7 @@ Every test uses the real engines/routes; no fabricated result is pinned.
 
 from __future__ import annotations
 
+import os
 import stat
 import subprocess
 import sys
@@ -48,6 +49,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _fake_vina(tmp_path) -> str:
+    """An executable that writes a two-pose Vina output PDBQT.
+
+    The r774 Windows twin (the run-128 catch, the same class as the
+    phase5 heal): a POSIX shell stub is not a valid Win32 application
+    (WinError 193), so Windows gets a .bat twin; the docking resolver's
+    non-PE pass-through accepts either.
+    """
+    if os.name == "nt":
+        script = tmp_path / "fake-vina.bat"
+        script.write_text(
+            "@echo off\r\n"
+            "setlocal enabledelayedexpansion\r\n"
+            'set "out="\r\n'
+            'set "prev="\r\n'
+            "for %%a in (%*) do (\r\n"
+            '  if "!prev!"=="--out" set "out=%%a"\r\n'
+            '  set "prev=%%a"\r\n'
+            ")\r\n"
+            '> "!out!" echo REMARK VINA RESULT:    -7.5      0.000      0.000\r\n'
+            '>> "!out!" echo REMARK VINA RESULT:    -6.2      1.234      2.345\r\n'
+            '>> "!out!" echo END\r\n'
+            "exit /b 0\r\n",
+            encoding="utf-8",
+        )
+        return str(script)
     script = tmp_path / "fake-vina"
     script.write_text(
         "#!/bin/sh\n"
@@ -417,7 +443,9 @@ class TestProvenance:
             "vina_bin": _fake_vina(tmp_path),
         })["vina_report"]
         provenance = report["provenance"]
-        assert provenance["executable"].endswith("fake-vina")
+        # the stem comparison holds across the POSIX stub and the
+        # Windows .bat twin (r774)
+        assert Path(provenance["executable"]).stem == "fake-vina"
         assert len(provenance["ligand"]["sha256"]) == 64
         assert provenance["receptor"]["bytes"] == ligand.stat().st_size
         assert provenance["output"]["bytes"] > 0

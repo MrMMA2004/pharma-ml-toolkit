@@ -28,6 +28,7 @@ Plus the roadmap's own honesty clauses:
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -47,6 +48,16 @@ USE_CASE = (
     REPO / "src" / "pharmaml" / "application" / "deep_learning.py"
 )
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
+
+
+FRONTEND = REPO / "frontend"
+CONTRACTS = REPO / "contracts"
+
+
+def _read(path: Path) -> str:
+    """The r774 absorption's convention (the branch's tests read the
+    generated types and the contract through the flat reader)."""
+    return path.read_text(encoding="utf-8")
 
 
 def _page() -> str:

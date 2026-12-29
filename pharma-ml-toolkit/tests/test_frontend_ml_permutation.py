@@ -38,7 +38,7 @@ def test_feature_permutation_endpoint_is_consumed_by_both_workflows() -> None:
 
     assert "/api/v1/ml/feature-permutation" in service
     assert "FeaturePermutationRequest" in service
-    assert 'operations["feature_permutation_api_v1_ml_feature_permutation_post"]' in contract
+    assert 'operations["feature_permutation_route_api_v1_ml_feature_permutation_post"]' in contract
     assert 'components["schemas"]["FeaturePermutationRequest"]' in contract
     assert "ModelOutputSensitivityLane" in ml_lane
     assert "ModelOutputSensitivityLane" in dl_page

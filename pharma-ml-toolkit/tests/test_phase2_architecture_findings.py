@@ -91,10 +91,22 @@ def test_r03_backend_only_lane_is_the_documented_tauri_shutdown() -> None:
     reasons = module.BACKEND_ONLY_REASONS
     # r773: the multitask analyze lane joins the reason table (the
     # backend-first delivery with the SPA panel the registered next
-    # step) -- two honest reasons now, one per deliberate lane.
-    assert set(reasons) == {
-        "POST /api/v1/ml/multitask/analyze",
-        "POST /api/v1/system/shutdown",
-    }
+    # step). r774: the card-export family (twelve dataset/model card
+    # lanes across the datasets and ml route families) and the stored-
+    # spec workflow replay join the same honesty -- fifteen deliberate
+    # lanes now, each carrying its own reason string.
+    assert "POST /api/v1/ml/multitask/analyze" in reasons
+    assert "POST /api/v1/system/shutdown" in reasons
     assert "Tauri" in reasons["POST /api/v1/system/shutdown"]
     assert "backend-first" in reasons["POST /api/v1/ml/multitask/analyze"]
+    card_lanes = sorted(lane for lane in reasons if lane.endswith("card"))
+    assert len(card_lanes) == 12, card_lanes
+    assert all(lane.startswith(("POST /api/v1/", "GET /api/v1/"))
+               for lane in card_lanes)
+    assert "POST /api/v1/workflow/runs/{run_id}/replay" in reasons
+    assert all("backend-first" in reasons[lane]
+               for lane in card_lanes
+               + ["POST /api/v1/workflow/runs/{run_id}/replay"])
+    # the table stays deliberate: nothing beyond the two original lanes
+    # plus the thirteen r774 card/replay entries may appear unexplained.
+    assert len(reasons) == 15, sorted(reasons)

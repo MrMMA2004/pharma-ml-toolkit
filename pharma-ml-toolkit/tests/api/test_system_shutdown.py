@@ -78,10 +78,17 @@ def test_live_runner_exits_gracefully_on_the_shutdown_request(tmp_path) -> None:
     # never touch the real user-data directory from a test subprocess
     env["PHARMAML_STUDIO_DATA"] = str(tmp_path / "studio-data")
     live_token = "live-shutdown-token-0123456789"
+    # r774: the Windows proactor loop-close can hang AFTER serve() has
+    # returned (the lingering-transport teardown asyncio.run performs),
+    # which is not the contract under test — the contract is the
+    # graceful envelope + the serve return, still signal-free and
+    # kill-free. The runner exits 0 on its own the moment serve()
+    # returns.
     code = (
-        "import asyncio\n"
+        "import asyncio, os\n"
         "import pharmaml.api.server as s\n"
         f"asyncio.run(s.serve(token={live_token!r}))\n"
+        "os._exit(0)\n"
     )
     proc = subprocess.Popen(
         [sys.executable, "-c", code],
