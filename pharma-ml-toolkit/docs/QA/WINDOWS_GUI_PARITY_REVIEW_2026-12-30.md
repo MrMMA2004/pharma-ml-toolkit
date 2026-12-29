@@ -81,16 +81,19 @@ Legend: **Present** = current Windows GUI has an owned workflow; **Implemented i
 | Dataset import, inspect/profile, validation, clean/standardize, descriptors/fingerprints, splits/leakage audit, visualization, export | Datasets | Present | Preserve existing stages and avoid duplication. |
 | Dataset combine, merge, GroupBy, pivot, string cleaning, time-series resampling, rolling statistics, safe row filtering | Datasets → Inspect | Implemented in this branch | Expose existing reshape engines through a typed API and preview/register UI. |
 | ML supervised / unsupervised / semi-supervised, model fitting, evaluation, feature analysis, AD, explainability | Machine Learning | Present / verify feature-by-feature | Keep current ML engines and current resource-aware scheduling; do not port old worker code. |
+| Best-of-ML add-ons (privacy, recommender, LSH/ANN, adversarial audit, time-series, Apriori) | ML → Algorithm Catalog | Implemented in this branch | Six bounded dataset-backed operations now use the maintained scientific engines; DP remains explicitly non-production without a persistent release ledger. |
 | DL workflows and efficiency options | Deep Learning | Present / verify feature-by-feature | Reuse current DL service contracts. |
 | Generative model families | Generative AI | Present / verify feature-by-feature | Keep this workflow as the owner. |
 | REINVENT score-transform configuration and preview | Generative AI | Partial / verify | Backend transform utilities and tests exist; an explicit Windows configuration/preview surface was not confirmed in this pass. |
 | Docking and Vina jobs | Molecular Docking | Present | Do not copy fixed-path legacy wrappers or uploaded binaries. |
 | PK/PD and DDI / exposure-response | PK/PD | Present | Keep current domain-specific engines. |
 | Trajectory / MD analyses | Molecular Dynamics Analysis | Present | Do not duplicate `MD_analysis.py`; verify each requested metric against current API/tests. |
+| Numeric Image Lab matrix, cell inspection and ROI summaries | Visualization → Inspect | Implemented in this branch | Bounded registered-dataset matrix projection, optional z-score, click-to-inspect heatmap and half-open ROI statistics; specialized cell-line plate semantics remain out of scope. |
 | Bacteriology and AMR | Bacteriology & AMR | Present | This is not automatically equivalent to the legacy Cell Lines / drug-response workbench. |
 | Cell-line expression / drug-response workbench | Bacteriology & AMR or a domain-owned response lane | Partial / verify | Existing biology and drug-response modules are not proof of complete GUI parity. Map each input/output and scientific validation rule before adding UI. |
 | ResponseAI family / multi-response workflow | ML or domain-owned response lane | Partial / verify | Separate generic response modelling from synthetic demo cards; require real data contracts, target semantics, and validation tests. |
 | Nested validation, three-way uncertainty and binary probability recalibration | ML → Evaluate | Implemented in this branch | Uses registered train/calibration/test datasets, exact key-overlap checks and the shared nested/uncertainty/recalibration engines. Nested execution remains synchronous without fold cancellation. |
+| Session reports and local run diagnostics | Introduction → System | Implemented / present | Existing Diagnostics, Resource Monitor, Job Center and Audit Trail are retained; the new Session Report uses persisted Runs/Jobs/Artifacts and digest-verified HTML artifact download. |
 | Legacy campaign wizard / active-learning extras | Machine Learning | Partial / verify | Port only if the current active-learning workflow does not already cover the same action and safety gates. |
 | Web Console Chem Lab, Docking Parser, Consensus Re-score, pose/RMSD extras, MCTS and most studio diagnostics | Existing domain workflows | Present / verify | Desktop already has the shared chemistry, docking parse/consensus, MCTS, Diagnostics, Resource Monitor and Job Center paths. Avoid duplicate panels. |
 | Utilities, settings, theme, system/resource information | Introduction / application shell | Present / verify | Preserve current application settings and system-monitor contracts; no duplicate legacy settings window. |
@@ -128,7 +131,7 @@ This table records the 29 legacy UI page/dialog modules individually. "Present" 
 | `uncertainty_dialog.py` | ML → Evaluate → Advanced validation | Implemented in this branch | Explicitly registered train/calibration/test inputs, exact key-overlap checks, regression/classification uncertainty and optional diagnostics. Comparing two saved JSON reports remains deferred. |
 | `unsupervised.py` | ML → Unsupervised Learning | Present | Keep clustering/dimensionality-reduction ownership in the current ML workflow. |
 | `utilities.py` | Datasets tools, chemistry, Docking file/ligand workflows and export | Partial | Table merge/filter overlaps are now covered. Legacy table-compare, SMILES annotation, approved-drug filtering and arbitrary docking-folder file operations are not a single coherent new Windows feature; port only those with supported domain contracts and safe managed storage. |
-| `validation_dialog.py` | Datasets validation and ML/DL validation/evaluation | Partial | Data-quality validation is present; nested logistic/ridge validation with inner/outer folds, group handling and fold-boundary cancellation is not confirmed as the same ML action. |
+| `validation_dialog.py` | Machine Learning → Evaluate → Advanced validation | Implemented / partial | Nested Ridge/Logistic validation with inner/outer folds is available; group-aware splitting is supported by the engine. Fold-boundary cancellation/resume remains deferred. |
 
 ## Detailed Web Console component audit
 
@@ -139,18 +142,18 @@ The Web Console remains a separate Next.js surface. Its 31 playground components
 | `batch-configs.tsx` | Workflow/configuration controls | Configuration support exists in owning workflows; no separate desktop card required. |
 | `biology-playground.tsx` | Bacteriology & AMR; ML Drug Response | Partial; cell-line and screening tasks need an exact mapping. |
 | `calc-ui.tsx` | PK/PD and workflow calculators | Partial; only domain-validated calculations should be ported. |
-| `calibration-widget.tsx` | ML / Model Evaluation | Partial; compare with legacy probability recalibration and current conformal lanes. |
+| `calibration-widget.tsx` | ML → Evaluate → Advanced validation | Implemented in this branch; binary probability recalibration and split-conformal uncertainty are distinct actions. |
 | `card-directory.ts` | Workflow registry/search | Present at the workflow-navigation level; Web Console cards do not become desktop workflows. |
 | `card-finder.tsx` | Workflow search | Present in the current shell's workflow search/navigation. |
 | `chem-lab.tsx` | Datasets chemistry/descriptor and Molecular Docking | Partial; only missing chemistry operations with stable backend contracts should move. |
 | `consensus-rescore.tsx` | Molecular Docking → Results / Consensus | Present | Existing Desktop Consensus route and UI select scoring columns, direction and weights over parsed Vina poses. No duplicate rescoring engine is added. |
 | `data-extras.tsx` | Datasets | Partial; each utility must map to a supported dataset lifecycle and avoid parallel import/export paths. |
-| `data-tools.tsx` | Datasets → Inspect; Table Tools | Table transforms restored on this branch; compare remaining file/table utilities separately. |
+| `data-tools.tsx` | Datasets → Inspect; Table Tools | Implemented for the eight validated table operations; other Web-only helpers remain individually scoped. |
 | `deep-learning-card.tsx` | Deep Learning | Present at workflow level; compare only card-specific missing actions. |
 | `docking-extras.tsx` | Molecular Docking | Present / partial | Core pose RMSD, contacts/PLIF, consensus and campaign workflow are present. Arbitrary folder traversal is not copied from the Web Console. |
 | `docking-parser.tsx` | Molecular Docking → Inspect Poses | Present | Vina and DLG parsing routes already feed the desktop pose/result lane. |
 | `feature-factory.tsx` | Datasets descriptors/fingerprints/feature generation | Present; current descriptor catalog and feature-manifest path are authoritative. |
-| `generative-extras.tsx` | Generative AI | Partial; do not assume every card is wired to the real shared objective/validation pipeline. |
+| `generative-extras.tsx` | Generative AI → Generate | Core objectives/score transforms remain owned by the current Generative workflow; Molecule Surgery is now restored in this branch. Other card-specific helpers remain under review. |
 | `heatmap-explorer.tsx` | Visualization / ML figures | Present / verify; avoid a duplicate heatmap implementation. |
 | `ligand-prep.tsx` | Molecular Docking ligand preparation | Present at workflow level; validate format and protonation parity. |
 | `ligand-reconciler.tsx` | Molecular Docking → ligand preparation/import | Deferred / needs domain contract | A generic browser-side fuzzy-name reconciliation is not equivalent to molecular identity. A future desktop port must use canonical structure identifiers, explicit conflict resolution and provenance. |
