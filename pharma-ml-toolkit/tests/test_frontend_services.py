@@ -345,6 +345,17 @@ def test_dataset_rest_surface_covered() -> None:
     )
 
 
+def test_image_lab_matrix_rest_surface_covered() -> None:
+    backend = _backend_routes("visualization.py")
+    path = "/api/v1/visualization/matrix"
+    assert backend.get(path) == {"POST"}, (
+        f"the Image Lab matrix route moved: {backend.get(path)}"
+    )
+
+    client = _read(SERVICES / "visualization" / "imageLab.ts")
+    assert path in _frontend_path_set(client), "the Image Lab client lost its matrix route"
+
+
 def test_best_of_ml_rest_surface_covered() -> None:
     backend = _backend_routes("best_of_ml.py")
     expected = {
