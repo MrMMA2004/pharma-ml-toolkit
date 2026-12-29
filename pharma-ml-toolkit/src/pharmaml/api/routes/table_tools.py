@@ -9,6 +9,7 @@ the correct modelling target before creating a derived dataset.
 from __future__ import annotations
 
 import tempfile
+from collections import Counter
 from pathlib import Path
 from typing import Any, Literal
 
@@ -439,6 +440,31 @@ def reshape_dataset(
             second_record.frame if second_record is not None else None,
             req,
         )
+        if req.operation == "combine" and req.axis == 1 and second_record is not None:
+            left_columns = [str(column) for column in source_record.frame.columns]
+            right_columns = [str(column) for column in second_record.frame.columns]
+            counts = Counter(left_columns + right_columns)
+            left_prefix = (
+                Path(source_record.source_filename).stem or "source"
+            )
+            right_prefix = (
+                Path(second_record.source_filename).stem or "second"
+            )
+            result.columns = [
+                *[
+                    f"{left_prefix}::{column}" if counts[column] > 1 else column
+                    for column in left_columns
+                ],
+                *[
+                    f"{right_prefix}::{column}" if counts[column] > 1 else column
+                    for column in right_columns
+                ],
+            ]
+        else:
+            # Preview labels and the explicit target field must use the same
+            # string representation; pandas may produce integer or tuple
+            # column labels for some reshape operations.
+            result.columns = [str(column) for column in result.columns]
         if result.shape[0] * result.shape[1] > MAX_TABLE_TOOL_OUTPUT_CELLS:
             raise ValueError("The result exceeds the table-tools output size limit.")
         if req.action == "preview":
