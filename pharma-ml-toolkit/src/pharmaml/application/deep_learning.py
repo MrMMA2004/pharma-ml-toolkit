@@ -526,9 +526,14 @@ def cross_validate_tabular_network(
     """
     import pandas as pd
     from sklearn.metrics import (
-        accuracy_score, balanced_accuracy_score, f1_score,
-        mean_absolute_error, mean_squared_error, precision_score,
-        r2_score, recall_score,
+        accuracy_score,
+        balanced_accuracy_score,
+        f1_score,
+        mean_absolute_error,
+        mean_squared_error,
+        precision_score,
+        r2_score,
+        recall_score,
     )
     from sklearn.model_selection import GroupKFold, KFold, StratifiedKFold
 

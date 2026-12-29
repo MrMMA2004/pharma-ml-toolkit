@@ -1184,7 +1184,7 @@ class ActiveLearningRunStore:
                 record.created_at = row["created_at"]
                 self._items[row["run_id"]] = record
                 count += 1
-            except Exception:  # noqa: BLE001 - malformed persisted rows are discarded
+            except Exception:
                 _logger.warning(
                     "discarding unrecoverable active-learning run %s",
                     row.get("run_id"),
@@ -1192,7 +1192,7 @@ class ActiveLearningRunStore:
                 )
                 try:
                     persistence.delete_active_learning_run(row["run_id"])
-                except Exception:  # noqa: BLE001 - cleanup is best effort
+                except Exception:
                     _logger.warning(
                         "could not delete malformed active-learning row %s",
                         row.get("run_id"),

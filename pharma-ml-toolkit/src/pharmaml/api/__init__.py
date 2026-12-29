@@ -232,7 +232,7 @@ def create_app(
         )
         try:
             app.state.active_learning_runs.recover(persistence)
-        except Exception:  # noqa: BLE001 - recovery failure must not block startup
+        except Exception:
             _logger.warning(
                 "active-learning run recovery was skipped", exc_info=True
             )
