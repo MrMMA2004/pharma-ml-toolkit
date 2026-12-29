@@ -129,6 +129,7 @@ from pharmaml.application.deep_learning import (
     train_gnn_network,
     train_tabular_autoencoder,
     train_tabular_network,
+    cross_validate_tabular_network,
     training_progress_hook,
     tune_tabular_network,
 )
@@ -280,6 +281,78 @@ class DLTrainJobResponse(BaseModel):
 
 
 DLTrainResponse = DLTrainSyncResponse | DLTrainJobResponse
+
+
+class DLCrossValidationRequest(BaseModel):
+    """Fold-isolated evaluation of one fixed tabular Torch configuration."""
+
+    dataset_id: str = Field(min_length=1)
+    network: Literal[
+        "deep_mlp_classifier", "deep_mlp_regressor",
+        "residual_mlp_classifier", "residual_mlp_regressor",
+        "tabular_transformer_classifier", "tabular_transformer_regressor",
+    ]
+    hyperparams: dict[str, Any] | None = None
+    folds: int = Field(default=5, ge=2, le=10)
+    strategy: Literal["auto", "stratified", "kfold", "group", "scaffold"] = "auto"
+    group_column: str | None = None
+    smiles_column: str | None = None
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    mode: Literal["job", "sync"] = "job"
+
+
+class DLCrossValidationFoldResponse(BaseModel):
+    fold: int = Field(ge=1)
+    seed: int = Field(ge=0, le=2**31 - 1)
+    train_rows: int = Field(ge=1)
+    validation_rows: int = Field(ge=2)
+    fit_seconds: float = Field(ge=0.0)
+    metrics: dict[str, float]
+    training: dict[str, Any]
+    group_count_train: int | None = None
+    group_count_validation: int | None = None
+    groups_disjoint: bool | None = None
+
+
+class DLCrossValidationSyncResponse(BaseModel):
+    mode: Literal["sync"]
+    dataset_id: str
+    network: str
+    task: Literal["classification", "regression"]
+    strategy: Literal["stratified", "kfold", "group", "scaffold"]
+    folds: int = Field(ge=2, le=10)
+    seed: int = Field(ge=0, le=2**31 - 1)
+    metric_mean: dict[str, float]
+    metric_std: dict[str, float]
+    fold_results: list[DLCrossValidationFoldResponse]
+    protocol: dict[str, Any]
+
+
+class DLCrossValidationJobResponse(BaseModel):
+    mode: Literal["job"]
+    job: dict[str, Any]
+
+
+DLCrossValidationResponse = DLCrossValidationSyncResponse | DLCrossValidationJobResponse
+
+
+def _dl_cv_body(
+    dataset_id: str, dataset_X, dataset_y, network_name: str,
+    hyperparams: dict[str, Any] | None, folds: int, strategy: str, seed: int,
+    groups=None, smiles=None, manager=None, job_id: str | None = None,
+    cancel_event=None,
+) -> dict:
+    """Compatibility facade to the Application-layer CV use case."""
+    from pharmaml.application.descriptors import UseCaseCancelled
+    try:
+        return cross_validate_tabular_network(
+            dataset_id, dataset_X, dataset_y, network_name, hyperparams,
+            folds, strategy, seed, groups=groups, smiles=smiles,
+            manager=manager, job_id=job_id, cancel_event=cancel_event,
+        )
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
+
 
 def _build_search_space(
     search: dict[str, dict[str, Any]] | None, network_name: str
@@ -453,6 +526,98 @@ def _dl_matrix_bytes(X) -> int:
     from pharmaml.ml.parallelism import _matrix_bytes
 
     return int(_matrix_bytes(X))
+
+
+@router.post("/cross-validation", response_model=DLCrossValidationResponse)
+def dl_cross_validation(
+    req: DLCrossValidationRequest, request: Request
+) -> DLCrossValidationJobResponse | DLCrossValidationSyncResponse:
+    """Run fixed-configuration, fold-isolated CV for a tabular Torch model."""
+    dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    _, task = _NETWORKS[req.network]
+    if dataset.task != task:
+        raise HTTPException(
+            status_code=422,
+            detail=f"network {req.network!r} is a {task} model but dataset is {dataset.task}",
+        )
+    hyperparams = _resolve_hyperparams(req.hyperparams, req.network)
+    strategy = req.strategy
+    if strategy == "auto":
+        strategy = "stratified" if task == "classification" else "kfold"
+    if strategy == "stratified" and task != "classification":
+        raise HTTPException(status_code=422, detail="stratified CV is only valid for classification")
+    if strategy == "kfold" and task != "regression":
+        raise HTTPException(status_code=422, detail="plain KFold is reserved for regression")
+    if len(dataset.X) != len(dataset.y):
+        raise HTTPException(status_code=422, detail="dataset features and target are not row-aligned")
+    if len(dataset.X) < req.folds * 2:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{req.folds}-fold CV needs at least {req.folds * 2} rows",
+        )
+
+    frame = getattr(dataset, "frame", None)
+    groups = None
+    smiles = None
+    if strategy in {"group", "scaffold"} and (
+        frame is None or len(frame) != len(dataset.X)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="group/scaffold CV requires the original row-aligned dataset frame",
+        )
+    if strategy == "group":
+        if not req.group_column:
+            raise HTTPException(status_code=422, detail="group CV requires an explicit group_column")
+        if req.group_column not in frame.columns:
+            raise HTTPException(status_code=422, detail=f"group column {req.group_column!r} is not in the dataset")
+        if req.group_column in dataset.X.columns or req.group_column == dataset.target:
+            raise HTTPException(status_code=422, detail="group_column must be metadata, not a model feature or target")
+        groups = frame[req.group_column].tolist()
+    elif req.group_column is not None:
+        raise HTTPException(status_code=422, detail="group_column is only accepted for group CV")
+    if strategy == "scaffold":
+        if not req.smiles_column:
+            raise HTTPException(status_code=422, detail="scaffold CV requires an explicit smiles_column")
+        if req.smiles_column not in frame.columns:
+            raise HTTPException(status_code=422, detail=f"SMILES column {req.smiles_column!r} is not in the dataset")
+        values = frame[req.smiles_column]
+        if bool(values.isna().any()) or bool(values.astype(str).str.strip().eq("").any()):
+            raise HTTPException(status_code=422, detail="scaffold CV refuses missing or blank SMILES values")
+        smiles = values.astype(str).tolist()
+    elif req.smiles_column is not None:
+        raise HTTPException(status_code=422, detail="smiles_column is only accepted for scaffold CV")
+
+    call_args = {
+        "dataset_id": req.dataset_id, "dataset_X": dataset.X,
+        "dataset_y": dataset.y, "network_name": req.network,
+        "hyperparams": hyperparams, "folds": req.folds,
+        "strategy": strategy, "seed": req.seed,
+        "groups": groups, "smiles": smiles,
+    }
+    if req.mode == "sync":
+        try:
+            result = _dl_cv_body(**call_args)
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return DLCrossValidationSyncResponse(mode="sync", **result)
+
+    manager = request.app.state.job_manager
+    job = manager.submit(
+        "dl.cross-validation", "deep-learning", _dl_cv_body,
+        configuration={
+            "dataset_id": req.dataset_id, "network": req.network,
+            "folds": req.folds, "strategy": strategy, "seed": req.seed,
+            "hyperparams": hyperparams,
+        },
+        requested_workers=1, matrix_bytes=_dl_matrix_bytes(dataset.X),
+        manager=manager, **call_args,
+    )
+    return DLCrossValidationJobResponse(mode="job", job=job.public())
+
+
 @router.post("/train", response_model=DLTrainResponse)
 def dl_train(
     req: DLTrainRequest, request: Request

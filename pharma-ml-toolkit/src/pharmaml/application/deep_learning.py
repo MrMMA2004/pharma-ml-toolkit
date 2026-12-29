@@ -505,6 +505,209 @@ def tune_tabular_network(
     }
 
 
+
+
+# -- fold-isolated tabular Torch cross-validation ------------------------------
+
+
+def cross_validate_tabular_network(
+    dataset_id: str, dataset_X, dataset_y, network_name: str,
+    hyperparams: dict[str, Any] | None, folds: int, strategy: str, seed: int,
+    groups=None, smiles=None, manager=None, job_id: str | None = None,
+    cancel_event=None,
+) -> dict[str, Any]:
+    """Evaluate one fixed tabular Torch configuration using outer CV folds.
+
+    Every fold creates a fresh estimator. Feature/target scaling and the
+    optional early-stopping validation carve are fitted only from that
+    outer fold's training rows. The outer validation fold is reserved for
+    scoring. Hyperparameters are fixed; selection requires nested CV.
+    Fold estimators are temporary and are never registered.
+    """
+    import pandas as pd
+    from sklearn.metrics import (
+        accuracy_score, balanced_accuracy_score, f1_score,
+        mean_absolute_error, mean_squared_error, precision_score,
+        r2_score, recall_score,
+    )
+    from sklearn.model_selection import GroupKFold, KFold, StratifiedKFold
+
+    cls, task = NETWORKS[network_name]
+    if isinstance(folds, bool) or not isinstance(folds, int) or not 2 <= folds <= 10:
+        raise DataValidationError("folds must be an integer between 2 and 10")
+    n_rows = len(dataset_X)
+    if n_rows != len(dataset_y):
+        raise DataValidationError("feature matrix and target row counts do not match")
+    if n_rows < folds * 2:
+        raise DataValidationError(
+            f"{folds}-fold CV needs at least {folds * 2} rows; received {n_rows}"
+        )
+    try:
+        X_values = np.asarray(dataset_X.to_numpy(), dtype=float)
+        y_values = np.asarray(dataset_y).reshape(-1)
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise DataValidationError(f"CV needs numeric tabular features and a 1-D target: {exc}") from exc
+    if X_values.ndim != 2 or X_values.shape[1] == 0 or not np.isfinite(X_values).all():
+        raise DataValidationError("CV requires at least one feature and all feature values finite")
+    if y_values.size != n_rows or bool(pd.isna(y_values).any()):
+        raise DataValidationError("CV requires one non-missing target value per row")
+    if task == "regression":
+        try:
+            y_values = np.asarray(y_values, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise DataValidationError(f"regression target must be numeric: {exc}") from exc
+        if not np.isfinite(y_values).all():
+            raise DataValidationError("regression target contains non-finite values")
+
+    base_params = resolve_hyperparams(hyperparams, network_name)
+    group_values = None
+    grouping_unit = None
+    if strategy == "stratified":
+        if task != "classification":
+            raise DataValidationError("stratified CV is only valid for classification")
+        _, counts = np.unique(y_values, return_counts=True)
+        if counts.size < 2 or int(counts.min()) < folds:
+            raise DataValidationError(
+                f"stratified {folds}-fold CV needs at least {folds} rows in every class"
+            )
+        splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+        split_iter = splitter.split(dataset_X, y_values)
+    elif strategy == "kfold":
+        splitter = KFold(n_splits=folds, shuffle=True, random_state=seed)
+        split_iter = splitter.split(dataset_X, y_values)
+    elif strategy in {"group", "scaffold"}:
+        if strategy == "group":
+            if groups is None or len(groups) != n_rows:
+                raise DataValidationError("group CV needs exactly one group label per row")
+            group_values = np.asarray(groups, dtype=object).reshape(-1)
+            missing = np.asarray(pd.isna(group_values), dtype=bool)
+            if missing.shape != (n_rows,) or bool(missing.any()):
+                raise DataValidationError("group CV refuses missing group labels")
+            group_values = np.asarray([str(value).strip() for value in group_values], dtype=object)
+            if any(not value for value in group_values):
+                raise DataValidationError("group CV refuses blank group labels")
+            grouping_unit = "group"
+        else:
+            if smiles is None or len(smiles) != n_rows:
+                raise DataValidationError("scaffold CV needs one SMILES string per row")
+            from pharmaml.ml.splits import scaffold_groups
+            group_values = np.asarray(scaffold_groups(smiles), dtype=object)
+            grouping_unit = "bemis_murcko_scaffold"
+        n_groups = int(np.unique(group_values).size)
+        if n_groups < folds:
+            raise DataValidationError(
+                f"{strategy} CV has {n_groups} distinct groups; at least {folds} are required"
+            )
+        splitter = GroupKFold(n_splits=folds)
+        split_iter = splitter.split(dataset_X, y_values, group_values)
+    else:
+        raise DataValidationError("CV strategy must be stratified, kfold, group, or scaffold")
+
+    splits = list(split_iter)
+    if len(splits) != folds:
+        raise DataValidationError(f"split engine returned {len(splits)} folds, expected {folds}")
+    for fold_number, (train_idx, validation_idx) in enumerate(splits, start=1):
+        if train_idx.size < 3 or validation_idx.size < 2:
+            raise DataValidationError(f"fold {fold_number} is degenerate")
+        if task == "classification" and np.unique(y_values[train_idx]).size < 2:
+            raise DataValidationError(
+                f"fold {fold_number} training side has fewer than two classes"
+            )
+
+    fold_results: list[dict[str, Any]] = []
+    metric_rows: list[dict[str, float]] = []
+    for fold_number, (train_idx, validation_idx) in enumerate(splits, start=1):
+        if cancel_event is not None and cancel_event.is_set():
+            raise UseCaseCancelled(f"CV cancelled before fold {fold_number}/{folds}")
+        fold_seed = (int(seed) + fold_number - 1) % (2**31 - 1)
+        estimator = cls(**{**base_params, "random_state": fold_seed})
+        X_train = dataset_X.iloc[train_idx]
+        y_train = dataset_y.iloc[train_idx] if hasattr(dataset_y, "iloc") else np.asarray(dataset_y)[train_idx]
+        X_validation = dataset_X.iloc[validation_idx]
+        y_validation = y_values[validation_idx]
+        started = time.perf_counter()
+        estimator.fit(X_train, y_train)
+        fit_seconds = time.perf_counter() - started
+        predicted = np.asarray(estimator.predict(X_validation)).reshape(-1)
+        if predicted.size != validation_idx.size:
+            raise DataValidationError(f"fold {fold_number} returned an invalid prediction count")
+        if task == "classification":
+            metrics = {
+                "accuracy": float(accuracy_score(y_validation, predicted)),
+                "balanced_accuracy": float(balanced_accuracy_score(y_validation, predicted)),
+                "precision_macro": float(precision_score(y_validation, predicted, average="macro", zero_division=0)),
+                "recall_macro": float(recall_score(y_validation, predicted, average="macro", zero_division=0)),
+                "f1_macro": float(f1_score(y_validation, predicted, average="macro", zero_division=0)),
+            }
+        else:
+            predicted = np.asarray(predicted, dtype=float)
+            metrics = {
+                "r2": float(r2_score(y_validation, predicted)),
+                "mae": float(mean_absolute_error(y_validation, predicted)),
+                "rmse": float(np.sqrt(mean_squared_error(y_validation, predicted))),
+            }
+        if not all(np.isfinite(value) for value in metrics.values()):
+            raise DataValidationError(f"fold {fold_number} produced non-finite metrics")
+        metric_rows.append(metrics)
+        summary = getattr(estimator, "training_summary_", {}) or {}
+        early = summary.get("early_stopping", {}) or {}
+        fold_result: dict[str, Any] = {
+            "fold": fold_number, "seed": fold_seed,
+            "train_rows": int(train_idx.size),
+            "validation_rows": int(validation_idx.size),
+            "fit_seconds": float(fit_seconds),
+            "metrics": metrics,
+            "training": {
+                "device_used": summary.get("device_used"),
+                "epochs_requested": summary.get("epochs_requested"),
+                "epochs_run": summary.get("epochs_run"),
+                "best_internal_validation_loss": early.get("best_val_loss"),
+                "stopped_early": early.get("stopped_early"),
+                "stopped_at_epoch": early.get("stopped_at_epoch"),
+            },
+        }
+        if group_values is not None:
+            train_groups = set(group_values[train_idx].tolist())
+            validation_groups = set(group_values[validation_idx].tolist())
+            disjoint = not bool(train_groups & validation_groups)
+            if not disjoint:
+                raise DataValidationError(f"fold {fold_number} split a {grouping_unit}")
+            fold_result.update({
+                "group_count_train": len(train_groups),
+                "group_count_validation": len(validation_groups),
+                "groups_disjoint": True,
+            })
+        fold_results.append(fold_result)
+        del estimator
+        if manager is not None and job_id is not None:
+            manager.report_progress(
+                job_id, min(99, int(100 * fold_number / folds)),
+                f"cross-validation fold {fold_number}/{folds}",
+                event=EventType.TRAINING_PROGRESS,
+            )
+
+    names = list(metric_rows[0])
+    metric_mean = {name: float(np.mean([row[name] for row in metric_rows])) for name in names}
+    metric_std = {name: float(np.std([row[name] for row in metric_rows], ddof=1)) for name in names}
+    return {
+        "dataset_id": dataset_id, "network": network_name, "task": task,
+        "strategy": strategy, "folds": folds, "seed": int(seed),
+        "metric_mean": metric_mean, "metric_std": metric_std,
+        "fold_results": fold_results,
+        "protocol": {
+            "estimator_per_fold": "fresh_instance",
+            "preprocessing_fit_scope": "outer_training_fold_only",
+            "early_stopping_scope": "internal_validation_subset_of_outer_training_fold",
+            "outer_validation_used_for_fitting_or_early_stopping": False,
+            "hyperparameter_policy": "fixed_across_folds_no_tuning",
+            "selection_warning": "Use nested CV when selecting hyperparameters; these outer fold scores are not an unbiased post-selection estimate.",
+            "grouping_unit": grouping_unit,
+            "group_splits_disjoint": strategy in {"group", "scaffold"},
+            "fold_execution": "sequential_single_estimator",
+        },
+    }
+
+
 # -- the GNN/MPNN lane (part13 Phase 5, the API leg) -----------------------
 
 
