@@ -63,6 +63,7 @@ import {
   vizApi,
 } from "@/services/visualization/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
+import { PKPDQuickCalculators, type PKPDQuickCalculatorRow } from "@/features/pkpd/PKPDQuickCalculators";
 
 /**
  * The PK/PD workspace — part11 §11.6's complete sequential workflow:
@@ -1043,6 +1044,7 @@ export function PKPDPage({
   const [sensError, setSensError] = useState<string | null>(null);
   const [sensBusy, setSensBusy] = useState(false);
   const [sensRegistryOpen, setSensRegistryOpen] = useState(false);
+  const [quickCalculatorRows, setQuickCalculatorRows] = useState<readonly PKPDQuickCalculatorRow[]>([]);
 
   // stage 6 — PK-3: the DDI risk-assessment card (either lane)
   const [ddiMode, setDdiMode] = useState<"inhibition" | "qualification">("inhibition");
@@ -2307,15 +2309,32 @@ export function PKPDPage({
         })),
       };
     }
-    if (stage === "configure" && sensResult !== null) {
-      return {
-        // the stage-result title rides the live locale (the
-        // pkpdConfigure branch — never a frozen literal)
-        title: configureStrings.sensTitle,
-        rows: Object.entries(sensResult).map(([parameter, value]) => ({
+    if (stage === "configure") {
+      const rows: Record<string, unknown>[] = [];
+      if (sensResult !== null) {
+        rows.push(...Object.entries(sensResult).map(([parameter, value]) => ({
+          section: "parameter sensitivity",
           parameter,
           value,
-        })),
+        })));
+      }
+      rows.push(...quickCalculatorRows.map((row) => ({
+        section: row.tool,
+        metric: row.metric,
+        value: row.value,
+        unit: row.unit,
+        formula: row.formula,
+        note: row.note ?? null,
+      })));
+      if (rows.length === 0) return null;
+      return {
+        title:
+          sensResult !== null && quickCalculatorRows.length > 0
+            ? "PK/PD parameter sensitivity and quick calculators"
+            : sensResult !== null
+              ? configureStrings.sensTitle
+              : "PK/PD quick calculators",
+        rows,
       };
     }
     if (stage === "fit") {
@@ -2389,6 +2408,7 @@ export function PKPDPage({
     ncaResult,
     catalog,
     sensResult,
+    quickCalculatorRows,
     exportRows,
     ddiResult,
     diagResult,
@@ -3203,6 +3223,7 @@ export function PKPDPage({
             ) : null}
           </CardContent>
         </Card>
+        <PKPDQuickCalculators onResultsChange={setQuickCalculatorRows} />
       </>
       )}
 
