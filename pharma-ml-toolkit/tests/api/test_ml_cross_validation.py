@@ -204,3 +204,90 @@ def test_ml_fixed_cv_records_failure_without_fabricated_scores(client):
     assert detail.status_code == 200
     assert detail.json()["status"] == "failed"
     assert detail.json()["evaluation"]["cv_scores"] is None
+
+
+def test_nested_regression_validation_exposes_fold_local_ridge_engine(client):
+    rng = np.random.default_rng(20261229)
+    x1, x2 = rng.normal(size=72), rng.normal(size=72)
+    frame = pd.DataFrame({
+        "x1": x1,
+        "x2": x2,
+        "batch": [f"plate-{i // 12}" for i in range(72)],
+        "y": 1.7 * x1 - 0.4 * x2 + rng.normal(0, 0.05, size=72),
+    })
+    dataset_id = _upload(client, frame)
+    response = client.post(
+        "/api/v1/ml/nested-validation",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "features": ["x1", "x2"],
+            "group_column": "batch",
+            "outer_folds": 3,
+            "inner_folds": 2,
+            "seed": 17,
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()["result"]
+    assert result["dataset_id"] == dataset_id
+    assert result["task"] == "regression"
+    assert result["model"] == "ridge"
+    assert result["group"] == "batch"
+    assert len(result["folds"]) == 3
+    assert np.isfinite(result["mean_mae"])
+    assert all(fold["selected_alpha"] in [0.1, 1.0, 10.0] for fold in result["folds"])
+
+
+def test_nested_classification_validation_preserves_grouped_class_labels(client):
+    index = np.arange(72)
+    frame = pd.DataFrame({
+        "x1": (index % 2) * 3 + index / 200,
+        "x2": index / 20,
+        "batch": [f"plate-{i // 12:02d}" for i in index],
+        "y": np.where(index % 2, "01", "1"),
+    })
+    dataset_id = _upload(client, frame)
+    response = client.post(
+        "/api/v1/ml/nested-validation",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "features": ["x1", "x2"],
+            "group_column": "batch",
+            "outer_folds": 3,
+            "inner_folds": 2,
+            "seed": 23,
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()["result"]
+    assert result["task"] == "classification"
+    assert result["model"] == "logistic_regression"
+    assert result["classes"] == ["01", "1"]
+    assert result["split_strategy"] == "group_kfold"
+    assert len(result["folds"]) == 3
+    assert all(0 <= fold["balanced_accuracy"] <= 1 for fold in result["folds"])
+
+
+def test_nested_validation_refuses_unknown_features_and_unaligned_groups(client):
+    dataset_id = _upload(client, _classification_frame())
+    unknown = client.post(
+        "/api/v1/ml/nested-validation",
+        headers=_headers(),
+        json={"dataset_id": dataset_id, "features": ["not_a_feature"], "mode": "sync"},
+    )
+    assert unknown.status_code == 422
+    invalid_group = client.post(
+        "/api/v1/ml/nested-validation",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "features": ["x1", "x2"],
+            "group_column": "x1",
+            "mode": "sync",
+        },
+    )
+    assert invalid_group.status_code == 422
