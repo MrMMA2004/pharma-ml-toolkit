@@ -70,6 +70,76 @@ export interface DatasetView {
 export interface DatasetListResponse {
   readonly datasets: readonly DatasetView[];
 }
+export type TableReshapeOperation =
+  | "combine" | "merge" | "groupby" | "pivot"
+  | "clean_strings" | "resample" | "rolling" | "filter";
+
+export interface TableReshapeRequest {
+  readonly operation: TableReshapeOperation;
+  readonly action: "preview" | "register";
+  readonly second_dataset_id?: string | null;
+  readonly axis?: 0 | 1;
+  readonly keys?: readonly string[] | null;
+  readonly on?: string | null;
+  readonly how?: "inner" | "left" | "outer";
+  readonly by?: readonly string[];
+  readonly aggregations?: Readonly<Record<string, readonly string[]>> | null;
+  readonly index?: readonly string[];
+  readonly columns?: string | null;
+  readonly values?: string | null;
+  readonly aggfunc?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+  readonly column?: string | null;
+  readonly strip?: boolean;
+  readonly lowercase?: boolean;
+  readonly uppercase?: boolean;
+  readonly collapse_whitespace?: boolean;
+  readonly drop_missing?: boolean;
+  readonly time_column?: string | null;
+  readonly value_columns?: readonly string[];
+  readonly rule?: string | null;
+  readonly aggregation?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+  readonly window?: number;
+  readonly min_periods?: number;
+  readonly expression?: string | null;
+  readonly target?: string | null;
+  readonly task?: "classification" | "regression" | null;
+}
+
+export interface TableReshapeReport {
+  readonly operation: string;
+  readonly rows_in: number;
+  readonly rows_out: number;
+  readonly columns_in: number;
+  readonly columns_out: number;
+  readonly detail: string;
+  readonly dropped: readonly string[];
+  readonly summary: string;
+}
+
+export interface TableReshapePreview {
+  readonly mode: "preview";
+  readonly source_dataset_id: string;
+  readonly second_dataset_id: string | null;
+  readonly shape: readonly [number, number];
+  readonly preview: {
+    readonly columns: readonly string[];
+    readonly rows: readonly (readonly unknown[])[];
+    readonly n_rows: number;
+    readonly returned: number;
+    readonly truncated: boolean;
+  };
+  readonly suggested_target: string | null;
+  readonly report: TableReshapeReport;
+}
+
+export interface TableReshapeRegistered {
+  readonly mode: "registered";
+  readonly source_dataset_id: string;
+  readonly dataset: DatasetView;
+  readonly report: TableReshapeReport;
+}
+
+export type TableReshapeResponse = TableReshapePreview | TableReshapeRegistered;
 
 /** One schema row of the batch column bridge. */
 export interface DatasetColumnSchema {
@@ -673,6 +743,81 @@ export const datasetsApi = {
     return parseSplitResponse(raw);
   },
 
+  /**
+   * POST /api/v1/datasets/{id}/reshape. Preview is read-only;
+   * registration is a separate explicit request after target selection.
+   */
+  async reshape(
+    datasetId: string,
+    options: TableReshapeRequest,
+  ): Promise<TableReshapeResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/datasets/" + encodeURIComponent(datasetId) + "/reshape",
+      options,
+    );
+    const reportRaw = raw["report"];
+    if (typeof reportRaw !== "object" || reportRaw === null) {
+      throw new Error("table reshape: report is missing or malformed");
+    }
+    const report = reportRaw as Record<string, unknown>;
+    const parseCount = (value: unknown, field: string): number => {
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+        throw new Error("table reshape: report." + field + " must be a non-negative integer");
+      }
+      return value;
+    };
+    const parsedReport: TableReshapeReport = {
+      operation: typeof report["operation"] === "string" ? report["operation"] : options.operation,
+      rows_in: parseCount(report["rows_in"], "rows_in"),
+      rows_out: parseCount(report["rows_out"], "rows_out"),
+      columns_in: parseCount(report["columns_in"], "columns_in"),
+      columns_out: parseCount(report["columns_out"], "columns_out"),
+      detail: typeof report["detail"] === "string" ? report["detail"] : "",
+      dropped: Array.isArray(report["dropped"])
+        ? report["dropped"].filter((item): item is string => typeof item === "string")
+        : [],
+      summary: typeof report["summary"] === "string" ? report["summary"] : "",
+    };
+    if (raw["mode"] === "preview") {
+      const previewRaw = raw["preview"];
+      if (typeof previewRaw !== "object" || previewRaw === null) {
+        throw new Error("table reshape: preview payload is missing");
+      }
+      const preview = previewRaw as Record<string, unknown>;
+      const columns = preview["columns"];
+      const rows = preview["rows"];
+      const shape = raw["shape"];
+      if (!Array.isArray(columns) || !columns.every((item) => typeof item === "string") ||
+          !Array.isArray(rows) || !Array.isArray(shape) || shape.length !== 2 ||
+          typeof shape[0] !== "number" || typeof shape[1] !== "number") {
+        throw new Error("table reshape: preview table shape is malformed");
+      }
+      return {
+        mode: "preview",
+        source_dataset_id: _endpointString(raw["source_dataset_id"], "source_dataset_id", "table reshape"),
+        second_dataset_id: typeof raw["second_dataset_id"] === "string" ? raw["second_dataset_id"] : null,
+        shape: [shape[0], shape[1]],
+        preview: {
+          columns,
+          rows: rows.filter((row): row is unknown[] => Array.isArray(row)),
+          n_rows: parseCount(preview["n_rows"], "preview.n_rows"),
+          returned: parseCount(preview["returned"], "preview.returned"),
+          truncated: preview["truncated"] === true,
+        },
+        suggested_target: typeof raw["suggested_target"] === "string" ? raw["suggested_target"] : null,
+        report: parsedReport,
+      };
+    }
+    if (raw["mode"] === "registered") {
+      return {
+        mode: "registered",
+        source_dataset_id: _endpointString(raw["source_dataset_id"], "source_dataset_id", "table reshape"),
+        dataset: parseDatasetView(raw["dataset"], "table reshape dataset"),
+        report: parsedReport,
+      };
+    }
+    throw new Error("table reshape: unknown response mode");
+  },
   /**
    * `POST /api/v1/datasets/{id}/endpoint` — DS-5, the potency-target
    * preparation lane: the REAL `prepare_pic50_dataset` engine turns a
