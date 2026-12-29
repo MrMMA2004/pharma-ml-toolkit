@@ -251,6 +251,37 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
             ),
         ],
     ),
+    (
+        7,
+        [
+            """
+            CREATE TABLE privacy_budgets (
+                budget_id TEXT PRIMARY KEY,
+                epsilon_limit REAL NOT NULL CHECK (epsilon_limit > 0),
+                epsilon_spent REAL NOT NULL DEFAULT 0 CHECK (epsilon_spent >= 0),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE privacy_releases (
+                release_id TEXT PRIMARY KEY,
+                budget_id TEXT NOT NULL REFERENCES privacy_budgets(budget_id),
+                idempotency_key TEXT NOT NULL,
+                request_hash TEXT NOT NULL,
+                dataset_sha256 TEXT NOT NULL,
+                epsilon_cost REAL NOT NULL CHECK (epsilon_cost > 0),
+                state TEXT NOT NULL CHECK (state IN ('RESERVED', 'COMMITTED', 'FAILED')),
+                response_json TEXT,
+                created_at TEXT NOT NULL,
+                completed_at TEXT,
+                error TEXT,
+                UNIQUE (budget_id, idempotency_key)
+            )
+            """,
+            "CREATE INDEX idx_privacy_releases_budget_created ON privacy_releases (budget_id, created_at)",
+        ],
+    ),
 ]
 
 #: The highest migration version known to this build.
@@ -766,6 +797,143 @@ class Persistence:
         if not rows or not rows[0]["storage_rel"]:
             return None
         return self.vault.read(rows[0]["storage_rel"])
+
+    # -- differential-privacy release ledger --------------------------------
+
+    def reserve_privacy_release(
+        self, *, budget_id: str, epsilon_limit: float, idempotency_key: str,
+        request_hash: str, dataset_sha256: str, epsilon_cost: float,
+    ) -> dict:
+        """Atomically reserve a pure-DP release against a durable budget.
+
+        A reservation is charged before noise generation and is never
+        refunded. A committed idempotency replay returns the exact stored
+        noisy response; a reserved/failed attempt cannot be re-executed.
+        This conservative crash policy prevents a retry from producing a
+        second independent release without another budget charge.
+        """
+        budget_id = str(budget_id).strip()
+        idempotency_key = str(idempotency_key).strip()
+        epsilon_limit = float(epsilon_limit)
+        epsilon_cost = float(epsilon_cost)
+        if not budget_id or not idempotency_key or not request_hash or not dataset_sha256:
+            raise ValueError("budget_id, idempotency_key, request_hash and dataset_sha256 are required")
+        if not (0.0 < epsilon_limit < float("inf")) or not (0.0 < epsilon_cost < float("inf")):
+            raise ValueError("privacy epsilon limits and costs must be finite and positive")
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn = self.connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            budget = conn.execute(
+                "SELECT epsilon_limit, epsilon_spent FROM privacy_budgets WHERE budget_id = ?",
+                (budget_id,),
+            ).fetchone()
+            if budget is None:
+                conn.execute(
+                    "INSERT INTO privacy_budgets (budget_id, epsilon_limit, epsilon_spent, created_at, updated_at) VALUES (?, ?, 0, ?, ?)",
+                    (budget_id, epsilon_limit, now, now),
+                )
+                spent = 0.0
+            else:
+                stored_limit = float(budget["epsilon_limit"])
+                if abs(stored_limit - epsilon_limit) > 1e-12:
+                    raise ValueError("epsilon_limit is immutable for an existing privacy budget_id")
+                spent = float(budget["epsilon_spent"])
+            existing = conn.execute(
+                "SELECT release_id, request_hash, dataset_sha256, epsilon_cost, state, response_json FROM privacy_releases WHERE budget_id = ? AND idempotency_key = ?",
+                (budget_id, idempotency_key),
+            ).fetchone()
+            if existing is not None:
+                if (existing["request_hash"] != request_hash or
+                        existing["dataset_sha256"] != dataset_sha256 or
+                        abs(float(existing["epsilon_cost"]) - epsilon_cost) > 1e-12):
+                    raise ValueError("idempotency_key was already used for a different privacy release")
+                if existing["state"] == "COMMITTED" and existing["response_json"]:
+                    response = json.loads(existing["response_json"])
+                    conn.commit()
+                    return {"replayed": True, "response": response}
+                raise ValueError(
+                    "this idempotent release is already reserved or failed; its privacy cost remains charged and it cannot be regenerated"
+                )
+            if spent + epsilon_cost > epsilon_limit + 1e-12:
+                raise ValueError(
+                    f"privacy budget exhausted: {spent:.8g} spent + {epsilon_cost:.8g} requested exceeds {epsilon_limit:.8g}"
+                )
+            release_id = uuid.uuid4().hex
+            spent_after = spent + epsilon_cost
+            conn.execute(
+                "UPDATE privacy_budgets SET epsilon_spent = ?, updated_at = ? WHERE budget_id = ?",
+                (spent_after, now, budget_id),
+            )
+            conn.execute(
+                "INSERT INTO privacy_releases (release_id, budget_id, idempotency_key, request_hash, dataset_sha256, epsilon_cost, state, created_at) VALUES (?, ?, ?, ?, ?, ?, 'RESERVED', ?)",
+                (release_id, budget_id, idempotency_key, request_hash, dataset_sha256, epsilon_cost, now),
+            )
+            conn.commit()
+            return {
+                "replayed": False,
+                "release_id": release_id,
+                "budget": {
+                    "budget_id": budget_id,
+                    "epsilon_limit": epsilon_limit,
+                    "epsilon_spent": spent_after,
+                    "epsilon_remaining": max(0.0, epsilon_limit - spent_after),
+                },
+            }
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def commit_privacy_release(self, release_id: str, response: dict) -> None:
+        """Persist the exact released noisy response for idempotent replay."""
+        conn = self.connect()
+        try:
+            cur = conn.execute(
+                "UPDATE privacy_releases SET state = 'COMMITTED', response_json = ?, completed_at = ?, error = NULL WHERE release_id = ? AND state = 'RESERVED'",
+                (json.dumps(json_safe(response), sort_keys=True), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), str(release_id)),
+            )
+            if cur.rowcount != 1:
+                raise ValueError("privacy release is missing or is no longer reservable")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def fail_privacy_release(self, release_id: str, error: str) -> None:
+        """Mark a failed reservation without refunding its privacy cost."""
+        self._execute_write(
+            "UPDATE privacy_releases SET state = 'FAILED', error = ?, completed_at = ? WHERE release_id = ? AND state = 'RESERVED'",
+            (str(error)[:500], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), str(release_id)),
+        )
+
+    def privacy_budget_status(self, budget_id: str) -> dict | None:
+        """Return a durable budget summary and release audit metadata."""
+        rows = self._execute(
+            "SELECT budget_id, epsilon_limit, epsilon_spent, created_at, updated_at FROM privacy_budgets WHERE budget_id = ?",
+            (str(budget_id),),
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        releases = self._execute(
+            "SELECT release_id, idempotency_key, request_hash, dataset_sha256, epsilon_cost, state, created_at, completed_at, error FROM privacy_releases WHERE budget_id = ? ORDER BY created_at, release_id",
+            (str(budget_id),),
+        )
+        limit = float(row["epsilon_limit"])
+        spent = float(row["epsilon_spent"])
+        return {
+            "budget_id": row["budget_id"],
+            "epsilon_limit": limit,
+            "epsilon_spent": spent,
+            "epsilon_remaining": max(0.0, limit - spent),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "releases": [dict(item) for item in releases],
+        }
 
     # -- jobs --------------------------------------------------------------
 

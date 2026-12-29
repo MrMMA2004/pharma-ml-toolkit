@@ -12,6 +12,9 @@ export interface BestOfMlBaseRequest {
 
 export interface BestOfMlPrivacyRequest extends BestOfMlBaseRequest {
   readonly column: string;
+  readonly budget_id: string;
+  readonly epsilon_limit: number;
+  readonly idempotency_key: string;
   readonly epsilon: number;
   readonly lower_bound: number;
   readonly upper_bound: number;

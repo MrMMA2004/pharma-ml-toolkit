@@ -200,6 +200,9 @@ export function BestOfMLPanel({
   const [tool, setTool] = useState<ToolKind>("privacy");
   const [column, setColumn] = useState("");
   const [epsilon, setEpsilon] = useState("1");
+  const [privacyBudgetId, setPrivacyBudgetId] = useState("");
+  const [privacyBudgetLimit, setPrivacyBudgetLimit] = useState("10");
+  const [privacyRequestKey, setPrivacyRequestKey] = useState(() => crypto.randomUUID());
   const [lowerBound, setLowerBound] = useState("0");
   const [upperBound, setUpperBound] = useState("10");
   const [histogramBins, setHistogramBins] = useState("8");
@@ -267,9 +270,13 @@ export function BestOfMLPanel({
       switch (tool) {
         case "privacy":
           if (!column) throw new Error("Select the numeric column to privatise.");
+          if (!privacyBudgetId.trim()) throw new Error("Enter a stable privacy budget ID for this protected cohort.");
           response = await bestOfMlApi.privacy({
             dataset_id: datasetId,
             column,
+            budget_id: privacyBudgetId.trim(),
+            epsilon_limit: finiteNumber(privacyBudgetLimit, "Total epsilon limit", 0.0001),
+            idempotency_key: privacyRequestKey,
             epsilon: finiteNumber(epsilon, "Epsilon", 0.0001),
             lower_bound: finiteNumber(lowerBound, "Lower bound"),
             upper_bound: finiteNumber(upperBound, "Upper bound"),
@@ -278,6 +285,7 @@ export function BestOfMLPanel({
             delta: finiteNumber(delta, "Delta", 0.000000001),
             steps: Math.round(finiteNumber(steps, "DP-SGD steps", 1)),
           });
+          setPrivacyRequestKey(crypto.randomUUID());
           break;
         case "recommender":
           if (!userColumn || !itemColumn || !ratingColumn) throw new Error("Choose user, item and rating columns.");
@@ -357,6 +365,12 @@ export function BestOfMLPanel({
     if (tool === "privacy") {
       return (
         <div className="grid gap-3 md:grid-cols-3">
+          <label className={LABEL_CLASS}>Persistent privacy budget ID (same protected cohort)
+            <input className={INPUT_CLASS} value={privacyBudgetId} onChange={(event) => setPrivacyBudgetId(event.target.value)} placeholder="study-cohort-01" />
+          </label>
+          <label className={LABEL_CLASS}>Total epsilon limit (fixed after first release)
+            <input className={INPUT_CLASS} inputMode="decimal" value={privacyBudgetLimit} onChange={(event) => setPrivacyBudgetLimit(event.target.value)} />
+          </label>
           <label className={LABEL_CLASS}>Numeric column
             <select className={INPUT_CLASS} value={column} onChange={(event) => setColumn(event.target.value)}>
               <option value="">Select column</option>
@@ -385,7 +399,7 @@ export function BestOfMLPanel({
             <input className={INPUT_CLASS} inputMode="numeric" value={steps} onChange={(event) => setSteps(event.target.value)} />
           </label>
           <p className="md:col-span-3 text-xs text-[var(--color-muted-foreground)]">
-            Bounds must come from public/domain knowledge, not from observed minimum and maximum. The response exposes noisy statistics only. This endpoint is an educational research aid, not a production privacy-budget ledger.
+            Reuse the same budget ID for the same protected cohort across sessions. The first release creates a persistent local SQLite budget; its epsilon limit cannot be changed later. Failed or interrupted reservations remain charged. The local ledger is not tamper-proof or centrally administered. Public bounds are required. The DP-SGD RDP value is a planning preview, not a trained model.
           </p>
         </div>
       );

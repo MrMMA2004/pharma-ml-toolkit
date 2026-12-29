@@ -6,6 +6,8 @@ baskets. They do not silently substitute synthetic demonstrations for user data.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import secrets
 from dataclasses import asdict
 from typing import Any, Literal
@@ -99,12 +101,16 @@ def _as_records(frame: pd.DataFrame, limit: int = 500) -> dict[str, Any]:
 class DifferentialPrivacyRequest(BaseModel):
     dataset_id: str = Field(min_length=1)
     column: str = Field(min_length=1, max_length=256)
+    budget_id: str = Field(min_length=3, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+    epsilon_limit: float = Field(gt=0.0, le=100_000.0)
+    idempotency_key: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
     epsilon: float = Field(default=1.0, gt=0.0, le=10.0)
-    # Bounds are mandatory: deriving them from the observed data is not a
-    # defensible production DP sensitivity contract.
+    # Bounds are mandatory and must be public/domain-defined, not
+    # calculated from the private column being released.
     lower_bound: float
     upper_bound: float
     histogram_bins: int = Field(default=8, ge=0, le=20)
+    # This is an accountant preview only; it is not an executed DP-SGD model.
     accountant_epsilon: float = Field(default=4.0, gt=0.0, le=20.0)
     delta: float = Field(default=1e-5, gt=0.0, lt=1.0)
     steps: int = Field(default=1500, ge=1, le=1_000_000)
@@ -155,26 +161,83 @@ class AssociationRulesRequest(BaseModel):
     max_length: int = Field(default=4, ge=2, le=4)
 
 
+@router.get("/privacy/budgets/{budget_id}")
+def privacy_budget_status(budget_id: str, request: Request) -> dict[str, Any]:
+    """Return the persisted privacy-budget ledger without exposing noisy payloads."""
+    persistence = request.app.state.persistence
+    if persistence is None:
+        raise HTTPException(status_code=503, detail="A persistent local database is required for differential-privacy releases.")
+    status = persistence.privacy_budget_status(budget_id)
+    if status is None:
+        raise HTTPException(status_code=404, detail="Unknown privacy budget_id.")
+    return json_safe(status)
+
+
 @router.post("/privacy")
 def differential_privacy(req: DifferentialPrivacyRequest, request: Request) -> dict[str, Any]:
-    """Release bounded, noise-added statistics and a conservative RDP plan.
+    """Release bounded statistics under a durable, idempotent pure-DP budget.
 
-    The exact statistics are intentionally not returned. This workbench is
-    an educational/research helper; it is not a production DP release ledger.
+    Budget is reserved transactionally before noise generation. Failed or
+    interrupted reservations are not refunded. Identical committed retries
+    return the identical stored noisy response and do not spend epsilon twice.
     """
-    _record, frame = _dataset_frame(request, req.dataset_id)
+    persistence = request.app.state.persistence
+    if persistence is None:
+        raise HTTPException(status_code=503, detail="Persistent SQLite storage is required; ephemeral DP releases are disabled.")
+    record, frame = _dataset_frame(request, req.dataset_id)
     if req.column not in frame.columns:
         raise HTTPException(status_code=422, detail=f"Unknown numeric column {req.column!r}.")
     if not pd.api.types.is_numeric_dtype(frame[req.column]):
         raise HTTPException(status_code=422, detail="The selected privacy column must be numeric.")
     if not np.isfinite([req.lower_bound, req.upper_bound]).all() or req.upper_bound <= req.lower_bound:
         raise HTTPException(status_code=422, detail="Public bounds must be finite with upper > lower.")
+    if not record.sha256:
+        raise HTTPException(status_code=422, detail="A stable source SHA-256 is required for a privacy release.")
     values = frame[req.column].to_numpy(dtype=float, na_value=np.nan)
     values = values[np.isfinite(values)]
     if values.size < 8:
         raise HTTPException(status_code=422, detail="At least eight finite observations are required.")
     try:
-        from pharmaml.ml.privacy import dp_sgd_noise_scale, dp_statistics
+        from pharmaml.ml.privacy import dp_sgd_noise_scale
+
+        # The RDP result is a planning preview only. Compute it before
+        # reserving epsilon because no model is trained by this endpoint.
+        plan = dp_sgd_noise_scale(
+            epsilon=req.accountant_epsilon,
+            delta=req.delta,
+            steps=req.steps,
+        )
+    except (DataValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    request_descriptor = {
+        "dataset_sha256": record.sha256,
+        "column": req.column,
+        "epsilon": req.epsilon,
+        "lower_bound": req.lower_bound,
+        "upper_bound": req.upper_bound,
+        "histogram_bins": req.histogram_bins,
+    }
+    request_hash = hashlib.sha256(
+        json.dumps(request_descriptor, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    try:
+        reservation = persistence.reserve_privacy_release(
+            budget_id=req.budget_id,
+            epsilon_limit=req.epsilon_limit,
+            idempotency_key=req.idempotency_key,
+            request_hash=request_hash,
+            dataset_sha256=record.sha256,
+            epsilon_cost=req.epsilon,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if reservation.get("replayed") is True:
+        return reservation["response"]
+
+    release_id = reservation["release_id"]
+    try:
+        from pharmaml.ml.privacy import dp_statistics
 
         report = dp_statistics(
             values,
@@ -183,17 +246,14 @@ def differential_privacy(req: DifferentialPrivacyRequest, request: Request) -> d
             n_bins=req.histogram_bins,
             seed=secrets.randbits(32),
         )
-        plan = dp_sgd_noise_scale(
-            epsilon=req.accountant_epsilon,
-            delta=req.delta,
-            steps=req.steps,
-        )
-        return json_safe({
+        body = json_safe({
             "dataset_id": req.dataset_id,
+            "dataset_sha256": record.sha256,
             "column": req.column,
-            "n_values": report.n_values,
             "epsilon": report.epsilon,
             "bounds": report.bounds,
+            # Exact n_values, true_count/sum/mean and error terms are
+            # intentionally omitted: even a finite-row count is private.
             "dp_count": report.dp_count,
             "dp_sum": report.dp_sum,
             "dp_mean": report.dp_mean,
@@ -209,17 +269,32 @@ def differential_privacy(req: DifferentialPrivacyRequest, request: Request) -> d
                 "sigma": plan.sigma,
                 "achieved_epsilon": plan.achieved_epsilon,
                 "alpha": plan.alpha,
+                "executed": False,
+            },
+            "privacy_ledger": {
+                **reservation["budget"],
+                "release_id": release_id,
+                "release_state": "COMMITTED",
+                "composition": "sequential pure-epsilon composition across releases in this budget_id",
             },
             "privacy_notice": (
-                "Research/educational aid only. The RNG and session do not provide a "
-                "production privacy release ledger. Repeated queries against the same "
-                "records must be composed and governed outside this endpoint; do not "
-                "interpret each response as an independent lifetime privacy budget."
+                "The local SQLite ledger persists epsilon reservations across application restarts. "
+                "The budget_id must remain stable for the same protected cohort; changing it creates "
+                "a separate budget. Interrupted/failed reservations remain charged. This single-user "
+                "local ledger is not tamper-proof, centrally administered, or a certification of subject "
+                "identity. The DP-SGD RDP section is a calculation preview only, not a trained model "
+                "or an additional release. The released statistics use the bounded Laplace mechanism "
+                "with count/sum/histogram composition charged within the requested epsilon."
             ),
         })
+        persistence.commit_privacy_release(release_id, body)
+        return body
     except (DataValidationError, ValueError, TypeError) as exc:
+        persistence.fail_privacy_release(release_id, f"{type(exc).__name__}: {exc}")
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-
+    except Exception as exc:
+        persistence.fail_privacy_release(release_id, f"{type(exc).__name__}: {exc}")
+        raise
 
 @router.post("/recommender")
 def recommender(req: RecommenderRequest, request: Request) -> dict[str, Any]:

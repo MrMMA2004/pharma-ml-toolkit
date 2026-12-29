@@ -13,8 +13,8 @@ TEST_TOKEN = "best-of-ml-session-token-0123456789"
 
 
 @pytest.fixture()
-def client():
-    app = create_app(token=TEST_TOKEN)
+def client(tmp_path):
+    app = create_app(token=TEST_TOKEN, data_dir=tmp_path)
     with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
 
@@ -47,7 +47,7 @@ def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(
     no_bounds = _post(
         client,
         "/api/v1/ml/best-of-ml/privacy",
-        {"dataset_id": source["dataset_id"], "column": "solubility"},
+        {"dataset_id": source["dataset_id"], "column": "solubility", "budget_id": "assay-study-01", "epsilon_limit": 2.0, "idempotency_key": "missing-bounds-01"},
     )
     assert no_bounds.status_code == 422
 
@@ -57,6 +57,9 @@ def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(
         {
             "dataset_id": source["dataset_id"],
             "column": "solubility",
+            "budget_id": "assay-study-01",
+            "epsilon_limit": 2.0,
+            "idempotency_key": "release-0001",
             "epsilon": 1.0,
             "lower_bound": 0.0,
             "upper_bound": 10.0,
@@ -68,14 +71,42 @@ def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["n_values"] == 8
+    assert "n_values" not in body
     assert len(body["histogram"]) == 4
     assert body["bounds"] == [0.0, 10.0]
     assert body["rdp_plan"]["sigma"] > 0
+    assert body["rdp_plan"]["executed"] is False
     assert "true_count" not in body
     assert "true_sum" not in body
     assert "true_mean" not in body
-    assert "privacy ledger" in body["privacy_notice"]
+    assert body["privacy_ledger"]["epsilon_spent"] == pytest.approx(1.0)
+    assert body["privacy_ledger"]["epsilon_remaining"] == pytest.approx(1.0)
+    assert "SQLite ledger persists" in body["privacy_notice"]
+
+    # Same key and same request must replay the stored noise without
+    # charging another epsilon or revealing a new independent sample.
+    replay = _post(client, "/api/v1/ml/best-of-ml/privacy", {
+        "dataset_id": source["dataset_id"], "column": "solubility",
+        "budget_id": "assay-study-01", "epsilon_limit": 2.0,
+        "idempotency_key": "release-0001", "epsilon": 1.0,
+        "lower_bound": 0.0, "upper_bound": 10.0, "histogram_bins": 4,
+        "accountant_epsilon": 4.0, "delta": 1e-5, "steps": 500,
+    })
+    assert replay.status_code == 200, replay.text
+    assert replay.json() == body
+
+    exhausted = _post(client, "/api/v1/ml/best-of-ml/privacy", {
+        "dataset_id": source["dataset_id"], "column": "solubility",
+        "budget_id": "assay-study-01", "epsilon_limit": 2.0,
+        "idempotency_key": "release-0002", "epsilon": 1.5,
+        "lower_bound": 0.0, "upper_bound": 10.0, "histogram_bins": 4,
+        "accountant_epsilon": 4.0, "delta": 1e-5, "steps": 500,
+    })
+    assert exhausted.status_code == 409
+    status = client.get("/api/v1/ml/best-of-ml/privacy/budgets/assay-study-01", headers=_headers())
+    assert status.status_code == 200
+    assert status.json()["epsilon_spent"] == pytest.approx(1.0)
+    assert len(status.json()["releases"]) == 1
 
 
 def test_recommender_uses_registered_user_item_rating_data(client):
