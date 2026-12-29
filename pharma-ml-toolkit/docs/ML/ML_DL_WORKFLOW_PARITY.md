@@ -233,4 +233,40 @@ therefore keeps a strict runtime parser for that result payload and uses the
 same generated `DLTuneReportResponse` contract for the nested `tune` block.
 This distinction avoids claiming that a generic job-result endpoint has a
 DL-specific static response schema.
-\n\n## Fold-isolated DL cross-validation\n\nThe `POST /api/v1/dl/cross-validation` endpoint evaluates a fixed tabular Torch configuration across 2–10 outer folds. The default is stratified folds for classification and shuffled KFold for regression. GroupKFold requires an explicit metadata column; scaffold GroupKFold requires an explicit nonblank SMILES column and keeps scaffold groups intact.\n\nEvery fold constructs a new estimator. Feature/target scaling and optional early stopping are learned from that fold's outer training rows only. The outer validation fold is used only for scoring. Fold execution is sequential with one active estimator to avoid multiplying CPU/GPU memory use; temporary fold estimators are not registered in the session model store.\n\nClassification reports accuracy, balanced accuracy, macro precision, macro recall, and macro F1. Regression reports R², MAE, and RMSE. The result includes per-fold metrics, sample counts, the mean and sample standard deviation across folds, and the actual device/early-stopping summary.\n\nHyperparameter search is deliberately not included in this endpoint. Selecting a configuration after inspecting these same fold scores and then presenting those scores as an unbiased final estimate is selection bias; use nested CV (inner selection inside each outer training fold) for that question. The existing DL tune holdout remains a model-selection score and is not interchangeable with CV performance.\n
+
+
+
+## Fold-isolated DL cross-validation
+
+The `POST /api/v1/dl/cross-validation` endpoint evaluates a fixed tabular
+Torch configuration across 2–10 outer folds. The default is stratified
+folds for classification and shuffled KFold for regression. GroupKFold
+requires an explicit metadata column; scaffold GroupKFold requires an
+explicit nonblank SMILES column and keeps scaffold groups intact.
+
+Every fold constructs a new estimator. Feature/target scaling and optional
+early stopping are learned from that fold's outer training rows only. The
+outer validation fold is used only for scoring. Classification training
+and validation partitions must both contain at least two classes; the
+engine refuses a group/scaffold partition that cannot support the
+configured classification metrics rather than returning misleading
+single-class balanced-accuracy values.
+
+Fold execution is sequential with one active estimator to avoid multiplying
+CPU/GPU memory use; temporary fold estimators are not registered in the
+session model store. The Studio lane submits this operation as a managed job,
+shows progress, supports cooperative cancellation, and transfers the
+aggregate plus per-fold metric rows into the existing Evaluate-stage
+visualization/download pipeline.
+
+Classification reports accuracy, balanced accuracy, macro precision,
+macro recall, and macro F1. Regression reports R², MAE, and RMSE. The result
+includes per-fold metrics, sample counts, the mean and sample standard
+deviation across folds, and the actual device/early-stopping summary.
+
+Hyperparameter search is deliberately not included in this endpoint.
+Selecting a configuration after inspecting these same fold scores and then
+presenting those scores as an unbiased final estimate is selection bias;
+use nested CV (inner selection inside each outer training fold) for that
+question. The existing DL tune holdout remains a model-selection score and
+is not interchangeable with CV performance.
