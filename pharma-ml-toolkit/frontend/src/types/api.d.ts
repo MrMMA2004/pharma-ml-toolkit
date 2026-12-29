@@ -3351,6 +3351,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/best-of-ml/adversarial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Adversarial Robustness */
+        post: operations["adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/ann-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ann Search */
+        post: operations["ann_search_api_v1_ml_best_of_ml_ann_search_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/association-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Association Rules */
+        post: operations["association_rules_api_v1_ml_best_of_ml_association_rules_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Differential Privacy */
+        post: operations["differential_privacy_api_v1_ml_best_of_ml_privacy_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/recommender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recommender */
+        post: operations["recommender_api_v1_ml_best_of_ml_recommender_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/time-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time Series Analysis */
+        post: operations["time_series_analysis_api_v1_ml_best_of_ml_time_series_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/active-learning/import-labels": {
         parameters: {
             query?: never;
@@ -11571,6 +11673,63 @@ export interface components {
             /** Values */
             values: number[];
         };
+        /** BestOfMlAdversarialRequest */
+        BestOfMlAdversarialRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Task */ task: "classification" | "regression";
+            /** Test Fraction @default 0.25 */ test_fraction?: number;
+            /** Regression Tolerance @default 1 */ regression_tolerance?: number;
+            /** Seed @default 42 */ seed?: number;
+        };
+        /** BestOfMlAnnRequest */
+        BestOfMlAnnRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Features */ features: string[];
+            /** Probes @default 2 */ probes?: 1 | 2;
+            /** K @default 5 */ k?: number;
+            /** N Queries @default 30 */ n_queries?: number;
+        };
+        /** BestOfMlAssociationRequest */
+        BestOfMlAssociationRequest: {
+            /** Transactions */ transactions: string[][];
+            /** Min Support @default 0.05 */ min_support?: number;
+            /** Min Confidence @default 0.5 */ min_confidence?: number;
+            /** Max Length @default 4 */ max_length?: number;
+        };
+        /** BestOfMlPrivacyRequest */
+        BestOfMlPrivacyRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Column */ column: string;
+            /** Epsilon @default 1 */ epsilon?: number;
+            /** Lower Bound */ lower_bound: number;
+            /** Upper Bound */ upper_bound: number;
+            /** Histogram Bins @default 8 */ histogram_bins?: number;
+            /** Accountant Epsilon @default 4 */ accountant_epsilon?: number;
+            /** Delta @default 0.00001 */ delta?: number;
+            /** Steps @default 1500 */ steps?: number;
+        };
+        /** BestOfMlRecommenderRequest */
+        BestOfMlRecommenderRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** User Column */ user_column: string;
+            /** Item Column */ item_column: string;
+            /** Rating Column */ rating_column: string;
+            /** Method @default item */ method?: "user" | "item";
+            /** Neighbours @default 8 */ neighbours?: number;
+            /** Top N @default 5 */ top_n?: number;
+            /** User Id */ user_id?: string | null;
+        };
+        /** BestOfMlTimeSeriesRequest */
+        BestOfMlTimeSeriesRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Column */ column: string;
+            /** Order By */ order_by?: string | null;
+            /** Period @default 24 */ period?: number;
+            /** Max Lag @default 30 */ max_lag?: number;
+            /** Changepoint Alpha @default 0.05 */ changepoint_alpha?: number;
+        };
         TableReshapeRequest: {
             /**
              * Action
@@ -12132,6 +12291,156 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlAdversarialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    ann_search_api_v1_ml_best_of_ml_ann_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlAnnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    association_rules_api_v1_ml_best_of_ml_association_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlAssociationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    differential_privacy_api_v1_ml_best_of_ml_privacy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlPrivacyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    recommender_api_v1_ml_best_of_ml_recommender_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlRecommenderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    time_series_analysis_api_v1_ml_best_of_ml_time_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlTimeSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
     analyze_inferential_groups_api_v1_inferential_analyze_post: {
         parameters: {
             query?: never;
