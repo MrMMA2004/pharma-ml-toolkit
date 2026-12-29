@@ -54,7 +54,7 @@ describe("HeatmapMatrixExplorer", () => {
     });
 
     expect(await screen.findByText("ROI 2–2 × 2–2")).toBeInTheDocument();
-    expect(screen.getByText("0.79")).toBeInTheDocument();
+    expect(screen.getAllByText("0.79").length).toBeGreaterThanOrEqual(3);
   });
 
   it("supports rectangular drag selection and commits the exact ROI", async () => {
