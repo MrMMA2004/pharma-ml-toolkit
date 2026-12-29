@@ -370,6 +370,20 @@ def test_image_lab_matrix_rest_surface_covered() -> None:
     assert path in _frontend_path_set(client), "the Image Lab client lost its matrix route"
 
 
+def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("advanced_validation.py")
+    expected = {
+        "/api/v1/ml/advanced-validation/nested": {"POST"},
+        "/api/v1/ml/advanced-validation/uncertainty": {"POST"},
+        "/api/v1/ml/advanced-validation/probability-calibration": {"POST"},
+    }
+    assert backend == expected, f"advanced validation routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "advancedValidation.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, f"advanced validation client lost routes: {sorted(missing)}"
+
+
 def test_best_of_ml_rest_surface_covered() -> None:
     backend = _backend_routes("best_of_ml.py")
     expected = {
