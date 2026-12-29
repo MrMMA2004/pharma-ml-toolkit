@@ -415,7 +415,7 @@ class TestMLCrossValidationProvenance:
     def test_tuned_run_records_exact_fold_and_input_fingerprints(self, client):
         dataset = _load_demo(client)
         _train_sync(client, dataset["dataset_id"], tune=True)
-        run_id = _runs(client)[ "runs" ][0]["run_id"]
+        run_id = _runs(client)["runs"][0]["run_id"]
         record = _run(client, run_id).json()
         cv = record["cross_validation"]
         protocol = cv["protocol"]
@@ -631,12 +631,12 @@ class TestCompareRunRecordsUnit:
             "random_seed": 42,
             "created_at": "2026-12-03T00:00:00+00:00",
             "dataset": {
-                "sha256": "a".repeat(64),
+                "sha256": "a" * 64,
                 "shape": [100, 5],
                 "target": "y",
             },
             "feature_configuration": {
-                "feature_order_sha256": "b".repeat(64),
+                "feature_order_sha256": "b" * 64,
             },
             "cross_validation": {
                 "cv_folds": 2,
