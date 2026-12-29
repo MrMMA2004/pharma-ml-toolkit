@@ -72,7 +72,7 @@ const DATASETS: readonly DatasetView[] = [
   },
 ];
 
-const SELECTED = DATASETS[0];
+const SELECTED = DATASETS[0] as DatasetView;
 
 const NESTED_RESULT = {
   model: "ridge",
