@@ -113,7 +113,7 @@ This table records the 29 legacy UI page/dialog modules individually. "Present" 
 | `deep_learning.py` | Deep Learning workflow | Present | Preserve the current DL model configuration, training, evaluation and explainability stages. |
 | `docking.py` | Molecular Docking workflow | Present | Preserve receptor/ligand preparation, grids, scoring, pose inspection, export and campaign lifecycle already owned by Docking. |
 | `file_split_audit_dialog.py` | Datasets → Split & Leakage Audit | Present | Use the canonical split/manifest lane rather than the old standalone dialog. |
-| `foundations.py` | Datasets profile/inspect; ML distributions and cleaning/sampling panels; Distribution and Sampling APIs | Partial | Profiling and sample/distribution work have current counterparts. The old Inferential Tests tab (Welch ANOVA, Tukey HSD, Games–Howell over grouped observations) has no confirmed dedicated Windows lane/API and remains a concrete gap candidate. |
+| `foundations.py` | Datasets profile/inspect; ML distributions and cleaning/sampling panels; Distribution and Sampling APIs; ML → Distributions | Implemented in this branch | Profiling/sample/distribution work were already present. The old Inferential Tests tab is restored with Welch ANOVA, Tukey HSD and Games–Howell using the shared inferential engine. |
 | `generative.py` | Generative AI workflow | Present / verify | Prior training, GA, RL, MCTS, constraints, validation, properties and export have current ownership. Compare every historic objective/transform against the live objective catalogue before claiming exact parity. |
 | `image_lab.py` | Datasets Similarity panel, ML Drug Response, Visualization matrix/interactive figure lanes | Partial | Similarity and response visualization overlap. A 1:1 ROI workflow and exact legacy response-screen matrix interaction are not confirmed; avoid adding another generic heatmap if current Visualization already covers the same data/selection task. |
 | `ml_workbench.py` | Machine Learning workflow | Present | Current ML lanes own dataset selection, feature prep, model fitting, evaluation, comparison and explainability. |
@@ -175,6 +175,52 @@ The Web Console remains a separate Next.js surface. Its 31 playground components
 3. **Image Lab ROI / screening:** current Windows covers similarity, drug response and interactive/heatmap visualizations, but ROI selection and the exact legacy response-screen workflow remain unverified. Any port must reuse the current chart/selection components and avoid a second matrix engine.
 4. **Nested validation and uncertainty:** the legacy dialogs expose grouped nested CV, probability recalibration, independent-partition uncertainty and report comparison. Current general CV, conformal evaluation and applicability-domain work are related but not automatically equivalent.
 5. **Session report / studio diagnostics:** Web Console cards should be considered only after the installed Tauri shell's run report, resource telemetry and diagnostics contracts are verified end-to-end.
+
+## Implemented in this branch: Foundations Inferential Tests
+
+### Backend
+
+New endpoint:
+
+`POST /api/v1/inferential/analyze`
+
+New module:
+
+`src/pharmaml/api/routes/inferential.py`
+
+Uses the existing `pharmaml.ml.inferential` implementation:
+
+- Welch one-way ANOVA (unequal-variance omnibus test).
+- Tukey HSD pairwise comparisons.
+- Games–Howell pairwise comparisons.
+
+Validation and numerical safeguards:
+
+- Requires 2–12 named groups.
+- Requires at least two observations per group, at most 10,000 observations per group, and at most 100,000 observations total.
+- Rejects blank or duplicate labels (case-insensitive).
+- Rejects non-finite observations and zero within-group variance before calculating Welch weights or pairwise standard errors.
+- Returns user-supplied group names in pairwise tables rather than internal `g0/g1` identifiers.
+- Returns normalized pairwise fields, explicit method labels, group means/standard deviations, and Welch F / degrees of freedom / p-value.
+- Remains session-token guarded through the existing API application boundary.
+
+### Windows UI
+
+New component:
+
+`frontend/src/features/ml/InferentialTestsPanel.tsx`
+
+Mounted within the existing **Machine Learning → Distributions** stage. It does not create a new workflow or stage.
+
+The panel accepts one group per line, validates the text before sending, displays an actual-observation box plot, group summary, Welch ANOVA metrics, and separate Tukey HSD / Games–Howell tables. The combined result joins the existing stage result pipeline, so it is available through the normal visualization/export controls. Editing submitted input invalidates the inferential export until the analysis is run again.
+
+### Tests and contracts
+
+- API tests cover named pairwise mapping, Welch ANOVA output, duplicate/blank labels, constant groups, minimum group/observation counts, total input cap, and session guard.
+- Frontend tests cover the analysis call, the plotted/exportable stage result, local rejection of constant groups, and export invalidation after edits.
+- API route coverage, OpenAPI contract and generated TypeScript declarations are updated.
+
+**Verification status:** code and test definitions are committed on the feature branch. Hosted CI must pass on the final branch HEAD, and installed Windows Tauri/WebView2 acceptance remains a separate release requirement.
 
 ## Implemented in this branch: Datasets Table Tools
 
