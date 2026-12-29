@@ -20,10 +20,15 @@ with the frozen FastAPI sidecar in `src/pharmaml/`).
 |---:|---|---|---|---|
 | 1 | **Table tools workbench** — CSV data audit, row-wise merge, row-chunk split, drop non-numeric columns / missing rows / duplicate rows, IC50↔pIC50 append, exact split-overlap audit | Playground `Utilities` tab (CSV merge, split, non-numeric remover, pIC50 column); Studio `table_tools.py` + `data_explorer.py`; web console "Data & Tables" (`src/lib/table-tools.ts` + `data-tools.tsx`) | Missing — the Datasets Clean stage only carried backend dataset cleaning/standardization; no general CSV utility lane | New `frontend/src/lib/tableTools.ts` (pure functions) + `frontend/src/features/datasets/TableToolsPanel.tsx`, mounted in the Datasets Clean stage. Six tools, client-side only (no backend request; source text untouched), per-table preview and CSV download |
 | 2 | **Matrix heatmap explorer / Image Lab** — colormap grid over a numeric matrix, hover readout, draggable region of interest with statistics, 10-bin histogram, ROI CSV export | Studio `image_lab.py` + `ui/widgets/image_panel.py` (ImageItem + HistogramLUT + live-ROI statistics); web console "Heatmap explorer" (`src/components/explorer/playground/heatmap-explorer.tsx`) | Missing — no generic numeric-matrix ROI inspector in the desktop frontend | New `frontend/src/features/visualization/HeatmapExplorerPanel.tsx` with the shared `parseNumericGrid`/colormap helpers, mounted in the Visualization Inspect stage. Five colormaps, hover readout, ROI drag + 0-based numeric bounds, region stats (count/mean/min/median/max), histogram, `pharmaml-roi.csv` download |
+| 3 | **Multi-file CSV merge** — merge a whole folder or several selected tables, not only A + B | Studio `merge_tables` / `merge_table_folder`; web console multi-file merge | Two tables only (Table A + optional Table B) | `TableToolsPanel.tsx` merge mode now accepts a multiple-file CSV/TSV picker (fills A, B and one extra table per further file, in order) and an **Add table** button for arbitrary extra tables C…N; `mergeTables` already unions columns first-seen |
+| 4 | **Dry-run campaign file planner** — list / collect / distribute / delete named / cleanup with reviewable plans | Studio `utilities.py` Campaign file tools; web console Campaign file planner | Missing | `campaignFilePlan` added to `frontend/src/lib/tableTools.ts` and exposed as the **Campaign file planner (dry run)** tool in `TableToolsPanel.tsx`: file-list textarea, operation selector, extension/pattern/prefix/subfolder/named fields, plan preview table, CSV and JSON plan downloads; never touches local files |
+| 5 | **Word `.docx` table report** — bordered Word table with bold header row | Studio `utilities.py` `export_docx` (python-docx) | Missing | New dependency-free `frontend/src/lib/docx.ts` (`buildDocxTable`) writes a real OpenXML ZIP package client-side; every Table tools result now has **Download Word (.docx)** beside **Download CSV** |
+| 6 | **Multi-ligand global MD figures** — group per-ligand `.xvg`/`.ndx` folders, convert binding energy/time, per-series Mean/Stdev/CV, per-ligand correlations, global summaries and multi-panel figures | `upload/MD_analysis.py` (`Global_plots/*`, `global_summary_stats.csv`, `Figure_1..3`, global heatmaps) | No multi-folder batch lane | New `frontend/src/features/md/mdBatch.ts` (parsers, grouping, stats, correlation, summary CSV, SVG figure builders) + `MdBatchPanel.tsx`, mounted in the MD Visualize stage: folder upload (`webkitdirectory`), sample batch, summary table + `global_summary_stats.csv`, three multi-panel SVG figures, global correlation heatmap SVG, ten per-metric overlay SVG downloads |
 
-Both panels carry English and Persian (fa-IR) dictionary keys
-(`datasetsTableTools` and `vizHeatmap` in `frontend/src/services/i18n/en.ts`
-and `fa.ts`), matching the existing locale contract.
+Both panels and the new additions carry English and Persian (fa-IR)
+dictionary keys (`datasetsTableTools`, `vizHeatmap`, `mdBatch` in
+`frontend/src/services/i18n/en.ts` and `fa.ts`), matching the existing
+locale contract.
 
 ## 3. Components already present in the Windows GUI (no change needed)
 
@@ -38,35 +43,57 @@ and `fa.ts`), matching the existing locale contract.
 | Legacy Studio ML Workbench (hyperparameter search, family benchmark, stacking, applicability domain, model persistence) and Best-of ML / Response AI / Unsupervised / PK-PD / Docking / Biology pages | ML workspace lanes (algorithm/catalog/hyperparameters/unsupervised/ADMET/DTA/repurposing/drug response/pharmacogenomics/multi-objective/semi-supervised/experimental design), PK/PD workspace, Docking workspace, Bacteriology & AMR workspace; the retired pages are not re-introduced as entry points |
 | Upload owner list items (model save/import for ML/DL, trained-model reuse on a new dataset) | Model Registry (`components/registry/ModelRegistry.tsx` model-card export, model-bundle import) + ML `/api/v1/ml/import` lane; the registry is shared by ML/DL |
 
-## 4. Gaps that stay open (honest)
+## 4. Remaining open item (honest)
 
-- The Table tools merge takes Table A + optional Table B (two tables); the web
-  console's multi-file folder merge is not ported (the desktop file picker
-  would need a multi-file reader or a backend upload lane).
-- The legacy campaign file planner (collect/distribute/delete/cleanup dry-run)
-  and Word `.docx` export are not ported; they are filesystem/report utilities
-  and the desktop side has the backend report pipeline instead.
-- `upload/MD_analysis.py`'s multi-ligand global multi-panel figures
-  (`Global_plots/*.jpeg`, global summary CSV) are not a dedicated desktop
-  lane; the MD workspace covers per-series analysis, correlation, and the
-  md-series figure lane, but not the multi-folder batch figure writer (it
-  would need a folder upload contract).
-- No live browser screenshot was taken for the two new panels; they are
-  verified by focused component tests and the shared typecheck/i18n gates.
 - Windows EXE/MSI install acceptance remains an owner/CI-runner lane (no
-  native Windows hardware in this sandbox).
+  native Windows hardware in this sandbox; not runtime tested).
+- The multi-ligand MD global figures are written as browser-side SVG
+  documents (`.svg`, lossless) rather than the legacy matplotlib JPEG writer;
+  the summary CSV header and the three multi-panel groupings match the script.
+- The campaign file planner and multi-file merge are browser-side; the
+  planner is a dry-run only and never reads, copies, renames, or deletes local
+  files (the plan CSV/JSON is for the toolkit CLI or the file manager).
 
 ## 5. Verification recorded
 
 - `bun run typecheck` — exit 0.
-- `bunx vitest run src/lib/__tests__/tableTools.test.ts
-  src/features/datasets/__tests__/TableToolsPanel.test.tsx
-  src/features/visualization/__tests__/HeatmapExplorerPanel.test.tsx
-  src/services/i18n/__tests__/locales.test.ts` — 4 files / 31 tests passed.
-- `bunx vitest run src/features/datasets/__tests__
-  src/features/visualization/__tests__` — 35 files / 280 tests passed
-  (including `DatasetsClean.i18n`, `DatasetsPage`, `VizInspect.i18n`,
-  `VisualizationPage` suites).
+- `bunx vitest run src/lib/__tests__ src/features/datasets/__tests__
+  src/features/visualization/__tests__ src/features/md/__tests__
+  src/services/i18n/__tests__` — 55 files / 422 tests passed (includes the new
+  `docx.test.ts`, `mdBatch.test.ts`, `MdBatchPanel.test.tsx`, extended
+  `tableTools.test.ts`, `TableToolsPanel.test.tsx`, and the locale suite).
 - `python3 -m pytest tests/test_frontend_i18n.py tests/test_frontend_similarity.py
-  tests/test_stage_coverage.py -q` — passed (i18n dictionary parity, similarity
-  source pins, stage-coverage guard unchanged).
+  tests/test_stage_coverage.py tests/test_documentation_consistency.py
+  tests/test_docs_index.py -q` — passed (i18n dictionary parity, similarity
+  source pins, stage-coverage guard, docs consistency/index).
+- One-off `.docx` package check: generated `/tmp/pharmaml-table.docx` from
+  `buildDocxTable`, `zipfile.ZipFile(...).testzip()` returned `None`, the
+  archive listed `[Content_Types].xml`, `_rels/.rels` and `word/document.xml`,
+  and the document XML parsed as well-formed XML.
+- Live browser verification (cloud Chromium against the Vite dev server and a
+  local FastAPI sidecar, English and Persian fa-IR RTL UI):
+  - Table tools audit returned `3 rows × 4 columns · 1 numeric · 3 categorical ·
+    2 missing cells · 1 duplicate rows`; the CSV download produced
+    `table-audit-columns.csv` with the expected header and rows.
+  - Multi-file merge via the file input filled Tables A/B/C from three selected
+    CSV files and returned `3 table(s) merged · 3 rows · 4 columns · added
+    columns: b, c`; the **Add table** extra-table path also merged three tables.
+  - Campaign planner (Persian labels) returned `2 matched · 2 planned step(s) ·
+    5 input file(s)`, Persian plan headers, and captured downloads
+    `campaign-file-plan.csv`, `campaign-file-plan.json` (`dryRun: true`),
+    `campaign-file-plan.docx` (PK\x03\x04 signature, 3,710 bytes).
+  - Heatmap explorer (Persian labels, `dir=rtl`, `lang=fa-IR`): dragging from
+    cell (4,3) to (5,5) updated ROI bounds to rows 4–5, columns 3–5, outlined 6
+    cells, reported cells `6`, mean `0.466667`, min `0.25`, median `0.485`,
+    max `0.71`; ROI CSV downloaded as `pharmaml-roi.csv` with header
+    `row,A4,A5,A6` and the matching rows.
+  - Multi-ligand MD panel (Persian labels): sample batch reported `2 ligand
+    folder(s) · 20 metric series · 0 skipped file(s)`; summary CSV download
+    started with `Folder,File,Mean,Stdev,Coefficient_of_Variation`; figure
+    downloads produced `Figure_1_protein_rmsd_rmsf.svg`,
+    `global_ligand_rmsd.svg` and `Global_correlation_heatmaps.svg`; all four
+    embedded figure previews decoded in the browser (natural sizes 1280×360,
+    1280×720, 1280×360, 1040×460) and rendered correctly in a screenshot.
+  - Browser console showed no new errors from the added panels; the only
+    startup notice was the expected optional-dependency banner (MDAnalysis,
+    docking engines).

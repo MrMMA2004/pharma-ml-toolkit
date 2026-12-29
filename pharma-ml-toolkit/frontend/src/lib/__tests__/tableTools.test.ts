@@ -4,6 +4,7 @@ import {
   activityToPic50,
   appendActivityColumn,
   auditTable,
+  campaignFilePlan,
   cleanTable,
   colormapColor,
   exactOverlapAudit,
@@ -65,6 +66,15 @@ describe("tableTools — merge, split, clean", () => {
     expect(merged.addedColumns).toEqual(["note"]);
   });
 
+  it("merges more than two tables in order", () => {
+    const c = parseCsv("id,extra\n4,new\n");
+    const merged = mergeTables([a, b, c]);
+    expect(merged.table.columns).toEqual(["id", "score", "note", "extra"]);
+    expect(merged.table.rows).toHaveLength(4);
+    expect(merged.table.rows[3]).toEqual(["4", "", "", "new"]);
+    expect(merged.addedColumns).toEqual(["note", "extra"]);
+  });
+
   it("splits into contiguous row chunks", () => {
     const parts = splitTableByRows(parseCsv("id\n1\n2\n3\n"), 2);
     expect(parts.map((p) => p.rowCount)).toEqual([2, 1]);
@@ -124,6 +134,72 @@ describe("tableTools — exact split-overlap audit", () => {
     expect(() => exactOverlapAudit(bad, "smiles", test, "smiles")).toThrow(
       /empty key/,
     );
+  });
+});
+
+describe("tableTools — dry-run campaign file planner", () => {
+  const files = [
+    "ligA/r.dlg",
+    "ligA/r.log",
+    "ligB/r.dlg",
+    "ligB/old.bak",
+    "ligC/tmp.part",
+  ];
+
+  it("lists matching names without planning any change", () => {
+    const plan = campaignFilePlan(files, "list", { extension: ".dlg" });
+    expect(plan.dryRun).toBe(true);
+    expect(plan.matched).toEqual(["ligA/r.dlg", "ligB/r.dlg"]);
+    expect(plan.planned.every((entry) => entry.action === "keep")).toBe(true);
+    expect(plan.notes[0]).toMatch(/Dry run only/);
+  });
+
+  it("plans collect and distribute copies", () => {
+    const collect = campaignFilePlan(files, "collect", {
+      extension: ".dlg",
+      prefix: "collected",
+    });
+    expect(collect.planned).toHaveLength(2);
+    expect(collect.planned[0]).toMatchObject({
+      action: "copy",
+      source: "ligA/r.dlg",
+      target: "collected/r.dlg",
+    });
+    const distribute = campaignFilePlan(files, "distribute", {
+      extension: ".dlg",
+      subfolders: "batch_1\nbatch_2",
+    });
+    expect(distribute.planned).toHaveLength(4);
+    expect(distribute.planned.map((entry) => entry.target)).toEqual([
+      "batch_1/r.dlg",
+      "batch_2/r.dlg",
+      "batch_1/r.dlg",
+      "batch_2/r.dlg",
+    ]);
+  });
+
+  it("plans named delete, cleanup and emptied directories", () => {
+    const remove = campaignFilePlan(files, "delete", {
+      named: "old.bak",
+    });
+    expect(remove.matched).toEqual(["ligB/old.bak"]);
+    expect(remove.planned[0]?.action).toBe("delete");
+
+    const cleanup = campaignFilePlan(files, "cleanup");
+    expect(cleanup.matched).toEqual([
+      "ligA/r.log",
+      "ligB/old.bak",
+      "ligC/tmp.part",
+    ]);
+    expect(cleanup.planned.some((entry) => entry.source === "ligC/")).toBe(true);
+  });
+
+  it("refuses empty input and incomplete options", () => {
+    expect(() => campaignFilePlan([], "list")).toThrow(/at least one file/i);
+    expect(() => campaignFilePlan(files, "distribute", {})).toThrow(
+      /subfolder/i,
+    );
+    expect(() => campaignFilePlan(files, "delete", {})).toThrow(/names/i);
   });
 });
 

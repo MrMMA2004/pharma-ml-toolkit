@@ -4936,6 +4936,38 @@ export const fa: Dictionary = {
     downloadCsvButton: "بارگیریِ CSV",
     needTable: "نخست جدول الف را بچسبانید یا بارگذاری کنید.",
     errorPrefix: "خطای ابزارِ جدول: ",
+    addTableButton: "افزودن جدول",
+    removeTableButton: "حذفِ جدول",
+    mergeFilesLabel: "بارگذاریِ چند پروندهٔ CSV/TSV برای ادغام",
+    mergeFilesNote:
+      "پرونده‌های انتخاب‌شده جدول الف را پر می‌کنند و برای هر پرونده یک جدولِ اضافه می‌سازند؛ همهٔ جدول‌ها به ترتیب ادغام می‌شوند.",
+    tableExtraLabelTemplate: "جدول {0} (CSV/TSV)",
+    tableExtraPlaceholder: "id,value\n1,0.5",
+    toolCampaignOption: "برنامه‌ریزِ پرونده‌های کمپین (اجرای آزمایشی)",
+    campaignFilesLabel: "فهرستِ پرونده‌ها (یک مسیرِ نسبی در هر خط)",
+    campaignOperationLabel: "عملیات",
+    campaignListOption: "فهرستِ نام‌ها",
+    campaignCollectOption: "گردآوری در یک پوشه",
+    campaignDistributeOption: "توزیع در زیرپوشه‌ها",
+    campaignDeleteOption: "حذفِ پرونده‌های نام‌برده",
+    campaignCleanupOption: "پاک‌سازیِ پرونده‌های موقت/گزارش",
+    campaignExtensionLabel: "پالایهٔ پسوند",
+    campaignPatternLabel: "زیررشته / الگوی مسیر",
+    campaignPrefixLabel: "پیشوندِ پوشهٔ مقصد",
+    campaignSubfoldersLabel: "زیرپوشه‌ها (هر خط یا با کاما جدا شود)",
+    campaignNamedLabel: "نام‌های حذفی (با کاما یا خطِ تازه جدا شود)",
+    campaignRunButton: "ساختِ برنامهٔ آزمایشی",
+    campaignSummaryTemplate:
+      "{0} منطبق · {1} گامِ برنامه‌ریزی‌شده · {2} پروندهٔ ورودی",
+    campaignPlanTitle: "برنامهٔ آزمایشی",
+    campaignActionColumn: "کنش",
+    campaignSourceColumn: "مبدأ",
+    campaignTargetColumn: "مقصد",
+    campaignReasonColumn: "دلیل",
+    campaignDownloadJsonButton: "بارگیریِ JSON برنامه",
+    campaignNote:
+      "فقط اجرای آزمایشی — مرورگر هرگز پرونده‌های محلی را نمی‌خواند، کپی، تغییر نام یا حذف نمی‌کند. برنامه را با خطِ فرمانِ جعبه‌ابزار یا مدیرِ پرونده‌ها اجرا کنید.",
+    downloadDocxButton: "بارگیریِ Word (.docx)",
   },
 
   vizHeatmap: {
@@ -4967,6 +4999,38 @@ export const fa: Dictionary = {
     heatmapAria: "شبکهٔ نقشهٔ حرارتیِ ماتریس",
     invalidMatrixPrefix: "ماتریسِ نامعتبر: ",
     noMatrix: "هنوز ماتریسِ معتبری نیست.",
+  },
+
+  mdBatch: {
+    title: "نمودارهای کلیِ چند لیگاند",
+    methodNote:
+      "همتای سمتِ مرورگرِ اسکریپتِ پس‌پردازشِ MD گروماکس: پرونده‌های .xvg/.ndx هر لیگاند را بر اساس پوشه گروه‌بندی می‌کند، همان تبدیل‌ها را اعمال می‌کند (انرژی پیوند kJ به kcal/mol، زمان ps به ns در صورت نیاز)، میانگین/انحراف معیار/ضریب تغییرات هر سری و همبستگی هر لیگاند را حساب می‌کند و CSV خلاصه به‌همراه نمودارهای SVG کلی و چندپنلی می‌سازد. چیزی از مرورگر خارج نمی‌شود.",
+    folderUploadLabel:
+      "بارگذاریِ پوشه‌های لیگاند (پرونده‌های .xvg/.ndx در زیرپوشه‌ها)",
+    sampleButton: "بارگذاریِ نمونهٔ دسته‌ای",
+    clearButton: "پاک‌کردنِ پرونده‌های بارگذاری‌شده",
+    statusTemplate:
+      "{0} پوشهٔ لیگاند · {1} سریِ سنجه · {2} پروندهٔ نادیده‌گرفته‌شده",
+    sampleNote:
+      "نمای اولیه نمونهٔ مصنوعیِ دو لیگاندیِ داخلی است؛ برای جایگزینی، پوشهٔ واقعی را بارگذاری کنید.",
+    emptyState:
+      "برای ساختِ نمودارهای کلی، پوشه‌ای از زیرپوشه‌های لیگاند یا نمونهٔ دسته‌ای را بارگذاری کنید.",
+    summaryTitle: "آمارِ خلاصهٔ کلی",
+    summaryPreviewTemplate: "نمایش {0} از {1} ردیفِ خلاصه",
+    downloadSummaryButton: "بارگیریِ CSV خلاصه",
+    summaryFolderColumn: "پوشه",
+    summaryFileColumn: "پرونده",
+    summaryMeanColumn: "میانگین",
+    summaryStdevColumn: "انحراف معیار",
+    summaryCvColumn: "ضریب تغییرات",
+    overlayTitle: "نمودارهای کلیِ روی‌هم‌افتاده",
+    overlayNote: "برای هر سنجه‌ای که دست‌کم یک سریِ لیگاند دارد، یک SVG روی‌هم‌افتاده.",
+    multiPanelTitle: "نمودارهای چندپنلی",
+    heatmapTitle: "نقشه‌های حرارتیِ همبستگیِ کلی",
+    noHeatmap:
+      "هیچ لیگاندی دست‌کم دو سریِ سنجه ندارد، بنابراین نقشهٔ حرارتیِ همبستگی رسم نمی‌شود.",
+    downloadFigureButton: "بارگیریِ SVG",
+    errorPrefix: "خطای دستهٔ MD: ",
   },
 
 };

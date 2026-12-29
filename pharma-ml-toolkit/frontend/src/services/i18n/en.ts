@@ -5855,6 +5855,38 @@ export const en = {
     downloadCsvButton: "Download CSV",
     needTable: "Paste or load Table A first.",
     errorPrefix: "Table tool error: ",
+    addTableButton: "Add table",
+    removeTableButton: "Remove table",
+    mergeFilesLabel: "Load multiple CSV/TSV files for merge",
+    mergeFilesNote:
+      "Selected files fill Table A and add one extra table per file; all tables merge in order.",
+    tableExtraLabelTemplate: "Table {0} (CSV/TSV)",
+    tableExtraPlaceholder: "id,value\n1,0.5",
+    toolCampaignOption: "Campaign file planner (dry run)",
+    campaignFilesLabel: "File list (one relative path per line)",
+    campaignOperationLabel: "Operation",
+    campaignListOption: "List names",
+    campaignCollectOption: "Collect into folder",
+    campaignDistributeOption: "Distribute into subfolders",
+    campaignDeleteOption: "Delete named files",
+    campaignCleanupOption: "Cleanup temporary/log files",
+    campaignExtensionLabel: "Extension filter",
+    campaignPatternLabel: "Path substring / pattern",
+    campaignPrefixLabel: "Target folder prefix",
+    campaignSubfoldersLabel: "Subfolders (one per line or comma separated)",
+    campaignNamedLabel: "Names to remove (comma or newline separated)",
+    campaignRunButton: "Build dry-run plan",
+    campaignSummaryTemplate:
+      "{0} matched · {1} planned step(s) · {2} input file(s)",
+    campaignPlanTitle: "Dry-run plan",
+    campaignActionColumn: "Action",
+    campaignSourceColumn: "Source",
+    campaignTargetColumn: "Target",
+    campaignReasonColumn: "Reason",
+    campaignDownloadJsonButton: "Download plan JSON",
+    campaignNote:
+      "Dry run only — the browser never reads, copies, renames, or deletes local files. Apply the plan with the toolkit CLI or your file manager.",
+    downloadDocxButton: "Download Word (.docx)",
   },
 
   vizHeatmap: {
@@ -5886,6 +5918,39 @@ export const en = {
     heatmapAria: "Matrix heatmap grid",
     invalidMatrixPrefix: "Invalid matrix: ",
     noMatrix: "No valid matrix yet.",
+  },
+
+  mdBatch: {
+    title: "Multi-ligand global figures",
+    methodNote:
+      "Client-side twin of the GROMACS MD post-processing script: group per-ligand .xvg/.ndx files by folder, apply the same conversions (binding energy kJ to kcal/mol, time ps to ns when needed), compute per-series Mean/Stdev/CV and per-ligand correlations, and produce summary CSV plus global overlay and multi-panel SVG figures. Nothing leaves the webview.",
+    folderUploadLabel:
+      "Load ligand folders (.xvg/.ndx files inside subfolders)",
+    sampleButton: "Load sample batch",
+    clearButton: "Clear loaded files",
+    statusTemplate:
+      "{0} ligand folder(s) · {1} metric series · {2} skipped file(s)",
+    sampleNote:
+      "The initial view is the built-in synthetic two-ligand sample batch; load a real folder to replace it.",
+    emptyState:
+      "Load a folder of ligand subfolders or the sample batch to build the global figures.",
+    summaryTitle: "Global summary statistics",
+    summaryPreviewTemplate: "Showing {0} of {1} summary row(s)",
+    downloadSummaryButton: "Download summary CSV",
+    summaryFolderColumn: "Folder",
+    summaryFileColumn: "File",
+    summaryMeanColumn: "Mean",
+    summaryStdevColumn: "Stdev",
+    summaryCvColumn: "Coefficient of variation",
+    overlayTitle: "Global overlay figures",
+    overlayNote:
+      "One overlay SVG per metric that has at least one ligand series.",
+    multiPanelTitle: "Multi-panel figures",
+    heatmapTitle: "Global correlation heatmaps",
+    noHeatmap:
+      "No ligand has at least two metric series, so no correlation heatmap is drawn.",
+    downloadFigureButton: "Download SVG",
+    errorPrefix: "MD batch error: ",
   },
 
 } as const;

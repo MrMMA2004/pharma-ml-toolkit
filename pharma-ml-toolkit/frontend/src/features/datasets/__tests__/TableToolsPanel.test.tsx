@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TableToolsPanel } from "@/features/datasets/TableToolsPanel";
+import { DOCX_MIME } from "@/lib/docx";
 import { saveLocalBlob } from "@/services/artifacts/download";
 import { en } from "@/services/i18n";
 
@@ -41,6 +42,20 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     run();
     expect(screen.getByRole("status").textContent).toBe(
       "2 table(s) merged · 5 rows · 4 columns · added columns: none",
+    );
+  });
+
+  it("merges additional tables beyond A and B", () => {
+    render(<TableToolsPanel />);
+    pickTool("merge");
+    fireEvent.click(screen.getByRole("button", { name: s.addTableButton }));
+    const labelC = s.tableExtraLabelTemplate.replace("{0}", "C");
+    fireEvent.change(screen.getByLabelText(labelC), {
+      target: { value: "compound,extra\nzinc,9" },
+    });
+    run();
+    expect(screen.getByRole("status").textContent).toBe(
+      "3 table(s) merged · 6 rows · 5 columns · added columns: extra",
     );
   });
 
@@ -98,6 +113,50 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     fireEvent.click(screen.getByRole("button", { name: s.downloadCsvButton }));
     expect(vi.mocked(saveLocalBlob)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(saveLocalBlob).mock.calls[0]?.[0]).toBe("shared-keys.csv");
+  });
+
+  it("builds a dry-run campaign plan and downloads CSV and JSON", async () => {
+    render(<TableToolsPanel />);
+    pickTool("campaign");
+    fireEvent.click(
+      screen.getByRole("button", { name: s.campaignRunButton }),
+    );
+    expect(screen.getByRole("status").textContent).toBe(
+      "2 matched · 2 planned step(s) · 5 input file(s)",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: s.campaignActionColumn }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: s.downloadCsvButton }));
+    expect(vi.mocked(saveLocalBlob).mock.calls[0]?.[0]).toBe(
+      "campaign-file-plan.csv",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: s.campaignDownloadJsonButton }),
+    );
+    const jsonCall = vi.mocked(saveLocalBlob).mock.calls[1];
+    expect(jsonCall?.[0]).toBe("campaign-file-plan.json");
+    const jsonText = await (jsonCall?.[1] as Blob).text();
+    expect(JSON.parse(jsonText)).toMatchObject({
+      operation: "collect",
+      dryRun: true,
+      totalInput: 5,
+    });
+  });
+
+  it("downloads a result table as a Word .docx", async () => {
+    render(<TableToolsPanel />);
+    run();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: s.downloadDocxButton })[0]!,
+    );
+    expect(vi.mocked(saveLocalBlob)).toHaveBeenCalledTimes(1);
+    const call = vi.mocked(saveLocalBlob).mock.calls[0];
+    expect(call?.[0]).toBe("table-audit-columns.docx");
+    const blob = call?.[1] as Blob;
+    expect(blob.type).toBe(DOCX_MIME);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
   it("shows a readable error when Table A is empty", () => {

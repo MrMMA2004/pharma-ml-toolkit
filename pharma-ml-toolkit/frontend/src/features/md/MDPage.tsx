@@ -66,6 +66,7 @@ import {
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import { MdBatchPanel } from "./MdBatchPanel";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
 /**
@@ -4557,6 +4558,11 @@ export function MDPage({  stageRequest = null,
                 ))}
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <MdBatchPanel />
           </CardContent>
         </Card>
         </>

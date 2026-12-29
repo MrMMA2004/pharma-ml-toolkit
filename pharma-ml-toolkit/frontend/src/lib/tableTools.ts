@@ -501,6 +501,206 @@ export function appendActivityColumn(
 }
 
 /* ------------------------------------------------------------------ */
+/* Dry-run campaign file planner                                       */
+/* ------------------------------------------------------------------ */
+
+export type CampaignFileOperation =
+  | "list"
+  | "collect"
+  | "distribute"
+  | "delete"
+  | "cleanup";
+
+export interface CampaignFilePlanEntry {
+  action: "keep" | "copy" | "delete" | "remove";
+  source?: string;
+  target?: string;
+  reason: string;
+}
+
+export interface CampaignFilePlan {
+  operation: CampaignFileOperation;
+  dryRun: true;
+  totalInput: number;
+  matched: string[];
+  planned: CampaignFilePlanEntry[];
+  notes: string[];
+}
+
+export interface CampaignFileOptions {
+  extension?: string;
+  pattern?: string;
+  prefix?: string;
+  named?: string;
+  subfolders?: string;
+}
+
+/**
+ * Dry-run campaign file planner (browser twin of the retired Studio Campaign
+ * tools).  It never touches the local filesystem: it filters a pasted file
+ * list and returns the copy/delete/cleanup plan the user can review or save.
+ */
+export function campaignFilePlan(
+  rawFiles: string[],
+  operation: CampaignFileOperation,
+  options: CampaignFileOptions = {},
+): CampaignFilePlan {
+  const files = Array.from(
+    new Set(
+      rawFiles
+        .map((f) => f.trim().replace(/^\.\//, ""))
+        .filter((f) => f.length > 0),
+    ),
+  );
+  if (files.length === 0) throw new Error("Paste at least one file path.");
+  let ext = (options.extension ?? "").trim().toLowerCase();
+  if (ext && !ext.startsWith(".")) ext = `.${ext}`;
+  const pattern = (options.pattern ?? "").trim().toLowerCase();
+  const match = (file: string): boolean => {
+    if (ext && !file.toLowerCase().endsWith(ext)) return false;
+    if (pattern && !file.toLowerCase().includes(pattern)) return false;
+    return true;
+  };
+  const selected = files.filter(match);
+  const base = (file: string): string => file.split("/").pop() ?? file;
+  const folder = (file: string): string => {
+    const idx = file.lastIndexOf("/");
+    return idx < 0 ? "" : file.slice(0, idx);
+  };
+  const notes: string[] = [
+    "Dry run only — the browser cannot read, copy, rename or delete local folders. Apply this plan with the toolkit CLI or your file manager.",
+  ];
+  if (operation === "list") {
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: selected,
+      planned: selected.map((file) => ({
+        action: "keep",
+        source: file,
+        reason: "listed file",
+      })),
+      notes: [
+        notes[0]!,
+        ...selected.map((file) => base(file).replace(/\.[^.]+$/, "")),
+      ],
+    };
+  }
+  if (operation === "collect") {
+    const prefix =
+      (options.prefix ?? "collected").trim().replace(/^\/+|\/+$/g, "") ||
+      "collected";
+    const planned = selected.map((file) => ({
+      action: "copy" as const,
+      source: file,
+      target: `${prefix}/${base(file)}`,
+      reason: "collect into one folder",
+    }));
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: selected,
+      planned,
+      notes,
+    };
+  }
+  if (operation === "distribute") {
+    const subfolders = (options.subfolders ?? "")
+      .split(/[\n,]+/)
+      .map((s) => s.trim().replace(/^\/+|\/+$/g, ""))
+      .filter((s) => s.length > 0);
+    if (subfolders.length === 0) {
+      throw new Error("Distribute needs at least one target subfolder.");
+    }
+    const planned = selected.flatMap((file) =>
+      subfolders.map((sub) => ({
+        action: "copy" as const,
+        source: file,
+        target: `${sub}/${base(file)}`,
+        reason: `distribute into ${sub}/`,
+      })),
+    );
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: selected,
+      planned,
+      notes,
+    };
+  }
+  if (operation === "delete") {
+    const named = new Set(
+      (options.named ?? "")
+        .split(/[\n,]+/)
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.length > 0),
+    );
+    if (named.size === 0 && !pattern) {
+      throw new Error("Delete needs names to remove or a path substring pattern.");
+    }
+    const doomed = files.filter((file) => {
+      const lower = base(file).toLowerCase();
+      const stem = lower.replace(/\.[^.]+$/, "");
+      if (named.size > 0 && !named.has(lower) && !named.has(stem)) return false;
+      if (pattern && !file.toLowerCase().includes(pattern)) return false;
+      if (ext && !lower.endsWith(ext)) return false;
+      return true;
+    });
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: doomed,
+      planned: doomed.map((file) => ({
+        action: "delete" as const,
+        source: file,
+        reason: named.size > 0 ? "named match" : "path pattern match",
+      })),
+      notes: [notes[0]!, "Review the matched list before any real deletion."],
+    };
+  }
+  if (operation === "cleanup") {
+    const doomed = files.filter((file) => {
+      const lower = file.toLowerCase();
+      if (pattern) return lower.includes(pattern);
+      return /\.(tmp|bak|part)$/.test(lower) || lower.endsWith(".log");
+    });
+    const remaining = new Set(
+      files.filter((f) => !doomed.includes(f)).map(folder).filter(Boolean),
+    );
+    const emptied = new Set<string>();
+    for (const file of doomed) {
+      const dir = folder(file);
+      if (dir && !remaining.has(dir)) emptied.add(dir);
+    }
+    const planned: CampaignFilePlanEntry[] = [
+      ...doomed.map((file) => ({
+        action: "remove" as const,
+        source: file,
+        reason: pattern ? "pattern match" : "temporary/log artifact",
+      })),
+      ...[...emptied].map((dir) => ({
+        action: "remove" as const,
+        source: dir.endsWith("/") ? dir : `${dir}/`,
+        reason: "directory appears empty after cleanup",
+      })),
+    ];
+    return {
+      operation,
+      dryRun: true,
+      totalInput: files.length,
+      matched: doomed,
+      planned,
+      notes,
+    };
+  }
+  throw new Error(`Unsupported campaign operation: ${String(operation)}`);
+}
+
+/* ------------------------------------------------------------------ */
 /* Exact split-overlap audit                                           */
 /* ------------------------------------------------------------------ */
 

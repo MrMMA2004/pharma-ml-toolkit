@@ -14,11 +14,13 @@
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DOCX_MIME, buildDocxTable } from "@/lib/docx";
 import { saveLocalBlob } from "@/services/artifacts/download";
 import { fmtN, useTranslation } from "@/services/i18n";
 import {
   appendActivityColumn,
   auditTable,
+  campaignFilePlan,
   cleanTable,
   exactOverlapAudit,
   mergeTables,
@@ -31,7 +33,14 @@ import {
   type CsvTable,
 } from "@/lib/tableTools";
 
-type Tool = "audit" | "merge" | "split" | "clean" | "activity" | "overlap";
+type Tool =
+  | "audit"
+  | "merge"
+  | "split"
+  | "clean"
+  | "activity"
+  | "overlap"
+  | "campaign";
 
 interface ResultTable {
   readonly title: string;
@@ -39,10 +48,16 @@ interface ResultTable {
   readonly csvName: string;
 }
 
+interface ResultJson {
+  readonly filename: string;
+  readonly content: string;
+}
+
 interface ToolResult {
   readonly summary: string;
   readonly notes: readonly string[];
   readonly tables: readonly ResultTable[];
+  readonly json?: ResultJson;
 }
 
 const SAMPLE_A = [
@@ -57,6 +72,21 @@ const SAMPLE_B = [
   "naproxen,COc1ccc2cc(C(C)C(=O)O)ccc2c1,85",
   "aspirin,CC(=O)Oc1ccccc1C(=O)O,120",
 ].join("\n");
+
+const SAMPLE_CAMPAIGN_FILES = [
+  "ligand_A/r.dlg",
+  "ligand_A/r.log",
+  "ligand_B/r.dlg",
+  "ligand_B/old.bak",
+  "ligand_C/tmp.part",
+].join("\n");
+
+type CampaignOperationOption =
+  | "list"
+  | "collect"
+  | "distribute"
+  | "delete"
+  | "cleanup";
 
 /** Show a number with a compact, bounded representation (or an em dash). */
 function fmtNumber(value: number | null): string {
@@ -77,6 +107,14 @@ function downloadCsv(filename: string, table: CsvTable): void {
   saveLocalBlob(
     filename,
     new Blob([tableToCsv(table)], { type: "text/csv;charset=utf-8" }),
+  );
+}
+
+function downloadDocx(filename: string, title: string, table: CsvTable): void {
+  const bytes = buildDocxTable(table, { title });
+  saveLocalBlob(
+    filename.replace(/\.csv$/i, ".docx"),
+    new Blob([new Uint8Array(bytes)], { type: DOCX_MIME }),
   );
 }
 
@@ -147,6 +185,15 @@ export function TableToolsPanel() {
   const [tool, setTool] = useState<Tool>("audit");
   const [tableAText, setTableAText] = useState(SAMPLE_A);
   const [tableBText, setTableBText] = useState(SAMPLE_B);
+  const [extraTables, setExtraTables] = useState<string[]>([]);
+  const [campaignFilesText, setCampaignFilesText] = useState(SAMPLE_CAMPAIGN_FILES);
+  const [campaignOperation, setCampaignOperation] =
+    useState<CampaignOperationOption>("collect");
+  const [campaignExtension, setCampaignExtension] = useState(".dlg");
+  const [campaignPattern, setCampaignPattern] = useState("");
+  const [campaignPrefix, setCampaignPrefix] = useState("collected");
+  const [campaignNamed, setCampaignNamed] = useState("old.bak");
+  const [campaignSubfolders, setCampaignSubfolders] = useState("batch_1\nbatch_2");
   const [chunkRows, setChunkRows] = useState("2");
   const [dropNonNumeric, setDropNonNumeric] = useState(true);
   const [dropMissing, setDropMissing] = useState(false);
@@ -168,6 +215,8 @@ export function TableToolsPanel() {
   const showCleanControls = tool === "clean";
   const showSplitControls = tool === "split";
   const showOverlapControls = tool === "overlap";
+  const showCampaignControls = tool === "campaign";
+  const showTableInputs = tool !== "campaign";
 
   function resetResult(): void {
     setResult(null);
@@ -185,9 +234,87 @@ export function TableToolsPanel() {
     }
   }
 
+  async function loadMergeFiles(files: FileList | null): Promise<void> {
+    const picked = Array.from(files ?? []);
+    if (picked.length === 0) return;
+    try {
+      const texts = await Promise.all(picked.map((file) => file.text()));
+      setTableAText(texts[0] ?? "");
+      setTableBText(texts[1] ?? "");
+      setExtraTables(texts.slice(2));
+      resetResult();
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }
+
+  function extraTableLabel(index: number): string {
+    const position = index + 2;
+    const letter =
+      position < 26 ? String.fromCharCode(65 + position) : String(position + 1);
+    return fmtN(s.tableExtraLabelTemplate, [letter]);
+  }
+
   function handleRun(): void {
     resetResult();
     try {
+      if (tool === "campaign") {
+        const files = campaignFilesText
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+        const plan = campaignFilePlan(files, campaignOperation, {
+          extension: campaignExtension,
+          pattern: campaignPattern,
+          prefix: campaignPrefix,
+          named: campaignNamed,
+          subfolders: campaignSubfolders,
+        });
+        const operationLabel: Record<CampaignOperationOption, string> = {
+          list: s.campaignListOption,
+          collect: s.campaignCollectOption,
+          distribute: s.campaignDistributeOption,
+          delete: s.campaignDeleteOption,
+          cleanup: s.campaignCleanupOption,
+        };
+        setResult({
+          summary: fmtN(s.campaignSummaryTemplate, [
+            String(plan.matched.length),
+            String(plan.planned.length),
+            String(plan.totalInput),
+          ]),
+          notes: [
+            `${operationLabel[plan.operation]}: ${s.campaignNote}`,
+            ...plan.notes.slice(1),
+          ],
+          tables: [
+            {
+              title: s.campaignPlanTitle,
+              csvName: "campaign-file-plan.csv",
+              table: {
+                columns: [
+                  s.campaignActionColumn,
+                  s.campaignSourceColumn,
+                  s.campaignTargetColumn,
+                  s.campaignReasonColumn,
+                ],
+                rows: plan.planned.map((entry) => [
+                  entry.action,
+                  entry.source ?? "",
+                  entry.target ?? "",
+                  entry.reason,
+                ]),
+              },
+            },
+          ],
+          json: {
+            filename: "campaign-file-plan.json",
+            content: JSON.stringify(plan, null, 2),
+          },
+        });
+        return;
+      }
+
       if (tableAText.trim() === "") throw new Error(s.needTable);
       const tableA = requireTable(tableAText, s.tableALabel);
 
@@ -242,6 +369,11 @@ export function TableToolsPanel() {
         if (tableBText.trim() !== "") {
           inputs.push(requireTable(tableBText, s.tableBLabel));
         }
+        extraTables.forEach((text, index) => {
+          if (text.trim() !== "") {
+            inputs.push(requireTable(text, extraTableLabel(index)));
+          }
+        });
         const merged = mergeTables(inputs);
         setResult({
           summary: fmtN(s.mergeSummaryTemplate, [
@@ -414,52 +546,215 @@ export function TableToolsPanel() {
             <option value="clean">{s.toolCleanOption}</option>
             <option value="activity">{s.toolActivityOption}</option>
             <option value="overlap">{s.toolOverlapOption}</option>
+            <option value="campaign">{s.toolCampaignOption}</option>
           </select>
         </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.fileUploadLabel}
-          <input
-            type="file"
-            accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
-            aria-label={s.fileUploadLabel}
-            onChange={(event) => {
-              void loadFileIntoTableA(event.target.files?.[0]);
-            }}
-            className="mt-1 block w-full text-xs"
-          />
-        </label>
+        {showTableInputs ? (
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {s.fileUploadLabel}
+            <input
+              type="file"
+              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+              aria-label={s.fileUploadLabel}
+              onChange={(event) => {
+                void loadFileIntoTableA(event.target.files?.[0]);
+              }}
+              className="mt-1 block w-full text-xs"
+            />
+          </label>
+        ) : null}
+        {tool === "merge" ? (
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {s.mergeFilesLabel}
+            <input
+              type="file"
+              multiple
+              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+              aria-label={s.mergeFilesLabel}
+              onChange={(event) => {
+                void loadMergeFiles(event.target.files);
+              }}
+              className="mt-1 block w-full text-xs"
+            />
+          </label>
+        ) : null}
       </div>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.tableALabel}
-          <textarea
-            aria-label={s.tableALabel}
-            value={tableAText}
-            onChange={(event) => setTableAText(event.target.value)}
-            placeholder={s.tableAPlaceholder}
-            rows={6}
-            spellCheck={false}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.tableBLabel}
-          <textarea
-            aria-label={s.tableBLabel}
-            value={tableBText}
-            onChange={(event) => setTableBText(event.target.value)}
-            placeholder={s.tableBPlaceholder}
-            rows={6}
-            spellCheck={false}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-          />
-        </label>
-      </div>
-      {needsTableB ? (
-        <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-          {s.tableBNote}
-        </p>
+      {showTableInputs ? (
+        <>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.tableALabel}
+              <textarea
+                aria-label={s.tableALabel}
+                value={tableAText}
+                onChange={(event) => setTableAText(event.target.value)}
+                placeholder={s.tableAPlaceholder}
+                rows={6}
+                spellCheck={false}
+                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.tableBLabel}
+              <textarea
+                aria-label={s.tableBLabel}
+                value={tableBText}
+                onChange={(event) => setTableBText(event.target.value)}
+                placeholder={s.tableBPlaceholder}
+                rows={6}
+                spellCheck={false}
+                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+            {extraTables.map((text, index) => {
+              const label = extraTableLabel(index);
+              return (
+                <div key={index} className="grid gap-1">
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    {label}
+                    <textarea
+                      aria-label={label}
+                      value={text}
+                      onChange={(event) =>
+                        setExtraTables((current) =>
+                          current.map((item, i) =>
+                            i === index ? event.target.value : item,
+                          ),
+                        )
+                      }
+                      placeholder={s.tableExtraPlaceholder}
+                      rows={6}
+                      spellCheck={false}
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                    />
+                  </label>
+                  <div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        setExtraTables((current) =>
+                          current.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      {s.removeTableButton}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {tool === "merge" ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setExtraTables((current) => [...current, ""])}
+              >
+                {s.addTableButton}
+              </Button>
+              <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                {s.mergeFilesNote}
+              </p>
+            </div>
+          ) : null}
+          {needsTableB ? (
+            <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+              {s.tableBNote}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+
+      {showCampaignControls ? (
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <label className="text-xs text-[var(--color-muted-foreground)] md:col-span-2">
+            {s.campaignFilesLabel}
+            <textarea
+              aria-label={s.campaignFilesLabel}
+              value={campaignFilesText}
+              onChange={(event) => setCampaignFilesText(event.target.value)}
+              rows={6}
+              spellCheck={false}
+              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+            />
+          </label>
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {s.campaignOperationLabel}
+            <select
+              aria-label={s.campaignOperationLabel}
+              value={campaignOperation}
+              onChange={(event) =>
+                setCampaignOperation(event.target.value as CampaignOperationOption)
+              }
+              className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+            >
+              <option value="list">{s.campaignListOption}</option>
+              <option value="collect">{s.campaignCollectOption}</option>
+              <option value="distribute">{s.campaignDistributeOption}</option>
+              <option value="delete">{s.campaignDeleteOption}</option>
+              <option value="cleanup">{s.campaignCleanupOption}</option>
+            </select>
+          </label>
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {s.campaignExtensionLabel}
+            <input
+              type="text"
+              aria-label={s.campaignExtensionLabel}
+              value={campaignExtension}
+              onChange={(event) => setCampaignExtension(event.target.value)}
+              className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+            />
+          </label>
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            {s.campaignPatternLabel}
+            <input
+              type="text"
+              aria-label={s.campaignPatternLabel}
+              value={campaignPattern}
+              onChange={(event) => setCampaignPattern(event.target.value)}
+              className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+            />
+          </label>
+          {campaignOperation === "collect" ? (
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.campaignPrefixLabel}
+              <input
+                type="text"
+                aria-label={s.campaignPrefixLabel}
+                value={campaignPrefix}
+                onChange={(event) => setCampaignPrefix(event.target.value)}
+                className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+          ) : null}
+          {campaignOperation === "distribute" ? (
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.campaignSubfoldersLabel}
+              <input
+                type="text"
+                aria-label={s.campaignSubfoldersLabel}
+                value={campaignSubfolders}
+                onChange={(event) => setCampaignSubfolders(event.target.value)}
+                className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+          ) : null}
+          {campaignOperation === "delete" ? (
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.campaignNamedLabel}
+              <input
+                type="text"
+                aria-label={s.campaignNamedLabel}
+                value={campaignNamed}
+                onChange={(event) => setCampaignNamed(event.target.value)}
+                className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+          ) : null}
+        </div>
       ) : null}
 
       {showSplitControls ? (
@@ -609,7 +904,7 @@ export function TableToolsPanel() {
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => handleRun()}>
-          {s.runButton}
+          {showCampaignControls ? s.campaignRunButton : s.runButton}
         </Button>
       </div>
 
@@ -624,6 +919,24 @@ export function TableToolsPanel() {
           <p role="status" className="text-xs text-[var(--color-muted-foreground)]">
             {result.summary}
           </p>
+          {result.json !== undefined ? (
+            <div className="mt-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  saveLocalBlob(
+                    result.json!.filename,
+                    new Blob([result.json!.content], {
+                      type: "application/json;charset=utf-8",
+                    }),
+                  )
+                }
+              >
+                {s.campaignDownloadJsonButton}
+              </Button>
+            </div>
+          ) : null}
           {result.notes.map((note, index) => (
             <p
               key={index}
@@ -644,6 +957,15 @@ export function TableToolsPanel() {
                   onClick={() => downloadCsv(entry.csvName, entry.table)}
                 >
                   {s.downloadCsvButton}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    downloadDocx(entry.csvName, entry.title, entry.table)
+                  }
+                >
+                  {s.downloadDocxButton}
                 </Button>
               </div>
               <PreviewTable table={entry.table} />
