@@ -12423,7 +12423,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Aggregations"
           },
           "axis": {
             "default": 0,
@@ -12456,7 +12457,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Column"
           },
           "columns": {
             "anyOf": [
@@ -12467,7 +12469,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Columns"
           },
           "drop_missing": {
             "default": false,
@@ -12483,7 +12486,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Expression"
           },
           "how": {
             "default": "left",
@@ -12516,7 +12520,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Keys"
           },
           "lowercase": {
             "default": false,
@@ -12540,7 +12545,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "On"
           },
           "operation": {
             "enum": [
@@ -12565,7 +12571,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Rule"
           },
           "second_dataset_id": {
             "anyOf": [
@@ -12575,7 +12582,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Second Dataset Id"
           },
           "strip": {
             "default": true,
@@ -12591,7 +12599,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Target"
           },
           "task": {
             "anyOf": [
@@ -12605,7 +12614,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Task"
           },
           "time_column": {
             "anyOf": [
@@ -12616,7 +12626,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Time Column"
           },
           "uppercase": {
             "default": false,
@@ -12640,7 +12651,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Values"
           },
           "window": {
             "default": 3,
