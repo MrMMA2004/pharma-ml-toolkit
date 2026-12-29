@@ -752,7 +752,7 @@ export const datasetsApi = {
     options: TableReshapeRequest,
   ): Promise<TableReshapeResponse> {
     const raw = await api.post<Record<string, unknown>>(
-      "/api/v1/datasets/" + encodeURIComponent(datasetId) + "/reshape",
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/reshape`,
       options,
     );
     const reportRaw = raw["report"];
