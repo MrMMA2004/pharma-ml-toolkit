@@ -229,7 +229,7 @@ def _preview_payload(frame: pd.DataFrame) -> dict[str, Any]:
     return {
         "columns": [str(column) for column in frame.columns],
         "rows": rows,
-        "n_rows": int(len(frame)),
+        "n_rows": len(frame),
         "returned": len(rows),
         "truncated": len(frame) > len(rows),
     }
