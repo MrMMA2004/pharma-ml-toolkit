@@ -13565,7 +13565,77 @@
         ],
         "title": "XvgRequest",
         "type": "object"
+      },
+      "DatasetFeatureProjectionRequest": {
+        "description": "Create an immutable derived dataset from an explicit feature subset.",
+        "properties": {
+          "selected_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Selected Columns",
+            "type": "array"
+          },
+          "source_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "f_classif",
+              "mutual_info",
+              "variance",
+              "redundancy"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "k": {
+            "maximum": 5000,
+            "minimum": 1,
+            "title": "K",
+            "type": "integer"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 2,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cv"
+          },
+          "random_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Random State"
+          }
+        },
+        "required": [
+          "selected_columns",
+          "source_sha256",
+          "method",
+          "k"
+        ],
+        "title": "DatasetFeatureProjectionRequest",
+        "type": "object"
       }
+
     }
   },
   "info": {
@@ -25342,6 +25412,62 @@
           "workflow"
         ]
       }
+    },
+    "/api/v1/datasets/{dataset_id}/select-features": {
+      "post": {
+        "description": "Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.",
+        "operationId": "project_selected_features_api_v1_datasets__dataset_id__select_features_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetFeatureProjectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Selected Features Api V1 Datasets  Dataset Id  Select Features Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Selected Features",
+        "tags": [
+          "datasets"
+        ]
+      }
     }
+
   }
 }
