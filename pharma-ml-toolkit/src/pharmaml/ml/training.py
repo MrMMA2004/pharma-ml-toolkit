@@ -59,11 +59,12 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.metrics import get_scorer_names
-from sklearn.model_selection import GridSearchCV, cross_validate
+from sklearn.model_selection import GridSearchCV, check_cv, cross_validate
 from sklearn.pipeline import Pipeline
 
 from pharmaml.exceptions import DataValidationError, JobCancelled, ModelError
 from pharmaml.logger import get_logger
+from pharmaml.ml.cv_provenance import build_cv_provenance
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
     NO_SCALE_MODELS,
@@ -281,6 +282,7 @@ class TrainingResult:
     fit_seconds: float = 0.0
     parallelism: dict[str, Any] | None = None
     convergence: dict[str, Any] | None = None
+    cv_protocol: dict[str, Any] | None = None
 
 
 _PRIMARY_METRIC = {
@@ -413,6 +415,8 @@ def train_model(
     preprocess: bool = True,
     random_state: int = 42,
     model_params: dict[str, Any] | None = None,
+    row_indices: np.ndarray | list[int] | None = None,
+    source_rows: int | None = None,
 ) -> TrainingResult:
     """Train (and optionally grid-search) one registry model.
 
@@ -574,6 +578,7 @@ def train_model(
     prefixed = {f"{step_name}__{k}": v for k, v in grid.items()}
 
     started = time.perf_counter()
+    cv_protocol: dict[str, Any] | None = None
     if tune and prefixed:
         n_samples = int(X_train.shape[0])
         if isinstance(cv, int) and n_samples < cv:
@@ -586,12 +591,51 @@ def train_model(
                 "cv or supply more data"
             )
         scorer = _select_scorer(pipeline, task)
+        splitter = check_cv(
+            cv=cv,
+            y=y_train,
+            classifier=(task == "classification"),
+        )
+        fold_splits = list(splitter.split(X_train, y_train))
+        if len(fold_splits) < 2:
+            raise ModelError(
+                f"cv produced only {len(fold_splits)} fold(s); at least 2 are required"
+            )
+        mapped_rows = (
+            np.arange(n_samples, dtype=np.int64)
+            if row_indices is None
+            else np.asarray(row_indices)
+        )
+        source_row_count = (
+            n_samples
+            if source_rows is None
+            else int(source_rows)
+        )
+        cv_protocol = build_cv_provenance(
+            fold_splits,
+            row_indices=mapped_rows,
+            source_rows=source_row_count,
+            feature_names=(
+                [str(column) for column in X_train.columns]
+                if hasattr(X_train, "columns")
+                else [f"x{i}" for i in range(int(X_train.shape[1]))]
+            ),
+            target=y_train,
+        )
+        cv_protocol.update({
+            "cv_strategy": type(splitter).__name__,
+            "metric_contract": "pharmaml-ml-grid-cv/1",
+            "metric_name": scorer,
+            "metric_implementation": scorer,
+            "metric_direction": "maximize",
+            "hyperparameter_selection": True,
+        })
         _LOG.info("Tuning %s (%s) over %d parameter combinations",
                   name, task, int(np.prod([len(v) for v in prefixed.values()])))
         search = GridSearchCV(
             estimator=pipeline,
             param_grid=prefixed,
-            cv=cv,
+            cv=fold_splits,
             scoring=scorer,
             n_jobs=effective_n_jobs,
             refit=True,
@@ -613,7 +657,10 @@ def train_model(
         # Per-fold scores of the winning combination.
         best_index = search.best_index_
         cv_scores = np.array(
-            [search.cv_results_[f"split{i}_test_score"][best_index] for i in range(cv)]
+            [
+                search.cv_results_[f"split{i}_test_score"][best_index]
+                for i in range(len(fold_splits))
+            ]
         )
     else:
         try:
@@ -668,6 +715,7 @@ def train_model(
         fit_seconds=elapsed,
         parallelism=parallelism_advisory,
         convergence=_convergence_metadata(fitted),
+        cv_protocol=cv_protocol,
     )
 
 

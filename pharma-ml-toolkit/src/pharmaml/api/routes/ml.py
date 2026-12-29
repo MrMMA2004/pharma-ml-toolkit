@@ -746,6 +746,8 @@ def _ml_train_body(
     ``cross_validation.split`` at both exits.
     """
     started_at = _ml_now_iso()
+    source_rows = len(dataset_X)
+    training_row_indices = np.arange(source_rows, dtype=np.int64)
     split_echo: dict[str, Any] | None = None
     if split is not None:
         split_echo = {
@@ -781,6 +783,7 @@ def _ml_train_body(
             train_idx, _heldout_idx, split_block = _train_split_slice(
                 split, frame, dataset_y, target, random_state
             )
+            training_row_indices = training_row_indices[train_idx]
             dataset_X = dataset_X.iloc[train_idx]
             dataset_y = dataset_y.iloc[train_idx]
         except DataValidationError as exc:
@@ -828,6 +831,8 @@ def _ml_train_body(
             preprocess=preprocess,
             random_state=random_state,
             model_params=model_params,
+            row_indices=training_row_indices,
+            source_rows=source_rows,
         )
     except CancelledJob:
         _record_run(
