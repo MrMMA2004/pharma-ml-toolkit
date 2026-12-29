@@ -351,6 +351,103 @@ export type MLCrossValidationSubmission =
   | { readonly mode: "job"; readonly job: JobView }
   | { readonly mode: "sync"; readonly result: MLCrossValidationResult };
 
+export interface MLNestedValidationOptions {
+  readonly datasetId: string;
+  readonly features: readonly string[];
+  readonly groupColumn?: string | null;
+  readonly outerFolds: number;
+  readonly innerFolds: number;
+  readonly seed: number;
+  readonly mode?: "job" | "sync";
+}
+
+export interface MLNestedValidationResult {
+  readonly dataset_id: string;
+  readonly task: "regression" | "classification";
+  readonly model: "ridge" | "logistic_regression";
+  readonly features: readonly string[];
+  readonly target: string;
+  readonly group: string | null;
+  readonly outer_folds: number;
+  readonly inner_folds: number;
+  readonly seed: number;
+  readonly metric_name: "mean_absolute_error" | "balanced_accuracy";
+  readonly mean_metric: number;
+  readonly folds: readonly Readonly<Record<string, unknown>>[];
+  readonly limitations: string;
+}
+
+export type MLNestedValidationSubmission =
+  | { readonly mode: "job"; readonly job: JobView }
+  | { readonly mode: "sync"; readonly result: MLNestedValidationResult };
+
+export function parseMLNestedValidationResult(
+  value: unknown,
+  what = "ML nested validation",
+): MLNestedValidationResult {
+  const raw = cvRecordValue(value, what);
+  const task = raw["task"];
+  if (task !== "regression" && task !== "classification") {
+    throw new Error(`${what}.task: expected regression or classification`);
+  }
+  const model = raw["model"];
+  if (model !== "ridge" && model !== "logistic_regression") {
+    throw new Error(`${what}.model: unsupported nested-validation model`);
+  }
+  const foldsRaw = raw["folds"];
+  if (!Array.isArray(foldsRaw) || foldsRaw.length < 2) {
+    throw new Error(`${what}.folds: expected at least two fold records`);
+  }
+  const folds = foldsRaw.map((item, index) => {
+    const fold = cvRecordValue(item, `${what}.folds[${index}]`);
+    for (const key of ["fold", "train_rows", "test_rows"]) {
+      if (typeof fold[key] !== "number" || !Number.isInteger(fold[key])) {
+        throw new Error(`${what}.folds[${index}].${key}: expected an integer`);
+      }
+    }
+    const metric = task === "regression" ? fold["mae"] : fold["balanced_accuracy"];
+    if (typeof metric !== "number" || !Number.isFinite(metric)) {
+      throw new Error(`${what}.folds[${index}]: missing finite outer-fold metric`);
+    }
+    return fold;
+  });
+  const metricName = task === "regression" ? "mean_absolute_error" : "balanced_accuracy";
+  const mean = task === "regression" ? raw["mean_mae"] : raw["mean_balanced_accuracy"];
+  if (typeof mean !== "number" || !Number.isFinite(mean)) {
+    throw new Error(`${what}: missing finite aggregate metric`);
+  }
+  const features = raw["features"];
+  if (!Array.isArray(features) || !features.every((item) => typeof item === "string")) {
+    throw new Error(`${what}.features: expected an array of column names`);
+  }
+  if (typeof raw["dataset_id"] !== "string" || typeof raw["target"] !== "string" ||
+      typeof raw["limitations"] !== "string") {
+    throw new Error(`${what}: missing dataset, target, or limitations metadata`);
+  }
+  const integer = (key: string) => {
+    const item = raw[key];
+    if (typeof item !== "number" || !Number.isInteger(item)) {
+      throw new Error(`${what}.${key}: expected an integer`);
+    }
+    return item;
+  };
+  return {
+    dataset_id: raw["dataset_id"],
+    task,
+    model,
+    features,
+    target: raw["target"],
+    group: typeof raw["group"] === "string" ? raw["group"] : null,
+    outer_folds: integer("outer_folds"),
+    inner_folds: integer("inner_folds"),
+    seed: integer("seed"),
+    metric_name: metricName,
+    mean_metric: mean,
+    folds,
+    limitations: raw["limitations"],
+  };
+}
+
 function cvRecordValue(value: unknown, what: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`${what}: expected an object`);
@@ -3168,6 +3265,33 @@ export const mlApi = {
    * used by Studio; the completed result is parsed through the same
    * strict contract as synchronous responses.
    */
+  async nestedValidate(
+    options: MLNestedValidationOptions,
+  ): Promise<MLNestedValidationSubmission> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/ml/nested-validation",
+      {
+        dataset_id: options.datasetId,
+        features: [...options.features],
+        group_column: options.groupColumn ?? null,
+        outer_folds: options.outerFolds,
+        inner_folds: options.innerFolds,
+        seed: options.seed,
+        mode: options.mode ?? "job",
+      },
+    );
+    if (raw["mode"] === "sync") {
+      return {
+        mode: "sync",
+        result: parseMLNestedValidationResult(raw["result"], "ml-nested-validation(sync)"),
+      };
+    }
+    return {
+      mode: "job",
+      job: parseJobView(raw["job"], "ml-nested-validation(job)"),
+    };
+  },
+
   async crossValidate(
     options: MLCrossValidationOptions,
   ): Promise<MLCrossValidationSubmission> {
