@@ -17,6 +17,7 @@ import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
+import { MLNestedValidationLane } from "@/features/modelEvaluation/MLNestedValidationLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
 import { AdmetProfileLane } from "@/features/ml/AdmetProfileLane";
 import { DtaLane } from "@/features/ml/DtaLane";
@@ -804,6 +805,8 @@ export function MLPage({
   const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
     useState<StageResultPayload | null>(null);
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [nestedValidationStageResult, setNestedValidationStageResult] =
     useState<StageResultPayload | null>(null);
 
   // stage 13: export + the verified download
@@ -3536,6 +3539,7 @@ export function MLPage({
         sensitivityStageResult,
         integratedGradientsStageResult,
         mlCrossValidationStageResult,
+        nestedValidationStageResult,
         adCatalogResult,
       }),
     [
@@ -3599,6 +3603,7 @@ export function MLPage({
     sensitivityStageResult,
     integratedGradientsStageResult,
     mlCrossValidationStageResult,
+        nestedValidationStageResult,
     adCatalogResult,
     ],
   );
@@ -3677,6 +3682,10 @@ export function MLPage({
           splitTestSize={splitTestSize}
           setSplitTestSize={setSplitTestSize}
           selected={selected}
+        />
+        <MLNestedValidationLane
+          dataset={selected}
+          onResult={setNestedValidationStageResult}
         />
       )}
 
