@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { Activity, BrainCircuit, Database, Network, ShieldCheck, Sigma } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BrainCircuit, Database, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -350,14 +350,12 @@ export function BestOfMLPanel({
 
   // Keep the result producer tied to the selected dataset. An outstanding
   // request for a previous selection cannot publish stale results.
-  if (selectedIdRef.current !== selectedId) {
+  useEffect(() => {
     selectedIdRef.current = selectedId;
-    if (result !== null) {
-      setResult(null);
-      setResultTool(null);
-      onResult(null);
-    }
-  }
+    setResult(null);
+    setResultTool(null);
+    onResult(null);
+  }, [selectedId, onResult]);
 
   const renderFields = () => {
     if (tool === "privacy") {
