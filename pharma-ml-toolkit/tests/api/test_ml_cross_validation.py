@@ -291,3 +291,23 @@ def test_nested_validation_refuses_unknown_features_and_unaligned_groups(client)
         },
     )
     assert invalid_group.status_code == 422
+
+
+def test_nested_validation_defaults_to_a_managed_single_worker_job(client):
+    dataset_id = _upload(client, _classification_frame())
+    response = client.post(
+        "/api/v1/ml/nested-validation",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "features": ["x1", "x2"],
+            "outer_folds": 3,
+            "inner_folds": 2,
+        },
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["mode"] == "job"
+    assert payload["job"]["operation"] == "ml.nested-validation"
+    assert payload["job"]["workspace"] == "ml"
+    assert payload["job"]["configuration"]["dataset_id"] == dataset_id
