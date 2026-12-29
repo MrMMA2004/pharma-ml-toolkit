@@ -48,6 +48,10 @@ describe("dataset table utilities", () => {
     expect(() => parseDelimitedTable('id,name\n1,"broken\n')).toThrow(/unterminated/i);
   });
 
+  it("rejects quotes embedded in an unquoted field", () => {
+    expect(() => parseDelimitedTable('id,name\\n1,bad"quote\\n')).toThrow(/unexpected quote/i);
+  });
+
   it("splits without losing order or repeating data rows", () => {
     const table = parseDelimitedTable("id,value\n1,a\n2,b\n3,c\n4,d\n5,e\n");
     const parts = splitDelimitedTable(table, 2);
