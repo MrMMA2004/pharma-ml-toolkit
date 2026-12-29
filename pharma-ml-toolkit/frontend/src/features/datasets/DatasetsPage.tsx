@@ -22,6 +22,7 @@ import { SimilarityPanel } from "./SimilarityPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
 import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
+import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -2552,6 +2553,16 @@ export function DatasetsPage({
             </CardContent>
           </Card>
         ) : null}
+          <div className="mt-6">
+            <DatasetTableToolsPanel
+              datasets={datasets}
+              selected={selected}
+              onRegistered={async (datasetId) => {
+                await refreshRegistry();
+                await selectDataset(datasetId);
+              }}
+            />
+          </div>
         </>
       )}
 
