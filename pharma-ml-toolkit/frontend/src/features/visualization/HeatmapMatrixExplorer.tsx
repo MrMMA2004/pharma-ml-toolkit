@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -428,12 +427,6 @@ export function HeatmapMatrixExplorer({
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
                               event.preventDefault();
-                              const next = {
-                                rowStart: rowIndex,
-                                rowEnd: rowIndex,
-                                columnStart: columnIndex,
-                                columnEnd: columnIndex,
-                              };
                               setRegionText({
                                 rowStart: String(rowIndex + 1),
                                 rowEnd: String(rowIndex + 1),
@@ -442,7 +435,6 @@ export function HeatmapMatrixExplorer({
                               });
                               setDrag(null);
                               dragRef.current = false;
-                              void next;
                             }
                           }}
                         />
