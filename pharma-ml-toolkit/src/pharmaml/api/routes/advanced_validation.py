@@ -60,8 +60,8 @@ def _result_metadata(records: list[tuple[str, Any, pd.DataFrame]]) -> list[dict[
             "dataset_id": record.dataset_id,
             "dataset_name": record.name,
             "source_filename": record.source_filename,
-            "rows": int(len(frame)),
-            "columns": int(frame.shape[1]),
+            "rows": len(frame),
+            "columns": frame.shape[1],
         }
         for label, record, frame in records
     ]
@@ -141,7 +141,7 @@ def nested_validation(req: NestedValidationRequest, request: Request) -> dict[st
                 "dataset_id": record.dataset_id,
                 "dataset_name": record.name,
                 "source_filename": record.source_filename,
-                "rows": int(len(frame)),
+                "rows": len(frame),
             },
             "execution": {
                 "mode": "synchronous",
@@ -253,8 +253,8 @@ def probability_calibration(req: ProbabilityCalibrationRequest, request: Request
 
 
 __all__ = [
-    "router",
     "NestedValidationRequest",
-    "UncertaintyRequest",
     "ProbabilityCalibrationRequest",
+    "UncertaintyRequest",
+    "router",
 ]
