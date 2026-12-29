@@ -238,7 +238,7 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
     // the probabilities chrome coverage needs the user's true ask —
     // part30 Phase 3 §3.3 flipped the default to prediction-only, so
     // the toggle goes ON first, exactly the way a user would
-    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "predict_proba" }));
 
     // the machine answer: the result line + the table's chrome
     // headers + the rows-shown note
@@ -283,7 +283,7 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
     await openEvaluateArmed();
     // the probabilities chrome coverage rides the user's true ask
     // (part30 default is prediction-only)
-    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "predict_proba" }));
     await userEvent.click(
       screen.getByRole("button", { name: en.mlEvaluate.predictButton }),
     );
@@ -352,7 +352,7 @@ describe("the ML Evaluate lane under the live locale (phase 6 flight 33)", () =>
     // the predict_proba toggle's VALUE is machine state — part30
     // Phase 3 §3.3: prediction-only is the DEFAULT; flip it on and
     // the request carries the user's true choice
-    const box = screen.getByRole("checkbox");
+    const box = screen.getByRole("checkbox", { name: "predict_proba" });
     expect((box as HTMLInputElement).checked).toBe(false);
     expect(box).toBeEnabled();
     await userEvent.click(box);

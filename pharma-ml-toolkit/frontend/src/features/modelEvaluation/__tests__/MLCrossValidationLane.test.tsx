@@ -173,7 +173,7 @@ describe("MLCrossValidationLane", () => {
 
     await screen.findByTestId("ml-cv-result");
     expect(jobResult).toHaveBeenCalledWith("job-ml-cv");
-    expect(screen.getByText("0.75000")).toBeTruthy();
+    expect(screen.getAllByText("0.75000").length).toBe(2);
     await waitFor(() => {
       expect(
         onResult.mock.calls.some((call) => {
