@@ -204,6 +204,8 @@ Safety and lifecycle rules:
 - Read-only preview is the default action; registration is a separate explicit request.
 - Input rows, columns, and per-input cell counts are bounded.
 - Merge cardinality is estimated from per-key counts before materializing the join; oversized many-to-many output is rejected before the expensive allocation.
+- Combine, GroupBy, and Pivot also preflight their expected output dimensions against the cell budget; all operations retain a final post-engine size check.
+- Side-by-side Combine preserves source column names and prefixes duplicate names with source-file identifiers so preview headers and target selection remain stable.
 - Final result cell counts are checked again after the engine returns.
 - The filter action uses the existing safe expression parser; it does not use `eval` or `DataFrame.query`.
 - A second registered dataset is required for Combine and Merge.
