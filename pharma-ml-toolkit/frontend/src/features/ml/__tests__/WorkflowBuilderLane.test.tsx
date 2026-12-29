@@ -71,6 +71,13 @@ vi.mock("@/services/datasets/client", () => ({
   datasetsApi: { list: datasetsMocks.list },
 }));
 
+const downloadMocks = vi.hoisted(() => ({
+  downloadJson: vi.fn(),
+}));
+vi.mock("@/services/downloadJson", () => ({
+  downloadJson: downloadMocks.downloadJson,
+}));
+
 const mlMocks = vi.hoisted(() => ({
   trained: vi.fn(),
   catalog: vi.fn(),
@@ -1185,6 +1192,7 @@ beforeEach(() => {
   mlMocks.workflowRuns.mockReset();
   mlMocks.workflowRunDetail.mockReset();
   mlMocks.workflowRunInspect.mockReset();
+  downloadMocks.downloadJson.mockReset();
 });
 
 describe("the §8 Workflow Builder lane of the Machine Learning workspace", () => {
@@ -1626,6 +1634,16 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
     expect(
       screen.getByText(/docking.score → pharmaml\.docking\.scoring\.ligand_efficiency_series/),
     ).toBeInTheDocument();
+    const downloadButton = screen.getByRole("button", {
+      name: "Download JSON",
+    });
+    await user.click(downloadButton);
+    expect(downloadMocks.downloadJson).toHaveBeenCalledWith(
+      "workflow-run-inspect.json",
+      expect.objectContaining({
+        schema: "pharmaml-workflow-inspect/1",
+      }),
+    );
   });
 
   it("renders the chem-analytics Result Inspector tables through the readable summaries", async () => {

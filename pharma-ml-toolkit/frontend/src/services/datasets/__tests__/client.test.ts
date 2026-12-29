@@ -258,3 +258,43 @@ describe("columnsBatch — the aligned batch contract (part33 Phase 3.1)", () =>
     );
   });
 });
+
+describe("datasetsApi.datasetCard — the part35 card-export lane", () => {
+  const get = vi.mocked(api.get);
+  const ARTIFACT = {
+    artifact_id: "art-card-1",
+    kind: "dataset_card",
+    filename: "data-card.md",
+    content_type: "text/markdown; charset=utf-8",
+    size_bytes: 321,
+    sha256: "abc",
+    created_at: "2026-12-28T00:00:00+00:00",
+    meta: { dataset_id: "ds-9", fmt: "md" },
+    provenance: { workflow: "datasets", dataset_id: "ds-9" },
+    download_url: "/api/v1/artifacts/art-card-1/download",
+  };
+
+  it("requests the canonical GET route with fmt and parses the artifact", async () => {
+    get.mockReset();
+    get.mockResolvedValueOnce({
+      fmt: "md",
+      markdown: "# Dataset card",
+      html: "",
+      artifact: ARTIFACT,
+    });
+    const card = await datasetsApi.datasetCard("ds-9", "md");
+    expect(get).toHaveBeenCalledWith(
+      "/api/v1/datasets/ds-9/dataset-card?fmt=md",
+    );
+    expect(card.markdown).toBe("# Dataset card");
+    expect(card.artifact.artifact_id).toBe("art-card-1");
+  });
+
+  it("throws honestly when the artifact is missing", async () => {
+    get.mockReset();
+    get.mockResolvedValueOnce({ fmt: "md", markdown: "x", html: "", artifact: null });
+    await expect(datasetsApi.datasetCard("ds-9")).rejects.toThrow(
+      /dataset card ds-9/,
+    );
+  });
+});

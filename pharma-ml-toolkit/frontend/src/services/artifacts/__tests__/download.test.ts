@@ -99,6 +99,15 @@ describe("sanitizeArtifactFilename", () => {
       120,
     );
   });
+
+  it("keeps the browser filename ASCII-portable (non-ASCII becomes _)", () => {
+    // Chrome falls back to "download" when the download attribute
+    // carries non-ASCII characters
+    expect(
+      sanitizeArtifactFilename("Demo — QSAR classification set-card.md", "x5"),
+    ).toBe("Demo _ QSAR classification set-card.md");
+    expect(sanitizeArtifactFilename("café.csv", "x6")).toBe("caf_.csv");
+  });
 });
 
 describe("saveArtifact (the browser lane)", () => {

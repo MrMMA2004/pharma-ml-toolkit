@@ -524,82 +524,13 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "with its engine + REST contract + API tests; the SPA panel is the "
         "registered next step (PART35_IMPLEMENTATION_REPORT r773 entry)"
     ),
-    # r774 (the part35-followups absorption): the card-export family —
-    # dataset cards and model cards rendered as Markdown/HTML artifacts
-    # through the datasets and ml routes. The engines and the twelve REST
-    # variants ship whole (tests/api/test_card_export_api.py drives both
-    # card kinds end to end, artifact download included); the SPA surface
-    # (a card lane in the Datasets and Model workspaces) is the registered
-    # next step — the capability registry records the same honesty
-    # (ml.model_card / ml.dataset_card seated as "api").
-    "POST /api/v1/datasets/{dataset_id}/dataset-card": (
-        "backend-first card export: the dataset card renders via the "
-        "datasets route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "GET /api/v1/datasets/{dataset_id}/dataset-card": (
-        "backend-first card export: the dataset card renders via the "
-        "datasets route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "POST /api/v1/datasets/{dataset_id}/card": (
-        "backend-first card export: the dataset card renders via the "
-        "datasets route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "GET /api/v1/datasets/{dataset_id}/card": (
-        "backend-first card export: the dataset card renders via the "
-        "datasets route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "POST /api/v1/datasets/dataset-card": (
-        "backend-first card export: the dataset card renders via the "
-        "datasets route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "POST /api/v1/datasets/card": (
-        "backend-first card export: the dataset card renders via the "
-        "datasets route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "POST /api/v1/ml/card": (
-        "backend-first card export: the model card renders via the ml "
-        "route family with API tests; the SPA card lane is the registered "
-        "next step (r774)"
-    ),
-    "POST /api/v1/ml/model-card": (
-        "backend-first card export: the model card renders via the ml "
-        "route family with API tests; the SPA card lane is the registered "
-        "next step (r774)"
-    ),
-    "POST /api/v1/ml/trained/{model_id}/model-card": (
-        "backend-first card export: the trained model's card renders via "
-        "the ml route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "POST /api/v1/ml/trained/{model_id}/card": (
-        "backend-first card export: the trained model's card renders via "
-        "the ml route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "GET /api/v1/ml/trained/{model_id}/model-card": (
-        "backend-first card export: the trained model's card renders via "
-        "the ml route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    "GET /api/v1/ml/trained/{model_id}/card": (
-        "backend-first card export: the trained model's card renders via "
-        "the ml route family with API tests; the SPA card lane is the "
-        "registered next step (r774)"
-    ),
-    # r774 (the part35-followups absorption): the workflow replay lane.
-    # The stored-spec replay ships whole (engine + route + API tests);
-    # the SPA replay action in the Workflow workspace is the registered
-    # next step.
+    # part35 follow-up: the 12 card-export routes were collapsed to two
+    # GET lanes and wired into the SPA (Model Registry and Datasets
+    # Inspect), so they are CONNECTED and carry no entry here.
     "POST /api/v1/workflow/runs/{run_id}/replay": (
         "backend-first workflow replay: the stored-spec re-execution ships "
-        "with its engine + REST contract + API tests; the SPA replay "
-        "action is the registered next step (r774)"
+        "with its engine + REST contract + API tests; no SPA caller yet — "
+        "replayed runs surface through the runs ledger (part35 follow-ups)"
     ),
 }
 
@@ -921,6 +852,23 @@ def render_report(
     return "\n".join(lines)
 
 
+_HEAD_NOTE_RE = re.compile(r"(at HEAD\s*`)[^`]*`")
+
+
+def normalize_report_head(text: str) -> str:
+    """Normalize the HEAD stamps so a report can be compared across commits."""
+    return _HEAD_NOTE_RE.sub(r"\1<HEAD>`", text)
+
+
+def report_is_current(audit: dict[str, Any]) -> bool:
+    """True when the committed report equals a fresh render of ``audit``."""
+    if not REPORT.exists():
+        return False
+    committed = normalize_report_head(REPORT.read_text(encoding="utf-8"))
+    fresh = render_report(audit, "<HEAD>", ROUND_LABEL)
+    return committed == fresh
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--report" not in argv and "--check" not in argv:
@@ -972,10 +920,17 @@ def main(argv: list[str] | None = None) -> int:
                 "CHECK FAILED: parity/contract-gap/orphan/unclassified lanes are red"
             )
             return 1
+        if not report_is_current(audit):
+            print(
+                "CHECK FAILED: the committed report is stale — run "
+                "`python tools/connection_audit.py --report`"
+            )
+            return 1
         print(
             "CHECK PASSED: zero contract gaps, zero orphans, zero unclassified "
             "backend-only lanes, contract parity holds"
         )
+        print("CHECK PASSED: the committed report is current")
     return 0
 
 

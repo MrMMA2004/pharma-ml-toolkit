@@ -16,6 +16,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { downloadJson } from "@/services/downloadJson";
 import { ApiError } from "@/services/api/client";
 import {
   chemistryApi,
@@ -251,7 +252,12 @@ export function ScaffoldNetworkPanel({
                 </div>
               </div>
             </>
-          ) : null}
+                      ) : null}
+          <div className="mt-3">
+            <Button size="sm" variant="secondary" onClick={() => downloadJson("scaffold-network.json", result)}>
+              Download JSON
+            </Button>
+          </div>
         </div>
       ) : null}
     </section>

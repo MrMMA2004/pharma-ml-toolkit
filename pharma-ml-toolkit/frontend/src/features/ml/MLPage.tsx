@@ -88,6 +88,7 @@ import {
   type ArtifactView,
 } from "@/services/artifacts/client";
 import { saveArtifact, saveDownloadedBlob, type SavedArtifact } from "@/services/artifacts/download";
+import { downloadJson } from "@/services/downloadJson";
 import { buildPredictionExportRows } from "@/components/evaluation/EvaluationCharts";
 import {
   AD_MAX_FEATURES,
@@ -2951,6 +2952,15 @@ export function MLPage({
             <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
               {inspector.notice}
             </p>
+            <div className="mt-2 flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => downloadJson("workflow-run-inspect.json", inspector)}
+              >
+                Download JSON
+              </Button>
+            </div>
           </div>
         ) : null}
       </div>

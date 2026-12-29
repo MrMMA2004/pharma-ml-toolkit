@@ -25,6 +25,10 @@
  */
 
 import { api } from "@/services/api/client";
+import {
+  parseArtifactView,
+  type ArtifactView,
+} from "@/services/artifacts/client";
 import type { components } from "@/types/api.d";
 import { type JobView, parseJobView } from "@/services/jobs/types";
 
@@ -403,6 +407,15 @@ export function parseBulkPreviewResponse(
   };
 }
 
+/** The `GET /datasets/{id}/dataset-card` answer (bounded, artifact-backed). */
+export interface DatasetCardResult {
+  readonly datasetId: string;
+  readonly fmt: string;
+  readonly markdown: string;
+  readonly html: string;
+  readonly artifact: ArtifactView;
+}
+
 export const datasetsApi = {
   /**
    * `POST /api/v1/datasets` — multipart streaming upload through the
@@ -543,6 +556,26 @@ export const datasetsApi = {
   /** `DELETE /api/v1/datasets/{id}` — evict from the session store. */
   async remove(datasetId: string): Promise<void> {
     await api.delete(`/api/v1/datasets/${encodeURIComponent(datasetId)}`);
+  },
+
+  /**
+   * `GET /api/v1/datasets/{id}/dataset-card` — render a dataset card
+   * (md / html / json) and register it as an artifact.
+   */
+  async datasetCard(
+    datasetId: string,
+    fmt: "md" | "html" | "json" = "md",
+  ): Promise<DatasetCardResult> {
+    const raw = await api.get<Record<string, unknown>>(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/dataset-card?fmt=${encodeURIComponent(fmt)}`,
+    );
+    return {
+      datasetId,
+      fmt: typeof raw["fmt"] === "string" ? raw["fmt"] : fmt,
+      markdown: typeof raw["markdown"] === "string" ? raw["markdown"] : "",
+      html: typeof raw["html"] === "string" ? raw["html"] : "",
+      artifact: parseArtifactView(raw["artifact"], `dataset card ${datasetId}`),
+    };
   },
 
   // -- part25 Phase 9 — the managed bulk lifecycle -------------------

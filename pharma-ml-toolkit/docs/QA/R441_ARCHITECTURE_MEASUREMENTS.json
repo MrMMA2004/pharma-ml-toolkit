@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 414,
-  "internal_modules": 414,
-  "internal_edges": 1121,
+  "measured_files": 416,
+  "internal_modules": 416,
+  "internal_edges": 1122,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -1098,7 +1098,7 @@
     },
     {
       "file": "pharmaml/api/routes/ml.py",
-      "lines": 3211
+      "lines": 3190
     },
     {
       "file": "pharmaml/workflow/runners.py",
@@ -1114,7 +1114,7 @@
     },
     {
       "file": "pharmaml/api/routes/dl.py",
-      "lines": 1902
+      "lines": 1905
     },
     {
       "file": "pharmaml/chem/csv_standardize.py",
@@ -1158,7 +1158,7 @@
     },
     {
       "file": "pharmaml/api/routes/datasets.py",
-      "lines": 1588
+      "lines": 1572
     },
     {
       "file": "pharmaml/ml/applicability.py",
@@ -1176,12 +1176,12 @@
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 3211,
-      "endpoints": 25
+      "lines": 3190,
+      "endpoints": 20
     },
     {
       "file": "api/routes/dl.py",
-      "lines": 1902,
+      "lines": 1905,
       "endpoints": 12
     },
     {
@@ -1201,8 +1201,8 @@
     },
     {
       "file": "api/routes/datasets.py",
-      "lines": 1588,
-      "endpoints": 23
+      "lines": 1572,
+      "endpoints": 18
     },
     {
       "file": "api/routes/chemistry.py",
@@ -1236,7 +1236,7 @@
     },
     {
       "file": "api/routes/workflow.py",
-      "lines": 964,
+      "lines": 969,
       "endpoints": 16
     },
     {
@@ -1246,7 +1246,7 @@
     },
     {
       "file": "api/routes/artifacts.py",
-      "lines": 796,
+      "lines": 811,
       "endpoints": 10
     },
     {
@@ -1385,16 +1385,7 @@
       "endpoints": 1
     }
   ],
-  "duplicate_route_helper_names": {
-    "_persistence": [
-      "database.py",
-      "workflow.py"
-    ],
-    "preflight": [
-      "system.py",
-      "workflow.py"
-    ]
-  },
+  "duplicate_route_helper_names": {},
   "layer_edge_counts": {
     "api": {
       "cross-cutting": 44,
@@ -1405,9 +1396,9 @@
     },
     "application": {
       "application": 9,
-      "runtime": 5,
+      "cross-cutting": 5,
       "domain": 24,
-      "cross-cutting": 5
+      "runtime": 5
     },
     "cross-cutting": {
       "cross-cutting": 77,
@@ -1415,7 +1406,7 @@
     },
     "domain": {
       "domain": 290,
-      "cross-cutting": 399
+      "cross-cutting": 400
     },
     "runtime": {
       "runtime": 6,

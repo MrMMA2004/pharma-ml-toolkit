@@ -314,19 +314,15 @@ def test_dataset_rest_surface_covered() -> None:
         # part27 Phase 16 (r677) — REQ-37: the pre-execution
         # confirmation surface (read-only by design)
         "/api/v1/datasets/bulk-preview": {"POST"},
+        # part35 follow-up: the collapsed dataset card-export route
+        # (GET-only; model card lives on the ml client)
+        "/api/v1/datasets/{dataset_id}/dataset-card": {"GET"},
     }
-    # r774 (the part35-followups absorption): the card-export family —
-    # backend-first lanes (the SPA card surface is the registered next
-    # step; BACKEND_ONLY_REASONS in tools/connection_audit.py carries
-    # the census), so like the quality lane they ride the backend
-    # surface without a datasets-client coverage demand.
-    card_lanes = {
-        "/api/v1/datasets/{dataset_id}/card": {"GET", "POST"},
-        "/api/v1/datasets/{dataset_id}/dataset-card": {"GET", "POST"},
-        "/api/v1/datasets/card": {"POST"},
-        "/api/v1/datasets/dataset-card": {"POST"},
-    }
-    assert backend == expected | quality_lane | card_lanes, (
+    # r775 (the part35-followups-remaining-items absorption): the
+    # card-export family was collapsed to the single GET lane above
+    # and wired into the Datasets Inspect UI, so no card lanes ride
+    # the backend surface without a datasets-client coverage demand.
+    assert backend == expected | quality_lane, (
         f"the backend dataset routes moved: {backend}"
     )
 

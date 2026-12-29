@@ -1,8 +1,11 @@
-"""API tests for the model/dataset card export routes."""
+"""API tests for the collapsed model/dataset card export routes.
+
+The part35 follow-up collapsed the 12 card-export routes to two GET lanes
+(one dataset card, one model card).  The removed alias routes must stay
+gone.
+"""
 
 from __future__ import annotations
-
-import io
 
 import numpy as np
 import pandas as pd
@@ -71,11 +74,11 @@ def model_id(client, dataset_id):
 
 
 class TestDatasetCardRoute:
-    def test_post_path_returns_card_and_markdown(self, client, dataset_id):
-        r = client.post(
-            f"/api/v1/datasets/{dataset_id}/card",
+    def test_get_returns_card_and_markdown(self, client, dataset_id):
+        r = client.get(
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
             headers=auth_headers(),
-            json={"fmt": "md"},
+            params={"fmt": "md"},
         )
         assert r.status_code == 200, r.text
         body = r.json()
@@ -85,9 +88,9 @@ class TestDatasetCardRoute:
         assert "# Dataset card:" in body["markdown"]
         assert body["artifact"] is not None
 
-    def test_get_path(self, client, dataset_id):
+    def test_get_html(self, client, dataset_id):
         r = client.get(
-            f"/api/v1/datasets/{dataset_id}/card",
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
             headers=auth_headers(),
             params={"fmt": "html"},
         )
@@ -96,11 +99,11 @@ class TestDatasetCardRoute:
         assert body["fmt"] == "html"
         assert body["html"].startswith("<!DOCTYPE html>")
 
-    def test_top_level_path(self, client, dataset_id):
-        r = client.post(
-            "/api/v1/datasets/card",
+    def test_get_json(self, client, dataset_id):
+        r = client.get(
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
             headers=auth_headers(),
-            json={"dataset_id": dataset_id, "fmt": "json"},
+            params={"fmt": "json"},
         )
         assert r.status_code == 200, r.text
         body = r.json()
@@ -108,18 +111,17 @@ class TestDatasetCardRoute:
         assert body["card"]["n_rows"] == 30
 
     def test_unknown_dataset_is_404(self, client):
-        r = client.post(
-            "/api/v1/datasets/ds-missing/card",
+        r = client.get(
+            "/api/v1/datasets/ds-missing/dataset-card",
             headers=auth_headers(),
-            json={"fmt": "md"},
         )
         assert r.status_code == 404
 
     def test_artifact_download(self, client, dataset_id):
-        r = client.post(
-            f"/api/v1/datasets/{dataset_id}/card",
+        r = client.get(
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
             headers=auth_headers(),
-            json={"fmt": "md"},
+            params={"fmt": "md"},
         )
         assert r.status_code == 200, r.text
         art_id = r.json()["artifact"]["artifact_id"]
@@ -129,13 +131,47 @@ class TestDatasetCardRoute:
         assert dl.status_code == 200
         assert dl.text.startswith("# Dataset card")
 
+    def test_artifact_download_with_non_ascii_name(self, client, dataset_id):
+        r = client.get(
+            f"/api/v1/datasets/{dataset_id}/dataset-card",
+            headers=auth_headers(),
+            params={"fmt": "md", "name": "Demo — Café"},
+        )
+        assert r.status_code == 200, r.text
+        artifact = r.json()["artifact"]
+        assert "—" in artifact["filename"]
+        dl = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert dl.status_code == 200, dl.text
+        assert dl.text.startswith("# Dataset card")
+        disposition = dl.headers["content-disposition"]
+        assert "filename*=UTF-8''" in disposition
+        head = client.head(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert head.status_code == 200
+
+    def test_removed_aliases_and_post_routes_are_gone(self, client, dataset_id):
+        for method, path in (
+            ("GET", f"/api/v1/datasets/{dataset_id}/card"),
+            ("POST", f"/api/v1/datasets/{dataset_id}/dataset-card"),
+            ("POST", f"/api/v1/datasets/{dataset_id}/card"),
+            ("POST", "/api/v1/datasets/card"),
+            ("POST", "/api/v1/datasets/dataset-card"),
+        ):
+            r = client.request(method, path, headers=auth_headers())
+            assert r.status_code in (404, 405), (method, path, r.status_code)
+
 
 class TestModelCardRoute:
-    def test_post_path_returns_card_and_markdown(self, client, model_id, dataset_id):
-        r = client.post(
-            "/api/v1/ml/model-card",
+    def test_get_returns_card_and_markdown(self, client, model_id, dataset_id):
+        r = client.get(
+            f"/api/v1/ml/trained/{model_id}/model-card",
             headers=auth_headers(),
-            json={"model_id": model_id, "dataset_id": dataset_id, "fmt": "md"},
+            params={"dataset_id": dataset_id, "fmt": "md"},
         )
         assert r.status_code == 200, r.text
         body = r.json()
@@ -145,9 +181,9 @@ class TestModelCardRoute:
         assert "# Model card:" in body["markdown"]
         assert body["artifact"] is not None
 
-    def test_trained_path_get(self, client, model_id):
+    def test_get_html(self, client, model_id):
         r = client.get(
-            f"/api/v1/ml/trained/{model_id}/card",
+            f"/api/v1/ml/trained/{model_id}/model-card",
             headers=auth_headers(),
             params={"fmt": "html"},
         )
@@ -156,37 +192,39 @@ class TestModelCardRoute:
         assert body["fmt"] == "html"
         assert body["html"].startswith("<!DOCTYPE html>")
 
-    def test_trained_path_post(self, client, model_id, dataset_id):
-        r = client.post(
-            f"/api/v1/ml/trained/{model_id}/card",
+    def test_get_json(self, client, model_id, dataset_id):
+        r = client.get(
+            f"/api/v1/ml/trained/{model_id}/model-card",
             headers=auth_headers(),
-            json={"dataset_id": dataset_id, "fmt": "json"},
+            params={"dataset_id": dataset_id, "fmt": "json"},
         )
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["fmt"] == "json"
         assert body["card"]["name"]
 
-    def test_alias_card_path(self, client, model_id):
-        r = client.post(
-            "/api/v1/ml/card",
-            headers=auth_headers(),
-            json={"model_id": model_id, "fmt": "md"},
-        )
-        assert r.status_code == 200, r.text
-
     def test_unknown_model_is_404(self, client):
-        r = client.post(
-            "/api/v1/ml/model-card",
+        r = client.get(
+            "/api/v1/ml/trained/m-missing/model-card",
             headers=auth_headers(),
-            json={"model_id": "m-missing", "fmt": "md"},
         )
         assert r.status_code == 404
 
     def test_unknown_dataset_is_404(self, client, model_id):
-        r = client.post(
-            "/api/v1/ml/model-card",
+        r = client.get(
+            f"/api/v1/ml/trained/{model_id}/model-card",
             headers=auth_headers(),
-            json={"model_id": model_id, "dataset_id": "ds-missing", "fmt": "md"},
+            params={"dataset_id": "ds-missing"},
         )
         assert r.status_code == 404
+
+    def test_removed_aliases_and_post_routes_are_gone(self, client, model_id):
+        for method, path in (
+            ("GET", f"/api/v1/ml/trained/{model_id}/card"),
+            ("POST", f"/api/v1/ml/trained/{model_id}/model-card"),
+            ("POST", f"/api/v1/ml/trained/{model_id}/card"),
+            ("POST", "/api/v1/ml/model-card"),
+            ("POST", "/api/v1/ml/card"),
+        ):
+            r = client.request(method, path, headers=auth_headers())
+            assert r.status_code in (404, 405), (method, path, r.status_code)

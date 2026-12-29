@@ -10488,7 +10488,7 @@ def test_the_datasets_feature_selection_ride_is_pinned() -> None:
         "load_dataset",
         "molwt",
         "compound_id",
-        'getAllByText("molwt", { selector: "span" })',  # r770 truing: the twin's chip-span pins evolved to the all-matches form (r769's 40d2c15e), the intent unchanged
+        'within(fold).getByText("molwt", { selector: "span" })',  # trued r775 (the part35-followups absorption): the twin's chip-span pins evolved to the fold-scoped form (d16b1142's stale-assertion scoping), the intent unchanged
         'getAllByText("none")',
         'datasetsMocks.preview).toHaveBeenCalledWith("ds-1", 10)',
         "chemistryMocks.standardize",
@@ -22643,7 +22643,7 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "modelRegistry")
     fa_branch = _ts_branch(I18N / "fa.ts", "modelRegistry")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 89  # trued r769: +1 the focused model-reuse view key (the db-safety wave's DL checkpoint-stage registry lane; both branches carry it; parity holds)  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 95  # trued r775 (the part35-followups-remaining-items absorption): +6 the card-export UI keys (cardAriaTemplate, the cardFormat selector family md/html/json/label, cardStatusTemplate) over the 89  # trued r769: +1 the focused model-reuse view key (the db-safety wave's DL checkpoint-stage registry lane; both branches carry it; parity holds)  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the component's pre-flight literals verbatim)
@@ -22689,6 +22689,8 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     assert en_branch["trainedRowAriaTemplate"] == "trained model {0}"
     assert en_branch["reportAriaTemplate"] == "generate the PDF report for {0}"
     assert en_branch["exportAriaTemplate"] == "export {0} as a joblib artifact"
+    assert en_branch["cardAriaTemplate"] == "export the model card for {0}"
+    assert en_branch["cardStatusTemplate"] == "model card {0} ({1} B) — {2}"
     assert en_branch["deleteAriaTemplate"] == "delete {0} from the session registry"
     assert en_branch["versionCellTemplate"] == "v{0} of {1}"
     assert en_branch["exportStatusTemplate"] == "exported {0} ({1} B) — {2}"

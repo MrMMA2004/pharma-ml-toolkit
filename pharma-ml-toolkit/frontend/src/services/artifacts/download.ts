@@ -156,6 +156,9 @@ export function sanitizeArtifactFilename(
   const cleaned = base
      
     .replace(/[\u0000-\u001f\u007f"':<>|?*]/g, "")
+    // Chrome ignores a `download` attribute name that carries non-ASCII
+    // characters and falls back to "download" — keep the name portable
+    .replace(/[^\x20-\x7e]/g, "_")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^\.+/, "")
@@ -291,6 +294,38 @@ interface TauriSaveOutcome {
   /** part27 Phase 16 (r681) — REQ-36: the broker's own read-back byte
    * count (`None` on the cancelled dialog — the honest absence). */
   readonly read_back_bytes: number | null;
+}
+
+/**
+ * Save a locally-built blob (no server download, no digest to verify)
+ * through the same single anchor lane every other save rides.
+ *
+ * part35 follow-up (r775 heal): the result panels' "keep the answer"
+ * button (the JSON dump of an already-rendered result) must not
+ * build its own `<a download>` anchor — this file is the one anchor
+ * builder in the codebase (the phase 15/16 consistency gate), so the
+ * local-blob lane lives here beside the verified-download lane. The
+ * filename is sanitized with the same trusted-name contract; the
+ * object URL is revoked on the next macrotask like every other lane.
+ */
+export function saveLocalBlob(filename: string, blob: Blob): void {
+  const trusted = sanitizeArtifactFilename(
+    filename,
+    "local-result",
+  );
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = trusted;
+    anchor.rel = "noopener";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
 }
 
 /**

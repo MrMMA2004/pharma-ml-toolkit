@@ -33,6 +33,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 import pandas as pd
 from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
@@ -701,8 +702,22 @@ def _download_headers(record) -> dict[str, str]:
     clean = "".join(
         ch for ch in record.filename if ch not in '\"\r\n\x00'
     ) or "artifact"
+    # HTTP header values are latin-1: a non-ASCII filename (for example
+    # a dataset card named with an em dash) rides the RFC 5987
+    # filename* parameter as percent-encoded UTF-8, and the quoted
+    # filename= parameter stays an ASCII fallback
+    ascii_name = "".join(
+        ch if 32 <= ord(ch) < 127 else "_" for ch in clean
+    ) or "artifact"
+    if ascii_name != clean:
+        disposition = (
+            f"attachment; filename*=UTF-8''{quote(clean, safe='')}; "
+            f'filename="{ascii_name}"'
+        )
+    else:
+        disposition = f'attachment; filename="{ascii_name}"'
     return {
-        "Content-Disposition": f'attachment; filename="{clean}"',
+        "Content-Disposition": disposition,
         "ETag": f'"{record.sha256}"',
         "X-Artifact-SHA256": record.sha256,
         "X-Artifact-Kind": record.kind,

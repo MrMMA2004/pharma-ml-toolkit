@@ -1,0 +1,95 @@
+[11:30:17] LEG a-c START (69 paths)
+[11:32:04] LEG a-c rc=1 106s :: (no summary)
+[11:32:04]    a-c -> FAILED tests/test_architecture_boundaries_r441.py::TestCommittedMeasurements::test_the_committed_dependency_graph_is_current
+[11:32:04] LEG d-e START (36 paths)
+[11:33:30] LEG d-e rc=1 86s :: (no summary)
+[11:33:30]    d-e -> FAILED tests/test_dependency_policy.py::TestItem69CoreReuse::test_core_stack_report_importable_with_versions
+[11:33:30] LEG f-g START (90 paths)
+[11:34:26] LEG f-g rc=1 56s :: (no summary)
+[11:34:26]    f-g -> FAILED tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+[11:34:26]    f-g -> FAILED tests/test_freeze_equivalent.py::TestSmokeDriver::test_environment_flow_refuses_silent_unfrozen_runs
+[11:34:26] GATE r771 BATCH ['a-c', 'd-e', 'f-g'] rc=1
+[11:38:03] LEG a-c START (69 paths)
+[11:39:49] LEG a-c rc=1 106s :: (no summary)
+[11:39:49]    a-c -> FAILED tests/test_architecture_boundaries_r441.py::TestCommittedMeasurements::test_the_committed_dependency_graph_is_current
+[11:39:49] GATE r771 BATCH ['a-c'] rc=1
+[11:40:45] LEG a-c START (69 paths)
+[11:42:29] LEG a-c rc=0 103s :: (no summary)
+[11:42:29] LEG d-e START (36 paths)
+[11:43:54] LEG d-e rc=1 84s :: (no summary)
+[11:43:54]    d-e -> FAILED tests/test_dependency_policy.py::TestItem69CoreReuse::test_core_stack_report_importable_with_versions
+[11:43:54] GATE r771 BATCH ['a-c', 'd-e'] rc=1
+[11:45:53] LEG d-e START (36 paths)
+[11:47:27] LEG d-e rc=0 93s :: (no summary)
+[11:47:27] LEG f-g START (90 paths)
+[11:49:09] LEG f-g rc=0 102s :: (no summary)
+[11:49:09] GATE r771 BATCH ['d-e', 'f-g'] rc=0
+[11:49:13] LEG h-l START (15 paths)
+[11:49:30] LEG h-l rc=0 17s :: (no summary)
+[11:49:30] LEG m-o START (22 paths)
+[11:50:35] LEG m-o rc=0 64s ::   1 fits failed with the following error:
+[11:50:35] LEG p START (41 paths)
+[11:52:41] LEG p rc=1 125s :: (no summary)
+[11:52:41]    p -> FAILED tests/test_phase15_16_consistency.py::TestSharedExportSaveLane::test_only_the_download_service_writes_object_urls
+[11:52:41]    p -> FAILED tests/test_phase15_16_consistency.py::TestSharedExportSaveLane::test_export_pages_do_not_build_their_own_download_anchors
+[11:52:41]    p -> FAILED tests/test_phase2_architecture_findings.py::test_r03_backend_only_lane_is_the_documented_tauri_shutdown
+[11:52:41] GATE r771 BATCH ['h-l', 'm-o', 'p'] rc=1
+[11:56:00] LEG p START (41 paths)
+[11:58:06] LEG p rc=0 125s :: (no summary)
+[11:58:06] LEG q-s START (47 paths)
+[11:59:47] LEG q-s rc=1 100s :: (no summary)
+[11:59:47]    q-s -> FAILED tests/test_stage_coverage.py::test_stage_coverage_matrix_matches_frontend_source
+[11:59:47] GATE r771 BATCH ['p', 'q-s'] rc=1
+[12:00:14] LEG q-s START (47 paths)
+[12:01:14] LEG q-s rc=1 59s ::   | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+[12:01:14]    q-s -> FAILED tests/test_release_portability.py::test_standalone_archive_profile - O...
+[12:01:14]    q-s -> FAILED tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+[12:01:14]    q-s -> FAILED tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+[12:01:14]    q-s -> FAILED tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+[12:01:14]    q-s -> ERROR tests/test_release_recovery_status.py::test_partial_publication_is_inventoried_without_changes
+[12:01:14]    q-s -> ERROR tests/test_release_recovery_status.py::test_invalid_candidate_and_duplicate_destinations_fail
+[12:01:14]    q-s -> ERROR tests/test_release_recovery_status.py::test_symlinks_are_not_treated_as_independent_matching_copies
+[12:01:14]    q-s -> ERROR tests/test_release_recovery_status.py::test_hardlink_is_identified - OS...
+[12:01:14] LEG t-v START (18 paths)
+[12:01:58] LEG t-v rc=1 43s ::   /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_mds.py:374: UserWarning: Explicit initial positions passed: performing only one init of the MDS instead of 4
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestHTMLReportTheme::test_full_report_with_theme - O...
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestVisualBundle::test_bundle_artifacts - OSError: c...
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestVisualBundle::test_bundle_rejects_path_escape - ...
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestVisualBundle::test_bundle_closes_figures - OSErr...
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestVisualBundle::test_bundle_pdf_report - OSError: ...
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestVisualBundle::test_bundle_without_pdf_report_unchanged
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestSavePdfReport::test_pages_metrics_table_and_figure
+[12:01:58]    t-v -> ERROR tests/test_viz.py::TestSavePdfReport::test_unicode_title_transliterated_not_crashed
+[12:01:58] GATE r771 BATCH ['q-s', 't-v'] rc=1
+[12:02:22] LEG t-v START (18 paths)
+[12:03:12] LEG t-v rc=0 50s ::   /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_mds.py:374: UserWarning: Explicit initial positions passed: performing only one init of the MDS instead of 4
+[12:03:12] LEG w-z START (8 paths)
+[12:04:45] LEG w-z rc=0 93s :: (no summary)
+[12:04:45] GATE r771 BATCH ['t-v', 'w-z'] rc=0
+[12:04:50] LEG api1a START (29 paths)
+[12:06:02] LEG api1a rc=0 71s :: (no summary)
+[12:06:02] LEG api1b1 START (15 paths)
+[12:07:32] LEG api1b1 rc=0 90s :: (no summary)
+[12:07:32] GATE r771 BATCH ['api1a', 'api1b1'] rc=0
+[12:07:37] LEG api1b2 START (14 paths)
+[12:08:39] LEG api1b2 rc=0 61s :: (no summary)
+[12:08:39] LEG api1b3 START (14 paths)
+[12:16:21] LEG api1b3 rc=0 462s :: (no summary)
+[12:16:21] GATE r771 BATCH ['api1b2', 'api1b3'] rc=0
+[12:16:26] LEG api2 START (46 paths)
+[12:21:28] LEG api2 rc=0 302s :: (no summary)
+[12:21:28] GATE r771 BATCH ['api2'] rc=0
+[12:22:56] LEG q-s START (47 paths)
+[12:23:55] LEG q-s rc=1 59s ::   | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+[12:23:55]    q-s -> FAILED tests/test_release_portability.py::test_standalone_archive_profile - O...
+[12:23:55]    q-s -> FAILED tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+[12:23:55]    q-s -> FAILED tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+[12:23:55]    q-s -> FAILED tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+[12:23:55]    q-s -> ERROR tests/test_release_recovery_status.py::test_partial_publication_is_inventoried_without_changes
+[12:23:55]    q-s -> ERROR tests/test_release_recovery_status.py::test_invalid_candidate_and_duplicate_destinations_fail
+[12:23:55]    q-s -> ERROR tests/test_release_recovery_status.py::test_symlinks_are_not_treated_as_independent_matching_copies
+[12:23:55]    q-s -> ERROR tests/test_release_recovery_status.py::test_hardlink_is_identified - OS...
+[12:23:55] GATE r771 BATCH ['q-s'] rc=1
+[12:25:52] LEG q-s START (47 paths)
+[12:27:34] LEG q-s rc=0 102s :: (no summary)
+[12:27:34] GATE r771 BATCH ['q-s'] rc=0

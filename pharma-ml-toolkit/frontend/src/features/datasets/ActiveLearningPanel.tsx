@@ -21,6 +21,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { downloadJson } from "@/services/downloadJson";
 import { ApiError } from "@/services/api/client";
 import type { DatasetView } from "@/services/datasets/client";
 import {
@@ -469,6 +470,11 @@ export function ActiveLearningPanel({
               </div>
             </div>
           )}
+          <div className="mt-3">
+            <Button size="sm" variant="secondary" onClick={() => downloadJson("active-learning.json", result)}>
+              Download JSON
+            </Button>
+          </div>
         </div>
       ) : null}
 

@@ -1557,40 +1557,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Dataset Card Top */
-        post: operations["dataset_card_top_api_v1_datasets_card_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/datasets/dataset-card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Dataset Card Top */
-        post: operations["dataset_card_top_api_v1_datasets_dataset_card_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/datasets/trash": {
         parameters: {
             query?: never;
@@ -1624,24 +1590,6 @@ export interface paths {
         post?: never;
         /** Delete Dataset */
         delete: operations["delete_dataset_api_v1_datasets__dataset_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/datasets/{dataset_id}/card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Dataset Card Get */
-        get: operations["dataset_card_get_api_v1_datasets__dataset_id__card_get"];
-        put?: never;
-        /** Dataset Card Route */
-        post: operations["dataset_card_route_api_v1_datasets__dataset_id__card_post"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1736,11 +1684,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Dataset Card Get */
+        /**
+         * Dataset Card Get
+         * @description ``GET /api/v1/datasets/{dataset_id}/dataset-card`` — render a
+         *     dataset card (md / html / json) and register it as an artifact.
+         */
         get: operations["dataset_card_get_api_v1_datasets__dataset_id__dataset_card_get"];
         put?: never;
-        /** Dataset Card Route */
-        post: operations["dataset_card_route_api_v1_datasets__dataset_id__dataset_card_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3421,23 +3372,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ml/card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Model Card Route */
-        post: operations["model_card_route_api_v1_ml_card_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/ml/drift": {
         parameters: {
             query?: never;
@@ -3579,23 +3513,6 @@ export interface paths {
          *       ``bundle`` block verbatim instead of being re-claimed here.
          */
         post: operations["import_model_bundle_api_v1_ml_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ml/model-card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Model Card Route */
-        post: operations["model_card_route_api_v1_ml_model_card_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3784,24 +3701,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ml/trained/{model_id}/card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Model Card For Trained Get */
-        get: operations["model_card_for_trained_get_api_v1_ml_trained__model_id__card_get"];
-        put?: never;
-        /** Model Card For Trained Post */
-        post: operations["model_card_for_trained_post_api_v1_ml_trained__model_id__card_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/ml/trained/{model_id}/model-card": {
         parameters: {
             query?: never;
@@ -3809,11 +3708,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Model Card For Trained Get */
-        get: operations["model_card_for_trained_get_api_v1_ml_trained__model_id__model_card_get"];
+        /**
+         * Model Card For Trained
+         * @description ``GET /api/v1/ml/trained/{model_id}/model-card`` — render a model
+         *     card (md / html / json) and register it as an artifact.
+         */
+        get: operations["model_card_for_trained_api_v1_ml_trained__model_id__model_card_get"];
         put?: never;
-        /** Model Card For Trained Post */
-        post: operations["model_card_for_trained_post_api_v1_ml_trained__model_id__model_card_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7110,31 +7012,6 @@ export interface components {
             value: number;
         };
         /**
-         * DatasetCardRequest
-         * @description ``POST /api/v1/datasets/{id}/card`` — render a dataset card.
-         */
-        DatasetCardRequest: {
-            /** Dataset Id */
-            dataset_id?: string | null;
-            /**
-             * Fmt
-             * @default md
-             */
-            fmt: string;
-            /**
-             * Mode
-             * @default sync
-             * @enum {string}
-             */
-            mode: "job" | "sync";
-            /** Name */
-            name?: string | null;
-            /** Target */
-            target?: string | null;
-            /** Task */
-            task?: string | null;
-        };
-        /**
          * DatasetColumnsRequest
          * @description Ordered, bounded multi-column retrieval from one dataset.
          */
@@ -9093,34 +8970,6 @@ export interface components {
             /** Model Id */
             model_id: string;
             provenance?: components["schemas"]["ArtifactProvenance"] | null;
-        };
-        /**
-         * ModelCardRequest
-         * @description ``POST /api/v1/ml/model-card`` — render a model card for a
-         *     session-trained model.
-         *
-         *     ``dataset_id`` (optional) feeds the applicability-domain box from
-         *     the registered training frame; without it the card carries the box
-         *     recorded at train time (if any) and says so honestly otherwise.
-         *     ``fmt`` selects the rendered artefact (``md`` / ``html`` / ``json``);
-         *     the card dict is always returned alongside.
-         */
-        ModelCardRequest: {
-            /** Dataset Id */
-            dataset_id?: string | null;
-            /**
-             * Fmt
-             * @default md
-             */
-            fmt: string;
-            /**
-             * Mode
-             * @default sync
-             * @enum {string}
-             */
-            mode: "job" | "sync";
-            /** Model Id */
-            model_id?: string | null;
         };
         /**
          * MpnnPredictRequest
@@ -14424,76 +14273,6 @@ export interface operations {
             };
         };
     };
-    dataset_card_top_api_v1_datasets_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DatasetCardRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_card_top_api_v1_datasets_dataset_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DatasetCardRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_dataset_trash_api_v1_datasets_trash_get: {
         parameters: {
             query?: never;
@@ -14559,81 +14338,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_card_get_api_v1_datasets__dataset_id__card_get: {
-        parameters: {
-            query?: {
-                target?: string | null;
-                task?: string | null;
-                name?: string | null;
-                fmt?: string;
-            };
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_card_route_api_v1_datasets__dataset_id__card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DatasetCardRequest"] | null;
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -14782,43 +14486,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dataset_card_route_api_v1_datasets__dataset_id__dataset_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DatasetCardRequest"] | null;
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -17526,41 +17193,6 @@ export interface operations {
             };
         };
     };
-    model_card_route_api_v1_ml_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModelCardRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     drift_api_v1_ml_drift_post: {
         parameters: {
             query?: never;
@@ -17746,41 +17378,6 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_import_model_bundle_api_v1_ml_import_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    model_card_route_api_v1_ml_model_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModelCardRequest"];
             };
         };
         responses: {
@@ -18103,7 +17700,7 @@ export interface operations {
             };
         };
     };
-    model_card_for_trained_get_api_v1_ml_trained__model_id__card_get: {
+    model_card_for_trained_api_v1_ml_trained__model_id__model_card_get: {
         parameters: {
             query?: {
                 dataset_id?: string | null;
@@ -18116,116 +17713,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    model_card_for_trained_post_api_v1_ml_trained__model_id__card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                model_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ModelCardRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    model_card_for_trained_get_api_v1_ml_trained__model_id__model_card_get: {
-        parameters: {
-            query?: {
-                dataset_id?: string | null;
-                fmt?: string;
-            };
-            header?: never;
-            path: {
-                model_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    model_card_for_trained_post_api_v1_ml_trained__model_id__model_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                model_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ModelCardRequest"] | null;
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { gotoStage, renderAtStage } from "./dsStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -293,6 +293,18 @@ async function selectTheDataset(): Promise<void> {
   });
 }
 
+/** Return a Clean-stage workbench panel by its title text (the stage
+ * also mounts the SAR, scaffold, similarity, active-learning, multitask
+ * and transfer panels, so their shared labels are scoped out). */
+function workbench(title: string): HTMLElement {
+  const heading = screen.getByText(title);
+  const panel = heading.closest("div.rounded-lg");
+  if (!(panel instanceof HTMLElement)) {
+    throw new Error(`workbench not found: ${title}`);
+  }
+  return panel;
+}
+
 describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
   it("renders the need-dataset pointer from the dictionary with both workbenches honestly unmounted", async () => {
     await renderAtStage("Clean / Standardize / Select Columns");
@@ -331,11 +343,12 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     ).toBeInTheDocument();
     // r769 (the part35 Phase 4 union): the SAR/similarity/scaffold/
     // active-learning panels ride the same Clean stage card and each
-    // carries its own SMILES-column label -- the workbench's own label
-    // asserts over all matches now (at least the Standardize one).
+    // carries its own SMILES-column label -- the part35 follow-up
+    // scopes the shared-label query to the Standardize workbench.
+    const standardizePanel = workbench(en.datasetsClean.standardizeTitle);
     expect(
-      screen.getAllByText(en.datasetsClean.smilesColumnLabel).length,
-    ).toBeGreaterThanOrEqual(1);
+      within(standardizePanel).getByText(en.datasetsClean.smilesColumnLabel),
+    ).toBeInTheDocument();
     const tautomerBox = screen.getByLabelText(en.datasetsClean.tautomerCheck);
     const chainBox = screen.getByLabelText(en.datasetsClean.chainCheck);
     const unchargeBox = screen.getByLabelText(en.datasetsClean.unchargeCheck);
@@ -391,6 +404,24 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     // (measured 7 beside the workbench's own pair).
     expect(screen.getAllByRole("option", { name: "solubility" })).toHaveLength(7);
     expect(screen.getAllByRole("option", { name: "select…" }).length).toBeGreaterThanOrEqual(1);
+    // part35 follow-up: the per-panel scoping pins the shared labels
+    // to their own workbench panels (each panel exactly its one).
+    const endpointPanel = workbench(en.datasetsClean.endpointTitle);
+    expect(
+      within(standardizePanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
+    expect(
+      within(endpointPanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
+    expect(
+      within(standardizePanel).getAllByRole("option", { name: "solubility" }),
+    ).toHaveLength(1);
+    expect(
+      within(endpointPanel).getAllByRole("option", { name: "solubility" }),
+    ).toHaveLength(1);
+    expect(
+      within(standardizePanel).getByRole("option", { name: "select…" }),
+    ).toBeInTheDocument();
     for (const unit of ["nM", "uM", "µM", "mM", "M", "pM"]) {
       expect(screen.getByRole("option", { name: unit })).toBeInTheDocument();
     }
@@ -650,6 +681,15 @@ describe("the Clean stage lane under the live locale (phase 6 r538)", () => {
     // SMILES-column selects add five more -- measured 7 on the union
     // tree (the machine VALUE stays machine, now in seven options).
     expect(screen.getAllByRole("option", { name: "smiles" })).toHaveLength(7);
+    // part35 follow-up: the per-panel scoping in the fa lane.
+    const standardizePanel = workbench(fa.datasetsClean.standardizeTitle);
+    const endpointPanel = workbench(fa.datasetsClean.endpointTitle);
+    expect(
+      within(standardizePanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
+    expect(
+      within(endpointPanel).getAllByRole("option", { name: "smiles" }),
+    ).toHaveLength(1);
 
     datasetsMocks.endpoint.mockResolvedValueOnce(EP_RESPONSE);
     await userEvent.click(
