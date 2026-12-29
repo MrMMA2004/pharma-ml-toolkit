@@ -78,6 +78,20 @@ describe("MLNestedValidationLane", () => {
     expect(mocks.nestedValidate).not.toHaveBeenCalled();
   });
 
+  it("does not silently choose the first 200 columns of a high-dimensional dataset", () => {
+    const features = Array.from({ length: 201 }, (_, index) => `feature_${index}`);
+    render(<MLNestedValidationLane dataset={{
+      ...dataset,
+      shape: [72, 202],
+      n_features: 201,
+      feature_names: features,
+      columns: [...features, "pIC50"],
+    }} />);
+    expect(screen.getByLabelText("Nested validation features")).toHaveValue("");
+    expect(screen.getByText(/no arbitrary first-N subset is selected/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run nested validation" })).toBeDisabled();
+  });
+
   it("shows a clear unsupported-task state instead of submitting", () => {
     render(<MLNestedValidationLane dataset={{ ...dataset, task: "unsupervised" }} />);
     expect(screen.getByText(/supports regression and classification datasets only/i)).toBeInTheDocument();
