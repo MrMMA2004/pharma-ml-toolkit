@@ -335,6 +335,19 @@ def integrated_gradients(
     """
     if int(steps) < 1:
         raise XaiError("integrated gradients needs steps >= 1")
+    # Tabular Torch estimators expose a rebuildable torch network and
+    # fitted raw-feature/target scalers; use autograd over their public
+    # probability/original-target output instead of pretending their
+    # parameters are the numpy engine's LayerStack.
+    from pharmaml.ml._xai_torch import (
+        supports_torch_tabular_attribution,
+        torch_integrated_gradients,
+    )
+    if supports_torch_tabular_attribution(estimator):
+        return torch_integrated_gradients(
+            estimator, row, steps=steps, baseline=baseline,
+            output_index=output_index,
+        )
     stack = numpy_layer_stack(estimator)
     x = _as_row(row)
     if x.size != stack.n_features:

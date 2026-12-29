@@ -1546,6 +1546,8 @@ def _dataset_card_body(req: DatasetCardRequest, request: Request) -> dict:
             provenance={"workflow": "datasets", "dataset_id": record.dataset_id},
         ).view()
     except Exception:  # pragma: no cover  # noqa: BLE001
+        # the artifact store's documented size cap (ValueError) and any
+        # other registration refusal: the card still returns, artifact-less
         artifact = None
 
     answer = {

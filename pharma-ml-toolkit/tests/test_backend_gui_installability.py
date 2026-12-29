@@ -108,6 +108,26 @@ api.get("/api/v1/real-route");
     assert "/api/v1/real-route" not in masked.splitlines()[4]
 
 
+def test_frontend_scanner_detects_api_methods_wrapped_across_lines():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    from backend_gui_installability_audit import _scan_frontend_calls
+
+    calls = _scan_frontend_calls()
+    glossary = [
+        call
+        for call in calls
+        if call["method"] == "GET"
+        and call["path"] == "/api/v1/glossary"
+        and call["source"] == "services/glossary/client.ts"
+    ]
+    assert glossary, (
+        "the scanner must recognize api\\n .get(...) and attribute the "
+        "contextual-help glossary request to its service client"
+    )
+
+
 def test_openapi_api_operations_include_request_and_response_contract_shapes(audit_report):
     operations = {
         (item["method"], item["path"]): item

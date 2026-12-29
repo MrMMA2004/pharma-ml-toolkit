@@ -20,13 +20,14 @@ repositories and lifted what survives without an engine dependency:
   query/key token-pair digest, rebuilt on the toolkit's own
   :mod:`pharmaml.ml.attention` (numpy multi-head attention).
 
-Everything is numpy-only: no torch, no tensorflow, no network.  The
-gradient methods need a layer stack -- the numpy engine's estimators
-(``NumpyMLP*``) expose ``_network`` and the stack is read from its
-``linears``; occlusion needs only ``predict``/``predict_proba`` and
-therefore works on every engine, torch included.  Gradients are exact
-analytic backprop through the stack (the finite-difference check in the
-test suite pins them), so the numbers do not depend on torch either.
+The numpy attribution methods stay dependency-free. Their
+gradient methods operate on the numpy engine's LayerStack; occlusion
+needs only predict/predict_proba and therefore works on every supported
+supervised estimator, torch included. Tabular Torch MLPs and the
+Tabular Transformer additionally support autograd Integrated Gradients
+through their public output contract (class probabilities or original-
+scale regression predictions). Graph, sequence and autoencoder models
+retain their dedicated explanation boundaries.
 
 (The r470 split: the core half -- the registry, the LayerStack
 machinery, the four base methods, the metrics, the anchors, the
@@ -92,6 +93,10 @@ from pharmaml.ml._xai_methods import (
     sensitivity_max,
     shapley_value,
 )
+from pharmaml.ml._xai_torch import (
+    supports_torch_tabular_attribution,
+    torch_integrated_gradients,
+)
 
 __all__ = [
     "ATTRIBUTION_METHODS",
@@ -137,6 +142,8 @@ __all__ = [
     "sensitivity_max",
     "shapley_value",
     "smoothgrad_attributions",
+    "supports_torch_tabular_attribution",
     "tabular_anchor",
     "token_pairs",
+    "torch_integrated_gradients",
 ]

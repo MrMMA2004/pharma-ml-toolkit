@@ -232,8 +232,10 @@ def create_app(
         )
         try:
             app.state.active_learning_runs.recover(persistence)
-        except Exception:  # noqa: BLE001, S110
-            pass
+        except Exception:  # noqa: BLE001
+            _logger.warning(
+                "active-learning run recovery was skipped", exc_info=True
+            )
 
     def guard(request: Request) -> None:
         secure.guard_request(request)

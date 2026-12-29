@@ -45,7 +45,7 @@ from backend_inventory import (  # noqa: E402
 
 HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head", "options"}
 API_METHOD_CALL = re.compile(
-    r"\bapi\.(?P<method>get|post|put|delete|patch|head|options|postForm|raw)\b"
+    r"\bapi\s*\.(?P<method>get|post|put|delete|patch|head|options|postForm|raw)\b"
     r"\s*(?:<[^;()]*>)?\s*\(",
     re.IGNORECASE | re.S,
 )

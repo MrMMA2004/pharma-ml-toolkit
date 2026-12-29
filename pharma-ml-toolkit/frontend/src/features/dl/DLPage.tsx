@@ -97,8 +97,10 @@ import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsC
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
+import { DLCrossValidationLane } from "@/features/modelEvaluation/DLCrossValidationLane";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
 import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
+import { IntegratedGradientsLane } from "@/features/modelEvaluation/IntegratedGradientsLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
  * workflow:
@@ -1375,6 +1377,10 @@ export function DLPage({
   const [conformalStageResult, setConformalStageResult] =
     useState<StageResultPayload | null>(null);
   const [sensitivityStageResult, setSensitivityStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [crossValidationStageResult, setCrossValidationStageResult] =
     useState<StageResultPayload | null>(null);
 
   // stage 10: visualize (the loss-curve figure artifact)
@@ -2796,7 +2802,9 @@ export function DLPage({
         if (
           predictResult === null &&
           conformalStageResult === null &&
-          sensitivityStageResult === null
+          sensitivityStageResult === null &&
+          integratedGradientsStageResult === null &&
+          crossValidationStageResult === null
         ) {
           return null;
         }
@@ -2805,7 +2813,12 @@ export function DLPage({
           rows.push(...dlPredictRows(predictResult));
           figures.push(...dlEvaluationFigures(predictResult));
         }
-        for (const payload of [conformalStageResult, sensitivityStageResult]) {
+        for (const payload of [
+          conformalStageResult,
+          sensitivityStageResult,
+          integratedGradientsStageResult,
+          crossValidationStageResult,
+        ]) {
           if (payload === null) continue;
           rows.push(...(payload.rows ?? []));
           figures.push(...(payload.figures ?? []));
@@ -3121,6 +3134,8 @@ export function DLPage({
     predictResult,
     conformalStageResult,
     sensitivityStageResult,
+    integratedGradientsStageResult,
+    crossValidationStageResult,
     figureArtifact,
     figureFormat,
     checkpointArtifact,
@@ -4115,6 +4130,16 @@ export function DLPage({
           model={trainedModel}
           datasets={datasets}
           onResult={setSensitivityStageResult}
+        />
+        <IntegratedGradientsLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setIntegratedGradientsStageResult}
+        />
+        <DLCrossValidationLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setCrossValidationStageResult}
         />
         </>
       )}

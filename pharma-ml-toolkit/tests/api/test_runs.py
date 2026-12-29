@@ -409,6 +409,45 @@ class TestDurability:
             assert failed[0]["error"]
 
 
+class TestMLCrossValidationProvenance:
+    """The ML GridSearchCV path records the exact folds and scorer used."""
+
+    def test_tuned_run_records_exact_fold_and_input_fingerprints(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"], tune=True)
+        run_id = _runs(client)["runs"][0]["run_id"]
+        record = _run(client, run_id).json()
+        cv = record["cross_validation"]
+        protocol = cv["protocol"]
+        assert record["evaluation"]["cv_executed"] is True
+        assert record["evaluation"]["cv_metric"] == "roc_auc_ovo"
+        assert record["evaluation"]["cv_metric_contract"] == (
+            "pharmaml-ml-grid-cv/1"
+        )
+        assert len(cv["split_fingerprint"]) == 64
+        assert len(cv["fold_index_fingerprints"]) == cv["cv_folds"]
+        assert protocol["feature_order_sha256"] == (
+            record["feature_configuration"]["feature_order_sha256"]
+        )
+        assert len(protocol["target_order_sha256"]) == 64
+        assert len(cv["training_row_indices_sha256"]) == 64
+        assert protocol["source_rows"] == dataset["shape"][0]
+        assert protocol["training_rows"] == dataset["shape"][0]
+        assert all(
+            len(fold["train_indices_sha256"]) == 64
+            and len(fold["validation_indices_sha256"]) == 64
+            for fold in cv["fold_index_fingerprints"]
+        )
+
+    def test_fixed_fit_is_explicitly_not_a_cv_comparison_candidate(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"], tune=False)
+        run_id = _runs(client)[ "runs" ][0]["run_id"]
+        record = _run(client, run_id).json()
+        assert record["evaluation"]["cv_executed"] is False
+        assert record["cross_validation"]["split_fingerprint"] is None
+
+
 class TestPart23ProvenanceCompleteness:
     """part23 §2.3 — the named CV strategy, the class distribution,
     and the echoed search space ride the §15.2 lineage record."""
@@ -591,10 +630,30 @@ class TestCompareRunRecordsUnit:
             "mode": "sync",
             "random_seed": 42,
             "created_at": "2026-12-03T00:00:00+00:00",
-            "dataset": {"shape": [100, 5], "target": "y"},
+            "dataset": {
+                "sha256": "a" * 64,
+                "shape": [100, 5],
+                "target": "y",
+            },
+            "feature_configuration": {
+                "feature_order_sha256": "b" * 64,
+            },
+            "cross_validation": {
+                "cv_folds": 2,
+                "cv_executed": True,
+                "split_fingerprint": "c" * 64,
+                "training_row_indices_sha256": "d" * 64,
+                "fold_index_fingerprints": [{}, {}],
+                "protocol": {"target_order_sha256": "e" * 64},
+            },
             "evaluation": {
                 "primary_metric": "roc_auc_ovo (balanced_accuracy"
                 " without predict_proba)",
+                "cv_executed": True,
+                "cv_metric": "roc_auc_ovo",
+                "cv_metric_contract": "pharmaml-ml-grid-cv/1",
+                "cv_metric_implementation": "roc_auc_ovo",
+                "cv_metric_direction": "maximize",
                 "cv_mean": 0.9,
                 "cv_std": 0.02,
                 "cv_scores": [0.9, 0.9],
@@ -645,7 +704,10 @@ class TestCompareRunRecordsUnit:
             compare_run_records([
                 self._record(),
                 self._record(run_id="run-m",
-                             evaluation={"primary_metric": "neg_mse"}),
+                             evaluation={
+                                 **self._record()["evaluation"],
+                                 "primary_metric": "neg_mse",
+                             }),
             ])
 
     def test_dataset_mismatch_refused(self):
@@ -665,8 +727,13 @@ class TestCompareRunRecordsUnit:
         with pytest.raises(DataValidationError, match="fingerprint"):
             compare_run_records([
                 self._record(),
-                self._record(run_id="run-f2",
-                             dataset={"shape": [100, 7], "target": "y"}),
+                self._record(
+                    run_id="run-f2",
+                    dataset={
+                        **self._record()["dataset"],
+                        "shape": [100, 7],
+                    },
+                ),
             ])
 
     def test_family_mismatch_refused(self):
@@ -678,6 +745,46 @@ class TestCompareRunRecordsUnit:
                 self._record(),
                 self._record(run_id="run-x", family="amr.train"),
             ])
+
+    def test_cv_split_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="split fingerprints"):
+            compare_run_records([
+                self._record(),
+                self._record(
+                    run_id="run-s",
+                    cross_validation={
+                        **self._record()["cross_validation"],
+                        "split_fingerprint": "f" * 64,
+                    },
+                ),
+            ])
+
+    def test_feature_order_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="feature order"):
+            compare_run_records([
+                self._record(),
+                self._record(
+                    run_id="run-features",
+                    feature_configuration={
+                        "feature_order_sha256": "f" * 64,
+                    },
+                ),
+            ])
+
+    def test_fixed_fit_without_cv_is_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        no_cv = self._record()
+        no_cv["evaluation"]["cv_executed"] = False
+        with pytest.raises(DataValidationError, match="no cross-validation"):
+            compare_run_records([self._record(), no_cv])
 
     def test_single_record_refused(self):
         from pharmaml.api.runs import compare_run_records

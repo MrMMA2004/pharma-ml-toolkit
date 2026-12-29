@@ -72,6 +72,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml import __version__ as _toolkit_version
+from pharmaml.application.ml_cv import cross_validate_classical_model
 from pharmaml.chem import detect_smiles_column
 from pharmaml.exceptions import (
     DataValidationError,
@@ -88,20 +89,30 @@ from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.ml.gnn import GraphClassifier
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
+    build_model,
     list_models,
     resolve_model_name,
 )
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
-from pharmaml.ml.xai import XaiError, feature_permutation
+from pharmaml.ml.xai import (
+    XaiError,
+    feature_permutation,
+    supports_torch_tabular_attribution,
+    torch_integrated_gradients,
+)
 from pharmaml.viz._compat import close_figure
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.ml_plots import plot_shap_beeswarm, plot_shap_importance
 
 from ..evaluation_curves import enrich_evaluation_block
 from ..jobs import CancelledJob
-from ..runs import build_ml_train_failed_run, build_ml_train_run
+from ..runs import (
+    build_ml_cross_validation_run,
+    build_ml_train_failed_run,
+    build_ml_train_run,
+)
 from ..stores import TrainedModelRecord, json_safe
 
 router = APIRouter(prefix="/ml", tags=["ml"])
@@ -161,6 +172,21 @@ class TrainRequest(BaseModel):
     mode: Literal["job", "sync"] = "job"
 
 
+class MLCrossValidationRequest(BaseModel):
+    """Fixed-configuration classical ML cross-validation."""
+
+    dataset_id: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+    model_params: dict[str, Any] | None = None
+    preprocess: bool = True
+    folds: int = Field(default=5, ge=2, le=10)
+    strategy: Literal["auto", "stratified", "kfold", "group", "scaffold"] = "auto"
+    group_column: str | None = None
+    smiles_column: str | None = None
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    mode: Literal["job", "sync"] = "job"
+
+
 class PredictRequest(BaseModel):
     model_id: str
     rows: list[dict[str, Any]] | None = Field(default=None, max_length=500)
@@ -216,6 +242,19 @@ class FeaturePermutationRequest(BaseModel):
     feature_columns: list[str] | None = Field(default=None, min_length=1, max_length=64)
     max_rows: int = Field(default=128, ge=2, le=256)
     n_repeats: int = Field(default=5, ge=1, le=10)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    output_index: int = Field(default=0, ge=0, le=255)
+
+
+class IntegratedGradientsRequest(BaseModel):
+    """One local Integrated Gradients explanation for a tabular Torch model."""
+
+    model_id: str
+    dataset_id: str | None = None
+    row_index: int = Field(ge=0)
+    steps: int = Field(default=64, ge=2, le=256)
+    baseline: Literal["dataset_median", "zero"] = "dataset_median"
+    max_baseline_rows: int = Field(default=256, ge=2, le=512)
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
     output_index: int = Field(default=0, ge=0, le=255)
 
@@ -728,6 +767,8 @@ def _ml_train_body(
     ``cross_validation.split`` at both exits.
     """
     started_at = _ml_now_iso()
+    source_rows = len(dataset_X)
+    training_row_indices = np.arange(source_rows, dtype=np.int64)
     split_echo: dict[str, Any] | None = None
     if split is not None:
         split_echo = {
@@ -763,6 +804,7 @@ def _ml_train_body(
             train_idx, _heldout_idx, split_block = _train_split_slice(
                 split, frame, dataset_y, target, random_state
             )
+            training_row_indices = training_row_indices[train_idx]
             dataset_X = dataset_X.iloc[train_idx]
             dataset_y = dataset_y.iloc[train_idx]
         except DataValidationError as exc:
@@ -810,6 +852,8 @@ def _ml_train_body(
             preprocess=preprocess,
             random_state=random_state,
             model_params=model_params,
+            row_indices=training_row_indices,
+            source_rows=source_rows,
         )
     except CancelledJob:
         _record_run(
@@ -968,7 +1012,7 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
         # prevention (the admitted count caps the per-job resolution
         # inside the body, the clamp surfaces in the response advisory)
         requested_workers=req.n_jobs,
-        matrix_bytes=_matrix_bytes_estimate(dataset.X),
+        matrix_bytes=_ml_cv_matrix_bytes(dataset.X),
         dataset_id=req.dataset_id,
         dataset_X=dataset.X,
         dataset_y=dataset.y,
@@ -990,6 +1034,255 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
         dataset_frame=dataset.frame,
     )
     return {"mode": "job", "job": record.public()}
+
+
+def _ml_cv_body(
+    dataset_id: str,
+    dataset_X: pd.DataFrame,
+    dataset_y,
+    model_name: str,
+    task: str,
+    model_params: dict[str, Any] | None,
+    preprocess: bool,
+    folds: int,
+    strategy: str,
+    seed: int,
+    groups=None,
+    smiles=None,
+    manager=None,
+    job_id: str | None = None,
+    cancel_event=None,
+    run_store=None,
+    dataset_view: dict[str, Any] | None = None,
+    mode: str = "job",
+) -> dict:
+    """Execute fixed ML-CV and write success/failure lineage."""
+    from datetime import datetime, timezone
+
+    from pharmaml.application.descriptors import UseCaseCancelled
+
+    started_at = datetime.now(timezone.utc).isoformat()
+
+    def record_run(
+        status: str,
+        result: dict[str, Any] | None = None,
+        error: str | None = None,
+    ) -> None:
+        if run_store is None or dataset_view is None:
+            return
+        run_store.register(
+            build_ml_cross_validation_run(
+                mode=mode,
+                job_id=job_id,
+                dataset_view=dataset_view,
+                model_name=model_name,
+                task=task,
+                model_params=model_params,
+                preprocess=preprocess,
+                folds=folds,
+                strategy=strategy,
+                random_seed=seed,
+                result=result,
+                environment=environment_snapshot(),
+                toolkit_version=_toolkit_version,
+                started_at=started_at,
+                completed_at=datetime.now(timezone.utc).isoformat(),
+                status=status,
+                error=error,
+            )
+        )
+
+    try:
+        result = cross_validate_classical_model(
+            dataset_id,
+            dataset_X,
+            dataset_y,
+            model_name,
+            task,
+            model_params,
+            preprocess,
+            folds,
+            strategy,
+            seed,
+            groups=groups,
+            smiles=smiles,
+            manager=manager,
+            job_id=job_id,
+            cancel_event=cancel_event,
+        )
+    except UseCaseCancelled as exc:
+        record_run("cancelled", error=f"{type(exc).__name__}: {exc}")
+        raise CancelledJob(str(exc)) from exc
+    except Exception as exc:
+        record_run("failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+
+    record_run("completed", result=result)
+    return result
+
+
+def _ml_cv_matrix_bytes(X) -> int:
+    """The CV lane RAM estimate, using the shared matrix helper."""
+    from pharmaml.ml.parallelism import _matrix_bytes
+
+    return int(_matrix_bytes(X))
+
+@router.post("/cross-validation")
+def ml_cross_validation(
+    req: MLCrossValidationRequest, request: Request
+) -> dict:
+    """Run fixed-configuration, fold-isolated classical ML CV."""
+    dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+
+    try:
+        key = resolve_model_name(req.model)
+    except ModelError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    spec = MODEL_REGISTRY[key]
+    if not spec.available:
+        raise HTTPException(
+            status_code=422,
+            detail=f"model {req.model!r} is unavailable; install {spec.requires}",
+        )
+    if spec.task not in {"both", dataset.task}:
+        raise HTTPException(
+            status_code=422,
+            detail=f"model {req.model!r} does not support task {dataset.task!r}",
+        )
+    try:
+        probe = build_model(req.model, dataset.task)
+        unknown = sorted(set(req.model_params or {}) - set(probe.get_params()))
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"model_params for {req.model!r} contain unknown parameter(s): "
+                    + ", ".join(unknown)
+                ),
+            )
+        if req.model_params:
+            probe.set_params(**req.model_params)
+    except (DependencyError, ModelError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    strategy = req.strategy
+    if strategy == "auto":
+        strategy = "stratified" if dataset.task == "classification" else "kfold"
+    if strategy == "stratified" and dataset.task != "classification":
+        raise HTTPException(
+            status_code=422,
+            detail="stratified CV is only valid for classification",
+        )
+    if strategy == "kfold" and dataset.task != "regression":
+        raise HTTPException(
+            status_code=422,
+            detail="plain KFold is reserved for regression",
+        )
+
+    frame = getattr(dataset, "frame", None)
+    if strategy in {"group", "scaffold"} and (
+        frame is None or len(frame) != len(dataset.X)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="group/scaffold CV requires the original row-aligned dataset frame",
+        )
+    groups = None
+    smiles = None
+    if strategy == "group":
+        assert frame is not None  # validated for group/scaffold strategies above
+        if not req.group_column:
+            raise HTTPException(
+                status_code=422, detail="group CV requires an explicit group_column"
+            )
+        if req.group_column not in frame.columns:
+            raise HTTPException(
+                status_code=422,
+                detail=f"group column {req.group_column!r} is not in the dataset",
+            )
+        if req.group_column in dataset.X.columns or req.group_column == dataset.target:
+            raise HTTPException(
+                status_code=422,
+                detail="group_column must be metadata, not a model feature or target",
+            )
+        groups = frame[req.group_column].tolist()
+    elif req.group_column is not None:
+        raise HTTPException(
+            status_code=422, detail="group_column is only accepted for group CV"
+        )
+    if strategy == "scaffold":
+        assert frame is not None  # validated for group/scaffold strategies above
+        if not req.smiles_column:
+            raise HTTPException(
+                status_code=422,
+                detail="scaffold CV requires an explicit smiles_column",
+            )
+        if req.smiles_column not in frame.columns:
+            raise HTTPException(
+                status_code=422,
+                detail=f"SMILES column {req.smiles_column!r} is not in the dataset",
+            )
+        values = frame[req.smiles_column]
+        if bool(values.isna().any()) or bool(
+            values.astype(str).str.strip().eq("").any()
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="scaffold CV refuses missing or blank SMILES values",
+            )
+        smiles = values.astype(str).tolist()
+    elif req.smiles_column is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="smiles_column is only accepted for scaffold CV",
+        )
+
+    call_args = {
+        "dataset_id": req.dataset_id,
+        "dataset_X": dataset.X,
+        "dataset_y": dataset.y,
+        "model_name": req.model,
+        "task": dataset.task,
+        "model_params": req.model_params,
+        "preprocess": req.preprocess,
+        "folds": req.folds,
+        "strategy": strategy,
+        "seed": req.seed,
+        "groups": groups,
+        "smiles": smiles,
+        "run_store": request.app.state.run_store,
+        "dataset_view": dataset.view(),
+        "mode": req.mode,
+    }
+    if req.mode == "sync":
+        try:
+            result = _ml_cv_body(**call_args)
+        except (DataValidationError, ModelError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"mode": "sync", **result}
+
+    manager = request.app.state.job_manager
+    job = manager.submit(
+        "ml.cross-validation",
+        "ml",
+        _ml_cv_body,
+        configuration={
+            "dataset_id": req.dataset_id,
+            "model": req.model,
+            "folds": req.folds,
+            "strategy": strategy,
+            "seed": req.seed,
+            "preprocess": req.preprocess,
+            "model_params": req.model_params,
+        },
+        requested_workers=1,
+        matrix_bytes=_matrix_bytes_estimate(dataset.X),
+        manager=manager,
+        **call_args,
+    )
+    return {"mode": "job", "job": job.public()}
 
 
 def _evaluation_block(dataset: Any, predictions: Any) -> dict:
@@ -1616,6 +1909,244 @@ def feature_permutation_route(
                 "permutation; negative values mean it rose. This label-free "
                 "sensitivity is not a predictive-performance metric or causal effect. "
                 "Correlated inputs can share or distort permutation effects."
+            ),
+        }
+    }
+
+
+@router.post("/integrated-gradients")
+def integrated_gradients_route(
+    req: IntegratedGradientsRequest, request: Request
+) -> dict:
+    """Bounded local attribution for fitted tabular Torch estimators.
+
+    The selected row is explained through the estimator's public output:
+    class probability for classification, or original-scale prediction
+    for regression. The default reference is the per-feature median of
+    a seeded, bounded sample from the selected registered dataset.
+    """
+    model_store = request.app.state.model_store
+    model_record = model_store.get(req.model_id)
+    if model_record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+    if model_record.task not in {"regression", "classification"}:
+        raise HTTPException(
+            status_code=422,
+            detail="integrated gradients supports supervised tabular models only",
+        )
+    if not supports_torch_tabular_attribution(model_record.model):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "integrated gradients supports DeepMLP, ResidualMLP and "
+                "TabularTransformer classifiers/regressors; graph, sequence-CNN, "
+                "D-MPNN and autoencoder models require their own explanation lane"
+            ),
+        )
+
+    dataset_id = req.dataset_id or model_record.dataset_id
+    dataset = (
+        request.app.state.dataset_store.get(dataset_id)
+        if dataset_id is not None
+        else None
+    )
+    if dataset is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Unknown dataset_id; register a compatible dataset or pass dataset_id.",
+        )
+    if not isinstance(dataset.X, pd.DataFrame):
+        raise HTTPException(
+            status_code=422,
+            detail="integrated gradients requires a numeric tabular dataset",
+        )
+    model_features = list(model_record.features)
+    if not model_features:
+        raise HTTPException(
+            status_code=422,
+            detail="the trained model record carries no ordered input feature names",
+        )
+    if len(model_features) > 4096:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"the model has {len(model_features)} input features; this local "
+                "attribution lane is bounded to 4096 features"
+            ),
+        )
+    missing = [name for name in model_features if name not in dataset.X.columns]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the selected dataset is missing model input features: "
+                + ", ".join(missing[:20])
+            ),
+        )
+    if req.row_index >= len(dataset.X):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"row_index {req.row_index} is out of range for the selected "
+                f"dataset ({len(dataset.X)} rows; zero-based positions)"
+            ),
+        )
+
+    try:
+        row_frame = dataset.X.iloc[[req.row_index]].loc[:, model_features]
+        row = row_frame.to_numpy(dtype=float, copy=False).reshape(-1)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"the model's ordered input columns must be numeric: {exc}",
+        ) from exc
+    if row.size != len(model_features) or not np.isfinite(row).all():
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the selected row contains missing or non-finite model inputs; "
+                "choose a complete finite row"
+            ),
+        )
+
+    baseline_rows_sampled = 0
+    baseline_rows_complete = 0
+    baseline_rows_skipped = 0
+    if req.baseline == "zero":
+        baseline = np.zeros_like(row)
+    else:
+        available = len(dataset.X)
+        rng = np.random.default_rng(req.seed)
+        if available > req.max_baseline_rows:
+            positions = np.sort(
+                rng.choice(
+                    available,
+                    size=req.max_baseline_rows,
+                    replace=False,
+                )
+            )
+        else:
+            positions = np.arange(available, dtype=int)
+        try:
+            baseline_frame = (
+                dataset.X.iloc[positions].loc[:, model_features]
+            )
+            baseline_matrix = baseline_frame.to_numpy(dtype=float, copy=False)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"the model's ordered input columns must be numeric: {exc}",
+            ) from exc
+        finite = np.isfinite(baseline_matrix).all(axis=1)
+        baseline_rows_sampled = len(baseline_matrix)
+        baseline_rows_complete = int(finite.sum())
+        baseline_rows_skipped = baseline_rows_sampled - baseline_rows_complete
+        if baseline_rows_complete < 2:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the dataset-median baseline needs at least two complete "
+                    "finite rows in its bounded sample "
+                    f"(sampled={baseline_rows_sampled}, "
+                    f"complete={baseline_rows_complete}, "
+                    f"skipped={baseline_rows_skipped})"
+                ),
+            )
+        baseline = np.median(baseline_matrix[finite], axis=0)
+
+    try:
+        result = torch_integrated_gradients(
+            model_record.model,
+            row,
+            steps=req.steps,
+            baseline=baseline,
+            output_index=req.output_index,
+        )
+        row_input = pd.DataFrame([row], columns=model_features)
+        baseline_input = pd.DataFrame([baseline], columns=model_features)
+        if model_record.task == "classification":
+            row_output = np.asarray(
+                model_record.model.predict_proba(row_input), dtype=float
+            ).reshape(1, -1)[0]
+            baseline_output = np.asarray(
+                model_record.model.predict_proba(baseline_input), dtype=float
+            ).reshape(1, -1)[0]
+            output_value = float(row_output[req.output_index])
+            baseline_output_value = float(baseline_output[req.output_index])
+            classes = getattr(model_record.model, "classes_", None)
+            output_label = (
+                json_safe(classes[req.output_index])
+                if classes is not None and req.output_index < len(classes)
+                else None
+            )
+            score_kind = "predicted_probability"
+        else:
+            output_value = float(
+                np.asarray(model_record.model.predict(row_input), dtype=float).reshape(-1)[0]
+            )
+            baseline_output_value = float(
+                np.asarray(model_record.model.predict(baseline_input), dtype=float).reshape(-1)[0]
+            )
+            output_label = None
+            score_kind = "original_scale_prediction"
+    except (
+        XaiError, DataValidationError, DependencyError, ModelError,
+        ValueError, TypeError, IndexError,
+    ) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    rows = [
+        {
+            "feature": feature,
+            "input_value": float(value),
+            "baseline_value": float(base_value),
+            "attribution": float(attribution),
+            "absolute_attribution": float(abs(attribution)),
+        }
+        for feature, value, base_value, attribution in zip(
+            model_features, row, baseline, result.attributions
+        )
+    ]
+    rows.sort(
+        key=lambda item: item["absolute_attribution"],
+        reverse=True,
+    )
+    return {
+        "attribution": {
+            "model_id": model_record.model_id,
+            "model_name": model_record.name,
+            "task": model_record.task,
+            "dataset_id": dataset_id,
+            "dataset_name": dataset.name,
+            "row_index": req.row_index,
+            "n_features": len(model_features),
+            "steps": req.steps,
+            "seed": req.seed,
+            "output_index": req.output_index,
+            "output_label": output_label,
+            "score_kind": score_kind,
+            "output_value": output_value,
+            "baseline_output_value": baseline_output_value,
+            "baseline_strategy": req.baseline,
+            "baseline_rows_sampled": baseline_rows_sampled,
+            "baseline_rows_complete": baseline_rows_complete,
+            "baseline_rows_skipped": baseline_rows_skipped,
+            "convergence_delta": float(result.convergence_delta or 0.0),
+            "ranking": rows,
+            "method": result.method,
+            "method_note": result.note,
+            "interpretation_note": (
+                "Integrated Gradients attributes the difference between the "
+                "selected row and the stated baseline to input features along "
+                "a straight-line path. Positive attribution pushes the selected "
+                "output above its baseline value; negative attribution pushes "
+                "it below. The convergence delta is the completeness residual, "
+                "not a model-accuracy score. Attribution depends on the selected "
+                "baseline and is not a causal effect. The straight-line path and "
+                "feature-wise median baseline live in tabular feature space: for "
+                "chemical descriptors/fingerprints they may leave the valid "
+                "molecular manifold and need not correspond to a real molecule. "
+                "This is not a molecular perturbation or counterfactual."
             ),
         }
     }
@@ -3168,6 +3699,8 @@ def _model_card_body(
             },
         ).view()
     except Exception:  # pragma: no cover - artifact store full is environmental  # noqa: BLE001
+        # the artifact store's documented size cap (ValueError) and any
+        # other registration refusal: the card still returns, artifact-less
         artifact = None
 
     answer = {

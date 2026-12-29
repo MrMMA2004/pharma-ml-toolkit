@@ -87,6 +87,18 @@ class TestDriftGateSelfTest:
         assert not matches, "a removed route was not reported"
         assert any("/api/v1/health" in line for line in lines), lines
 
+    def test_integer_and_integral_float_json_numbers_are_equivalent(self):
+        live = {"components": {"schemas": {"Example": {"minimum": 50.0}}}}
+        committed = {"components": {"schemas": {"Example": {"minimum": 50}}}}
+        matches, lines = compare(live, committed)
+        assert matches, lines
+        assert lines == [], lines
+
+    def test_boolean_and_integer_json_values_remain_distinct(self):
+        matches, lines = compare({"required": True}, {"required": 1})
+        assert not matches
+        assert any("/required" in line for line in lines), lines
+
     def test_an_identical_pair_has_no_lines(self):
         schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
         matches, lines = compare(schema, schema)

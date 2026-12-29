@@ -103,6 +103,19 @@ def test_the_search_returns_a_trial_table_with_the_best_among_the_candidates(cli
     # the refit's best_params carries the tuned key over the base
     assert "learning_rate" in model["best_params"]
     assert model["best_params"]["epochs"] == 15
+    # The final full-data refit publishes the same training record as the
+    # fixed-configuration lane, including the actual run history.
+    training = model["training"]
+    assert training["optimizer"] == "Adam"
+    assert training["loss_function"] == "CrossEntropyLoss"
+    assert training["device_used"] in ("cpu", "cuda")
+    assert training["epochs_requested"] == 15
+    assert 1 <= training["epochs_run"] <= 15
+    assert len(training["history"]) == training["epochs_run"]
+    assert [row["epoch"] for row in training["history"]] == list(
+        range(1, training["epochs_run"] + 1)
+    )
+    assert all(row["train_loss"] is not None for row in training["history"])
 
     tune = payload["tune"]
     assert tune["n_trials"] == 6

@@ -359,7 +359,7 @@ function JobRunCard({
   const { t } = useTranslation();
   const strings = t.datasetsImport;
   const { snapshot, cancel } = useJob(jobId);
-  const relayed = useRef(false);
+  const relayedJobId = useRef<string | null>(null);
   const [relayError, setRelayError] = useState<string | null>(null);
   const view = snapshot?.view ?? null;
 
@@ -368,9 +368,10 @@ function JobRunCard({
       view !== null &&
       view.state === "COMPLETED" &&
       view.result_ready &&
-      !relayed.current
+      relayedJobId.current !== jobId
     ) {
-      relayed.current = true;
+      relayedJobId.current = jobId;
+      setRelayError(null);
       jobsApi
         .result(jobId)
         .then((response) => onResult(response.result))
@@ -1392,6 +1393,7 @@ export function DatasetsPage({
     }
     setDescriptorBusy(true);
     setChemError(null);
+    setChemJobId(null);
     setFpMatrix(null);
     try {
       const response = await chemistryApi.descriptors(lines, {
@@ -1423,6 +1425,7 @@ export function DatasetsPage({
     }
     setFingerprintBusy(true);
     setChemError(null);
+    setChemJobId(null);
     setDescriptorFrame(null);
     try {
       const response = await chemistryApi.fingerprints(lines, {
@@ -3261,7 +3264,7 @@ export function DatasetsPage({
             {chemError !== null ? <div className="mt-3"><ErrorBanner message={chemError} /></div> : null}
             {chemJobId !== null ? (
               <div className="mt-3">
-                <JobRunCard jobId={chemJobId} resultLabel="the featurization payload" onResult={handleChemResult} />
+                <JobRunCard key={chemJobId} jobId={chemJobId} resultLabel="the featurization payload" onResult={handleChemResult} />
               </div>
             ) : null}
 

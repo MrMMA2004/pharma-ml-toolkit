@@ -24,6 +24,7 @@ from __future__ import annotations
 import builtins
 import hashlib
 import json
+import logging
 import pickle
 import threading
 import time
@@ -34,6 +35,8 @@ import numpy as np
 import pandas as pd
 
 from pharmaml.data import Dataset
+
+_logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle guard
     from .persistence import Persistence
@@ -1181,9 +1184,18 @@ class ActiveLearningRunStore:
                 record.created_at = row["created_at"]
                 self._items[row["run_id"]] = record
                 count += 1
-            except Exception:  # noqa: BLE001
+            except Exception:
+                _logger.warning(
+                    "discarding unrecoverable active-learning run %s",
+                    row.get("run_id"),
+                    exc_info=True,
+                )
                 try:
                     persistence.delete_active_learning_run(row["run_id"])
-                except Exception:  # noqa: BLE001, S110
-                    pass
+                except Exception:  # noqa: BLE001
+                    _logger.warning(
+                        "could not delete malformed active-learning row %s",
+                        row.get("run_id"),
+                        exc_info=True,
+                    )
         return count

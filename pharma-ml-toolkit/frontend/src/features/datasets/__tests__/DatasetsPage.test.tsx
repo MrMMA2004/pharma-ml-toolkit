@@ -1649,6 +1649,101 @@ describe("the part23 §2.1 compute-lane additions", () => {
     expect(screen.getByText("unparseable")).toBeInTheDocument();
   });
 
+  it("releases the prior descriptor job and relays the next fingerprint job", async () => {
+    jobState.snapshots["job-sequential-desc"] = completedView("chemistry.descriptors");
+    jobState.snapshots["job-sequential-fp"] = completedView("chemistry.fingerprints");
+    chemistryMocks.descriptors.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-sequential-desc" },
+    });
+    chemistryMocks.fingerprints.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-sequential-fp" },
+    });
+    jobsMocks.result
+      .mockResolvedValueOnce({
+        result: {
+          shape: [2, 2],
+          columns: ["SMILES", "MolWt"],
+          rows: [["CCO", 46.069], ["CCC", 44.095]],
+          index: ["0", "2"],
+          rejected: [
+            { row: 1, input: "not-a-smiles", reason: "unparseable" },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        result: {
+          shape: [2, 2048],
+          dtype: "uint8",
+          invalid_indices: [1],
+          rejected: [
+            { row: 1, input: "not-a-smiles", reason: "unparseable" },
+          ],
+          matrix: [
+            Array.from({ length: 2048 }, (_, index) => index % 2),
+            Array.from({ length: 2048 }, (_, index) => (index + 1) % 2),
+          ],
+        },
+      });
+
+    await renderAtStage("Descriptor / Fingerprint Generation");
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
+      "direct",
+    );
+    await userEvent.type(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.directInputLabel),
+      "CCO{enter}not-a-smiles{enter}CCC",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.computeDescriptorsButton,
+      }),
+    );
+    expect(
+      await screen.findByText(/2 molecules × 2 descriptor columns/),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(jobsMocks.result).toHaveBeenCalledWith("job-sequential-desc");
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.generateFingerprintsButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(chemistryMocks.fingerprints).toHaveBeenCalledWith(
+        ["CCO", "not-a-smiles", "CCC"],
+        {
+          kind: "morgan",
+          radius: 2,
+          nBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          mode: "job",
+        },
+      );
+    });
+
+    expect(
+      await screen.findByText(/2 × 2048 matrix · uint8 · 1 invalid SMILES/),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(jobsMocks.result).toHaveBeenNthCalledWith(
+        2,
+        "job-sequential-fp",
+      );
+    });
+    expect(screen.getByText("not-a-smiles")).toBeInTheDocument();
+    expect(screen.getByText("unparseable")).toBeInTheDocument();
+  });
+
   it("(c) the missing-value statistics — null cells (NaN included), columns-with-missing, the worst columns", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);

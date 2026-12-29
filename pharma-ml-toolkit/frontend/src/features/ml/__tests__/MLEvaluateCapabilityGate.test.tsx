@@ -207,7 +207,7 @@ async function openEvaluateWith(
 describe("the predict_proba capability gate (part30 Phase 3)", () => {
   it("defaults prediction-only: the toggle starts unchecked for a capable model", async () => {
     await openEvaluateWith([RF_TRAINED], "tm-rf");
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole("checkbox", { name: "predict_proba" }) as HTMLInputElement;
     // §3.3 — prediction-only is the default, even when capable
     expect(box.checked).toBe(false);
     expect(box).toBeEnabled();
@@ -215,7 +215,7 @@ describe("the predict_proba capability gate (part30 Phase 3)", () => {
 
   it("an incapable model renders the toggle disabled + cleared with the localized explanation", async () => {
     await openEvaluateWith([SVR_TRAINED], "tm-svr");
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole("checkbox", { name: "predict_proba" }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     expect(box).toBeDisabled();
     // the explanation names the reason honestly (the fitted model
@@ -246,7 +246,7 @@ describe("the predict_proba capability gate (part30 Phase 3)", () => {
 
   it("the capable model's toggle flips and the request carries the user's choice", async () => {
     await openEvaluateWith([RF_TRAINED], "tm-rf");
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole("checkbox", { name: "predict_proba" }) as HTMLInputElement;
     await userEvent.click(box);
     expect(box.checked).toBe(true);
     await userEvent.click(
@@ -264,7 +264,7 @@ describe("the predict_proba capability gate (part30 Phase 3)", () => {
 
   it("switching from the incapable model to the capable one re-enables the cleared control", async () => {
     await openEvaluateWith([SVR_TRAINED, RF_TRAINED], "tm-svr");
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole("checkbox", { name: "predict_proba" }) as HTMLInputElement;
     expect(box).toBeDisabled();
     expect(box.checked).toBe(false);
 
@@ -277,7 +277,7 @@ describe("the predict_proba capability gate (part30 Phase 3)", () => {
       expect(mlMocks.trainedView).toHaveBeenCalledWith("tm-rf");
     });
     const boxAfter = await waitFor(() => {
-      const b = screen.getByRole("checkbox") as HTMLInputElement;
+      const b = screen.getByRole("checkbox", { name: "predict_proba" }) as HTMLInputElement;
       expect(b).toBeEnabled();
       return b;
     });

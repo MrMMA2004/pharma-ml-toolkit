@@ -273,7 +273,11 @@ async function runImportedStatPlotsSmoke(page, report) {
 
   const datasetSelect = page.getByLabel("Imported dataset for StatPlots");
   await datasetSelect.waitFor({ state: "visible", timeout: 30_000 });
-  const option = datasetSelect.locator("option").filter({ hasText: "qsar_regression.csv" }).first();
+  // Sample imports register the curated display title as DatasetRecord.name;
+  // the source filename remains provenance metadata and is not the option label.
+  const option = datasetSelect.locator("option")
+    .filter({ hasText: /QSAR regression set \(pIC50\)/i })
+    .first();
   await option.waitFor({ state: "attached", timeout: 30_000 });
   const datasetId = await option.getAttribute("value");
   if (!datasetId) throw new Error("The imported QSAR regression dataset has no registered id.");
@@ -451,10 +455,22 @@ async function main() {
     page.on("response", (response) => {
       const url = response.url();
       const status = response.status();
-      if (url.includes("/api/v1/") && (status >= 500 || status === 422)) {
+      if (url.includes("/api/v1/") && (status >= 400 || status === 422)) {
         report.apiFailures.push({
           at: new Date().toISOString(),
           status,
+          url,
+        });
+      }
+      if (
+        url.includes("/api/v1/chemistry/fingerprints") ||
+        url.includes("/api/v1/jobs/")
+      ) {
+        report.apiTrace ??= [];
+        report.apiTrace.push({
+          at: new Date().toISOString(),
+          status,
+          method: response.request().method(),
           url,
         });
       }
@@ -524,7 +540,9 @@ async function main() {
     await descriptorStage.click();
     await page.getByLabel("SMILES source").selectOption("direct");
     await page.getByLabel(/descriptor set/i).selectOption("rdkit_all");
-    const directSmiles = page.getByLabel(/Direct SMILES input/i);
+    const directSmiles = page.getByRole("textbox", {
+      name: /Direct SMILES input/i,
+    });
     await directSmiles.fill("CCO\nnot-a-smiles\nCCC");
     await page.getByRole("button", { name: /^Compute descriptors$/i }).click();
     await page.getByText(/2 molecules × .* descriptor columns/).waitFor({

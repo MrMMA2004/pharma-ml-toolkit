@@ -9,10 +9,13 @@ describe("MLPage explainability multiresponse lane split", () => {
       "utf8",
     );
     expect(source).toContain("export function ExplainabilityStage");
+    expect(source).toContain("IntegratedGradientsLane");
+    expect(source).toContain("onIntegratedGradientsResult");
     expect(source).toContain(
       "export function MultiresponseRegressionStage",
     );
     expect(page).toContain("ExplainabilityStage");
+    expect(page).toContain("onIntegratedGradientsResult={setIntegratedGradientsStageResult}");
     expect(page).toContain("MultiresponseRegressionStage");
     expect(page).toContain(
       '} from "@/features/ml/ExplainabilityMultiresponseLane";',

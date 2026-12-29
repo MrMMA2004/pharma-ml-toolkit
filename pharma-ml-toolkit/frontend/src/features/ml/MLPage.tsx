@@ -16,6 +16,7 @@ import { DistributionsLane } from "@/features/ml/DistributionsLane";
 import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
+import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
 import { AdmetProfileLane } from "@/features/ml/AdmetProfileLane";
 import { DtaLane } from "@/features/ml/DtaLane";
@@ -818,6 +819,10 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [sensitivityStageResult, setSensitivityStageResult] =
     useState<StageResultPayload | null>(null);
+  const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
+    useState<StageResultPayload | null>(null);
 
   // stage 13: export + the verified download
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -1233,6 +1238,7 @@ export function MLPage({
     setDigestStatus(null);
     setConformalStageResult(null);
     setSensitivityStageResult(null);
+    setMLCrossValidationStageResult(null);
     setSelectedModel("");
     setSplitSmilesColumn("");
     setSplitGroupColumn("");
@@ -1261,6 +1267,7 @@ export function MLPage({
     setExportArtifact(null);
     setExportSaveOutcome(null);
     setDigestStatus(null);
+    setMLCrossValidationStageResult(null);
     try {
       const view = await mlApi.trainedView(modelId);
       setSelectedTrained(view);
@@ -3674,6 +3681,8 @@ export function MLPage({
         featureSelectionResult,
         conformalStageResult,
         sensitivityStageResult,
+        integratedGradientsStageResult,
+        mlCrossValidationStageResult,
         adCatalogResult,
       }),
     [
@@ -3735,6 +3744,8 @@ export function MLPage({
     featureSelectionResult,
     conformalStageResult,
     sensitivityStageResult,
+    integratedGradientsStageResult,
+    mlCrossValidationStageResult,
     adCatalogResult,
     ],
   );
@@ -3863,30 +3874,37 @@ export function MLPage({
       )}
 
       {stage === "evaluate-predictions" && (
-        <EvaluateStage
-          predictDatasetId={predictDatasetId}
-          selectedTrainedId={selectedTrainedId}
-          selectedTrained={selectedTrained}
-          trainedModels={trainedModels}
-          predictProba={predictProba}
-          probaCapable={probaCapable}
-          setPredictProba={setPredictProba}
-          predictBusy={predictBusy}
-          predictError={predictError}
-          predictResult={predictResult}
-          selectTrainedModel={selectTrainedModel}
-          handlePredict={handlePredict}
-          gpYTrue={gpYTrue}
-          setGpYTrue={setGpYTrue}
-          gpYPred={gpYPred}
-          setGpYPred={setGpYPred}
-          gpYSigma={gpYSigma}
-          setGpYSigma={setGpYSigma}
-          gpYLower={gpYLower}
-          setGpYLower={setGpYLower}
-          gpYUpper={gpYUpper}
-          setGpYUpper={setGpYUpper}
-        />
+        <>
+          <EvaluateStage
+            predictDatasetId={predictDatasetId}
+            selectedTrainedId={selectedTrainedId}
+            selectedTrained={selectedTrained}
+            trainedModels={trainedModels}
+            predictProba={predictProba}
+            probaCapable={probaCapable}
+            setPredictProba={setPredictProba}
+            predictBusy={predictBusy}
+            predictError={predictError}
+            predictResult={predictResult}
+            selectTrainedModel={selectTrainedModel}
+            handlePredict={handlePredict}
+            gpYTrue={gpYTrue}
+            setGpYTrue={setGpYTrue}
+            gpYPred={gpYPred}
+            setGpYPred={setGpYPred}
+            gpYSigma={gpYSigma}
+            setGpYSigma={setGpYSigma}
+            gpYLower={gpYLower}
+            setGpYLower={setGpYLower}
+            gpYUpper={gpYUpper}
+            setGpYUpper={setGpYUpper}
+          />
+          <MLCrossValidationLane
+            model={selectedTrained}
+            datasets={datasets}
+            onResult={setMLCrossValidationStageResult}
+          />
+        </>
       )}
 
 {stage === "compare" && (
@@ -4142,6 +4160,7 @@ export function MLPage({
           datasets={datasets}
           onConformalResult={setConformalStageResult}
           onSensitivityResult={setSensitivityStageResult}
+          onIntegratedGradientsResult={setIntegratedGradientsStageResult}
           exArtifactStatuses={exArtifactStatuses}
           exBusy={exBusy}
           exError={exError}
