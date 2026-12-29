@@ -10,6 +10,9 @@ describe("MLPage stage-result builder split", () => {
     expect(source).toContain("function mlPredictRows");
     expect(source).toContain("function mlEvaluationFigures");
     expect(source).toContain("integratedGradientsStageResult");
+    expect(source).toContain("nestedValidationStageResult");
+    expect(page).toContain("MLNestedValidationLane");
+    expect(page).toContain("onResult={setNestedValidationStageResult}");
     expect(page).toContain(
       'import { buildMlStageResult } from "@/features/ml/mlPageStageResult";',
     );
