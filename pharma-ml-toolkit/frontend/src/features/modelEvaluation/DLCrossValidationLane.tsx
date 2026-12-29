@@ -207,7 +207,7 @@ export function DLCrossValidationLane({
             type: "bar",
             name,
             x: result.fold_results.map((fold) => `Fold ${fold.fold}`),
-            y: result.fold_results.map((fold) => fold.metrics[name]),
+            y: result.fold_results.map((fold) => fold.metrics[name] ?? null),
             marker: { color: "var(--chart-1)" },
             hovertemplate: "%{x}: %{y:.5f}<extra></extra>",
           },
