@@ -801,6 +801,8 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [sensitivityStageResult, setSensitivityStageResult] =
     useState<StageResultPayload | null>(null);
+  const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
+    useState<StageResultPayload | null>(null);
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
     useState<StageResultPayload | null>(null);
 
@@ -3521,6 +3523,7 @@ export function MLPage({
         featureSelectionResult,
         conformalStageResult,
         sensitivityStageResult,
+        integratedGradientsStageResult,
         mlCrossValidationStageResult,
         adCatalogResult,
       }),
@@ -3583,6 +3586,7 @@ export function MLPage({
     featureSelectionResult,
     conformalStageResult,
     sensitivityStageResult,
+    integratedGradientsStageResult,
     mlCrossValidationStageResult,
     adCatalogResult,
     ],
@@ -3998,6 +4002,7 @@ export function MLPage({
           datasets={datasets}
           onConformalResult={setConformalStageResult}
           onSensitivityResult={setSensitivityStageResult}
+          onIntegratedGradientsResult={setIntegratedGradientsStageResult}
           exArtifactStatuses={exArtifactStatuses}
           exBusy={exBusy}
           exError={exError}
