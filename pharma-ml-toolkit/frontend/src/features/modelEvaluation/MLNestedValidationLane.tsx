@@ -72,7 +72,7 @@ export function MLNestedValidationLane({ dataset, onResult }: Props) {
   );
 
   useEffect(() => {
-    setFeaturesText(featureColumns.slice(0, 200).join("\n"));
+    setFeaturesText(featureColumns.length <= 200 ? featureColumns.join("\n") : "");
     setGroupColumn(
       metadataColumns.find((column) => /scaffold|group|batch|patient|series/i.test(column)) ?? "",
     );
@@ -235,6 +235,11 @@ export function MLNestedValidationLane({ dataset, onResult }: Props) {
                 {dataset.task} · {dataset.shape[0].toLocaleString("en-US")} rows · target: {dataset.target}
               </div>
             </div>
+            {featureColumns.length > 200 ? (
+              <p className="rounded-md border border-[var(--color-border)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
+                This dataset has {featureColumns.length.toLocaleString("en-US")} feature columns. No arbitrary first-N subset is selected. Choose up to 200 features using a scientifically justified selection before running nested validation.
+              </p>
+            ) : null}
             <label className="block space-y-1 text-xs text-[var(--color-muted-foreground)]">
               Numeric feature columns (one per line; maximum 200)
               <textarea
