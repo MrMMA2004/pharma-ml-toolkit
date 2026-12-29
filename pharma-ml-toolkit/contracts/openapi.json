@@ -13790,6 +13790,78 @@
         ],
         "title": "DatasetFeatureProjectionRequest",
         "type": "object"
+      },
+      "MLNestedValidationRequest": {
+        "description": "Nested validation of the fixed ridge/logistic tuning procedures.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "outer_folds": {
+            "default": 3,
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Outer Folds",
+            "type": "integer"
+          },
+          "inner_folds": {
+            "default": 3,
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Inner Folds",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id"
+        ],
+        "title": "MLNestedValidationRequest",
+        "type": "object"
       }
     }
   },
@@ -26242,6 +26314,50 @@
         "summary": "Project Selected Features",
         "tags": [
           "datasets"
+        ]
+      }
+    },
+    "/api/v1/ml/nested-validation": {
+      "post": {
+        "description": "Run nested Ridge regression or logistic classification validation with fold-local preprocessing and optional group-disjoint folds.",
+        "operationId": "ml_nested_validation_api_v1_ml_nested_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLNestedValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Cross Validation Api V1 Ml Cross Validation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Nested Validation",
+        "tags": [
+          "ml"
         ]
       }
     }
