@@ -13099,6 +13099,301 @@
           "job"
         ],
         "title": "DLTrainJobResponse"
+      },
+      "DLCrossValidationRequest": {
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "network": {
+            "enum": [
+              "deep_mlp_classifier",
+              "deep_mlp_regressor",
+              "residual_mlp_classifier",
+              "residual_mlp_regressor",
+              "tabular_transformer_classifier",
+              "tabular_transformer_regressor"
+            ],
+            "title": "Network",
+            "type": "string"
+          },
+          "hyperparams": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hyperparams"
+          },
+          "folds": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Folds",
+            "type": "integer"
+          },
+          "strategy": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "stratified",
+              "kfold",
+              "group",
+              "scaffold"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group Column"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Smiles Column"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "network"
+        ],
+        "title": "DLCrossValidationRequest",
+        "type": "object"
+      },
+      "DLCrossValidationFoldResponse": {
+        "properties": {
+          "fold": {
+            "minimum": 1,
+            "title": "Fold",
+            "type": "integer"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "train_rows": {
+            "minimum": 1,
+            "title": "Train Rows",
+            "type": "integer"
+          },
+          "validation_rows": {
+            "minimum": 2,
+            "title": "Validation Rows",
+            "type": "integer"
+          },
+          "fit_seconds": {
+            "minimum": 0,
+            "title": "Fit Seconds",
+            "type": "number"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "training": {
+            "additionalProperties": true,
+            "title": "Training",
+            "type": "object"
+          },
+          "group_count_train": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group Count Train"
+          },
+          "group_count_validation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group Count Validation"
+          },
+          "groups_disjoint": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Groups Disjoint"
+          }
+        },
+        "required": [
+          "fold",
+          "seed",
+          "train_rows",
+          "validation_rows",
+          "fit_seconds",
+          "metrics",
+          "training"
+        ],
+        "title": "DLCrossValidationFoldResponse",
+        "type": "object"
+      },
+      "DLCrossValidationSyncResponse": {
+        "properties": {
+          "mode": {
+            "const": "sync",
+            "title": "Mode",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "network": {
+            "title": "Network",
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "title": "Task",
+            "type": "string"
+          },
+          "strategy": {
+            "enum": [
+              "stratified",
+              "kfold",
+              "group",
+              "scaffold"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "folds": {
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Folds",
+            "type": "integer"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "metric_mean": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metric Mean",
+            "type": "object"
+          },
+          "metric_std": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metric Std",
+            "type": "object"
+          },
+          "fold_results": {
+            "items": {
+              "$ref": "#/components/schemas/DLCrossValidationFoldResponse"
+            },
+            "title": "Fold Results",
+            "type": "array"
+          },
+          "protocol": {
+            "additionalProperties": true,
+            "title": "Protocol",
+            "type": "object"
+          }
+        },
+        "required": [
+          "mode",
+          "dataset_id",
+          "network",
+          "task",
+          "strategy",
+          "folds",
+          "seed",
+          "metric_mean",
+          "metric_std",
+          "fold_results",
+          "protocol"
+        ],
+        "title": "DLCrossValidationSyncResponse",
+        "type": "object"
+      },
+      "DLCrossValidationJobResponse": {
+        "properties": {
+          "mode": {
+            "const": "job",
+            "title": "Mode",
+            "type": "string"
+          },
+          "job": {
+            "additionalProperties": true,
+            "title": "Job",
+            "type": "object"
+          }
+        },
+        "required": [
+          "mode",
+          "job"
+        ],
+        "title": "DLCrossValidationJobResponse",
+        "type": "object"
       }
     }
   },
@@ -24551,6 +24846,55 @@
         "summary": "Validate",
         "tags": [
           "workflow"
+        ]
+      }
+    },
+    "/api/v1/dl/cross-validation": {
+      "post": {
+        "operationId": "dl_cross_validation_api_v1_dl_cross_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DLCrossValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DLCrossValidationSyncResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DLCrossValidationJobResponse"
+                    }
+                  ],
+                  "title": "Response Dl Cross Validation Api V1 Dl Cross Validation Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dl Cross Validation",
+        "tags": [
+          "dl"
         ]
       }
     }

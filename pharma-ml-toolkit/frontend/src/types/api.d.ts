@@ -2135,6 +2135,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dl/cross-validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dl Cross Validation */
+        post: operations["dl_cross_validation_api_v1_dl_cross_validation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dl/networks": {
         parameters: {
             query?: never;
@@ -6804,6 +6821,50 @@ export interface components {
              * @enum {string}
              */
             scope: "local" | "global";
+        };
+        /** DLCrossValidationFoldResponse */
+        DLCrossValidationFoldResponse: {
+            fold: number;
+            seed: number;
+            train_rows: number;
+            validation_rows: number;
+            fit_seconds: number;
+            metrics: { [key: string]: number };
+            training: { [key: string]: unknown };
+            group_count_train?: number | null;
+            group_count_validation?: number | null;
+            groups_disjoint?: boolean | null;
+        };
+        /** DLCrossValidationJobResponse */
+        DLCrossValidationJobResponse: {
+            mode: "job";
+            job: { [key: string]: unknown };
+        };
+        /** DLCrossValidationRequest */
+        DLCrossValidationRequest: {
+            dataset_id: string;
+            network: "deep_mlp_classifier" | "deep_mlp_regressor" | "residual_mlp_classifier" | "residual_mlp_regressor" | "tabular_transformer_classifier" | "tabular_transformer_regressor";
+            hyperparams?: { [key: string]: unknown } | null;
+            folds?: number;
+            strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
+            group_column?: string | null;
+            smiles_column?: string | null;
+            seed?: number;
+            mode?: "job" | "sync";
+        };
+        /** DLCrossValidationSyncResponse */
+        DLCrossValidationSyncResponse: {
+            mode: "sync";
+            dataset_id: string;
+            network: string;
+            task: "classification" | "regression";
+            strategy: "stratified" | "kfold" | "group" | "scaffold";
+            folds: number;
+            seed: number;
+            metric_mean: { [key: string]: number };
+            metric_std: { [key: string]: number };
+            fold_results: components["schemas"]["DLCrossValidationFoldResponse"][];
+            protocol: { [key: string]: unknown };
         };
         /** DLTrainRequest */
         DLTrainRequest: {
@@ -15127,6 +15188,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    dl_cross_validation_api_v1_dl_cross_validation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DLCrossValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DLCrossValidationSyncResponse"] | components["schemas"]["DLCrossValidationJobResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -80,6 +80,7 @@ import { type JobView, parseJobView } from "@/services/jobs/types";
 import type { components } from "@/types/api.d";
 
 type DLTrainRequest = components["schemas"]["DLTrainRequest"];
+type DLCrossValidationRequest = components["schemas"]["DLCrossValidationRequest"];
 type FigureRequest = components["schemas"]["FigureRequest"];
 type ModelArtifactRequest = components["schemas"]["ModelArtifactRequest"];
 type GnnTrainRequest = components["schemas"]["GnnTrainRequest"];
@@ -552,6 +553,159 @@ export interface TrainingProgressPayload {
   readonly stage: string;
 }
 
+export type DLCrossValidationStrategy =
+  | "auto"
+  | "stratified"
+  | "kfold"
+  | "group"
+  | "scaffold";
+
+export interface DLCrossValidationOptions {
+  readonly datasetId: string;
+  readonly network: DLNetworkName;
+  readonly hyperparams: Readonly<Record<string, unknown>> | null;
+  readonly folds: number;
+  readonly strategy: DLCrossValidationStrategy;
+  readonly groupColumn?: string | null;
+  readonly smilesColumn?: string | null;
+  readonly seed: number;
+  readonly mode?: "job" | "sync";
+}
+
+export interface DLCrossValidationFoldResult {
+  readonly fold: number;
+  readonly seed: number;
+  readonly train_rows: number;
+  readonly validation_rows: number;
+  readonly fit_seconds: number;
+  readonly metrics: Readonly<Record<string, number>>;
+  readonly training: Readonly<Record<string, unknown>>;
+  readonly group_count_train?: number | null;
+  readonly group_count_validation?: number | null;
+  readonly groups_disjoint?: boolean | null;
+}
+
+export interface DLCrossValidationResult {
+  readonly dataset_id: string;
+  readonly network: string;
+  readonly task: "classification" | "regression";
+  readonly strategy: Exclude<DLCrossValidationStrategy, "auto">;
+  readonly folds: number;
+  readonly seed: number;
+  readonly metric_mean: Readonly<Record<string, number>>;
+  readonly metric_std: Readonly<Record<string, number>>;
+  readonly fold_results: readonly DLCrossValidationFoldResult[];
+  readonly protocol: Readonly<Record<string, unknown>>;
+}
+
+export type DLCrossValidationSubmission =
+  | { readonly mode: "job"; readonly job: JobView }
+  | { readonly mode: "sync"; readonly result: DLCrossValidationResult };
+
+function recordValue(value: unknown, what: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`${what}: expected an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function metricRecord(value: unknown, what: string): Record<string, number> {
+  const raw = recordValue(value, what);
+  const out: Record<string, number> = {};
+  for (const [key, item] of Object.entries(raw)) {
+    if (typeof item !== "number" || !Number.isFinite(item)) {
+      throw new Error(`${what}.${key}: expected a finite number`);
+    }
+    out[key] = item;
+  }
+  return out;
+}
+
+export function parseDLCrossValidationResult(
+  value: unknown,
+  what = "DL cross-validation result",
+): DLCrossValidationResult {
+  const raw = recordValue(value, what);
+  const task = raw["task"];
+  const strategy = raw["strategy"];
+  if (task !== "classification" && task !== "regression") {
+    throw new Error(`${what}: unknown task`);
+  }
+  if (!["stratified", "kfold", "group", "scaffold"].includes(String(strategy))) {
+    throw new Error(`${what}: unknown split strategy`);
+  }
+  const folds = raw["folds"];
+  const seed = raw["seed"];
+  if (!Number.isInteger(folds) || Number(folds) < 2 || Number(folds) > 10) {
+    throw new Error(`${what}: invalid fold count`);
+  }
+  if (!Number.isInteger(seed) || Number(seed) < 0 || Number(seed) > 2147483647) {
+    throw new Error(`${what}: invalid seed`);
+  }
+  if (typeof raw["dataset_id"] !== "string" || typeof raw["network"] !== "string") {
+    throw new Error(`${what}: missing dataset or network identity`);
+  }
+  const means = metricRecord(raw["metric_mean"], `${what}.metric_mean`);
+  const deviations = metricRecord(raw["metric_std"], `${what}.metric_std`);
+  const rawFolds = raw["fold_results"];
+  if (!Array.isArray(rawFolds) || rawFolds.length !== folds) {
+    throw new Error(`${what}: fold_results length does not match folds`);
+  }
+  const foldResults = rawFolds.map((item, index): DLCrossValidationFoldResult => {
+    const row = recordValue(item, `${what}.fold_results[${index}]`);
+    const numberField = (key: string, minimum: number) => {
+      const field = row[key];
+      if (typeof field !== "number" || !Number.isFinite(field) || field < minimum) {
+        throw new Error(`${what}.fold_results[${index}].${key}: invalid number`);
+      }
+      return field;
+    };
+    const metrics = metricRecord(row["metrics"], `${what}.fold_results[${index}].metrics`);
+    const training = recordValue(row["training"], `${what}.fold_results[${index}].training`);
+    if (typeof row["seed"] !== "number" || !Number.isInteger(row["seed"])) {
+      throw new Error(`${what}.fold_results[${index}].seed: invalid seed`);
+    }
+    if (row["groups_disjoint"] !== undefined && row["groups_disjoint"] !== null &&
+        typeof row["groups_disjoint"] !== "boolean") {
+      throw new Error(`${what}.fold_results[${index}].groups_disjoint: invalid flag`);
+    }
+    return {
+      fold: numberField("fold", 1),
+      seed: row["seed"],
+      train_rows: numberField("train_rows", 1),
+      validation_rows: numberField("validation_rows", 2),
+      fit_seconds: numberField("fit_seconds", 0),
+      metrics,
+      training,
+      group_count_train:
+        typeof row["group_count_train"] === "number" ? row["group_count_train"] : null,
+      group_count_validation:
+        typeof row["group_count_validation"] === "number" ? row["group_count_validation"] : null,
+      groups_disjoint:
+        typeof row["groups_disjoint"] === "boolean" ? row["groups_disjoint"] : null,
+    };
+  });
+  const protocol = recordValue(raw["protocol"], `${what}.protocol`);
+  if (protocol["outer_validation_used_for_fitting_or_early_stopping"] !== false) {
+    throw new Error(`${what}: outer validation isolation was not confirmed`);
+  }
+  if (Object.keys(means).length === 0 || Object.keys(means).some((key) => !(key in deviations))) {
+    throw new Error(`${what}: aggregate metric mean/std mismatch`);
+  }
+  return {
+    dataset_id: raw["dataset_id"],
+    network: raw["network"],
+    task,
+    strategy: strategy as DLCrossValidationResult["strategy"],
+    folds: Number(folds),
+    seed: Number(seed),
+    metric_mean: means,
+    metric_std: deviations,
+    fold_results: foldResults,
+    protocol,
+  };
+}
+
 export interface DLTrainOptions {
   readonly datasetId: string;
   /** The catalog row's own network token (the pydantic Literal union). */
@@ -648,6 +802,43 @@ export const dlApi = {
       note: typeof raw["note"] === "string" ? raw["note"] : "",
       gnn: parseGnnCatalogBlock(raw["gnn"]),
     };
+  },
+
+  /**
+   * Fixed-configuration, fold-isolated CV. Job mode is used by the Studio
+   * lane so the sequential fits remain cancellable and do not block the UI.
+   */
+  async crossValidate(
+    options: DLCrossValidationOptions,
+  ): Promise<DLCrossValidationSubmission> {
+    const request: DLCrossValidationRequest = {
+      dataset_id: options.datasetId,
+      network: options.network,
+      hyperparams: options.hyperparams,
+      folds: options.folds,
+      strategy: options.strategy,
+      group_column: options.groupColumn ?? null,
+      smiles_column: options.smilesColumn ?? null,
+      seed: options.seed,
+      mode: options.mode ?? "job",
+    };
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/dl/cross-validation",
+      request,
+    );
+    if (raw["mode"] === "sync") {
+      return {
+        mode: "sync",
+        result: parseDLCrossValidationResult(raw, "dl.cross-validation(sync)"),
+      };
+    }
+    if (raw["mode"] === "job") {
+      return {
+        mode: "job",
+        job: parseJobView(raw["job"], "dl.cross-validation(job)"),
+      };
+    }
+    throw new Error("dl.cross-validation: unexpected submission mode");
   },
 
   /**
