@@ -120,12 +120,12 @@ def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]
 
         return json_safe({
             "groups": summaries,
-            "anova": {\n                "method": "Welch ANOVA",\n                "df1": json_safe(anova_row.get("ddof1")),\n                "df2": json_safe(anova_row.get("ddof2")),\n                "F": json_safe(anova_row.get("F")),\n                "p_value": json_safe(anova_row.get("p-unc")),\n            },
-            "summary": {
-                "F": anova_row.get("F"),
-                "p_value": anova_row.get("p-unc"),
-                "df1": anova_row.get("ddof1"),
-                "df2": anova_row.get("ddof2"),
+            "anova": {
+                "method": "Welch ANOVA",
+                "df1": json_safe(anova_row.get("ddof1")),
+                "df2": json_safe(anova_row.get("ddof2")),
+                "F": json_safe(anova_row.get("F")),
+                "p_value": json_safe(anova_row.get("p-unc")),
             },
             "tukey": labelled_pairwise(tukey, "Tukey HSD"),
             "games_howell": labelled_pairwise(howell, "Games–Howell"),
