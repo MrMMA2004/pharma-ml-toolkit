@@ -8,7 +8,17 @@ re-derived, the consumer classification revalidated against live code
 (this round), the nine-workspace control-to-route coverage statement, and
 the honest corrections to the r368 matrix discovered this round.
 
-## 1. Operation census (re-derived this round)
+> **Supersession notice (2026-12-29):** Sections 1–3 below are the
+> round-370 / r368 historical baseline, not the current Studio census. The
+> current installed-Windows audit observed 290 OpenAPI operations and ten
+> Studio workspaces; its dated operation-by-operation classification is
+> maintained in [API_UI_GAP_REVIEW_2026-12-29.md](API_UI_GAP_REVIEW_2026-12-29.md).
+> That review also corrects the glossary scanner's multiline-call false
+> negative and classifies the old Conformal UI gap as already closed by the
+> shared ConformalEvaluationLane. The post-scanner-fix 290-operation count
+> still needs a fresh full CI audit before a new numerator is published.
+
+## 1. Operation census (re-derived this round) — HISTORICAL BASELINE, SUPERSEDED
 
 * `contracts/openapi.json`: **142 paths / 149 operations** — 54 GET,
   89 POST, 4 DELETE, 1 PUT, **1 HEAD** (`HEAD /api/v1/artifacts/{artifact_id}/download`,
@@ -22,60 +32,26 @@ the honest corrections to the r368 matrix discovered this round.
 * 148 unique operationIds + the HEAD leg; 32 route files under
   `src/pharmaml/api/routes/` mounted at `/api/v1`.
 
-## 2. Consumer classification (revalidated against live code this round)
+## 2. Consumer classification — current review supersedes the old matrix
 
-**Real runtime frontend consumers (typed service → page/component call —
-verified by grep + the r368 phase4 per-workspace audit):** every workspace
-family (datasets, ml, dl, docking, generative, pkpd, md, viz, quality, runs,
-jobs, settings, system, websocket, chemistry, artifacts, database,
-molecular3d, samples, admet/AD-analyze + leverage-williams) is wired
-end-to-end: React control → hook/service → typed client.ts call →
-`X-Session-Token` REST or authenticated WS → FastAPI route → scientific
-module → DTO → typed response → state → rendered result. The heavy
-families re-verified by direct service-grep this round: mlApi (42 methods —
-all consumed, incl. dta :1842, drugresponse :1956, pharmacogenomics :2058
-in MLPage.tsx), dlApi (10), dockingApi (15), pkpdApi (12), datasetsApi (8).
+The historical r368 ten-route list below is not a current list of missing
+Studio capabilities. In particular, Conformal Regression, Conformal
+Classification and Coverage Diagnostics are now consumed through the shared
+`ConformalEvaluationLane` in ML Explainability and DL Evaluate. The current
+2026-12-29 API/UI census must be read from
+[API_UI_GAP_REVIEW_2026-12-29.md](API_UI_GAP_REVIEW_2026-12-29.md), which
+classifies the 17 baseline static-scanner findings into:
+- 12 compatibility-alias route declarations (not independent UI features);
+- 1 HTTP HEAD protocol operation and 1 host-lifecycle shutdown operation;
+- 1 glossary false-negative (already consumed by HelpTerm; scanner fixed);
+- 2 genuine P2 UI opportunities (multitask analysis and explicit workflow replay).
 
-**Intentionally API-only routes (documented, 10 — revalidated this round):**
+Do not revive the r368 claim that Conformal routes lack a GUI. Also do not
+interpret the static caller scanner as proof of end-to-end scientific
+functionality: runtime workflow tests and installed-MSI evidence remain
+separate acceptance gates.
 
-| Route | Backend | Runtime GUI consumer | Documented reason (r368 matrix) |
-| --- | --- | --- | --- |
-| GET /capabilities | routes/capabilities.py | none (types only) | API/CLI introspection lane |
-| GET /capabilities/{id} | same | none | same |
-| GET /applicability-domain/catalog | routes/applicability_domain.py | none | catalog introspection; GUI uses /analyze + /leverage-williams (services/ml/client.ts:2159/:2190) |
-| POST /applicability-domain/knn | same | none | API-only analysis lane |
-| POST /applicability-domain/domain-box | same | none | API-only analysis lane |
-| GET /model-evaluation/catalog | routes/model_evaluation.py:122 | none | catalog introspection |
-| POST /model-evaluation/conformal-regression | model_evaluation.py:256 | none | **the real GUI-coverage gap** (registered; recommendation below) |
-| POST /model-evaluation/conformal-classification | model_evaluation.py:349 | none | same |
-| POST /model-evaluation/coverage-diagnostics | model_evaluation.py:436 | none | same |
-| GET /workflow/runs/{run_id} | routes/workflow.py | none (ml service implements list/steps/templates/validate/run only, client.ts:2775-2838) | detail introspection lane |
-
-The r368 matrix's prose said "nine" while enumerating these 10 routes —
-corrected here (D-14, same doc-only family).
-
-**Dead frontend service methods (D-13, P3 — defined, exported, never called
-from any page/component or test):**
-
-| Method | File:line | Backend op |
-| --- | --- | --- |
-| unsupervisedApi.methods | frontend/src/services/ml/unsupervised.ts:335 | GET /api/v1/unsupervised/methods |
-| reinforceApi.methods | unsupervised.ts:384 | GET /api/v1/reinforce/methods |
-| reinforceApi.evaluate | unsupervised.ts:417 | POST /api/v1/reinforce/evaluate (matrix row 111's consumer is service-only) |
-| generativeApi.priorView | frontend/src/services/generative/client.ts:271 | GET /api/v1/generative/priors/{prior_id} |
-
-Decision (part20 §12 minimal-change): **kept + documented** — they are
-thin typed wrappers giving the frontend the same typed surface the API
-documents (the API-only lanes stay reachable from the typed client without
-a GUI); removal buys nothing and shrinks the typed parity. Documented here
-as the honest D-13.
-
-**Correctly NOT flagged** (verified this round): drugresponse, dta,
-pharmacogenomics, and the reinforce train lane all have full GUI wiring
-(MLPage.tsx :1786/:1842/:1956/:2058+ + the ReinforceLane); `runsApi.detail`
-is used (RunLineage.tsx:329).
-
-## 3. Nine-workspace coverage statement (r368 phase4 + this round's re-checks)
+## 3. Historical nine-workspace coverage statement — superseded by the ten-workspace Studio
 
 | Workspace | Page | Verified wiring (controls → routes) | Placeholder/dead controls found |
 | --- | --- | --- | --- |
