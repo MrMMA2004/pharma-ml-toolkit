@@ -376,7 +376,11 @@ class TestDependencyDirection:
         realized — the two runtime modules whose record types the use
         cases NAME (stores' ``TrainedModelRecord``/``json_safe``, the
         typed events) instead of duck-typing the whole store surface
-        through the old API path."""
+        through the old API path. The r776 dl-sync absorption grows
+        the exact graph by the fold-isolated CV body's two domain
+        modules — ml.cv_provenance (the top-level provenance builder)
+        and ml.splits (the function-local scaffold_groups lane) —
+        both still inside the domain layer the boundary names."""
         path = SRC / "application" / "deep_learning.py"
         tree = ast.parse(path.read_text(encoding="utf-8"))
         resolved = {
@@ -396,10 +400,12 @@ class TestDependencyDirection:
             "pharmaml.exceptions",
             "pharmaml.ml.autoencoder",
             "pharmaml.ml.cnn",
+            "pharmaml.ml.cv_provenance",
             "pharmaml.ml.gnn",
             "pharmaml.ml.hpo",
             "pharmaml.ml.mpnn",
             "pharmaml.ml.neural",
+            "pharmaml.ml.splits",
             "pharmaml.ml.transformer",
             "pharmaml.runtime.events",
             "pharmaml.runtime.stores",

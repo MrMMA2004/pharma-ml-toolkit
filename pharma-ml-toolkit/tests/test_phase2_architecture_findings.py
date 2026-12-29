@@ -89,7 +89,7 @@ def test_r03_backend_only_lane_is_the_documented_tauri_shutdown() -> None:
     sys.modules.setdefault("connection_audit_phase2", module)
     spec.loader.exec_module(module)
     reasons = module.BACKEND_ONLY_REASONS
-    # r773: the multitask analyze lane joins the reason table (the
+    # r773: the multitask analyze lane joined the reason table (the
     # backend-first delivery with the SPA panel the registered next
     # step). r774: the card-export family (twelve dataset/model card
     # lanes) and the stored-spec workflow replay joined the same
@@ -97,17 +97,16 @@ def test_r03_backend_only_lane_is_the_documented_tauri_shutdown() -> None:
     # part35-followups-remaining-items absorption): the twelve card
     # variants were COLLAPSED to two GET lanes wired into the SPA
     # (Model Registry + Datasets Inspect), so the card family left
-    # the backend-only census whole — three deliberate lanes now.
-    assert "POST /api/v1/ml/multitask/analyze" in reasons
+    # the backend-only census whole — three deliberate lanes.
+    # r776 (the six-item round): the analyze lane's SPA panel SHIPPED
+    # (the MultitaskPanel's second lane over mlApi.multitaskAnalyze)
+    # and the replay action SHIPPED (the Builder ledger's Replay over
+    # mlApi.workflowReplayRun) — both LEFT the table; the census stands
+    # at ONE deliberate lane, the desktop-host shutdown.
     assert "POST /api/v1/system/shutdown" in reasons
     assert "Tauri" in reasons["POST /api/v1/system/shutdown"]
-    assert "backend-first" in reasons["POST /api/v1/ml/multitask/analyze"]
     card_lanes = sorted(lane for lane in reasons if lane.endswith("card"))
     assert len(card_lanes) == 0, card_lanes
-    assert "POST /api/v1/workflow/runs/{run_id}/replay" in reasons
-    assert all("backend-first" in reasons[lane]
-               for lane in ["POST /api/v1/ml/multitask/analyze",
-                            "POST /api/v1/workflow/runs/{run_id}/replay"])
-    # the table stays deliberate: nothing beyond the host lane plus the
-    # two backend-first product lanes may appear unexplained.
-    assert len(reasons) == 3, sorted(reasons)
+    # the table stays deliberate: nothing beyond the host lane may
+    # appear unexplained.
+    assert len(reasons) == 1, sorted(reasons)

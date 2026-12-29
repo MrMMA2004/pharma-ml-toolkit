@@ -2014,6 +2014,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dl/cross-validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dl Cross Validation
+         * @description Run fixed-configuration, fold-isolated CV for a tabular Torch model.
+         */
+        post: operations["dl_cross_validation_api_v1_dl_cross_validation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dl/efficiency": {
         parameters: {
             query?: never;
@@ -3372,6 +3392,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/cross-validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ml Cross Validation
+         * @description Run fixed-configuration, fold-isolated classical ML CV.
+         */
+        post: operations["ml_cross_validation_api_v1_ml_cross_validation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/drift": {
         parameters: {
             query?: never;
@@ -3513,6 +3553,31 @@ export interface paths {
          *       ``bundle`` block verbatim instead of being re-claimed here.
          */
         post: operations["import_model_bundle_api_v1_ml_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/integrated-gradients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Integrated Gradients Route
+         * @description Bounded local attribution for fitted tabular Torch estimators.
+         *
+         *     The selected row is explained through the estimator's public output:
+         *     class probability for classification, or original-scale prediction
+         *     for regression. The default reference is the per-feature median of
+         *     a seeded, bounded sample from the selected registered dataset.
+         */
+        post: operations["integrated_gradients_route_api_v1_ml_integrated_gradients_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4555,9 +4620,11 @@ export interface paths {
          * Compare Runs
          * @description The G-7 cross-workflow comparison — compatibility-gated.
          *
-         *     Only completed ``ml.train`` runs over the same dataset, task type
-         *     and metric definition compare; everything else is refused with the
-         *     dimension named (part24: never compare heterogeneous schemas).
+         *     Completed ``ml.cross_validation`` and ``dl.cross_validation`` runs
+         *     compare only when dataset, target, ordered features, exact fold
+         *     membership and metric implementation match. Completed ``ml.train``
+         *     CV records are also accepted only under the same selection policy.
+         *     Heterogeneous or legacy records are refused, never coerced.
          */
         post: operations["compare_runs_api_v1_runs_compare_post"];
         delete?: never;
@@ -5586,58 +5653,7 @@ export interface paths {
         head?: never;
         patch?: never;
         trace?: never;
-    };        "/api/v1/dl/cross-validation": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Dl Cross Validation */
-            post: operations["dl_cross_validation_api_v1_dl_cross_validation_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/ml/integrated-gradients": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Integrated Gradients Route */
-            post: operations["integrated_gradients_route_api_v1_ml_integrated_gradients_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/ml/cross-validation": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Ml Cross Validation */
-            post: operations["ml_cross_validation_api_v1_ml_cross_validation_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6881,6 +6897,128 @@ export interface components {
             name: string;
             /** R 0 */
             r_0?: number | null;
+        };
+        /** DLCrossValidationFoldResponse */
+        DLCrossValidationFoldResponse: {
+            /** Fit Seconds */
+            fit_seconds: number;
+            /** Fold */
+            fold: number;
+            /** Group Count Train */
+            group_count_train?: number | null;
+            /** Group Count Validation */
+            group_count_validation?: number | null;
+            /** Groups Disjoint */
+            groups_disjoint?: boolean | null;
+            /** Metrics */
+            metrics: {
+                [key: string]: number;
+            };
+            /** Seed */
+            seed: number;
+            /** Train Rows */
+            train_rows: number;
+            /** Training */
+            training: {
+                [key: string]: unknown;
+            };
+            /** Validation Rows */
+            validation_rows: number;
+        };
+        /** DLCrossValidationJobResponse */
+        DLCrossValidationJobResponse: {
+            /** Job */
+            job: {
+                [key: string]: unknown;
+            };
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "job";
+        };
+        /**
+         * DLCrossValidationRequest
+         * @description Fold-isolated evaluation of one fixed tabular Torch configuration.
+         */
+        DLCrossValidationRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Folds
+             * @default 5
+             */
+            folds: number;
+            /** Group Column */
+            group_column?: string | null;
+            /** Hyperparams */
+            hyperparams?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * Network
+             * @enum {string}
+             */
+            network: "deep_mlp_classifier" | "deep_mlp_regressor" | "residual_mlp_classifier" | "residual_mlp_regressor" | "tabular_transformer_classifier" | "tabular_transformer_regressor";
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /**
+             * Strategy
+             * @default auto
+             * @enum {string}
+             */
+            strategy: "auto" | "stratified" | "kfold" | "group" | "scaffold";
+        };
+        /** DLCrossValidationSyncResponse */
+        DLCrossValidationSyncResponse: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Fold Results */
+            fold_results: components["schemas"]["DLCrossValidationFoldResponse"][];
+            /** Folds */
+            folds: number;
+            /** Metric Mean */
+            metric_mean: {
+                [key: string]: number;
+            };
+            /** Metric Std */
+            metric_std: {
+                [key: string]: number;
+            };
+            /**
+             * Mode
+             * @constant
+             */
+            mode: "sync";
+            /** Network */
+            network: string;
+            /** Protocol */
+            protocol: {
+                [key: string]: unknown;
+            };
+            /** Seed */
+            seed: number;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "stratified" | "kfold" | "group" | "scaffold";
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "classification" | "regression";
         };
         /**
          * DLEfficiencyRequest
@@ -8542,6 +8680,44 @@ export interface components {
             trajectory_id?: string | null;
         };
         /**
+         * IntegratedGradientsRequest
+         * @description One local Integrated Gradients explanation for a tabular Torch model.
+         */
+        IntegratedGradientsRequest: {
+            /**
+             * Baseline
+             * @default dataset_median
+             * @enum {string}
+             */
+            baseline: "dataset_median" | "zero";
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /**
+             * Max Baseline Rows
+             * @default 256
+             */
+            max_baseline_rows: number;
+            /** Model Id */
+            model_id: string;
+            /**
+             * Output Index
+             * @default 0
+             */
+            output_index: number;
+            /** Row Index */
+            row_index: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /**
+             * Steps
+             * @default 64
+             */
+            steps: number;
+        };
+        /**
          * InteractiveFigureRequest
          * @description The VIZ-5 figure-as-data request (the roadmap's row 42).
          *
@@ -8721,6 +8897,51 @@ export interface components {
              * @default 10
              */
             rdf_r_max: number;
+        };
+        /**
+         * MLCrossValidationRequest
+         * @description Fixed-configuration classical ML cross-validation.
+         */
+        MLCrossValidationRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Folds
+             * @default 5
+             */
+            folds: number;
+            /** Group Column */
+            group_column?: string | null;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /** Model */
+            model: string;
+            /** Model Params */
+            model_params?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Preprocess
+             * @default true
+             */
+            preprocess: boolean;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /**
+             * Strategy
+             * @default auto
+             * @enum {string}
+             */
+            strategy: "auto" | "stratified" | "kfold" | "group" | "scaffold";
         };
         /**
          * MLFigureRequest
@@ -11741,101 +11962,6 @@ export interface components {
             /** Text */
             text: string;
         };
-            DLCrossValidationFoldResponse: {
-                fold: number;
-                seed: number;
-                train_rows: number;
-                validation_rows: number;
-                fit_seconds: number;
-                metrics: { [key: string]: number };
-                training: { [key: string]: unknown };
-                group_count_train?: number | null;
-                group_count_validation?: number | null;
-                groups_disjoint?: boolean | null;
-            };
-            DLCrossValidationJobResponse: {
-                mode: "job";
-                job: { [key: string]: unknown };
-            };
-            DLCrossValidationRequest: {
-                dataset_id: string;
-                network: "deep_mlp_classifier" | "deep_mlp_regressor" | "residual_mlp_classifier" | "residual_mlp_regressor" | "tabular_transformer_classifier" | "tabular_transformer_regressor";
-                hyperparams?: { [key: string]: unknown } | null;
-                folds?: number;
-                strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
-                group_column?: string | null;
-                smiles_column?: string | null;
-                seed?: number;
-                mode?: "job" | "sync";
-            };
-            DLCrossValidationSyncResponse: {
-                mode: "sync";
-                dataset_id: string;
-                network: string;
-                task: "classification" | "regression";
-                strategy: "stratified" | "kfold" | "group" | "scaffold";
-                folds: number;
-                seed: number;
-                metric_mean: { [key: string]: number };
-                metric_std: { [key: string]: number };
-                fold_results: components["schemas"]["DLCrossValidationFoldResponse"][];
-                protocol: { [key: string]: unknown };
-            };
-            IntegratedGradientsRequest: {
-                /** @default "dataset_median" */
-                baseline?: "dataset_median" | "zero";
-                dataset_id?: string | null;
-                /** @default 256 */
-                max_baseline_rows?: number;
-                model_id: string;
-                /** @default 0 */
-                output_index?: number;
-                row_index: number;
-                /** @default 42 */
-                seed?: number;
-                /** @default 64 */
-                steps?: number;
-            };
-            /** Fixed-configuration classical ML cross-validation. */
-            MLCrossValidationRequest: {
-                dataset_id: string;
-                /**
-                 * Folds
-                 * @default 5
-                 */
-                folds?: number;
-                /** Group Column */
-                group_column?: string | null;
-                /**
-                 * Mode
-                 * @default job
-                 * @enum {string}
-                 */
-                mode?: "job" | "sync";
-                /** Model */
-                model: string;
-                /** Model Params */
-                model_params?: { [key: string]: unknown } | null;
-                /**
-                 * Preprocess
-                 * @default true
-                 */
-                preprocess?: boolean;
-                /**
-                 * Seed
-                 * @default 42
-                 */
-                seed?: number;
-                /** Smiles Column */
-                smiles_column?: string | null;
-                /**
-                 * Strategy
-                 * @default auto
-                 * @enum {string}
-                 */
-                strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
-            };
-
     };
     responses: never;
     parameters: never;
@@ -15208,6 +15334,39 @@ export interface operations {
             };
         };
     };
+    dl_cross_validation_api_v1_dl_cross_validation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DLCrossValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DLCrossValidationSyncResponse"] | components["schemas"]["DLCrossValidationJobResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dl_efficiency_api_v1_dl_efficiency_post: {
         parameters: {
             query?: never;
@@ -17339,6 +17498,41 @@ export interface operations {
             };
         };
     };
+    ml_cross_validation_api_v1_ml_cross_validation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MLCrossValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     drift_api_v1_ml_drift_post: {
         parameters: {
             query?: never;
@@ -17524,6 +17718,41 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_import_model_bundle_api_v1_ml_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    integrated_gradients_route_api_v1_ml_integrated_gradients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegratedGradientsRequest"];
             };
         };
         responses: {
@@ -20814,109 +21043,5 @@ export interface operations {
                 };
             };
         };
-    };        dl_cross_validation_api_v1_dl_cross_validation_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DLCrossValidationRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DLCrossValidationSyncResponse"] | components["schemas"]["DLCrossValidationJobResponse"];
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-        integrated_gradients_route_api_v1_ml_integrated_gradients_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["IntegratedGradientsRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-
-        ml_cross_validation_api_v1_ml_cross_validation_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MLCrossValidationRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-
+    };
 }

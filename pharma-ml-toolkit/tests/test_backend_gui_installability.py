@@ -115,10 +115,13 @@ def test_frontend_scanner_detects_api_methods_wrapped_across_lines():
     from backend_gui_installability_audit import _scan_frontend_calls
 
     calls = _scan_frontend_calls()
+    # the scan emits the lower-case method its openapi-op matcher
+    # consumes (r776 note: the dl-sync branch's own normalization);
+    # the assertion is about DETECTION of the wrapped call, not case
     glossary = [
         call
         for call in calls
-        if call["method"] == "GET"
+        if call["method"].upper() == "GET"
         and call["path"] == "/api/v1/glossary"
         and call["source"] == "services/glossary/client.ts"
     ]

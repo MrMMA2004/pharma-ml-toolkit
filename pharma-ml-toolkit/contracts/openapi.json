@@ -2977,6 +2977,297 @@
         "title": "CvSpec",
         "type": "object"
       },
+      "DLCrossValidationFoldResponse": {
+        "properties": {
+          "fit_seconds": {
+            "minimum": 0.0,
+            "title": "Fit Seconds",
+            "type": "number"
+          },
+          "fold": {
+            "minimum": 1.0,
+            "title": "Fold",
+            "type": "integer"
+          },
+          "group_count_train": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Count Train"
+          },
+          "group_count_validation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Count Validation"
+          },
+          "groups_disjoint": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groups Disjoint"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "seed": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "train_rows": {
+            "minimum": 1.0,
+            "title": "Train Rows",
+            "type": "integer"
+          },
+          "training": {
+            "additionalProperties": true,
+            "title": "Training",
+            "type": "object"
+          },
+          "validation_rows": {
+            "minimum": 2.0,
+            "title": "Validation Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fold",
+          "seed",
+          "train_rows",
+          "validation_rows",
+          "fit_seconds",
+          "metrics",
+          "training"
+        ],
+        "title": "DLCrossValidationFoldResponse",
+        "type": "object"
+      },
+      "DLCrossValidationJobResponse": {
+        "properties": {
+          "job": {
+            "additionalProperties": true,
+            "title": "Job",
+            "type": "object"
+          },
+          "mode": {
+            "const": "job",
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "job"
+        ],
+        "title": "DLCrossValidationJobResponse",
+        "type": "object"
+      },
+      "DLCrossValidationRequest": {
+        "description": "Fold-isolated evaluation of one fixed tabular Torch configuration.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "folds": {
+            "default": 5,
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Folds",
+            "type": "integer"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "hyperparams": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hyperparams"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "network": {
+            "enum": [
+              "deep_mlp_classifier",
+              "deep_mlp_regressor",
+              "residual_mlp_classifier",
+              "residual_mlp_regressor",
+              "tabular_transformer_classifier",
+              "tabular_transformer_regressor"
+            ],
+            "title": "Network",
+            "type": "string"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "strategy": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "stratified",
+              "kfold",
+              "group",
+              "scaffold"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "network"
+        ],
+        "title": "DLCrossValidationRequest",
+        "type": "object"
+      },
+      "DLCrossValidationSyncResponse": {
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "fold_results": {
+            "items": {
+              "$ref": "#/components/schemas/DLCrossValidationFoldResponse"
+            },
+            "title": "Fold Results",
+            "type": "array"
+          },
+          "folds": {
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Folds",
+            "type": "integer"
+          },
+          "metric_mean": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metric Mean",
+            "type": "object"
+          },
+          "metric_std": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metric Std",
+            "type": "object"
+          },
+          "mode": {
+            "const": "sync",
+            "title": "Mode",
+            "type": "string"
+          },
+          "network": {
+            "title": "Network",
+            "type": "string"
+          },
+          "protocol": {
+            "additionalProperties": true,
+            "title": "Protocol",
+            "type": "object"
+          },
+          "seed": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "strategy": {
+            "enum": [
+              "stratified",
+              "kfold",
+              "group",
+              "scaffold"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "dataset_id",
+          "network",
+          "task",
+          "strategy",
+          "folds",
+          "seed",
+          "metric_mean",
+          "metric_std",
+          "fold_results",
+          "protocol"
+        ],
+        "title": "DLCrossValidationSyncResponse",
+        "type": "object"
+      },
       "DLEfficiencyRequest": {
         "description": "POST /api/v1/dl/efficiency \u2014 DL-3's weight-efficiency body.",
         "properties": {
@@ -6514,6 +6805,74 @@
         "title": "HbondRequest",
         "type": "object"
       },
+      "IntegratedGradientsRequest": {
+        "description": "One local Integrated Gradients explanation for a tabular Torch model.",
+        "properties": {
+          "baseline": {
+            "default": "dataset_median",
+            "enum": [
+              "dataset_median",
+              "zero"
+            ],
+            "title": "Baseline",
+            "type": "string"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "max_baseline_rows": {
+            "default": 256,
+            "maximum": 512.0,
+            "minimum": 2.0,
+            "title": "Max Baseline Rows",
+            "type": "integer"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "output_index": {
+            "default": 0,
+            "maximum": 255.0,
+            "minimum": 0.0,
+            "title": "Output Index",
+            "type": "integer"
+          },
+          "row_index": {
+            "minimum": 0.0,
+            "title": "Row Index",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "steps": {
+            "default": 64,
+            "maximum": 256.0,
+            "minimum": 2.0,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_id",
+          "row_index"
+        ],
+        "title": "IntegratedGradientsRequest",
+        "type": "object"
+      },
       "InteractiveFigureRequest": {
         "description": "The VIZ-5 figure-as-data request (the roadmap's row 42).\n\nExactly one source lane: raw ``traces`` + ``layout`` (the plotly\nfigure-as-data model \u2014 scatter/bar/heatmap traces validated through\nthe engine's own constructors) OR the express spec over a\nregistered dataset (``dataset_id`` + ``express_kind`` + the\n``x``/``y``/``color`` columns \u2014 ``express_figure``, the\nplotly.express one-liner, server-side).",
         "properties": {
@@ -7018,6 +7377,101 @@
           "coords"
         ],
         "title": "MDAnalyzeRequest",
+        "type": "object"
+      },
+      "MLCrossValidationRequest": {
+        "description": "Fixed-configuration classical ML cross-validation.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "folds": {
+            "default": 5,
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Folds",
+            "type": "integer"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "model_params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Params"
+          },
+          "preprocess": {
+            "default": true,
+            "title": "Preprocess",
+            "type": "boolean"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "strategy": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "stratified",
+              "kfold",
+              "group",
+              "scaffold"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "model"
+        ],
+        "title": "MLCrossValidationRequest",
         "type": "object"
       },
       "MLFigureRequest": {
@@ -17708,6 +18162,56 @@
         ]
       }
     },
+    "/api/v1/dl/cross-validation": {
+      "post": {
+        "description": "Run fixed-configuration, fold-isolated CV for a tabular Torch model.",
+        "operationId": "dl_cross_validation_api_v1_dl_cross_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DLCrossValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DLCrossValidationSyncResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DLCrossValidationJobResponse"
+                    }
+                  ],
+                  "title": "Response Dl Cross Validation Api V1 Dl Cross Validation Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dl Cross Validation",
+        "tags": [
+          "dl"
+        ]
+      }
+    },
     "/api/v1/dl/efficiency": {
       "post": {
         "description": "DL-3 \u2014 the weight-efficiency lab (sync by design).\n\nThe REAL engines over the persisted tabular estimator's own\nweight matrices: ``quantize_int8`` / ``quantize_nf4`` answer with\nthe engine's own ``quantization_report`` per layer (bits per\nweight, RMSE, relative error) plus the honest memory line over\nthe float32 baseline; ``prune`` answers with the magnitude\nengine's own per-layer masks (local or global scope) and the\nmetric delta scored on the model's own training dataset through\na pruned COPY \u2014 the persisted estimator is never mutated (its\nweights stay full-precision; verify by re-scoring).  The report\nregisters as a downloadable table artifact.",
@@ -20355,6 +20859,50 @@
         ]
       }
     },
+    "/api/v1/ml/cross-validation": {
+      "post": {
+        "description": "Run fixed-configuration, fold-isolated classical ML CV.",
+        "operationId": "ml_cross_validation_api_v1_ml_cross_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLCrossValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Cross Validation Api V1 Ml Cross Validation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Cross Validation",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
     "/api/v1/ml/drift": {
       "post": {
         "description": "ML-5 \u2014 the batch-level distribution-shift verdict (sync).\n\n``detect_drift`` over the stored frames: the reference (the\nmodel's own training dataset restricted to its feature\nvocabulary, or a registered dataset) vs the current registered\ndataset.  Per-feature PSI + KS, the credit-risk verdicts, the\ndrifted list worst-first \u2014 the engine's own exported constants\nride the payload so the GUI never re-encodes a threshold.",
@@ -20613,6 +21161,50 @@
           }
         },
         "summary": "Import Model Bundle",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/integrated-gradients": {
+      "post": {
+        "description": "Bounded local attribution for fitted tabular Torch estimators.\n\nThe selected row is explained through the estimator's public output:\nclass probability for classification, or original-scale prediction\nfor regression. The default reference is the per-feature median of\na seeded, bounded sample from the selected registered dataset.",
+        "operationId": "integrated_gradients_route_api_v1_ml_integrated_gradients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegratedGradientsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Integrated Gradients Route Api V1 Ml Integrated Gradients Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Integrated Gradients Route",
         "tags": [
           "ml"
         ]
@@ -22834,7 +23426,7 @@
     },
     "/api/v1/runs/compare": {
       "post": {
-        "description": "The G-7 cross-workflow comparison \u2014 compatibility-gated.\n\nOnly completed ``ml.train`` runs over the same dataset, task type\nand metric definition compare; everything else is refused with the\ndimension named (part24: never compare heterogeneous schemas).",
+        "description": "The G-7 cross-workflow comparison \u2014 compatibility-gated.\n\nCompleted ``ml.cross_validation`` and ``dl.cross_validation`` runs\ncompare only when dataset, target, ordered features, exact fold\nmembership and metric implementation match. Completed ``ml.train``\nCV records are also accepted only under the same selection policy.\nHeterogeneous or legacy records are refused, never coerced.",
         "operationId": "compare_runs_api_v1_runs_compare_post",
         "requestBody": {
           "content": {

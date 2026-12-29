@@ -7,7 +7,10 @@ import pandas as pd
 import pytest
 
 from pharmaml.ml._xai_core import XaiError, integrated_gradients
-from pharmaml.ml._xai_torch import (\n    supports_torch_tabular_attribution,\n    torch_integrated_gradients,\n)
+from pharmaml.ml._xai_torch import (
+    supports_torch_tabular_attribution,
+    torch_integrated_gradients,
+)
 from pharmaml.ml.neural import DeepMLPClassifier, DeepMLPRegressor
 from pharmaml.ml.transformer import TabularTransformerRegressor
 

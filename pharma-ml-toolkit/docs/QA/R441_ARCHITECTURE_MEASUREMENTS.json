@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 417,
-  "internal_modules": 417,
-  "internal_edges": 1125,
+  "measured_files": 420,
+  "internal_modules": 420,
+  "internal_edges": 1147,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -128,6 +128,10 @@
     },
     {
       "from": "pharmaml.api.routes.ml",
+      "to": "pharmaml.application.descriptors"
+    },
+    {
+      "from": "pharmaml.api.routes.ml",
       "to": "pharmaml.chem.interpret"
     },
     {
@@ -249,6 +253,10 @@
     {
       "from": "pharmaml.application.deep_learning",
       "to": "pharmaml.chem.molgraph"
+    },
+    {
+      "from": "pharmaml.application.deep_learning",
+      "to": "pharmaml.ml.splits"
     },
     {
       "from": "pharmaml.application.registration",
@@ -636,11 +644,23 @@
     },
     {
       "from": "pharmaml.ml._xai_core",
+      "to": "pharmaml.ml._xai_torch"
+    },
+    {
+      "from": "pharmaml.ml._xai_core",
       "to": "pharmaml.ml.attention"
     },
     {
       "from": "pharmaml.ml._xai_core",
       "to": "pharmaml.ml.numpy_neural"
+    },
+    {
+      "from": "pharmaml.ml._xai_torch",
+      "to": "pharmaml.ml.neural"
+    },
+    {
+      "from": "pharmaml.ml._xai_torch",
+      "to": "pharmaml.ml.transformer"
     },
     {
       "from": "pharmaml.ml.active_learning",
@@ -1110,11 +1130,15 @@
     },
     {
       "file": "pharmaml/api/routes/ml.py",
-      "lines": 3211
+      "lines": 3744
     },
     {
       "file": "pharmaml/workflow/runners.py",
       "lines": 2575
+    },
+    {
+      "file": "pharmaml/api/routes/dl.py",
+      "lines": 2118
     },
     {
       "file": "pharmaml/ml/hpo_presets.py",
@@ -1123,10 +1147,6 @@
     {
       "file": "pharmaml/ml/drugresponse.py",
       "lines": 1994
-    },
-    {
-      "file": "pharmaml/api/routes/dl.py",
-      "lines": 1905
     },
     {
       "file": "pharmaml/chem/csv_standardize.py",
@@ -1170,7 +1190,7 @@
     },
     {
       "file": "pharmaml/api/routes/datasets.py",
-      "lines": 1591
+      "lines": 1593
     },
     {
       "file": "pharmaml/ml/applicability.py",
@@ -1188,13 +1208,13 @@
   "route_complexity": [
     {
       "file": "api/routes/ml.py",
-      "lines": 3211,
-      "endpoints": 20
+      "lines": 3744,
+      "endpoints": 22
     },
     {
       "file": "api/routes/dl.py",
-      "lines": 1905,
-      "endpoints": 12
+      "lines": 2118,
+      "endpoints": 13
     },
     {
       "file": "api/routes/docking.py",
@@ -1213,7 +1233,7 @@
     },
     {
       "file": "api/routes/datasets.py",
-      "lines": 1591,
+      "lines": 1593,
       "endpoints": 18
     },
     {
@@ -1242,14 +1262,14 @@
       "endpoints": 23
     },
     {
+      "file": "api/routes/workflow.py",
+      "lines": 976,
+      "endpoints": 16
+    },
+    {
       "file": "api/routes/samples.py",
       "lines": 972,
       "endpoints": 3
-    },
-    {
-      "file": "api/routes/workflow.py",
-      "lines": 969,
-      "endpoints": 16
     },
     {
       "file": "api/routes/applicability_domain.py",
@@ -1313,7 +1333,7 @@
     },
     {
       "file": "api/routes/runs.py",
-      "lines": 271,
+      "lines": 273,
       "endpoints": 7
     },
     {
@@ -1400,25 +1420,25 @@
   "duplicate_route_helper_names": {},
   "layer_edge_counts": {
     "api": {
-      "cross-cutting": 44,
+      "cross-cutting": 45,
       "runtime": 6,
-      "domain": 171,
+      "domain": 172,
       "api": 8,
-      "application": 10
+      "application": 12
     },
     "application": {
-      "application": 9,
-      "domain": 24,
-      "runtime": 5,
-      "cross-cutting": 5
+      "application": 10,
+      "domain": 31,
+      "cross-cutting": 6,
+      "runtime": 6
     },
     "cross-cutting": {
       "cross-cutting": 77,
       "domain": 62
     },
     "domain": {
-      "domain": 292,
-      "cross-cutting": 401
+      "domain": 298,
+      "cross-cutting": 403
     },
     "runtime": {
       "runtime": 6,

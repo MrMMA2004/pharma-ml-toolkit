@@ -134,6 +134,15 @@ WORKLOAD_PROFILES: dict[str, WorkloadProfile] = {
     "ml.feature_selection": WorkloadProfile(
         "ml.feature_selection", WorkloadClass.CPU_PARALLEL, 2, 32 * _MIB,
     ),
+    "ml.cross-validation": WorkloadProfile(
+        "ml.cross-validation", WorkloadClass.CPU_PARALLEL, 2, 32 * _MIB,
+        note="The fold-isolated CV body (r776 dl-sync absorption): folds fit independently, the fold-isolated budgets add per worker.",
+    ),
+    "dl.cross-validation": WorkloadProfile(
+        "dl.cross-validation", WorkloadClass.GPU_COMPUTE, 1, 256 * _MIB,
+        gpu_capable=True,
+        note="The fold-isolated CV body (r776 dl-sync absorption): one job-level budget covers every fold's fit+score pass.",
+    ),
     "dl.train": WorkloadProfile(
         "dl.train", WorkloadClass.GPU_COMPUTE, 1, 256 * _MIB, gpu_capable=True,
     ),
