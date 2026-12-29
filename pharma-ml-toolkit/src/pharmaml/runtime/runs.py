@@ -10,12 +10,12 @@ environment snapshot, the model-artifact reference, the execution
 timestamps, and the job reference whose JobManager history carries the
 full stage/error log (``GET /api/v1/jobs/{job_id}``).
 
-Integration rule (§8 — no parallel architecture): the records are
-BUILT at the two points the ml.train route already holds every
-ingredient (success + failure), from the very objects the route
-already built — the dataset view, the TrainRequest echo, the
-TrainingResult, the TrainedModelRecord — never re-computed, never
-re-derived from a second source.  The store follows the sibling-store
+Integration rule (§8 — no parallel architecture): ML records are built
+at the two points the ml.train route already holds every ingredient;
+DL-CV records are built at the fold-CV adapter boundary from its
+registered dataset view, fixed configuration, exact fold-index hashes
+and evaluation output. Both use the same RunStore and ExperimentRunRecord
+contract — no parallel registry and no re-derived dataset source.  The store follows the sibling-store
 shape: a bounded in-memory registry (oldest-first evict) plus one
 SQLite row per run in durable mode (MIGRATIONS v3), recovered on
 startup.
