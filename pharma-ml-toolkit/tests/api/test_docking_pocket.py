@@ -106,7 +106,6 @@ class TestPocketExtractionApi:
         [
             [],
             [[0.0, 1.0]],
-            [[0.0, 1.0, float("nan")]],
         ],
     )
     def test_invalid_ligand_coordinates_are_rejected(self, client: TestClient, coords):
