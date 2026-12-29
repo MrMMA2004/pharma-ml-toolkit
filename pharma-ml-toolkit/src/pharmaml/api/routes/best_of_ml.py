@@ -90,8 +90,8 @@ def _as_records(frame: pd.DataFrame, limit: int = 500) -> dict[str, Any]:
             [json_safe(value) for value in row]
             for row in head.itertuples(index=False, name=None)
         ],
-        "n_rows": int(len(frame)),
-        "returned": int(len(head)),
+        "n_rows": len(frame),
+        "returned": len(head),
         "truncated": len(frame) > len(head),
     }
 
@@ -335,9 +335,9 @@ def ann_search(req: AnnSearchRequest, request: Request) -> dict[str, Any]:
         return json_safe({
             "dataset_id": req.dataset_id,
             "features": req.features,
-            "source_rows": int(len(frame)),
-            "vectors": int(vectors.shape[0]),
-            "dimensions": int(vectors.shape[1]),
+            "source_rows": len(frame),
+            "vectors": vectors.shape[0],
+            "dimensions": vectors.shape[1],
             "dropped_incomplete_rows": dropped,
             "reports": [asdict(report) for report in reports],
             "method_note": (
@@ -602,8 +602,8 @@ def association_rules(req: AssociationRulesRequest) -> dict[str, Any]:
             "min_support": result.min_support,
             "min_confidence": result.min_confidence,
             "max_length": req.max_length,
-            "n_frequent_itemsets": int(len(result.frequent)),
-            "n_rules": int(len(result.rules)),
+            "n_frequent_itemsets": len(result.frequent),
+            "n_rules": len(result.rules),
             "frequent_itemsets": frequent_rows,
             "rules": rule_rows,
             "itemsets_truncated": len(result.frequent) > len(frequent_rows),
@@ -615,11 +615,11 @@ def association_rules(req: AssociationRulesRequest) -> dict[str, Any]:
 
 
 __all__ = [
-    "router",
+    "AdversarialAuditRequest",
+    "AnnSearchRequest",
+    "AssociationRulesRequest",
     "DifferentialPrivacyRequest",
     "RecommenderRequest",
-    "AnnSearchRequest",
-    "AdversarialAuditRequest",
     "TimeSeriesRequest",
-    "AssociationRulesRequest",
+    "router",
 ]
