@@ -71,6 +71,7 @@ export function FeatureSelectionLane({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TopKReportView | null>(null);
+  const [reportSourceSha256, setReportSourceSha256] = useState<string | null>(null);
   const [applyBusy, setApplyBusy] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [appliedDataset, setAppliedDataset] = useState<DatasetView | null>(null);
@@ -149,8 +150,10 @@ export function FeatureSelectionLane({
     setBusy(true);
     setError(null);
     setReport(null);
+    setReportSourceSha256(null);
     setAppliedDataset(null);
     setApplyError(null);
+    const sourceSha256 = selected.sha256 ?? null;
     try {
       const response = await mlApi.featureSelection({
         datasetId: selected.dataset_id,
@@ -161,6 +164,7 @@ export function FeatureSelectionLane({
       });
       if (response.mode === "sync") {
         setReport(response.report);
+        setReportSourceSha256(sourceSha256);
       }
     } catch (err) {
       setError(describeError(err));
@@ -180,9 +184,13 @@ export function FeatureSelectionLane({
       );
       return;
     }
-    if (!selected.sha256) {
+    if (
+      !reportSourceSha256 ||
+      !selected.sha256 ||
+      selected.sha256 !== reportSourceSha256
+    ) {
       setApplyError(
-        "This dataset has no registered source SHA-256. Re-import it before creating a provenance-bound projection.",
+        "The dataset content changed after this Top-K report was produced, or its source SHA-256 is unavailable. Re-run feature selection before applying.",
       );
       return;
     }
@@ -195,7 +203,7 @@ export function FeatureSelectionLane({
     try {
       const result = await datasetsApi.projectFeatures({
         datasetId: selected.dataset_id,
-        sourceSha256: selected.sha256,
+        sourceSha256: reportSourceSha256,
         selectedColumns: report.selectedColumns,
         method: report.method as MethodValue,
         k: report.k,
@@ -209,7 +217,7 @@ export function FeatureSelectionLane({
     } finally {
       setApplyBusy(false);
     }
-  }, [selected, report, onDerivedDataset]);
+  }, [selected, report, reportSourceSha256, onDerivedDataset]);
 
   const supervised = method === "f_classif" || method === "mutual_info";
 
@@ -417,6 +425,7 @@ export function FeatureSelectionLane({
                 selected.target === null ||
                 selected.task === null ||
                 !selected.sha256 ||
+                selected.sha256 !== reportSourceSha256 ||
                 report.selectedColumns.length === 0
               }
             >
