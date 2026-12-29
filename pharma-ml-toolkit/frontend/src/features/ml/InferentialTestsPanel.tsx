@@ -359,9 +359,9 @@ Dose B: 2.6, 2.4, 2.8, 2.7, 2.5",
             </p>
           </div>
         ) : null}
-        {result !== null && !resultIsCurrent ? (
-          <p className="text-xs text-[var(--color-destructive)]">
-            Group inputs changed after this result. Run the analysis again before using or exporting the previous result.
+        {invalidated ? (
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            Inputs changed. Run the analysis again to create a new result.
           </p>
         ) : null}
       </CardContent>
