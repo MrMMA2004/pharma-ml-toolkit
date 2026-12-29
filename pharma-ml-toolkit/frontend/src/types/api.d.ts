@@ -11544,6 +11544,12 @@ export interface components {
              */
             action?: "preview" | "register";
             /**
+             * Aggfunc
+             * @default mean
+             * @enum {string}
+             */
+            aggfunc?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+            /**
              * Aggregation
              * @default mean
              * @enum {string}
@@ -11552,12 +11558,6 @@ export interface components {
             /** Aggregations */
             aggregations?: { [key: string]: string[]; } | null;
             /**
-             * Aggfunc
-             * @default mean
-             * @enum {string}
-             */
-            aggfunc?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
-            /**
              * Axis
              * @default 0
              * @enum {number}
@@ -11565,15 +11565,15 @@ export interface components {
             axis?: 0 | 1;
             /** By */
             by?: string[];
-            /** Column */
-            column?: string | null;
-            /** Columns */
-            columns?: string | null;
             /**
              * Collapse Whitespace
              * @default true
              */
             collapse_whitespace?: boolean;
+            /** Column */
+            column?: string | null;
+            /** Columns */
+            columns?: string | null;
             /**
              * Drop Missing
              * @default false
@@ -11628,10 +11628,10 @@ export interface components {
              * @default false
              */
             uppercase?: boolean;
-            /** Values */
-            values?: string | null;
             /** Value Columns */
             value_columns?: string[];
+            /** Values */
+            values?: string | null;
             /**
              * Window
              * @default 3
