@@ -345,6 +345,19 @@ def test_dataset_rest_surface_covered() -> None:
     )
 
 
+def test_inferential_analysis_rest_surface_covered() -> None:
+    backend = _backend_routes("inferential.py")
+    expected = {"/api/v1/inferential/analyze": {"POST"}}
+    assert backend == expected, f"the inferential routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "inferential.ts")
+    frontend_paths = _frontend_path_set(client)
+    missing = expected.keys() - frontend_paths
+    assert not missing, (
+        f"the inferential client lost backend routes: {sorted(missing)}"
+    )
+
+
 def test_sample_rest_surface_covered() -> None:
     """part16 §8 (Phase 5): the demo-data lane's route surface is pinned.
 
