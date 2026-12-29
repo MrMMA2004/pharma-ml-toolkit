@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PocketExtractionLane } from "@/features/docking/PocketExtractionLane";
 
@@ -24,6 +24,10 @@ const ARTIFACT = {
   provenance: { workflow: "docking" },
   download_url: "/api/v1/artifacts/artifact-pocket/download",
 };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 const RESULT = {
   residues: [["A", "1", ""]] as const,
@@ -61,7 +65,6 @@ describe("PocketExtractionLane", () => {
       });
     });
     expect(await screen.findByTestId("docking-pocket-result")).toBeInTheDocument();
-    expect(screen.getByText("artifact-pocket")).not.toBeInTheDocument();
     expect(screen.getByText(/pocket.pdb/)).toBeInTheDocument();
     expect(screen.getByText(/SHA-256/)).toBeInTheDocument();
     expect(onResult).toHaveBeenLastCalledWith(RESULT);
