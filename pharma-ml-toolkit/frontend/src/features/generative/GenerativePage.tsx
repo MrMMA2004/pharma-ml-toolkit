@@ -1907,7 +1907,7 @@ export function GenerativePage({
       };
     }
     if (stage === "generate") {
-      const generated =
+      const generated: StageResultPayload | null =
         workingSet.length > 0
           ? {
               title: "Generated candidates",
