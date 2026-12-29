@@ -11931,6 +11931,7 @@ export interface components {
                 steps?: number;
             };
 
+    };
     responses: never;
     parameters: never;
     requestBodies: never;

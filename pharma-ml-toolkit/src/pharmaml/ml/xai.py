@@ -43,12 +43,10 @@ precedent.)
 from __future__ import annotations
 
 from pharmaml.ml._xai_core import (  # noqa: F401 -- pure re-export (the r469 tuner precedent)
-    _demo_network,
-    _stack_score,
+    ATTRIBUTION_METHODS,
     ActivationRecord,
     AnchorCondition,
     AnchorResult,
-    ATTRIBUTION_METHODS,
     AttributionResult,
     ComplexityResult,
     FaithfulnessResult,
@@ -56,6 +54,8 @@ from pharmaml.ml._xai_core import (  # noqa: F401 -- pure re-export (the r469 tu
     SensitivityResult,
     XaiError,
     XaiMetrics,
+    _demo_network,
+    _stack_score,
     attribution_complexity,
     attribution_methods,
     demo_attention_layers,
