@@ -128,6 +128,10 @@ WORKLOAD_PROFILES: dict[str, WorkloadProfile] = {
     "ml.report": WorkloadProfile(
         "ml.report", WorkloadClass.CPU_NUMERIC, 1, 16 * _MIB,
     ),
+    "ml.nested-validation": WorkloadProfile(
+        "ml.nested-validation", WorkloadClass.CPU_NUMERIC, 1, 64 * _MIB,
+        note="Nested inner searches run sequentially; one worker and a conservative memory reserve avoid fold-level oversubscription.",
+    ),
     "ml.explain": WorkloadProfile(
         "ml.explain", WorkloadClass.MEMORY_INTENSIVE, 1, 64 * _MIB,
     ),
