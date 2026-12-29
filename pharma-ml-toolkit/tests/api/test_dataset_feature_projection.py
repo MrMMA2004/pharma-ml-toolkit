@@ -84,7 +84,7 @@ class TestDatasetFeatureProjection:
         response = client.post(
             "/api/v1/datasets",
             headers=auth_headers(),
-            files={"file": ("missing.csv", io.BytesIO(("\\n".join(rows) + "\\n").encode()), "text/csv")},
+            files={"file": ("missing.csv", io.BytesIO(("\n".join(rows) + "\n").encode()), "text/csv")},
             data={"target": "y", "task": "classification", "mode": "sync"},
         )
         assert response.status_code == 200, response.text
