@@ -34,7 +34,9 @@ function parseGroups(source: string): InferentialGroupInput[] {
   const lines = source.split(/\r?\n/);
 
   for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index].trim();
+    const rawLine = lines[index];
+    if (rawLine === undefined) continue;
+    const line = rawLine.trim();
     if (line.length === 0) continue;
     const separator = line.indexOf(":");
     if (separator <= 0) {
