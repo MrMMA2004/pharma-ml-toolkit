@@ -88,11 +88,20 @@ def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]
 
         label_map = {f"g{index}": label for index, label in enumerate(labels)}
 
-        def labelled_pairwise(frame) -> list[dict[str, Any]]:
-            rows = _records(frame)
-            for row in rows:
-                row["A"] = label_map.get(str(row.get("A")), row.get("A"))
-                row["B"] = label_map.get(str(row.get("B")), row.get("B"))
+        def labelled_pairwise(frame, method: str) -> list[dict[str, Any]]:
+            rows = []
+            for raw in frame.to_dict(orient="records"):
+                rows.append({
+                    "method": method,
+                    "group_a": label_map.get(str(raw.get("A")), str(raw.get("A"))),
+                    "group_b": label_map.get(str(raw.get("B")), str(raw.get("B"))),
+                    "mean_a": json_safe(raw.get("mean(A)")),
+                    "mean_b": json_safe(raw.get("mean(B)")),
+                    "difference": json_safe(raw.get("diff")),
+                    "standard_error": json_safe(raw.get("se")),
+                    "statistic": json_safe(raw.get("T")),
+                    "p_adjusted": json_safe(raw.get("p-tukey")),
+                })
             return rows
 
         anova_rows = _records(anova)
@@ -111,15 +120,15 @@ def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]
 
         return json_safe({
             "groups": summaries,
-            "anova": anova_rows,
+            "anova": {\n                "method": "Welch ANOVA",\n                "df1": json_safe(anova_row.get("ddof1")),\n                "df2": json_safe(anova_row.get("ddof2")),\n                "F": json_safe(anova_row.get("F")),\n                "p_value": json_safe(anova_row.get("p-unc")),\n            },
             "summary": {
                 "F": anova_row.get("F"),
                 "p_value": anova_row.get("p-unc"),
                 "df1": anova_row.get("ddof1"),
                 "df2": anova_row.get("ddof2"),
             },
-            "tukey": labelled_pairwise(tukey),
-            "games_howell": labelled_pairwise(howell),
+            "tukey": labelled_pairwise(tukey, "Tukey HSD"),
+            "games_howell": labelled_pairwise(howell, "Games–Howell"),
             "n_groups": len(arrays),
             "n_observations": total_values,
         })
