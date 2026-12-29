@@ -243,7 +243,12 @@ def _execute_operation(
             raise ValueError(f"GroupBy key column(s) are missing: {missing_keys}")
         group_count = int(source.groupby(req.by, dropna=False, sort=False).ngroups)
         if req.aggregations is None:
-            aggregation_count = len(source.select_dtypes(include="number").columns) * 5
+            numeric_values = [
+                column
+                for column in source.select_dtypes(include="number").columns
+                if column not in req.by
+            ]
+            aggregation_count = len(numeric_values) * 5
         else:
             aggregation_count = sum(len(items) for items in req.aggregations.values())
         _guard_estimated_shape(
