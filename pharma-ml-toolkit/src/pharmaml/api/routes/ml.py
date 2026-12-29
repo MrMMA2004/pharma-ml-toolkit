@@ -72,6 +72,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml import __version__ as _toolkit_version
+from pharmaml.application.ml_cv import cross_validate_classical_model
 from pharmaml.chem import detect_smiles_column
 from pharmaml.exceptions import (
     DataValidationError,
@@ -88,6 +89,7 @@ from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.ml.gnn import GraphClassifier
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
+    build_model,
     list_models,
     resolve_model_name,
 )
@@ -106,7 +108,11 @@ from pharmaml.viz.ml_plots import plot_shap_beeswarm, plot_shap_importance
 
 from ..evaluation_curves import enrich_evaluation_block
 from ..jobs import CancelledJob
-from ..runs import build_ml_train_failed_run, build_ml_train_run
+from ..runs import (
+    build_ml_cross_validation_run,
+    build_ml_train_failed_run,
+    build_ml_train_run,
+)
 from ..stores import TrainedModelRecord, json_safe
 
 router = APIRouter(prefix="/ml", tags=["ml"])
@@ -163,6 +169,21 @@ class TrainRequest(BaseModel):
     # ML-3 -- the optional strategy-aware held-out carve before the fit
     # (null = the legacy full-frame lane, byte-identical behavior).
     split: TrainSplitSpec | None = None
+    mode: Literal["job", "sync"] = "job"
+
+
+class MLCrossValidationRequest(BaseModel):
+    """Fixed-configuration classical ML cross-validation."""
+
+    dataset_id: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+    model_params: dict[str, Any] | None = None
+    preprocess: bool = True
+    folds: int = Field(default=5, ge=2, le=10)
+    strategy: Literal["auto", "stratified", "kfold", "group", "scaffold"] = "auto"
+    group_column: str | None = None
+    smiles_column: str | None = None
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
     mode: Literal["job", "sync"] = "job"
 
 
@@ -991,7 +1012,7 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
         # prevention (the admitted count caps the per-job resolution
         # inside the body, the clamp surfaces in the response advisory)
         requested_workers=req.n_jobs,
-        matrix_bytes=_matrix_bytes_estimate(dataset.X),
+        matrix_bytes=_ml_cv_matrix_bytes(dataset.X),
         dataset_id=req.dataset_id,
         dataset_X=dataset.X,
         dataset_y=dataset.y,
@@ -1013,6 +1034,253 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
         dataset_frame=dataset.frame,
     )
     return {"mode": "job", "job": record.public()}
+
+
+def _ml_cv_body(
+    dataset_id: str,
+    dataset_X: pd.DataFrame,
+    dataset_y,
+    model_name: str,
+    task: str,
+    model_params: dict[str, Any] | None,
+    preprocess: bool,
+    folds: int,
+    strategy: str,
+    seed: int,
+    groups=None,
+    smiles=None,
+    manager=None,
+    job_id: str | None = None,
+    cancel_event=None,
+    run_store=None,
+    dataset_view: dict[str, Any] | None = None,
+    mode: str = "job",
+) -> dict:
+    """Execute fixed ML-CV and write success/failure lineage."""
+    from datetime import datetime, timezone
+
+    from pharmaml.application.descriptors import UseCaseCancelled
+
+    started_at = datetime.now(timezone.utc).isoformat()
+
+    def record_run(
+        status: str,
+        result: dict[str, Any] | None = None,
+        error: str | None = None,
+    ) -> None:
+        if run_store is None or dataset_view is None:
+            return
+        run_store.register(
+            build_ml_cross_validation_run(
+                mode=mode,
+                job_id=job_id,
+                dataset_view=dataset_view,
+                model_name=model_name,
+                task=task,
+                model_params=model_params,
+                preprocess=preprocess,
+                folds=folds,
+                strategy=strategy,
+                random_seed=seed,
+                result=result,
+                environment=environment_snapshot(),
+                toolkit_version=_toolkit_version,
+                started_at=started_at,
+                completed_at=datetime.now(timezone.utc).isoformat(),
+                status=status,
+                error=error,
+            )
+        )
+
+    try:
+        result = cross_validate_classical_model(
+            dataset_id,
+            dataset_X,
+            dataset_y,
+            model_name,
+            task,
+            model_params,
+            preprocess,
+            folds,
+            strategy,
+            seed,
+            groups=groups,
+            smiles=smiles,
+            manager=manager,
+            job_id=job_id,
+            cancel_event=cancel_event,
+        )
+    except UseCaseCancelled as exc:
+        record_run("cancelled", error=f"{type(exc).__name__}: {exc}")
+        raise CancelledJob(str(exc)) from exc
+    except Exception as exc:
+        record_run("failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+
+    record_run("completed", result=result)
+    return result
+
+
+def _ml_cv_matrix_bytes(X) -> int:
+    """The CV lane RAM estimate, using the shared matrix helper."""
+    from pharmaml.ml.parallelism import _matrix_bytes
+
+    return int(_matrix_bytes(X))
+
+@router.post("/cross-validation")
+def ml_cross_validation(
+    req: MLCrossValidationRequest, request: Request
+) -> dict:
+    """Run fixed-configuration, fold-isolated classical ML CV."""
+    dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+
+    try:
+        key = resolve_model_name(req.model)
+    except ModelError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    spec = MODEL_REGISTRY[key]
+    if not spec.available:
+        raise HTTPException(
+            status_code=422,
+            detail=f"model {req.model!r} is unavailable; install {spec.requires}",
+        )
+    if spec.task not in {"both", dataset.task}:
+        raise HTTPException(
+            status_code=422,
+            detail=f"model {req.model!r} does not support task {dataset.task!r}",
+        )
+    try:
+        probe = build_model(req.model, dataset.task)
+        unknown = sorted(set(req.model_params or {}) - set(probe.get_params()))
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"model_params for {req.model!r} contain unknown parameter(s): "
+                    + ", ".join(unknown)
+                ),
+            )
+        if req.model_params:
+            probe.set_params(**req.model_params)
+    except (DependencyError, ModelError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    strategy = req.strategy
+    if strategy == "auto":
+        strategy = "stratified" if dataset.task == "classification" else "kfold"
+    if strategy == "stratified" and dataset.task != "classification":
+        raise HTTPException(
+            status_code=422,
+            detail="stratified CV is only valid for classification",
+        )
+    if strategy == "kfold" and dataset.task != "regression":
+        raise HTTPException(
+            status_code=422,
+            detail="plain KFold is reserved for regression",
+        )
+
+    frame = getattr(dataset, "frame", None)
+    if strategy in {"group", "scaffold"} and (
+        frame is None or len(frame) != len(dataset.X)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="group/scaffold CV requires the original row-aligned dataset frame",
+        )
+    groups = None
+    smiles = None
+    if strategy == "group":
+        if not req.group_column:
+            raise HTTPException(
+                status_code=422, detail="group CV requires an explicit group_column"
+            )
+        if req.group_column not in frame.columns:
+            raise HTTPException(
+                status_code=422,
+                detail=f"group column {req.group_column!r} is not in the dataset",
+            )
+        if req.group_column in dataset.X.columns or req.group_column == dataset.target:
+            raise HTTPException(
+                status_code=422,
+                detail="group_column must be metadata, not a model feature or target",
+            )
+        groups = frame[req.group_column].tolist()
+    elif req.group_column is not None:
+        raise HTTPException(
+            status_code=422, detail="group_column is only accepted for group CV"
+        )
+    if strategy == "scaffold":
+        if not req.smiles_column:
+            raise HTTPException(
+                status_code=422,
+                detail="scaffold CV requires an explicit smiles_column",
+            )
+        if req.smiles_column not in frame.columns:
+            raise HTTPException(
+                status_code=422,
+                detail=f"SMILES column {req.smiles_column!r} is not in the dataset",
+            )
+        values = frame[req.smiles_column]
+        if bool(values.isna().any()) or bool(
+            values.astype(str).str.strip().eq("").any()
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="scaffold CV refuses missing or blank SMILES values",
+            )
+        smiles = values.astype(str).tolist()
+    elif req.smiles_column is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="smiles_column is only accepted for scaffold CV",
+        )
+
+    call_args = {
+        "dataset_id": req.dataset_id,
+        "dataset_X": dataset.X,
+        "dataset_y": dataset.y,
+        "model_name": req.model,
+        "task": dataset.task,
+        "model_params": req.model_params,
+        "preprocess": req.preprocess,
+        "folds": req.folds,
+        "strategy": strategy,
+        "seed": req.seed,
+        "groups": groups,
+        "smiles": smiles,
+        "run_store": request.app.state.run_store,
+        "dataset_view": dataset.view(),
+        "mode": req.mode,
+    }
+    if req.mode == "sync":
+        try:
+            result = _ml_cv_body(**call_args)
+        except (DataValidationError, ModelError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"mode": "sync", **result}
+
+    manager = request.app.state.job_manager
+    job = manager.submit(
+        "ml.cross-validation",
+        "ml",
+        _ml_cv_body,
+        configuration={
+            "dataset_id": req.dataset_id,
+            "model": req.model,
+            "folds": req.folds,
+            "strategy": strategy,
+            "seed": req.seed,
+            "preprocess": req.preprocess,
+            "model_params": req.model_params,
+        },
+        requested_workers=1,
+        matrix_bytes=_matrix_bytes_estimate(dataset.X),
+        manager=manager,
+        **call_args,
+    )
+    return {"mode": "job", "job": job.public()}
 
 
 def _evaluation_block(dataset: Any, predictions: Any) -> dict:
