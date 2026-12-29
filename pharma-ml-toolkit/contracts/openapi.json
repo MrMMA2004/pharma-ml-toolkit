@@ -6805,6 +6805,50 @@
         "title": "HbondRequest",
         "type": "object"
       },
+      "InferentialAnalyzeRequest": {
+        "description": "Bounded independent-group input for Welch ANOVA and two post-hocs.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/InferentialGroup"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "InferentialAnalyzeRequest",
+        "type": "object"
+      },
+      "InferentialGroup": {
+        "properties": {
+          "label": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 10000,
+            "minItems": 2,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "values"
+        ],
+        "title": "InferentialGroup",
+        "type": "object"
+      },
       "IntegratedGradientsRequest": {
         "description": "One local Integrated Gradients explanation for a tabular Torch model.",
         "properties": {
@@ -20397,6 +20441,50 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/inferential/analyze": {
+      "post": {
+        "description": "Run Welch ANOVA, Tukey HSD and Games-Howell on named groups.",
+        "operationId": "analyze_inferential_groups_api_v1_inferential_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferentialAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Analyze Inferential Groups Api V1 Inferential Analyze Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyze Inferential Groups",
+        "tags": [
+          "inferential"
         ]
       }
     },
