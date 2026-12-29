@@ -123,20 +123,23 @@ def test_target_is_required_for_explicit_registration(client):
 
 
 def test_registration_refuses_a_target_with_missing_values(client):
-    csv_text = "compound,label\nA,1\nB,\nC,0\n"
-    source = _upload(client, "labels.csv", csv_text, "label")
+    csv_text = (
+        "compound,pIC50,assay\n"
+        "A,6.1,active\n"
+        "B,5.2,\n"
+        "C,7.3,inactive\n"
+    )
+    source = _upload(client, "labels.csv", csv_text, "pIC50")
     response = _reshape(
         client,
         source["dataset_id"],
         operation="clean_strings",
         action="register",
-        column="compound",
-        target="label",
+        column="assay",
+        target="assay",
     )
-    # load_dataset drops rows with a missing target at upload time, so
-    # the registered source is already complete. The test protects the
-    # route's explicit target contract by selecting a missing feature.
-    assert response.status_code == 200 or response.status_code == 422
+    assert response.status_code == 422
+    assert "missing value" in response.json()["detail"]
 
 
 def test_merge_preview_uses_a_second_registered_dataset(client):
