@@ -83,6 +83,36 @@ def test_stratified_cv_uses_fresh_estimators_and_does_not_register_them(client):
     after = {record.model_id for record in client.app.state.model_store.records()}
     assert after == before
 
+    lineage = client.get(
+        "/api/v1/runs?family=dl.cross_validation&dataset_id=" + dataset_id,
+        headers=_headers(),
+    )
+    assert lineage.status_code == 200, lineage.text
+    assert lineage.json()["count"] == 1
+    run_id = lineage.json()["runs"][0]["run_id"]
+    detail = client.get(f"/api/v1/runs/{run_id}", headers=_headers())
+    assert detail.status_code == 200, detail.text
+    record = detail.json()
+    assert record["family"] == "dl.cross_validation"
+    assert record["status"] == "completed"
+    assert record["dataset"]["sha256"]
+    assert record["feature_configuration"]["feature_order_sha256"]
+    assert record["feature_configuration"]["feature_names"] == ["x1", "x2"]
+    assert record["evaluation"]["primary_metric"] == "f1_macro"
+    assert len(record["evaluation"]["cv_scores"]) == 3
+    cv = record["cross_validation"]
+    assert len(cv["split_fingerprint"]) == 64
+    assert cv["protocol"]["feature_order_sha256"] == (
+        record["feature_configuration"]["feature_order_sha256"]
+    )
+    assert len(cv["protocol"]["target_order_sha256"]) == 64
+    assert len(cv["fold_index_fingerprints"]) == 3
+    assert all(
+        len(fold["train_indices_sha256"]) == 64
+        and len(fold["validation_indices_sha256"]) == 64
+        for fold in cv["fold_index_fingerprints"]
+    )
+
 
 def test_group_cv_keeps_metadata_groups_disjoint(client):
     dataset_id = _upload(client, _classification_frame(), "dl-cv-group.csv")
@@ -189,6 +219,17 @@ def test_group_cv_refuses_single_class_validation_partitions(client):
     assert response.status_code == 422
     assert "validation partition contains" in response.json()["detail"]
     assert "of 2 classes" in response.json()["detail"]
+    lineage = client.get(
+        "/api/v1/runs?family=dl.cross_validation&dataset_id=" + dataset_id,
+        headers=_headers(),
+    )
+    assert lineage.status_code == 200, lineage.text
+    assert lineage.json()["count"] == 1
+    run_id = lineage.json()["runs"][0]["run_id"]
+    detail = client.get(f"/api/v1/runs/{run_id}", headers=_headers())
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["status"] == "failed"
+    assert detail.json()["evaluation"]["cv_scores"] is None
 
 
 

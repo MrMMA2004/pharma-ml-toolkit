@@ -59,7 +59,9 @@ nothing here reimplements an algorithm.
 
 from __future__ import annotations
 
+import hashlib
 import inspect
+import json
 import time
 import uuid
 from typing import Any
@@ -638,6 +640,45 @@ def cross_validate_tabular_network(
                     "without every target class"
                 )
 
+    fold_index_fingerprints = []
+    for fold_number, (train_idx, validation_idx) in enumerate(splits, start=1):
+        train_digest = hashlib.sha256(
+            np.asarray(train_idx, dtype="<i8").tobytes(order="C")
+        ).hexdigest()
+        validation_digest = hashlib.sha256(
+            np.asarray(validation_idx, dtype="<i8").tobytes(order="C")
+        ).hexdigest()
+        fold_index_fingerprints.append({
+            "fold": fold_number,
+            "train_rows": int(train_idx.size),
+            "validation_rows": int(validation_idx.size),
+            "train_indices_sha256": train_digest,
+            "validation_indices_sha256": validation_digest,
+        })
+    split_fingerprint = hashlib.sha256(
+        json.dumps(
+            {"n_rows": n_rows, "folds": fold_index_fingerprints},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    feature_names = [str(column) for column in dataset_X.columns]
+    feature_order_sha256 = hashlib.sha256(
+        json.dumps(
+            feature_names,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    target_order_sha256 = hashlib.sha256(
+        json.dumps(
+            {"dtype": str(y_values.dtype), "values": y_values.tolist()},
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            default=str,
+        ).encode("utf-8")
+    ).hexdigest()
     fold_results: list[dict[str, Any]] = []
     metric_rows: list[dict[str, float]] = []
     for fold_number, (train_idx, validation_idx) in enumerate(splits, start=1):
@@ -738,6 +779,13 @@ def cross_validate_tabular_network(
             "group_splits_disjoint": strategy in {"group", "scaffold"},
             "fold_execution": "sequential_single_estimator",
             "cancellation_granularity": "after_in_progress_fit_at_fold_boundary",
+            "fold_index_semantics": (
+                "zero_based_positional_indices_over_registered_dataset_row_order"
+            ),
+            "fold_index_fingerprints": fold_index_fingerprints,
+            "split_fingerprint": split_fingerprint,
+            "feature_order_sha256": feature_order_sha256,
+            "target_order_sha256": target_order_sha256,
         },
     }
 

@@ -28,6 +28,8 @@ the same reason.
 from __future__ import annotations
 
 import builtins
+import hashlib
+import json
 import threading
 from datetime import datetime, timezone
 from typing import Any
@@ -41,6 +43,7 @@ __all__ = [
     "MAX_RUNS",
     "ExperimentRunRecord",
     "RunStore",
+    "build_dl_cross_validation_run",
     "build_ml_train_failed_run",
     "build_ml_train_run",
     "compare_run_records",
@@ -208,6 +211,29 @@ def _dataset_lineage(dataset_view: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _feature_configuration(dataset_view: dict[str, Any]) -> dict[str, Any]:
+    """The exact ordered model-input contract, with a stable digest."""
+    feature_names = [
+        str(name) for name in (dataset_view.get("feature_names") or [])
+    ]
+    digest = (
+        hashlib.sha256(
+            json.dumps(
+                feature_names,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+        if feature_names
+        else None
+    )
+    return {
+        "feature_names": feature_names or None,
+        "n_features": dataset_view.get("n_features"),
+        "target": dataset_view.get("target"),
+        "feature_order_sha256": digest,
+    }
+
 def build_ml_train_run(
     *,
     mode: str,
@@ -249,11 +275,7 @@ def build_ml_train_run(
         status="completed",
         job_id=job_id,
         dataset=_dataset_lineage(dataset_view),
-        feature_configuration={
-            "feature_names": dataset_view.get("feature_names"),
-            "n_features": dataset_view.get("n_features"),
-            "target": dataset_view.get("target"),
-        },
+        feature_configuration=_feature_configuration(dataset_view),
         preprocessing={
             "enabled": bool(preprocess),
             "pipeline": _PREPROCESS_PIPELINE if preprocess else "none (raw features)",
@@ -365,11 +387,7 @@ def build_ml_train_failed_run(
         status=status,
         job_id=job_id,
         dataset=_dataset_lineage(dataset_view),
-        feature_configuration={
-            "feature_names": dataset_view.get("feature_names"),
-            "n_features": dataset_view.get("n_features"),
-            "target": dataset_view.get("target"),
-        },
+        feature_configuration=_feature_configuration(dataset_view),
         preprocessing={
             "enabled": bool(preprocess),
             "pipeline": _PREPROCESS_PIPELINE if preprocess else "none (raw features)",
@@ -416,6 +434,138 @@ def build_ml_train_failed_run(
         error=error,
     )
 
+
+def build_dl_cross_validation_run(
+    *,
+    mode: str,
+    job_id: str | None,
+    dataset_view: dict[str, Any],
+    network_name: str,
+    task: str,
+    hyperparams: dict[str, Any] | None,
+    folds: int,
+    strategy: str,
+    random_seed: int,
+    result: dict[str, Any] | None,
+    environment: dict[str, Any],
+    toolkit_version: str,
+    started_at: str,
+    completed_at: str,
+    status: str = "completed",
+    error: str | None = None,
+) -> ExperimentRunRecord:
+    """Record DL-CV in the same lineage store as ML training runs.
+
+    Fold membership uses positional-index hashes tied to the dataset
+    identity instead of storing potentially huge index arrays in SQLite.
+    The metric contract stays family-specific until ML persists matching
+    split fingerprints and metric semantics.
+    """
+    payload = result or {}
+    protocol = payload.get("protocol") or {}
+    metric_mean = payload.get("metric_mean") or {}
+    metric_std = payload.get("metric_std") or {}
+    fold_results = payload.get("fold_results") or []
+
+    if task == "classification":
+        primary_metric = "f1_macro"
+        metric_direction = "maximize"
+        metric_implementation = "sklearn.metrics.f1_score(average='macro')"
+    else:
+        primary_metric = "neg_root_mean_squared_error"
+        metric_direction = "maximize"
+        metric_implementation = "-sqrt(sklearn.metrics.mean_squared_error)"
+
+    if status == "completed":
+        cv_scores = (
+            [row.get("metrics", {}).get(primary_metric) for row in fold_results]
+            if task == "classification"
+            else [
+                -float(row["metrics"]["rmse"])
+                for row in fold_results
+                if row.get("metrics", {}).get("rmse") is not None
+            ]
+        )
+        cv_mean = (
+            float(metric_mean[primary_metric])
+            if task == "classification" and primary_metric in metric_mean
+            else -float(metric_mean["rmse"])
+            if task == "regression" and metric_mean.get("rmse") is not None
+            else None
+        )
+        cv_std = (
+            float(metric_std[primary_metric])
+            if task == "classification" and primary_metric in metric_std
+            else float(metric_std["rmse"])
+            if task == "regression" and metric_std.get("rmse") is not None
+            else None
+        )
+    else:
+        cv_scores = None
+        cv_mean = None
+        cv_std = None
+
+    return ExperimentRunRecord(
+        run_id=f"run-{uuid_hex12()}",
+        family="dl.cross_validation",
+        mode=mode,
+        status=status,
+        job_id=job_id,
+        dataset=_dataset_lineage(dataset_view),
+        feature_configuration=_feature_configuration(dataset_view),
+        preprocessing={
+            "enabled": True,
+            "pipeline": (
+                "estimator-owned feature/target standardization fitted "
+                "inside each outer training fold"
+            ),
+        },
+        algorithm={
+            "name": network_name,
+            "task": task,
+            "engine": "torch",
+            "toolkit_version": toolkit_version,
+            "convergence": None,
+        },
+        hyperparameters={
+            "requested": json_safe(dict(hyperparams or {})),
+            "tuned": False,
+        },
+        random_seed=int(random_seed),
+        cross_validation={
+            "cv_folds": int(folds),
+            "cv_strategy": strategy,
+            "tuning": False,
+            "protocol": json_safe(protocol),
+            "split_fingerprint": protocol.get("split_fingerprint"),
+            "fold_index_fingerprints": protocol.get("fold_index_fingerprints"),
+        },
+        evaluation={
+            "cv_scores": cv_scores,
+            "cv_mean": cv_mean,
+            "cv_std": cv_std,
+            "primary_metric": primary_metric,
+            "metric_direction": metric_direction,
+            "metric_implementation": metric_implementation,
+            "metric_contract": "pharmaml-dl-cv/1",
+            "metrics_mean": json_safe(metric_mean) if status == "completed" else None,
+            "metrics_std": json_safe(metric_std) if status == "completed" else None,
+        },
+        model_artifact=None,
+        environment=environment,
+        logs={
+            "job_id": job_id,
+            "stage": status,
+            "history": (
+                f"GET /api/v1/jobs/{job_id}"
+                if job_id
+                else "sync mode (no job history)"
+            ),
+        },
+        started_at=started_at,
+        completed_at=completed_at,
+        error=error,
+    )
 
 def training_result_primary_metric(task: str) -> str:
     """The CV scorer the trainer used for this task (training.py pins it)."""

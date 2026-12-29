@@ -21,7 +21,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Still tree-only: `shap_summary` explicitly refuses Torch estimators. DL now has a separate local Integrated Gradients lane for the six supervised tabular Torch families; it is not presented as SHAP or as a replacement for graph/sequence-specific explainers. |
 | Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
-| Cross-validation | ML training CV (`ml.train`) | DL → Evaluate | DL has a separate fixed-configuration CV endpoint with fresh estimators per fold, fold-local scaling/early stopping, StratifiedKFold, shuffled KFold, GroupKFold and Bemis–Murcko scaffold GroupKFold. This is not yet a fair ML-vs-DL comparison: ML and DL expose different CV metric/provenance contracts, and the shared run comparator only accepts completed `ml.train` records. Do not rank their CV scores together. |
+| Cross-validation | ML training CV (`ml.train`) and DL-CV (`dl.cross_validation`) | DL → Evaluate | DL-CV success, failure and cancellation now enter the existing RunStore. Records include dataset SHA-256, ordered-feature and target-vector hashes, per-fold train/validation index hashes, a combined split fingerprint, metric definitions and environment provenance. This is not yet a fair ML-vs-DL comparison: ML does not yet persist matching immutable fold fingerprints/metric semantics, and the shared comparator remains ML-only. Do not rank their CV scores together. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
 
 ## Implemented in this increment
@@ -42,12 +42,12 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **Fair ML/DL comparison:** define a shared task-specific metric contract and
-   identical immutable row indices for each outer fold (or one untouched test
-   set). Add DL run records to the existing lineage store and extend the
-   comparator only when dataset content hash, target, feature order, split
-   indices/hash, metric implementation and evaluation sample are identical.
-   Until then, the current run comparator remains ML-only.
+1. **Fair ML/DL comparison:** extend ML run lineage with the same immutable
+   fold-index fingerprints and exact metric implementation metadata already
+   captured by DL-CV. Then define a shared task-specific metric contract and
+   permit comparison only when dataset content hash, target-vector hash,
+   feature order, split fingerprint, metric implementation and evaluation
+   sample are identical. Until then, the current comparator remains ML-only.
 2. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining model-specific
    controls and explicit representation boundaries.

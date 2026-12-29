@@ -115,6 +115,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from pharmaml import __version__ as _toolkit_version
 from pharmaml.application.deep_learning import (
     HYPERPARAM_SPEC,
     MIN_MPNN_ROWS,
@@ -167,6 +168,8 @@ from pharmaml.ml.hpo import (
 from pharmaml.ml.mpnn import DMPNN
 from pharmaml.ml.pruning import count_sparsity, magnitude_mask
 from pharmaml.ml.quantization import quantization_report
+from pharmaml.ml.provenance import environment_snapshot
+from pharmaml.runtime.runs import build_dl_cross_validation_run
 from pharmaml.viz.report import export_table
 
 from ..jobs import CancelledJob
@@ -340,18 +343,57 @@ def _dl_cv_body(
     dataset_id: str, dataset_X, dataset_y, network_name: str,
     hyperparams: dict[str, Any] | None, folds: int, strategy: str, seed: int,
     groups=None, smiles=None, manager=None, job_id: str | None = None,
-    cancel_event=None,
+    cancel_event=None, run_store=None, dataset_view=None, mode: str = "job",
 ) -> dict:
-    """Compatibility facade to the Application-layer CV use case."""
+    """Run fold-isolated CV and record success/failure lineage."""
+    from datetime import datetime, timezone
+
     from pharmaml.application.descriptors import UseCaseCancelled
+
+    started_at = datetime.now(timezone.utc).isoformat()
+
+    def record_run(
+        status: str, result: dict[str, Any] | None = None,
+        error: str | None = None,
+    ) -> None:
+        if run_store is None or dataset_view is None:
+            return
+        run_store.register(
+            build_dl_cross_validation_run(
+                mode=mode,
+                job_id=job_id,
+                dataset_view=dataset_view,
+                network_name=network_name,
+                task=NETWORKS[network_name][1],
+                hyperparams=hyperparams,
+                folds=folds,
+                strategy=strategy,
+                random_seed=seed,
+                result=result,
+                environment=environment_snapshot(),
+                toolkit_version=_toolkit_version,
+                started_at=started_at,
+                completed_at=datetime.now(timezone.utc).isoformat(),
+                status=status,
+                error=error,
+            )
+        )
+
     try:
-        return cross_validate_tabular_network(
+        result = cross_validate_tabular_network(
             dataset_id, dataset_X, dataset_y, network_name, hyperparams,
             folds, strategy, seed, groups=groups, smiles=smiles,
             manager=manager, job_id=job_id, cancel_event=cancel_event,
         )
     except UseCaseCancelled as exc:
+        record_run("cancelled", error=f"{type(exc).__name__}: {exc}")
         raise CancelledJob(str(exc)) from exc
+    except Exception as exc:
+        record_run("failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+
+    record_run("completed", result=result)
+    return result
 
 
 def _build_search_space(
@@ -598,6 +640,9 @@ def dl_cross_validation(
         "hyperparams": hyperparams, "folds": req.folds,
         "strategy": strategy, "seed": req.seed,
         "groups": groups, "smiles": smiles,
+        "run_store": request.app.state.run_store,
+        "dataset_view": dataset.view(),
+        "mode": req.mode,
     }
     if req.mode == "sync":
         try:
