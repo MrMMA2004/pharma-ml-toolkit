@@ -224,6 +224,8 @@ type ActiveLearningRetrainRequestDto =
   components["schemas"]["ActiveLearningRetrainRequest"];
 type TransferEvaluateRequestDto =
   components["schemas"]["TransferEvaluateRequest"];
+type MLNestedValidationRequestDto =
+  components["schemas"]["MLNestedValidationRequest"];
 
 /**
  * The AD analyze engine's own feature cap (applicability_domain.py's
@@ -3271,17 +3273,18 @@ export const mlApi = {
   async nestedValidate(
     options: MLNestedValidationOptions,
   ): Promise<MLNestedValidationSubmission> {
+    const request: MLNestedValidationRequestDto = {
+      dataset_id: options.datasetId,
+      features: [...options.features],
+      group_column: options.groupColumn ?? null,
+      outer_folds: options.outerFolds,
+      inner_folds: options.innerFolds,
+      seed: options.seed,
+      mode: options.mode ?? "job",
+    };
     const raw = await api.post<Record<string, unknown>>(
       "/api/v1/ml/nested-validation",
-      {
-        dataset_id: options.datasetId,
-        features: [...options.features],
-        group_column: options.groupColumn ?? null,
-        outer_folds: options.outerFolds,
-        inner_folds: options.innerFolds,
-        seed: options.seed,
-        mode: options.mode ?? "job",
-      },
+      request,
     );
     if (raw["mode"] === "sync") {
       return {
