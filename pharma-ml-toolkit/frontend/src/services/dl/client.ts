@@ -689,12 +689,39 @@ export function parseDLCrossValidationResult(
   if (protocol["outer_validation_used_for_fitting_or_early_stopping"] !== false) {
     throw new Error(`${what}: outer validation isolation was not confirmed`);
   }
-  if (Object.keys(means).length === 0 || Object.keys(means).some((key) => !(key in deviations))) {
+  const metricNames = Object.keys(means).sort();
+  if (
+    metricNames.length === 0 ||
+    metricNames.join("|") !== Object.keys(deviations).sort().join("|") ||
+    Object.values(deviations).some((value) => value < 0)
+  ) {
     throw new Error(`${what}: aggregate metric mean/std mismatch`);
   }
+  for (const [index, fold] of foldResults.entries()) {
+    if (
+      fold.fold !== index + 1 ||
+      Object.keys(fold.metrics).sort().join("|") !== metricNames.join("|")
+    ) {
+      throw new Error(`${what}: fold numbering or metric keys are inconsistent`);
+    }
+    if (
+      (strategy === "group" || strategy === "scaffold") &&
+      (
+        fold.groups_disjoint !== true ||
+        fold.group_count_train == null ||
+        fold.group_count_validation == null ||
+        !Number.isInteger(fold.group_count_train) ||
+        !Number.isInteger(fold.group_count_validation) ||
+        fold.group_count_train < 1 ||
+        fold.group_count_validation < 1
+      )
+    ) {
+      throw new Error(`${what}: group/scaffold fold lacks verified group separation`);
+    }
+  }
   return {
-    dataset_id: raw["dataset_id"],
-    network: raw["network"],
+    dataset_id: raw["dataset_id"] as string,
+    network: raw["network"] as string,
     task,
     strategy: strategy as DLCrossValidationResult["strategy"],
     folds: Number(folds),
