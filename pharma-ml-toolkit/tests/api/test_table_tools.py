@@ -170,6 +170,25 @@ def test_merge_preview_uses_a_second_registered_dataset(client):
     assert body["second_dataset_id"] == right["dataset_id"]
 
 
+def test_merge_preflights_many_to_many_output_before_materializing(client):
+    duplicate_rows = 3_200
+    left_csv = "compound,pIC50\\n" + ("A,6.1\\n" * duplicate_rows)
+    right_csv = "compound,solubility\\n" + ("A,1.1\\n" * duplicate_rows)
+    left = _upload(client, "left-duplicates.csv", left_csv, "pIC50")
+    right = _upload(client, "right-duplicates.csv", right_csv, "solubility")
+
+    response = _reshape(
+        client,
+        left["dataset_id"],
+        operation="merge",
+        second_dataset_id=right["dataset_id"],
+        on="compound",
+        how="left",
+    )
+    assert response.status_code == 422
+    assert "estimated to produce" in response.json()["detail"]
+    assert "output budget" in response.json()["detail"]
+
 def test_combine_requires_a_second_registered_dataset(client):
     source = _upload(client, "potency.csv", SOURCE_CSV, "pIC50")
     response = _reshape(
