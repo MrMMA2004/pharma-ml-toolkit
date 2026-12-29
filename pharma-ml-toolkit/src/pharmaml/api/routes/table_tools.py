@@ -35,6 +35,7 @@ from ..stores import MAX_UPLOAD_BYTES, DatasetStore, json_safe
 router = APIRouter(prefix="/datasets", tags=["datasets"])
 
 MAX_TABLE_TOOL_ROWS = 100_000
+MAX_TABLE_TOOL_INPUT_CELLS = 5_000_000
 MAX_TABLE_TOOL_OUTPUT_CELLS = 10_000_000
 MAX_TABLE_TOOL_PREVIEW_ROWS = 40
 
@@ -122,7 +123,42 @@ def _check_input_frame(frame: pd.DataFrame, label: str) -> None:
         )
     if frame.shape[1] > 500:
         raise ValueError(f"{label} has more than 500 columns.")
+    if frame.shape[0] * frame.shape[1] > MAX_TABLE_TOOL_INPUT_CELLS:
+        raise ValueError(
+            f"{label} exceeds the Table Tools input budget of "
+            f"{MAX_TABLE_TOOL_INPUT_CELLS:,} cells."
+        )
 
+
+def _estimate_merge_rows(
+    left: pd.DataFrame,
+    right: pd.DataFrame,
+    *,
+    on: str,
+    how: Literal["inner", "left", "outer"],
+) -> int:
+    """Estimate join cardinality without materializing a potentially huge join.
+
+    pandas merges matching null keys with other null keys. Series.value_counts
+    plus aligned counts follows that behavior while keeping the preflight
+    bounded by the number of distinct keys, not the many-to-many output.
+    """
+    left_counts = left[on].value_counts(dropna=False, sort=False).rename("left")
+    right_counts = right[on].value_counts(dropna=False, sort=False).rename("right")
+    counts = pd.concat([left_counts, right_counts], axis=1)
+    left_n = counts["left"].fillna(0)
+    right_n = counts["right"].fillna(0)
+
+    matched_rows = int((left_n * right_n).sum())
+    if how == "inner":
+        return matched_rows
+
+    unmatched_left = int(left_n[right_n == 0].sum())
+    if how == "left":
+        return matched_rows + unmatched_left
+
+    unmatched_right = int(right_n[left_n == 0].sum())
+    return matched_rows + unmatched_left + unmatched_right
 
 def _execute_operation(
     source: pd.DataFrame,
@@ -152,6 +188,22 @@ def _execute_operation(
         assert second is not None
         if not req.on:
             raise ValueError("Merge requires a shared key column.")
+        estimated_rows = _estimate_merge_rows(
+            source,
+            second,
+            on=req.on,
+            how=req.how,
+        )
+        estimated_columns = source.shape[1] + second.shape[1] - 1
+        estimated_cells = estimated_rows * estimated_columns
+        if estimated_cells > MAX_TABLE_TOOL_OUTPUT_CELLS:
+            raise ValueError(
+                f"Merge is estimated to produce {estimated_rows:,} rows × "
+                f"{estimated_columns:,} columns ({estimated_cells:,} cells), "
+                f"exceeding the Table Tools output budget of "
+                f"{MAX_TABLE_TOOL_OUTPUT_CELLS:,} cells. Check duplicate join "
+                "keys or aggregate the inputs before merging."
+            )
         return merge_frames(source, second, on=req.on, how=req.how)
     if req.operation == "groupby":
         if not req.by:
