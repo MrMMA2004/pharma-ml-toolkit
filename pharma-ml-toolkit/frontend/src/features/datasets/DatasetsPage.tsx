@@ -1352,6 +1352,7 @@ export function DatasetsPage({
     }
     setDescriptorBusy(true);
     setChemError(null);
+    setChemJobId(null);
     setFpMatrix(null);
     try {
       const response = await chemistryApi.descriptors(lines, {
@@ -1383,6 +1384,7 @@ export function DatasetsPage({
     }
     setFingerprintBusy(true);
     setChemError(null);
+    setChemJobId(null);
     setDescriptorFrame(null);
     try {
       const response = await chemistryApi.fingerprints(lines, {
