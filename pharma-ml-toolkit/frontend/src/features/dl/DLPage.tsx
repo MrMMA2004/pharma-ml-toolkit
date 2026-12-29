@@ -97,6 +97,7 @@ import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsC
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
+import { DLCrossValidationLane } from "@/features/modelEvaluation/DLCrossValidationLane";
 import { ConformalEvaluationLane } from "@/features/modelEvaluation/ConformalEvaluationLane";
 import { ModelOutputSensitivityLane } from "@/features/modelEvaluation/ModelOutputSensitivityLane";
 import { IntegratedGradientsLane } from "@/features/modelEvaluation/IntegratedGradientsLane";
@@ -1378,6 +1379,8 @@ export function DLPage({
   const [sensitivityStageResult, setSensitivityStageResult] =
     useState<StageResultPayload | null>(null);
   const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [crossValidationStageResult, setCrossValidationStageResult] =
     useState<StageResultPayload | null>(null);
 
   // stage 10: visualize (the loss-curve figure artifact)
@@ -2800,7 +2803,8 @@ export function DLPage({
           predictResult === null &&
           conformalStageResult === null &&
           sensitivityStageResult === null &&
-          integratedGradientsStageResult === null
+          integratedGradientsStageResult === null &&
+          crossValidationStageResult === null
         ) {
           return null;
         }
@@ -2813,6 +2817,7 @@ export function DLPage({
           conformalStageResult,
           sensitivityStageResult,
           integratedGradientsStageResult,
+          crossValidationStageResult,
         ]) {
           if (payload === null) continue;
           rows.push(...(payload.rows ?? []));
@@ -4128,6 +4133,11 @@ export function DLPage({
           model={trainedModel}
           datasets={datasets}
           onResult={setIntegratedGradientsStageResult}
+        />
+        <DLCrossValidationLane
+          model={trainedModel}
+          datasets={datasets}
+          onResult={setCrossValidationStageResult}
         />
         </>
       )}
