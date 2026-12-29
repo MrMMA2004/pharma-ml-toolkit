@@ -8594,6 +8594,105 @@
         "title": "ModelArtifactRequest",
         "type": "object"
       },
+      "MoleculeSurgeryRequest": {
+        "description": "Bounded ring-topology enumeration or seeded scaffold-hop crossover.",
+        "properties": {
+          "children": {
+            "default": 4,
+            "maximum": 8,
+            "minimum": 1,
+            "title": "Children",
+            "type": "integer"
+          },
+          "max_ring_size": {
+            "default": 8,
+            "maximum": 12,
+            "minimum": 4,
+            "title": "Max Ring Size",
+            "type": "integer"
+          },
+          "max_smiles_length": {
+            "default": 120,
+            "maximum": 300,
+            "minimum": 20,
+            "title": "Max Smiles Length",
+            "type": "integer"
+          },
+          "min_heavy_atoms": {
+            "default": 3,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Min Heavy Atoms",
+            "type": "integer"
+          },
+          "min_ring_size": {
+            "default": 5,
+            "maximum": 11,
+            "minimum": 3,
+            "title": "Min Ring Size",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "topology",
+              "breed"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "parent_a": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent A"
+          },
+          "parent_b": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent B"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 999999,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Smiles"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "MoleculeSurgeryRequest",
+        "type": "object"
+      },
       "MpnnPredictRequest": {
         "description": "POST /api/v1/dl/mpnn-predict — raw SMILES rows.",
         "properties": {
@@ -20982,6 +21081,50 @@
           }
         },
         "summary": "Train Prior",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
+    "/api/v1/generative/surgery": {
+      "post": {
+        "description": "Enumerate conservative ring-topology moves or create a seeded scaffold-hop litter using the current RDKit engines.",
+        "operationId": "molecule_surgery_api_v1_generative_surgery_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoleculeSurgeryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Molecule Surgery",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Molecule Surgery",
         "tags": [
           "generative"
         ]
