@@ -151,6 +151,12 @@ export function DLCrossValidationLane({
       onResult?.(null);
       return;
     }
+    const metricSummary = Object.fromEntries(
+      Object.entries(result.metric_mean).flatMap(([name, mean]) => [
+        [name, mean],
+        [`sd_${name}`, result.metric_std[name] ?? null],
+      ]),
+    );
     const rows: Array<Record<string, unknown>> = [
       {
         kind: "cross_validation_summary",
@@ -160,13 +166,31 @@ export function DLCrossValidationLane({
         strategy: result.strategy,
         folds: result.folds,
         seed: result.seed,
-        metric_mean: result.metric_mean,
-        metric_std: result.metric_std,
-        protocol: result.protocol,
+        ...metricSummary,
+        outer_validation_isolated:
+          result.protocol["outer_validation_used_for_fitting_or_early_stopping"] === false,
+        hyperparameter_policy: String(
+          result.protocol["hyperparameter_policy"] ?? "not reported",
+        ),
+        selection_warning: String(result.protocol["selection_warning"] ?? ""),
       },
       ...result.fold_results.map((fold) => ({
         kind: "cross_validation_fold",
-        ...fold,
+        fold: fold.fold,
+        seed: fold.seed,
+        train_rows: fold.train_rows,
+        validation_rows: fold.validation_rows,
+        fit_seconds: fold.fit_seconds,
+        ...fold.metrics,
+        device_used: String(fold.training["device_used"] ?? ""),
+        epochs_requested: fold.training["epochs_requested"] ?? null,
+        epochs_run: fold.training["epochs_run"] ?? null,
+        best_internal_validation_loss:
+          fold.training["best_internal_validation_loss"] ?? null,
+        stopped_early: fold.training["stopped_early"] ?? null,
+        groups_disjoint: fold.groups_disjoint ?? null,
+        group_count_train: fold.group_count_train ?? null,
+        group_count_validation: fold.group_count_validation ?? null,
       })),
     ];
     onResult?.({ title: "DL cross-validation", rows });
