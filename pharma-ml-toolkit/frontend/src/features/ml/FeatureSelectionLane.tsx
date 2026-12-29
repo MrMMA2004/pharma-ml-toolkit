@@ -102,7 +102,7 @@ export function FeatureSelectionLane({
         target: appliedDataset.target,
         task: appliedDataset.task,
         selected_columns: [...report.selectedColumns],
-        source_dataset_id: selected?.dataset_id ?? report.datasetId,
+        source_dataset_id: report.datasetId,
       });
     }
     onResult({
@@ -411,14 +411,20 @@ export function FeatureSelectionLane({
               disabled={
                 applyBusy ||
                 busy ||
+                appliedDataset !== null ||
                 selected === null ||
+                selected.dataset_id !== report.datasetId ||
                 selected.target === null ||
                 selected.task === null ||
                 !selected.sha256 ||
                 report.selectedColumns.length === 0
               }
             >
-              {applyBusy ? "Creating derived dataset…" : "Create derived dataset"}
+              {applyBusy
+                ? "Creating derived dataset…"
+                : appliedDataset !== null
+                  ? "Derived dataset created"
+                  : "Create derived dataset"}
             </Button>
           </div>
         ) : null}
