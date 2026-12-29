@@ -98,13 +98,28 @@ export function parseNumericMatrix(text: string): NumericMatrix {
   }
 
   const firstRow = rows[0] ?? [];
-  const hasHeader =
-    rows.length > 1 &&
+  const followingRowsAreNumeric = rows.length > 1 && rows.slice(1).every((row) => {
+    const candidate = row.slice(1);
+    const looksLikeLabelColumn =
+      row.length > 1 &&
+      row[0]?.trim() !== "" &&
+      !isNumberOrMissing(row[0] ?? "") &&
+      candidate.length > 0 &&
+      candidate.every(isNumberOrMissing);
+    return looksLikeLabelColumn || row.every(isNumberOrMissing);
+  });
+  const firstRowHasColumnLabels =
     firstRow.length >= 2 &&
-    firstRow.slice(1).some((cell) => cell.trim() !== "") &&
-    firstRow.slice(1).every(isNumberOrMissing) &&
-    firstRow[0]?.trim() !== "" &&
-    !isNumberOrMissing(firstRow[0] ?? "");
+    firstRow.slice(1).some(
+      (cell) => cell.trim() !== "" && !isNumberOrMissing(cell),
+    );
+  // A non-numeric top-left cell plus textual column labels is a header.
+  // A non-numeric first column with numeric values is instead a row-label
+  // column, so the first data row is never discarded.
+  const hasHeader =
+    followingRowsAreNumeric &&
+    firstRowHasColumnLabels &&
+    (firstRow[0]?.trim() === "" || !isNumberOrMissing(firstRow[0] ?? ""));
   const dataRows = hasHeader ? rows.slice(1) : rows;
   const rowLabelsPresent =
     dataRows.length > 0 &&
