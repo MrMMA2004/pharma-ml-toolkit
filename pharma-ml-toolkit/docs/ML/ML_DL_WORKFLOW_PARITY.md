@@ -21,7 +21,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Still tree-only: `shap_summary` explicitly refuses Torch estimators. DL now has a separate local Integrated Gradients lane for the six supervised tabular Torch families; it is not presented as SHAP or as a replacement for graph/sequence-specific explainers. |
 | Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
-| CV model comparison | ML cross-validation lane | DL | DL has a separate fixed-configuration CV endpoint. Each fold creates a fresh Torch estimator; scaling and early stopping remain inside the outer training fold. Stratified, shuffled KFold, GroupKFold, and Bemis–Murcko scaffold GroupKFold are supported. HPO is excluded because unbiased assessment after parameter selection requires nested CV. |
+| Cross-validation | ML training CV (`ml.train`) | DL → Evaluate | DL has a separate fixed-configuration CV endpoint with fresh estimators per fold, fold-local scaling/early stopping, StratifiedKFold, shuffled KFold, GroupKFold and Bemis–Murcko scaffold GroupKFold. This is not yet a fair ML-vs-DL comparison: ML and DL expose different CV metric/provenance contracts, and the shared run comparator only accepts completed `ml.train` records. Do not rank their CV scores together. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
 
 ## Implemented in this increment
@@ -42,19 +42,22 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **DL cross-validation:** introduce fold-aware training with per-fold
-   isolation of preprocessing, tuning, and early stopping. Only then surface
-   fold metrics in the shared model comparison view.
+1. **Fair ML/DL comparison:** define a shared task-specific metric contract and
+   identical immutable row indices for each outer fold (or one untouched test
+   set). Add DL run records to the existing lineage store and extend the
+   comparator only when dataset content hash, target, feature order, split
+   indices/hash, metric implementation and evaluation sample are identical.
+   Until then, the current run comparator remains ML-only.
 2. **Shared experiment configuration:** factor common split/seed/metric
-   contracts into typed shared frontend modules while retaining different
-   model-specific controls.
-3. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
+   contracts into typed shared frontend modules while retaining model-specific
+   controls and explicit representation boundaries.
+3. **Nested model selection:** add inner-fold HPO within each outer training
+   fold before reporting post-selection estimates; fixed-parameter DL CV must
+   remain clearly labelled as such.
+4. **Conformal robustness:** add explicit scaffold/group-aware calibration/test
    partitioning where the domain supports it, and record the selected split
-   design in the evaluation result/provenance. The current shared panel uses a
-   seeded random partition and explicitly states the exchangeability assumption.
-4. **Cross-family comparison:** compare ML and DL models only on a common,
-   explicitly defined held-out dataset and metric contract; do not compare
-   ML CV means with DL validation scores as if they were equivalent.
+   design in evaluation provenance. The current shared panel uses a seeded
+   random partition and explicitly states the exchangeability assumption.
 
 ## Additional audit correction
 
