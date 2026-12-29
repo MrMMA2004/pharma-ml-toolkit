@@ -301,15 +301,35 @@ def _register_result(
         "task": dataset.task,
         "parameters": {
             "axis": req.axis if req.operation == "combine" else None,
-            "how": req.how if req.operation == "merge" else None,
+            "keys": req.keys if req.operation == "combine" else None,
             "on": req.on if req.operation == "merge" else None,
+            "how": req.how if req.operation == "merge" else None,
             "by": req.by if req.operation == "groupby" else None,
+            "aggregations": req.aggregations if req.operation == "groupby" else None,
             "index": req.index if req.operation == "pivot" else None,
             "pivot_columns": req.columns if req.operation == "pivot" else None,
             "values": req.values if req.operation == "pivot" else None,
-            "aggregation": req.aggregation
-            if req.operation in {"resample", "rolling"}
-            else None,
+            "aggfunc": req.aggfunc if req.operation == "pivot" else None,
+            "column": req.column if req.operation == "clean_strings" else None,
+            "strip": req.strip if req.operation == "clean_strings" else None,
+            "lowercase": req.lowercase if req.operation == "clean_strings" else None,
+            "uppercase": req.uppercase if req.operation == "clean_strings" else None,
+            "collapse_whitespace": (
+                req.collapse_whitespace if req.operation == "clean_strings" else None
+            ),
+            "drop_missing": req.drop_missing if req.operation == "clean_strings" else None,
+            "time_column": (
+                req.time_column if req.operation in {"resample", "rolling"} else None
+            ),
+            "value_columns": (
+                req.value_columns if req.operation in {"resample", "rolling"} else None
+            ),
+            "rule": req.rule if req.operation == "resample" else None,
+            "aggregation": (
+                req.aggregation if req.operation in {"resample", "rolling"} else None
+            ),
+            "window": req.window if req.operation == "rolling" else None,
+            "min_periods": req.min_periods if req.operation == "rolling" else None,
             "expression": req.expression if req.operation == "filter" else None,
         },
         "report": _report_payload(report),
