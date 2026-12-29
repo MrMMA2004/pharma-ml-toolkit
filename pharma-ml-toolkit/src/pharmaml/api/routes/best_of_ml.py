@@ -31,9 +31,10 @@ MAX_NUMERIC_FEATURES = 64
 MAX_RECOMMENDER_USERS = 200
 MAX_RECOMMENDER_ITEMS = 200
 MAX_ADVERSARIAL_AUDIT_ROWS = 400
-MAX_TRANSACTIONS = 5_000
-MAX_TRANSACTION_ITEMS = 100
-MAX_UNIQUE_ITEMS = 60
+MAX_TRANSACTIONS = 2_000
+MAX_TRANSACTION_ITEMS = 50
+MAX_UNIQUE_ITEMS = 30
+MAX_ANN_VECTORS = 1_500
 
 
 def _dataset_frame(request: Request, dataset_id: str) -> tuple[Any, pd.DataFrame]:
@@ -314,8 +315,8 @@ def ann_search(req: AnnSearchRequest, request: Request) -> dict[str, Any]:
     _record, frame = _dataset_frame(request, req.dataset_id)
     try:
         vectors, dropped = _numeric_matrix(frame, req.features, min_rows=req.n_queries + req.k)
-        if vectors.shape[0] > 3_000:
-            raise ValueError("ANN benchmarking is limited to 3,000 complete vectors.")
+        if vectors.shape[0] > MAX_ANN_VECTORS:
+            raise ValueError(f"ANN benchmarking is limited to {MAX_ANN_VECTORS:,} complete vectors.")
         if vectors.shape[1] > 64:
             raise ValueError("ANN benchmarking is limited to 64 dimensions.")
         from pharmaml.ml.annsearch import ann_benchmark
