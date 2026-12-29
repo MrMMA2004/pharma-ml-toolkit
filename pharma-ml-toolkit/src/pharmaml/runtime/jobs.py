@@ -223,10 +223,6 @@ class JobManager:
                 for handle in self._jobs.values()
                 if (
                     handle.record.state in _TERMINAL_JOB_STATES
-                    and (
-                        handle.future is None
-                        or handle.future.done()
-                    )
                 )
             ),
             key=lambda handle: (
