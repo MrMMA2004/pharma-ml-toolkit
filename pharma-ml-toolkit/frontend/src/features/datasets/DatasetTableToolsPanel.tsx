@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, Calculator, Play, Save } from "lucide-react";
+import { Calculator, Play, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
