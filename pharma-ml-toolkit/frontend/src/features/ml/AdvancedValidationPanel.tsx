@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { ShieldCheck, Sigma } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -189,7 +189,6 @@ export function AdvancedValidationPanel({
   const [resultMode, setResultMode] = useState<AnalysisMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const selectedIdRef = useRef(selected?.dataset_id ?? null);
 
   const selectedDataset =
     datasets.find((entry) => entry.dataset_id === datasetId) ?? null;
@@ -286,18 +285,6 @@ export function AdvancedValidationPanel({
       setBusy(false);
     }
   };
-
-  // Default to the current dataset when it changes, but never let a late
-  // request for an older selected dataset replace the current result.
-  if (selectedIdRef.current !== (selected?.dataset_id ?? null)) {
-    selectedIdRef.current = selected?.dataset_id ?? null;
-    setDatasetId(selected?.dataset_id ?? "");
-    setFeaturesText(selected?.feature_names.join(", ") ?? "");
-    setTarget(selected?.target ?? "");
-    setResult(null);
-    setResultMode(null);
-    onResult(null);
-  }
 
   const renderPartitionSelect = (
     label: string,
