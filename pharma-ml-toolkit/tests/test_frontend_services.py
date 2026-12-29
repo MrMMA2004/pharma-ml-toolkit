@@ -315,7 +315,13 @@ def test_dataset_rest_surface_covered() -> None:
         # confirmation surface (read-only by design)
         "/api/v1/datasets/bulk-preview": {"POST"},
     }
-    assert backend == expected | quality_lane, (
+    compatibility_card_aliases = {
+        "/api/v1/datasets/card": {"POST"},
+        "/api/v1/datasets/dataset-card": {"POST"},
+        "/api/v1/datasets/{dataset_id}/card": {"GET", "POST"},
+        "/api/v1/datasets/{dataset_id}/dataset-card": {"GET", "POST"},
+    }
+    assert backend == expected | quality_lane | compatibility_card_aliases, (
         f"the backend dataset routes moved: {backend}"
     )
 
