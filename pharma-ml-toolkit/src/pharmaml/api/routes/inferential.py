@@ -49,7 +49,7 @@ def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]
     total_values = 0
 
     try:
-        for index, group in enumerate(req.groups):
+        for group in req.groups:
             label = group.label.strip()
             if not label:
                 raise DataValidationError("group labels must not be blank")
