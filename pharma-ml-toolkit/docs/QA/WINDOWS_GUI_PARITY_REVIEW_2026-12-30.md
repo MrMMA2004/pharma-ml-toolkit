@@ -202,7 +202,9 @@ The route delegates to the existing, tested `pharmaml.utils.reshape` engines:
 Safety and lifecycle rules:
 
 - Read-only preview is the default action; registration is a separate explicit request.
-- Input rows, columns, and result cell counts are bounded.
+- Input rows, columns, and per-input cell counts are bounded.
+- Merge cardinality is estimated from per-key counts before materializing the join; oversized many-to-many output is rejected before the expensive allocation.
+- Final result cell counts are checked again after the engine returns.
 - The filter action uses the existing safe expression parser; it does not use `eval` or `DataFrame.query`.
 - A second registered dataset is required for Combine and Merge.
 - The preview reports resulting columns and shape before registration.
