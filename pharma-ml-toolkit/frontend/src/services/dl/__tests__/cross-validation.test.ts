@@ -132,7 +132,9 @@ describe("dlApi.crossValidate", () => {
     if (answer.mode !== "sync") throw new Error("unreachable");
     expect(answer.result.metric_mean.accuracy).toBe(0.84);
     expect(answer.result.fold_results).toHaveLength(2);
-    expect(answer.result.protocol.outer_validation_used_for_fitting_or_early_stopping).toBe(false);
+    expect(
+      answer.result.protocol.outer_validation_used_for_fitting_or_early_stopping,
+    ).toBe(false);
   });
 
   it("surfaces API errors without hiding the backend's detail", async () => {
@@ -161,7 +163,10 @@ describe("parseDLCrossValidationResult", () => {
   });
 
   it("rejects a result with an incomplete fold table", () => {
-    const broken = { ...CV_RESULT, fold_results: [CV_RESULT.fold_results[0]] };
+    const broken = {
+      ...CV_RESULT,
+      fold_results: [CV_RESULT.fold_results[0]],
+    };
     expect(() => parseDLCrossValidationResult(broken)).toThrow(
       /fold_results length does not match folds/,
     );
@@ -171,7 +176,10 @@ describe("parseDLCrossValidationResult", () => {
     const broken = {
       ...CV_RESULT,
       fold_results: [
-        { ...CV_RESULT.fold_results[0], metrics: { ...METRICS, accuracy: Number.NaN } },
+        {
+          ...CV_RESULT.fold_results[0],
+          metrics: { ...METRICS, accuracy: Number.NaN },
+        },
         CV_RESULT.fold_results[1],
       ],
     };
