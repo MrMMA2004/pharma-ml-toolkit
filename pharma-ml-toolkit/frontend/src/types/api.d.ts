@@ -2581,6 +2581,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docking/pocket/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pocket Extract */
+        post: operations["pocket_extract_api_v1_docking_pocket_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docking/receptor/prepare": {
         parameters: {
             query?: never;
@@ -10008,6 +10025,28 @@ export interface components {
             /** Smiles */
             smiles: string;
         };
+        /** MOAD-style residue-level PDB pocket extraction. */
+        PocketExtractRequest: {
+            /** Include Hetatm */
+            include_hetatm?: boolean;
+            /** Keep Whole Chains */
+            keep_whole_chains?: boolean;
+            /** Ligand Coords */
+            ligand_coords: number[][][];
+            /**
+             * Protein Pdb Text
+             * @maxLength 4000000
+             * @minLength 1
+             */
+            protein_pdb_text: string;
+            /**
+             * Residue Cutoff
+             * @default 5
+             * @exclusiveMinimum 0
+             * @maximum 50
+             */
+            residue_cutoff?: number;
+        };
         /**
          * PredictMultiResponseRequest
          * @description Inline rows -> multi-column predictions in the contract order.
@@ -16278,6 +16317,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PoseRmsdRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pocket_extract_api_v1_docking_pocket_extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PocketExtractRequest"];
             };
         };
         responses: {
