@@ -5735,6 +5735,24 @@ export interface paths {
             patch?: never;
             trace?: never;
         };
+
+        "/api/v1/ml/nested-validation": {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            get?: never;
+            put?: never;
+            /** Ml Nested Validation */
+            post: operations["ml_nested_validation_api_v1_ml_nested_validation_post"];
+            delete?: never;
+            options?: never;
+            head?: never;
+            patch?: never;
+            trace?: never;
+        };
         "/api/v1/docking/pocket/extract": {
             parameters: {
                 query?: never;
@@ -12041,6 +12059,37 @@ export interface components {
                  * @enum {string}
                  */
                 strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
+            };
+
+            /** Nested validation of the fixed ridge/logistic tuning procedures. */
+            MLNestedValidationRequest: {
+                /** Dataset Id */
+                dataset_id: string;
+                /** Features */
+                features?: string[] | null;
+                /** Group Column */
+                group_column?: string | null;
+                /**
+                 * Outer Folds
+                 * @default 3
+                 */
+                outer_folds?: number;
+                /**
+                 * Inner Folds
+                 * @default 3
+                 */
+                inner_folds?: number;
+                /**
+                 * Seed
+                 * @default 42
+                 */
+                seed?: number;
+                /**
+                 * Mode
+                 * @default job
+                 * @enum {string}
+                 */
+                mode?: "job" | "sync";
             };
 
         /** MOAD-style residue-level PDB pocket extraction. */
@@ -21540,6 +21589,42 @@ export interface operations {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MLCrossValidationRequest"];
+                };
+            };
+            responses: {
+                /** @description Successful Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation Error */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HTTPValidationError"];
+                    };
+                };
+            };
+        };
+
+        ml_nested_validation_api_v1_ml_nested_validation_post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MLNestedValidationRequest"];
                 };
             };
             responses: {
