@@ -297,7 +297,9 @@ function UnitConverterCard({ onRows }: { readonly onRows: (rows: PKPDQuickCalcul
   const units = unitsForDimension(dimension);
   const parsed = readNumber(valueText, true);
   const result = parsed === null ? null : convertUnits(parsed, fromUnit, toUnit);
-  const factor = UNIT_SCALES[dimension][fromUnit] / UNIT_SCALES[dimension][toUnit];
+  const factor =
+    (UNIT_SCALES[dimension][fromUnit] ?? Number.NaN) /
+    (UNIT_SCALES[dimension][toUnit] ?? Number.NaN);
 
   const changeDimension = (next: UnitDimension) => {
     const nextUnits = unitsForDimension(next);
