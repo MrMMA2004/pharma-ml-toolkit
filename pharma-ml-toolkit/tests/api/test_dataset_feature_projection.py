@@ -79,6 +79,41 @@ class TestDatasetFeatureProjection:
         assert derived_preview["columns"] == ["x2", "x1", "y"]
         assert derived_preview["rows"][0] == [0, 0, 0]
 
+    def test_preserves_missing_feature_cells_and_original_target(self, client: TestClient):
+        rows = ["x1,x2,y", "1,,0", "2,4,1", "3,6,0"]
+        response = client.post(
+            "/api/v1/datasets",
+            headers=auth_headers(),
+            files={"file": ("missing.csv", io.BytesIO(("\\n".join(rows) + "\\n").encode()), "text/csv")},
+            data={"target": "y", "task": "classification", "mode": "sync"},
+        )
+        assert response.status_code == 200, response.text
+        source = response.json()["dataset"]
+        projected = client.post(
+            f"/api/v1/datasets/{source['dataset_id']}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": ["x2", "x1"],
+                "source_sha256": source["sha256"],
+                "method": "variance",
+                "k": 2,
+                "cv": None,
+            },
+        )
+        assert projected.status_code == 200, projected.text
+        derived = projected.json()["dataset"]
+        preview = client.get(
+            f"/api/v1/datasets/{derived['dataset_id']}/preview?limit=10",
+            headers=auth_headers(),
+        )
+        assert preview.status_code == 200
+        assert preview.json()["rows"] == [
+            [None, 1, 0],
+            [4, 2, 1],
+            [6, 3, 0],
+        ]
+        assert projected.json()["provenance"]["missing_values_preserved"] is True
+
     def test_rejects_stale_source_hash_without_registering(self, client: TestClient):
         source_id, _ = upload_source(client)
         before = len(client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"])
