@@ -13578,6 +13578,101 @@
         ],
         "title": "XvgRequest",
         "type": "object"
+      },
+      "MLCrossValidationRequest": {
+        "description": "Fixed-configuration classical ML cross-validation.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "folds": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Folds",
+            "type": "integer"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "model_params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Params"
+          },
+          "preprocess": {
+            "default": true,
+            "title": "Preprocess",
+            "type": "boolean"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "strategy": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "stratified",
+              "kfold",
+              "group",
+              "scaffold"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "model"
+        ],
+        "title": "MLCrossValidationRequest",
+        "type": "object"
       }
     }
   },
@@ -23973,7 +24068,7 @@
     },
     "/api/v1/runs/compare": {
       "post": {
-        "description": "The G-7 cross-workflow comparison — compatibility-gated.\n\nOnly completed ``ml.train`` runs over the same dataset, task type\nand metric definition compare; everything else is refused with the\ndimension named (part24: never compare heterogeneous schemas).",
+        "description": "The G-7 cross-workflow comparison — compatibility-gated.\n\nCompleted ``ml.cross_validation`` and ``dl.cross_validation`` runs\ncompare only when dataset, target, ordered features, exact fold\nmembership and metric implementation match. Completed ``ml.train``\nCV records are also accepted only under the same selection policy.\nHeterogeneous or legacy records are refused, never coerced.",
         "operationId": "compare_runs_api_v1_runs_compare_post",
         "requestBody": {
           "content": {
@@ -25887,6 +25982,50 @@
         "summary": "Validate",
         "tags": [
           "workflow"
+        ]
+      }
+    },
+    "/api/v1/ml/cross-validation": {
+      "post": {
+        "description": "Run fixed-configuration, fold-isolated classical ML CV.",
+        "operationId": "ml_cross_validation_api_v1_ml_cross_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLCrossValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Cross Validation Api V1 Ml Cross Validation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Cross Validation",
+        "tags": [
+          "ml"
         ]
       }
     }
