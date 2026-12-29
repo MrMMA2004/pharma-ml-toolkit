@@ -358,7 +358,7 @@ function JobRunCard({
   const { t } = useTranslation();
   const strings = t.datasetsImport;
   const { snapshot, cancel } = useJob(jobId);
-  const relayed = useRef(false);
+  const relayedJobId = useRef<string | null>(null);
   const [relayError, setRelayError] = useState<string | null>(null);
   const view = snapshot?.view ?? null;
 
@@ -367,9 +367,10 @@ function JobRunCard({
       view !== null &&
       view.state === "COMPLETED" &&
       view.result_ready &&
-      !relayed.current
+      relayedJobId.current !== jobId
     ) {
-      relayed.current = true;
+      relayedJobId.current = jobId;
+      setRelayError(null);
       jobsApi
         .result(jobId)
         .then((response) => onResult(response.result))
