@@ -27,14 +27,13 @@ export function parseDelimitedTable(
 ): DelimitedTable {
   const text = source.replace(/^\uFEFF/, "");
   const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-  const selectedDelimiter =
-    delimiter ??
-    ([",", "\t", ";"] as const).sort(
-      (left, right) =>
-        countOutsideQuotes(firstLine, right) -
-        countOutsideQuotes(firstLine, left),
-    )[0] ??
-    ",";
+  const candidates: ("," | "\t" | ";")[] = [",", "\t", ";"];
+  candidates.sort(
+    (left, right) =>
+      countOutsideQuotes(firstLine, right) -
+      countOutsideQuotes(firstLine, left),
+  );
+  const selectedDelimiter = delimiter ?? candidates[0] ?? ",";
   const records: string[][] = [];
   let row: string[] = [];
   let cell = "";
