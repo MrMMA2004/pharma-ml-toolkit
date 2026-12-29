@@ -1316,7 +1316,7 @@ def image_lab_matrix(req: ImageMatrixRequest, request: Request) -> dict:
         "columns": list(req.columns),
         "row_labels": labels,
         "matrix": matrix,
-        "source_rows": int(len(frame)),
+        "source_rows": len(frame),
         "n_rows": int(matrix.shape[0]),
         "n_columns": int(matrix.shape[1]),
         "missing_cells": missing_cells,
