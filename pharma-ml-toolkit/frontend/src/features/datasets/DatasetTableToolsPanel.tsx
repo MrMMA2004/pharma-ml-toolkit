@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Calculator, Play, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,20 @@ import {
   type TableReshapePreview,
   type TableReshapeRequest,
 } from "@/services/datasets/client";
+
+type TableAggregation =
+  | "mean"
+  | "median"
+  | "std"
+  | "min"
+  | "max"
+  | "count"
+  | "sum"
+  | "nunique";
+
+const AGGREGATION_OPTIONS: readonly TableAggregation[] = [
+  "mean", "median", "std", "min", "max", "count", "sum", "nunique",
+];
 
 interface DatasetTableToolsPanelProps {
   readonly datasets: readonly DatasetView[];
@@ -83,16 +97,7 @@ export function DatasetTableToolsPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  type TableAggregation =
-    | "mean"
-    | "median"
-    | "std"
-    | "min"
-    | "max"
-    | "count"
-    | "sum"
-    | "nunique";
+  const selectedIdRef = useRef(selected?.dataset_id ?? null);
 
   const columns = selected?.columns ?? [];
   const secondChoices = useMemo(
@@ -163,7 +168,7 @@ export function DatasetTableToolsPanel({
     return request as unknown as TableReshapeRequest;
   };
 
-  const currentSignature = JSON.stringify(buildRequest("preview"));
+  const currentSignature = JSON.stringify({ sourceDatasetId: selected?.dataset_id ?? null, request: buildRequest("preview") });
   const canRegister =
     preview !== null &&
     previewSignature === currentSignature &&
@@ -171,6 +176,7 @@ export function DatasetTableToolsPanel({
     preview.preview.columns.includes(target);
 
   useEffect(() => {
+    selectedIdRef.current = selected?.dataset_id ?? null;
     setPreview(null);
     setPreviewSignature("");
     setTarget("");
@@ -201,6 +207,9 @@ export function DatasetTableToolsPanel({
       );
       if (result.mode !== "preview") {
         throw new Error("The Table Tools API returned an unexpected registration response.");
+      }
+      if (selectedIdRef.current !== selected.dataset_id) {
+        return;
       }
       setPreview(result);
       setPreviewSignature(currentSignature);
@@ -344,7 +353,7 @@ export function DatasetTableToolsPanel({
           <label className={labelClass}>
             Aggregation
             <select className={fieldClass} value={pivotAggregation} onChange={(event) => setPivotAggregation(event.target.value as TableAggregation)}>
-              {aggregationOptions.map((value) => <option key={value} value={value}>{value}</option>)}
+              {AGGREGATION_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
         </div>
@@ -402,7 +411,7 @@ export function DatasetTableToolsPanel({
           <label className={labelClass}>
             Aggregation
             <select className={fieldClass} value={timeAggregation} onChange={(event) => setTimeAggregation(event.target.value as TableAggregation)}>
-              {aggregationOptions.map((value) => <option key={value} value={value}>{value}</option>)}
+              {AGGREGATION_OPTIONS.map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
         </div>
@@ -423,10 +432,6 @@ export function DatasetTableToolsPanel({
       </label>
     );
   };
-
-  const aggregationOptions: readonly TableAggregation[] = [
-    "mean", "median", "std", "min", "max", "count", "sum", "nunique",
-  ];
 
   return (
     <div className="space-y-4">
