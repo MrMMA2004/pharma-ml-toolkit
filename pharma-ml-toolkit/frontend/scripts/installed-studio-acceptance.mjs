@@ -455,10 +455,22 @@ async function main() {
     page.on("response", (response) => {
       const url = response.url();
       const status = response.status();
-      if (url.includes("/api/v1/") && (status >= 500 || status === 422)) {
+      if (url.includes("/api/v1/") && (status >= 400 || status === 422)) {
         report.apiFailures.push({
           at: new Date().toISOString(),
           status,
+          url,
+        });
+      }
+      if (
+        url.includes("/api/v1/chemistry/fingerprints") ||
+        url.includes("/api/v1/jobs/")
+      ) {
+        report.apiTrace ??= [];
+        report.apiTrace.push({
+          at: new Date().toISOString(),
+          status,
+          method: response.request().method(),
           url,
         });
       }
