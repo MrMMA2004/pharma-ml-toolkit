@@ -38,6 +38,13 @@ function countStatus<T extends { readonly status: string }>(
   return rows.filter((row) => row.status.toLowerCase() === wanted).length;
 }
 
+function countJobState(
+  rows: readonly JobView[],
+  wanted: string,
+): number {
+  return rows.filter((row) => row.state.toLowerCase() === wanted).length;
+}
+
 function buildTables(
   snapshot: SessionSnapshot,
   includeRuns: boolean,
@@ -238,9 +245,9 @@ export function SessionReportPanel() {
         runs_failed: countStatus(runs, "failed"),
         runs_cancelled: countStatus(runs, "cancelled"),
         jobs_total: jobs.length,
-        jobs_completed: countStatus(jobs, "completed"),
-        jobs_failed: countStatus(jobs, "failed"),
-        jobs_cancelled: countStatus(jobs, "cancelled"),
+        jobs_completed: countJobState(jobs, "completed"),
+        jobs_failed: countJobState(jobs, "failed"),
+        jobs_cancelled: countJobState(jobs, "cancelled"),
         artifacts_total: current.artifacts.length,
         artifact_bytes: artifactBytes,
         distinct_run_datasets: uniqueDatasets.size,
