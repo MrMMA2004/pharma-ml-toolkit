@@ -205,10 +205,19 @@ export function DatasetTableUtilitiesLane({
           {merged ? (
             <>
               <TablePreview table={merged} />
-              <Button size="sm" disabled={busy || merged.rows.length === 0} onClick={selectMergedFile}>
-                <FileSpreadsheet aria-hidden className="h-4 w-4" />
-                Use merged file in dataset upload
-              </Button>
+              <div className="space-y-2 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold">Download</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" disabled={busy || merged.rows.length === 0}
+                    onClick={() => downloadText("merged-dataset.csv", encodeCsv(merged))}>
+                    Download merged CSV
+                  </Button>
+                  <Button size="sm" disabled={busy || merged.rows.length === 0} onClick={selectMergedFile}>
+                    <FileSpreadsheet aria-hidden className="h-4 w-4" />
+                    Use merged file in dataset upload
+                  </Button>
+                </div>
+              </div>
             </>
           ) : null}
         </CardContent>
@@ -237,6 +246,8 @@ export function DatasetTableUtilitiesLane({
             />
           </label>
           {splitTable ? (
+            <>
+            <TablePreview table={splitTable} />
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex flex-col gap-1 text-xs">
                 Rows per part
@@ -256,6 +267,7 @@ export function DatasetTableUtilitiesLane({
                 {splitTable.rows.length.toLocaleString("en-US")} data rows
               </span>
             </div>
+            </>
           ) : null}
           {splitError ? <p role="alert" className="text-xs text-[var(--color-destructive)]">{splitError}</p> : null}
           {parts.length > 0 ? (
