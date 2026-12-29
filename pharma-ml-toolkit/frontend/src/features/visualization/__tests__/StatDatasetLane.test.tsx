@@ -146,7 +146,7 @@ const CATALOG = {
 const DATASET: DatasetView = {
   dataset_id: "ds-stat",
   name: "assay.csv",
-  source_filename: "assay.csv",
+  source_filename: "assay-source.csv",
   size_bytes: 1024,
   shape: [4, 4],
   columns: ["a", "b", "c", "label"],
@@ -204,7 +204,7 @@ function batchFor(
 async function chooseDataset(): Promise<void> {
   await waitFor(() => {
     expect(
-      screen.getByRole("option", { name: "assay.csv (4 rows × 4 columns)" }),
+      screen.getByRole("option", { name: "assay.csv · assay-source.csv (4 rows × 4 columns)" }),
     ).toBeInTheDocument();
   });
   await userEvent.selectOptions(

@@ -3251,7 +3251,7 @@ export function VisualizationPage({
                 <option value="">Choose a registered dataset…</option>
                 {bridgeDatasets.map((entry) => (
                   <option key={entry.dataset_id} value={entry.dataset_id}>
-                    {`${entry.name} (${entry.shape[0]} rows × ${entry.columns.length} columns)`}
+                    {`${entry.name}${entry.source_filename !== entry.name ? ` · ${entry.source_filename}` : ""} (${entry.shape[0]} rows × ${entry.columns.length} columns)`}
                   </option>
                 ))}
               </select>
