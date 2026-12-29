@@ -1153,7 +1153,7 @@ def _ml_nested_validation_body(
     from pharmaml.exceptions import JobCancelled
 
     frame = dataset_X.loc[:, features].reset_index(drop=True).copy()
-    frame[target] = dataset_y.reset_index(drop=True)
+    frame[target] = pd.Series(dataset_y).reset_index(drop=True)
     if group_column is not None:
         frame[group_column] = dataset_frame[group_column].reset_index(drop=True)
 
