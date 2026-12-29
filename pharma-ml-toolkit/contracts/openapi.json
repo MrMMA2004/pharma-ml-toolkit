@@ -9110,6 +9110,74 @@
         "title": "NcaRequest",
         "type": "object"
       },
+      "NestedValidationRequest": {
+        "properties": {
+          "dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "inner_folds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "outer_folds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "features",
+          "target",
+          "task"
+        ],
+        "title": "NestedValidationRequest",
+        "type": "object"
+      },
       "NlmeFitRequest": {
         "properties": {
           "init": {
@@ -10569,6 +10637,59 @@
           }
         },
         "title": "PriorTrainRequest",
+        "type": "object"
+      },
+      "ProbabilityCalibrationRequest": {
+        "properties": {
+          "calibration_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "key": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "positive_label": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "test_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "train_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "train_dataset_id",
+          "calibration_dataset_id",
+          "test_dataset_id",
+          "features",
+          "target",
+          "key",
+          "positive_label"
+        ],
+        "title": "ProbabilityCalibrationRequest",
         "type": "object"
       },
       "ProfileRequest": {
@@ -13533,6 +13654,84 @@
           "target_column"
         ],
         "title": "TransferEvaluateRequest",
+        "type": "object"
+      },
+      "UncertaintyRequest": {
+        "properties": {
+          "alpha": {
+            "default": 0.1,
+            "exclusiveMaximum": 0.5,
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "calibration_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "diagnostics": {
+            "default": false,
+            "type": "boolean"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "key": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "type": "string"
+          },
+          "test_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "train_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "train_dataset_id",
+          "calibration_dataset_id",
+          "test_dataset_id",
+          "features",
+          "target",
+          "key",
+          "task"
+        ],
+        "title": "UncertaintyRequest",
         "type": "object"
       },
       "UnsupervisedFigureRequest": {
@@ -21691,6 +21890,141 @@
         "summary": "Active Learning Retrain",
         "tags": [
           "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested": {
+      "post": {
+        "description": "Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.",
+        "operationId": "nested_validation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NestedValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response NestedValidation",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nested Validation",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/probability-calibration": {
+      "post": {
+        "description": "Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.",
+        "operationId": "probability_calibration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProbabilityCalibrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response ProbabilityCalibration",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probability Calibration",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/uncertainty": {
+      "post": {
+        "description": "Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.",
+        "operationId": "uncertainty_analysis",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UncertaintyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response UncertaintyAnalysis",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Uncertainty Analysis",
+        "tags": [
+          "ml",
+          "advanced-validation"
         ]
       }
     },
