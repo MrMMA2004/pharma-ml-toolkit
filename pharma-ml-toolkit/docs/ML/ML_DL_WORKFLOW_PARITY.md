@@ -21,7 +21,7 @@ a tabular method applies to graph, sequence, or image representations.
 | Per-epoch loss monitoring | DL training telemetry | ML | Not directly portable: most classical estimators do not expose a compatible epoch history. Reuse generic chart primitives, not fabricated epoch curves. |
 | SHAP explainability | ML SHAP route | Tabular DL | Still tree-only: `shap_summary` explicitly refuses Torch estimators. DL now has a separate local Integrated Gradients lane for the six supervised tabular Torch families; it is not presented as SHAP or as a replacement for graph/sequence-specific explainers. |
 | Model-output sensitivity / feature permutation | `pharmaml.ml.xai.feature_permutation`, `POST /api/v1/ml/feature-permutation`, shared `ModelOutputSensitivityLane` | ML → Explainability and DL → Evaluate | Connected to both for compatible tabular regression/classification models. It is label-free output sensitivity, not accuracy/performance importance or a causal effect; graph, sequence and autoencoder families are refused. |
-| Cross-validation | ML training CV (`ml.train`) and DL-CV (`dl.cross_validation`) | DL → Evaluate | DL-CV success, failure and cancellation now enter the existing RunStore. Records include dataset SHA-256, ordered-feature and target-vector hashes, per-fold train/validation index hashes, a combined split fingerprint, metric definitions and environment provenance. This is not yet a fair ML-vs-DL comparison: ML GridSearchCV now persists matching immutable fold fingerprints, but metric contracts remain family-specific, and the shared comparator remains ML-only. Do not rank their CV scores together. |
+| Cross-validation | ML training CV (`ml.train`) and DL-CV (`dl.cross_validation`) | DL → Evaluate | DL-CV success, failure and cancellation now enter the existing RunStore. Records include dataset SHA-256, ordered-feature and target-vector hashes, per-fold train/validation index hashes, a combined split fingerprint, metric definitions and environment provenance. This is not yet a fair ML-vs-DL comparison: ML GridSearchCV now persists matching immutable fold fingerprints, but both families now share sklearn scorer contracts, and the shared comparator remains ML-only. Do not rank their CV scores together. |
 | GPU/device selection | DL device selector | ML | Not a direct UI transplant: the classical ML train request has no device parameter, and GPU availability is estimator-specific. Only add this after the ML API and estimator capability registry support it. |
 
 ## Implemented in this increment
@@ -45,9 +45,11 @@ chosen columns before DL training. This avoids implying that the current
 1. **Fair ML/DL comparison:** both ML GridSearchCV and DL-CV now use the
    same fold-provenance builder and persist source-row, feature-order,
    target-vector and per-fold index hashes. ML run comparisons now refuse
-   missing or mismatched provenance. The remaining cross-family work is to
-   align the task-specific metric implementations and expose a shared fixed-
-   configuration ML-CV lane; the comparator remains ML-only until then.
+   missing or mismatched provenance. DL-CV now uses the same sklearn
+   scorer contracts as ML GridSearchCV (roc_auc_ovo and
+   neg_root_mean_squared_error). The remaining cross-family work is a
+   fixed-configuration ML-CV lane with the same splitter choices and a
+   comparison policy that excludes hyperparameter-selection scores.
 2. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining model-specific
    controls and explicit representation boundaries.

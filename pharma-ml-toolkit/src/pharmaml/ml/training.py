@@ -626,7 +626,9 @@ def train_model(
             "cv_strategy": type(splitter).__name__,
             "metric_contract": "pharmaml-ml-grid-cv/1",
             "metric_name": scorer,
-            "metric_implementation": scorer,
+            "metric_implementation": (
+                f"sklearn.metrics.get_scorer({scorer!r})"
+            ),
             "metric_direction": "maximize",
             "hyperparameter_selection": True,
         })

@@ -68,7 +68,7 @@ def test_stratified_cv_uses_fresh_estimators_and_does_not_register_them(client):
     assert result["strategy"] == "stratified"
     assert result["task"] == "classification"
     assert set(result["metric_mean"]) == {
-        "accuracy", "balanced_accuracy", "precision_macro",
+        "roc_auc_ovo", "accuracy", "balanced_accuracy", "precision_macro",
         "recall_macro", "f1_macro",
     }
     assert len(result["fold_results"]) == 3
@@ -98,7 +98,16 @@ def test_stratified_cv_uses_fresh_estimators_and_does_not_register_them(client):
     assert record["dataset"]["sha256"]
     assert record["feature_configuration"]["feature_order_sha256"]
     assert record["feature_configuration"]["feature_names"] == ["x1", "x2"]
-    assert record["evaluation"]["primary_metric"] == "f1_macro"
+    assert record["evaluation"]["primary_metric"] == (
+        "roc_auc_ovo (balanced_accuracy without predict_proba)"
+    )
+    assert record["evaluation"]["cv_metric"] == "roc_auc_ovo"
+    assert record["evaluation"]["cv_metric_contract"] == (
+        "pharmaml-ml-grid-cv/1"
+    )
+    assert record["evaluation"]["cv_metric_implementation"] == (
+        "sklearn.metrics.get_scorer('roc_auc_ovo')"
+    )
     assert len(record["evaluation"]["cv_scores"]) == 3
     cv = record["cross_validation"]
     assert len(cv["split_fingerprint"]) == 64
@@ -178,7 +187,9 @@ def test_regression_auto_strategy_uses_kfold(client):
     result = response.json()
     assert result["strategy"] == "kfold"
     assert result["task"] == "regression"
-    assert set(result["metric_mean"]) == {"r2", "mae", "rmse"}
+    assert set(result["metric_mean"]) == {
+        "r2", "mae", "rmse", "neg_root_mean_squared_error",
+    }
     assert all(row["validation_rows"] == 24 for row in result["fold_results"])
     assert all(
         np.isfinite(list(row["metrics"].values())).all()

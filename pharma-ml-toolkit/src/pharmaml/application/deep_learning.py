@@ -530,6 +530,7 @@ def cross_validate_tabular_network(
         accuracy_score,
         balanced_accuracy_score,
         f1_score,
+        get_scorer,
         mean_absolute_error,
         mean_squared_error,
         precision_score,
@@ -566,6 +567,12 @@ def cross_validate_tabular_network(
             raise DataValidationError("regression target contains non-finite values")
 
     base_params = resolve_hyperparams(hyperparams, network_name)
+    primary_scorer_name = (
+        "roc_auc_ovo"
+        if task == "classification"
+        else "neg_root_mean_squared_error"
+    )
+    primary_scorer = get_scorer(primary_scorer_name)
     group_values = None
     grouping_unit = None
     if strategy == "stratified":
@@ -668,8 +675,17 @@ def cross_validate_tabular_network(
         predicted = np.asarray(estimator.predict(X_validation)).reshape(-1)
         if predicted.size != validation_idx.size:
             raise DataValidationError(f"fold {fold_number} returned an invalid prediction count")
+        try:
+            primary_score = float(
+                primary_scorer(estimator, X_validation, y_validation)
+            )
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise DataValidationError(
+                f"fold {fold_number} could not calculate {primary_scorer_name}: {exc}"
+            ) from exc
         if task == "classification":
             metrics = {
+                "roc_auc_ovo": primary_score,
                 "accuracy": float(accuracy_score(y_validation, predicted)),
                 "balanced_accuracy": float(balanced_accuracy_score(y_validation, predicted)),
                 "precision_macro": float(precision_score(y_validation, predicted, average="macro", zero_division=0)),
@@ -679,6 +695,7 @@ def cross_validate_tabular_network(
         else:
             predicted = np.asarray(predicted, dtype=float)
             metrics = {
+                "neg_root_mean_squared_error": primary_score,
                 "r2": float(r2_score(y_validation, predicted)),
                 "mae": float(mean_absolute_error(y_validation, predicted)),
                 "rmse": float(np.sqrt(mean_squared_error(y_validation, predicted))),
@@ -746,6 +763,13 @@ def cross_validate_tabular_network(
             "group_splits_disjoint": strategy in {"group", "scaffold"},
             "fold_execution": "sequential_single_estimator",
             "cancellation_granularity": "after_in_progress_fit_at_fold_boundary",
+            "metric_contract": "pharmaml-ml-grid-cv/1",
+            "metric_name": primary_scorer_name,
+            "metric_implementation": (
+                f"sklearn.metrics.get_scorer({primary_scorer_name!r})"
+            ),
+            "metric_direction": "maximize",
+            "hyperparameter_selection": False,
             **cv_provenance,
         },
     }

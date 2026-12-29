@@ -501,37 +501,30 @@ def build_dl_cross_validation_run(
     metric_std = payload.get("metric_std") or {}
     fold_results = payload.get("fold_results") or []
 
-    if task == "classification":
-        primary_metric = "f1_macro"
-        metric_direction = "maximize"
-        metric_implementation = "sklearn.metrics.f1_score(average='macro')"
-    else:
-        primary_metric = "neg_root_mean_squared_error"
-        metric_direction = "maximize"
-        metric_implementation = "-sqrt(sklearn.metrics.mean_squared_error)"
+    primary_metric = (
+        "roc_auc_ovo"
+        if task == "classification"
+        else "neg_root_mean_squared_error"
+    )
+    legacy_primary_metric = (
+        "roc_auc_ovo (balanced_accuracy without predict_proba)"
+        if task == "classification"
+        else "neg_root_mean_squared_error"
+    )
+    metric_direction = protocol.get("metric_direction", "maximize")
+    metric_implementation = protocol.get("metric_implementation")
+    metric_contract = protocol.get("metric_contract", "pharmaml-ml-grid-cv/1")
 
     if status == "completed":
-        cv_scores = (
-            [row.get("metrics", {}).get(primary_metric) for row in fold_results]
-            if task == "classification"
-            else [
-                -float(row["metrics"]["rmse"])
-                for row in fold_results
-                if row.get("metrics", {}).get("rmse") is not None
-            ]
-        )
+        cv_scores = [float(row["metrics"][primary_metric]) for row in fold_results]
         cv_mean = (
             float(metric_mean[primary_metric])
-            if task == "classification" and primary_metric in metric_mean
-            else -float(metric_mean["rmse"])
-            if task == "regression" and metric_mean.get("rmse") is not None
+            if primary_metric in metric_mean
             else None
         )
         cv_std = (
             float(metric_std[primary_metric])
-            if task == "classification" and primary_metric in metric_std
-            else float(metric_std["rmse"])
-            if task == "regression" and metric_std.get("rmse") is not None
+            if primary_metric in metric_std
             else None
         )
     else:
@@ -571,6 +564,7 @@ def build_dl_cross_validation_run(
             "cv_strategy": strategy,
             "tuning": False,
             "protocol": json_safe(protocol),
+            "cv_executed": status == "completed",
             "split_fingerprint": protocol.get("split_fingerprint"),
             "fold_index_fingerprints": protocol.get("fold_index_fingerprints"),
         },
@@ -578,10 +572,15 @@ def build_dl_cross_validation_run(
             "cv_scores": cv_scores,
             "cv_mean": cv_mean,
             "cv_std": cv_std,
-            "primary_metric": primary_metric,
+            "primary_metric": legacy_primary_metric,
+            "cv_executed": status == "completed",
+            "cv_metric": primary_metric,
+            "cv_metric_direction": metric_direction,
+            "cv_metric_implementation": metric_implementation,
+            "cv_metric_contract": metric_contract,
             "metric_direction": metric_direction,
             "metric_implementation": metric_implementation,
-            "metric_contract": "pharmaml-dl-cv/1",
+            "metric_contract": metric_contract,
             "metrics_mean": json_safe(metric_mean) if status == "completed" else None,
             "metrics_std": json_safe(metric_std) if status == "completed" else None,
         },
