@@ -1649,7 +1649,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
     expect(screen.getByText("unparseable")).toBeInTheDocument();
   });
 
-  it("relays a second completed job when one JobRunCard switches from descriptors to fingerprints", async () => {
+  it("releases the prior descriptor job and relays the next fingerprint job", async () => {
     jobState.snapshots["job-sequential-desc"] = completedView("chemistry.descriptors");
     jobState.snapshots["job-sequential-fp"] = completedView("chemistry.fingerprints");
     chemistryMocks.descriptors.mockResolvedValueOnce({
