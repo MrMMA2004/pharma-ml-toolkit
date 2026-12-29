@@ -232,7 +232,7 @@ def create_app(
         )
         try:
             app.state.active_learning_runs.recover(persistence)
-        except Exception:  # noqa: BLE001
+        except Exception:
             _logger.warning(
                 "active-learning run recovery was skipped", exc_info=True
             )
@@ -264,7 +264,11 @@ def create_app(
     # origin TestClient lanes never saw it.
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=_TRUSTED_ORIGIN_RE,
+        # Starlette's allow_origin_regex takes the regex STRING (it
+        # compiles internally); the compiled pattern's own source is
+        # the same expression, so the trusted-origin contract is
+        # byte-identical while satisfying the middleware's typing.
+        allow_origin_regex=_TRUSTED_ORIGIN_RE.pattern,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["content-type", "x-session-token", "authorization"],
         expose_headers=list(_EXPOSED_RESPONSE_HEADERS),

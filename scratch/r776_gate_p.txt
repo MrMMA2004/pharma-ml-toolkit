@@ -1,25 +1,12 @@
-......................................................................F. [ 11%]
+........................................................................ [ 11%]
 ........................................................................ [ 22%]
-........................................F............................... [ 33%]
+........................................................................ [ 33%]
 ........................................................................ [ 44%]
 ........................................................................ [ 55%]
 ........................................................................ [ 66%]
 ........................................................................ [ 78%]
 ........................................................................ [ 89%]
 ......................................................................   [100%]
-=================================== FAILURES ===================================
-_ TestSubmitSiteAudit.test_every_route_submit_operation_has_a_workload_profile _
-tests/test_part35_phase3_admission.py:64: in test_every_route_submit_operation_has_a_workload_profile
-    assert missing == [], f"unclassified manager.submit operations: {missing}"
-E   AssertionError: unclassified manager.submit operations: ['dl.cross-validation', 'ml.cross-validation']
-E   assert ['dl.cross-va...s-validation'] == []
-E     
-E     Left contains 2 more items, first extra item: 'dl.cross-validation'
-E     Use -v to get more diff
-_________ test_r03_backend_only_lane_is_the_documented_tauri_shutdown __________
-tests/test_phase2_architecture_findings.py:101: in test_r03_backend_only_lane_is_the_documented_tauri_shutdown
-    assert "POST /api/v1/ml/multitask/analyze" in reasons
-E   AssertionError: assert 'POST /api/v1/ml/multitask/analyze' in {'POST /api/v1/system/shutdown': 'desktop-host lifecycle: the Tauri sidecar supervisor requests the graceful backend stop on app close/restart (src-tauri/src/backend_manager.rs); not a SPA workflow action'}
 =============================== warnings summary ===============================
 ../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
   /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -47,8 +34,5 @@ tests/test_probability_calibration.py: 17 warnings
     warnings.warn(depr_msg, FutureWarning)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========================== short test summary info ============================
-FAILED tests/test_part35_phase3_admission.py::TestSubmitSiteAudit::test_every_route_submit_operation_has_a_workload_profile
-FAILED tests/test_phase2_architecture_findings.py::test_r03_backend_only_lane_is_the_documented_tauri_shutdown
 
-[gate] leg=p files=41 rc=1 duration=129s log=/home/z/my-project/scratch/r776_gate_p.txt
+[gate] leg=p files=41 rc=0 duration=176s log=/home/z/my-project/scratch/r776_gate_p.txt

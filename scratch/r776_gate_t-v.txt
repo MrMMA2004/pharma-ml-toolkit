@@ -80,4 +80,4 @@ tests/test_viz.py::TestUnsupervisedPlots::test_manifold_labels_length_refused
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=t-v files=19 rc=0 duration=51s log=/home/z/my-project/scratch/r776_gate_t-v.txt
+[gate] leg=t-v files=19 rc=0 duration=71s log=/home/z/my-project/scratch/r776_gate_t-v.txt

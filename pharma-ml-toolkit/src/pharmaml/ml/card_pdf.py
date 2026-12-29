@@ -22,6 +22,7 @@ register as an ``application/pdf`` artifact.
 
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,8 @@ from typing import Any
 __all__ = [
     "card_pdf_bytes",
 ]
+
+_logger = logging.getLogger(__name__)
 
 #: The bundled face pair (the report lane's own asset — reused, not
 #: duplicated): regular for the body, bold for the heads.
@@ -103,9 +106,10 @@ def _setup_card_fonts(pdf: Any) -> None:
         pdf.add_font("Vazirmatn", style, path)
     try:
         pdf.set_text_shaping(True)
-    except Exception:  # noqa: BLE001 - fpdf raises FPDFException when
-        # uharfbuzz is not importable — degrade, never fabricate
-        pass
+    except Exception as exc:  # noqa: BLE001 - fpdf raises FPDFException
+        # when uharfbuzz is not importable — the honest fallback: unshaped
+        # but real Vazirmatn glyphs, logged like the report lane's own
+        _logger.debug("card PDF text shaping unavailable (%s)", exc)
 
 
 def card_pdf_bytes(markdown: str, *, title: str | None = None) -> bytes:

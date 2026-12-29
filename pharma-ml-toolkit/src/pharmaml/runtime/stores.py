@@ -1192,7 +1192,7 @@ class ActiveLearningRunStore:
                 )
                 try:
                     persistence.delete_active_learning_run(row["run_id"])
-                except Exception:  # noqa: BLE001
+                except Exception:
                     _logger.warning(
                         "could not delete malformed active-learning row %s",
                         row.get("run_id"),

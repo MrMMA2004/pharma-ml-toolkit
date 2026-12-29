@@ -717,13 +717,20 @@ walk, and RDKit/psutil-dependent pins (environment-blocked in this venv).
 
 The r775 brainstorm's six items, delivered at source:
 
-- **Item 1 — the seated dl-sync absorption: HONESTLY DEFERRED again.**
-  `fix/dl-sync-response-envelope-2026-12-29` moved its tip inside this
-  firing's own window (105 commits and still growing at the census
-  re-check) — the concurrent-seat protocol holds; absorbing a live
-  seat betrays the authoring session. The `fix/cpu-temperature-wire-
-  contract-and-ruff-cleanup` seat (quiet 3h51m) WAS absorbed instead
-  as a true merge and its ref deleted.
+- **Item 1 — the seated dl-sync absorption: SHIPPED.** The owner's
+  directive ("implement all 6 items") authorized absorbing the seat:
+  `fix/dl-sync-response-envelope-2026-12-29` (110 commits — the Torch
+  Integrated Gradients + fold-isolated CV body, tip settled at
+  9800e91a with its OpenAPI types synced) merged as ONE TRUE merge
+  (3dcf6f23, six conflicts resolved union-true), with the subsumed
+  `validation/full-ci-2026-12-29` (106 ancestor commits) riding along
+  — both refs deleted post-push, plus the leftover
+  `fix/cpu-temperature-wire-contract-and-ruff-cleanup` ref (its work
+  already an ancestor). The absorption heals landed in the same round:
+  the R441 DL-boundary graph trued to the measured union, the two new
+  cross-validation job operations given their workload profiles, the
+  contract/schema/path pins trued (271/218), and the torn
+  `test_torch_tabular_ig.py` import repaired.
 - **Item 2 — the workflow-replay SPA action: SHIPPED.** The ledger
   drill-down carries a Replay action (`mlApi.workflowReplayRun` over
   `POST /api/v1/workflow/runs/{run_id}/replay`) with optional

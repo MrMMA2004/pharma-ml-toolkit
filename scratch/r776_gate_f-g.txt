@@ -6,13 +6,13 @@
 ........................................................................ [ 25%]
 ........................................................................ [ 29%]
 ........................................................................ [ 33%]
-............................F........................................... [ 37%]
+........................................................................ [ 37%]
 ........................................................................ [ 42%]
-.......F..............F.......................F......................... [ 46%]
+........................................................................ [ 46%]
 ........................................................................ [ 50%]
-............................F........................................... [ 54%]
-............................F................F.......................... [ 58%]
-F....................................................................... [ 63%]
+........................................................................ [ 54%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
 ........................................................................ [ 67%]
 ........................................................................ [ 71%]
 ........................................................................ [ 75%]
@@ -22,63 +22,6 @@ F....................................................................... [ 63%]
 ........................................................................ [ 92%]
 ........................................................................ [ 96%]
 .....................................................                    [100%]
-=================================== FAILURES ===================================
-_______________ test_the_ml_workflow_builder_branch_is_bilingual _______________
-tests/test_frontend_i18n.py:7452: in test_the_ml_workflow_builder_branch_is_bilingual
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 77  # r764: +16 the Result Inspector + comparison keys
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: assert (['assetAria',...emplate', ...] == ['assetAria',...emplate', ...]
-E     
-E     Use -v to get more diff and 86 == 77)
-E    +  where 86 = len({'assetAria': 'workflow input file upload', 'assetLabel': 'upload an input file (returns an asset:<id> ref for the rec... 64 MiB)', 'assetReadyTemplate': 'asset ready — {0} · sha256 {1}…', 'batchItemsAria': 'workflow batch items JSON', ...})
-____________ test_the_ml_workflow_builder_aria_branch_is_bilingual _____________
-tests/test_frontend_i18n.py:20107: in test_the_ml_workflow_builder_aria_branch_is_bilingual
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 77  # r764: +16 the Result Inspector + comparison keys
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: assert (['assetAria',...emplate', ...] == ['assetAria',...emplate', ...]
-E     
-E     Use -v to get more diff and 86 == 77)
-E    +  where 86 = len({'assetAria': 'workflow input file upload', 'assetLabel': 'upload an input file (returns an asset:<id> ref for the rec... 64 MiB)', 'assetReadyTemplate': 'asset ready — {0} · sha256 {1}…', 'batchItemsAria': 'workflow batch items JSON', ...})
-________________ test_the_ml_residual_aria_branch_is_bilingual _________________
-tests/test_frontend_i18n.py:20947: in test_the_ml_residual_aria_branch_is_bilingual
-    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 77  # r764: +16 the Result Inspector + comparison keys
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: assert (['assetAria',...emplate', ...] == ['assetAria',...emplate', ...]
-E     
-E     Use -v to get more diff and 86 == 77)
-E    +  where 86 = len({'assetAria': 'workflow input file upload', 'assetLabel': 'upload an input file (returns an asset:<id> ref for the rec... 64 MiB)', 'assetReadyTemplate': 'asset ready — {0} · sha256 {1}…', 'batchItemsAria': 'workflow batch items JSON', ...})
-_________________ test_the_model_registry_branch_is_bilingual __________________
-tests/test_frontend_i18n.py:22646: in test_the_model_registry_branch_is_bilingual
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 95  # trued r775 (the part35-followups-remaining-items absorption): +6 the card-export UI keys (cardAriaTemplate, the cardFormat selector family md/html/json/label, cardStatusTemplate) over the 89  # trued r769: +1 the focused model-reuse view key (the db-safety wave's DL checkpoint-stage registry lane; both branches carry it; parity holds)  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   assert (['applyDatase...ngLabel', ...] == ['applyDatase...ngLabel', ...]
-E     
-E     Use -v to get more diff and 96 == 95)
-E    +  where 96 = len({'applyDatasetLabel': 'the dataset', 'applyDatasetPlaceholder': 'select a dataset…', 'applyHeading': 'Apply to a datas...te stage's job. The imported model's dataset_id is null by design — the dataset above is the pick that pairs it.", ...})
-_________________ test_the_contract_carries_the_four_new_paths _________________
-tests/test_frontend_multiresponse.py:104: in test_the_contract_carries_the_four_new_paths
-    assert len(paths) == 268  # trued r769 wave 3: +2 the freebuff continuation (the ml transfer/evaluate POST + the active-learning retrain POST; 256 at the wave-2 close)  # trued r769: +6 the part35 Phase 4 family (the chemistry SAR mmp + rgroups POSTs, the scaffold-network + similarity/scan POSTs, the active-learning query + import-labels POSTs; 250 at the r768 close)  # trued r762: +1 the ml import lane POST /api/v1/ml/import (the trained-model import + apply-to-dataset ask); 249 at r764  # trued r754: +7 the absorption merge (part33 export/import-bundle + workflow/run-batch; chart-gui generative/md-correlation/ml/unsupervised figure lanes; 238 at the r753 close), f"the contract drifted: {len(paths)} paths "  # trued r736: +1 the freebuff absorb /system/preflight GET (234 at the r736 merge close; 233 at r687); trued r647: +2 the part27 Phase 9/10 chemistry lanes (/feature-frames/estimate + /structure/svg POSTs; 232 at the Phase-9/10 lanes); trued r600s: +1 the part27 Phase 8 /system/compute-scheduler GET (230 at the Phase-8 ComputeScheduler lane; 229 at r435); trued r435: +1 the part26 R20 /amr/figures/{family} POST (229 at r435; 228 at r434); trued r434: +2 the part26 R12 /amr genome lanes (isolates/{isolate_id}/genomes/upload POST + genomes/uploads GET; 228 at r434; 226 at r433); trued r433: +1 the part26 R14 /chemistry/feature-frames/register POST (226 at r433; 225 at r432); trued r430: +1 the part26 R21 /semi-supervised/regression/train POST (224 at r430; 223 at r423); trued r432: +1 the part26 R16 /system/compute-devices GET (225 at r432; 224 at r430); trued r423: +3 the part25 Phase-16 /amr lanes (workspace-audit GET + taxonomy/import POST + taxonomy/imports GET; 223 at r423; 220 at r422); trued r422: +10 the part25 Phase-14/15 lanes (cleaning catalog/preview/apply/undo/derived GET+POSTs; sampling catalog GET + draw POST; algorithms + search + {name} GETs; 220 at r422; 210 at r421); trued r421: +6 the part25 Phase-12/13 /distributions family (catalog GET + evaluate/quantiles/sample/summary/diagnostics POSTs; 204 at r418); trued r418: +5 the Phase-8/9 DTOs (ArtifactProvenance + BulkDatasetDeleteRequest + BulkDatasetRestoreRequest + BulkRunDeleteRequest + BulkRunRestoreRequest; 151 at r417) +9 the part25 Phase-8/9 lanes (artifacts/workflow-summary + audit GET; datasets/trash + bulk-delete + bulk-restore + {id}/dependencies; runs/trash + bulk-delete + bulk-restore; 195 at r417); trued r414: +1 the part25 Phase-4 chemistry/sa-score POST (193 at r413); trued r413: +3 the part25 Phase-3 lanes (190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (188 at r409); trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true); trued r404: +2 the /docking/import + /ml/report Stage-B pair (the r403 re-export outran this pin -- the r403 gate-discovered rsm/runs trues missed these two files, honestly closed here)  # trued r775 (the part35-followups-remaining-items absorption): -6 the card-export alias collapse (the twelve variants -> two GET lanes) over the 274
-    ^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: assert 271 == 268
-E    +  where 271 = len({'/api/v1/admet/endpoints': {'get': {'operationId': 'endpoints_api_v1_admet_endpoints_get', 'responses': {'200': {'con...Successful Response'}, '422': {'content': {'application/json': {...}}, 'description': 'Validation Error'}}, ...}}, ...})
-_____________ test_the_contract_carries_the_registry_deletion_path _____________
-tests/test_frontend_registry.py:270: in test_the_contract_carries_the_registry_deletion_path
-    assert len(paths) == 268, (  # trued r769 wave 3: +2 the freebuff continuation (the ml transfer/evaluate POST + the active-learning retrain POST; 256 at the wave-2 close)  # trued r769: +6 the part35 Phase 4 family (the chemistry SAR mmp + rgroups POSTs, the scaffold-network + similarity/scan POSTs, the active-learning query + import-labels POSTs; 250 at the r768 close)  # trued r762: +1 the ml import lane POST /api/v1/ml/import; 249 at r764 (part34 Phase 5): +2 the workflow Result Inspector GET (/workflow/runs/{run_id}/inspect) + the workflow comparison POST (/workflow/compare); trued r754: +7 the absorption merge (part33 export/import-bundle + workflow/run-batch; chart-gui generative/md-correlation/ml/unsupervised figure lanes; 238 at the r753 close)  # trued r736: +1 the freebuff absorb /system/preflight GET (234 at the r736 merge close; 233 at r687); trued r631: +1 the part27 Phase 10 /chemistry/structure/svg POST (232 at the Phase-10 depiction lane; 231 at the Phase-9 estimate lane); trued r624: +1 the part27 Phase 9 /chemistry/feature-frames/estimate POST (231 at the Phase-9 estimate lane; 230 at the Phase-8 lane); trued r600s: +1 the part27 Phase 8 /system/compute-scheduler GET (230 at the Phase-8 lane; 229 at r435); trued r435: +1 the part26 R20 /amr/figures/{family} POST (229 at r435; 228 at r434); trued r434: +2 the part26 R12 /amr genome lanes (isolates/{isolate_id}/genomes/upload POST + genomes/uploads GET; 228 at r434; 226 at r433); trued r433: +1 the part26 R14 /chemistry/feature-frames/register POST (226 at r433; 225 at r432); trued r430: +1 the part26 R21 /semi-supervised/regression/train POST (224 at r430; 223 at r423); trued r432: +1 the part26 R16 /system/compute-devices GET (225 at r432; 224 at r430); trued r423: +3 the part25 Phase-16 /amr lanes (workspace-audit GET + taxonomy/import POST + taxonomy/imports GET; 223 at r423; 220 at r422); trued r422: +10 the part25 Phase-14/15 lanes (cleaning catalog/preview/apply/undo/derived GET+POSTs; sampling catalog GET + draw POST; algorithms + search + {name} GETs; 220 at r422; 210 at r421); trued r421: +6 the part25 Phase-12/13 /distributions family (catalog GET + evaluate/quantiles/sample/summary/diagnostics POSTs; 204 at r418); trued r418: +9 the part25 Phase-8/9 lanes (artifacts/workflow-summary + audit GET; datasets/trash + bulk-delete + bulk-restore + {id}/dependencies; runs/trash + bulk-delete + bulk-restore; 195 at r417); trued r416: +1 the part25 Phase-6 /docking/grid-site/preview POST (194 at r415); trued r414: +1 the part25 Phase-4 chemistry/sa-score POST (193 at r413); trued r413: +3 the part25 Phase-3 lanes (190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (188 at r409); trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true); trued r404: +2 the /docking/import + /ml/report Stage-B pair (the r403 re-export outran this pin -- the r403 gate-discovered rsm/runs trues missed this file, honestly closed here)  # trued r775 (the part35-followups-remaining-items absorption): -6 the card-export alias collapse (the twelve variants -> two GET lanes) over the 274
-E   AssertionError: the contract must pin 148 paths (the registry's DELETE rides the existing trained-model path — no new path this lane; the r358 multiresponse quartet and the r359 rsm septet are their own lanes', not registry paths)
-E   assert 271 == 268
-E    +  where 271 = len({'/api/v1/admet/endpoints': {'get': {'operationId': 'endpoints_api_v1_admet_endpoints_get', 'responses': {'200': {'con...Successful Response'}, '422': {'content': {'application/json': {...}}, 'description': 'Validation Error'}}, ...}}, ...})
-________________ test_the_contract_carries_the_seven_new_paths _________________
-tests/test_frontend_rsm.py:121: in test_the_contract_carries_the_seven_new_paths
-    assert len(paths) == 268  # trued r769 wave 3: +2 the freebuff continuation (the ml transfer/evaluate POST + the active-learning retrain POST; 256 at the wave-2 close)  # trued r769: +6 the part35 Phase 4 family (the chemistry SAR mmp + rgroups POSTs, the scaffold-network + similarity/scan POSTs, the active-learning query + import-labels POSTs; 250 at the r768 close)  # trued r762: +1 the ml import lane POST /api/v1/ml/import  # r757 (the five-branch absorption): +2 the r770 molecule-level MPO lanes (/mpo/registry + /mpo/score); was 247  # r764 (part34 Phase 5): +2 the workflow inspect GET + compare POST; was 245  # trued r754: +7 the absorption merge (part33 export/import-bundle + workflow/run-batch; chart-gui generative/md-correlation/ml/unsupervised figure lanes; 238 at the r753 close), f"the contract drifted: {len(paths)} paths "  # trued r736: +1 the freebuff absorb /system/preflight GET (234 at the r736 merge close; 233 at r687); trued r647: +2 the part27 Phase 9/10 chemistry lanes (/feature-frames/estimate + /structure/svg POSTs; 232 at the Phase-9/10 lanes); trued r600s: +1 the part27 Phase 8 /system/compute-scheduler GET (230 at the Phase-8 ComputeScheduler lane; 229 at r435); trued r435: +1 the part26 R20 /amr/figures/{family} POST (229 at r435; 228 at r434); trued r434: +2 the part26 R12 /amr genome lanes (isolates/{isolate_id}/genomes/upload POST + genomes/uploads GET; 228 at r434; 226 at r433); trued r433: +1 the part26 R14 /chemistry/feature-frames/register POST (226 at r433; 225 at r432); trued r430: +1 the part26 R21 /semi-supervised/regression/train POST (224 at r430; 223 at r423); trued r432: +1 the part26 R16 /system/compute-devices GET (225 at r432; 224 at r430); trued r423: +3 the part25 Phase-16 /amr lanes (workspace-audit GET + taxonomy/import POST + taxonomy/imports GET; 223 at r423; 220 at r422); trued r422: +10 the part25 Phase-14/15 lanes (cleaning catalog/preview/apply/undo/derived GET+POSTs; sampling catalog GET + draw POST; algorithms + search + {name} GETs; 220 at r422; 210 at r421); trued r421: +6 the part25 Phase-12/13 /distributions family (catalog GET + evaluate/quantiles/sample/summary/diagnostics POSTs; 204 at r418); trued r418: +5 the Phase-8/9 DTOs (ArtifactProvenance + BulkDatasetDeleteRequest + BulkDatasetRestoreRequest + BulkRunDeleteRequest + BulkRunRestoreRequest; 151 at r417) +9 the part25 Phase-8/9 lanes (artifacts/workflow-summary + audit GET; datasets/trash + bulk-delete + bulk-restore + {id}/dependencies; runs/trash + bulk-delete + bulk-restore; 195 at r417); trued r414: +1 the part25 Phase-4 chemistry/sa-score POST (193 at r413); trued r413: +3 the part25 Phase-3 lanes (190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (188 at r409); trued r409: +3 the part24 Batch-5 AMR ML lanes (185 at r408); trued r403: +2 the part23 Stage-B pair (the /docking/import multipart + the /ml/report PDF lane; 170 at r402)  # trued r775 (the part35-followups-remaining-items absorption): -6 the card-export alias collapse (the twelve variants -> two GET lanes) over the 274
-    ^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: assert 271 == 268
-E    +  where 271 = len({'/api/v1/admet/endpoints': {'get': {'operationId': 'endpoints_api_v1_admet_endpoints_get', 'responses': {'200': {'con...Successful Response'}, '422': {'content': {'application/json': {...}}, 'description': 'Validation Error'}}, ...}}, ...})
-_________________ test_the_contract_carries_the_two_new_paths __________________
-tests/test_frontend_runs.py:281: in test_the_contract_carries_the_two_new_paths
-    assert len(paths) == 268, (  # trued r769 wave 3: +2 the freebuff continuation (the ml transfer/evaluate POST + the active-learning retrain POST; 256 at the wave-2 close)  # trued r769: +6 the part35 Phase 4 family (the chemistry SAR mmp + rgroups POSTs, the scaffold-network + similarity/scan POSTs, the active-learning query + import-labels POSTs; 250 at the r768 close)  # trued r762: +1 the ml import lane POST /api/v1/ml/import; 249 at r764 (part34 Phase 5): +2 the workflow inspect GET + compare POST; was 245; trued r754: +7 the absorption merge (part33 export/import-bundle + workflow/run-batch; chart-gui generative/md-correlation/ml/unsupervised figure lanes; 238 at the r753 close)  # part33: +2 the batch columns + applicability-domain x-test lanes;  # trued r775 (the part35-followups-remaining-items absorption): -6 the card-export alias collapse (the twelve variants -> two GET lanes) over the 274
-E   AssertionError: the contract must pin 190 paths (112 + the runs pair + the r351 quality path + the r352 diagnostics pair + the r358 part17 §5 multiresponse quartet + the r359 part17 §6 rsm septet + the r365 part18 unsupervised trio + the r365 part18 RL trio + the r367 part18 DL architecture octet + the r382 ML-4 pca sibling + the r383 ML-5 drift path + the r383 DL-2 gnn-explain path + the r408 part24 AMR lanes)
-E   assert 271 == 268
-E    +  where 271 = len({'/api/v1/admet/endpoints': {'get': {'operationId': 'endpoints_api_v1_admet_endpoints_get', 'responses': {'200': {'con...Successful Response'}, '422': {'content': {'application/json': {...}}, 'description': 'Validation Error'}}, ...}}, ...})
 =============================== warnings summary ===============================
 tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
 tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
@@ -95,14 +38,5 @@ tests/test_golden_science.py::test_golden_md_read_numbers
     times[i] = float(ts.time)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========================== short test summary info ============================
-FAILED tests/test_frontend_i18n.py::test_the_ml_workflow_builder_branch_is_bilingual
-FAILED tests/test_frontend_i18n.py::test_the_ml_workflow_builder_aria_branch_is_bilingual
-FAILED tests/test_frontend_i18n.py::test_the_ml_residual_aria_branch_is_bilingual
-FAILED tests/test_frontend_i18n.py::test_the_model_registry_branch_is_bilingual
-FAILED tests/test_frontend_multiresponse.py::test_the_contract_carries_the_four_new_paths
-FAILED tests/test_frontend_registry.py::test_the_contract_carries_the_registry_deletion_path
-FAILED tests/test_frontend_rsm.py::test_the_contract_carries_the_seven_new_paths
-FAILED tests/test_frontend_runs.py::test_the_contract_carries_the_two_new_paths
 
-[gate] leg=f-g files=91 rc=1 duration=109s log=/home/z/my-project/scratch/r776_gate_f-g.txt
+[gate] leg=f-g files=91 rc=0 duration=171s log=/home/z/my-project/scratch/r776_gate_f-g.txt

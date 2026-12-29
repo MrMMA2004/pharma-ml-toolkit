@@ -259,7 +259,7 @@ tests/api/test_artifact_cors_exposure.py: 5
 tests/api/test_artifact_provenance.py: 13
 tests/api/test_backend_service.py: 46
 tests/api/test_bulk_lifecycle.py: 17
-tests/api/test_card_export_api.py: 13
+tests/api/test_card_export_api.py: 15
 tests/api/test_chemistry_catalog.py: 9
 tests/api/test_chemistry_compute_rejects.py: 4
 tests/api/test_chemistry_feature_frames.py: 29
@@ -270,7 +270,7 @@ tests/api/test_chemistry_similarity.py: 11
 tests/api/test_chemistry_structure_svg.py: 9
 tests/api/test_cleaning.py: 13
 tests/api/test_compute_scheduler.py: 4
-tests/api/test_contracts.py: 9
+tests/api/test_contracts.py: 11
 tests/api/test_cpu_temperature_adapter.py: 17
 tests/api/test_cpu_temperature_wmi.py: 19
 tests/api/test_data_quality.py: 22
@@ -281,8 +281,10 @@ tests/api/test_datasets_molecules.py: 7
 tests/api/test_dependency_error_mapping.py: 6
 tests/api/test_distributions.py: 14
 tests/api/test_dl_architectures.py: 31
+tests/api/test_dl_cross_validation.py: 7
 tests/api/test_dl_efficiency.py: 7
 tests/api/test_dl_gnn_explain.py: 5
+tests/api/test_dl_integrated_gradients.py: 5
 tests/api/test_dl_mpnn.py: 5
 tests/api/test_dl_semi_generative.py: 41
 tests/api/test_dl_tune.py: 7
@@ -309,6 +311,7 @@ tests/api/test_md_load.py: 10
 tests/api/test_md_plif.py: 12
 tests/api/test_md_rdf.py: 13
 tests/api/test_ml_cancel_and_predict_contract.py: 4
+tests/api/test_ml_cross_validation.py: 2
 tests/api/test_ml_drift.py: 6
 tests/api/test_ml_export_e2e.py: 9
 tests/api/test_ml_feature_permutation.py: 4
@@ -342,7 +345,7 @@ tests/api/test_pkpd_ode.py: 16
 tests/api/test_pkpd_sensitivity.py: 14
 tests/api/test_repurposing.py: 10
 tests/api/test_rsm.py: 38
-tests/api/test_runs.py: 39
+tests/api/test_runs.py: 44
 tests/api/test_samples.py: 26
 tests/api/test_samples_packaging.py: 13
 tests/api/test_sampling.py: 13
@@ -385,7 +388,7 @@ tests/test_approvals.py: 15
 tests/test_architecture_boundaries_r441.py: 31
 tests/test_architecture_hygiene.py: 470
 tests/test_autoencoder.py: 17
-tests/test_backend_gui_installability.py: 18
+tests/test_backend_gui_installability.py: 19
 tests/test_biology.py: 93
 tests/test_build_source_archive.py: 4
 tests/test_build_zip_safety.py: 22
@@ -431,6 +434,7 @@ tests/test_csv_standardize.py: 57
 tests/test_curation.py: 34
 tests/test_cv_group_labels_integrity.py: 12
 tests/test_cv_parameters_integrity.py: 5
+tests/test_cv_provenance.py: 8
 tests/test_cv_results.py: 41
 tests/test_cv_scaffold_integrity.py: 3
 tests/test_data_cleaning.py: 64
@@ -512,6 +516,7 @@ tests/test_frontend_md_plif.py: 5
 tests/test_frontend_md_rdf.py: 5
 tests/test_frontend_ml_ad_lanes.py: 9
 tests/test_frontend_ml_drift.py: 7
+tests/test_frontend_ml_integrated_gradients.py: 3
 tests/test_frontend_ml_permutation.py: 2
 tests/test_frontend_model_evaluation.py: 7
 tests/test_frontend_molecule_upload.py: 4
@@ -685,6 +690,7 @@ tests/test_studio_evidence.py: 32
 tests/test_subgroups.py: 55
 tests/test_superpowers_import.py: 12
 tests/test_threat_model_surfaces.py: 12
+tests/test_torch_tabular_ig.py: 6
 tests/test_training_provenance.py: 13
 tests/test_transformer.py: 24
 tests/test_tuner.py: 118
@@ -704,7 +710,7 @@ tests/test_viz_md_plots.py: 29
 tests/test_viz_paper_style.py: 4
 tests/test_warning_budget.py: 4
 tests/test_web_parity.py: 101
-tests/test_windows_pipeline.py: 11
+tests/test_windows_pipeline.py: 12
 tests/test_workflow_contract_r442.py: 19
 tests/test_workflow_engine.py: 22
 tests/test_workflow_pipelines.py: 20
@@ -712,5 +718,5 @@ tests/test_workspace_gaps.py: 5
 tests/test_xai_registry.py: 11
 
 summary: 
-per-file files: 712  summed: 11627
-rc=0  39s
+per-file files: 718  summed: 11669
+rc=0  56s
