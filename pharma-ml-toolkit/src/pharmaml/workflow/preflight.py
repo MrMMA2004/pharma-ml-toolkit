@@ -155,12 +155,58 @@ def preflight_workflow(
             })
         for param_name in STEP_FILE_PARAMS.get(step.step_id, ()):
             optional = param_name == "trajectory_path"
-            result = _file_check(node.params.get(param_name), optional=optional)
+            raw = node.params.get(param_name)
+            text = str(raw or "").strip()
+            if text.startswith("asset:"):
+                asset_id = text[len("asset:"):]
+                try:
+                    from .assets import stored_asset
+
+                    stored_asset(asset_id)
+                    checks.append({
+                        "name": f"file:{param_name}",
+                        "ok": True,
+                        "detail": f"stored asset {asset_id}",
+                    })
+                except Exception as exc:  # noqa: BLE001 - refusal is the check text
+                    checks.append({
+                        "name": f"file:{param_name}",
+                        "ok": False,
+                        "detail": f"asset not available: {exc}",
+                    })
+                continue
+            result = _file_check(raw, optional=optional)
             checks.append({
                 "name": f"file:{param_name}",
                 "ok": result["ok"],
                 "detail": result["detail"],
             })
+        # Any other asset:<id> reference on this node must also resolve.
+        try:
+            from .assets import iter_asset_refs, stored_asset
+
+            node_refs = [
+                (key, value)
+                for (nid, key, value) in iter_asset_refs(spec)
+                if nid == node_id
+            ]
+        except Exception:  # noqa: BLE001
+            node_refs = []
+        for key, value in node_refs:
+            asset_id = value[len("asset:"):]
+            try:
+                stored_asset(asset_id)
+                checks.append({
+                    "name": f"asset:{key}",
+                    "ok": True,
+                    "detail": f"stored asset {asset_id}",
+                })
+            except Exception as exc:  # noqa: BLE001
+                checks.append({
+                    "name": f"asset:{key}",
+                    "ok": False,
+                    "detail": f"asset not available: {exc}",
+                })
         if step.step_id == "docking.vina":
             ok, detail = _vina_executable(node.params)
             checks.append({

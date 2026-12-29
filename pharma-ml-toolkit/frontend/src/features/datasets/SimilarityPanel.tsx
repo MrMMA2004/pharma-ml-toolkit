@@ -16,6 +16,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { downloadJson } from "@/services/downloadJson";
 import { ApiError } from "@/services/api/client";
 import {
   chemistryApi,
@@ -294,6 +295,11 @@ export function SimilarityPanel({ datasetId, columns }: SimilarityPanelProps) {
               </div>
             </div>
           )}
+          <div className="mt-3">
+            <Button size="sm" variant="secondary" onClick={() => downloadJson("similarity-scan.json", result)}>
+              Download JSON
+            </Button>
+          </div>
         </div>
       ) : null}
     </section>

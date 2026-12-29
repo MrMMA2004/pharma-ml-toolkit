@@ -12,6 +12,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/services/api/client";
+import { downloadJson } from "@/services/downloadJson";
 import type { DatasetView } from "@/services/datasets/client";
 import { mlApi } from "@/services/ml/client";
 
@@ -187,9 +188,54 @@ export function MultitaskPanel({ datasets, selectedId }: MultitaskPanelProps) {
       ) : null}
 
       {result !== null ? (
-        <pre className="mt-3 max-h-64 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-3 text-[11px]">
-          {JSON.stringify(result, null, 2)}
-        </pre>
+        <div className="mt-3 space-y-2">
+          {Array.isArray((result as { per_task?: unknown }).per_task) ? (
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-[var(--color-muted-foreground)]">
+                  <th className="py-1">Task</th>
+                  <th className="py-1">Type</th>
+                  <th className="py-1">Train labelled</th>
+                  <th className="py-1">Test labelled</th>
+                  <th className="py-1">Metrics</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  (result as { per_task: Array<Record<string, unknown>> })
+                    .per_task
+                ).map((row) => (
+                  <tr key={String(row.task)} className="border-t border-[var(--color-border)]">
+                    <td className="py-1 font-mono">{String(row.task)}</td>
+                    <td className="py-1">{String(row.task_type)}</td>
+                    <td className="py-1">{String(row.n_train_labeled)}</td>
+                    <td className="py-1">{String(row.n_test_labeled)}</td>
+                    <td className="py-1 font-mono">
+                      {JSON.stringify(row.metrics)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => downloadJson("multitask-result.json", result)}
+            >
+              Download JSON
+            </Button>
+          </div>
+          <details>
+            <summary className="cursor-pointer text-xs text-[var(--color-muted-foreground)]">
+              Raw answer
+            </summary>
+            <pre className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-3 text-[11px]">
+              {JSON.stringify(result, null, 2)}
+            </pre>
+          </details>
+        </div>
       ) : null}
     </section>
   );
