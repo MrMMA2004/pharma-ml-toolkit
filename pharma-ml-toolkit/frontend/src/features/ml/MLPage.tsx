@@ -17,6 +17,7 @@ import { InferentialTestsPanel } from "@/features/ml/InferentialTestsPanel";
 import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
 import { BestOfMLPanel } from "@/features/ml/BestOfMLPanel";
+import { AdvancedValidationPanel } from "@/features/ml/AdvancedValidationPanel";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
@@ -824,6 +825,8 @@ export function MLPage({
   const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
     useState<StageResultPayload | null>(null);
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [advancedValidationResult, setAdvancedValidationResult] =
     useState<StageResultPayload | null>(null);
 
   // stage 13: export + the verified download
@@ -3710,6 +3713,7 @@ export function MLPage({
         sensitivityStageResult,
         integratedGradientsStageResult,
         mlCrossValidationStageResult,
+        advancedValidationResult,
         adCatalogResult,
       }),
     [
@@ -3774,6 +3778,7 @@ export function MLPage({
     sensitivityStageResult,
     integratedGradientsStageResult,
     mlCrossValidationStageResult,
+    advancedValidationResult,
     adCatalogResult,
     ],
   );
@@ -3931,6 +3936,11 @@ export function MLPage({
             model={selectedTrained}
             datasets={datasets}
             onResult={setMLCrossValidationStageResult}
+          />
+          <AdvancedValidationPanel
+            datasets={datasets}
+            selected={selected}
+            onResult={setAdvancedValidationResult}
           />
         </>
       )}
