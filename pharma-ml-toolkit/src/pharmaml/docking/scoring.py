@@ -4,8 +4,8 @@ Upgrades the intent behind ``Prettier_extracted_dlgs.py`` /
 ``dlg_extracter.py`` (ranking ligands across a docking campaign) with
 two standard analysis hooks:
 
-* :func:`ligand_efficiency` -- binding energy normalised by heavy-atom
-  count, the classic flat-scoring correction [1]_;
+* :func:`ligand_efficiency` -- a signed docking-score-per-heavy-atom
+  proxy; it is not experimental ligand efficiency or a measured ΔG;
 * :func:`consensus_rescore` -- min-max normalisation of several
   evidence columns into one 0–1 consensus score;
 * :func:`consensus_breakdown` -- the same normalisation, kept apart:
@@ -19,7 +19,7 @@ References
 Examples
 --------
 >>> from pharmaml.docking.scoring import ligand_efficiency
->>> ligand_efficiency(-12.4, 31)          # |dG| / N_heavy
+>>> ligand_efficiency(-12.4, 31)          # -docking_score / N_heavy
 0.4
 >>> ligand_efficiency(-9.0, 30)
 0.3
@@ -35,7 +35,7 @@ pharmaml.exceptions.DataValidationError: num_heavy_atoms must be a positive inte
 >>> le = ligand_efficiency_series(docked)
 >>> le.tolist()
 [0.5, 0.5]
->>> le.name                                # the affinity column, by default
+>>> le.name                                # source docking-score column
 'best_lowest_energy'
 
 >>> from pharmaml.docking.scoring import consensus_rescore
@@ -100,7 +100,7 @@ def _validated_atom_count(value: object, atoms_col: str) -> int:
     with a raw ``ValueError``.
     """
     count: int | None = None
-    if isinstance(value, (int, np.integer)) or isinstance(value, (float, np.floating)) and float(value).is_integer():
+    if not isinstance(value, (bool, np.bool_)) and (isinstance(value, (int, np.integer)) or isinstance(value, (float, np.floating)) and float(value).is_integer()):
         count = int(value)
     if count is None or count <= 0:
         raise DataValidationError(
@@ -111,19 +111,24 @@ def _validated_atom_count(value: object, atoms_col: str) -> int:
 
 
 def ligand_efficiency(affinity_kcal_mol: float, num_heavy_atoms: int) -> float:
-    """Ligand efficiency ``LE = |ΔG| / N_heavy`` (kcal/mol per atom).
+    """Signed docking-score proxy ``LE_score = -score / N_heavy`` (kcal/mol per atom).
+
+    This is a *screening proxy*: Vina/AutoDock scores are empirical scoring
+    function estimates, not measured binding free energies.  Do not report
+    this value as experimental Hopkins ligand efficiency.
 
     Parameters
     ----------
     affinity_kcal_mol:
-        Docking binding energy (kcal/mol, typically negative).
+        Signed docking score (kcal/mol).  More negative scores yield a
+        more positive score-per-heavy-atom proxy.
     num_heavy_atoms:
         Number of non-hydrogen atoms in the ligand.
 
     Raises
     ------
     DataValidationError
-        If the atom count is not a positive integer.
+        If the score is not finite or the atom count is not a positive integer.
     """
     if (
         not isinstance(affinity_kcal_mol, (int, float, np.integer, np.floating))
@@ -142,7 +147,7 @@ def ligand_efficiency(affinity_kcal_mol: float, num_heavy_atoms: int) -> float:
         raise DataValidationError(
             f"num_heavy_atoms must be a positive integer, got {num_heavy_atoms!r}"
         )
-    return abs(float(affinity_kcal_mol)) / int(num_heavy_atoms)
+    return -float(affinity_kcal_mol) / int(num_heavy_atoms)
 
 
 def ligand_efficiency_series(
@@ -150,7 +155,11 @@ def ligand_efficiency_series(
     affinity_col: str = "best_lowest_energy",
     atoms_col: str = "num_heavy_atoms",
 ) -> pd.Series:
-    """Vectorised ligand-efficiency column for a docking summary table.
+    """Vectorised signed docking-score-per-heavy-atom proxy for a summary table.
+
+    Non-finite scores are preserved as NaN and warned about.  This is not
+    experimental ligand efficiency because the input is a docking score,
+    not a measured binding free energy.
 
     Parameters
     ----------
@@ -159,7 +168,7 @@ def ligand_efficiency_series(
         the frame's index, so it can be assigned straight back as a
         column.  An empty frame yields an empty float Series.
     affinity_col:
-        Binding-energy column (kcal/mol).  Missing/non-numeric
+        Signed docking-score column (kcal/mol).  Missing/non-numeric
         affinities produce NaN efficiencies and a warning instead of a
         raw ``TypeError``.
     atoms_col:
@@ -215,7 +224,11 @@ def _normalised_evidence(
         applied: higher is always better) and the effective weights
         (uniform when ``weights`` is None).
     """
-    if not columns:
+    if not isinstance(frame, pd.DataFrame):
+        raise DataValidationError(
+            f"frame must be a pandas DataFrame, got {type(frame).__name__}"
+        )
+    if not isinstance(columns, (list, tuple)) or not columns:
         raise DataValidationError(
             "columns list is empty -- pass the evidence columns to combine"
         )
@@ -268,6 +281,16 @@ def _normalised_evidence(
     # individually valid, very large weights are combined.
     weights = [weight / largest_weight for weight in parsed_weights]
 
+    if higher_is_better is not None:
+        if not isinstance(higher_is_better, dict):
+            raise DataValidationError("higher_is_better must map evidence columns to bool values")
+        unknown_directions = sorted(set(higher_is_better) - set(columns))
+        if unknown_directions:
+            raise DataValidationError(
+                f"higher_is_better contains unknown columns {unknown_directions}"
+            )
+        if any(not isinstance(value, (bool, np.bool_)) for value in higher_is_better.values()):
+            raise DataValidationError("higher_is_better values must be booleans")
     direction = higher_is_better or {}
     normalised: list[pd.Series] = []
     for col in list(columns):
