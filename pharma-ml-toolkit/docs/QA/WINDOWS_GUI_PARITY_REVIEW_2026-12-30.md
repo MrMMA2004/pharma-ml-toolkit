@@ -340,7 +340,7 @@ Integrated inside the existing **Inspect** stage of `DatasetsPage.tsx`. No new w
 
 1. **P0 — hosted verification:** run API tests, OpenAPI drift gate, frontend typecheck/build, component tests, full-stack Playwright and Windows Tauri compile on the final PR HEAD; resolve every failure before merge.
 2. **P0 — installed-app acceptance:** rebuild and install the MSI, then verify WebView2 session bootstrap, local API authentication, Table Tools, Image Lab matrix/ROI, Advanced Validation, Best-of-ML, Molecule Surgery, report generation and digest-verified downloads on the installed Windows app.
-3. **P1 — nested-validation cancellation/resume:** introduce a managed Job Center-backed fold execution contract before exposing cancellation or partial results. The current synchronous endpoint is deliberately explicit about this limitation.
+3. **P1 — installed nested-validation lifecycle verification:** the current Studio now uses managed Job Center-backed fold execution with persisted outer-fold checkpoints, progress, cancellation and resume guarded by the dataset SHA-256 and full analysis configuration. Remaining acceptance is stress-testing restart/recovery and cancellation on the installed MSI; retain the synchronous endpoint only for compatibility with other API clients.
 4. **P1 — Image Lab domain screening:** add cell-line plate layout/normalization only when the source schema, controls, replicate structure and normalization assumptions are explicit. Do not infer plate semantics from a generic numeric matrix.
 5. **P2 — secure Vina folder import and ligand identity reconciliation:** use Tauri-selected files, a managed import manifest, canonical molecular identity and explicit conflict review; do not copy browser-only recursive file access.
 
@@ -474,3 +474,22 @@ The panel validates finite numeric transform parameters and bounded text before 
 Added API tests for numeric scores, invalid-SMILES handling, custom-alert matches, artifact digest read-back, unknown components, invalid/categorical transforms, invalid parameter combinations, malformed SMARTS and the 50-molecule bound. Added React component tests for the input/parameter workflow, transform-specific defaults, score/standardization result display, the verified artifact save and client-side bounds. The Generative route-inventory guard now includes `/api/v1/generative/scoring/preview`.
 
 **Verification status:** code and test definitions are on this feature branch. Final hosted API/frontend checks, live OpenAPI/type generation and installed MSI/WebView2 acceptance are still required before either parity port is considered fully accepted.
+
+
+## Restored on the current Windows Studio branch: saved uncertainty-report comparison
+
+The retired Qt uncertainty dialog exposed **Compare saved reports**, backed by `pharmaml.ml.provenance.compare_uncertainty_reports`. The current installable Studio had split-conformal uncertainty execution and report export, but lacked this report-to-report review action. The workflow is now restored in **Machine Learning → Advanced Validation, calibration and uncertainty → Compare saved uncertainty reports (JSON)** without reintroducing PySide6.
+
+### Local-only comparison
+
+- Select two JSON reports from prior held-out uncertainty runs using the native WebView file inputs. Each report is capped at 5 MiB.
+- File contents are read locally with the WebView `File.text()` API. The comparison does not upload report bytes to FastAPI or a remote service.
+- Validate the `pharmaml-uncertainty-run/1` schema, provenance parameters/workflow, environment and train/calibration/test SHA-256 fingerprints before comparison.
+- Compare partition fingerprints, workflow, complete parameters and environment with JSON key-order-independent comparison.
+- Show empirical coverage, mean interval width, mean set size, empty-set count and test-set size only when both reports use the same uncertainty workflow. Workflow mismatches suppress metric-to-metric comparison.
+- Publish the comparison table and provenance summary through the existing ML stage result/export lane. Selecting a new file or starting a new comparison clears the previous stage export.
+- Display the unsigned-record limitation: matching metadata does not prove reproducibility, independence or validity.
+
+### Validation
+
+Added helper tests for key-order independence, changed fingerprints/parameters, workflow mismatch and malformed provenance. Added component tests for two-file local selection, comparison result publication and rejection of an unsupported schema. Hosted CI and installed MSI/WebView2 acceptance are tracked separately; source changes alone do not establish installer acceptance.

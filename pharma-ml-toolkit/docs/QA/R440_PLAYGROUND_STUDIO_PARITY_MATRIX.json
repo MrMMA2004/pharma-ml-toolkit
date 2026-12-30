@@ -1502,6 +1502,24 @@
       "status": "already-present",
       "scientific_validity": "valid",
       "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.studio.pipelines), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio uncertainty: Compare saved uncertainty reports (saved report comparison)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/uncertainty_dialog.py (Compare saved reports action)",
+      "underlying_engine": "pharmaml.ml.provenance.compare_uncertainty_reports",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "AdvancedValidationPanel → Compare saved uncertainty reports (JSON)",
+        "surface_path": "frontend/src/features/ml/AdvancedValidationPanel.tsx"
+      },
+      "tests": [
+        "frontend/src/features/ml/__tests__/uncertaintyReportComparison.test.ts",
+        "frontend/src/features/ml/__tests__/AdvancedValidationPanel.test.tsx"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "Restored as a local-only JSON comparison in the installable Windows Studio. It validates the uncertainty provenance schema and train/calibration/test SHA-256 fingerprints, compares workflow, parameters and environment, and displays empirical metrics only when workflows match. Unsigned metadata is not proof of reproducibility, independence or validity."
     }
   ],
   "cross_cutting_features": [
@@ -1613,11 +1631,11 @@
   ],
   "summary": {
     "playground_tabs": 13,
-    "studio_capabilities": 64,
+    "studio_capabilities": 65,
     "cross_cutting": 7,
-    "total_rows": 84,
+    "total_rows": 85,
     "by_status": {
-      "already-present": 80,
+      "already-present": 81,
       "superseded-by-safer-method": 3,
       "not-applicable": 1
     },
