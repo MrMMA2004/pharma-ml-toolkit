@@ -1,5 +1,5 @@
 {
-  "comment": [
+ "comment": [
     "The staged ZAP active-scan partition (part26 R18 / Phase 16, Round 437).",
     "The single-job full-tree scan died at the job timeout on all sixteen",
     "rides before this table existed (the forensics: docs/QA/",
