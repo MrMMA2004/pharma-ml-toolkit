@@ -403,7 +403,7 @@ def box_from_coordinates(
         or not math.isfinite(float(padding))
         or padding < 0
     ):
-        raise DataValidationError(f"padding must be finite and >= 0, got {padding!r}")
+        raise DataValidationError(f"padding must be >= 0 and finite, got {padding!r}")
     mins = coords.min(axis=0)
     maxs = coords.max(axis=0)
     center = (mins + maxs) / 2.0

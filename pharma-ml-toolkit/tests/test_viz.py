@@ -914,7 +914,10 @@ class TestDockingPlots:
             "best_lowest_energy": [-7.0, float("inf"), -9.0, float("-inf")],
         })
         fig = plot_energy_distribution(summary)
-        assert "median score = -8" in [
+        # r781 re-true: the absorbed docking-science seat renamed the legend
+        # labels (median -> "median score", best -> "best score" with the
+        # kcal/mol unit kept); the pin rides the full emitted label.
+        assert "median score = -8 kcal/mol" in [
             text.get_text() for text in fig.axes[0].get_legend().get_texts()
         ]
         ranked = plot_top_ligands(summary, top_n=None)

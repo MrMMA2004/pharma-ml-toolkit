@@ -914,7 +914,8 @@ def perturb_torsions(
         or len(bonds) != len(updates)
     ):
         raise DataValidationError(
-            "perturb_torsions needs one update and one atom mask per bond; "
+            "perturb_torsions needs matching lengths — one update and one "
+            "atom mask per bond; "
             f"got {len(bonds)} bonds, mask shape {mask_array.shape}, "
             f"updates shape {updates.shape}"
         )

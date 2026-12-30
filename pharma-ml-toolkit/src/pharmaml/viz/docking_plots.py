@@ -574,8 +574,9 @@ def plot_consensus_ranking(
     })
     if frame.empty:
         raise DataValidationError(
-            f"column {consensus_column!r} has no finite numeric consensus values "
-            "to rank (all NaN or non-numeric)"
+            f"column {consensus_column!r} has no numeric consensus values "
+            "to rank: no finite numeric consensus values — "
+            "all NaN or non-numeric"
         )
     # kind="stable": ties resolve first-declared-wins, matching the
     # leaderboard's sort (and plot_top_ligands' tie contract).
