@@ -984,7 +984,15 @@ def randomize_pose(
     True
     """
 
-    pos = np.asarray(mol.GetConformer(conf_id).GetPositions(), dtype=np.float64).copy()
+    if seed is not None and (
+        not isinstance(seed, (int, np.integer))
+        or isinstance(seed, (bool, np.bool_))
+        or seed < 0
+    ):
+        raise DataValidationError("seed must be a non-negative integer or None")
+    pos = _as_coords(
+        mol.GetConformer(conf_id).GetPositions(), "conformer coordinates"
+    ).copy()
     rng = np.random.default_rng(seed)
     bonds, masks = rotatable_masks(mol)
     if bonds:
@@ -995,7 +1003,14 @@ def randomize_pose(
     rotation = Rotation.random(random_state=seed)
     pos = (pos - pos.mean(axis=0)) @ rotation.as_matrix().T
     if center is not None:
-        centre = np.asarray(center, dtype=np.float64).reshape(3)
+        try:
+            centre = np.asarray(center, dtype=np.float64)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise DataValidationError("center must contain three finite coordinates") from exc
+        if centre.shape != (3,) or not np.all(np.isfinite(centre)):
+            raise DataValidationError(
+                f"center must be a finite (3,) xyz vector, got shape {centre.shape}"
+            )
         pos = pos + centre
     return pos
 
