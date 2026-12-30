@@ -427,6 +427,41 @@ class TestDockingParsingScoring:
         assert payload["rmsd"][0] == pytest.approx(0.0)
         assert payload["rmsd"][1] == pytest.approx(2.0)
 
+    def test_pose_rmsd_accepts_two_atom_ligand(self, client):
+        coords = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]]
+        response = client.post(
+            "/api/v1/docking/pose-rmsd",
+            headers=auth_headers(),
+            json={"smiles": "CC", "coords_ref": coords, "poses": [coords]},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["n_atoms"] == 2
+        assert response.json()["rmsd"] == pytest.approx([0.0])
+
+    def test_pose_rmsd_rejects_atom_map_mismatch_and_non_finite_coords(self, client):
+        mismatch = client.post(
+            "/api/v1/docking/pose-rmsd",
+            headers=auth_headers(),
+            json={
+                "smiles": "CCO",
+                "coords_ref": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
+                "poses": [[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]],
+            },
+        )
+        assert mismatch.status_code == 422
+        assert "SMILES contains 3 atoms" in mismatch.json()["detail"]
+
+        non_finite = client.post(
+            "/api/v1/docking/pose-rmsd",
+            headers=auth_headers(),
+            json={
+                "smiles": "CC",
+                "coords_ref": [[0.0, 0.0, 0.0], [float("nan"), 0.0, 0.0]],
+                "poses": [[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]],
+            },
+        )
+        assert non_finite.status_code == 422
+
     def test_pose_rmsd_bad_smiles_422(self, client):
         r = client.post(
             "/api/v1/docking/pose-rmsd",
