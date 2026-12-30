@@ -67,7 +67,7 @@ def test_score_transform_preview_uses_rdkit_engine_and_registers_csv_artifact(cl
     artifact = body["artifact"]
     assert artifact["kind"] == "table"
     assert artifact["filename"] == "reinvent-score-transform-preview.csv"
-    assert artifact["provenance"]["workflow"] == "generative-ai"
+    assert artifact["provenance"]["workflow"] == "generative"
     download = client.get(
         f"/api/v1/artifacts/{artifact['artifact_id']}/download",
         headers=headers(),
