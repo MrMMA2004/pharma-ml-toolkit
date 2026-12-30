@@ -522,9 +522,18 @@ def test_tune_model_reports_zero_objective_as_zero_score(
     assert math.isfinite(report.best_score)
 
 
-def test_cancelled_tune_model_preserves_zero_best_score() -> None:
+def test_cancelled_tune_model_preserves_zero_best_score(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sklearn import model_selection
+
     from pharmaml.exceptions import JobCancelled
 
+    monkeypatch.setattr(
+        model_selection,
+        "cross_val_score",
+        lambda *_args, **_kwargs: np.asarray([0.0]),
+    )
     X, y = _toy_classification_data()
     with pytest.raises(JobCancelled) as caught:
         tune_model(
