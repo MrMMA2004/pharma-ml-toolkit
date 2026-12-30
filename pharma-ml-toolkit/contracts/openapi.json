@@ -11031,7 +11031,7 @@
               "type": "array"
             },
             "maxItems": 500,
-            "minItems": 3,
+            "minItems": 1,
             "title": "Coords Ref",
             "type": "array"
           },
