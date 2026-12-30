@@ -305,6 +305,32 @@ class TestTorsionBonds:
     def test_rings_never_rotate(self) -> None:
         assert torsion_bonds(Chem.MolFromSmiles("c1ccccc1")) == []
 
+    def test_double_bonds_are_not_rotatable(self) -> None:
+        alkene = Chem.MolFromSmiles("CC=CCCO")
+        rotatable = torsion_bonds(alkene)
+        assert all(
+            alkene.GetBondBetweenAtoms(a, b).GetBondTypeAsDouble() == 1.0
+            for a, b in rotatable
+        )
+
+    def test_amide_c_n_bond_is_not_rotatable(self) -> None:
+        amide = Chem.MolFromSmiles("CCC(=O)NCCC")
+        carbonyl_c = next(
+            atom.GetIdx() for atom in amide.GetAtoms()
+            if atom.GetAtomicNum() == 6
+            and any(
+                bond.GetBondTypeAsDouble() == 2.0
+                and bond.GetOtherAtom(atom).GetAtomicNum() == 8
+                for bond in atom.GetBonds()
+            )
+        )
+        nitrogen = next(
+            neighbour.GetIdx() for neighbour in amide.GetAtomWithIdx(carbonyl_c).GetNeighbors()
+            if neighbour.GetAtomicNum() == 7
+        )
+        assert (carbonyl_c, nitrogen) not in torsion_bonds(amide)
+        assert (nitrogen, carbonyl_c) not in torsion_bonds(amide)
+
     def test_hexane_has_three(self) -> None:
         bonds = torsion_bonds(Chem.MolFromSmiles("CCCCCC"))
         assert len(bonds) == 3
@@ -350,6 +376,17 @@ class TestTorsionBonds:
         with pytest.raises(DataValidationError, match="matching lengths"):
             perturb_torsions(flat, bonds, masks, [0.1, 0.2])
 
+    def test_perturb_torsions_rejects_non_finite_updates_and_bad_masks(self) -> None:
+        butane = Chem.MolFromSmiles("CCCC")
+        bonds, masks = rotatable_masks(butane)
+        coords = np.array(
+            [[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 1.0, 0.0]]
+        )
+        with pytest.raises(DataValidationError, match="finite radians"):
+            perturb_torsions(coords, bonds, masks, [float("nan")])
+        with pytest.raises(DataValidationError, match="mask shape"):
+            perturb_torsions(coords, bonds, np.zeros((1, 3), dtype=bool), [0.1])
+
     def test_randomize_pose_is_seeded_and_recentred(self) -> None:
         butane = Chem.MolFromSmiles("CCCC")
         AllChem.Compute2DCoords(butane)
@@ -378,6 +415,21 @@ class TestEvaluation:
             [[0.0, 0.5, 5.0], [0.5, 0.0, 4.5], [5.0, 4.5, 0.0]]
         )
         assert pose_clusters(matrix, threshold=2.0) == [[0, 1], [2]]
+
+    def test_pose_clusters_rejects_invalid_distance_matrices(self) -> None:
+        valid = np.array([[0.0, 1.0], [1.0, 0.0]])
+        invalid_matrices = (
+            np.array([[0.0, float("nan")], [float("nan"), 0.0]]),
+            np.array([[0.0, 1.0], [2.0, 0.0]]),
+            np.array([[0.0, -1.0], [-1.0, 0.0]]),
+            np.array([[1.0, 1.0], [1.0, 0.0]]),
+        )
+        for matrix in invalid_matrices:
+            with pytest.raises(DataValidationError):
+                pose_clusters(matrix)
+        for threshold in (0.0, float("inf"), float("nan"), True):
+            with pytest.raises(DataValidationError):
+                pose_clusters(valid, threshold=threshold)
 
     def test_report_metrics(self) -> None:
         ethane = Chem.MolFromSmiles("CC")
