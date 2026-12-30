@@ -453,14 +453,19 @@ class TestDockingParsingScoring:
         assert mismatch.status_code == 422
         assert "SMILES contains 3 atoms" in mismatch.json()["detail"]
 
+        # r781 heal: the request body carries the bare `NaN` literal ON
+        # PURPOSE — httpx's own strict encoder refuses non-compliant floats,
+        # so the lenient document is sent as content and the route must
+        # reject it with 422 (the finite-coordinates guard, defense in
+        # depth against a lenient client).
         non_finite = client.post(
             "/api/v1/docking/pose-rmsd",
-            headers=auth_headers(),
-            json={
-                "smiles": "CC",
-                "coords_ref": [[0.0, 0.0, 0.0], [float("nan"), 0.0, 0.0]],
-                "poses": [[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]],
-            },
+            headers={**auth_headers(), "Content-Type": "application/json"},
+            content=(
+                '{"smiles": "CC", '
+                '"coords_ref": [[0.0, 0.0, 0.0], [NaN, 0.0, 0.0]], '
+                '"poses": [[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]]}'
+            ),
         )
         assert non_finite.status_code == 422
 

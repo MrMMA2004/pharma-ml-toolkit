@@ -50,14 +50,18 @@ handshake line on stdout, graceful shutdown.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -339,6 +343,37 @@ def create_app(
 
     app.add_exception_handler(DataValidationError, _typed_error)
     app.add_exception_handler(ModelError, _typed_error)
+
+    def _request_validation_error(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
+        # r781 heal: FastAPI's default handler echoes the offending
+        # `input` back into the 422 body. A lenient client may carry
+        # non-JSON-compliant floats (the bare NaN/Infinity literals
+        # Python's permissive encoder emits — the pose-rmsd finite-guard
+        # probe), and the default serialization then dies encoding its
+        # OWN error payload — a 500 for what is a client-side 422. The
+        # handler keeps the exact response shape but makes every echoed
+        # value JSON-compliant.
+        def _compliant(value: Any) -> Any:
+            if isinstance(value, float) and not math.isfinite(value):
+                if math.isnan(value):
+                    return "NaN"
+                return "Infinity" if value > 0 else "-Infinity"
+            if isinstance(value, dict):
+                return {k: _compliant(v) for k, v in value.items()}
+            if isinstance(value, (list, tuple)):
+                return [_compliant(v) for v in value]
+            return value
+
+        assert isinstance(exc, RequestValidationError)
+        errors = [
+            {key: _compliant(val) for key, val in jsonable_encoder(err).items()}
+            for err in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": errors})
+
+    app.add_exception_handler(RequestValidationError, _request_validation_error)
     # part28 (the runtime probe) — a route that does not catch the
     # absent-wheel error (the three sync torch lanes did not) still gets
     # the same 422 its siblings give, never a bare 500.
