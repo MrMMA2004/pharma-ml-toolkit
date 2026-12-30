@@ -12907,9 +12907,15 @@ export interface components {
             method: "f_classif" | "mutual_info" | "variance" | "redundancy";
             /** K */
             k: number;
-            /** Cv */
+            /**
+             * Cv
+             * @default null
+             */
             cv: number | null;
-            /** Random State */
+            /**
+             * Random State
+             * @default null
+             */
             random_state: number | null;
         };
     };
@@ -22747,5 +22753,4 @@ export interface operations {
             };
         };
     };
-
 }
