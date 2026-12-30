@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
@@ -329,3 +330,116 @@ def test_managed_nested_validation_persists_each_fold_and_returns_result(client)
     assert snapshot["result"]["execution"]["resumable"] is True
     assert snapshot["result"]["execution"]["cancel_boundary"] == "outer_fold"
     assert snapshot["progress"]["percent"] == 100
+    listed = client.get(
+        "/api/v1/ml/advanced-validation/nested/runs",
+        headers=_headers(),
+    )
+    assert listed.status_code == 200
+    assert any(item["run_id"] == run_id for item in listed.json()["runs"])
+
+
+def test_managed_nested_validation_cancels_at_fold_boundary_and_resumes_after_restart(
+    client, tmp_path, monkeypatch
+):
+    from pharmaml.api.routes import advanced_validation as advanced_routes
+
+    source = _upload(
+        client,
+        "cancel-resume-regression.csv",
+        _rows_regression("cancel-resume", 120),
+        "response",
+    )
+    first_fold_checkpointed = threading.Event()
+    release_worker = threading.Event()
+    original = advanced_routes.nested_ridge_validation
+
+    def pause_after_first_fold(*args, **kwargs):
+        checkpoint = kwargs["on_fold_result"]
+
+        def checkpoint_and_pause(record, completed, total):
+            checkpoint(record, completed, total)
+            if completed == 1:
+                first_fold_checkpointed.set()
+                release_worker.wait(timeout=20)
+
+        kwargs["on_fold_result"] = checkpoint_and_pause
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(advanced_routes, "nested_ridge_validation", pause_after_first_fold)
+    started = _post(
+        client,
+        "/api/v1/ml/advanced-validation/nested/jobs",
+        {
+            "dataset_id": source["dataset_id"],
+            "features": ["x1", "x2"],
+            "target": "response",
+            "task": "regression",
+            "outer_folds": 3,
+            "inner_folds": 2,
+            "seed": 77,
+        },
+    )
+    assert started.status_code == 200, started.text
+    run_id = started.json()["run_id"]
+
+    try:
+        assert first_fold_checkpointed.wait(timeout=20), "the first fold was not checkpointed"
+        cancelled = client.post(
+            f"/api/v1/ml/advanced-validation/nested/runs/{run_id}/cancel",
+            headers=_headers(),
+        )
+        assert cancelled.status_code == 200, cancelled.text
+        assert cancelled.json()["state"] in {"CANCELLATION_REQUESTED", "CANCELLED"}
+    finally:
+        release_worker.set()
+
+    deadline = time.monotonic() + 20
+    snapshot = None
+    while time.monotonic() < deadline:
+        response = client.get(
+            f"/api/v1/ml/advanced-validation/nested/runs/{run_id}",
+            headers=_headers(),
+        )
+        assert response.status_code == 200, response.text
+        snapshot = response.json()
+        if snapshot["state"] == "CANCELLED":
+            break
+        time.sleep(0.05)
+    assert snapshot is not None and snapshot["state"] == "CANCELLED", snapshot
+    assert snapshot["completed_folds"] == 1
+
+    # A new app instance performs startup recovery over the same SQLite DB.
+    # Dataset registration is rehydrated from the persistent store and the
+    # run can be resumed with exactly the same dataset SHA and request hash.
+    with TestClient(create_app(token=TEST_TOKEN, data_dir=tmp_path), base_url="http://127.0.0.1") as restarted:
+        listed = restarted.get(
+            "/api/v1/ml/advanced-validation/nested/runs",
+            headers=_headers(),
+        )
+        assert listed.status_code == 200, listed.text
+        assert any(
+            item["run_id"] == run_id and item["completed_folds"] == 1
+            for item in listed.json()["runs"]
+        )
+
+        resumed = restarted.post(
+            f"/api/v1/ml/advanced-validation/nested/runs/{run_id}/resume",
+            headers=_headers(),
+        )
+        assert resumed.status_code == 200, resumed.text
+
+        deadline = time.monotonic() + 60
+        completed = None
+        while time.monotonic() < deadline:
+            response = restarted.get(
+                f"/api/v1/ml/advanced-validation/nested/runs/{run_id}",
+                headers=_headers(),
+            )
+            assert response.status_code == 200, response.text
+            completed = response.json()
+            if completed["state"] in {"COMPLETED", "FAILED", "CANCELLED"}:
+                break
+            time.sleep(0.05)
+        assert completed is not None and completed["state"] == "COMPLETED", completed
+        assert completed["completed_folds"] == 3
+        assert [row["fold"] for row in completed["folds"]] == [1, 2, 3]

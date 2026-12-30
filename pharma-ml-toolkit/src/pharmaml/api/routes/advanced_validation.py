@@ -289,6 +289,15 @@ def start_nested_validation(req: NestedValidationRequest, request: Request) -> d
     )
 
 
+@router.get("/nested/runs")
+def list_nested_validation_runs(request: Request) -> dict[str, Any]:
+    """List recent persisted nested-CV runs so interrupted work can be resumed after restart."""
+    persistence = request.app.state.persistence
+    if persistence is None:
+        raise HTTPException(status_code=503, detail="Persistent SQLite storage is unavailable.")
+    return {"runs": persistence.list_nested_validation_runs(50)}
+
+
 @router.get("/nested/runs/{run_id}")
 def nested_validation_status(run_id: str, request: Request) -> dict[str, Any]:
     """Read durable fold progress, run status and the final result when ready."""

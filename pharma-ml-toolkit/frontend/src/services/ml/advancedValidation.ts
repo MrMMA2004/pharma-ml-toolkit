@@ -59,6 +59,18 @@ export const nestedValidationJobsApi = {
     );
   },
 
+  async list(): Promise<readonly AdvancedValidationResult[]> {
+    const response = parseResult(
+      await api.get<unknown>("/api/v1/ml/advanced-validation/nested/runs"),
+      "nested validation run list",
+    );
+    const runs = response["runs"];
+    if (!Array.isArray(runs)) {
+      throw new Error("nested validation run list: the backend did not return a runs array");
+    }
+    return runs.map((run) => parseResult(run, "nested validation run"));
+  },
+
   async status(runId: string): Promise<AdvancedValidationResult> {
     return parseResult(
       await api.get<unknown>(`/api/v1/ml/advanced-validation/nested/runs/${encodeURIComponent(runId)}`),

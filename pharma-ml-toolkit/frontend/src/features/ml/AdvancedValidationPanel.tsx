@@ -190,6 +190,7 @@ export function AdvancedValidationPanel({
   const [resultMode, setResultMode] = useState<AnalysisMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [nestedRunId, setNestedRunId] = useState<string | null>(null);
+  const [nestedRecentRuns, setNestedRecentRuns] = useState<readonly AdvancedValidationResult[]>([]);
   const [nestedRunStatus, setNestedRunStatus] = useState<AdvancedValidationResult | null>(null);
   const [nestedActionBusy, setNestedActionBusy] = useState(false);
   const [nestedPollVersion, setNestedPollVersion] = useState(0);
@@ -204,6 +205,21 @@ export function AdvancedValidationPanel({
   const nestedRunResumable = ["CANCELLED", "FAILED", "INTERRUPTED"].includes(nestedState);
 
   useEffect(() => {
+    if (mode !== "nested") return;
+    let active = true;
+    void nestedValidationJobsApi.list()
+      .then((runs) => {
+        if (active) setNestedRecentRuns(runs);
+      })
+      .catch((caught: unknown) => {
+        if (active) setError(caught instanceof Error ? caught.message : String(caught));
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, nestedRunId, nestedPollVersion]);
+
+  useEffect(() => {
     if (mode !== "nested" || nestedRunId === null) return;
     let active = true;
     let timer: number | undefined;
@@ -214,6 +230,10 @@ export function AdvancedValidationPanel({
         setNestedRunStatus(snapshot);
         setError(null);
         const state = typeof snapshot["state"] === "string" ? snapshot["state"] : "";
+        if (["COMPLETED", "CANCELLED", "FAILED", "INTERRUPTED"].includes(state)) {
+          const runs = await nestedValidationJobsApi.list();
+          if (active) setNestedRecentRuns(runs);
+        }
         if (state === "COMPLETED") {
           const completedResult = asRecord(snapshot["result"]) as AdvancedValidationResult;
           if (Object.keys(completedResult).length > 0) {
@@ -421,6 +441,39 @@ export function AdvancedValidationPanel({
         </label>
         {mode === "nested" ? (
           <div className="space-y-3">
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <label className={LABEL_CLASS}>Saved nested-CV runs
+                <select
+                  className={INPUT_CLASS}
+                  value={nestedRunId ?? ""}
+                  disabled={nestedRunLive}
+                  onChange={(event) => {
+                    const nextRunId = event.target.value || null;
+                    setNestedRunId(nextRunId);
+                    setNestedRunStatus(null);
+                    setResult(null);
+                    setResultMode(null);
+                    onResult(null);
+                    setError(null);
+                  }}
+                >
+                  <option value="">Select a saved run to inspect or resume</option>
+                  {nestedRecentRuns.map((savedRun) => (
+                    <option key={String(savedRun["run_id"])} value={String(savedRun["run_id"])}>
+                      {String(savedRun["state"])} · {String(savedRun["completed_folds"])}/{String(savedRun["total_folds"])} folds · {String(savedRun["run_id"])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={nestedRunLive}
+                onClick={() => setNestedPollVersion((value) => value + 1)}
+              >
+                Refresh saved runs
+              </Button>
+            </div>
             <label className={LABEL_CLASS}>Registered dataset
               <select className={INPUT_CLASS} value={datasetId} disabled={nestedRunLive} onChange={(event) => { setDatasetId(event.target.value); invalidate(); }}>
                 <option value="">Select dataset</option>

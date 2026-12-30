@@ -76,6 +76,8 @@ export function ImageLabAssayPanel({
     setResult(null);
     setError(null);
     onResult(null);
+  // Reset only when the dataset identity changes; the parent callback may be recreated on render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.dataset_id]);
 
   const chooseColumn = (

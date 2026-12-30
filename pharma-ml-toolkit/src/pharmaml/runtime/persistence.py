@@ -1105,6 +1105,17 @@ class Persistence:
             raise ValueError("nested-validation run disappeared during resume")
         return result
 
+    def list_nested_validation_runs(self, limit: int = 50) -> list[dict]:
+        """List recent resumable/terminal runs without returning their payloads."""
+        limit = max(1, min(100, int(limit)))
+        rows = self._execute(
+            "SELECT run_id, dataset_id, state, total_folds, "
+            "completed_folds, created_at, updated_at, completed_at, error "
+            "FROM nested_validation_runs ORDER BY created_at DESC, run_id DESC LIMIT ?",
+            (limit,),
+        )
+        return [dict(row) for row in rows]
+
     def recover_interrupted_nested_validation_runs(self) -> int:
         """Mark jobs lost at process exit as resumable, retaining fold checkpoints."""
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

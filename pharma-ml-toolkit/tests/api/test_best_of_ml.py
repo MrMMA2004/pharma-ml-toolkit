@@ -38,7 +38,7 @@ def _post(client: TestClient, path: str, payload: dict):
     return client.post(path, headers=_headers(), json=payload)
 
 
-def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(client):
+def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(client, tmp_path):
     source = _upload(
         client,
         "assay.csv",
@@ -107,6 +107,18 @@ def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(
     assert status.status_code == 200
     assert status.json()["epsilon_spent"] == pytest.approx(1.0)
     assert len(status.json()["releases"]) == 1
+
+    # A fresh app instance over the same data directory must see the
+    # already-spent budget; the ledger is not tied to this TestClient.
+    with TestClient(create_app(token=TEST_TOKEN, data_dir=tmp_path), base_url="http://127.0.0.1") as restarted:
+        after_restart = restarted.get(
+            "/api/v1/ml/best-of-ml/privacy/budgets/assay-study-01",
+            headers=_headers(),
+        )
+        assert after_restart.status_code == 200, after_restart.text
+        assert after_restart.json()["epsilon_spent"] == pytest.approx(1.0)
+        assert len(after_restart.json()["releases"]) == 1
+
 
 
 def test_recommender_uses_registered_user_item_rating_data(client):
