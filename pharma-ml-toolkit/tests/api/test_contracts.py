@@ -140,6 +140,7 @@ class TestContractShape:
             "pkpd": "/api/v1/pkpd/catalog",
             "md": "/api/v1/md/analyze",
             "visualization": "/api/v1/visualization/catalog",
+            "biology": "/api/v1/biology/analyze",
             "applicability-domain": "/api/v1/applicability-domain/analyze",
             "jobs": "/api/v1/jobs",
             "artifacts": "/api/v1/artifacts",
