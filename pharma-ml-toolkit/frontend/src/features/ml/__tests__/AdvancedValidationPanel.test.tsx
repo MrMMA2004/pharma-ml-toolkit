@@ -85,13 +85,18 @@ const SELECTED = DATASETS[0] as DatasetView;
 const NESTED_RESULT = {
   model: "ridge",
   metric: "mean_absolute_error",
+  dataset_id: "ds-train",
+  features: ["x1", "x2"],
+  target: "response",
+  group: null,
+  seed: 42,
   mean_mae: 0.14,
   outer_folds: 3,
   inner_folds: 2,
   folds: [
-    { fold: 1, mae: 0.12, selected_alpha: 1.0 },
-    { fold: 2, mae: 0.18, selected_alpha: 0.1 },
-    { fold: 3, mae: 0.12, selected_alpha: 1.0 },
+    { fold: 1, train_rows: 40, test_rows: 20, mae: 0.12, selected_alpha: 1.0 },
+    { fold: 2, train_rows: 40, test_rows: 20, mae: 0.18, selected_alpha: 0.1 },
+    { fold: 3, train_rows: 40, test_rows: 20, mae: 0.12, selected_alpha: 1.0 },
   ],
   limitations: "Nested CV estimates this fixed tuning procedure, not a final fitted model.",
 };

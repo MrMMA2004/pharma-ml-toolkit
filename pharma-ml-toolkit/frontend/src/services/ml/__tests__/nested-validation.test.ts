@@ -35,14 +35,14 @@ describe("parseMLNestedValidationResult", () => {
       features: ["morgan_1"],
       target: "class",
       group: null,
-      outer_folds: 3,
+      outer_folds: 2,
       inner_folds: 3,
       seed: 7,
       folds: [
         { fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: 0.8, selected_C: 1 },
         { fold: 2, train_rows: 48, test_rows: 24, balanced_accuracy: 0.75, selected_C: 1 },
       ],
-      mean_balanced_accuracy: 0.8,
+      mean_balanced_accuracy: 0.775,
       limitations: "Group choice remains the user's responsibility.",
     };
     expect(parseMLNestedValidationResult(source).metric_name).toBe("balanced_accuracy");

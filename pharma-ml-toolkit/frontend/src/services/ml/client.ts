@@ -10892,3 +10892,169 @@ export const modelEvaluationApi = {
     );
   },
 };
+
+// -- nested model-selection validation (Advanced Validation panel) ----
+
+export type MLNestedValidationMetric = "mean_absolute_error" | "balanced_accuracy";
+
+/** Parsed outer-fold report from the nested-validation API. */
+export type MLNestedValidationResult = Record<string, unknown> & {
+  dataset_id: string;
+  task: "regression" | "classification";
+  model: "ridge" | "logistic_regression";
+  metric: MLNestedValidationMetric;
+  metric_name: MLNestedValidationMetric;
+  mean_metric: number;
+  features: string[];
+  target: string;
+  group: string | null;
+  outer_folds: number;
+  inner_folds: number;
+  seed: number;
+  folds: Record<string, unknown>[];
+  limitations: string;
+};
+
+function nestedRecord(value: unknown, what: string): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(what + ": expected an object");
+  }
+  return value as Record<string, unknown>;
+}
+
+function nestedFiniteNumber(value: unknown, what: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(what + ": expected a finite outer-fold metric");
+  }
+  return value;
+}
+
+function nestedInteger(value: unknown, what: string, min: number, max: number): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min || value > max) {
+    throw new Error(what + ": invalid integer");
+  }
+  return value;
+}
+
+/**
+ * Strictly validate the real nested-validation report before it enters
+ * the Stage result/export pipeline. Ridge reports omit task in the
+ * backend response; task is derived from the closed model vocabulary.
+ */
+export function parseMLNestedValidationResult(
+  value: unknown,
+  what = "ML nested validation result",
+): MLNestedValidationResult {
+  const raw = nestedRecord(value, what);
+  const model = raw["model"];
+  if (model !== "ridge" && model !== "logistic_regression") {
+    throw new Error(what + ": unknown nested-validation model");
+  }
+  const task: "regression" | "classification" =
+    model === "ridge" ? "regression" : "classification";
+  if (raw["task"] !== undefined && raw["task"] !== task) {
+    throw new Error(what + ": task does not match the nested-validation model");
+  }
+  const metric: MLNestedValidationMetric =
+    model === "ridge" ? "mean_absolute_error" : "balanced_accuracy";
+  if (raw["metric"] !== metric) {
+    throw new Error(what + ": metric does not match the nested-validation model");
+  }
+
+  const dataset = raw["dataset"];
+  const datasetId = typeof raw["dataset_id"] === "string"
+    ? raw["dataset_id"]
+    : typeof dataset === "object" && dataset !== null && !Array.isArray(dataset) &&
+        typeof (dataset as Record<string, unknown>)["dataset_id"] === "string"
+      ? String((dataset as Record<string, unknown>)["dataset_id"])
+      : "";
+  if (!datasetId.trim()) throw new Error(what + ": missing dataset identity");
+
+  const features = raw["features"];
+  if (
+    !Array.isArray(features) ||
+    features.length === 0 ||
+    features.some((item) => typeof item !== "string" || !item.trim()) ||
+    new Set(features).size !== features.length
+  ) {
+    throw new Error(what + ": features must be a nonempty list of unique column names");
+  }
+  if (typeof raw["target"] !== "string" || !raw["target"].trim()) {
+    throw new Error(what + ": missing target column");
+  }
+  const group = raw["group"];
+  if (group !== null && group !== undefined &&
+      (typeof group !== "string" || !group.trim())) {
+    throw new Error(what + ": invalid group column");
+  }
+
+  const outerFolds = nestedInteger(raw["outer_folds"], what + ".outer_folds", 2, 5);
+  const innerFolds = nestedInteger(raw["inner_folds"], what + ".inner_folds", 2, 5);
+  const seed = nestedInteger(raw["seed"], what + ".seed", 0, 4_294_967_295);
+  if (typeof raw["limitations"] !== "string" || !raw["limitations"].trim()) {
+    throw new Error(what + ": missing scientific limitation statement");
+  }
+
+  const rawFolds = raw["folds"];
+  if (!Array.isArray(rawFolds) || rawFolds.length !== outerFolds) {
+    throw new Error(what + ": fold count does not match outer_folds");
+  }
+  const metricKey = model === "ridge" ? "mae" : "balanced_accuracy";
+  const parameterKey = model === "ridge" ? "selected_alpha" : "selected_C";
+  const scores: number[] = [];
+  const folds = rawFolds.map((item, index) => {
+    const fold = nestedRecord(item, what + ".folds[" + index + "]");
+    if (nestedInteger(fold["fold"], what + ".folds[" + index + "].fold", 1, outerFolds) !== index + 1) {
+      throw new Error(what + ": outer-fold numbering must be contiguous and ordered");
+    }
+    nestedInteger(fold["train_rows"], what + ".folds[" + index + "].train_rows", 1, Number.MAX_SAFE_INTEGER);
+    nestedInteger(fold["test_rows"], what + ".folds[" + index + "].test_rows", 1, Number.MAX_SAFE_INTEGER);
+    const score = nestedFiniteNumber(fold[metricKey], what + ".folds[" + index + "]." + metricKey);
+    if (model === "ridge" ? score < 0 : score < 0 || score > 1) {
+      throw new Error(what + ".folds[" + index + "]." + metricKey + ": metric is outside its valid range");
+    }
+    const selected = nestedFiniteNumber(
+      fold[parameterKey],
+      what + ".folds[" + index + "]." + parameterKey,
+    );
+    if (selected <= 0) {
+      throw new Error(what + ".folds[" + index + "]." + parameterKey + ": expected a positive tuned value");
+    }
+    if (model === "logistic_regression" && fold["accuracy"] !== undefined) {
+      const accuracy = nestedFiniteNumber(fold["accuracy"], what + ".folds[" + index + "].accuracy");
+      if (accuracy < 0 || accuracy > 1) {
+        throw new Error(what + ".folds[" + index + "].accuracy: expected a value between zero and one");
+      }
+    }
+    scores.push(score);
+    return fold;
+  });
+
+  const meanKey = model === "ridge" ? "mean_mae" : "mean_balanced_accuracy";
+  const meanMetric = nestedFiniteNumber(raw[meanKey], what + "." + meanKey);
+  if (model === "ridge" ? meanMetric < 0 : meanMetric < 0 || meanMetric > 1) {
+    throw new Error(what + "." + meanKey + ": aggregate metric is outside its valid range");
+  }
+  const observedMean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+  if (Math.abs(observedMean - meanMetric) > 1e-3) {
+    throw new Error(what + ": aggregate metric does not match the outer-fold scores");
+  }
+
+  return {
+    ...raw,
+    dataset_id: datasetId,
+    task,
+    model,
+    metric,
+    metric_name: metric,
+    mean_metric: meanMetric,
+    features: [...features] as string[],
+    target: raw["target"] as string,
+    group: typeof group === "string" ? group : null,
+    outer_folds: outerFolds,
+    inner_folds: innerFolds,
+    seed,
+    folds,
+    limitations: raw["limitations"] as string,
+  };
+}
