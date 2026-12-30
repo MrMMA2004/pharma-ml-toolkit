@@ -7037,7 +7037,6 @@ export interface components {
             smiles_column?: string | null;
         };
         /** CleaningApplyRequest */
-
         CleaningApplyRequest: {
             /** Columns */
             columns: {
