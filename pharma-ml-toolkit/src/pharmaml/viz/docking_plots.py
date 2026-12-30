@@ -3,10 +3,10 @@
 The archive's docking readers exported Excel tables and stopped; this
 module visualises them:
 
-* :func:`plot_energy_distribution` — histogram of best binding
-  energies across a ligand library with the median marked;
-* :func:`plot_top_ligands` — ranked horizontal bars of the strongest
-  binders, ready to drop into a report or presentation;
+* :func:`plot_energy_distribution` — histogram of best docking
+  scores across a ligand library with the median marked;
+* :func:`plot_top_ligands` — ranked horizontal bars of the most favorable
+  docking scores, ready to drop into a report or presentation;
 * :func:`plot_consensus_ranking` — the same ranked-bar reading for the
   0–1 consensus (the figure twin of ``consensus_breakdown``'s
   leaderboard);
@@ -336,7 +336,8 @@ def _energy_series(summary: pd.DataFrame, energy_column: str | None) -> tuple[pd
             f"'{_TOP_ENERGY_COLUMN}'); available: {list(summary.columns)}"
         )
     numeric = pd.to_numeric(summary[column], errors="coerce")
-    mask = numeric.notna()
+    finite = np.isfinite(numeric.to_numpy(dtype=float, na_value=np.nan))
+    mask = pd.Series(finite, index=summary.index)
     # Boolean-mask selection, NOT label lookup: with a duplicated frame
     # index (the classic append-a-re-run concat) `.loc[series.index]`
     # EXPANDS the repeated labels, misaligning folders vs energies.
@@ -353,16 +354,16 @@ def plot_energy_distribution(
     summary: pd.DataFrame,
     energy_column: str | None = None,
     bins: int = 20,
-    title: str = "Docking energy distribution",
+    title: str = "Docking score distribution",
 ) -> Any:
-    """Histogram of per-ligand best binding energies (kcal/mol).
+    """Histogram of per-ligand best docking scores (kcal/mol).
 
     Parameters
     ----------
     summary:
         Frame from :func:`~pharmaml.docking.parsing.scan_docking_directory`.
     energy_column:
-        Override the affinity column.  The default (``None``) uses
+        Override the docking-score column.  The default (``None``) uses
         ``best_lowest_energy``, falling back to ``top_lowest_energy``
         when only the fallback exists; an explicitly passed column must
         be present in the frame — a missing one raises
@@ -397,11 +398,11 @@ def plot_energy_distribution(
             linewidth=0.5)
     median = float(np.median(values))
     ax.axvline(median, color=PALETTE[1], lw=2.0,
-               label=f"median = {median:.3g} kcal/mol")
+               label=f"median score = {median:.3g} kcal/mol")
     best_idx = int(np.argmin(values))
     ax.axvline(values[best_idx], color=PALETTE[3], lw=1.6, ls="--",
-               label=f"best = {values[best_idx]:.3g} ({folders.iloc[best_idx]})")
-    ax.set_xlabel("best binding energy (kcal/mol) — lower is stronger")
+               label=f"best score = {values[best_idx]:.3g} ({folders.iloc[best_idx]})")
+    ax.set_xlabel("best docking score (kcal/mol) — lower is more favorable under this scoring function")
     ax.set_ylabel("ligands")
     ax.set_title(f"{title} — {len(values)} ligand(s)")
     ax.legend(fontsize=9, loc="best")
@@ -412,12 +413,12 @@ def plot_top_ligands(
     summary: pd.DataFrame,
     top_n: int | None = 15,
     energy_column: str | None = None,
-    title: str = "Top-ranked ligands by docking energy",
+    title: str = "Top-ranked ligands by docking score",
 ) -> Any:
-    """Horizontal bars of the strongest-binding ligands.
+    """Horizontal bars of ligands with the most favorable docking scores.
 
-    Bars are sorted so the strongest binder sits on top; values are
-    annotated and the colour encodes energy (darker = stronger), which
+    Bars are sorted by docking score so the most favorable value sits on
+    top; values are annotated and the colour encodes score, which
     reads well both on screen and in exported png/svg/pdf files.
 
     Parameters
@@ -476,7 +477,7 @@ def plot_top_ligands(
             ha="right" if value < 0 else "left", fontsize=9,
         )
     ax.set_yticks(positions, frame["ligand"].tolist())
-    ax.set_xlabel("best binding energy (kcal/mol) — lower is stronger")
+    ax.set_xlabel("best docking score (kcal/mol) — lower is more favorable under this scoring function")
     ax.set_title(title)
     return fig
 
@@ -565,13 +566,15 @@ def plot_consensus_ranking(
             f"rescored frame; available: {list(rescored.columns)}"
         )
     scores = pd.to_numeric(rescored[consensus_column], errors="coerce")
+    score_values = scores.to_numpy(dtype=float, na_value=np.nan)
+    finite_scores = np.isfinite(score_values)
     frame = pd.DataFrame({
-        "ligand": [str(name) for name in rescored[identity_column]],
-        "score": scores.to_numpy(dtype=float),
-    }).dropna(subset=["score"])
+        "ligand": np.asarray([str(name) for name in rescored[identity_column]])[finite_scores],
+        "score": score_values[finite_scores],
+    })
     if frame.empty:
         raise DataValidationError(
-            f"column {consensus_column!r} has no numeric consensus values "
+            f"column {consensus_column!r} has no finite numeric consensus values "
             "to rank (all NaN or non-numeric)"
         )
     # kind="stable": ties resolve first-declared-wins, matching the
