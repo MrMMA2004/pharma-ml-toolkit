@@ -479,9 +479,12 @@ def test_tpe_with_categorical_only_space() -> None:
     assert opt.best().params["kernel"] == "rbf"
 
 
-def test_random_sampler_best_treats_zero_as_a_valid_objective() -> None:
+@pytest.mark.parametrize("zero_value", [0.0, -0.0])
+def test_random_sampler_best_treats_signed_zero_as_a_valid_objective(
+    zero_value: float,
+) -> None:
     sampler = RandomSampler(SearchSpace.uniform("x", 0.0, 1.0), seed=0)
-    sampler.tell({"x": 0.0}, 0.0)
+    sampler.tell({"x": 0.0}, zero_value)
     sampler.tell({"x": 1.0}, 1.0)
 
     assert sampler.best().params == {"x": 0.0}
