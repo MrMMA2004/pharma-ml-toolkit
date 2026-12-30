@@ -187,6 +187,41 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
     )
 
 
+def test_no_workflow_pins_a_nonexistent_rust_toolchain() -> None:
+    """r781: the 1.120.0 corruption class — guarded, not just repaired.
+
+    The dependabot ``rust-toolchain`` bump re-landed the nonexistent
+    1.120.0 pin THREE times (the r676 original, the r718 re-landing, the
+    r777-r780 absorption) — each time the runner 404'd the toolchain
+    download and the release lane died at step 6. The comments did not
+    hold; this guard must: no workflow may pin ``dtolnay/rust-toolchain``
+    to a known-nonexistent version, and the Windows release lane's
+    ``uses:`` pin must stay in lockstep with its own ``RUST_TOOLCHAIN``
+    env (the tauri 2.13 MSRV the workflow documents).
+    """
+    import re
+
+    known_nonexistent = {"1.120.0"}
+    pin_re = re.compile(r"dtolnay/rust-toolchain@([0-9][0-9A-Za-z.\-]*)")
+    for wf in sorted(WORKFLOWS.glob("*.yml")):
+        src = _read(wf)
+        for version in pin_re.findall(src):
+            assert version not in known_nonexistent, (
+                f"{wf.name} pins dtolnay/rust-toolchain@{version} — a "
+                "NONEXISTENT rust version (the runner 404s the toolchain "
+                "download; the r394 pin @1.92.0 is tauri 2.13's MSRV)"
+            )
+    release_src = _read(WORKFLOWS / "windows-release.yml")
+    env_match = re.search(r'RUST_TOOLCHAIN:\s*"?([0-9.]+)"?', release_src)
+    assert env_match is not None, "the release lane must define RUST_TOOLCHAIN"
+    pin_match = pin_re.search(release_src)
+    assert pin_match is not None, "the release lane must pin the rust toolchain"
+    assert pin_match.group(1) == env_match.group(1), (
+        "the release lane's rust-toolchain @pin drifted from its own "
+        f"RUST_TOOLCHAIN env ({pin_match.group(1)} != {env_match.group(1)})"
+    )
+
+
 def test_the_release_lane_carries_the_honest_signing_lane() -> None:
     """r776: the code-signing lane — optional, explicit, never silent.
 
