@@ -155,6 +155,9 @@ def test_global_plots_folder_is_ignored_like_the_historical_pipeline(client):
         "campaign\\Ligand A\\ligand_rmsd.xvg",
         "/campaign/ligand_rmsd.xvg",
         "campaign/Ligand A/nested/ligand_rmsd.xvg",
+        "campaign/Ligand?/ligand_rmsd.xvg",
+        "campaign/CON/ligand_rmsd.xvg",
+        "campaign/Ligand A./ligand_rmsd.xvg",
     ],
 )
 def test_refuses_path_traversal_absolute_and_nested_paths(client, relative_path):
