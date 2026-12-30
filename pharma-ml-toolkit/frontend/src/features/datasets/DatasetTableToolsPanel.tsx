@@ -424,18 +424,21 @@ export function DatasetTableToolsPanel({
       );
     }
     return (
-      <label className={labelClass}>
-        Safe filter expression
-        <textarea
-          className={fieldClass + " min-h-24 font-mono"}
-          value={filterExpression}
-          onChange={(event) => setFilterExpression(event.target.value)}
-          placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
-        />
-        <span className="mt-1 block font-normal">
+      <div>
+        <label className={labelClass}>
+          Safe filter expression
+          <textarea
+            className={fieldClass + " min-h-24 font-mono"}
+            value={filterExpression}
+            onChange={(event) => setFilterExpression(event.target.value)}
+            placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
+            aria-describedby="table-tools-filter-expression-help"
+          />
+        </label>
+        <span id="table-tools-filter-expression-help" className="mt-1 block text-xs font-normal text-[var(--color-muted-foreground)]">
           Supports column comparisons, in-lists, and/or/not, parentheses, and backticks around column names with spaces. Function calls and arbitrary Python are rejected.
         </span>
-      </label>
+      </div>
     );
   };
 
