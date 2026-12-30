@@ -1042,6 +1042,10 @@ def scoring_ligand_efficiency(
         "affinity_kcal_mol": req.affinity_kcal_mol,
         "num_heavy_atoms": req.num_heavy_atoms,
         "ligand_efficiency": float(value),
+        "metric_note": (
+            "signed docking-score magnitude per heavy atom; a screening proxy, "
+            "not experimental ligand efficiency or measured binding free energy"
+        ),
     }
 
 
