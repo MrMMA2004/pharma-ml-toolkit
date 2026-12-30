@@ -827,7 +827,7 @@ async function main() {
         }).first();
         await descriptor.click({ timeout: 15_000 });
         await page.getByLabel("SMILES source").selectOption("direct");
-        await page.getByLabel(/Direct SMILES input/i).fill("CCO\nnot-a-smiles\nCCC");
+        await page.getByRole("textbox", { name: /Direct SMILES input/i }).fill("CCO\nnot-a-smiles\nCCC");
         await page.getByRole("button", { name: /^Generate fingerprints$/i }).click();
         await page.getByText(/2 × 2048 matrix/).waitFor({
           state: "visible",
