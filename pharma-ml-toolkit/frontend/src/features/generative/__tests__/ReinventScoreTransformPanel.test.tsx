@@ -130,7 +130,7 @@ describe("ReinventScoreTransformPanel", () => {
       );
     });
 
-    expect(await screen.findByText("Molecular weight")).toBeInTheDocument();
+    expect(await screen.findByText(/Molecular weight \(Da\)/)).toBeInTheDocument();
     expect(screen.getAllByText(/CCO/).length).toBeGreaterThan(0);
     expect(screen.getByText("RDKit 2025.03.1")).toBeInTheDocument();
     expect(screen.getByText(/RDKit could not parse this SMILES/i)).toBeInTheDocument();
