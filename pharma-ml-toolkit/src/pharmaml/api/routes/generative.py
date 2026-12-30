@@ -761,7 +761,7 @@ def generative_score_transform_preview(
             "changed": standardized is not None and standardized != value,
             "alerts": matched_alerts,
             "alertScore": alert_score,
-            "ok": score is not None,
+            "ok": error is None and score is not None,
             "error": error,
         })
 
