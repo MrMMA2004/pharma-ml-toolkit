@@ -90,9 +90,7 @@ export function DatasetTableToolsPanel({
   const [timeAggregation, setTimeAggregation] = useState<TableAggregation>("mean");
   const [rollingWindowSize, setRollingWindowSize] = useState("3");
   const [rollingMinPeriods, setRollingMinPeriods] = useState("1");
-  const filterExpressionHelpId = useId();
   const [filterExpression, setFilterExpression] = useState("");
-  const filterExpressionHelpId = useId();
   const [preview, setPreview] = useState<TableReshapePreview | null>(null);
   const [previewSignature, setPreviewSignature] = useState("");
   const [target, setTarget] = useState("");
@@ -427,10 +425,6 @@ export function DatasetTableToolsPanel({
       );
     }
     return (
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> origin/fix/part36-ci-nested-parser-and-api-types-2026-12-30
       <div className={labelClass}>
         <label>
           Safe filter expression
@@ -442,24 +436,7 @@ export function DatasetTableToolsPanel({
             aria-describedby={filterExpressionHelpId}
           />
         </label>
-<<<<<<< HEAD
         <span id={filterExpressionHelpId} className="mt-1 block text-xs font-normal text-[var(--color-muted-foreground)]">
-=======
-      <label className={labelClass}>
-        Safe filter expression
-        <textarea
-          aria-label="Safe filter expression"
-          aria-describedby={filterExpressionHelpId}
-          className={fieldClass + " min-h-24 font-mono"}
-          value={filterExpression}
-          onChange={(event) => setFilterExpression(event.target.value)}
-          placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
-        />
-        <span id={filterExpressionHelpId} className="mt-1 block font-normal">
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
-=======
-        <span id={filterExpressionHelpId} className="mt-1 block font-normal">
->>>>>>> origin/fix/part36-ci-nested-parser-and-api-types-2026-12-30
           Supports column comparisons, in-lists, and/or/not, parentheses, and backticks around column names with spaces. Function calls and arbitrary Python are rejected.
         </span>
       </div>

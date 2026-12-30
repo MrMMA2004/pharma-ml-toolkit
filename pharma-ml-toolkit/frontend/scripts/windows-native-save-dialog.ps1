@@ -141,7 +141,6 @@ while ((Get-Date) -lt $deadline) {
             continue
         }
 
-<<<<<<< HEAD
         # Prefer an actual File name edit field when Windows exposes one.
         # The Windows 11 Common Item Dialog may expose only the Explorer
         # SearchEditBox to UI Automation; that is NOT the filename field.
@@ -175,8 +174,6 @@ while ((Get-Date) -lt $deadline) {
             $edit = $edits.Item(0)
         }
 
-=======
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
         $nativeHandle = [IntPtr]$window.Current.NativeWindowHandle
         if ($nativeHandle -eq [IntPtr]::Zero) {
             throw "Native save dialog '$name' has no window handle."
@@ -185,7 +182,6 @@ while ((Get-Date) -lt $deadline) {
         if (-not [NativeSaveDialogWindow]::SetForegroundWindow($nativeHandle)) {
             throw "Could not bring native save dialog '$name' to the foreground."
         }
-<<<<<<< HEAD
         Start-Sleep -Milliseconds 200
 
 
@@ -276,158 +272,6 @@ while ((Get-Date) -lt $deadline) {
             ).Invoke()
         } else {
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-=======
-
-        # The Windows Common Item Dialog exposes the filename edit as
-        # AutomationId 1001 inside FileNameControlHost. Do not select an
-        # arbitrary Edit control (for example, the address/navigation field).
-        $editTypeCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-            [System.Windows.Automation.ControlType]::Edit
-        )
-        $editIdCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty,
-            "1001"
-        )
-        $editCondition = [System.Windows.Automation.AndCondition]::new(
-            $editTypeCondition,
-            $editIdCondition
-        )
-        $edit = $window.FindFirst(
-            [System.Windows.Automation.TreeScope]::Descendants,
-            $editCondition
-        )
-
-        if ($null -eq $edit) {
-            $hostCondition = [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::AutomationIdProperty,
-                "FileNameControlHost"
-            )
-            $fileNameHost = $window.FindFirst(
-                [System.Windows.Automation.TreeScope]::Descendants,
-                $hostCondition
-            )
-            if ($null -ne $fileNameHost) {
-                $edit = $fileNameHost.FindFirst(
-                    [System.Windows.Automation.TreeScope]::Descendants,
-                    $editCondition
-                )
-            }
-        }
-
-        if ($null -eq $edit) {
-            $allEdits = $window.FindAll(
-                [System.Windows.Automation.TreeScope]::Descendants,
-                $editTypeCondition
-            )
-            $preferred = @()
-            for ($j = 0; $j -lt $allEdits.Count; $j++) {
-                $candidate = $allEdits.Item($j)
-                if (
-                    $candidate.Current.AutomationId -eq "1001" -or
-                    $candidate.Current.Name -match '(?i)file\s*name'
-                ) {
-                    $preferred += $candidate
-                }
-            }
-            if ($preferred.Count -eq 1) {
-                $edit = $preferred[0]
-            } elseif ($preferred.Count -gt 1) {
-                $edit = $preferred | Where-Object {
-                    $_.Current.AutomationId -eq "1001"
-                } | Select-Object -First 1
-            } elseif ($allEdits.Count -eq 1) {
-                $edit = $allEdits.Item(0)
-            } else {
-                $candidateSummary = @()
-                for ($j = 0; $j -lt $allEdits.Count; $j++) {
-                    $candidate = $allEdits.Item($j)
-                    $candidateSummary += (
-                        "name='{0}', automationId='{1}', hwnd={2}" -f
-                        $candidate.Current.Name,
-                        $candidate.Current.AutomationId,
-                        $candidate.Current.NativeWindowHandle
-                    )
-                }
-                throw (
-                    "Native save dialog '$name' did not expose a unique filename Edit control. " +
-                    "Candidates: $($candidateSummary -join ' | ')"
-                )
-            }
-        }
-
-        if ($null -eq $edit) {
-            throw "Native save dialog '$name' exposed no identifiable filename Edit control."
-        }
-
-        $editHandle = [IntPtr]$edit.Current.NativeWindowHandle
-        if ($editHandle -eq [IntPtr]::Zero -or -not [NativeSaveDialogWindow]::IsWindow($editHandle)) {
-            throw (
-                "The filename Edit control was identified by UI Automation but has no valid HWND. " +
-                "AutomationId='$($edit.Current.AutomationId)', name='$($edit.Current.Name)'."
-            )
-        }
-
-        $editAutomationId = $edit.Current.AutomationId
-        $editControlId = [NativeSaveDialogWindow]::GetDlgCtrlID($editHandle)
-        $setText = [NativeSaveDialogWindow]::SetFilenameText($editHandle, $target)
-        if (-not $setText) {
-            throw "WM_SETTEXT could not set the filename control (AutomationId='$editAutomationId', controlId=$editControlId)."
-        }
-        $observedFilename = [NativeSaveDialogWindow]::ReadFilenameText($editHandle)
-        if ($observedFilename -cne $target) {
-            throw "The native filename control did not retain the requested path. Expected='$target'; observed='$observedFilename'."
-        }
-
-        # IFileDialog's Save button is IDOK (control id 1). Use the native
-        # button handle where available; otherwise click the UIA Save button.
-        $saveButtonHandle = [NativeSaveDialogWindow]::GetDlgItem($nativeHandle, 1)
-        $saveButtonClass = ""
-        $saveMethod = ""
-        if (
-            $saveButtonHandle -ne [IntPtr]::Zero -and
-            [NativeSaveDialogWindow]::IsWindow($saveButtonHandle)
-        ) {
-            $saveButtonClass = [NativeSaveDialogWindow]::GetControlClassName($saveButtonHandle)
-            if (
-                $saveButtonClass -eq "Button" -and
-                [NativeSaveDialogWindow]::IsWindowEnabled($saveButtonHandle)
-            ) {
-                if (-not [NativeSaveDialogWindow]::ClickSaveButton($saveButtonHandle)) {
-                    throw "The native IDOK Save button did not accept BM_CLICK."
-                }
-                $saveMethod = "BM_CLICK(IDOK)"
-            }
-        }
-
-        if ($saveMethod -eq "") {
-            $buttonTypeCondition = [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-                [System.Windows.Automation.ControlType]::Button
-            )
-            $buttons = $window.FindAll(
-                [System.Windows.Automation.TreeScope]::Descendants,
-                $buttonTypeCondition
-            )
-            $saveButton = $null
-            for ($j = 0; $j -lt $buttons.Count; $j++) {
-                if ($buttons.Item($j).Current.Name -match '^\s*&?Save\s*$') {
-                    $saveButton = $buttons.Item($j)
-                    break
-                }
-            }
-            if ($null -eq $saveButton) {
-                throw "The native save dialog filename is set, but no Save/IDOK button was found."
-            }
-            $buttonRect = $saveButton.Current.BoundingRectangle
-            if ($buttonRect.IsEmpty -or $buttonRect.Width -le 0 -or $buttonRect.Height -le 0) {
-                throw "The native Save button has no usable screen rectangle."
-            }
-            $buttonX = [int]($buttonRect.X + ($buttonRect.Width / 2))
-            $buttonY = [int]($buttonRect.Y + ($buttonRect.Height / 2))
-            [NativeSaveDialogWindow]::ClickAt($buttonX, $buttonY)
-            $saveMethod = "UIAutomation-identified Save button coordinate click"
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
         }
 
         $writeDeadline = (Get-Date).AddSeconds(20)

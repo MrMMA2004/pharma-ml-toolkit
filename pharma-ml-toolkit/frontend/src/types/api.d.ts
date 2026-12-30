@@ -1860,16 +1860,12 @@ export interface paths {
         put?: never;
         /**
          * Project Selected Features
-<<<<<<< HEAD
          * @description Register a new dataset with exactly the user-approved Top-K features.
          *
          *     The source is never mutated.  The expected SHA-256 binds the apply
          *     action to the exact dataset version whose feature-selection report was
          *     displayed.  Target, task, row order and cell values are preserved; the
          *     selected columns are kept in the user's explicit order.
-=======
-         * @description Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
          */
         post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
         delete?: never;
@@ -8089,16 +8085,8 @@ export interface components {
          * @description Create an immutable derived dataset from an explicit feature subset.
          */
         DatasetFeatureProjectionRequest: {
-<<<<<<< HEAD
             /** Cv */
             cv?: number | null;
-=======
-            /**
-             * Cv
-             * @default null
-             */
-            cv: number | null;
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             /** K */
             k: number;
             /**
@@ -8106,16 +8094,8 @@ export interface components {
              * @enum {string}
              */
             method: "f_classif" | "mutual_info" | "variance" | "redundancy";
-<<<<<<< HEAD
             /** Random State */
             random_state?: number | null;
-=======
-            /**
-             * Random State
-             * @default null
-             */
-            random_state: number | null;
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             /** Selected Columns */
             selected_columns: string[];
             /** Source Sha256 */
