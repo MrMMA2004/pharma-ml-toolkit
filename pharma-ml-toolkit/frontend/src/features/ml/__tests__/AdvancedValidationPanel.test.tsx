@@ -311,8 +311,8 @@ describe("AdvancedValidationPanel", () => {
     await user.click(screen.getByRole("button", { name: "Compare reports" }));
 
     expect(await screen.findByText("Comparison complete")).toBeInTheDocument();
-    expect(screen.getByText("Train input SHA-256:")).toHaveTextContent("Match");
-    expect(screen.getByText("Parameters:")).toHaveTextContent("Match");
+    expect(screen.getByText(/Train input SHA-256:/)).toHaveTextContent("Match");
+    expect(screen.getByText(/Parameters:/)).toHaveTextContent("Match");
     expect(screen.getByText("mean_width")).toBeInTheDocument();
     await waitFor(() => {
       expect(onResult).toHaveBeenCalledWith(
@@ -347,5 +347,4 @@ describe("AdvancedValidationPanel", () => {
     await user.click(screen.getByRole("button", { name: "Compare reports" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("First report lacks uncertainty-run provenance");
   });
-
 });

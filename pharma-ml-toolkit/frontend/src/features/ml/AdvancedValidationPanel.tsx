@@ -449,6 +449,7 @@ export function AdvancedValidationPanel({
     setComparisonBusy(true);
     setComparisonError(null);
     setComparison(null);
+    onResult(null);
     try {
       const [first, second] = await Promise.all([
         readUncertaintyReportFile(firstReportFile, "First report"),
@@ -691,6 +692,7 @@ export function AdvancedValidationPanel({
                     setFirstReportFile(event.currentTarget.files?.[0] ?? null);
                     setComparison(null);
                     setComparisonError(null);
+                    onResult(null);
                   }}
                 />
                 <span className="mt-1 block break-all text-[var(--color-muted-foreground)]">
@@ -707,6 +709,7 @@ export function AdvancedValidationPanel({
                     setSecondReportFile(event.currentTarget.files?.[0] ?? null);
                     setComparison(null);
                     setComparisonError(null);
+                    onResult(null);
                   }}
                 />
                 <span className="mt-1 block break-all text-[var(--color-muted-foreground)]">

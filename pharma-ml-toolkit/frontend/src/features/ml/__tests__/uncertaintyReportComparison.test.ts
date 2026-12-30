@@ -80,7 +80,7 @@ describe("compareUncertaintyReports", () => {
     expect(() => compareUncertaintyReports({ provenance: { schema: "other" } }, report()))
       .toThrow("unsupported uncertainty-report schema");
     const missingHash = report();
-    (missingHash.provenance.inputs.train as { sha256?: string }).sha256 = undefined;
+    delete (missingHash.provenance.inputs.train as { sha256?: string }).sha256;
     expect(() => compareUncertaintyReports(missingHash, report()))
       .toThrow("missing a valid train input SHA-256");
   });
