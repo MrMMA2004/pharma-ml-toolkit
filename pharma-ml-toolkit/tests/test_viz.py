@@ -962,9 +962,9 @@ class TestDockingPlots:
         fig = plot_energy_distribution(self._duplicated_index_summary())
         best = next(
             t.get_text() for t in fig.axes[0].get_legend().get_texts()
-            if t.get_text().startswith("best =")
+            if t.get_text().startswith("best score =")
         )
-        assert best == "best = -11.5 (06_theophylline)"
+        assert best == "best score = -11.5 (06_theophylline)"
 
     def test_top_ligands_duplicated_index(self, close_all):
         """Regression: the same duplicated-index frame used to crash
