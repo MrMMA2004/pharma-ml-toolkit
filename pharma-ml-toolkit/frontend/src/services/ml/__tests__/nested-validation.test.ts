@@ -30,6 +30,8 @@ describe("advancedValidationApi.nested", () => {
     const result = {
       dataset_id: "dataset-1",
       task: "regression",
+      model: "ridge",
+      metric: "mean_absolute_error",
       features: ["x1", "x2"],
       target: "pIC50",
       group: "scaffold",
@@ -61,6 +63,7 @@ describe("advancedValidationApi.nested", () => {
       dataset_id: "dataset-2",
       task: "classification",
       model: "logistic_regression",
+      metric: "balanced_accuracy",
       features: ["morgan_1"],
       target: "class",
       group: null,

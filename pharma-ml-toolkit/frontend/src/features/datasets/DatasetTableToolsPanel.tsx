@@ -567,7 +567,12 @@ export function DatasetTableToolsPanel({
                 Settings changed after this preview. Run Preview result again before registering.
               </p>
             ) : null}
-            {preview.report.detail !== "" ? (
+            {preview.report.summary !== "" ? (
+              <p className="text-sm font-medium text-[var(--color-foreground)]">
+                {preview.report.summary}
+              </p>
+            ) : null}
+            {preview.report.detail !== "" && preview.report.detail !== preview.report.summary ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">{preview.report.detail}</p>
             ) : null}
           </CardContent>

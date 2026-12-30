@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import type { DatasetView } from "@/services/datasets/client";
+import { parseMLNestedValidationResult } from "@/services/ml/client";
 import { compareUncertaintyReports, type UncertaintyReportComparison } from "@/features/ml/uncertaintyReportComparison";
 import {
   advancedValidationApi,
@@ -277,7 +278,13 @@ export function AdvancedValidationPanel({
           if (active) setNestedRecentRuns(runs);
         }
         if (state === "COMPLETED") {
-          const completedResult = asRecord(snapshot["result"]) as AdvancedValidationResult;
+          let completedResult: AdvancedValidationResult;
+          try {
+            completedResult = parseMLNestedValidationResult(snapshot["result"]);
+          } catch (caught) {
+            setError(caught instanceof Error ? caught.message : String(caught));
+            return;
+          }
           if (Object.keys(completedResult).length > 0) {
             setResult(completedResult);
             setResultMode("nested");
