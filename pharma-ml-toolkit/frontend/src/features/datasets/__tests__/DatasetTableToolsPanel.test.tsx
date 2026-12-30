@@ -103,10 +103,14 @@ describe("DatasetTableToolsPanel", () => {
     renderPanel(onRegistered);
     await user.selectOptions(screen.getByLabelText("Operation"), "filter");
 
-    await user.type(
-      screen.getByLabelText("Safe filter expression"),
-      "pIC50 > 5",
+    const filterExpression = screen.getByLabelText("Safe filter expression");
+    const helpText = screen.getByText(/Supports column comparisons/);
+    expect(filterExpression).toHaveAttribute("aria-describedby");
+    expect(helpText).toHaveAttribute(
+      "id",
+      filterExpression.getAttribute("aria-describedby"),
     );
+    await user.type(filterExpression, "pIC50 > 5");
     await user.click(screen.getByRole("button", { name: "Preview result" }));
 
     await waitFor(() => {
