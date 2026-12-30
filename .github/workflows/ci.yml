@@ -1091,7 +1091,10 @@ jobs:
           $source = Get-Content $scriptPath -Raw
           $null = [scriptblock]::Create($source)
           & $scriptPath -TargetPath (Join-Path $env:RUNNER_TEMP "save-dialog-compile-check.csv") -ValidateOnly
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 

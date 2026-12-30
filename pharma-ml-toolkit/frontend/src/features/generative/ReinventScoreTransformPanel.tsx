@@ -255,7 +255,12 @@ export function ReinventScoreTransformPanel() {
           ) : null}
           {result !== null ? (
             <span className="text-xs text-[var(--color-muted-foreground)]">
+<<<<<<< HEAD
               <span>RDKit {result.rdkitVersion}</span> · {result.rows.filter((row) => row.ok).length} valid of {result.rows.length}
+=======
+              <span>RDKit {result.rdkitVersion}</span>
+              <span> · {result.rows.filter((row) => row.ok).length} valid of {result.rows.length}</span>
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             </span>
           ) : null}
         </div>

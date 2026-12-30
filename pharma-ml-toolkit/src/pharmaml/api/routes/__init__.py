@@ -20,6 +20,7 @@ from . import (
     artifacts,
     audit,
     best_of_ml,
+    biology,
     capabilities,
     chemistry,
     cleaning,
@@ -75,6 +76,7 @@ api_router.include_router(jobs.router)
 # resistance-phenotype rules with MDR/XDR/PDR coverage, the genomics
 # adapters, the antibiogram/surveillance lane and the manifest export).
 api_router.include_router(amr.router)
+api_router.include_router(biology.router)
 api_router.include_router(algorithms.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)

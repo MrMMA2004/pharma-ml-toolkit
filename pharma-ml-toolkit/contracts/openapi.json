@@ -1574,6 +1574,196 @@
         "title": "CanonicalLigandRecord",
         "type": "object"
       },
+      "CellLineAnalysisRequest": {
+        "description": "One bounded operation over registered cell-line datasets.",
+        "properties": {
+          "cell_column": {
+            "default": "cell_line",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Cell Column",
+            "type": "string"
+          },
+          "compound": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compound"
+          },
+          "compound_column": {
+            "default": "compound",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Compound Column",
+            "type": "string"
+          },
+          "expression_cell_column": {
+            "default": "cell_line",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Expression Cell Column",
+            "type": "string"
+          },
+          "expression_dataset_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expression Dataset Id"
+          },
+          "fdr_alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Fdr Alpha",
+            "type": "number"
+          },
+          "impute_strategy": {
+            "default": "median",
+            "enum": [
+              "none",
+              "median",
+              "mean"
+            ],
+            "title": "Impute Strategy",
+            "type": "string"
+          },
+          "log_transform": {
+            "default": true,
+            "title": "Log Transform",
+            "type": "boolean"
+          },
+          "lower_is_sensitive": {
+            "default": true,
+            "title": "Lower Is Sensitive",
+            "type": "boolean"
+          },
+          "method": {
+            "default": "spearman",
+            "enum": [
+              "spearman",
+              "pearson"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metrics"
+          },
+          "min_cell_lines": {
+            "default": 3,
+            "maximum": 100,
+            "minimum": 2,
+            "title": "Min Cell Lines",
+            "type": "integer"
+          },
+          "operation": {
+            "enum": [
+              "screen-audit",
+              "sensitivity-matrix",
+              "variable-genes",
+              "biomarkers"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "resistant_quantile": {
+            "default": 0.75,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Resistant Quantile",
+            "type": "number"
+          },
+          "screen_dataset_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen Dataset Id"
+          },
+          "sensitive_quantile": {
+            "default": 0.25,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Sensitive Quantile",
+            "type": "number"
+          },
+          "tissue_column": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tissue Column"
+          },
+          "top_n": {
+            "default": 20,
+            "maximum": 500,
+            "minimum": 1,
+            "title": "Top N",
+            "type": "integer"
+          },
+          "z_score": {
+            "default": true,
+            "title": "Z Score",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation"
+        ],
+        "title": "CellLineAnalysisRequest",
+        "type": "object"
+      },
       "ChemFigureRequest": {
         "description": "The VIZ-3 chem figure request (the roadmap's row 36).\n\nOne registered dataset + the kind's own inputs: a ``columns``\nsubset for the descriptor distributions, a ``smiles_column`` for\nthe similarity heatmap and the SELFIES robustness experiment, and\na second dataset + ``id_column`` for the ligand-set comparison.",
         "properties": {
@@ -3894,19 +4084,33 @@
           "cv": {
             "anyOf": [
               {
+<<<<<<< HEAD
                 "maximum": 10.0,
                 "minimum": 2.0,
+=======
+                "maximum": 10,
+                "minimum": 2,
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
+<<<<<<< HEAD
             "title": "Cv"
           },
           "k": {
             "maximum": 5000.0,
             "minimum": 1.0,
+=======
+            "default": null,
+            "title": "Cv"
+          },
+          "k": {
+            "maximum": 5000,
+            "minimum": 1,
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             "title": "K",
             "type": "integer"
           },
@@ -3929,6 +4133,10 @@
                 "type": "null"
               }
             ],
+<<<<<<< HEAD
+=======
+            "default": null,
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             "title": "Random State"
           },
           "selected_columns": {
@@ -17209,6 +17417,50 @@
         ]
       }
     },
+    "/api/v1/biology/analyze": {
+      "post": {
+        "description": "Run a real-data cell-line analysis over session-registered datasets.",
+        "operationId": "analyze_cell_line_data_api_v1_biology_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CellLineAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Analyze Cell Line Data Api V1 Biology Analyze Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyze Cell Line Data",
+        "tags": [
+          "biology"
+        ]
+      }
+    },
     "/api/v1/capabilities": {
       "get": {
         "operationId": "capabilities_api_v1_capabilities_get",
@@ -19353,7 +19605,11 @@
     },
     "/api/v1/datasets/{dataset_id}/select-features": {
       "post": {
+<<<<<<< HEAD
         "description": "Register a new dataset with exactly the user-approved Top-K features.\n\nThe source is never mutated.  The expected SHA-256 binds the apply\naction to the exact dataset version whose feature-selection report was\ndisplayed.  Target, task, row order and cell values are preserved; the\nselected columns are kept in the user's explicit order.",
+=======
+        "description": "Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.",
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
         "operationId": "project_selected_features_api_v1_datasets__dataset_id__select_features_post",
         "parameters": [
           {

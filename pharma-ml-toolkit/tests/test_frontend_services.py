@@ -382,6 +382,16 @@ def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None
     assert not missing, f"advanced validation client lost routes: {sorted(missing)}"
 
 
+def test_cell_line_biology_rest_surface_is_covered() -> None:
+    backend = _backend_routes("biology.py")
+    expected = {"/api/v1/biology/analyze": {"POST"}}
+    assert backend == expected, f"cell-line biology routes moved: {backend}"
+
+    client = _read(SERVICES / "biology" / "client.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, f"cell-line biology client lost routes: {sorted(missing)}"
+
+
 def test_image_lab_matrix_rest_surface_covered() -> None:
     backend = _backend_routes("visualization.py")
     path = "/api/v1/visualization/matrix"

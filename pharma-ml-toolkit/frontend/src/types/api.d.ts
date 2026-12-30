@@ -886,6 +886,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/biology/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze Cell Line Data
+         * @description Run a real-data cell-line analysis over session-registered datasets.
+         */
+        post: operations["analyze_cell_line_data_api_v1_biology_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities": {
         parameters: {
             query?: never;
@@ -1840,12 +1860,16 @@ export interface paths {
         put?: never;
         /**
          * Project Selected Features
+<<<<<<< HEAD
          * @description Register a new dataset with exactly the user-approved Top-K features.
          *
          *     The source is never mutated.  The expected SHA-256 binds the apply
          *     action to the exact dataset version whose feature-selection report was
          *     displayed.  Target, task, row order and cell values are preserved; the
          *     selected columns are kept in the user's explicit order.
+=======
+         * @description Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
          */
         post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
         delete?: never;
@@ -7028,6 +7052,96 @@ export interface components {
             smiles: string;
         };
         /**
+         * CellLineAnalysisRequest
+         * @description One bounded operation over registered cell-line datasets.
+         */
+        CellLineAnalysisRequest: {
+            /**
+             * Cell Column
+             * @default cell_line
+             */
+            cell_column: string;
+            /** Compound */
+            compound?: string | null;
+            /**
+             * Compound Column
+             * @default compound
+             */
+            compound_column: string;
+            /**
+             * Expression Cell Column
+             * @default cell_line
+             */
+            expression_cell_column: string;
+            /** Expression Dataset Id */
+            expression_dataset_id?: string | null;
+            /**
+             * Fdr Alpha
+             * @default 0.05
+             */
+            fdr_alpha: number;
+            /**
+             * Impute Strategy
+             * @default median
+             * @enum {string}
+             */
+            impute_strategy: "none" | "median" | "mean";
+            /**
+             * Log Transform
+             * @default true
+             */
+            log_transform: boolean;
+            /**
+             * Lower Is Sensitive
+             * @default true
+             */
+            lower_is_sensitive: boolean;
+            /**
+             * Method
+             * @default spearman
+             * @enum {string}
+             */
+            method: "spearman" | "pearson";
+            /** Metric */
+            metric?: string | null;
+            /** Metrics */
+            metrics?: string[] | null;
+            /**
+             * Min Cell Lines
+             * @default 3
+             */
+            min_cell_lines: number;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "screen-audit" | "sensitivity-matrix" | "variable-genes" | "biomarkers";
+            /**
+             * Resistant Quantile
+             * @default 0.75
+             */
+            resistant_quantile: number;
+            /** Screen Dataset Id */
+            screen_dataset_id?: string | null;
+            /**
+             * Sensitive Quantile
+             * @default 0.25
+             */
+            sensitive_quantile: number;
+            /** Tissue Column */
+            tissue_column?: string | null;
+            /**
+             * Top N
+             * @default 20
+             */
+            top_n: number;
+            /**
+             * Z Score
+             * @default true
+             */
+            z_score: boolean;
+        };
+        /**
          * ChemFigureRequest
          * @description The VIZ-3 chem figure request (the roadmap's row 36).
          *
@@ -7975,8 +8089,16 @@ export interface components {
          * @description Create an immutable derived dataset from an explicit feature subset.
          */
         DatasetFeatureProjectionRequest: {
+<<<<<<< HEAD
             /** Cv */
             cv?: number | null;
+=======
+            /**
+             * Cv
+             * @default null
+             */
+            cv: number | null;
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             /** K */
             k: number;
             /**
@@ -7984,8 +8106,16 @@ export interface components {
              * @enum {string}
              */
             method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+<<<<<<< HEAD
             /** Random State */
             random_state?: number | null;
+=======
+            /**
+             * Random State
+             * @default null
+             */
+            random_state: number | null;
+>>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
             /** Selected Columns */
             selected_columns: string[];
             /** Source Sha256 */
@@ -14717,6 +14847,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_cell_line_data_api_v1_biology_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CellLineAnalysisRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
