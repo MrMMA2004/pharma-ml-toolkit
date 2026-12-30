@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""r781 — poll the windows-release workflow run for the v1.2.314 tag.
-Reads the GitHub Actions API over HTTPS (public repo reads need no auth;
-the PAT lane is not needed here). Prints run id/status/conclusion + the
-job's steps never. Token never handled."""
+"""r781 — poll the windows-release workflow run for the v1.2.314 tag
+(v2: query the workflow's own runs list — the repo-wide list's first
+page got crowded off by the push-triggered CI runs)."""
 from __future__ import annotations
 
 import json
@@ -18,8 +17,6 @@ def get(url: str):
     headers = {"Accept": "application/vnd.github+json",
                "User-Agent": "pharma-ml-toolkit-housekeeping"}
     if CRED.is_file():
-        # the r716 lane: the token rides the Authorization header only —
-        # never argv, never printed, never logged
         headers["Authorization"] = "Bearer " + CRED.read_text().strip()
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -27,24 +24,28 @@ def get(url: str):
 
 
 def main() -> int:
-    runs = get(f"{REPO_API}/actions/runs?per_page=15")
-    for run in runs.get("workflow_runs", []):
-        if run.get("name") == "Windows Release" or "release" in (
-                run.get("path", "") or "").lower():
-            if run.get("head_branch") == "v1.2.314" or (
-                    run.get("event") == "push"
-                    and run.get("head_branch", "").startswith("v1.2.314")):
-                print(f"run_id={run['id']} status={run['status']} "
-                      f"conclusion={run.get('conclusion')} "
-                      f"event={run['event']} created={run['created_at']} "
-                      f"url={run['html_url']}")
-                return 0
-    # fall back: print the three most recent runs for context
-    for run in runs.get("workflow_runs", [])[:3]:
-        print(f"[recent] {run['name']!r} branch={run.get('head_branch')} "
-              f"status={run['status']} conclusion={run.get('conclusion')} "
-              f"created={run['created_at']}")
-    print("NO v1.2.314 Windows Release run found yet")
+    wf = get(f"{REPO_API}/actions/workflows/windows-release.yml/runs"
+             "?per_page=5")
+    for run in wf.get("workflow_runs", []):
+        if run.get("head_branch") == "v1.2.314":
+            status, conc = run["status"], run.get("conclusion")
+            print(f"run_id={run['id']} status={status} conclusion={conc} "
+                  f"created={run['created_at']} "
+                  f"updated={run['updated_at']}")
+            # the release assets check when complete
+            if status == "completed":
+                tag = get(f"{REPO_API}/releases/tags/v1.2.314")
+                assets = tag.get("assets", [])
+                print(f"release: {tag.get('name')} draft={tag.get('draft')} "
+                      f"assets={len(assets)}")
+                for a in assets:
+                    print(f"  {a['name']}: {a['size']:,} B")
+                exe = [a for a in assets if a["name"].endswith(".exe")]
+                msi = [a for a in assets if a["name"].endswith(".msi")]
+                print("EXE-MSI-VERDICT:",
+                      "BOTH-PRESENT" if exe and msi else "MISSING")
+            return 0
+    print("no v1.2.314 run in the workflow's recent list")
     return 1
 
 

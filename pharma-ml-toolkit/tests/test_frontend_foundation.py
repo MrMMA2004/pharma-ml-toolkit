@@ -220,9 +220,15 @@ def test_ci_studio_frontend_job_is_time_bounded():
         "instead of riding GitHub's 360-minute default)"
     )
     minutes = int(t.group(1))
-    assert 10 <= minutes <= 30, (
-        f"timeout-minutes: {minutes} is outside the honest band (10-30): "
+    # r781 re-true: the band widens 30 -> 35 — the absorbed ab854c12 fix
+    # added the backend dependency install BEFORE the OpenAPI generation
+    # step, a real lane growth of several minutes; the band's own rule
+    # ("never false-red the real lane at the bound") demands the upper
+    # bound follow the grown lane, not the pre-install lane.
+    assert 10 <= minutes <= 35, (
+        f"timeout-minutes: {minutes} is outside the honest band (10-35): "
         "low enough to bound a hang fast, high enough that the real "
-        "lane (npm ci + build + 674 legs + the pip install + the guard "
-        "suite) never false-reds at the bound"
+        "lane (npm ci + build + 674 legs + the backend pip install "
+        "before OpenAPI generation + the guard suite) never false-reds "
+        "at the bound"
     )

@@ -154,7 +154,7 @@ def test_the_dictionary_covers_the_settings_panel_surface() -> None:
         "Charts",
         "Scientific execution defaults",
         "Notifications",
-        "Performance monitoring",
+        "Performance Monitoring",
         "Diagnostics",
         "Language",
         "Reset all settings to defaults",
@@ -1043,7 +1043,7 @@ def test_the_app_shell_branches_are_bilingual() -> None:
     for key in monitor_keys:
         assert f"{key}:" in en, f"en lost the {key} entry"
         assert f"{key}:" in fa, f"fa lost the {key} entry"
-    assert 'panelAria: "Performance monitoring"' in en
+    assert 'panelAria: "Performance Monitoring"' in en
     assert 'systemSection: "System — host"' in en
     assert 'fetching: "fetching the first snapshot…"' in en
     assert 'jobsActive: "Jobs (active)"' in en
@@ -9586,10 +9586,12 @@ def test_the_ml_feature_selection_lane_consumes_the_dictionary() -> None:
         assert pin in src, f"the lane lookup left the component: {pin}"
     # the ML page still mounts the lane at its own stage (the component
     # itself owns the dictionary ride — the page needs no wiring)
-    assert (  # r736 trueing: the absorb wires onResult into the lane render
+    assert (  # r781 re-true: the absorbed derived-dataset lane wires
+    # onDerivedDataset into the lane render alongside the r736 onResult pin
         "<FeatureSelectionLane\n"
         "          selected={selected}\n"
         "          onResult={setFeatureSelectionResult}\n"
+        "          onDerivedDataset={handleDerivedFeatureDataset}\n"
         "        />" in page
     )
     assert 'stage === "feature-selection"' in page
@@ -9629,7 +9631,10 @@ def test_the_ml_feature_selection_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlFeatureSelection")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlFeatureSelection")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 28
+    # r781 re-true: 28 -> 34 — the r777 feature-selection job lifecycle
+    # union added the six job-mode strings to BOTH dictionaries in
+    # lockstep; the branch inventories still match each other.
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 34
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &rsquo; renders the apostrophe)
@@ -13563,10 +13568,16 @@ def _viz_variables_stage_region(src: str) -> str:
     re-frozen-literal refusals police (phrases a neighboring stage
     could legitimately carry — the family notes' own prose, the
     stage-1 paste-lane counters — stay out of scope)."""
-    start = src.find('stage === "variables"')
-    assert start != -1, "the variables stage gate left the page"
-    end = src.find('stage === "generate"', start)
-    assert end != -1, "the following stage gate left the page"
+    # r781 re-anchor: the extractor must bind the RENDER gate (the JSX
+    # ``{stage === "variables" && (`` conditional), never the first
+    # textual occurrence — the absorbed freeform-heatmap lane added an
+    # early ``if (stage === "variables" && freeformHeatmapResult ...)``
+    # code-path conditional ~550 lines above the render region, which
+    # silently gutted the extracted region and false-failed every pin.
+    start = src.find('{stage === "variables"')
+    assert start != -1, "the variables stage render gate left the page"
+    end = src.find('{stage === "generate"', start)
+    assert end != -1, "the following stage render gate left the page"
     return src[start:end]
 
 
@@ -25548,7 +25559,11 @@ def test_the_ml_lanes_tails_aria_branch_is_bilingual() -> None:
     assert (
         sorted(_ts_branch(I18N / "en.ts", "mlFeatureSelection"))
         == sorted(fa_feature_selection)
-        and len(fa_feature_selection) == 28
+        # r781 re-true: 28 -> 34 — the r777 feature-selection job
+        # lifecycle union added the six job-mode strings (the job run,
+        # the cancellation, the busy state) to BOTH dictionaries in
+        # lockstep; the branch inventories still match each other.
+        and len(fa_feature_selection) == 34
     )
     assert (
         sorted(_ts_branch(I18N / "en.ts", "mlAlgorithmCatalog"))

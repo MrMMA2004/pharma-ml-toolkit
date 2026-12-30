@@ -6,7 +6,7 @@ lanes; these guards pin the invariants so the phase's rules hold by
 construction:
 
 * the rename is WHOLE: the panel title, the aria labels, the settings
-  section and the app-shell entry all read "Performance monitoring"
+  section and the app-shell entry all read "Performance Monitoring"
   from the dictionary — a re-introduced hardcoded "Resource monitor"
   literal anywhere in the panel/source surface is a regression;
 * the visible header labels: BOTH header entries (the monitor + the
@@ -61,14 +61,14 @@ class TestTheRenameIsWhole:
                 "the old title literal survives in a dictionary"
             )
             assert "Close resource monitor" not in doc
-        assert 'panelAria: "Performance monitoring"' in en
+        assert 'panelAria: "Performance Monitoring"' in en
         assert 'closeAria: "Close performance monitoring"' in en
-        assert 'title: "Performance monitoring"' in en
+        assert 'title: "Performance Monitoring"' in en
 
     def test_the_settings_section_carries_the_new_name(self):
         en = _read("services/i18n/en.ts")
         fa = _read("services/i18n/fa.ts")
-        assert 'title: "Performance monitoring"' in en.split("diagnostics")[0]
+        assert 'title: "Performance Monitoring"' in en.split("diagnostics")[0]
         # the Persian twin is real Persian, not a copy of English
         monitor_fa = fa.split("diagnostics")[0]
         assert "پایشِ کارایی" in monitor_fa
@@ -80,7 +80,7 @@ class TestTheRenameIsWhole:
         src = _read("components/system/ResourceMonitor.tsx")
         assert "aria-label={t.resourceMonitor.panelAria}" in src
         tests = _read("components/system/__tests__/ResourceMonitor.test.tsx")
-        assert '"Performance monitoring"' in tests
+        assert '"Performance Monitoring"' in tests
         assert '"Resource monitor"' not in tests
 
 

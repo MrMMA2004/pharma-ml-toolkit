@@ -99,7 +99,7 @@ qdarkstyle==3.2.3
 # (r294: the file predates the part11 API era — the runner-exposed gap;
 # pins match the repository's QA-verified venv, the same contract as
 # every block above. pydantic/starlette/anyio ride fastapi's own tree.)
-fastapi==0.168.5
+fastapi==0.168.3   # r781 repair: the r777-r780 dependabot absorption landed 0.168.5 HERE ONLY (requirements.txt, ci.yml x5 and the QA-verified venv all carry 0.168.3 — the partial-bump class the pin-sync guards caught on the release runner)
 uvicorn==0.58.0
 python-multipart==0.0.37
 websockets==16.1.1
