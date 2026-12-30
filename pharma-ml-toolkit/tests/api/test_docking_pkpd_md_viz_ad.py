@@ -412,7 +412,8 @@ class TestDockingParsingScoring:
         ]
         assert payload["plif"][0]["residue"] == "A:ASP30"
         assert payload["plif"][0]["total"] >= 1
-        assert "distance-based geometric heuristics" in payload["classification_note"]
+        assert "putative" in payload["classification_note"]
+        assert "interaction energy" in payload["classification_note"]
 
     def test_pose_rmsd_symmetry_aware(self, client):
         ref = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [0.0, 1.5, 0.0]]
