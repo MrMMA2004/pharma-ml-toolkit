@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import type { DatasetView } from "@/services/datasets/client";
+import { compareUncertaintyReports, type UncertaintyReportComparison } from "@/features/ml/uncertaintyReportComparison";
 import {
   advancedValidationApi,
   nestedValidationJobsApi,
@@ -24,6 +25,42 @@ const INPUT_CLASS =
   "mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)]";
 const LABEL_CLASS =
   "block min-w-0 text-xs font-medium text-[var(--color-muted-foreground)]";
+
+const MAX_UNCERTAINTY_REPORT_BYTES = 5 * 1024 * 1024;
+
+async function readUncertaintyReportFile(file: File, label: string): Promise<unknown> {
+  if (file.size > MAX_UNCERTAINTY_REPORT_BYTES) {
+    throw new Error(`${label} exceeds the 5 MiB local comparison limit.`);
+  }
+  let content: string;
+  try {
+    content = await file.text();
+  } catch {
+    throw new Error(`${label} could not be read.`);
+  }
+  try {
+    return JSON.parse(content) as unknown;
+  } catch {
+    throw new Error(`${label} is not valid JSON.`);
+  }
+}
+
+function uncertaintyComparisonRows(
+  comparison: UncertaintyReportComparison,
+): Record<string, unknown>[] {
+  return [
+    { section: "provenance", metric: "Train input bytes match", value: comparison.same_input_bytes_by_partition.train },
+    { section: "provenance", metric: "Calibration input bytes match", value: comparison.same_input_bytes_by_partition.calibration },
+    { section: "provenance", metric: "Test input bytes match", value: comparison.same_input_bytes_by_partition.test },
+    { section: "provenance", metric: "Workflow matches", value: comparison.same_workflow },
+    { section: "provenance", metric: "Parameters match", value: comparison.same_parameters },
+    { section: "provenance", metric: "Environment matches", value: comparison.same_environment },
+    ...(comparison.metrics === null ? [] : Object.entries(comparison.metrics).map(([metric, values]) => ({
+      section: "metrics", metric, first: values.first, second: values.second,
+    }))),
+    { section: "limitations", notice: comparison.notice },
+  ];
+}
 
 function splitColumns(text: string): string[] {
   return text.split(",").map((part) => part.trim()).filter(Boolean);
@@ -195,6 +232,11 @@ export function AdvancedValidationPanel({
   const [nestedActionBusy, setNestedActionBusy] = useState(false);
   const [nestedPollVersion, setNestedPollVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [firstReportFile, setFirstReportFile] = useState<File | null>(null);
+  const [secondReportFile, setSecondReportFile] = useState<File | null>(null);
+  const [comparison, setComparison] = useState<UncertaintyReportComparison | null>(null);
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [comparisonBusy, setComparisonBusy] = useState(false);
 
   const selectedDataset =
     datasets.find((entry) => entry.dataset_id === datasetId) ?? null;
@@ -396,6 +438,34 @@ export function AdvancedValidationPanel({
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
       setNestedActionBusy(false);
+    }
+  };
+
+  const compareSavedReports = async () => {
+    if (firstReportFile === null || secondReportFile === null) {
+      setComparisonError("Select both uncertainty report JSON files.");
+      return;
+    }
+    setComparisonBusy(true);
+    setComparisonError(null);
+    setComparison(null);
+    try {
+      const [first, second] = await Promise.all([
+        readUncertaintyReportFile(firstReportFile, "First report"),
+        readUncertaintyReportFile(secondReportFile, "Second report"),
+      ]);
+      const compared = compareUncertaintyReports(first, second);
+      setComparison(compared);
+      onResult({
+        title: "Saved uncertainty report comparison",
+        rows: uncertaintyComparisonRows(compared),
+      });
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : String(caught);
+      setComparisonError(message);
+      onResult(null);
+    } finally {
+      setComparisonBusy(false);
     }
   };
 
@@ -602,6 +672,101 @@ export function AdvancedValidationPanel({
             </p>
           </div>
         ) : null}
+        <details className="rounded-md border border-[var(--color-border)] p-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Compare saved uncertainty reports (JSON)
+          </summary>
+          <div className="mt-3 space-y-3">
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Select two reports created by PharmaML's held-out uncertainty workflow. Comparison is performed locally in this desktop window; files are not uploaded. Each file is limited to 5 MiB.
+            </p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className={LABEL_CLASS}>First uncertainty report (JSON)
+                <input
+                  className={INPUT_CLASS}
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={comparisonBusy}
+                  onChange={(event) => {
+                    setFirstReportFile(event.currentTarget.files?.[0] ?? null);
+                    setComparison(null);
+                    setComparisonError(null);
+                  }}
+                />
+                <span className="mt-1 block break-all text-[var(--color-muted-foreground)]">
+                  {firstReportFile?.name ?? "No file selected"}
+                </span>
+              </label>
+              <label className={LABEL_CLASS}>Second uncertainty report (JSON)
+                <input
+                  className={INPUT_CLASS}
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={comparisonBusy}
+                  onChange={(event) => {
+                    setSecondReportFile(event.currentTarget.files?.[0] ?? null);
+                    setComparison(null);
+                    setComparisonError(null);
+                  }}
+                />
+                <span className="mt-1 block break-all text-[var(--color-muted-foreground)]">
+                  {secondReportFile?.name ?? "No file selected"}
+                </span>
+              </label>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void compareSavedReports()}
+              disabled={comparisonBusy || firstReportFile === null || secondReportFile === null}
+            >
+              {comparisonBusy ? "Comparing reports…" : "Compare reports"}
+            </Button>
+            {comparisonError !== null ? (
+              <p role="alert" className="text-sm text-[var(--color-destructive)]">{comparisonError}</p>
+            ) : null}
+            {comparison !== null ? (
+              <div role="status" className="space-y-3 rounded-md bg-[var(--color-muted)]/30 p-3 text-xs">
+                <p className="font-semibold">Comparison complete</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <p>Train input SHA-256: <strong>{comparison.same_input_bytes_by_partition.train ? "Match" : "Different"}</strong></p>
+                  <p>Calibration input SHA-256: <strong>{comparison.same_input_bytes_by_partition.calibration ? "Match" : "Different"}</strong></p>
+                  <p>Test input SHA-256: <strong>{comparison.same_input_bytes_by_partition.test ? "Match" : "Different"}</strong></p>
+                  <p>Workflow: <strong>{comparison.same_workflow ? "Match" : "Different"}</strong></p>
+                  <p>Parameters: <strong>{comparison.same_parameters ? "Match" : "Different"}</strong></p>
+                  <p>Environment: <strong>{comparison.same_environment ? "Match" : "Different"}</strong></p>
+                </div>
+                {comparison.metrics !== null ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-[var(--color-border)]">
+                          <th className="px-2 py-1">Metric</th>
+                          <th className="px-2 py-1">First</th>
+                          <th className="px-2 py-1">Second</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(comparison.metrics).map(([metric, values]) => (
+                          <tr key={metric} className="border-b border-[var(--color-border)]/60">
+                            <td className="px-2 py-1 font-medium">{metric}</td>
+                            <td className="px-2 py-1 tabular-nums">{String(values.first ?? "—")}</td>
+                            <td className="px-2 py-1 tabular-nums">{String(values.second ?? "—")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-[var(--color-muted-foreground)]">
+                    Metric values are omitted because the reports use different uncertainty workflows.
+                  </p>
+                )}
+                <p className="text-[var(--color-muted-foreground)]">{comparison.notice}</p>
+              </div>
+            ) : null}
+          </div>
+        </details>
       </CardContent>
     </Card>
   );

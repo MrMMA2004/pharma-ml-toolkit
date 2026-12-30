@@ -173,8 +173,8 @@ The Web Console remains a separate Next.js surface. Its 31 playground components
 
 ### Remaining gaps after this implementation pass
 
-1. **Nested validation execution controls:** the current nested endpoint is synchronous and does not provide fold-boundary cancellation, partial-result persistence or resume. It is bounded to 5,000 rows, 50 features and at most 5×5 folds; those limitations are surfaced in the response.
-2. **Saved uncertainty-report comparison:** the legacy uncertainty dialog can compare two previously saved reports. The current panel exports the report through the normal stage result path but does not yet provide a report-to-report comparison UI.
+1. **Nested validation execution controls — implemented on current main:** nested validation now uses managed local jobs with outer-fold checkpoints, progress, cancellation and resume guarded by the dataset SHA-256 and complete request contract. The synchronous wording elsewhere in this audit is historical and is superseded by this follow-up.
+2. **Saved uncertainty-report comparison — implemented in this follow-up branch:** the Windows Advanced Validation panel now compares two user-selected PharmaML uncertainty JSON reports locally, using the existing provenance comparison semantics. Both report schemas and all three input fingerprints are validated before comparison; the UI shows provenance matches and comparable metrics, and routes a compact summary through the existing stage export lane.
 3. **Image Lab response-screen semantics:** the new matrix/ROI works over any registered numeric dataset, but it does not recreate the legacy domain-specific cell-line screen normalization/plate-layout semantics. The new panel intentionally avoids assuming those conventions.
 4. **Best-of-ML DP governance:** the new endpoint requires caller-provided public bounds and returns noisy statistics only, but it is explicitly an educational/research helper; it is not a persistent privacy release accountant and must not be used as a production privacy budget ledger.
 5. **Vina folder scan / ligand reconciliation:** managed Docking campaign outputs and Vina/DLG parsing exist. Recursive arbitrary folder traversal and fuzzy ligand reconciliation remain deferred until a secure Tauri file-selection/import manifest and canonical-identity conflict contract are implemented.
@@ -351,3 +351,24 @@ Integrated inside the existing **Inspect** stage of `DatasetsPage.tsx`. No new w
 - OpenAPI and generated TypeScript stay in sync.
 - Hosted CI is green.
 - The packaged Windows application is rebuilt and manually exercised through the installed WebView2/Tauri runtime.
+
+
+## Follow-up implementation — 2026-12-30: saved uncertainty-report comparison
+
+The legacy Qt uncertainty dialog exposed a **Compare saved reports** action backed by `pharmaml.ml.provenance.compare_uncertainty_reports`. The installable React/Tauri panel did not expose the same task. This follow-up restores it without reviving PySide6 and without adding a backend upload endpoint.
+
+### Windows Studio change
+
+- Adds **Compare saved uncertainty reports (JSON)** to Machine Learning → Evaluate → Advanced Validation.
+- Uses native WebView file selection to read two user-selected JSON reports locally. Each file is capped at 5 MiB; no report bytes are sent to FastAPI or a remote service.
+- Accepts only the `pharmaml-uncertainty-run/1` schema and requires train, calibration and test SHA-256 fingerprints, a workflow parameter and environment metadata.
+- Compares partition fingerprints, workflow, complete parameters and environment with key-order-independent JSON comparison.
+- Shows empirical summaries (`coverage`, `mean_width`, `mean_set_size`, `n_empty_sets`, `n_test`) only when both reports use the same uncertainty workflow. It displays values side-by-side and does not rank runs or declare one scientifically superior.
+- Publishes the comparison summary through the existing ML stage result/export path.
+
+### Validation added
+
+- Unit tests cover key-order-independent metadata equality, differing dataset fingerprints/parameters, metric suppression across different workflows, unsupported schemas and missing fingerprints.
+- Component tests cover local two-file selection, comparison rendering, stage-result publication and rejection of an unsupported report schema.
+- The earlier nested-validation status is corrected: the current main code already uses managed, checkpointed jobs with cancellation and resume. The prior synchronous-execution note is stale.
+- Hosted CI, clean Windows MSI installation and installed WebView2 file-picker acceptance remain pending on this new branch. No runtime pass is claimed from source inspection alone.

@@ -273,4 +273,79 @@ describe("AdvancedValidationPanel", () => {
       }),
     );
   });
+
+  it("compares two saved uncertainty reports locally and publishes a provenance summary", async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    const buildReport = (meanWidth: number) => ({
+      provenance: {
+        schema: "pharmaml-uncertainty-run/1",
+        inputs: {
+          train: { sha256: "a".repeat(64) },
+          calibration: { sha256: "b".repeat(64) },
+          test: { sha256: "c".repeat(64) },
+        },
+        parameters: { workflow: "split-conformal-ridge", alpha: 0.1, features: ["x1", "x2"] },
+        environment: { python: "3.12", platform: "win32" },
+      },
+      coverage: 0.9,
+      mean_width: meanWidth,
+      n_test: 35,
+    });
+    const first = new File(["{}"], "first.json", { type: "application/json" });
+    const second = new File(["{}"], "second.json", { type: "application/json" });
+    Object.defineProperty(first, "text", { value: vi.fn().mockResolvedValue(JSON.stringify(buildReport(0.8))) });
+    Object.defineProperty(second, "text", { value: vi.fn().mockResolvedValue(JSON.stringify(buildReport(0.7))) });
+
+    render(
+      <AdvancedValidationPanel
+        datasets={DATASETS}
+        selected={SELECTED}
+        onResult={onResult}
+      />,
+    );
+
+    await user.click(screen.getByText("Compare saved uncertainty reports (JSON)"));
+    await user.upload(screen.getByLabelText("First uncertainty report (JSON)"), first);
+    await user.upload(screen.getByLabelText("Second uncertainty report (JSON)"), second);
+    await user.click(screen.getByRole("button", { name: "Compare reports" }));
+
+    expect(await screen.findByText("Comparison complete")).toBeInTheDocument();
+    expect(screen.getByText("Train input SHA-256:")).toHaveTextContent("Match");
+    expect(screen.getByText("Parameters:")).toHaveTextContent("Match");
+    expect(screen.getByText("mean_width")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(onResult).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Saved uncertainty report comparison",
+          rows: expect.arrayContaining([
+            expect.objectContaining({ section: "provenance", metric: "Parameters match", value: true }),
+            expect.objectContaining({ section: "metrics", metric: "mean_width", first: 0.8, second: 0.7 }),
+          ]),
+        }),
+      );
+    });
+  });
+
+  it("rejects a selected JSON report with an unsupported provenance schema", async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    const invalid = new File(["{}"], "invalid.json", { type: "application/json" });
+    Object.defineProperty(invalid, "text", { value: vi.fn().mockResolvedValue(JSON.stringify({ provenance: { schema: "other" } })) });
+    const valid = new File(["{}"], "valid.json", { type: "application/json" });
+    Object.defineProperty(valid, "text", { value: vi.fn().mockResolvedValue("{}") });
+    render(
+      <AdvancedValidationPanel
+        datasets={DATASETS}
+        selected={SELECTED}
+        onResult={onResult}
+      />,
+    );
+    await user.click(screen.getByText("Compare saved uncertainty reports (JSON)"));
+    await user.upload(screen.getByLabelText("First uncertainty report (JSON)"), invalid);
+    await user.upload(screen.getByLabelText("Second uncertainty report (JSON)"), valid);
+    await user.click(screen.getByRole("button", { name: "Compare reports" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("First report lacks uncertainty-run provenance");
+  });
+
 });
