@@ -69,6 +69,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 import uuid
@@ -1804,21 +1805,27 @@ def _campaign_request_manifest(req: CampaignRequest, engine_command: list[str]) 
     engine_files: list[dict[str, Any]] = []
     for token in engine_command:
         executable = Path(token)
-        if executable.is_file():
-            try:
-                content = executable.read_bytes()
-            except OSError as exc:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"cannot fingerprint Vina executable {executable}: {exc}",
-                ) from exc
-            engine_files.append(
-                {
-                    "path": str(executable.resolve()),
-                    "size": len(content),
-                    "sha256": hashlib.sha256(content).hexdigest(),
-                }
-            )
+        # Native executable paths are usually absolute.  A Wine wrapper may
+        # still be represented by its PATH name ("wine"), so resolve and
+        # fingerprint that executable too rather than merely recording its
+        # unchanged command token.
+        resolved = executable if executable.is_file() else Path(shutil.which(token) or "")
+        if not str(resolved) or not resolved.is_file():
+            continue
+        try:
+            content = resolved.read_bytes()
+        except OSError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"cannot fingerprint Vina executable {resolved}: {exc}",
+            ) from exc
+        engine_files.append(
+            {
+                "path": str(resolved.resolve()),
+                "size": len(content),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            }
+        )
 
     inputs = {
         "schema_version": 1,
@@ -1843,6 +1850,7 @@ def _campaign_request_manifest(req: CampaignRequest, engine_command: list[str]) 
         "seed": int(req.seed),
         "workers": int(req.workers),
         "timeout_s": float(req.timeout_s),
+        "skip_existing": bool(req.skip_existing),
     }
     digest = hashlib.sha256(
         json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
