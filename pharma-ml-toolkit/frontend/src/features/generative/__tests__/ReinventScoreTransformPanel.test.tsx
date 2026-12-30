@@ -27,7 +27,7 @@ const ARTIFACT = {
   sha256: "b".repeat(64),
   created_at: "2026-12-30T12:00:00Z",
   meta: {},
-  provenance: { workflow: "generative-ai" },
+  provenance: { workflow: "generative" },
   download_url: "/api/v1/artifacts/art-reinvent-score/download",
 };
 
