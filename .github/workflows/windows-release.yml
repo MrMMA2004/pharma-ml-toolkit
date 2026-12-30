@@ -164,18 +164,30 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          # r781 hardening: $ErrorActionPreference does NOT bind native
+          # executables — a pip resolver death (ResolutionImpossible, exit 1)
+          # used to pass SILENTLY here and surface three commands later as
+          # the misleading "No module named 'fastapi'" at the stack check
+          # (the v1.2.314 run 52826616047 lesson, the re-landed scipy pin).
+          # Every pip below now fails loudly at its own line.
+          function pipx {
+            pip @args
+            if ($LASTEXITCODE -ne 0) {
+              throw "pip $($args -join ' ') failed (exit $LASTEXITCODE) — resolver deaths fail LOUDLY here"
+            }
+          }
           python -m pip install --upgrade pip
           # the torch CPU wheel rides the CPU index (the venv-repair pin)
-          pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r packaging/windows/installer-requirements.txt
+          pipx install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+          pipx install -r packaging/windows/installer-requirements.txt
           # shap rides --no-deps: its 0.54 metadata demands numpy>=2 while
           # the verified stack pins numpy 1.26.4 — runtime-clean (the
           # requirements.txt resolver-vs-runtime note); its companions
           # (numba/llvmlite/slicer/cloudpickle — r297: cloudpickle is on
           # shap's unconditional import chain) are pinned in the -r file above
-          pip install --no-deps shap==0.54.1
-          pip install pyinstaller==6.22.3 pytest
-          pip install --no-deps -e .
+          pipx install --no-deps shap==0.54.1
+          pipx install pyinstaller==6.22.3 pytest
+          pipx install --no-deps -e .
           python -c "import pharmaml, fastapi, uvicorn; print('stack OK', pharmaml.__version__)"
 
       # ---- 7b. shap import probe (r296 diagnostic, non-gating) ----
