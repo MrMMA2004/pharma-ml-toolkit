@@ -505,7 +505,7 @@ def reshape_dataset(
             if left_prefix == right_prefix:
                 left_prefix = f"{left_prefix}_{dataset_id[-6:]}"
                 right_prefix = (
-                    f"{right_prefix}_{req.second_dataset_id[-6:]}"
+                    f"{right_prefix}_{second_record.dataset_id[-6:]}"
                 )
             result.columns = [
                 *[

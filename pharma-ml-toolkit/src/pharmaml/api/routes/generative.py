@@ -1586,7 +1586,7 @@ def molecule_surgery(req: MoleculeSurgeryRequest, request: Request) -> dict[str,
                 min_ring_size=req.min_ring_size,
                 max_ring_size=req.max_ring_size,
             )
-            entries = [
+            topology_entries: list[tuple[str, str | None]] = [
                 (f"Mutant {index + 1} — {smiles}", smiles)
                 for index, smiles in enumerate(mutants[:24])
             ]
@@ -1602,7 +1602,7 @@ def molecule_surgery(req: MoleculeSurgeryRequest, request: Request) -> dict[str,
             if len(mutants) > 24:
                 summary += " The structure grid shows the first 24 candidates."
             figure = _molecule_surgery_grid(
-                entries,
+                topology_entries,
                 f"Ring topology moves — {len(mutants)} candidate(s)",
             )
             from ._figure_utils import register_figure
@@ -1625,7 +1625,7 @@ def molecule_surgery(req: MoleculeSurgeryRequest, request: Request) -> dict[str,
                 "source": canonical,
                 "mutants": mutants,
                 "summary": summary,
-                "grid_panels": len(entries),
+                "grid_panels": len(topology_entries),
                 "elapsed_engine": "ring_topology_moves",
                 "rdkit_version": rdBase.rdkitVersion,
                 "artifact": artifact,
