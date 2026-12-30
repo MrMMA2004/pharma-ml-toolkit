@@ -2993,7 +2993,7 @@ export interface paths {
         put?: never;
         /**
          * Molecule Surgery
-         * @description Enumerate conservative ring-topology moves or create a seeded scaffold-hop litter using the current RDKit engines.
+         * @description Expose the legacy ring-topology and BREED-style scaffold-hop operators.
          */
         post: operations["molecule_surgery_api_v1_generative_surgery_post"];
         delete?: never;
@@ -3487,9 +3487,9 @@ export interface paths {
         put?: never;
         /**
          * Nested Validation
-         * @description Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.
+         * @description Estimate the nested model-selection procedure over one registered dataset.
          */
-        post: operations["nested_validation"];
+        post: operations["nested_validation_api_v1_ml_advanced_validation_nested_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3607,9 +3607,9 @@ export interface paths {
         put?: never;
         /**
          * Probability Calibration
-         * @description Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.
+         * @description Run binary sigmoid probability recalibration on three disjoint partitions.
          */
-        post: operations["probability_calibration"];
+        post: operations["probability_calibration_api_v1_ml_advanced_validation_probability_calibration_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3627,9 +3627,9 @@ export interface paths {
         put?: never;
         /**
          * Uncertainty Analysis
-         * @description Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.
+         * @description Run split-conformal uncertainty on three explicitly registered partitions.
          */
-        post: operations["uncertainty_analysis"];
+        post: operations["uncertainty_analysis_api_v1_ml_advanced_validation_uncertainty_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3645,7 +3645,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Adversarial Robustness */
+        /**
+         * Adversarial Robustness
+         * @description Train on one partition and audit adversarial robustness on held-out rows.
+         */
         post: operations["adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post"];
         delete?: never;
         options?: never;
@@ -3662,7 +3665,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ann Search */
+        /**
+         * Ann Search
+         * @description Benchmark seeded random-hyperplane LSH against exact neighbours.
+         */
         post: operations["ann_search_api_v1_ml_best_of_ml_ann_search_post"];
         delete?: never;
         options?: never;
@@ -3679,7 +3685,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Association Rules */
+        /**
+         * Association Rules
+         * @description Mine bounded, user-supplied transaction baskets with Apriori.
+         */
         post: operations["association_rules_api_v1_ml_best_of_ml_association_rules_post"];
         delete?: never;
         options?: never;
@@ -3740,7 +3749,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recommender */
+        /**
+         * Recommender
+         * @description Evaluate collaborative filtering on an explicit user/item/rating table.
+         */
         post: operations["recommender_api_v1_ml_best_of_ml_recommender_post"];
         delete?: never;
         options?: never;
@@ -3757,7 +3769,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Time Series Analysis */
+        /**
+         * Time Series Analysis
+         * @description Run ACF/PACF, additive decomposition, CUSUM, window features and spectrum.
+         */
         post: operations["time_series_analysis_api_v1_ml_best_of_ml_time_series_post"];
         delete?: never;
         options?: never;
@@ -6238,6 +6253,35 @@ export interface components {
             /** Smiles */
             smiles: string[];
         };
+        /** AdversarialAuditRequest */
+        AdversarialAuditRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Features */
+            features: string[];
+            /**
+             * Regression Tolerance
+             * @default 1
+             */
+            regression_tolerance: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /** Target */
+            target: string;
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "classification" | "regression";
+            /**
+             * Test Fraction
+             * @default 0.25
+             */
+            test_fraction: number;
+        };
         /**
          * AmrExportIn
          * @description The optional report-export body — the locale knob (part30 Phase 8).
@@ -6288,6 +6332,29 @@ export interface components {
             }[] | null;
             /** Title */
             title?: string | null;
+        };
+        /** AnnSearchRequest */
+        AnnSearchRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Features */
+            features: string[];
+            /**
+             * K
+             * @default 5
+             */
+            k: number;
+            /**
+             * N Queries
+             * @default 30
+             */
+            n_queries: number;
+            /**
+             * Probes
+             * @default 2
+             * @enum {integer}
+             */
+            probes: 1 | 2;
         };
         /**
          * AnomalyRequest
@@ -6404,6 +6471,26 @@ export interface components {
              */
             preview_rows: number;
         };
+        /** AssociationRulesRequest */
+        AssociationRulesRequest: {
+            /**
+             * Max Length
+             * @default 4
+             */
+            max_length: number;
+            /**
+             * Min Confidence
+             * @default 0.5
+             */
+            min_confidence: number;
+            /**
+             * Min Support
+             * @default 0.05
+             */
+            min_support: number;
+            /** Transactions */
+            transactions: string[][];
+        };
         /** AutoencoderEncodeRequest */
         AutoencoderEncodeRequest: {
             /** Dataset Id */
@@ -6493,137 +6580,6 @@ export interface components {
             ke: number;
             /** Times */
             times: number[];
-        };
-        /** BestOfMlAdversarialRequest */
-        BestOfMlAdversarialRequest: {
-            /** Dataset Id */
-            dataset_id: string;
-            /** Features */
-            features: string[];
-            /**
-             * Regression Tolerance
-             * @default 1
-             */
-            regression_tolerance: number;
-            /**
-             * Seed
-             * @default 42
-             */
-            seed: number;
-            /** Target */
-            target: string;
-            /**
-             * Task
-             * @enum {string}
-             */
-            task: "classification" | "regression";
-            /**
-             * Test Fraction
-             * @default 0.25
-             */
-            test_fraction: number;
-        };
-        /** BestOfMlAnnRequest */
-        BestOfMlAnnRequest: {
-            /** Dataset Id */
-            dataset_id: string;
-            /** Features */
-            features: string[];
-            /**
-             * K
-             * @default 5
-             */
-            k: number;
-            /**
-             * N Queries
-             * @default 30
-             */
-            n_queries: number;
-            /**
-             * Probes
-             * @default 2
-             * @enum {integer}
-             */
-            probes: 1 | 2;
-        };
-        /** BestOfMlAssociationRequest */
-        BestOfMlAssociationRequest: {
-            /**
-             * Max Length
-             * @default 4
-             */
-            max_length: number;
-            /**
-             * Min Confidence
-             * @default 0.5
-             */
-            min_confidence: number;
-            /**
-             * Min Support
-             * @default 0.05
-             */
-            min_support: number;
-            /** Transactions */
-            transactions: string[][];
-        };
-        /** BestOfMlRecommenderRequest */
-        BestOfMlRecommenderRequest: {
-            /** Dataset Id */
-            dataset_id: string;
-            /** Item Column */
-            item_column: string;
-            /**
-             * Method
-             * @default item
-             * @enum {string}
-             */
-            method: "user" | "item";
-            /**
-             * Neighbours
-             * @default 8
-             */
-            neighbours: number;
-            /** Rating Column */
-            rating_column: string;
-            /**
-             * Top N
-             * @default 5
-             */
-            top_n: number;
-            /** User Column */
-            user_column: string;
-            /**
-             * User Id
-             * @default null
-             */
-            user_id: string | null;
-        };
-        /** BestOfMlTimeSeriesRequest */
-        BestOfMlTimeSeriesRequest: {
-            /**
-             * Changepoint Alpha
-             * @default 0.05
-             */
-            changepoint_alpha: number;
-            /** Column */
-            column: string;
-            /** Dataset Id */
-            dataset_id: string;
-            /**
-             * Max Lag
-             * @default 30
-             */
-            max_lag: number;
-            /**
-             * Order By
-             * @default null
-             */
-            order_by: string | null;
-            /**
-             * Period
-             * @default 24
-             */
-            period: number;
         };
         /**
          * BindingSiteSpec
@@ -9343,11 +9299,8 @@ export interface components {
             columns: string[];
             /** Dataset Id */
             dataset_id: string;
-            /**
-             * Row Label
-             * @default null
-             */
-            row_label: string | null;
+            /** Row Label */
+            row_label?: string | null;
             /**
              * Row Limit
              * @default 200
@@ -9367,7 +9320,10 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["InferentialGroup"][];
         };
-        /** InferentialGroup */
+        /**
+         * InferentialGroup
+         * @description One named independent group.
+         */
         InferentialGroup: {
             /** Label */
             label: string;
@@ -9980,26 +9936,17 @@ export interface components {
              * @enum {string}
              */
             mode: "topology" | "breed";
-            /**
-             * Parent A
-             * @default null
-             */
-            parent_a: string | null;
-            /**
-             * Parent B
-             * @default null
-             */
-            parent_b: string | null;
+            /** Parent A */
+            parent_a?: string | null;
+            /** Parent B */
+            parent_b?: string | null;
             /**
              * Seed
              * @default 42
              */
             seed: number;
-            /**
-             * Smiles
-             * @default null
-             */
-            smiles: string | null;
+            /** Smiles */
+            smiles?: string | null;
         };
         /**
          * MpnnPredictRequest
@@ -10279,18 +10226,33 @@ export interface components {
         };
         /** NestedValidationRequest */
         NestedValidationRequest: {
+            /** Dataset Id */
             dataset_id: string;
+            /** Features */
             features: string[];
-            /** @default null */
-            group: string | null;
-            /** @default 3 */
+            /** Group */
+            group?: string | null;
+            /**
+             * Inner Folds
+             * @default 3
+             */
             inner_folds: number;
-            /** @default 3 */
+            /**
+             * Outer Folds
+             * @default 3
+             */
             outer_folds: number;
-            /** @default 42 */
+            /**
+             * Seed
+             * @default 42
+             */
             seed: number;
+            /** Target */
             target: string;
-            /** @enum {string} */
+            /**
+             * Task
+             * @enum {string}
+             */
             task: "classification" | "regression";
         };
         /** NlmeFitRequest */
@@ -10976,12 +10938,19 @@ export interface components {
         };
         /** ProbabilityCalibrationRequest */
         ProbabilityCalibrationRequest: {
+            /** Calibration Dataset Id */
             calibration_dataset_id: string;
+            /** Features */
             features: string[];
+            /** Key */
             key: string;
+            /** Positive Label */
             positive_label: string;
+            /** Target */
             target: string;
+            /** Test Dataset Id */
             test_dataset_id: string;
+            /** Train Dataset Id */
             train_dataset_id: string;
         };
         /** ProfileRequest */
@@ -11056,6 +11025,35 @@ export interface components {
              * @default true
              */
             strip_hydrogens: boolean;
+        };
+        /** RecommenderRequest */
+        RecommenderRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Item Column */
+            item_column: string;
+            /**
+             * Method
+             * @default item
+             * @enum {string}
+             */
+            method: "user" | "item";
+            /**
+             * Neighbours
+             * @default 8
+             */
+            neighbours: number;
+            /** Rating Column */
+            rating_column: string;
+            /**
+             * Top N
+             * @default 5
+             */
+            top_n: number;
+            /** User Column */
+            user_column: string;
+            /** User Id */
+            user_id?: string | null;
         };
         /**
          * ReinforceEvaluateRequest
@@ -12273,6 +12271,30 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** TimeSeriesRequest */
+        TimeSeriesRequest: {
+            /**
+             * Changepoint Alpha
+             * @default 0.05
+             */
+            changepoint_alpha: number;
+            /** Column */
+            column: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Max Lag
+             * @default 30
+             */
+            max_lag: number;
+            /** Order By */
+            order_by?: string | null;
+            /**
+             * Period
+             * @default 24
+             */
+            period: number;
+        };
         /**
          * TrainMultiResponseRequest
          * @description The §5.4 input contract over a real frame.
@@ -12499,19 +12521,34 @@ export interface components {
         };
         /** UncertaintyRequest */
         UncertaintyRequest: {
-            /** @default 0.1 */
+            /**
+             * Alpha
+             * @default 0.1
+             */
             alpha: number;
+            /** Calibration Dataset Id */
             calibration_dataset_id: string;
-            /** @default false */
+            /**
+             * Diagnostics
+             * @default false
+             */
             diagnostics: boolean;
+            /** Features */
             features: string[];
-            /** @default null */
-            group: string | null;
+            /** Group */
+            group?: string | null;
+            /** Key */
             key: string;
+            /** Target */
             target: string;
-            /** @enum {string} */
+            /**
+             * Task
+             * @enum {string}
+             */
             task: "classification" | "regression";
+            /** Test Dataset Id */
             test_dataset_id: string;
+            /** Train Dataset Id */
             train_dataset_id: string;
         };
         /**
@@ -18549,7 +18586,7 @@ export interface operations {
             };
         };
     };
-    nested_validation: {
+    nested_validation_api_v1_ml_advanced_validation_nested_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -18740,7 +18777,7 @@ export interface operations {
             };
         };
     };
-    probability_calibration: {
+    probability_calibration_api_v1_ml_advanced_validation_probability_calibration_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -18775,7 +18812,7 @@ export interface operations {
             };
         };
     };
-    uncertainty_analysis: {
+    uncertainty_analysis_api_v1_ml_advanced_validation_uncertainty_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -18819,7 +18856,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BestOfMlAdversarialRequest"];
+                "application/json": components["schemas"]["AdversarialAuditRequest"];
             };
         };
         responses: {
@@ -18854,7 +18891,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BestOfMlAnnRequest"];
+                "application/json": components["schemas"]["AnnSearchRequest"];
             };
         };
         responses: {
@@ -18889,7 +18926,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BestOfMlAssociationRequest"];
+                "application/json": components["schemas"]["AssociationRulesRequest"];
             };
         };
         responses: {
@@ -18992,7 +19029,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BestOfMlRecommenderRequest"];
+                "application/json": components["schemas"]["RecommenderRequest"];
             };
         };
         responses: {
@@ -19027,7 +19064,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BestOfMlTimeSeriesRequest"];
+                "application/json": components["schemas"]["TimeSeriesRequest"];
             };
         };
         responses: {
