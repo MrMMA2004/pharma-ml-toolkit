@@ -211,12 +211,16 @@ def differential_privacy(req: DifferentialPrivacyRequest, request: Request) -> d
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     request_descriptor = {
+        "dataset_id": req.dataset_id,
         "dataset_sha256": record.sha256,
         "column": req.column,
         "epsilon": req.epsilon,
         "lower_bound": req.lower_bound,
         "upper_bound": req.upper_bound,
         "histogram_bins": req.histogram_bins,
+        "accountant_epsilon_preview": req.accountant_epsilon,
+        "accountant_delta_preview": req.delta,
+        "accountant_steps_preview": req.steps,
     }
     request_hash = hashlib.sha256(
         json.dumps(request_descriptor, sort_keys=True, separators=(",", ":")).encode("utf-8")

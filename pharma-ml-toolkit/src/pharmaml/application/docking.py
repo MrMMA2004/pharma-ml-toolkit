@@ -266,7 +266,7 @@ def canonical_ligand_identity(smiles: str) -> dict[str, str]:
         standard_inchi = inchi.MolToInchi(molecule)
         standard_inchi_key = inchi.MolToInchiKey(molecule)
         formula = rdMolDescriptors.CalcMolFormula(molecule)
-    except Exception as exc:  # noqa: BLE001 - optional InChI writer failures are surfaced honestly
+    except Exception as exc:
         raise DependencyError(
             f"RDKit could not produce a canonical Standard InChI identity: {exc}"
         ) from exc
