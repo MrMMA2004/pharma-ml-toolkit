@@ -12916,7 +12916,7 @@ export interface components {
              * Random State
              * @default null
              */
-            random_state?: number | null;
+            random_state: number | null;
         };
     };
     responses: never;
