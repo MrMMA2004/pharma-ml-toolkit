@@ -199,7 +199,7 @@ def ligand_efficiency_series(
             n_missing,
         )
     atoms = [_validated_atom_count(value, atoms_col) for value in frame[atoms_col]]
-    return affinities.abs() / atoms
+    return -affinities / atoms
 
 
 def _normalised_evidence(
