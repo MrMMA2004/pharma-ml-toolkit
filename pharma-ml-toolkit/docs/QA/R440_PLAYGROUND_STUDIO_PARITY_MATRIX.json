@@ -1502,6 +1502,24 @@
       "status": "already-present",
       "scientific_validity": "valid",
       "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.studio.pipelines), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio uncertainty: Compare saved uncertainty reports (saved report comparison)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/uncertainty_dialog.py (Compare saved reports action)",
+      "underlying_engine": "pharmaml.ml.provenance.compare_uncertainty_reports",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "AdvancedValidationPanel → Compare saved uncertainty reports (JSON)",
+        "surface_path": "frontend/src/features/ml/AdvancedValidationPanel.tsx"
+      },
+      "tests": [
+        "frontend/src/features/ml/__tests__/uncertaintyReportComparison.test.ts",
+        "frontend/src/features/ml/__tests__/AdvancedValidationPanel.test.tsx"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "Restored as a local-only JSON comparison in the installable Windows Studio. It validates the uncertainty provenance schema and train/calibration/test SHA-256 fingerprints, compares workflow, parameters and environment, and displays empirical metrics only when workflows match. Unsigned metadata is not proof of reproducibility, independence or validity."
     }
   ],
   "cross_cutting_features": [
@@ -1613,15 +1631,34 @@
   ],
   "summary": {
     "playground_tabs": 13,
-    "studio_capabilities": 64,
+    "studio_capabilities": 65,
     "cross_cutting": 7,
-    "total_rows": 84,
+    "total_rows": 86,
     "by_status": {
-      "already-present": 80,
+      "already-present": 81,
       "superseded-by-safer-method": 3,
-      "not-applicable": 1
+      "not-applicable": 1,
+      "implemented": 1
     },
     "missing_but_valid": 0,
-    "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method (each named), or not-applicable Tk chrome; ZERO missing-but-valid rows; the retired roots stay absent (test_legacy_retirement.py) and no legacy source was copied wholesale."
-  }
+    "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method, or not-applicable; the additional Web Console Vina folder scan is now implemented in the installed desktop Studio with native safe scanning and verified CSV export."
+  },
+  "web_console_parity": [
+    {
+      "legacy_feature": "web console docking: Vina results-folder scan (per-log best affinity ranking, crashed-run retention and CSV export)",
+      "historical_source": "src/components/explorer/playground/vina-folder-scan.tsx and src/lib/docking-configs.ts",
+      "underlying_engine": "pharmaml.docking.parse_vina_output / scan_vina_directory; Tauri pick_vina_folder_logs",
+      "current_studio_surface": {
+        "workspace": "molecular-docking",
+        "surface": "Docking → Poses → Recursive Vina Folder Scan",
+        "surface_path": "pharma-ml-toolkit/frontend/src/components/docking/VinaFolderScanPanel.tsx"
+      },
+      "tests": [
+        "pharma-ml-toolkit/frontend/src/services/docking/__tests__/vinaFolderScan.test.ts",
+        "pharma-ml-toolkit/frontend/src/components/docking/__tests__/VinaFolderScanPanel.test.tsx"
+      ],
+      "status": "implemented",
+      "migration_decision": "Ported to the installed desktop surface with the native Tauri folder picker and the existing safe recursive scan limits. It ranks each log by the minimum parsed affinity, retains unscored/crashed runs, opens selected logs in the authoritative backend parser, and exports summary-only rows through the registered ArtifactStore + digest-verified native Save dialog. Log contents and absolute paths are never sent to FastAPI."
+    }
+  ]
 }
