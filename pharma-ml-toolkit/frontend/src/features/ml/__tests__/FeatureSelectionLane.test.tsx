@@ -24,8 +24,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const featureSelectionMock = vi.hoisted(() => vi.fn());
+const projectFeaturesMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/ml/client", () => ({
   mlApi: { featureSelection: featureSelectionMock },
+}));
+vi.mock("@/services/datasets/client", () => ({
+  datasetsApi: { projectFeatures: projectFeaturesMock },
 }));
 
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
@@ -34,6 +38,19 @@ import type { DatasetView } from "@/services/datasets/client";
 const DATASET = {
   dataset_id: "ds-20250601-0001",
   name: "Walkthrough classification",
+  sha256: "a".repeat(64),
+  target: "activity",
+  task: "classification",
+} as unknown as DatasetView;
+
+const DERIVED_DATASET = {
+  dataset_id: "ds-derived-topk",
+  name: "Walkthrough classification (Top-2 features)",
+  sha256: "b".repeat(64),
+  target: "activity",
+  task: "classification",
+  shape: [40, 3] as [number, number],
+  feature_names: ["molwt", "logp"],
 } as unknown as DatasetView;
 
 const SUPERVISED_REPORT = {
@@ -88,6 +105,7 @@ const UNSUPERVISED_REPORT = {
 
 beforeEach(() => {
   featureSelectionMock.mockReset();
+  projectFeaturesMock.mockReset();
 });
 
 describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
@@ -123,6 +141,69 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     expect(
       screen.getByText(/fit inside each CV fold/),
     ).toBeInTheDocument();
+  });
+
+  it("applies the exact every-fold feature set as a fresh provenance-bound dataset", async () => {
+    const onDerivedDataset = vi.fn();
+    const onResult = vi.fn();
+    featureSelectionMock.mockResolvedValue({
+      mode: "sync",
+      report: SUPERVISED_REPORT,
+    });
+    projectFeaturesMock.mockResolvedValue({
+      source_dataset_id: DATASET.dataset_id,
+      source_sha256: DATASET.sha256,
+      selected_columns: ["molwt", "logp"],
+      dataset: DERIVED_DATASET,
+      provenance: {
+        kind: "feature-selected",
+        source_dataset_sha256: DATASET.sha256,
+        row_order_preserved: true,
+      },
+    });
+    render(
+      <FeatureSelectionLane
+        selected={DATASET}
+        onDerivedDataset={onDerivedDataset}
+        onResult={onResult}
+      />,
+    );
+
+    await userEvent.clear(screen.getByLabelText("The top-k bound"));
+    await userEvent.type(screen.getByLabelText("The top-k bound"), "2");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Run the selection (sync)" }),
+    );
+    await screen.findByText(/2 column\(s\) selected in every fold/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create derived dataset" }),
+    );
+
+    await waitFor(() => {
+      expect(projectFeaturesMock).toHaveBeenCalledWith({
+        datasetId: "ds-20250601-0001",
+        sourceSha256: "a".repeat(64),
+        selectedColumns: ["molwt", "logp"],
+        method: "f_classif",
+        k: 2,
+        cv: 5,
+        randomState: null,
+      });
+    });
+    expect(onDerivedDataset).toHaveBeenCalledWith(DERIVED_DATASET);
+    expect(await screen.findByTestId("feature-selection-derived-dataset")).toBeInTheDocument();
+    expect(screen.getByText("ds-derived-topk")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        onResult.mock.calls.some((call) =>
+          call[0]?.rows?.some(
+            (row: Record<string, unknown>) =>
+              row.section === "applied feature selection" &&
+              row.dataset_id === "ds-derived-topk",
+          ),
+        ),
+      ).toBe(true);
+    });
   });
 
   it("paints the unsupervised honesty: no predictive relevance + the fewer-than-k reason", async () => {

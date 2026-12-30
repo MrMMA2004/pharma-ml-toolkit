@@ -6072,6 +6072,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/select-features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Project Selected Features */
+        post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12870,6 +12889,33 @@ export interface components {
             moving_average_window: number;
             /** Text */
             text: string;
+        };
+        /** Create an immutable derived dataset from an explicit feature subset. */
+        DatasetFeatureProjectionRequest: {
+            /** Selected Columns */
+            selected_columns: string[];
+            /**
+             * Source Sha256
+             * @pattern ^[0-9a-f]{64}$
+             */
+            source_sha256: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+            /** K */
+            k: number;
+            /**
+             * Cv
+             * @default null
+             */
+            cv?: number | null;
+            /**
+             * Random State
+             * @default null
+             */
+            random_state?: number | null;
         };
     };
     responses: never;
@@ -22669,4 +22715,42 @@ export interface operations {
             };
         };
     };
+    project_selected_features_api_v1_datasets__dataset_id__select_features_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetFeatureProjectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+
 }

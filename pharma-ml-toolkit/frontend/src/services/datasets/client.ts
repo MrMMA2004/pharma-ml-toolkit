@@ -62,6 +62,10 @@ export interface DatasetView {
   readonly categorical_columns: readonly string[];
   readonly summary: Readonly<Record<string, unknown>>;
   readonly created_at: string;
+  /** Exact SHA-256 of the bytes registered for this dataset, when available. */
+  readonly sha256?: string | null;
+  /** Provenance for an immutable derived dataset, when applicable. */
+  readonly derived?: Readonly<Record<string, unknown>> | null;
   /** part25 Phase 9 — null = live; an ISO timestamp = in the trash. */
   readonly deleted_at?: string | null;
   readonly preview?: FramePreview;
@@ -140,6 +144,24 @@ export interface TableReshapeRegistered {
 }
 
 export type TableReshapeResponse = TableReshapePreview | TableReshapeRegistered;
+
+export interface DatasetFeatureProjectionOptions {
+  readonly datasetId: string;
+  readonly sourceSha256: string;
+  readonly selectedColumns: readonly string[];
+  readonly method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+  readonly k: number;
+  readonly cv: number | null;
+  readonly randomState: number | null;
+}
+
+export interface DatasetFeatureProjectionResult {
+  readonly source_dataset_id: string;
+  readonly source_sha256: string;
+  readonly selected_columns: readonly string[];
+  readonly dataset: DatasetView;
+  readonly provenance: Readonly<Record<string, unknown>>;
+}
 
 /** One schema row of the batch column bridge. */
 export interface DatasetColumnSchema {
@@ -540,6 +562,59 @@ export const datasetsApi = {
       `/api/v1/datasets/${encodeURIComponent(datasetId)}`,
     );
     return parseDatasetView(raw, `dataset ${datasetId}`);
+  },
+
+  /**
+   * `POST /api/v1/datasets/{id}/select-features` — immutable feature
+   * projection bound to the exact source SHA-256 shown in the Top-K
+   * report. The API preserves target/task and refuses a stale source.
+   */
+  async projectFeatures(
+    options: DatasetFeatureProjectionOptions,
+  ): Promise<DatasetFeatureProjectionResult> {
+    if (!/^[0-9a-f]{64}$/.test(options.sourceSha256)) {
+      throw new Error("Feature projection requires a valid source SHA-256.");
+    }
+    if (
+      options.selectedColumns.length === 0 ||
+      new Set(options.selectedColumns).size !== options.selectedColumns.length
+    ) {
+      throw new Error("Select at least one unique feature column.");
+    }
+    const raw = await api.post<Record<string, unknown>>(
+      `/api/v1/datasets/${encodeURIComponent(options.datasetId)}/select-features`,
+      {
+        selected_columns: [...options.selectedColumns],
+        source_sha256: options.sourceSha256,
+        method: options.method,
+        k: options.k,
+        cv: options.cv,
+        random_state: options.randomState,
+      },
+    );
+    const selected = raw["selected_columns"];
+    if (
+      !Array.isArray(selected) ||
+      !selected.every((value) => typeof value === "string")
+    ) {
+      throw new Error("Feature projection response has invalid selected_columns.");
+    }
+    const provenance = raw["provenance"];
+    if (typeof provenance !== "object" || provenance === null || Array.isArray(provenance)) {
+      throw new Error("Feature projection response has no provenance object.");
+    }
+    const sourceId = raw["source_dataset_id"];
+    const sourceSha = raw["source_sha256"];
+    if (typeof sourceId !== "string" || typeof sourceSha !== "string") {
+      throw new Error("Feature projection response lost its source identity.");
+    }
+    return {
+      source_dataset_id: sourceId,
+      source_sha256: sourceSha,
+      selected_columns: selected as string[],
+      dataset: parseDatasetView(raw["dataset"], "feature projection dataset"),
+      provenance: provenance as Record<string, unknown>,
+    };
   },
 
   /** `GET /api/v1/datasets/{id}/preview?limit=N` — §17.3 pagination. */
@@ -952,6 +1027,11 @@ export function parseDatasetView(raw: unknown, what: string): DatasetView {
       : [],
     summary: (r["summary"] as Record<string, unknown>) ?? {},
     created_at: (r["created_at"] as string) ?? "",
+    sha256: typeof r["sha256"] === "string" ? r["sha256"] : null,
+    derived:
+      typeof r["derived"] === "object" && r["derived"] !== null && !Array.isArray(r["derived"])
+        ? (r["derived"] as Record<string, unknown>)
+        : null,
     preview:
       preview === undefined
         ? undefined
