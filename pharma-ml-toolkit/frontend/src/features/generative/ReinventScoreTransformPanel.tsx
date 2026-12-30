@@ -185,7 +185,7 @@ export function ReinventScoreTransformPanel() {
             <textarea
               aria-label="Score transform SMILES"
               value={smilesText}
-              onChange={(event) => setSmilesText(event.target.value)}
+              onChange={(event) => { setSmilesText(event.target.value); setResult(null); }}
               spellCheck={false}
               className="mt-1 min-h-28 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)]"
             />
@@ -195,7 +195,7 @@ export function ReinventScoreTransformPanel() {
             <textarea
               aria-label="Custom alert SMARTS"
               value={alertsText}
-              onChange={(event) => setAlertsText(event.target.value)}
+              onChange={(event) => { setAlertsText(event.target.value); setResult(null); }}
               spellCheck={false}
               className="mt-1 min-h-28 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)]"
             />
@@ -237,7 +237,7 @@ export function ReinventScoreTransformPanel() {
             <input
               aria-label="Score transform parameters JSON"
               value={paramsText}
-              onChange={(event) => setParamsText(event.target.value)}
+              onChange={(event) => { setParamsText(event.target.value); setResult(null); }}
               spellCheck={false}
               className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 font-mono text-xs text-[var(--color-foreground)]"
             />
