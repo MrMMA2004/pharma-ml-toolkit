@@ -55,6 +55,8 @@ True
 
 from __future__ import annotations
 
+import csv
+import io
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -150,15 +152,20 @@ class MDStudy:
         Header ``Folder,File,Mean,Stdev,Coefficient_of_Variation``; one
         row per ligand × metric, blank CV where the mean is zero.
         """
-        lines = ["Folder,File,Mean,Stdev,Coefficient_of_Variation"]
+        output = io.StringIO(newline="")
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(["Folder", "File", "Mean", "Stdev", "Coefficient_of_Variation"])
         for ligand in self.ligands:
             for key, series in ligand.series.items():
                 stats = metric_stats(series.values)
                 mean = "" if stats["mean"] is None else f"{stats['mean']:.6g}"
                 std = "" if stats["std"] is None else f"{stats['std']:.6g}"
                 cv = "" if stats["cv"] is None else f"{stats['cv']:.6g}"
-                lines.append(f"{ligand.name},{key},{mean},{std},{cv}")
-        return "\n".join(lines) + "\n"
+                # csv.writer quotes ligand or metric names containing commas,
+                # quotes or newlines; the historical unquoted f-string
+                # corrupted such rows while leaving ordinary names unchanged.
+                writer.writerow([ligand.name, key, mean, std, cv])
+        return output.getvalue()
 
     def to_dict(self) -> dict[str, Any]:
         return {"ligands": [ligand.to_dict() for ligand in self.ligands]}

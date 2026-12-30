@@ -208,15 +208,56 @@ def fingerprint_file(data: Path | str) -> dict[str, Any]:
     return {"name": path.name, "sha256": digest.hexdigest(), "size_bytes": size}
 
 
+def experiment_manifest_from_fingerprint(
+    dataset: dict[str, Any], *,
+    parameters: dict[str, str],
+    split_strategy: str,
+) -> dict[str, Any]:
+    """Build a declared manifest from an already-verified dataset fingerprint.
+
+    The caller must supply a fingerprint produced from the exact bytes
+    registered by the dataset store. This keeps the API/WebView path
+    independent of arbitrary filesystem access.
+    """
+    if not split_strategy.strip():
+        raise DataValidationError("split strategy must not be blank")
+    name = dataset.get("name")
+    digest = dataset.get("sha256")
+    size = dataset.get("size_bytes")
+    if (
+        not isinstance(name, str) or not name.strip()
+        or not isinstance(digest, str)
+        or len(digest) != 64
+        or any(char not in "0123456789abcdef" for char in digest)
+        or isinstance(size, bool) or not isinstance(size, int) or size < 0
+    ):
+        raise DataValidationError("dataset fingerprint must include a name, lowercase sha256 and non-negative byte size")
+    if not isinstance(parameters, dict) or any(
+        not isinstance(key, str) or not key.strip() or not isinstance(value, str)
+        for key, value in parameters.items()
+    ):
+        raise DataValidationError("parameters must be non-empty string keys with string values")
+    return {
+        "schema": "pharmaml-experiment-manifest/1",
+        "dataset": {"name": name, "sha256": digest, "size_bytes": size},
+        "parameters": dict(parameters),
+        "split_strategy": split_strategy.strip(),
+        "environment": environment_snapshot(),
+        "notice": (
+            "User-declared metadata, not proof of what was actually trained or evaluated. "
+            "This manifest does not observe or execute a model run."
+        ),
+    }
+
+
 def experiment_manifest(data: Path | str, *, parameters: dict[str, str],
                         split_strategy: str) -> dict[str, Any]:
     """Hash a supplied file and record user-declared setup, without executing a run."""
-    if not split_strategy.strip():
-        raise DataValidationError("split strategy must not be blank")
-    return {"schema": "pharmaml-experiment-manifest/1", "dataset": fingerprint_file(data),
-            "parameters": dict(parameters),
-            "split_strategy": split_strategy, "environment": environment_snapshot(),
-            "notice": "User-declared metadata, not proof of what was actually trained or evaluated."}
+    return experiment_manifest_from_fingerprint(
+        fingerprint_file(data),
+        parameters=parameters,
+        split_strategy=split_strategy,
+    )
 
 
 def compare_manifests(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:

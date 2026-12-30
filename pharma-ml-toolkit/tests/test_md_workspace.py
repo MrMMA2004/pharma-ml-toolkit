@@ -183,6 +183,9 @@ def test_md_rest_surface_covered() -> None:
         # MD-5 (r393) — the real trajectory file upload lane (the
         # OPTIONAL MDAnalysis wheel, honestly degraded when absent)
         "/api/v1/md/load": {"POST"},
+        # The upload/MD_analysis.py folder pipeline now rides a bounded
+        # directory multipart lane; its parser remains pharmaml.md.study.
+        "/api/v1/md/study/import": {"POST"},
         # trued r754: the chart-gui absorption's md-correlation figure
         # lane (the /md/correlation POST rides the same md router)
         "/api/v1/md/correlation": {"POST"},

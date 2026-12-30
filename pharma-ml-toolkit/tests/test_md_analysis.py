@@ -15,6 +15,8 @@ carries the statistical assertions — seeded, so deterministic.
 
 from __future__ import annotations
 
+import csv
+import io
 from pathlib import Path
 
 import numpy as np
@@ -709,6 +711,27 @@ class TestLigandStudy:
         row = lines[1].split(",")
         assert row[0] == "ligA" and row[1] == "binding_free_energy"
         assert float(row[2]) == pytest.approx(np.mean([-10.0, -5.0]))
+
+    def test_summary_csv_quotes_ligand_names_with_delimiters(self) -> None:
+        study = MDStudy(
+            [
+                LigandResult(
+                    name='Ligand, "alpha"',
+                    series={
+                        "ligand_rmsd": XvgSeries(
+                            time=np.array([0.0, 1.0]),
+                            values=np.array([0.1, 0.3]),
+                        )
+                    },
+                )
+            ]
+        )
+        rows = list(csv.reader(io.StringIO(study.summary_csv())))
+        assert rows[0] == [
+            "Folder", "File", "Mean", "Stdev", "Coefficient_of_Variation"
+        ]
+        assert rows[1][0] == 'Ligand, "alpha"'
+        assert rows[1][1] == "ligand_rmsd"
 
     def test_flat_folder_single_ligand_study(self, tmp_path: Path) -> None:
         (tmp_path / "ligand_rmsd.xvg").write_text("# t\n0 0.1\n1000 0.2\n")

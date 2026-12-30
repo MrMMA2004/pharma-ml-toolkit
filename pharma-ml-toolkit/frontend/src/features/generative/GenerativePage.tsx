@@ -79,6 +79,7 @@ import { fmt, fmtN, useTranslation } from "@/services/i18n";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { MoleculeSurgeryPanel } from "@/features/generative/MoleculeSurgeryPanel";
+import { ReinventScoreTransformPanel } from "@/features/generative/ReinventScoreTransformPanel";
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
  * workflow:
@@ -2886,6 +2887,7 @@ export function GenerativePage({
             </Card>
           </div>
         )}
+        <ReinventScoreTransformPanel />
         </>
       )}
 

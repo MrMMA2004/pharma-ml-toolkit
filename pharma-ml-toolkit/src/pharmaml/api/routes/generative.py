@@ -1,6 +1,7 @@
 """``/api/v1/generative`` — the Generative AI workspace's API surface
 over the REAL backend (part10's queued row).
 
+* ``POST /api/v1/generative/scoring/preview`` — an explicit RDKit raw-component → REINVENT4 numeric score-transform preview, custom-alert SMARTS flags, toolkit standardization, and a digest-registered CSV artifact.
 * ``GET /api/v1/generative/objectives`` — the scoring-oracle catalog
   (the :mod:`pharmaml.generative.scoring` vocabulary: QED, SAS,
   band objectives, similarity, substructure, novelty, and the
@@ -51,6 +52,9 @@ api → application → runtime → domain is enforced by
 
 from __future__ import annotations
 
+import csv
+import io
+import math
 import random
 import uuid  # noqa: F401 — the route module historically imported it; the id minting moved with the bodies
 from typing import Any, Literal
@@ -114,6 +118,16 @@ _build_objective = build_objective
 _MAX_INLINE_SMILES = 5000
 _MAX_SAMPLE = 500
 
+
+
+class ScoreTransformPreviewRequest(BaseModel):
+    """Preview a numeric REINVENT4 raw-component transform over pasted SMILES."""
+
+    smiles: list[str] = Field(min_length=1, max_length=50)
+    component: str = Field(default="molecular_weight", min_length=1, max_length=80)
+    transform: str = Field(default="DoubleSigmoid", min_length=1, max_length=80)
+    params: dict[str, float] = Field(default_factory=dict, max_length=8)
+    alerts: list[str] = Field(default_factory=list, max_length=50)
 
 
 class PriorTrainRequest(BaseModel):
@@ -616,6 +630,196 @@ def generative_optimize(req: OptimizeRequest, request: Request) -> dict:
         manager=manager,
     )
     return {"mode": "job", "job": record.public()}
+
+
+# -- REINVENT score-transform laboratory (Web Chem Lab parity) ---------
+#
+# The eight-transform DSL already lives in pharmaml.generative. This
+# local-first route exposes the numeric raw-component subset to the
+# installed Studio, with a registered CSV artifact for the Tauri save
+# broker. ValueMapping is deliberately not offered here: it maps
+# categorical strings, not RDKit numeric descriptors.
+_SCORE_PREVIEW_TRANSFORMS = frozenset({
+    "sigmoid",
+    "reversesigmoid",
+    "doublesigmoid",
+    "rightstep",
+    "leftstep",
+    "step",
+    "exponentialdecay",
+})
+
+
+def _score_transform_key(value: str) -> str:
+    return value.strip().lower().replace("_", "").replace("-", "")
+
+
+@router.post("/scoring/preview")
+def generative_score_transform_preview(
+    req: ScoreTransformPreviewRequest,
+    request: Request,
+) -> dict[str, Any]:
+    """Score up to 50 SMILES with an explicit RDKit component/REINVENT transform.
+
+    This is a preview and reporting lane, not a persistent optimiser
+    objective. It delegates the raw value, transform and alert semantics
+    to the same production library used by the genetic/RL/MCTS objectives.
+    """
+    from rdkit import Chem, rdBase
+
+    from pharmaml.chem.standardize import reinvent_standardize_smiles
+    from pharmaml.generative.scoring_transforms import (
+        RAW_COMPONENTS,
+        CustomAlertsObjective,
+        RawComponentObjective,
+        make_transform,
+    )
+
+    smiles = [value.strip() for value in req.smiles if value and value.strip()]
+    if not smiles:
+        raise HTTPException(status_code=422, detail="Pass at least one non-empty SMILES string.")
+    if len(smiles) > 50:
+        raise HTTPException(status_code=422, detail="At most 50 molecules are accepted per score-transform preview.")
+    if any(len(value) > 4096 for value in smiles):
+        raise HTTPException(status_code=422, detail="Each SMILES entry is limited to 4096 characters.")
+    if req.component not in RAW_COMPONENTS:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Unknown raw component {req.component!r}; choose one of: "
+                + ", ".join(sorted(RAW_COMPONENTS))
+            ),
+        )
+    transform_key = _score_transform_key(req.transform)
+    if transform_key not in _SCORE_PREVIEW_TRANSFORMS:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "This preview accepts the seven numeric REINVENT transforms only; "
+                "ValueMapping is reserved for categorical raw components."
+            ),
+        )
+    if any(not math.isfinite(float(value)) for value in req.params.values()):
+        raise HTTPException(status_code=422, detail="Transform parameters must all be finite numbers.")
+
+    try:
+        transform = make_transform(req.transform, **req.params)
+        objective = RawComponentObjective(req.component, transform)
+    except (DataValidationError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    alerts = [value.strip() for value in req.alerts if value and value.strip()]
+    if any(len(value) > 512 for value in alerts):
+        raise HTTPException(status_code=422, detail="Each custom-alert SMARTS pattern is limited to 512 characters.")
+    alert_queries: list[tuple[str, Any]] = []
+    for smarts in alerts:
+        query = Chem.MolFromSmarts(smarts)
+        if query is None:
+            raise HTTPException(status_code=422, detail=f"Alert SMARTS could not be parsed: {smarts!r}")
+        alert_queries.append((smarts, query))
+    custom_alerts = CustomAlertsObjective(alerts) if alerts else None
+
+    rows: list[dict[str, Any]] = []
+    for index, value in enumerate(smiles):
+        mol = Chem.MolFromSmiles(value)
+        raw_value: float | None = None
+        score: float | None = None
+        error: str | None = None
+        standardized: str | None = None
+        matched_alerts: list[str] = []
+        alert_score: float | None = None
+        if mol is None:
+            error = "RDKit could not parse this SMILES; RawComponentObjective assigns a zero score."
+            score = 0.0
+        else:
+            try:
+                raw = float(objective.raw_value(value))
+                raw_value = raw if math.isfinite(raw) else None
+                transformed = float(objective.score(value))
+                score = transformed if math.isfinite(transformed) else None
+            except Exception as exc:  # noqa: BLE001 — isolate one malformed molecule
+                error = str(exc)
+            try:
+                standardized = reinvent_standardize_smiles(value)
+            except Exception:  # noqa: BLE001 — the standardizer is row-local
+                standardized = None
+            for smarts, query in alert_queries:
+                if mol.GetSubstructMatches(query):
+                    matched_alerts.append(smarts)
+            if custom_alerts is not None:
+                try:
+                    candidate = float(custom_alerts.score(value))
+                    alert_score = candidate if math.isfinite(candidate) else None
+                except Exception:  # noqa: BLE001 — alert failure remains row-local
+                    alert_score = None
+        rows.append({
+            "index": index,
+            "smiles": value,
+            "raw": raw_value,
+            "score": score,
+            "standardized": standardized,
+            "changed": standardized is not None and standardized != value,
+            "alerts": matched_alerts,
+            "alertScore": alert_score,
+            "ok": error is None and score is not None,
+            "error": error,
+        })
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["index", "smiles", "raw", "score", "standardized", "changed", "alerts", "error"])
+    for row in rows:
+        writer.writerow([
+            row["index"],
+            row["smiles"],
+            row["raw"],
+            row["score"],
+            row["standardized"],
+            row["changed"],
+            " | ".join(row["alerts"]),
+            row["error"],
+        ])
+    artifact = request.app.state.artifact_store.register(
+        kind="table",
+        filename="reinvent-score-transform-preview.csv",
+        content_type="text/csv; charset=utf-8",
+        data=output.getvalue().encode("utf-8"),
+        meta={
+            "format": "csv",
+            "component": req.component,
+            "transform": transform_key,
+            "params": req.params,
+            "molecule_count": len(smiles),
+            "alert_count": len(alerts),
+            "rdkit_version": str(rdBase.rdkitVersion),
+        },
+        provenance={
+            "workflow": "generative",
+            "source": "reinvent-score-transform-preview",
+        },
+    )
+    return {
+        "component": req.component,
+        "component_label": RAW_COMPONENTS[req.component][0],
+        "component_unit": RAW_COMPONENTS[req.component][2],
+        "transform": transform_key,
+        "params": req.params,
+        "alerts": alerts,
+        "components": [
+            {"key": key, "label": spec[0], "unit": spec[2]}
+            for key, spec in sorted(RAW_COMPONENTS.items())
+        ],
+        "transforms": sorted(_SCORE_PREVIEW_TRANSFORMS),
+        "rows": rows,
+        "rdkitVersion": str(rdBase.rdkitVersion),
+        "artifact": artifact.view(),
+        "scientific_note": (
+            "Raw values are descriptors from RDKit; transformed scores are clipped to [0, 1] "
+            "by RawComponentObjective. Invalid SMILES receive a zero score and are marked. "
+            "Custom-alert matches are rule-based SMARTS flags, not clinical or toxicity conclusions. "
+            "Standardization is reported separately and does not change the scored input molecule."
+        ),
+    }
 
 
 # -- GEN-2 (the roadmap's row 5): the MOSES generation-metrics lane ----

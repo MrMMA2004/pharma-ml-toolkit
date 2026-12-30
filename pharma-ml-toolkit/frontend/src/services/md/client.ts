@@ -216,6 +216,50 @@ export interface XvgStatsView {
   readonly cv: number | null;
 }
 
+/** One normalized metric imported from a GROMACS export. */
+export interface GromacsStudySeriesView {
+  readonly time: readonly number[];
+  readonly values: readonly number[];
+  readonly source: string;
+  readonly label: string;
+  readonly stats: XvgStatsView;
+}
+
+/** One per-ligand cross-metric Pearson correlation matrix. */
+export interface GromacsStudyCorrelationView {
+  readonly labels: readonly string[];
+  readonly matrix: readonly (readonly (number | null)[])[];
+}
+
+/** One ligand directory in the uploaded GROMACS study. */
+export interface GromacsStudyLigandView {
+  readonly name: string;
+  readonly metric_keys: readonly string[];
+  readonly series: Readonly<Record<string, GromacsStudySeriesView>>;
+  readonly correlations: GromacsStudyCorrelationView | null;
+}
+
+/** The bounded multi-ligand study import response. */
+export interface GromacsStudyImportResponse {
+  readonly study_name: string;
+  readonly ligand_count: number;
+  readonly file_count: number;
+  readonly total_bytes: number;
+  readonly point_count: number;
+  readonly smooth_hbonds: boolean;
+  readonly metric_keys: readonly string[];
+  readonly ligands: readonly GromacsStudyLigandView[];
+  readonly warnings: readonly string[];
+  readonly summary_csv_artifact: ArtifactView;
+  readonly scientific_note: string;
+}
+
+/** The selected directory files, preserving browser-provided relative paths. */
+export interface GromacsStudyImportOptions {
+  readonly files: readonly File[];
+  readonly smoothHbonds: boolean;
+}
+
 /** The `POST /api/v1/md/xvg` answer. */
 export interface XvgResponse {
   readonly source: string;
@@ -1023,6 +1067,48 @@ export const mdApi = {
   },
 
   /**
+   * `POST /api/v1/md/study/import` — bounded folder-based GROMACS/MM-PBSA
+   * ingestion. Relative directory paths are preserved, only .xvg/.ndx
+   * files are posted, and the backend applies the production study parser.
+   */
+  async importGromacsStudy(
+    options: GromacsStudyImportOptions,
+  ): Promise<GromacsStudyImportResponse> {
+    if (options.files.length === 0 || options.files.length > 500) {
+      throw new Error("the selected GROMACS folder must contain 1…500 supported files");
+    }
+    const form = new FormData();
+    let totalBytes = 0;
+    for (const file of options.files) {
+      const suffix = file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (suffix !== "xvg" && suffix !== "ndx") {
+        throw new Error(`selected file ${file.name} is not an .xvg or .ndx export`);
+      }
+      if (file.size > 1024 * 1024) {
+        throw new Error(`${file.name} exceeds the 1 MiB per-file limit`);
+      }
+      totalBytes += file.size;
+      if (totalBytes > 32 * 1024 * 1024) {
+        throw new Error("the selected GROMACS folder exceeds the 32 MiB total upload limit");
+      }
+      const relativePath = file.webkitRelativePath;
+      if (typeof relativePath !== "string" || relativePath.length === 0) {
+        throw new Error(
+          `${file.name}: select the directory itself; the browser did not provide a relative folder path`,
+        );
+      }
+      form.append("files", file, file.name);
+      form.append("paths", relativePath);
+    }
+    form.append("smooth_hbonds", String(options.smoothHbonds));
+    const raw = await api.postForm<unknown>(
+      "/api/v1/md/study/import",
+      form,
+    );
+    return parseGromacsStudyImport(raw, "GROMACS study import");
+  },
+
+  /**
    * `POST /api/v1/visualization/md-series` — the REAL `plot_md_series`
    * figure over parsed `.xvg` text (one named series or several),
    * registered as a downloadable artifact through the §17 four-format
@@ -1086,6 +1172,141 @@ export const mdApi = {
     return parseArtifactView(artifact, "table export");
   },
 };
+
+/** Narrow one uploaded campaign from the real study reader. */
+export function parseGromacsStudyImport(
+  raw: unknown,
+  what: string,
+): GromacsStudyImportResponse {
+  const r = expectObject(raw, what);
+  const studyName = r["study_name"];
+  const ligandCount = asNumber(r["ligand_count"]);
+  const fileCount = asNumber(r["file_count"]);
+  const totalBytes = asNumber(r["total_bytes"]);
+  const pointCount = asNumber(r["point_count"]);
+  const smoothHbonds = r["smooth_hbonds"];
+  if (typeof studyName !== "string" || studyName.trim() === "") {
+    throw new Error(`${what}: study_name is not a non-empty string`);
+  }
+  if (
+    ligandCount === null || fileCount === null ||
+    totalBytes === null || pointCount === null
+  ) {
+    throw new Error(`${what}: a study count is not a finite number`);
+  }
+  if (typeof smoothHbonds !== "boolean") {
+    throw new Error(`${what}: smooth_hbonds is not a boolean`);
+  }
+  const metricKeysRaw = r["metric_keys"];
+  if (!Array.isArray(metricKeysRaw) || metricKeysRaw.some((key) => typeof key !== "string")) {
+    throw new Error(`${what}: metric_keys is not a string array`);
+  }
+  const metricKeys = metricKeysRaw as string[];
+  const ligandsRaw = r["ligands"];
+  if (!Array.isArray(ligandsRaw) || ligandsRaw.length !== ligandCount || ligandCount < 1) {
+    throw new Error(`${what}: ligands does not match the reported ligand_count`);
+  }
+  const seenLigands = new Set<string>();
+  let observedPoints = 0;
+  const ligands: GromacsStudyLigandView[] = ligandsRaw.map((ligandRaw, index) => {
+    const ligand = expectObject(ligandRaw, `${what} ligands[${index}]`);
+    const name = ligand["name"];
+    if (typeof name !== "string" || name.trim() === "" || seenLigands.has(name.toLocaleLowerCase())) {
+      throw new Error(`${what} ligands[${index}]: missing or duplicate ligand name`);
+    }
+    seenLigands.add(name.toLocaleLowerCase());
+    const keysRaw = ligand["metric_keys"];
+    if (!Array.isArray(keysRaw) || keysRaw.length === 0 || keysRaw.some((key) => typeof key !== "string")) {
+      throw new Error(`${what} ligands[${index}].metric_keys is not a non-empty string array`);
+    }
+    const keys = keysRaw as string[];
+    const seriesRaw = expectObject(ligand["series"], `${what} ligands[${index}].series`);
+    const series: Record<string, GromacsStudySeriesView> = {};
+    for (const key of keys) {
+      const row = expectObject(seriesRaw[key], `${what} ligands[${index}].series[${key}]`);
+      const time = numberArray(row["time"], `${what} ${name} ${key} time`, 1, 100_000);
+      const values = numberArray(row["values"], `${what} ${name} ${key} values`, 1, 100_000);
+      if (time.length !== values.length) {
+        throw new Error(`${what} ${name} ${key}: time and values lengths differ`);
+      }
+      observedPoints += time.length;
+      series[key] = {
+        time,
+        values,
+        source: asString(row["source"]),
+        label: asString(row["label"]),
+        stats: parseXvgStats(row["stats"], `${what} ${name} ${key} stats`),
+      };
+    }
+    if (Object.keys(seriesRaw).length !== keys.length) {
+      throw new Error(`${what} ${name}: metric_keys does not match its series block`);
+    }
+    let correlations: GromacsStudyCorrelationView | null = null;
+    if (ligand["correlations"] !== null) {
+      const corr = expectObject(ligand["correlations"], `${what} ${name} correlations`);
+      const labelsRaw = corr["labels"];
+      const matrixRaw = corr["matrix"];
+      if (
+        !Array.isArray(labelsRaw) ||
+        labelsRaw.length < 2 ||
+        labelsRaw.some((label) => typeof label !== "string") ||
+        !Array.isArray(matrixRaw) ||
+        matrixRaw.length !== labelsRaw.length
+      ) {
+        throw new Error(`${what} ${name}: malformed correlation matrix`);
+      }
+      const matrix = matrixRaw.map((row, rowIndex) => {
+        if (!Array.isArray(row) || row.length !== labelsRaw.length) {
+          throw new Error(`${what} ${name}: correlation row ${rowIndex} has the wrong width`);
+        }
+        return row.map((cell, columnIndex) => {
+          if (cell === null) return null;
+          const value = asNumber(cell);
+          if (value === null || value < -1.000001 || value > 1.000001) {
+            throw new Error(`${what} ${name}: invalid correlation cell [${rowIndex}, ${columnIndex}]`);
+          }
+          return value;
+        });
+      });
+      correlations = {
+        labels: labelsRaw as string[],
+        matrix,
+      };
+    }
+    return { name, metric_keys: keys, series, correlations };
+  });
+  if (observedPoints !== pointCount) {
+    throw new Error(`${what}: observed ${observedPoints} points but the response reports ${pointCount}`);
+  }
+  const union = [...new Set(ligands.flatMap((ligand) => ligand.metric_keys))].sort();
+  if (union.length !== metricKeys.length || union.some((key, index) => key !== [...metricKeys].sort()[index])) {
+    throw new Error(`${what}: metric_keys does not match the imported ligand series`);
+  }
+  const warningsRaw = r["warnings"];
+  if (!Array.isArray(warningsRaw) || warningsRaw.some((warning) => typeof warning !== "string")) {
+    throw new Error(`${what}: warnings is not a string array`);
+  }
+  const note = r["scientific_note"];
+  if (typeof note !== "string" || note.length === 0) {
+    throw new Error(`${what}: scientific_note is missing`);
+  }
+  return {
+    study_name: studyName,
+    ligand_count: ligandCount,
+    file_count: fileCount,
+    total_bytes: totalBytes,
+    point_count: pointCount,
+    smooth_hbonds: smoothHbonds,
+    metric_keys: metricKeys,
+    ligands,
+    warnings: warningsRaw as string[],
+    summary_csv_artifact: parseArtifactView(
+      r["summary_csv_artifact"],
+      `${what} summary CSV artifact`,
+    ),
+    scientific_note: note,
+  };
+}
 
 // -- validation helpers (§8.1) ------------------------------------------
 

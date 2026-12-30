@@ -351,3 +351,85 @@ Integrated inside the existing **Inspect** stage of `DatasetsPage.tsx`. No new w
 - OpenAPI and generated TypeScript stay in sync.
 - Hosted CI is green.
 - The packaged Windows application is rebuilt and manually exercised through the installed WebView2/Tauri runtime.
+
+
+## Implemented on the current feature branch: GROMACS multi-ligand folder import
+
+### Source-to-Desktop trace
+
+| Source | Observed capability | Windows Studio decision |
+|---|---|---|
+| `upload/MD_analysis.py` | Walks a campaign directory, parses GROMACS `.xvg` and H-bond `.ndx` exports per ligand, applies the supported unit conversions and optional 3-point H-bond smoothing, computes per-ligand statistics/correlations and writes a global summary CSV. | Reuse the production `pharmaml.md.study` engine. Do not copy or execute the uploaded script. |
+| `legacy/ui/pages/molecular_dynamics.py` | Legacy PySide page provides folder-based multi-ligand selection, a background study operation, ligand/metric inspection and plot/export controls. | Port the user workflow into the current MD Load/Validate stage. Do not revive the PySide runtime. |
+| Web Console MD playground | Provides demo/paste-oriented MD cards and single-ligand input patterns; it is not the installed desktop's file system or session boundary. | Do not transplant demo data or Next.js state. Use the local authenticated FastAPI service and the Tauri artifact save path. |
+| `frontend/src/features/md/MDPage.tsx` before this change | Supports synthetic and inline coordinates, one topology/trajectory upload through MDAnalysis, and pasted single-series XVG analysis; it has no campaign folder import. | Add a dedicated GROMACS campaign card inside the existing Load Topology/Trajectory stage. Do not add a new workspace or workflow stage. |
+
+### Implemented Windows workflow
+
+The new **GROMACS multi-ligand study import** panel is mounted in the existing MD Load/Validate stage. It uses the Chromium/WebView2 directory picker and preserves each file's browser-provided relative path. The typed MD client posts only `.xvg` and `.ndx` files to `POST /api/v1/md/study/import`.
+
+The backend delegates all domain calculations to the existing production code:
+
+- `classify_metric`, `parse_xvg` and `parse_ndx_hbnum` identify and parse metric exports.
+- `read_ligand_folder` retains the package's established metric recognition, unit normalization and optional H-bond smoothing.
+- `metric_correlations` builds the within-ligand Pearson matrices using the engine's minimum-common-length alignment.
+- `MDStudy.summary_csv` produces the global per-ligand mean / population-SD / CV table. CSV quoting now preserves ligand names containing commas, quotes or newlines.
+
+The result panel supports ligand and metric selection, per-ligand summaries, like-for-like metric comparison across ligand folders, the within-ligand correlation heatmap, import warnings and the digest-verified CSV save flow. The source XVG/NDX files are not retained as arbitrary filesystem paths; they are decoded in a temporary working directory and the summary is registered as a normal `md` workflow artifact.
+
+### Import and resource boundaries
+
+- Maximum 500 submitted files.
+- Maximum 1 MiB per file and 32 MiB total uploaded bytes.
+- Maximum 100 ligands and 100,000 parsed numeric points.
+- Only `.xvg` and `.ndx` are accepted by the API; unknown metric names are skipped with an explicit warning.
+- Relative paths are restricted to `root/file` or `root/ligand/file`. Absolute paths, drive prefixes, backslashes, traversal segments, control characters, nested folders, non-portable Windows names and reserved device names are rejected.
+- No ZIP extraction, arbitrary file-system traversal, execution of uploaded content, shell calls or external network access is involved.
+- The legacy `Global_plots` subfolder is ignored rather than trusted or imported.
+- A correlation matrix is descriptive, not causal. It does not imply a common sampling grid across ligands; each ligand keeps its own source x-axis and series length. Cross-ligand plots are shown only for a selected metric and do not silently interpolate trajectories.
+- The importer reads analysis exports, not molecular topology/trajectory files. The existing MDAnalysis topology/trajectory upload remains the separate structure-aware analysis route.
+
+### Tests and verification state
+
+Added API coverage for the multi-ligand and flat-folder cases, parsing/unit normalization, H-bond smoothing on/off, warning behavior, correlation availability, summary-artifact SHA-256 round-trip, traversal/absolute/nested paths, Windows-invalid folder names, duplicate metric keys, unsupported extensions and per-file/total upload caps. The existing MD workspace route-parity guard now includes `/api/v1/md/study/import`.
+
+Added Studio component tests for directory selection, unsupported-file filtering, result rendering, ligand switching, H-bond smoothing selection, preflight rejection and digest-verified CSV save. The hosted CI run and installed Windows MSI/WebView2 interaction still determine final acceptance.
+
+**Verification status:** implementation and test definitions are committed on the feature branch. This is not yet a claim that hosted API/frontend tests or the installed MSI have passed. A green final-head CI run and installed WebView2 test of the actual directory picker and CSV save dialog are still required.
+
+
+## Second implemented parity port: REINVENT score-transform laboratory
+
+### Web-to-installed trace
+
+The Web Chem Lab `ScoringCard` accepted up to 50 SMILES, selected a numeric RDKit component, chose a REINVENT4 numeric transform, edited transform parameters as JSON, entered optional custom-alert SMARTS, displayed raw/transformed/standardized values and exported CSV. The installable Studio's Generative AI workflow already used the same objective library for optimization, but did not expose a standalone transform preview or a local verified result artifact.
+
+### Windows Studio implementation
+
+A **REINVENT score transforms and standardization** panel is mounted in the existing **Configure Constraints/Objectives** stage. It exposes the seven numeric transforms supported for RDKit raw components:
+
+- Sigmoid and ReverseSigmoid
+- DoubleSigmoid
+- Step, LeftStep and RightStep
+- ExponentialDecay
+
+The categorical `ValueMapping` transform is intentionally not offered in this numeric-descriptor panel; it remains a separate transform class because its input domain is categorical rather than a numeric RDKit descriptor.
+
+The new local route `POST /api/v1/generative/scoring/preview` delegates the computation to `RAW_COMPONENTS`, `RawComponentObjective`, `make_transform`, `CustomAlertsObjective` and `reinvent_standardize_smiles` from the production package. Invalid SMILES follow the library's zero-score behavior and are visibly marked. Standardization is reported separately and never silently replaces the molecule that was scored. SMARTS hits are structural pattern flags, not clinical or toxicity conclusions.
+
+The panel validates finite numeric transform parameters and bounded text before submission, reports each raw value / transformed score / standardized SMILES / alert hit, and saves the result through the existing ArtifactStore + Tauri `saveArtifact` digest-verification path.
+
+### Scope and validation boundaries
+
+- Maximum 50 SMILES per request; maximum 4096 characters per molecule.
+- Maximum 50 alert SMARTS strings; maximum 512 characters per pattern.
+- Only numeric raw-component transforms are supported by this preview; arbitrary Python or user-supplied executable code is never accepted.
+- Malformed component names, transform names, numeric parameters and SMARTS are refused as validation errors.
+- Each result CSV is registered as a normal `generative-ai` workflow artifact with the component, transform, parameters, RDKit version and molecule count in its metadata.
+- This is a transform preview and audit surface, not a persistent optimizer objective and not a claim that generated molecules meet pharmacological or safety criteria.
+
+### Tests and verification state
+
+Added API tests for numeric scores, invalid-SMILES handling, custom-alert matches, artifact digest read-back, unknown components, invalid/categorical transforms, invalid parameter combinations, malformed SMARTS and the 50-molecule bound. Added React component tests for the input/parameter workflow, transform-specific defaults, score/standardization result display, the verified artifact save and client-side bounds. The Generative route-inventory guard now includes `/api/v1/generative/scoring/preview`.
+
+**Verification status:** code and test definitions are on this feature branch. Final hosted API/frontend checks, live OpenAPI/type generation and installed MSI/WebView2 acceptance are still required before either parity port is considered fully accepted.
