@@ -379,17 +379,50 @@ async function runTopKSmoke(page, datasetId, datasetName) {
   }
   const payload = await response.json();
   const result = payload.report;
+  const featureIds = Array.isArray(result?.feature_ids) ? result.feature_ids : [];
+  const frequency = Array.isArray(result?.frequency) ? result.frequency : [];
+  const contractFailures = [];
+  if (payload.mode !== "sync") contractFailures.push("mode must be sync");
+  if (result?.dataset_id !== datasetId) contractFailures.push("dataset_id mismatch");
+  if (result?.method !== "variance") contractFailures.push("method must be variance");
+  if (result?.claims_predictive_relevance !== false) contractFailures.push("unsupervised method must not claim predictive relevance");
+  if (!Array.isArray(result?.selected_columns) || result.selected_columns.length !== 3) {
+    contractFailures.push("exactly three selected_columns are required");
+  }
   if (
-    payload.mode !== "sync" ||
-    result?.dataset_id !== datasetId ||
-    result?.method !== "variance" ||
-    result?.claims_predictive_relevance !== false ||
-    !Array.isArray(result?.selected_columns) ||
-    result.selected_columns.length !== 3 ||
-    !Array.isArray(result?.frequency) ||
-    result.frequency.length < 3
+    featureIds.length < 3 ||
+    frequency.length !== featureIds.length ||
+    new Set(frequency.map((entry) => entry?.feature)).size !== featureIds.length ||
+    frequency.some((entry) =>
+      typeof entry?.feature !== "string" ||
+      !Number.isInteger(entry?.folds_selected) ||
+      ![0, 1].includes(entry.folds_selected)
+    )
   ) {
-    throw new Error("Installed Top-K response failed its unsupervised dataset/provenance/selected-column contract.");
+    contractFailures.push("frequency must cover every feature in the single full-frame pass");
+  }
+  if (
+    Array.isArray(result?.selected_columns) &&
+    result.selected_columns.some((name) => !featureIds.includes(name))
+  ) {
+    contractFailures.push("selected_columns must be present in feature_ids");
+  }
+  if (contractFailures.length) {
+    throw new Error(
+      "Installed Top-K response failed its unsupervised dataset/provenance/selected-column contract: " +
+      JSON.stringify({
+        failures: contractFailures,
+        observed: {
+          mode: payload.mode ?? null,
+          dataset_id: result?.dataset_id ?? null,
+          method: result?.method ?? null,
+          selected_column_count: Array.isArray(result?.selected_columns) ? result.selected_columns.length : null,
+          feature_id_count: featureIds.length,
+          frequency_count: frequency.length,
+          claims_predictive_relevance: result?.claims_predictive_relevance ?? null,
+        },
+      }),
+    );
   }
   await page.getByText(/3 column\(s\) selected in the full-frame pass/).waitFor({
     state: "visible",

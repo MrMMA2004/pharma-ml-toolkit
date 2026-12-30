@@ -218,8 +218,8 @@ def _unsupervised_report(
 ) -> dict[str, Any]:
     variances = frame.var(ddof=0)
     scores = {str(c): float(variances[c]) for c in frame.columns}
+    ranked = sorted(scores, key=lambda name: -scores[name])
     if method == "variance":
-        ranked = sorted(scores, key=lambda name: -scores[name])
         selected = ranked[:k]
         note = (
             "unsupervised variance ranking — NO predictive relevance is "
@@ -227,10 +227,9 @@ def _unsupervised_report(
         )
         fewer_reason = None
     else:  # redundancy
-        order = sorted(scores, key=lambda name: -scores[name])
         selected = []
         corr = frame.corr().abs()
-        for name in order:
+        for name in ranked:
             if len(selected) >= k:
                 break
             if all(corr.loc[name, chosen] < REDUNDANCY_THRESHOLD for chosen in selected):
@@ -249,9 +248,17 @@ def _unsupervised_report(
                 "features (an honest count, not an error)"
             )
         )
+    # An unsupervised method makes one full-frame selection pass rather
+    # than CV folds. Preserve the same frequency-table wire shape as the
+    # supervised report: one hit for selected features, zero for others.
+    frequency = [
+        {"feature": name, "folds_selected": int(name in selected)}
+        for name in ranked
+    ]
     report: dict[str, Any] = {
         "per_fold": [],
         "scores": scores,
+        "frequency": frequency,
         "selected_columns": selected,
         "claims_predictive_relevance": False,
         "selection_note": note,

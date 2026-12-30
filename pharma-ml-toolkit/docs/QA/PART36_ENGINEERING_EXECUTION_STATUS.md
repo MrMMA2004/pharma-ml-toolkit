@@ -46,18 +46,22 @@ This gives repeat Top-K evidence on the installed CPU runner. It does not certif
 
 ## CI findings and remediation
 
-The first frontend run on the earlier branch head completed 2,326 tests successfully and failed 10 tests across two files. The failures were traced to the added eager JobTracker initialization (the backend handshake was absent in isolated component tests) and English-only values added to the Persian dictionary. The JobTracker/UI/i18n patch was removed; the original four UI/source/test/locale files are restored from current `main`. A new CI run is queued for the new head; the repaired code is not yet marked green.
+The first frontend run on the earlier branch head completed 2,326 tests successfully and failed 10 tests across two files. Those regressions were traced to eager JobTracker initialization before the backend handshake and English-only values added to the Persian dictionary; that experimental UI/i18n patch was reverted.
+
+The current-head API suite passed (82 passed, 1 skipped), and the Windows MSI built and installed. The installed app attached to WebView2, reached the backend, navigated all ten workspaces, imported the QSAR sample, and completed six StatPlots cases. The installed Top-K request returned HTTP 200 but the acceptance gate failed before the soak: _unsupervised_report returned selected_columns and scores for variance without the required frequency array. The typed frontend parser also requires that array, so this is a real backend response-contract gap, not an installer or HTTP transport failure.
+
+The follow-up fix emits one full-frame frequency row per feature (folds_selected is 1 for selected features and 0 otherwise), adds unit/API coverage for both unsupervised methods, and makes the installed acceptance failure report field-level diagnostics. The fix is committed for a fresh current-head CI run; the 45-minute soak still has not run.
 
 ## Phase gate ledger
 
 | Phase | Status | Evidence / remaining gate |
 |---|---|---|
 | 0. Baseline and evidence | **PARTIAL / BLOCKED** | Remote source, tree, branch history, routes, clients, engines, tests, Windows workflow and relevant skills were inspected. No local checkout is available, so the canonical Skill Router CLI, local clean-tree check and reproducible local baseline were not run. |
-| 1. Repeated-computation freeze | **IN PROGRESS — CI EVIDENCE PENDING** | The installed MSI soak now checks at least 20 real Top-K cycles and samples process private memory, handles, threads, WebView2 heap, system CPU and RAM. It has not yet completed on this branch head. The existing CI soak also repeats fingerprints and PK/PD ODE, but it is not a full mixed ML/DL/HPO 20-cycle campaign. |
+| 1. Repeated-computation freeze | **IN PROGRESS — RE-RUN REQUIRED** | The first current-head MSI installed and passed backend/WebView2 startup, 10-workspace navigation and six StatPlots cases, but the Top-K contract assertion stopped the run before sampling/soak. A backend response-shape fix is now queued for rerun; at least 20 Top-K cycles and the full 45-minute resource report remain unverified. |
 | 2. Hyperparameter optimization | **NOT COMPLETE** | The parity document distinguishes classical ML `GridSearchCV` from DL `HPOStudy`. No persisted/resumable end-to-end HPO change or ML/DL best-parameter training proof was implemented in this slice. |
-| 3. Top-K and selected-feature workflow | **PARTIAL** | The sync Top-K UI remains unchanged. The new installed acceptance runner adds repeat real Top-K verification. Applying the selected Top-K feature set to a provenance-backed derived dataset is not implemented here. Descriptor catalog exact-column compute remains a separate existing workflow. |
+| 3. Top-K and selected-feature workflow | **PARTIAL — RESPONSE CONTRACT FIX ADDED** | The installed run exposed that unsupervised variance/redundancy omitted the frequency array required by the frontend parser. The engine now emits one full-frame frequency row per feature and tests pin that contract. The selected-feature derived-dataset workflow is still not implemented in this slice. Descriptor catalog exact-column compute remains separate. |
 | 4. CPU/GPU compute and telemetry | **PARTIAL / GPU BLOCKED** | Windows CPU packaging/source runners are available in CI; this branch's installed Windows runner is being extended. No compatible NVIDIA GPU runner was used, and GPU execution/VRAM/temperature are not certified. |
-| 5. Retire Visualization workspace | **NOT STARTED** | The required per-capability migration matrix is not complete. No Visualization navigation/page/API is removed. Existing CI still checks the current 10-workspace surface, so it is not evidence for the 9-workspace post-migration target. |
+| 5. Retire Visualization workspace | **NOT STARTED — OWNER MIGRATION OPEN** | Existing audits are present: PART35_VISUALIZATION_CAPABILITY_MATRIX.md, STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md, and WORKFLOW_OWNED_VISUALIZATION_AUDIT_R436.md (110 producers / 147 operations; 106 PASS, 4 NOT_APPLICABLE). They do not close retirement: the current page still exposes general stat/interactive/table/report/gallery and same-workspace compare surfaces, while Datasets artifacts remain unowned and its Visualize lane is partial. No navigation/page/API is removed. |
 | 6. Integrated QA and Windows release | **IN PROGRESS — CI PENDING** | CI has previously passed frontend type-check/build, browser boot/full-stack smoke, Windows engine smoke, and multiple Python wheels on the earlier head. The updated component suite, API suite, Tauri MSI installation and new 45-minute soak must pass on the current head; no final release approval is claimed. |
 
 ## Skill routing and engineering references
@@ -77,6 +81,7 @@ The complete root `AGENTS.md`, router `SKILL.md`, routing policy and workflow ma
 - `.agents/skills/react-testing/SKILL.md`
 - `.agents/skills/react-performance/SKILL.md`
 - `.agents/skills/scientific/cheminformatics-validation/SKILL.md`
+- `.agents/skills/specialized/stage-visualization/SKILL.md`
 
 **Canonical router execution:** BLOCKED — the router source and policy were inspected, but `python3 .agents/skills/pharmaml-skill-router/scripts/route.py ...` was not run because no repository checkout is available in this environment. No router output is claimed.
 
@@ -85,8 +90,9 @@ The complete root `AGENTS.md`, router `SKILL.md`, routing policy and workflow ma
 | Check | Result |
 |---|---|
 | Existing ML Feature Selection source and i18n/test files | Restored byte-for-byte from current `main` after CI regression diagnosis |
-| New installed Top-K smoke helper | Added; current-head CI pending |
-| 20-cycle Top-K soak gate | Added; current-head CI pending |
+| Installed Top-K smoke | First attempt returned HTTP 200 but revealed missing unsupervised frequency; rerun pending after engine fix |
+| Unsupervised frequency engine/unit/API contract | Added; rerun pending in CI |
+| 20-cycle Top-K soak gate | Added; not yet executed because first installed run stopped before soak |
 | Per-process handles/threads trend summary | Added; current-head CI pending |
 | Earlier frontend build/type-check | Passed on prior head; must re-run on current head |
 | Earlier boot/full-stack Playwright | Passed on prior head; must re-run on current head |
@@ -97,7 +103,9 @@ The complete root `AGENTS.md`, router `SKILL.md`, routing policy and workflow ma
 
 ## Change inventory
 
-- `frontend/scripts/installed-studio-acceptance.mjs` — repeat real Top-K and fingerprint cycles every two minutes during the installed Windows soak; enforce 20+ Top-K runs; report process private memory, handles and threads.
-- `docs/QA/PART36_ENGINEERING_EXECUTION_STATUS.md` — update scope, failure/remediation evidence, current phase gates, and CI limitations.
+- `src/pharmaml/ml/feature_selection.py` — emit a complete single-pass frequency table for unsupervised variance/redundancy reports.
+- `tests/test_ml_feature_selection.py` and `tests/api/test_ml_feature_selection.py` — pin frequency coverage and selected-feature flags for the unsupervised response contract.
+- `frontend/scripts/installed-studio-acceptance.mjs` — repeat real Top-K and fingerprint cycles every two minutes during the installed Windows soak; enforce 20+ Top-K runs; report process private memory, handles and threads; emit field-level contract diagnostics.
+- `docs/QA/PART36_ENGINEERING_EXECUTION_STATUS.md` — record the installed-run failure, root cause, correction and remaining acceptance gates.
 
 The earlier experimental JobTracker changes are intentionally reverted. The current branch remains a draft PR and is not merged.

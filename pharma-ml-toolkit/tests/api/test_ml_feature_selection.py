@@ -83,8 +83,18 @@ class TestFeatureSelectionRoute:
         )
         assert r.status_code == 200, r.text
         report = r.json()["report"]
+        assert report["dataset_id"] == dataset_id
         assert report["claims_predictive_relevance"] is False
         assert len(report["selected_columns"]) == 2
+        frequency = {
+            row["feature"]: row["folds_selected"]
+            for row in report["frequency"]
+        }
+        assert set(frequency) == set(report["feature_ids"])
+        assert set(frequency.values()) <= {0, 1}
+        assert {
+            name for name, count in frequency.items() if count == 1
+        } == set(report["selected_columns"])
 
     def test_unknown_dataset_is_404(self, client):
         r = client.post(
