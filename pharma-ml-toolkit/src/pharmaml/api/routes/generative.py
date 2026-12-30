@@ -669,7 +669,6 @@ def generative_score_transform_preview(
     from pharmaml.chem.standardize import reinvent_standardize_smiles
     from pharmaml.generative.scoring_transforms import (
         RAW_COMPONENTS,
-        TRANSFORM_REGISTRY,
         CustomAlertsObjective,
         RawComponentObjective,
         make_transform,
@@ -729,7 +728,8 @@ def generative_score_transform_preview(
         matched_alerts: list[str] = []
         alert_score: float | None = None
         if mol is None:
-            error = "RDKit could not parse this SMILES."
+            error = "RDKit could not parse this SMILES; RawComponentObjective assigns a zero score."
+            score = 0.0
         else:
             try:
                 raw = float(objective.raw_value(value))
@@ -765,7 +765,7 @@ def generative_score_transform_preview(
         })
 
     output = io.StringIO(newline="")
-    writer = csv.writer(output, lineterminator="\\n")
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(["index", "smiles", "raw", "score", "standardized", "changed", "alerts", "error"])
     for row in rows:
         writer.writerow([
