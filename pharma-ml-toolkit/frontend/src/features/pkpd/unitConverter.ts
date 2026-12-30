@@ -37,11 +37,7 @@ export function convertUnits(value: number, fromUnit: string, toUnit: string): n
     throw new UnitConversionError(`Cannot convert ${fromDimension} "${from}" to ${toDimension} "${to}".`);
   }
   const fromScale = UNIT_SCALES[fromDimension][from];
-<<<<<<< HEAD
   const toScale = UNIT_SCALES[toDimension][to];
-=======
-  const toScale = UNIT_SCA[toDimension][to];
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
   if (fromScale === undefined || toScale === undefined) {
     throw new UnitConversionError("The selected unit is not registered for its dimension.");
   }

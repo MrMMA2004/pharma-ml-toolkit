@@ -6086,9 +6086,6 @@ export interface paths {
         head?: never;
         patch?: never;
         trace?: never;
-<<<<<<< HEAD
-    };
-=======
     };        "/api/v1/dl/cross-validation": {
             parameters: {
                 query?: never;
@@ -6214,7 +6211,6 @@ export interface paths {
             trace?: never;
         };
 
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13037,8 +13033,6 @@ export interface components {
             /** Text */
             text: string;
         };
-<<<<<<< HEAD
-=======
             DLCrossValidationFoldResponse: {
                 fold: number;
                 seed: number;
@@ -13241,7 +13235,6 @@ export interface components {
              */
             random_state?: number | null;
         };
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
     };
     responses: never;
     parameters: never;
@@ -23041,9 +23034,6 @@ export interface operations {
                 };
             };
         };
-<<<<<<< HEAD
-    };
-=======
     };        dl_cross_validation_api_v1_dl_cross_validation_post: {
             parameters: {
                 query?: never;
@@ -23294,5 +23284,4 @@ export interface operations {
                 };
             };
         };
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
 }

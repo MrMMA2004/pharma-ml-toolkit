@@ -13,7 +13,7 @@
  * a 422 surfaces verbatim in the banner.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ListFilter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,15 +24,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useJob } from "@/hooks/useJobTracking";
+import { jobsApi } from "@/services/jobs/client";
 import {
   datasetsApi,
   type DatasetView,
 } from "@/services/datasets/client";
 import {
   mlApi,
+  parseTopKReport,
   type TopKReportView,
 } from "@/services/ml/client";
-import { fmtN, useTranslation } from "@/services/i18n";
+import { fmt, fmtN, useTranslation } from "@/services/i18n";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const SELECT_CLASS =
@@ -76,6 +79,38 @@ export function FeatureSelectionLane({
   const [applyError, setApplyError] = useState<string | null>(null);
   const [appliedDataset, setAppliedDataset] = useState<DatasetView | null>(null);
 
+  // (r778 heal — the 6f434334 TDZ discipline) the locale binding sits ABOVE
+  // the effects that read it; the part36 seat's original placement below the
+  // job effect read the binding before initialization in isolated tests.
+  const { t } = useTranslation();
+  const featureSelectionStrings = t.mlFeatureSelection;
+
+  // (r778 heal — the part36 lane lifecycle restored onto the topk apply base,
+  // the r777 union resolution) the job lane: the run may return a job ticket
+  // instead of the sync report; the useJob tracker relays it, cancellation
+  // rides the authoritative REST cancel, and the apply lane keeps the sync
+  // provenance-bound base whole.
+  const [jobId, setJobId] = useState<string | null>(null);
+  const relayed = useRef(false);
+  const jobSourceSha256 = useRef<string | null>(null);
+  const { snapshot, cancel } = useJob(jobId);
+  const jobView = snapshot?.view ?? null;
+  const jobActive = jobView !== null && (
+    jobView.state === "QUEUED" ||
+    jobView.state === "RUNNING" ||
+    jobView.state === "CANCELLATION_REQUESTED"
+  );
+  const jobCancellable = jobView !== null && (
+    jobView.state === "QUEUED" || jobView.state === "RUNNING"
+  );
+  const jobPending =
+    jobId !== null &&
+    (jobView === null ||
+      (jobView.state === "COMPLETED" &&
+        jobView.result_ready &&
+        report === null &&
+        error === null));
+
   useEffect(() => {
     if (onResult === undefined) return;
     if (report === null) {
@@ -115,6 +150,33 @@ export function FeatureSelectionLane({
   }, [report, appliedDataset, selected?.dataset_id, onResult]);
   useEffect(() => () => onResult?.(null), [onResult]);
 
+  useEffect(() => {
+    if (jobId === null || jobView === null) return;
+    if (jobView.state === "FAILED") {
+      setError(jobView.error ?? featureSelectionStrings.jobFailed);
+      return;
+    }
+    if (jobView.state === "CANCELLED") {
+      setError(featureSelectionStrings.jobCancelled);
+      return;
+    }
+    if (jobView.state !== "COMPLETED" || !jobView.result_ready || relayed.current) {
+      return;
+    }
+    relayed.current = true;
+    void jobsApi
+      .result(jobId)
+      .then((response) => {
+        setReport(parseTopKReport(response.result, "feature-selection job result"));
+        setReportSourceSha256(jobSourceSha256);
+        setError(null);
+      })
+      .catch((caught) => {
+        setError(describeError(caught));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jobSourceSha256 rides the ref below
+  }, [jobId, jobView, featureSelectionStrings]);
+
   // (part27 Phase 6, r535 — the thirty-rounds firing continuing) the ML
   // page's Feature Selection annex lane rides the live locale through the
   // ``mlFeatureSelection`` branch (the mlUnsupervised precedent — the
@@ -129,8 +191,6 @@ export function FeatureSelectionLane({
   // echo tail), the aria-labels, and every backend VALUE (the selected
   // column names, the per-fold sets, the scores, the host's own
   // selection note and fewer-than-k reason) stay machine verbatim.
-  const { t } = useTranslation();
-  const featureSelectionStrings = t.mlFeatureSelection;
 
   const run = useCallback(async () => {
     if (selected === null) {
@@ -153,7 +213,10 @@ export function FeatureSelectionLane({
     setReportSourceSha256(null);
     setAppliedDataset(null);
     setApplyError(null);
+    setJobId(null);
+    relayed.current = false;
     const sourceSha256 = selected.sha256 ?? null;
+    jobSourceSha256.current = sourceSha256;
     try {
       const response = await mlApi.featureSelection({
         datasetId: selected.dataset_id,
@@ -165,6 +228,8 @@ export function FeatureSelectionLane({
       if (response.mode === "sync") {
         setReport(response.report);
         setReportSourceSha256(sourceSha256);
+      } else {
+        setJobId(response.job.job_id);
       }
     } catch (err) {
       setError(describeError(err));
@@ -278,7 +343,7 @@ export function FeatureSelectionLane({
           <Button
             size="sm"
             onClick={() => void run()}
-            disabled={busy || selected === null}
+            disabled={busy || jobActive || jobPending || selected === null}
           >
             {busy
               ? featureSelectionStrings.selectingLabel
@@ -289,6 +354,44 @@ export function FeatureSelectionLane({
           <p className="text-sm text-[var(--color-muted-foreground)]">
             {featureSelectionStrings.emptyState}
           </p>
+        ) : null}
+        {jobId !== null ? (
+          jobView === null ? (
+            <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
+              {featureSelectionStrings.jobTracking}
+            </p>
+          ) : (
+            <div data-testid="feature-selection-job" className="grid gap-2 rounded-lg border border-[var(--color-border)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold">{jobView.state}</span>
+                <span className="text-[var(--color-muted-foreground)]">
+                  {jobView.stage || featureSelectionStrings.jobTracking}
+                </span>
+              </div>
+              <div role="progressbar"
+                aria-label={featureSelectionStrings.jobProgressAria}
+                aria-valuemin={0} aria-valuemax={100}
+                aria-valuenow={Math.max(0, Math.min(100, jobView.progress))}
+                className="h-2 overflow-hidden rounded-full bg-[var(--color-muted)]">
+                <div className="h-full rounded-full bg-[var(--color-primary)]"
+                  style={{ width: `${Math.max(0, Math.min(100, jobView.progress))}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  {fmt(featureSelectionStrings.jobProgressTemplate, String(Math.round(Math.max(0, Math.min(100, jobView.progress)))))}
+                </span>
+                {jobCancellable ? (
+                  <Button size="sm" variant="outline"
+                    aria-label={featureSelectionStrings.jobCancelButton}
+                    onClick={() => void cancel().catch((caught) => setError(describeError(caught)))}
+                  >
+                    {featureSelectionStrings.jobCancelButton}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          )
         ) : null}
         {error !== null ? (
           <div

@@ -827,11 +827,8 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
     useState<StageResultPayload | null>(null);
-<<<<<<< HEAD
   const [advancedValidationResult, setAdvancedValidationResult] =
-=======
   const [nestedValidationStageResult, setNestedValidationStageResult] =
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
     useState<StageResultPayload | null>(null);
 
   // stage 13: export + the verified download
@@ -3729,11 +3726,8 @@ export function MLPage({
         sensitivityStageResult,
         integratedGradientsStageResult,
         mlCrossValidationStageResult,
-<<<<<<< HEAD
         advancedValidationResult,
-=======
-        nestedValidationStageResult,
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
+    nestedValidationStageResult,
         adCatalogResult,
       }),
     [
@@ -3798,11 +3792,8 @@ export function MLPage({
     sensitivityStageResult,
     integratedGradientsStageResult,
     mlCrossValidationStageResult,
-<<<<<<< HEAD
     advancedValidationResult,
-=======
-        nestedValidationStageResult,
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
+    nestedValidationStageResult,
     adCatalogResult,
     ],
   );

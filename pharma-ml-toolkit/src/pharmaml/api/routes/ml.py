@@ -545,6 +545,15 @@ def _matrix_bytes_estimate(X: pd.DataFrame) -> int:
     return int(_matrix_bytes(X))
 
 
+def _ml_cv_matrix_bytes(X: pd.DataFrame) -> int:
+    """The cross-validation job family's RAM-estimate input — the
+    ``_matrix_bytes_estimate`` lane under its call-site name (the
+    audit seat's nested/stratified CV submissions and the train job's
+    own start both ride the one estimator; added r778 — the helper the
+    audit seat referenced but never defined)."""
+    return _matrix_bytes_estimate(X)
+
+
 def _train_split_slice(
     spec: TrainSplitSpec,
     frame: pd.DataFrame,

@@ -2376,11 +2376,8 @@ export function VisualizationPage({
     reportBody,
     comparePair,
     selectedArtifact,
-<<<<<<< HEAD
     imageLabResult,
-=======
     freeformHeatmapResult,
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
   ]);
 
   // -- the render ------------------------------------------------------

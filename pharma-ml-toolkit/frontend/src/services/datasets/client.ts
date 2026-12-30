@@ -1065,11 +1065,7 @@ export function parseDatasetView(raw: unknown, what: string): DatasetView {
     created_at: (r["created_at"] as string) ?? "",
     sha256: typeof r["sha256"] === "string" ? r["sha256"] : null,
     derived:
-<<<<<<< HEAD
       typeof r["derived"] === "object" && r["derived"] !== null && !Array.isArray(r["derived"])
-=======
-      typeof r["derived"] === "object" && r["derived"] !== null
->>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
         ? (r["derived"] as Record<string, unknown>)
         : null,
     preview:
