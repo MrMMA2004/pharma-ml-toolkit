@@ -309,7 +309,13 @@ def _read_coordinates(pdbqt_path: Path) -> np.ndarray:
                     break
     if not coords:
         raise DockingParseError(f"no atom coordinates found in {pdbqt_path}")
-    return np.asarray(coords, dtype=float)
+    array = np.asarray(coords, dtype=float)
+    if not np.isfinite(array).all():
+        raise DockingParseError(
+            f"non-finite atom coordinate found in {pdbqt_path}; "
+            "grid geometry requires finite angstrom values"
+        )
+    return array
 
 
 def compute_grid_box(
@@ -345,8 +351,31 @@ def compute_grid_box(
     -------
     GridBox
     """
-    if padding < 0:
-        raise DataValidationError(f"padding must be >= 0, got {padding}")
+    if (
+        isinstance(padding, bool)
+        or not isinstance(padding, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(padding))
+        or padding < 0
+    ):
+        raise DataValidationError(f"padding must be finite and >= 0, got {padding!r}")
+    if (
+        not isinstance(npts, (tuple, list))
+        or len(npts) != 3
+        or any(
+            not isinstance(value, Integral)
+            or isinstance(value, bool)
+            or value < 2
+            for value in npts
+        )
+    ):
+        raise DataValidationError("npts must contain three integers >= 2")
+    if (
+        isinstance(spacing, bool)
+        or not isinstance(spacing, Real)
+        or not math.isfinite(float(spacing))
+        or spacing <= 0
+    ):
+        raise DataValidationError(f"spacing must be finite and positive, got {spacing!r}")
     coords = _read_coordinates(Path(ligand_path))
     mins, maxs = coords.min(axis=0), coords.max(axis=0)
     center = (mins + maxs) / 2.0
