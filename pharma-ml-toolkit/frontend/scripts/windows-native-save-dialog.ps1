@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$TargetPath,
-    [ValidateRange(5, 120)][int]$TimeoutSeconds = 60
+    [ValidateRange(5, 120)][int]$TimeoutSeconds = 60,
+    [switch]$ValidateOnly
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -101,6 +102,16 @@ public static class NativeSaveDialogWindow {
     }
 }
 "@
+
+# ValidateOnly is used by Windows CI to compile the embedded C# P/Invoke
+# declarations without opening a native dialog or writing a file.
+if ($ValidateOnly) {
+    [pscustomobject]@{
+        compiled = $true
+        interop = "NativeSaveDialogWindow"
+    } | ConvertTo-Json -Compress
+    return
+}
 
 $target = [System.IO.Path]::GetFullPath($TargetPath)
 $directory = [System.IO.Path]::GetDirectoryName($target)
