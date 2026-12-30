@@ -153,7 +153,7 @@ class MDStudy:
         row per ligand × metric, blank CV where the mean is zero.
         """
         output = io.StringIO(newline="")
-        writer = csv.writer(output, lineterminator="\\n")
+        writer = csv.writer(output, lineterminator="\n")
         writer.writerow(["Folder", "File", "Mean", "Stdev", "Coefficient_of_Variation"])
         for ligand in self.ligands:
             for key, series in ligand.series.items():
