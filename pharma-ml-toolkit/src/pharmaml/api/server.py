@@ -170,8 +170,14 @@ async def serve(
     # signal lanes below run, so the installed app closes in under a
     # second instead of always burning the supervisor's forced-kill
     # window (and the sidecar is never hard-killed while healthy).
+    # The shutdown endpoint is a synchronous FastAPI route and may run
+    # in Starlette's worker threadpool. Marshal the flag change onto the
+    # serving event loop so uvicorn's main loop observes it deterministically
+    # on Windows as well as POSIX.
+    loop = asyncio.get_running_loop()
+
     def _request_shutdown() -> None:
-        server.should_exit = True
+        loop.call_soon_threadsafe(setattr, server, "should_exit", True)
 
     app.state.request_shutdown = _request_shutdown
     # r297: the graceful-signal lanes, wired for real. The shipped entry

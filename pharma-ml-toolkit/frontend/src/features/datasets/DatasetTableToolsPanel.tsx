@@ -427,6 +427,7 @@ export function DatasetTableToolsPanel({
       <label className={labelClass}>
         Safe filter expression
         <textarea
+          aria-label="Safe filter expression"
           className={fieldClass + " min-h-24 font-mono"}
           value={filterExpression}
           onChange={(event) => setFilterExpression(event.target.value)}
