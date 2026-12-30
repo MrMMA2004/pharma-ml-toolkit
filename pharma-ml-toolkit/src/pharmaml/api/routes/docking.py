@@ -271,8 +271,15 @@ class ConsensusRequest(BaseModel):
 
 
 class LigandEfficiencyRequest(BaseModel):
-    affinity_kcal_mol: float
+    affinity_kcal_mol: float = Field(allow_inf_nan=False)
     num_heavy_atoms: int = Field(ge=1, le=500)
+
+    @field_validator("affinity_kcal_mol")
+    @classmethod
+    def _finite_score(cls, value: float) -> float:
+        if not math.isfinite(value):
+            raise ValueError("affinity_kcal_mol must be finite")
+        return value
 
 
 class ContactAtomSpec(BaseModel):
@@ -296,16 +303,37 @@ class ContactsRequest(BaseModel):
 
 class PoseRmsdRequest(BaseModel):
     smiles: str = Field(min_length=1, max_length=2000)
-    coords_ref: list[list[float]] = Field(min_length=3, max_length=500)
+    # One- and two-atom molecules are valid RMSD inputs too.
+    coords_ref: list[list[float]] = Field(min_length=1, max_length=500)
     poses: list[list[list[float]]] = Field(min_length=1, max_length=_MAX_POSES)
 
     @staticmethod
     def _check_rows(coords: Any, what: str) -> None:
         if not coords:
             raise ValueError(f"{what} cannot be empty")
-        width = len(coords[0])
-        if width != 3:
-            raise ValueError(f"{what} rows must be [x, y, z] triples")
+        for index, row in enumerate(coords):
+            if (
+                len(row) != 3
+                or not all(math.isfinite(float(value)) for value in row)
+            ):
+                raise ValueError(
+                    f"{what}[{index}] must be a finite [x, y, z] triple in angstroms"
+                )
+
+    @field_validator("coords_ref")
+    @classmethod
+    def _finite_reference_rows(cls, value: list[list[float]]) -> list[list[float]]:
+        cls._check_rows(value, "coords_ref")
+        return value
+
+    @field_validator("poses")
+    @classmethod
+    def _finite_pose_rows(
+        cls, value: list[list[list[float]]]
+    ) -> list[list[list[float]]]:
+        for index, pose in enumerate(value):
+            cls._check_rows(pose, f"poses[{index}]")
+        return value
 
     def _validate(self) -> None:
         self._check_rows(self.coords_ref, "coords_ref")
@@ -383,6 +411,17 @@ class GridSiteRequest(BaseModel):
     max_pockets: int = Field(default=5, ge=1, le=10)
 
 
+def _validated_docking_triplet(
+    value: list[float], label: str, *, positive: bool = False
+) -> list[float]:
+    """Validate a 3D box vector in angstroms at the HTTP boundary."""
+    if len(value) != 3 or not all(math.isfinite(float(item)) for item in value):
+        raise ValueError(f"{label} must contain exactly three finite values in angstroms")
+    if positive and any(float(item) <= 0 for item in value):
+        raise ValueError(f"{label} edges must all be positive angstrom values")
+    return value
+
+
 class DockRequest(BaseModel):
     smiles: list[str] = Field(min_length=1, max_length=_MAX_SMILES)
     receptor_pdbqt: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
@@ -410,6 +449,23 @@ class DockRequest(BaseModel):
     # docking run records it.  Optional and never validated against
     # the numbers (an edited box is honestly "manual").
     grid_provenance: GridProvenance | None = None
+
+    @field_validator("center")
+    @classmethod
+    def _center_is_finite(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "center")
+
+    @field_validator("size")
+    @classmethod
+    def _size_is_positive(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "size", positive=True)
+
+    @field_validator("spacing", "timeout_s")
+    @classmethod
+    def _positive_finite_parameters(cls, value: float) -> float:
+        if not math.isfinite(float(value)) or float(value) <= 0:
+            raise ValueError("spacing and timeout_s must be finite and positive")
+        return value
 
 
 @router.get("/engines")
@@ -1682,6 +1738,23 @@ class CampaignRequest(BaseModel):
     # the resume lane: True skips ligands whose pose + non-empty log
     # already exist (the engine's own heuristic)
     skip_existing: bool = True
+
+    @field_validator("center")
+    @classmethod
+    def _campaign_center_is_finite(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "center")
+
+    @field_validator("size")
+    @classmethod
+    def _campaign_size_is_positive(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "size", positive=True)
+
+    @field_validator("spacing", "timeout_s")
+    @classmethod
+    def _campaign_positive_finite(cls, value: float) -> float:
+        if not math.isfinite(float(value)) or float(value) <= 0:
+            raise ValueError("spacing and timeout_s must be finite and positive")
+        return value
 
     @field_validator("campaign_id")
     @classmethod
