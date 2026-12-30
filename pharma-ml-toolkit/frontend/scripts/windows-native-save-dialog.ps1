@@ -143,16 +143,16 @@ while ((Get-Date) -lt $deadline) {
             if (Test-Path -LiteralPath $target) {
                 $file = Get-Item -LiteralPath $target
                 if ($file.Length -gt 0) {
-                    # Use the .NET hashing API instead of Get-FileHash.
-                    # The installed acceptance runner can invoke this script
-                    # in a PowerShell session where the FileHash module is
-                    # not imported; the framework crypto API is always present.
+                    # Use .NET Framework-compatible hashing because the installed
+                    # acceptance runner launches powershell.exe (Windows
+                    # PowerShell 5.1), not pwsh. Convert.ToHexString exists
+                    # only on .NET 5+; BitConverter is available on both hosts.
                     $stream = [System.IO.File]::OpenRead($target)
                     try {
                         $sha256 = [System.Security.Cryptography.SHA256]::Create()
                         try {
                             $hashBytes = $sha256.ComputeHash($stream)
-                            $hash = [System.Convert]::ToHexString($hashBytes).ToLowerInvariant()
+                            $hash = [System.BitConverter]::ToString($hashBytes).Replace("-", "").ToLowerInvariant()
                         } finally {
                             $sha256.Dispose()
                         }
