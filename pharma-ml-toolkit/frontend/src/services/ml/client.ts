@@ -351,11 +351,165 @@ export type MLCrossValidationSubmission =
   | { readonly mode: "job"; readonly job: JobView }
   | { readonly mode: "sync"; readonly result: MLCrossValidationResult };
 
+
+/** Configuration for nested ML model-selection validation. */
+export interface MLNestedValidationOptions {
+  readonly datasetId: string;
+  readonly features: readonly string[];
+  readonly groupColumn?: string | null;
+  readonly outerFolds: number;
+  readonly innerFolds: number;
+  readonly seed: number;
+  readonly mode?: "job" | "sync";
+}
+
+/** Strict, model-family-specific result for nested Ridge/logistic validation. */
+export interface MLNestedValidationResult {
+  readonly dataset_id: string;
+  readonly task: "regression" | "classification";
+  readonly model: "ridge" | "logistic_regression";
+  readonly features: readonly string[];
+  readonly target: string;
+  readonly group: string | null;
+  readonly outer_folds: number;
+  readonly inner_folds: number;
+  readonly seed: number;
+  readonly metric_name: "mean_absolute_error" | "balanced_accuracy";
+  readonly mean_metric: number;
+  readonly folds: readonly Readonly<Record<string, unknown>>[];
+  readonly limitations: string;
+}
+
+export type MLNestedValidationSubmission =
+  | { readonly mode: "job"; readonly job: JobView }
+  | { readonly mode: "sync"; readonly result: MLNestedValidationResult };
+
 function cvRecordValue(value: unknown, what: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`${what}: expected an object`);
   }
   return value as Record<string, unknown>;
+}
+
+/** Validate the nested-validation report before it can enter a workflow result. */
+export function parseMLNestedValidationResult(
+  value: unknown,
+  what = "ML nested validation",
+): MLNestedValidationResult {
+  const raw = cvRecordValue(value, what);
+  const task = raw["task"];
+  if (task !== "regression" && task !== "classification") {
+    throw new Error(`${what}.task: expected regression or classification`);
+  }
+
+  const model = raw["model"];
+  const expectedModel = task === "regression" ? "ridge" : "logistic_regression";
+  if (model !== expectedModel) {
+    throw new Error(`${what}.model: expected ${expectedModel} for ${task}`);
+  }
+
+  const integer = (key: string, minimum: number, maximum: number): number => {
+    const item = raw[key];
+    if (
+      typeof item !== "number" ||
+      !Number.isSafeInteger(item) ||
+      item < minimum ||
+      item > maximum
+    ) {
+      throw new Error(`${what}.${key}: expected an integer between ${minimum} and ${maximum}`);
+    }
+    return item;
+  };
+  const outerFolds = integer("outer_folds", 2, 10);
+  const innerFolds = integer("inner_folds", 2, 10);
+  const seed = integer("seed", 0, 2147483647);
+
+  const rawFolds = raw["folds"];
+  if (!Array.isArray(rawFolds) || rawFolds.length !== outerFolds) {
+    throw new Error(`${what}.folds: expected one record for each outer fold`);
+  }
+  const metricKey = task === "regression" ? "mae" : "balanced_accuracy";
+  const folds = rawFolds.map((item, index): Readonly<Record<string, unknown>> => {
+    const fold = cvRecordValue(item, `${what}.folds[${index}]`);
+    const positiveInteger = (key: string): number => {
+      const field = fold[key];
+      if (typeof field !== "number" || !Number.isSafeInteger(field) || field < 1) {
+        throw new Error(`${what}.folds[${index}].${key}: expected a positive integer`);
+      }
+      return field;
+    };
+    if (positiveInteger("fold") !== index + 1) {
+      throw new Error(`${what}.folds: fold numbering must be consecutive and start at one`);
+    }
+    positiveInteger("train_rows");
+    positiveInteger("test_rows");
+
+    const score = fold[metricKey];
+    if (typeof score !== "number" || !Number.isFinite(score)) {
+      throw new Error(`${what}.folds[${index}]: missing finite outer-fold metric`);
+    }
+    if (task === "regression" ? score < 0 : score < 0 || score > 1) {
+      throw new Error(
+        task === "regression"
+          ? `${what}.folds[${index}].mae: expected a non-negative value`
+          : `${what}.folds[${index}].balanced_accuracy: expected a value between 0 and 1`,
+      );
+    }
+    return fold;
+  });
+
+  const metricName =
+    task === "regression" ? "mean_absolute_error" : "balanced_accuracy";
+  const mean = task === "regression" ? raw["mean_mae"] : raw["mean_balanced_accuracy"];
+  if (
+    typeof mean !== "number" ||
+    !Number.isFinite(mean) ||
+    (task === "regression" ? mean < 0 : mean < 0 || mean > 1)
+  ) {
+    throw new Error(`${what}: missing or invalid aggregate metric`);
+  }
+
+  const datasetId = raw["dataset_id"];
+  const target = raw["target"];
+  const limitations = raw["limitations"];
+  const features = raw["features"];
+  const group = raw["group"];
+  if (typeof datasetId !== "string" || datasetId.length === 0) {
+    throw new Error(`${what}.dataset_id: expected a non-empty dataset id`);
+  }
+  if (typeof target !== "string" || target.length === 0) {
+    throw new Error(`${what}.target: expected a non-empty target column`);
+  }
+  if (typeof limitations !== "string" || limitations.length === 0) {
+    throw new Error(`${what}.limitations: expected the scientific limitation statement`);
+  }
+  if (
+    !Array.isArray(features) ||
+    features.length === 0 ||
+    !features.every((feature): feature is string => typeof feature === "string" && feature.length > 0) ||
+    new Set(features).size !== features.length
+  ) {
+    throw new Error(`${what}.features: expected non-empty unique feature names`);
+  }
+  if (group !== null && typeof group !== "string") {
+    throw new Error(`${what}.group: expected a string or null`);
+  }
+
+  return {
+    dataset_id: datasetId,
+    task,
+    model: expectedModel,
+    features,
+    target,
+    group,
+    outer_folds: outerFolds,
+    inner_folds: innerFolds,
+    seed,
+    metric_name: metricName,
+    mean_metric: mean,
+    folds,
+    limitations,
+  };
 }
 
 function cvMetricRecord(value: unknown, what: string): Record<string, number> {
