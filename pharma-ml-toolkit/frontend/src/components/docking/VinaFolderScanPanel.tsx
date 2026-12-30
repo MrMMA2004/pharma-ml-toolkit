@@ -35,9 +35,10 @@ export function VinaFolderScanPanel({
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
+  const scanFiles = scan?.files ?? [];
   const rows = useMemo(
-    () => scan === null ? [] : summarizeVinaFolderLogs(scan.files),
-    [scan],
+    () => summarizeVinaFolderLogs(scanFiles),
+    [scanFiles],
   );
   const scoredRows = rows.filter((row) => row.bestAffinity !== null);
   const best = scoredRows[0] ?? null;
@@ -188,7 +189,7 @@ export function VinaFolderScanPanel({
                           <td className="px-3 py-2 text-right tabular-nums">{row.nPoses}</td>
                           <td className="px-3 py-2 text-right">
                             <Button size="sm" variant="outline" onClick={() => {
-                              const file = scan.files.find((entry) => entry.relativePath === row.log);
+                              const file = scanFiles.find((entry) => entry.relativePath === row.log);
                               if (file !== undefined) {
                                 setSelected(row.log);
                                 onSelectLog(file.content);

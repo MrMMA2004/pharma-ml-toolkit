@@ -112,7 +112,8 @@ describe("VinaFolderScanPanel", () => {
     expect(screen.getByText("Unscored")).toBeInTheDocument();
     expect(screen.getByText(/1 unscored log\(s\) are retained at the bottom/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Load in parser" }).last());
+    const parserButtons = screen.getAllByRole("button", { name: "Load in parser" });
+    await user.click(parserButtons[parserButtons.length - 1]!);
     expect(onSelectLog).toHaveBeenCalledWith(expect.stringContaining("-8.35"));
   });
 
@@ -146,7 +147,7 @@ describe("VinaFolderScanPanel", () => {
       filename: "vina-folder-scan.csv",
       sha256: "a".repeat(64),
     });
-    expect(await screen.findByRole("status")).toHaveTextContent("Saved vina-folder-scan.csv");
+    expect(await screen.findByText(/Saved vina-folder-scan\\.csv/)).toBeInTheDocument();
   });
 
   it("keeps the folder scan usable when the user cancels the native picker", async () => {

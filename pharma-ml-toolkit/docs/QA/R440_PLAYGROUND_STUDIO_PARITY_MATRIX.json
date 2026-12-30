@@ -1637,7 +1637,8 @@
     "by_status": {
       "already-present": 81,
       "superseded-by-safer-method": 3,
-      "not-applicable": 1
+      "not-applicable": 1,
+      "implemented": 1
     },
     "missing_but_valid": 0,
     "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method, or not-applicable; the additional Web Console Vina folder scan is now implemented in the installed desktop Studio with native safe scanning and verified CSV export."
