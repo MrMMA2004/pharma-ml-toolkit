@@ -138,6 +138,7 @@ def test_global_plots_folder_is_ignored_like_the_historical_pipeline(client):
         client,
         [
             ("ligand_rmsd.xvg", "campaign/Global_plots/ligand_rmsd.xvg", RMSD_A),
+            ("correlation.png", "campaign/Global_plots/correlation.png", b"legacy figure bytes"),
             ("ligand_rmsd.xvg", "campaign/Ligand A/ligand_rmsd.xvg", RMSD_A),
         ],
     )
