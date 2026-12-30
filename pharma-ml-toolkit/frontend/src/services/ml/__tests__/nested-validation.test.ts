@@ -1,9 +1,22 @@
-import { describe, expect, it } from "vitest";
-import { parseMLNestedValidationResult } from "../client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("parseMLNestedValidationResult", () => {
-  it("parses a nested Ridge result and retains the limitation statement", () => {
-    const parsed = parseMLNestedValidationResult({
+const apiMocks = vi.hoisted(() => ({ post: vi.fn() }));
+
+vi.mock("@/services/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/api/client")>();
+  return { ...actual, api: { ...actual.api, post: apiMocks.post } };
+});
+
+import { advancedValidationApi } from "@/services/ml/advancedValidation";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("advancedValidationApi.nested", () => {
+  it("posts the registered-dataset nested validation contract and returns the server result", async () => {
+    const result = {
+      run_id: "nested-run-1",
       dataset_id: "dataset-1",
       task: "regression",
       model: "ridge",
@@ -20,38 +33,50 @@ describe("parseMLNestedValidationResult", () => {
       ],
       mean_mae: 0.2067,
       limitations: "Estimates a fixed tuning procedure only.",
+    };
+    apiMocks.post.mockResolvedValueOnce(result);
+
+    const answer = await advancedValidationApi.nested({
+      dataset_id: "dataset-1",
+      model: "ridge",
+      features: ["x1", "x2"],
+      target: "pIC50",
+      outer_folds: 3,
+      inner_folds: 2,
+      group: "scaffold",
+      seed: 42,
     });
-    expect(parsed.metric_name).toBe("mean_absolute_error");
-    expect(parsed.mean_metric).toBeCloseTo(0.2067);
-    expect(parsed.group).toBe("scaffold");
-    expect(parsed.folds).toHaveLength(3);
+
+    expect(apiMocks.post).toHaveBeenCalledWith(
+      "/api/v1/ml/advanced-validation/nested",
+      {
+        dataset_id: "dataset-1",
+        model: "ridge",
+        features: ["x1", "x2"],
+        target: "pIC50",
+        outer_folds: 3,
+        inner_folds: 2,
+        group: "scaffold",
+        seed: 42,
+      },
+    );
+    expect(answer).toEqual(result);
+    expect(answer["limitations"]).toContain("fixed tuning procedure");
   });
 
-  it("parses logistic balanced accuracy and fails closed on malformed scores", () => {
-    const source = {
-      dataset_id: "dataset-2",
-      task: "classification",
-      model: "logistic_regression",
-      features: ["morgan_1"],
-      target: "class",
-      group: null,
-      outer_folds: 3,
-      inner_folds: 3,
-      seed: 7,
-      folds: [
-        { fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: 0.8, selected_C: 1 },
-        { fold: 2, train_rows: 48, test_rows: 24, balanced_accuracy: 0.75, selected_C: 1 },
-      ],
-      mean_balanced_accuracy: 0.8,
-      limitations: "Group choice remains the user's responsibility.",
-    };
-    expect(parseMLNestedValidationResult(source).metric_name).toBe("balanced_accuracy");
-    expect(() => parseMLNestedValidationResult({
-      ...source,
-      folds: [
-        { fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: Number.NaN },
-        { fold: 2, train_rows: 48, test_rows: 24, balanced_accuracy: 0.7, selected_C: 1 },
-      ],
-    })).toThrow(/finite outer-fold metric/i);
+  it("refuses a malformed non-object response", async () => {
+    apiMocks.post.mockResolvedValueOnce([{"run_id":"bad"}]);
+    await expect(
+      advancedValidationApi.nested({
+        dataset_id: "dataset-1",
+        model: "ridge",
+        features: ["x1"],
+        target: "pIC50",
+        outer_folds: 3,
+        inner_folds: 2,
+        group: null,
+        seed: 7,
+      }),
+    ).rejects.toThrow(/invalid result object/i);
   });
 });
