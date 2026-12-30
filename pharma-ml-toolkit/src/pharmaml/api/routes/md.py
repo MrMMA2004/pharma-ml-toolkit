@@ -19,6 +19,13 @@ only, no file dependencies for the demo path):
   hbond`` criterion — donor-acceptor distance + the H angle — plus
   the charged-pair salt bridges), over the same inline/synthetic
   trajectory sources the analyze route accepts.
+* ``POST /api/v1/md/study/import`` — a bounded folder upload for
+  multi-ligand GROMACS/MM-PBSA exports. Relative browser paths are
+  validated and decoded into temporary per-ligand folders, then
+  ``pharmaml.md.study.read_ligand_folder`` + ``metric_correlations``
+  produce the same normalized series, per-ligand correlations and
+  summary CSV as the productionized upload pipeline; the CSV is a
+  digest-registered table artifact.
 * ``POST /api/v1/md/xvg`` — :func:`pharmaml.md.xvg.parse_xvg` over
   pasted GROMACS ``.xvg`` text with ``metric_stats`` +
   ``moving_average``.
@@ -1597,6 +1604,7 @@ def _md_study_relative_parts(raw_path: str) -> tuple[str, str, str | None]:
         or ":" in raw_path
         or raw_path.startswith("/")
         or PureWindowsPath(raw_path).drive
+        or any(ord(char) < 32 or ord(char) == 127 for char in raw_path)
     ):
         raise ValueError("each relative path must be a plain browser directory path")
     parts = raw_path.split("/")
@@ -1619,7 +1627,7 @@ def _md_study_relative_parts(raw_path: str) -> tuple[str, str, str | None]:
         ligand_name = parts[1]
         if (
             len(ligand_name) > 128
-            or ligand_name in {"", ".", "..", "Global_plots"}
+            or ligand_name in {"", ".", ".."}
             or PureWindowsPath(ligand_name).name != ligand_name
             or Path(ligand_name).name != ligand_name
         ):
