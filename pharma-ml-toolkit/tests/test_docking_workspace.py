@@ -653,6 +653,10 @@ def test_pose_cluster_contacts_view_fields_mirror_the_backend() -> None:
         "cutoff", "n_contacts", "interaction_classes", "contacts", "plif",
         "ligand_serial", "ligand_atom", "receptor_residue", "receptor_atom",
         "distance", "interaction",
+        # r781: the absorbed docking-resume seat's heuristic-disclaimer note
+        # (the route's own science-honesty classification_note, wired into
+        # the TS parser's classification_note lane).
+        "classification_note",
     }, f"the contacts answer changed shape: {sorted(contacts_keys)}"
     for key in contacts_keys:
         pattern = r'r\["' + re.escape(key) + r'"\]'

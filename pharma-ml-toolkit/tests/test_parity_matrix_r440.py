@@ -83,9 +83,13 @@ class TestSchema:
         # r774: the part35-followups absorption added the dataset-card row
         # (ml.dataset_card -> pharmaml.ml.dataset_card, the backend-first
         # card export with the SPA lane the registered next step).
-        assert len(m["studio_capabilities"]) == 64
+        # r781: the absorbed uncertainty-compare seat added the saved-report
+        # comparison row (studio uncertainty: Compare saved uncertainty
+        # reports) -- the matrix regenerated with the seat's merge (64 -> 65;
+        # the builder's own summary total rides it 84 -> 86).
+        assert len(m["studio_capabilities"]) == 65
         assert len(m["cross_cutting_features"]) == 7
-        assert m["summary"]["total_rows"] == 84
+        assert m["summary"]["total_rows"] == 86
 
     def test_the_historical_anchors_are_pinned(self) -> None:
         h = _matrix()["historical_sources"]

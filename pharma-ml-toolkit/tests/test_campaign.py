@@ -779,6 +779,11 @@ class TestRunVinaBatch:
         self, tmp_path, monkeypatch
     ) -> None:
         conf = self._make_batch(tmp_path)
+        # r781 heal: the bounded-window stop fires at the THIRD submit, so
+        # the batch needs three ligands (the shared _make_batch creates two
+        # — the seat's WIP added this test against the two-ligand fixture
+        # and its own tip never raised).
+        (tmp_path / "ligands" / "3.pdbqt").write_text("ligand 3", encoding="utf-8")
         commands: list[list[str]] = []
         self._fake_vina(monkeypatch, commands)
         callbacks: list[int] = []

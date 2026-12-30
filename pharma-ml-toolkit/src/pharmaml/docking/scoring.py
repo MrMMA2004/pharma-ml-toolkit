@@ -193,8 +193,8 @@ def ligand_efficiency_series(
     n_missing = int((~finite).sum())
     if n_missing:
         _LOG.warning(
-            "column %r has %d missing/non-numeric/non-finite affinity value(s); "
-            "their ligand efficiencies will be NaN",
+            "column %r has %d missing/non-numeric affinity value(s) "
+            "(non-finite included); their ligand efficiencies will be NaN",
             affinity_col,
             n_missing,
         )
