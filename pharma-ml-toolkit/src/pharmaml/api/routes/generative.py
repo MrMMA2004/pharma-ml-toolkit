@@ -794,7 +794,7 @@ def generative_score_transform_preview(
             "rdkit_version": str(rdBase.rdkitVersion),
         },
         provenance={
-            "workflow": "generative-ai",
+            "workflow": "generative",
             "source": "reinvent-score-transform-preview",
         },
     )
