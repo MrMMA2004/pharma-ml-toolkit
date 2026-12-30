@@ -282,6 +282,32 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
             "CREATE INDEX idx_privacy_releases_budget_created ON privacy_releases (budget_id, created_at)",
         ],
     ),
+
+    (
+        8,
+        [
+            """
+            CREATE TABLE nested_validation_runs (
+                run_id TEXT PRIMARY KEY,
+                request_hash TEXT NOT NULL,
+                dataset_id TEXT NOT NULL,
+                dataset_sha256 TEXT NOT NULL,
+                request_json TEXT NOT NULL,
+                state TEXT NOT NULL CHECK (state IN ('QUEUED', 'RUNNING', 'CANCELLATION_REQUESTED', 'CANCELLED', 'FAILED', 'INTERRUPTED', 'COMPLETED')),
+                total_folds INTEGER NOT NULL CHECK (total_folds >= 2),
+                completed_folds INTEGER NOT NULL DEFAULT 0 CHECK (completed_folds >= 0),
+                fold_results_json TEXT NOT NULL DEFAULT '[]',
+                result_json TEXT,
+                job_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                completed_at TEXT,
+                error TEXT
+            )
+            """,
+            "CREATE INDEX idx_nested_validation_state_updated ON nested_validation_runs (state, updated_at)",
+        ],
+    ),
 ]
 
 #: The highest migration version known to this build.
@@ -934,6 +960,158 @@ class Persistence:
             "updated_at": row["updated_at"],
             "releases": [dict(item) for item in releases],
         }
+
+
+    # -- resumable nested-validation runs -----------------------------------
+
+    def create_nested_validation_run(
+        self, *, run_id: str, request_hash: str, dataset_id: str,
+        dataset_sha256: str, request: dict, total_folds: int,
+    ) -> None:
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self._execute_write(
+            "INSERT INTO nested_validation_runs (run_id, request_hash, dataset_id, dataset_sha256, request_json, state, total_folds, completed_folds, fold_results_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'QUEUED', ?, 0, '[]', ?, ?)",
+            (str(run_id), str(request_hash), str(dataset_id), str(dataset_sha256), json.dumps(json_safe(request), sort_keys=True), int(total_folds), now, now),
+        )
+
+    def attach_nested_validation_job(self, run_id: str, job_id: str) -> None:
+        self._execute_write(
+            "UPDATE nested_validation_runs SET job_id = ?, updated_at = ? WHERE run_id = ?",
+            (str(job_id), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), str(run_id)),
+        )
+
+    def load_nested_validation_run(self, run_id: str) -> dict | None:
+        rows = self._execute(
+            "SELECT * FROM nested_validation_runs WHERE run_id = ?",
+            (str(run_id),),
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        try:
+            request = json.loads(row["request_json"])
+            folds = json.loads(row["fold_results_json"] or "[]")
+            result = json.loads(row["result_json"]) if row["result_json"] else None
+        except (TypeError, ValueError):
+            raise ValueError("persisted nested-validation checkpoint JSON is corrupt")
+        return {
+            "run_id": row["run_id"],
+            "request_hash": row["request_hash"],
+            "dataset_id": row["dataset_id"],
+            "dataset_sha256": row["dataset_sha256"],
+            "request": request,
+            "state": row["state"],
+            "total_folds": int(row["total_folds"]),
+            "completed_folds": int(row["completed_folds"]),
+            "folds": folds,
+            "result": result,
+            "job_id": row["job_id"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "completed_at": row["completed_at"],
+            "error": row["error"],
+        }
+
+    def save_nested_validation_fold(
+        self, run_id: str, fold_record: dict, completed_folds: int, total_folds: int,
+    ) -> None:
+        fold_number = int(fold_record.get("fold", 0))
+        if fold_number != int(completed_folds) or not 1 <= fold_number <= int(total_folds):
+            raise ValueError("nested-validation checkpoint fold index is invalid")
+        conn = self.connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT completed_folds, fold_results_json, total_folds FROM nested_validation_runs WHERE run_id = ?",
+                (str(run_id),),
+            ).fetchone()
+            if row is None:
+                raise ValueError("unknown nested-validation run_id")
+            if int(row["total_folds"]) != int(total_folds):
+                raise ValueError("nested-validation total-fold contract changed")
+            records = json.loads(row["fold_results_json"] or "[]")
+            encoded = json.dumps(json_safe(fold_record), sort_keys=True)
+            if fold_number <= len(records):
+                if json.dumps(records[fold_number - 1], sort_keys=True) != encoded:
+                    raise ValueError("nested-validation checkpoint conflicts with an existing fold")
+                conn.commit()
+                return
+            if fold_number != len(records) + 1 or int(row["completed_folds"]) != len(records):
+                raise ValueError("nested-validation folds must be committed sequentially")
+            records.append(json_safe(fold_record))
+            now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            conn.execute(
+                "UPDATE nested_validation_runs SET fold_results_json = ?, completed_folds = ?, state = 'RUNNING', updated_at = ? WHERE run_id = ?",
+                (json.dumps(records, sort_keys=True), fold_number, now, str(run_id)),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def update_nested_validation_state(
+        self, run_id: str, state: str, *, job_id: str | None = None, error: str | None = None,
+    ) -> None:
+        allowed = {"QUEUED", "RUNNING", "CANCELLATION_REQUESTED", "CANCELLED", "FAILED", "INTERRUPTED", "COMPLETED"}
+        if state not in allowed:
+            raise ValueError(f"unsupported nested-validation state: {state}")
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        completed_at = now if state in {"CANCELLED", "FAILED", "COMPLETED", "INTERRUPTED"} else None
+        self._execute_write(
+            "UPDATE nested_validation_runs SET state = ?, job_id = COALESCE(?, job_id), error = ?, updated_at = ?, completed_at = COALESCE(?, completed_at) WHERE run_id = ?",
+            (state, job_id, str(error)[:1000] if error else None, now, completed_at, str(run_id)),
+        )
+
+    def complete_nested_validation_run(self, run_id: str, result: dict) -> None:
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        count = self._execute_write(
+            "UPDATE nested_validation_runs SET state = 'COMPLETED', result_json = ?, error = NULL, updated_at = ?, completed_at = ? WHERE run_id = ? AND completed_folds = total_folds",
+            (json.dumps(json_safe(result), sort_keys=True), now, now, str(run_id)),
+        )
+        if count != 1:
+            raise ValueError("nested-validation result cannot complete before every outer fold is checkpointed")
+
+    def claim_nested_validation_resume(
+        self, run_id: str, *, request_hash: str, dataset_sha256: str,
+    ) -> dict:
+        conn = self.connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT state, request_hash, dataset_sha256 FROM nested_validation_runs WHERE run_id = ?",
+                (str(run_id),),
+            ).fetchone()
+            if row is None:
+                raise ValueError("unknown nested-validation run_id")
+            if row["request_hash"] != request_hash or row["dataset_sha256"] != dataset_sha256:
+                raise ValueError("dataset content or validation configuration changed; this run cannot be resumed")
+            if row["state"] not in {"CANCELLED", "FAILED", "INTERRUPTED"}:
+                raise ValueError(f"nested-validation run is {row['state']} and is not resumable")
+            now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            conn.execute(
+                "UPDATE nested_validation_runs SET state = 'QUEUED', job_id = NULL, error = NULL, updated_at = ?, completed_at = NULL WHERE run_id = ?",
+                (now, str(run_id)),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        result = self.load_nested_validation_run(run_id)
+        if result is None:
+            raise ValueError("nested-validation run disappeared during resume")
+        return result
+
+    def recover_interrupted_nested_validation_runs(self) -> int:
+        """Mark jobs lost at process exit as resumable, retaining fold checkpoints."""
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        return self._execute_write(
+            "UPDATE nested_validation_runs SET state = 'INTERRUPTED', error = 'Backend stopped before the managed run reached a terminal state.', updated_at = ?, completed_at = ? WHERE state IN ('QUEUED', 'RUNNING', 'CANCELLATION_REQUESTED')",
+            (now, now),
+        )
 
     # -- jobs --------------------------------------------------------------
 

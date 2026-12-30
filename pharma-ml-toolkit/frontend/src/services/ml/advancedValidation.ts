@@ -49,3 +49,34 @@ export const advancedValidationApi = {
     );
   },
 };
+
+
+export const nestedValidationJobsApi = {
+  async start(request: NestedValidationRequest): Promise<AdvancedValidationResult> {
+    return parseResult(
+      await api.post<unknown>("/api/v1/ml/advanced-validation/nested/jobs", request),
+      "nested validation job",
+    );
+  },
+
+  async status(runId: string): Promise<AdvancedValidationResult> {
+    return parseResult(
+      await api.get<unknown>(`/api/v1/ml/advanced-validation/nested/runs/${encodeURIComponent(runId)}`),
+      "nested validation status",
+    );
+  },
+
+  async cancel(runId: string): Promise<AdvancedValidationResult> {
+    return parseResult(
+      await api.post<unknown>(`/api/v1/ml/advanced-validation/nested/runs/${encodeURIComponent(runId)}/cancel`, {}),
+      "nested validation cancellation",
+    );
+  },
+
+  async resume(runId: string): Promise<AdvancedValidationResult> {
+    return parseResult(
+      await api.post<unknown>(`/api/v1/ml/advanced-validation/nested/runs/${encodeURIComponent(runId)}/resume`, {}),
+      "nested validation resume",
+    );
+  },
+};

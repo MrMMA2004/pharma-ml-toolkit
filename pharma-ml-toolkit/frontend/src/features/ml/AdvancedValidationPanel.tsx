@@ -13,6 +13,7 @@ import type { StageResultPayload } from "@/components/workflow/StageVisualizatio
 import type { DatasetView } from "@/services/datasets/client";
 import {
   advancedValidationApi,
+  nestedValidationJobsApi,
   type AdvancedValidationResult,
 } from "@/services/ml/advancedValidation";
 
@@ -188,10 +189,58 @@ export function AdvancedValidationPanel({
   const [result, setResult] = useState<AdvancedValidationResult | null>(null);
   const [resultMode, setResultMode] = useState<AnalysisMode | null>(null);
   const [busy, setBusy] = useState(false);
+  const [nestedRunId, setNestedRunId] = useState<string | null>(null);
+  const [nestedRunStatus, setNestedRunStatus] = useState<AdvancedValidationResult | null>(null);
+  const [nestedActionBusy, setNestedActionBusy] = useState(false);
+  const [nestedPollVersion, setNestedPollVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const selectedDataset =
     datasets.find((entry) => entry.dataset_id === datasetId) ?? null;
+  const nestedState = typeof nestedRunStatus?.["state"] === "string"
+    ? nestedRunStatus["state"] as string
+    : "";
+  const nestedRunLive = ["QUEUED", "RUNNING", "CANCELLATION_REQUESTED"].includes(nestedState);
+  const nestedRunResumable = ["CANCELLED", "FAILED", "INTERRUPTED"].includes(nestedState);
+
+  useEffect(() => {
+    if (mode !== "nested" || nestedRunId === null) return;
+    let active = true;
+    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    const poll = async () => {
+      try {
+        const snapshot = await nestedValidationJobsApi.status(nestedRunId);
+        if (!active) return;
+        setNestedRunStatus(snapshot);
+        setError(null);
+        const state = typeof snapshot["state"] === "string" ? snapshot["state"] : "";
+        if (state === "COMPLETED") {
+          const completedResult = asRecord(snapshot["result"]) as AdvancedValidationResult;
+          if (Object.keys(completedResult).length > 0) {
+            setResult(completedResult);
+            setResultMode("nested");
+            onResult({
+              title: "Nested validation",
+              rows: resultRows(completedResult),
+              figures: resultFigures("nested", completedResult),
+            });
+          }
+          return;
+        }
+        if (["CANCELLED", "FAILED", "INTERRUPTED"].includes(state)) return;
+        timer = window.setTimeout(() => void poll(), 1000);
+      } catch (caught) {
+        if (!active) return;
+        setError(caught instanceof Error ? caught.message : String(caught));
+        timer = window.setTimeout(() => void poll(), 1500);
+      }
+    };
+    void poll();
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [nestedRunId, nestedPollVersion, mode, onResult]);
 
   useEffect(() => {
     setDatasetId(selected?.dataset_id ?? "");
@@ -230,7 +279,7 @@ export function AdvancedValidationPanel({
       if (mode === "nested") {
         if (!datasetId) throw new Error("Select the dataset for nested validation.");
         if (!target) throw new Error("Select the target column.");
-        response = await advancedValidationApi.nested({
+        const started = await nestedValidationJobsApi.start({
           dataset_id: datasetId,
           features,
           target,
@@ -240,8 +289,16 @@ export function AdvancedValidationPanel({
           inner_folds: finiteInteger(innerFolds, "Inner folds", 2, 5),
           seed: finiteInteger(seed, "Seed", 0, 4_294_967_295),
         });
-      } else {
-        if (!trainId || !calibrationId || !testId) {
+        const runId = typeof started["run_id"] === "string" ? started["run_id"] : "";
+        if (!runId) throw new Error("The backend did not return a nested-validation run ID.");
+        setResult(null);
+        setResultMode(null);
+        onResult(null);
+        setNestedRunStatus(started);
+        setNestedRunId(runId);
+        return;
+      }
+      if (!trainId || !calibrationId || !testId) {
           throw new Error("Select distinct train, calibration and test datasets.");
         }
         if (new Set([trainId, calibrationId, testId]).size !== 3) {
@@ -273,7 +330,6 @@ export function AdvancedValidationPanel({
             positive_label: positiveLabel.trim(),
           });
         }
-      }
       setResult(response);
       setResultMode(mode);
       onResult({
@@ -293,6 +349,35 @@ export function AdvancedValidationPanel({
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const cancelNestedRun = async () => {
+    if (!nestedRunId) return;
+    setNestedActionBusy(true);
+    setError(null);
+    try {
+      const snapshot = await nestedValidationJobsApi.cancel(nestedRunId);
+      setNestedRunStatus(snapshot);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setNestedActionBusy(false);
+    }
+  };
+
+  const resumeNestedRun = async () => {
+    if (!nestedRunId) return;
+    setNestedActionBusy(true);
+    setError(null);
+    try {
+      const started = await nestedValidationJobsApi.resume(nestedRunId);
+      setNestedRunStatus(started);
+      setNestedPollVersion((value) => value + 1);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setNestedActionBusy(false);
     }
   };
 
@@ -330,7 +415,7 @@ export function AdvancedValidationPanel({
       </CardHeader>
       <CardContent className="space-y-4">
         <label className={LABEL_CLASS}>Analysis
-          <select className={INPUT_CLASS} value={mode} onChange={(event) => updateMode(event.target.value as AnalysisMode)}>
+          <select className={INPUT_CLASS} value={mode} disabled={nestedRunLive} onChange={(event) => updateMode(event.target.value as AnalysisMode)}>
             <option value="nested">Nested cross-validation</option>
             <option value="uncertainty">Split-conformal uncertainty</option>
             <option value="probability-calibration">Binary probability recalibration</option>
@@ -339,41 +424,41 @@ export function AdvancedValidationPanel({
         {mode === "nested" ? (
           <div className="space-y-3">
             <label className={LABEL_CLASS}>Registered dataset
-              <select className={INPUT_CLASS} value={datasetId} onChange={(event) => { setDatasetId(event.target.value); invalidate(); }}>
+              <select className={INPUT_CLASS} value={datasetId} disabled={nestedRunLive} onChange={(event) => { setDatasetId(event.target.value); invalidate(); }}>
                 <option value="">Select dataset</option>
                 {datasets.map((entry) => <option key={entry.dataset_id} value={entry.dataset_id}>{entry.name} · {entry.shape[0]} rows</option>)}
               </select>
             </label>
             <label className={LABEL_CLASS}>Numeric feature columns (comma-separated)
-              <input className={INPUT_CLASS} value={featuresText} onChange={(event) => { setFeaturesText(event.target.value); invalidate(); }} placeholder="descriptor_1, descriptor_2" />
+              <input className={INPUT_CLASS} value={featuresText} disabled={nestedRunLive} onChange={(event) => { setFeaturesText(event.target.value); invalidate(); }} placeholder="descriptor_1, descriptor_2" />
             </label>
             <div className="grid gap-3 md:grid-cols-3">
               <label className={LABEL_CLASS}>Target
-                <select className={INPUT_CLASS} value={target} onChange={(event) => { setTarget(event.target.value); invalidate(); }}>
+                <select className={INPUT_CLASS} value={target} disabled={nestedRunLive} onChange={(event) => { setTarget(event.target.value); invalidate(); }}>
                   <option value="">Select target</option>
                   {selectedDataset?.columns.map((column) => <option key={column} value={column}>{column}</option>)}
                 </select>
               </label>
               <label className={LABEL_CLASS}>Task
-                <select className={INPUT_CLASS} value={task} onChange={(event) => { setTask(event.target.value as ValidationTask); invalidate(); }}>
+                <select className={INPUT_CLASS} value={task} disabled={nestedRunLive} onChange={(event) => { setTask(event.target.value as ValidationTask); invalidate(); }}>
                   <option value="classification">Classification</option>
                   <option value="regression">Regression</option>
                 </select>
               </label>
               <label className={LABEL_CLASS}>Group column (optional)
-                <select className={INPUT_CLASS} value={group} onChange={(event) => { setGroup(event.target.value); invalidate(); }}>
+                <select className={INPUT_CLASS} value={group} disabled={nestedRunLive} onChange={(event) => { setGroup(event.target.value); invalidate(); }}>
                   <option value="">Row-stratified / row KFold</option>
                   {selectedDataset?.columns.filter((column) => column !== target).map((column) => <option key={column} value={column}>{column}</option>)}
                 </select>
               </label>
               <label className={LABEL_CLASS}>Outer folds
-                <input className={INPUT_CLASS} inputMode="numeric" value={outerFolds} onChange={(event) => { setOuterFolds(event.target.value); invalidate(); }} />
+                <input className={INPUT_CLASS} inputMode="numeric" value={outerFolds} disabled={nestedRunLive} onChange={(event) => { setOuterFolds(event.target.value); invalidate(); }} />
               </label>
               <label className={LABEL_CLASS}>Inner folds
-                <input className={INPUT_CLASS} inputMode="numeric" value={innerFolds} onChange={(event) => { setInnerFolds(event.target.value); invalidate(); }} />
+                <input className={INPUT_CLASS} inputMode="numeric" value={innerFolds} disabled={nestedRunLive} onChange={(event) => { setInnerFolds(event.target.value); invalidate(); }} />
               </label>
               <label className={LABEL_CLASS}>Seed
-                <input className={INPUT_CLASS} inputMode="numeric" value={seed} onChange={(event) => { setSeed(event.target.value); invalidate(); }} />
+                <input className={INPUT_CLASS} inputMode="numeric" value={seed} disabled={nestedRunLive} onChange={(event) => { setSeed(event.target.value); invalidate(); }} />
               </label>
             </div>
             <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -424,10 +509,35 @@ export function AdvancedValidationPanel({
             </div>
           </div>
         )}
-        <Button size="sm" onClick={() => void run()} disabled={busy}>
+        <Button size="sm" onClick={() => void run()} disabled={busy || nestedRunLive}>
           <Sigma aria-hidden className="h-3.5 w-3.5" />
-          {busy ? "Running validation…" : "Run analysis"}
+          {busy ? "Submitting validation…" : nestedRunLive ? "Nested validation running…" : "Run analysis"}
         </Button>
+        {mode === "nested" && nestedRunId !== null && nestedRunStatus !== null ? (
+          <div className="space-y-2 rounded-md border border-[var(--color-border)] p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">Nested CV run: {nestedState}</span>
+              <span className="tabular-nums">{numeric(asRecord(nestedRunStatus["progress"])["completed"]) ?? numeric(nestedRunStatus["completed_folds"]) ?? 0} / {numeric(asRecord(nestedRunStatus["progress"])["total"]) ?? numeric(nestedRunStatus["total_folds"]) ?? 0} outer folds</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded bg-[var(--color-muted)]">
+              <div className="h-full bg-[var(--color-primary)] transition-all" style={{ width: `${numeric(asRecord(nestedRunStatus["progress"])["percent"]) ?? 0}%` }} />
+            </div>
+            <p className="break-all text-[var(--color-muted-foreground)]">Run ID: {nestedRunId}</p>
+            <p className="text-[var(--color-muted-foreground)]">Each completed outer fold is committed to SQLite. Cancellation waits for the current outer fold; resume verifies the dataset SHA-256 and full analysis configuration.</p>
+            {nestedRunLive ? (
+              <Button size="sm" variant="outline" onClick={() => void cancelNestedRun()} disabled={nestedActionBusy}>
+                {nestedActionBusy ? "Updating…" : "Cancel after current fold"}
+              </Button>
+            ) : null}
+            {nestedRunResumable ? (
+              <Button size="sm" variant="outline" onClick={() => void resumeNestedRun()} disabled={nestedActionBusy}>
+                {nestedActionBusy ? "Submitting…" : "Resume from last checkpoint"}
+              </Button>
+            ) : null}
+            {nestedState === "COMPLETED" ? <p className="font-medium">All outer folds completed and the result is persisted.</p> : null}
+            {typeof nestedRunStatus["error"] === "string" ? <p role="alert" className="text-[var(--color-destructive)]">{nestedRunStatus["error"]}</p> : null}
+          </div>
+        ) : null}
         {error !== null ? (
           <div role="alert" className="rounded-md border border-[var(--color-destructive)]/40 bg-[var(--color-destructive)]/5 px-3 py-2 text-sm text-[var(--color-destructive)]">
             {error}

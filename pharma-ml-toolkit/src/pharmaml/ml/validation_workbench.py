@@ -20,6 +20,8 @@ def nested_ridge_validation(
     frame: pd.DataFrame, *, features: list[str], target: str, group: str | None = None,
     outer_folds: int = 3, inner_folds: int = 3, seed: int = 42,
     on_fold: Callable[[int, int], bool | None] | None = None,
+    completed_records: list[dict[str, Any]] | None = None,
+    on_fold_result: Callable[[dict[str, Any], int, int], None] | None = None,
 ) -> dict[str, Any]:
     """Estimate a ridge tuning procedure using nested folds and training-only preprocessing.
 
@@ -58,10 +60,14 @@ def nested_ridge_validation(
     else:
         outer = KFold(n_splits=outer_folds, shuffle=True, random_state=seed)
     X, y = frame[features], frame[target]
-    records = []
-    if on_fold is not None and on_fold(0, outer_folds) is False:
+    records = [dict(row) for row in (completed_records or [])]
+    if len(records) > outer_folds or any(row.get("fold") != index for index, row in enumerate(records, 1)):
+        raise DataValidationError("completed fold checkpoints must be a contiguous prefix of this validation plan")
+    if on_fold is not None and on_fold(len(records), outer_folds) is False:
         raise JobCancelled("nested CV cancelled before the first fold")
     for fold, (training, evaluation) in enumerate(outer.split(X, y, groups), 1):
+        if fold <= len(records):
+            continue
         X_train, y_train = X.iloc[training], y.iloc[training]
         if X_train.isna().all().any():
             raise DataValidationError("an outer training fold has an entirely missing feature")
@@ -77,9 +83,12 @@ def nested_ridge_validation(
                               scoring="neg_mean_absolute_error", cv=inner, error_score="raise")
         search.fit(X_train, y_train, groups=inner_groups)
         predictions = search.predict(X.iloc[evaluation])
-        records.append({"fold": fold, "train_rows": len(training), "test_rows": len(evaluation),
-                        "mae": float(mean_absolute_error(y.iloc[evaluation], predictions)),
-                        "selected_alpha": float(search.best_params_["estimator__alpha"])})
+        fold_record = {"fold": fold, "train_rows": len(training), "test_rows": len(evaluation),
+                       "mae": float(mean_absolute_error(y.iloc[evaluation], predictions)),
+                       "selected_alpha": float(search.best_params_["estimator__alpha"])}
+        records.append(fold_record)
+        if on_fold_result is not None:
+            on_fold_result(dict(fold_record), fold, outer_folds)
         if on_fold is not None and on_fold(fold, outer_folds) is False:
             raise JobCancelled("nested CV cancelled at an outer fold boundary")
     scores = [row["mae"] for row in records]
