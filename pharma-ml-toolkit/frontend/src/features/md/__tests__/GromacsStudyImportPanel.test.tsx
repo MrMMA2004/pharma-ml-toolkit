@@ -165,7 +165,7 @@ describe("GromacsStudyImportPanel", () => {
 
     const ligandSelect = screen.getByLabelText("Ligand");
     await user.selectOptions(ligandSelect, "Ligand B");
-    expect(screen.getByText("0.9")).toBeInTheDocument();
+    expect(screen.getAllByText("0.9").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/needs at least two metric series/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Download global summary CSV" }));
