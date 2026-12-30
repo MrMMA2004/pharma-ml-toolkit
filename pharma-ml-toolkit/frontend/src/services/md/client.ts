@@ -1079,7 +1079,7 @@ export const mdApi = {
     }
     const form = new FormData();
     let totalBytes = 0;
-    for (const [index, file] of options.files.entries()) {
+    for (const file of options.files) {
       const suffix = file.name.split(".").pop()?.toLowerCase() ?? "";
       if (suffix !== "xvg" && suffix !== "ndx") {
         throw new Error(`selected file ${file.name} is not an .xvg or .ndx export`);
