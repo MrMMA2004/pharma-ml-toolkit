@@ -95,7 +95,7 @@ jobs:
       - name: Regenerate the API types from the contract and fail on drift
         run: |
           npm --prefix frontend run generate:types
-          git diff --exit-code -- pharma-ml-toolkit/frontend/src/types/api.d.ts
+          git diff --exit-code -- frontend/src/types/api.d.ts
 
       - name: Retain generated API types for drift diagnostics
         if: always()
