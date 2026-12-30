@@ -310,8 +310,10 @@ def _normalised_evidence(
                 n_invalid,
             )
             values = values.where(np.isfinite(values))
-        span = values.max() - values.min()
-        if span == 0:
+        lower = float(values.min())
+        upper = float(values.max())
+        scale = max(abs(lower), abs(upper))
+        if upper == lower:
             _LOG.warning("column %r has zero variance; scoring it as 0.5", col)
             # The neutral 0.5 must honour the NaN policy too: rows whose
             # value in THIS column is NaN/inf stay NaN (the warning above
@@ -321,7 +323,13 @@ def _normalised_evidence(
                 pd.Series(0.5, index=frame.index).where(values.notna())
             )
             continue
-        unit = (values - values.min()) / span
+        # Scale before subtracting: max-min can overflow for perfectly
+        # finite values near the float64 limits (e.g. -1e308, +1e308),
+        # producing NaN consensus scores from valid inputs.
+        scaled = values / scale
+        scaled_lower = lower / scale
+        scaled_span = upper / scale - scaled_lower
+        unit = (scaled - scaled_lower) / scaled_span
         if not direction.get(col, not col.endswith(("energy", "affinity"))):
             # Default: binding-energy/affinity columns (names ending in
             # "energy" or "affinity") are "lower is better".
