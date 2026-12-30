@@ -35,7 +35,7 @@ class InferentialAnalyzeRequest(BaseModel):
     groups: list[InferentialGroup] = Field(min_length=2, max_length=MAX_GROUPS)
 
 
-def _records(frame) -> list[dict[str, Any]]:
+def _row_records(frame) -> list[dict[str, Any]]:
     return [
         {str(key): json_safe(value) for key, value in row.items()}
         for row in frame.to_dict(orient="records")
@@ -106,7 +106,7 @@ def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]
                 })
             return rows
 
-        anova_rows = _records(anova)
+        anova_rows = _row_records(anova)
         if not anova_rows:
             raise DataValidationError("Welch ANOVA returned no result")
         anova_row = anova_rows[0]

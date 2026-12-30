@@ -806,8 +806,8 @@ after adding new public functions.
 | `hungarian_rmsd` | function | The Hungarian-assignment RMSD (``spyrmsd/hungarian.py``). |
 | `kabsch_rmsd` | function | The RMSD after the optimal Kabsch superposition. |
 | `kabsch_transform` | function | The Kabsch rigid transformation superposing A onto B. |
-| `ligand_efficiency` | function | Ligand efficiency ``LE = |ΔG| / N_heavy`` (kcal/mol per atom). |
-| `ligand_efficiency_series` | function | Vectorised ligand-efficiency column for a docking summary table. |
+| `ligand_efficiency` | function | Signed docking-score proxy ``LE_score = -score / N_heavy`` (kcal/mol per atom). |
+| `ligand_efficiency_series` | function | Vectorised signed docking-score-per-heavy-atom proxy for a summary table. |
 | `list_file_names` | function | List the stems of all files with ``extension`` in a directory. |
 | `load_ligand_csv` | function | Load a ligand library from CSV/TSV (or Excel). |
 | `locate_engine_binary` | function | Locate an engine, but do not claim it is runnable on the current host. |
@@ -977,7 +977,7 @@ after adding new public functions.
 | `plot_descriptor_distributions` | function | Histogram grid over the numeric columns of a table. |
 | `plot_dose_accumulation` | function | One-compartment superposition of an intermittent IV regimen. |
 | `plot_edf` | function | The empirical CDF of the completed trials' scores (100x-160). |
-| `plot_energy_distribution` | function | Histogram of per-ligand best binding energies (kcal/mol). |
+| `plot_energy_distribution` | function | Histogram of per-ligand best docking scores (kcal/mol). |
 | `plot_feature_importance` | function | Top-N feature importances as horizontal bars. |
 | `plot_gene_phenotype_concordance` | function | Per-isolate stacked concordance bars with the session CI. |
 | `plot_genome_qc` | function | The two-panel assembly-QC figure (N50 vs length; GC vs ambiguous). |
@@ -1028,7 +1028,7 @@ after adding new public functions.
 | `plot_surveillance_trend` | function | Line + marker trend per series with per-point denominators. |
 | `plot_table_comparison` | function | Overlap breakdown of a ligand-table :class:`TableComparison`. |
 | `plot_timeline` | function | Per-trial duration bars coloured by state (100x-160). |
-| `plot_top_ligands` | function | Horizontal bars of the strongest-binding ligands. |
+| `plot_top_ligands` | function | Horizontal bars of ligands with the most favorable docking scores. |
 | `plot_training_history` | function | Epoch-by-epoch loss curves with the early-stopping verdict. |
 | `pose_control_statistics` | function | Best-pose statistics against a control score (part26 §6). |
 | `require_matplotlib` | function | Import matplotlib lazily and pick the right backend. |

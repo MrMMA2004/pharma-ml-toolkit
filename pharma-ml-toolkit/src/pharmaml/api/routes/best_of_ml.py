@@ -39,7 +39,7 @@ MAX_UNIQUE_ITEMS = 30
 MAX_ANN_VECTORS = 1_500
 
 
-def _dataset_frame(request: Request, dataset_id: str) -> tuple[Any, pd.DataFrame]:
+def _dataset_with_frame(request: Request, dataset_id: str) -> tuple[Any, pd.DataFrame]:
     store = request.app.state.dataset_store
     record = store.get(dataset_id)
     if record is None:
@@ -184,7 +184,7 @@ def differential_privacy(req: DifferentialPrivacyRequest, request: Request) -> d
     persistence = request.app.state.persistence
     if persistence is None:
         raise HTTPException(status_code=503, detail="Persistent SQLite storage is required; ephemeral DP releases are disabled.")
-    record, frame = _dataset_frame(request, req.dataset_id)
+    record, frame = _dataset_with_frame(request, req.dataset_id)
     if req.column not in frame.columns:
         raise HTTPException(status_code=422, detail=f"Unknown numeric column {req.column!r}.")
     if not pd.api.types.is_numeric_dtype(frame[req.column]):
@@ -303,7 +303,7 @@ def differential_privacy(req: DifferentialPrivacyRequest, request: Request) -> d
 @router.post("/recommender")
 def recommender(req: RecommenderRequest, request: Request) -> dict[str, Any]:
     """Evaluate collaborative filtering on an explicit user/item/rating table."""
-    _record, frame = _dataset_frame(request, req.dataset_id)
+    _record, frame = _dataset_with_frame(request, req.dataset_id)
     columns = [req.user_column, req.item_column, req.rating_column]
     if len(set(columns)) != 3 or any(column not in frame.columns for column in columns):
         raise HTTPException(status_code=422, detail="Choose three distinct existing user/item/rating columns.")
@@ -391,7 +391,7 @@ def recommender(req: RecommenderRequest, request: Request) -> dict[str, Any]:
 @router.post("/ann-search")
 def ann_search(req: AnnSearchRequest, request: Request) -> dict[str, Any]:
     """Benchmark seeded random-hyperplane LSH against exact neighbours."""
-    _record, frame = _dataset_frame(request, req.dataset_id)
+    _record, frame = _dataset_with_frame(request, req.dataset_id)
     try:
         vectors, dropped = _numeric_matrix(frame, req.features, min_rows=req.n_queries + req.k)
         if vectors.shape[0] > MAX_ANN_VECTORS:
@@ -432,7 +432,7 @@ def ann_search(req: AnnSearchRequest, request: Request) -> dict[str, Any]:
 @router.post("/adversarial")
 def adversarial_robustness(req: AdversarialAuditRequest, request: Request) -> dict[str, Any]:
     """Train on one partition and audit adversarial robustness on held-out rows."""
-    _record, frame = _dataset_frame(request, req.dataset_id)
+    _record, frame = _dataset_with_frame(request, req.dataset_id)
     columns = [*req.features, req.target]
     if not req.features or len(req.features) != len(set(req.features)) or req.target in req.features:
         raise HTTPException(status_code=422, detail="Features must be unique and exclude the target.")
@@ -534,7 +534,7 @@ def adversarial_robustness(req: AdversarialAuditRequest, request: Request) -> di
 @router.post("/time-series")
 def time_series_analysis(req: TimeSeriesRequest, request: Request) -> dict[str, Any]:
     """Run ACF/PACF, additive decomposition, CUSUM, window features and spectrum."""
-    _record, frame = _dataset_frame(request, req.dataset_id)
+    _record, frame = _dataset_with_frame(request, req.dataset_id)
     if req.column not in frame.columns or not pd.api.types.is_numeric_dtype(frame[req.column]):
         raise HTTPException(status_code=422, detail="Select an existing numeric series column.")
     work = frame.copy()

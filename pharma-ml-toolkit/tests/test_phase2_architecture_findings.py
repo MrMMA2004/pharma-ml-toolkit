@@ -103,10 +103,23 @@ def test_r03_backend_only_lane_is_the_documented_tauri_shutdown() -> None:
     # and the replay action SHIPPED (the Builder ledger's Replay over
     # mlApi.workflowReplayRun) — both LEFT the table; the census stands
     # at ONE deliberate lane, the desktop-host shutdown.
+    # r781 re-true: the r779 seat's backend-first provenance family
+    # (environment / declared-manifest / compare-manifests /
+    # compare-training-records — contract-pinned with the SPA
+    # reproducibility panel the seated next step) joined the table as
+    # the four documented backend-first lanes the r780 close-out
+    # trued the connection-audit census to (the same five-lane
+    # deliberate set this R03 pin mirrors) — FIVE deliberate lanes.
     assert "POST /api/v1/system/shutdown" in reasons
     assert "Tauri" in reasons["POST /api/v1/system/shutdown"]
+    provenance_lanes = sorted(
+        lane for lane in reasons if "/provenance/" in lane
+    )
+    assert len(provenance_lanes) == 4, provenance_lanes
+    for lane in provenance_lanes:
+        assert "backend-first" in reasons[lane], lane
     card_lanes = sorted(lane for lane in reasons if lane.endswith("card"))
     assert len(card_lanes) == 0, card_lanes
-    # the table stays deliberate: nothing beyond the host lane may
-    # appear unexplained.
-    assert len(reasons) == 1, sorted(reasons)
+    # the table stays deliberate: nothing beyond the host lane and the
+    # four documented provenance lanes may appear unexplained.
+    assert len(reasons) == 5, sorted(reasons)
