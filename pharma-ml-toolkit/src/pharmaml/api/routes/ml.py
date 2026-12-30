@@ -98,9 +98,9 @@ from pharmaml.ml.provenance import (
     environment_snapshot,
     experiment_manifest_from_fingerprint,
 )
-from pharmaml.ml.training_provenance import compare_training_records
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
+from pharmaml.ml.training_provenance import compare_training_records
 from pharmaml.ml.xai import (
     XaiError,
     feature_permutation,
