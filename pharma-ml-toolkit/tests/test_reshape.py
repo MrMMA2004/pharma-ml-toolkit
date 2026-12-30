@@ -176,6 +176,32 @@ class TestGroupby:
         assert got == pytest.approx(expected_a_mean)
         assert "3 groups over compound" in report.detail
 
+    def test_numeric_group_key_is_not_aggregated_by_default(self):
+        frame = pd.DataFrame(
+            {
+                "dose": [1.0, 1.0, 2.0],
+                "response": [5.1, 6.1, 7.2],
+            }
+        )
+        out, _ = groupby_summary(frame, by=["dose"])
+        assert list(out.columns) == [
+            "dose",
+            "response_mean",
+            "response_std",
+            "response_min",
+            "response_max",
+            "response_count",
+        ]
+        assert out["dose"].tolist() == [1.0, 2.0]
+
+    def test_grouping_key_cannot_be_aggregated_explicitly(self, long_frame):
+        with pytest.raises(ValueError, match="grouping columns cannot also be aggregated"):
+            groupby_summary(
+                long_frame,
+                by=["compound"],
+                aggregations={"compound": ["count"], "yield": ["mean"]},
+            )
+
     def test_custom_aggregations_validated(self, long_frame):
         with pytest.raises(ValueError, match="unsupported aggregation\\(s\\).*p05"):
             groupby_summary(long_frame, by=["compound"], aggregations={"yield": ["p05"]})

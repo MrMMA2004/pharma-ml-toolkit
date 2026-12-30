@@ -207,3 +207,40 @@ def test_multiclass_confusion_matrix():
         assert len(fold["confusion_matrix"]) == 3
         assert all(len(row) == 3 for row in fold["confusion_matrix"])
         assert sum(map(sum, fold["confusion_matrix"])) == fold["test_rows"]
+
+
+def test_nested_logistic_resume_reuses_completed_outer_folds(monkeypatch):
+    data = classification_frame()
+    checkpoints = []
+    fit_calls = []
+    original = GridSearchCV.fit
+
+    def spy(self, *args, **kwargs):
+        fit_calls.append(1)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(GridSearchCV, "fit", spy)
+
+    def stop_after_first_fold(done, total):
+        return done < 1
+
+    with pytest.raises(JobCancelled):
+        nested_logistic_validation(
+            data,
+            features=["x", "x2"],
+            target="label",
+            on_fold=stop_after_first_fold,
+            on_fold_result=lambda record, _done, _total: checkpoints.append(record),
+        )
+    assert len(checkpoints) == 1 and checkpoints[0]["fold"] == 1
+    assert len(fit_calls) == 1
+
+    resumed = nested_logistic_validation(
+        data,
+        features=["x", "x2"],
+        target="label",
+        completed_records=checkpoints,
+    )
+    assert len(fit_calls) == 3
+    complete = nested_logistic_validation(data, features=["x", "x2"], target="label")
+    assert resumed == complete

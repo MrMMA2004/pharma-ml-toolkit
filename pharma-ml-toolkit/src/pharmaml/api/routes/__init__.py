@@ -13,11 +13,13 @@ from fastapi import APIRouter
 
 from . import (
     admet,
+    advanced_validation,
     algorithms,
     amr,
     applicability_domain,
     artifacts,
     audit,
+    best_of_ml,
     capabilities,
     chemistry,
     cleaning,
@@ -32,6 +34,7 @@ from . import (
     generative,
     glossary,
     health,
+    inferential,
     jobs,
     md,
     ml,
@@ -49,6 +52,7 @@ from . import (
     sampling,
     semi_supervised,
     system,
+    table_tools,
     unsupervised,
     visualization,
     workflow,
@@ -74,10 +78,14 @@ api_router.include_router(amr.router)
 api_router.include_router(algorithms.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
+api_router.include_router(table_tools.router)
 api_router.include_router(distributions.router)
+api_router.include_router(inferential.router)
 api_router.include_router(cleaning.router)
 api_router.include_router(sampling.router)
 api_router.include_router(ml.router)
+api_router.include_router(best_of_ml.router)
+api_router.include_router(advanced_validation.router)
 api_router.include_router(artifacts.router)
 api_router.include_router(dl.router)
 api_router.include_router(semi_supervised.router)

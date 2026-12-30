@@ -574,3 +574,51 @@ class TestMol2LigandLane:
             if r["kind"] == "structure" and r["filename"].endswith(".mol2")
         )
         assert row["content_type"] == "chemical/x-mol2"
+
+
+class TestCanonicalLigandReconciliation:
+    def test_exact_standard_inchi_matches_alternative_smiles_but_preserves_stereo(self, client):
+        pytest.importorskip("rdkit.Chem.inchi")
+        response = client.post(
+            "/api/v1/docking/ligands/reconcile",
+            headers=auth_headers(),
+            json={
+                "left": [
+                    {"name": "benzene reference", "smiles": "c1ccccc1"},
+                    {"name": "ethanol reference", "smiles": "CCO"},
+                    {"name": "alanine stereo A", "smiles": "N[C@@H](C)C(=O)O"},
+                ],
+                "right": [
+                    {"name": "benzene alternate", "smiles": "C1=CC=CC=C1"},
+                    {"name": "ethanol alternate", "smiles": "OCC"},
+                    {"name": "alanine stereo B", "smiles": "N[C@H](C)C(=O)O"},
+                ],
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["identity_basis"].startswith("exact full Standard InChI 1S")
+        assert body["counts"]["exact_matches"] == 2
+        assert body["counts"]["left_only"] == 1
+        assert body["counts"]["right_only"] == 1
+        assert {row["molecular_formula"] for row in body["matched"]} == {"C6H6", "C2H6O"}
+        assert all(row["standard_inchi"].startswith("InChI=1S/") for row in body["matched"])
+        assert "no separate salt stripping" in body["identity_policy"]["normalization"]
+
+    def test_invalid_smiles_are_rejected_and_never_receive_an_identity(self, client):
+        pytest.importorskip("rdkit.Chem.inchi")
+        response = client.post(
+            "/api/v1/docking/ligands/reconcile",
+            headers=auth_headers(),
+            json={
+                "left": [{"name": "broken", "smiles": "C1CC"}],
+                "right": [{"name": "ethanol", "smiles": "CCO"}],
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["counts"]["rejected"] == 1
+        assert body["rejected"][0]["side"] == "left"
+        assert body["rejected"][0]["name"] == "broken"
+        assert body["left_only"] == []
+        assert body["right_only"][0]["standard_inchi_key"]

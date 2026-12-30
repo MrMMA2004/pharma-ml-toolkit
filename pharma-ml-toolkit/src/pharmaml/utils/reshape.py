@@ -251,10 +251,25 @@ def groupby_summary(
         raise ValueError("groupby needs at least one key column")
 
     if aggregations is None:
-        numeric = list(frame.select_dtypes("number").columns)
-        aggregations = {c: ["mean", "std", "min", "max", "count"] for c in numeric}
+        numeric = [
+            column
+            for column in frame.select_dtypes("number").columns
+            if column not in by
+        ]
+        aggregations = {
+            column: ["mean", "std", "min", "max", "count"]
+            for column in numeric
+        }
     if not aggregations:
-        raise ValueError("no columns to aggregate — pass aggregations or include numeric columns")
+        raise ValueError(
+            "no numeric value columns remain after excluding the grouping keys"
+        )
+    grouping_aggregations = [column for column in aggregations if column in by]
+    if grouping_aggregations:
+        raise ValueError(
+            "grouping columns cannot also be aggregated: "
+            + ", ".join(map(str, grouping_aggregations))
+        )
     for column, aggs in aggregations.items():
         _require_columns(frame, [column], "frame")
         bad = [a for a in aggs if a not in SUPPORTED_AGGREGATIONS]

@@ -76,6 +76,7 @@ __all__ = [
     "ENGINES",
     "campaign_census",
     "campaigns_root",
+    "canonical_ligand_identity",
     "dock_smiles_batch",
     "engine_catalog",
     "parse_ligand_structure",
@@ -234,6 +235,53 @@ def require_rdkit():
             "From the toolkit package root, run:  python -m pip install -e '.[chem]'"
         ) from exc
     return Chem
+
+
+def canonical_ligand_identity(smiles: str) -> dict[str, str]:
+    """Return a stereo-preserving canonical identity from RDKit.
+
+    The exact reconciliation key is the full Standard InChI, not the
+    display name, formula, or a filename. Standard InChI normalization is
+    explicitly part of this contract; there is no separate salt stripping,
+    charge neutralization, tautomer enumeration, or substructure matching.
+    """
+    Chem = require_rdkit()
+    try:
+        from rdkit.Chem import inchi, rdMolDescriptors
+    except ImportError as exc:
+        raise DependencyError(
+            "RDKit InChI support is required for canonical ligand reconciliation."
+        ) from exc
+
+    source = str(smiles).strip()
+    if not source or len(source) > 2000:
+        raise DataValidationError("SMILES must be non-empty and at most 2,000 characters.")
+    molecule = Chem.MolFromSmiles(source)
+    if molecule is None:
+        raise DataValidationError("RDKit could not parse this SMILES.")
+    try:
+        canonical_smiles = Chem.MolToSmiles(
+            molecule, canonical=True, isomericSmiles=True
+        )
+        standard_inchi = inchi.MolToInchi(molecule)
+        standard_inchi_key = inchi.MolToInchiKey(molecule)
+        formula = rdMolDescriptors.CalcMolFormula(molecule)
+    except Exception as exc:
+        raise DependencyError(
+            f"RDKit could not produce a canonical Standard InChI identity: {exc}"
+        ) from exc
+    if not standard_inchi.startswith("InChI=1S/") or not standard_inchi_key:
+        raise DependencyError(
+            "The installed RDKit build did not return a valid Standard InChI/InChIKey."
+        )
+    return {
+        "canonical_isomeric_smiles": canonical_smiles,
+        "standard_inchi": standard_inchi,
+        "standard_inchi_key": standard_inchi_key,
+        "molecular_formula": formula,
+        "identity_status": "verified",
+        "identity_basis": "RDKit Standard InChI 1S; stereochemistry retained where specified",
+    }
 
 
 def parse_ligand_structure(

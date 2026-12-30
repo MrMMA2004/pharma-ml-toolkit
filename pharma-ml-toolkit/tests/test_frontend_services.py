@@ -282,7 +282,7 @@ def test_job_view_fields_mirror_the_backend_public() -> None:
 
 
 def test_dataset_rest_surface_covered() -> None:
-    backend = _backend_routes("datasets.py")
+    backend = _backend_routes("datasets.py") | _backend_routes("table_tools.py")
     # the §15.4 quality lane's route (r351) lives in its own service
     # module — services/quality/client.ts — not the datasets client;
     # the expected set keeps it separated so each client's coverage
@@ -305,6 +305,8 @@ def test_dataset_rest_surface_covered() -> None:
         # DS-5 (r388): the pIC50 endpoint-preparation lane — the
         # potency-target verb over the REAL prepare_pic50_dataset engine
         "/api/v1/datasets/{dataset_id}/endpoint": {"POST"},
+        # Legacy Table Tools migrated to the installable Datasets Inspect surface.
+        "/api/v1/datasets/{dataset_id}/reshape": {"POST"},
         # part25 Phase 9 — the managed bulk lifecycle: the trash view,
         # the dependency preview, and the bulk delete/restore pair
         "/api/v1/datasets/trash": {"GET"},
@@ -340,6 +342,86 @@ def test_dataset_rest_surface_covered() -> None:
     assert quality_lane.keys() <= quality_paths, (
         f"the quality client lost its route: {sorted(quality_lane.keys())} "
         f"not in {sorted(quality_paths)}"
+    )
+
+
+def test_molecule_surgery_route_is_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("generative.py")
+    path = "/api/v1/generative/surgery"
+    assert backend.get(path) == {"POST"}, (
+        f"the Generative molecule-surgery route moved: {backend.get(path)}"
+    )
+
+    client = _read(SERVICES / "generative" / "surgery.ts")
+    assert path in _frontend_path_set(client), "the molecule-surgery client lost its API route"
+
+
+def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("advanced_validation.py")
+    expected = {
+        "/api/v1/ml/advanced-validation/nested": {"POST"},
+        "/api/v1/ml/advanced-validation/uncertainty": {"POST"},
+        "/api/v1/ml/advanced-validation/probability-calibration": {"POST"},
+    }
+    assert backend == expected, f"advanced validation routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "advancedValidation.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, f"advanced validation client lost routes: {sorted(missing)}"
+
+
+def test_image_lab_matrix_rest_surface_covered() -> None:
+    backend = _backend_routes("visualization.py")
+    path = "/api/v1/visualization/matrix"
+    assert backend.get(path) == {"POST"}, (
+        f"the Image Lab matrix route moved: {backend.get(path)}"
+    )
+
+    client = _read(SERVICES / "visualization" / "imageLab.ts")
+    assert path in _frontend_path_set(client), "the Image Lab client lost its matrix route"
+
+
+def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("advanced_validation.py")
+    expected = {
+        "/api/v1/ml/advanced-validation/nested": {"POST"},
+        "/api/v1/ml/advanced-validation/uncertainty": {"POST"},
+        "/api/v1/ml/advanced-validation/probability-calibration": {"POST"},
+    }
+    assert backend == expected, f"advanced validation routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "advancedValidation.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, f"advanced validation client lost routes: {sorted(missing)}"
+
+
+def test_best_of_ml_rest_surface_covered() -> None:
+    backend = _backend_routes("best_of_ml.py")
+    expected = {
+        "/api/v1/ml/best-of-ml/privacy": {"POST"},
+        "/api/v1/ml/best-of-ml/recommender": {"POST"},
+        "/api/v1/ml/best-of-ml/ann-search": {"POST"},
+        "/api/v1/ml/best-of-ml/adversarial": {"POST"},
+        "/api/v1/ml/best-of-ml/time-series": {"POST"},
+        "/api/v1/ml/best-of-ml/association-rules": {"POST"},
+    }
+    assert backend == expected, f"Best-of-ML backend routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "bestOfMl.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, f"Best-of-ML frontend client lost routes: {sorted(missing)}"
+
+
+def test_inferential_analysis_rest_surface_covered() -> None:
+    backend = _backend_routes("inferential.py")
+    expected = {"/api/v1/inferential/analyze": {"POST"}}
+    assert backend == expected, f"the inferential routes moved: {backend}"
+
+    client = _read(SERVICES / "ml" / "inferential.ts")
+    frontend_paths = _frontend_path_set(client)
+    missing = expected.keys() - frontend_paths
+    assert not missing, (
+        f"the inferential client lost backend routes: {sorted(missing)}"
     )
 
 

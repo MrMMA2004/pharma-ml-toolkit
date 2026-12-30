@@ -5,6 +5,8 @@ import {
   FileUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VinaFolderScanPanel } from "@/components/docking/VinaFolderScanPanel";
+import { LigandReconciliationPanel } from "@/components/docking/LigandReconciliationPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -2998,6 +3000,7 @@ export function DockingPage({  stageRequest = null,
 
       {stage === "ligands" && (
         <>
+        <LigandReconciliationPanel />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
@@ -4832,6 +4835,11 @@ export function DockingPage({  stageRequest = null,
 
       {stage === "poses" && (
         <>
+        <VinaFolderScanPanel onSelectLog={(content) => {
+          setVinaText(content);
+          setVinaResult(null);
+          setVinaError(null);
+        }} />
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>

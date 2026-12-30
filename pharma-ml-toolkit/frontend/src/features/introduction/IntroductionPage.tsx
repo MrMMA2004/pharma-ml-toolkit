@@ -19,6 +19,7 @@ import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { DatabasePreferences } from "@/components/system/DatabasePreferences";
 import { DesignDirectionsCard } from "@/features/introduction/DesignDirectionsCard";
 import { DiagnosticsCard } from "@/components/system/DiagnosticsCard";
+import { SessionReportPanel } from "@/components/system/SessionReportPanel";
 import { JobCenterCard } from "@/components/system/JobCenterCard";
 import { StartupRecoveryNotice } from "@/components/system/StartupRecoveryNotice";
 import {
@@ -358,6 +359,9 @@ export function IntroductionPage({
               cache cleanup, beside the database/backup half it completes */}
           <div className="mt-12">
             <DiagnosticsCard />
+          </div>
+          <div className="mt-8">
+            <SessionReportPanel />
           </div>
         </>
       )}
