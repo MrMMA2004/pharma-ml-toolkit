@@ -72,6 +72,8 @@ True
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -123,11 +125,24 @@ def ligand_efficiency(affinity_kcal_mol: float, num_heavy_atoms: int) -> float:
     DataValidationError
         If the atom count is not a positive integer.
     """
-    if not isinstance(num_heavy_atoms, (int, np.integer)) or num_heavy_atoms <= 0:
+    if (
+        not isinstance(affinity_kcal_mol, (int, float, np.integer, np.floating))
+        or isinstance(affinity_kcal_mol, (bool, np.bool_))
+        or not math.isfinite(float(affinity_kcal_mol))
+    ):
+        raise DataValidationError(
+            "affinity_kcal_mol must be a finite numeric docking score, "
+            f"got {affinity_kcal_mol!r}"
+        )
+    if (
+        not isinstance(num_heavy_atoms, (int, np.integer))
+        or isinstance(num_heavy_atoms, (bool, np.bool_))
+        or num_heavy_atoms <= 0
+    ):
         raise DataValidationError(
             f"num_heavy_atoms must be a positive integer, got {num_heavy_atoms!r}"
         )
-    return abs(affinity_kcal_mol) / num_heavy_atoms
+    return abs(float(affinity_kcal_mol)) / int(num_heavy_atoms)
 
 
 def ligand_efficiency_series(
@@ -164,10 +179,12 @@ def ligand_efficiency_series(
                 f"column {col!r} missing; available: {list(frame.columns)}"
             )
     affinities = pd.to_numeric(frame[affinity_col], errors="coerce")
-    n_missing = int(affinities.isna().sum())
+    finite = np.isfinite(affinities.to_numpy(dtype=float, na_value=np.nan))
+    affinities = affinities.where(finite)
+    n_missing = int((~finite).sum())
     if n_missing:
         _LOG.warning(
-            "column %r has %d missing/non-numeric affinity value(s); "
+            "column %r has %d missing/non-numeric/non-finite affinity value(s); "
             "their ligand efficiencies will be NaN",
             affinity_col,
             n_missing,
@@ -202,6 +219,10 @@ def _normalised_evidence(
         raise DataValidationError(
             "columns list is empty -- pass the evidence columns to combine"
         )
+    if len(set(columns)) != len(columns):
+        raise DataValidationError(
+            "columns must be unique; duplicate evidence would be double-counted"
+        )
     missing = [c for c in columns if c not in frame.columns]
     if missing:
         raise DataValidationError(f"missing columns {missing} for rescoring")
@@ -209,23 +230,43 @@ def _normalised_evidence(
         raise DataValidationError(
             "frame is empty -- consensus_rescore needs at least one row"
         )
-    if weights is not None and len(weights) != len(columns):
+    if weights is None:
+        effective_weights = [1.0] * len(columns)
+    else:
+        try:
+            effective_weights = list(weights)
+        except TypeError as exc:
+            raise DataValidationError("consensus weights must be a sequence of finite numbers") from exc
+    if len(effective_weights) != len(columns):
         raise DataValidationError(
-            f"got {len(weights)} weights for {len(columns)} columns"
+            f"got {len(effective_weights)} weights for {len(columns)} columns"
         )
-    if not weights:
-        weights = [1.0] * len(columns)
+    parsed_weights: list[float] = []
+    for value in effective_weights:
+        if (
+            not isinstance(value, (int, float, np.integer, np.floating))
+            or isinstance(value, (bool, np.bool_))
+            or not math.isfinite(float(value))
+        ):
+            raise DataValidationError(
+                f"consensus weights must be finite numbers, got {value!r}"
+            )
+        parsed_weights.append(float(value))
     # Negative or all-zero weights divide by zero inside pandas (a silent
     # NaN Series, not an exception) -- reject them with a named error.
-    if any(w < 0 for w in weights):
+    if any(weight < 0 for weight in parsed_weights):
         raise DataValidationError(
             "consensus weights must be non-negative, got "
-            f"{weights} (use higher_is_better to flip a column's direction)"
+            f"{parsed_weights} (use higher_is_better to flip a column's direction)"
         )
-    if sum(weights) <= 0:
+    largest_weight = max(parsed_weights, default=0.0)
+    if largest_weight <= 0:
         raise DataValidationError(
-            f"consensus weights must not all be zero, got {weights}"
+            f"consensus weights must not all be zero, got {parsed_weights}"
         )
+    # Scaling by the largest finite weight prevents overflow when several
+    # individually valid, very large weights are combined.
+    weights = [weight / largest_weight for weight in parsed_weights]
 
     direction = higher_is_better or {}
     normalised: list[pd.Series] = []
