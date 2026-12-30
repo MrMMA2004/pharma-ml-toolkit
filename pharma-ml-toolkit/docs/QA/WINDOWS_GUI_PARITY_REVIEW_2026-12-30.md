@@ -12,7 +12,7 @@ The audit compared:
 - The separate Next.js Web Console cards under `src/components/explorer/playground/`.
 - The full `upload/` inventory, including old scripts, notebooks, executables, screenshots, design prompts, and project archives.
 
-The clearest safe parity gap was the legacy **Table Tools** surface. Its eight operations already had validated Python engines and tests, but the installable Datasets workflow did not expose them. This gap is implemented on branch `feat/windows-gui-legacy-parity-2026-12-30` as a single Datasets Inspect panel, without adding a ninth stage or mutating source datasets.
+The initial parity pass restored the legacy **Table Tools** surface as a single Datasets Inspect panel, without adding a ninth stage or mutating source datasets. This follow-up additionally restores local saved-uncertainty report comparison and ranked Vina folder summaries with digest-verified CSV export.
 
 A second domain gap is now addressed on this branch: the legacy Cell-line Biology workbench could load real response and expression tables, while the installable ML Drug Response lane was a synthetic seeded CaDRReS demonstration. The new dataset-backed Cell-line Biology panel uses the registered Datasets, the maintained `pharmaml.biology` engines, session-secured API and the existing ML result/download path; it does not replace or relabel the synthetic demo.
 
@@ -48,7 +48,7 @@ The Web Console has its own card directory and 31 playground components. It is n
 
 Relevant Web Console surfaces include data tools, feature factory, ML/DL playgrounds, biology playground, response AI, chem lab, ligand preparation/reconciliation, docking extras/parser, Vina folder scan, generative extras, consensus re-score, MCTS, heatmap explorer, MD analysis, PK simulator, PD effect, calibration, diagnostics, and session reports.
 
-A web card is not automatically a Windows parity requirement. Porting is justified only when there is a supported backend engine, a safe local data path, a clear domain workflow owner, and tests. Browser-only file-system assumptions and remote-only UI should not be copied into the offline desktop.
+A web card is not automatically a Windows parity requirement. Porting is justified only when there is a supported backend engine, a safe local data path, a clear domain workflow owner, and tests. Browser-only file-system assumptions and remote-only UI should not be copied into the offline desktop. The Vina folder scan was the concrete safe exception: it now uses the existing bounded native Tauri picker and maintained artifact-save contract; fuzzy ligand reconciliation remains deferred.
 
 ### Uploaded materials
 
@@ -74,6 +74,26 @@ The following disposition rules were applied:
 | Design-system / master prompts | Reference only | Adopt only requirements that remain consistent with the currently implemented ten-workflow design system and source-of-truth documentation. |
 | Notebooks, screenshots, archives, pasted notes | Evidence only | They do not establish a safe production feature or a maintained API contract by themselves. |
 
+#### Reconciled source-by-source disposition
+
+The tracked inventory contains **60 tree entries: 53 files and 7 directories**. The 53 files comprise 18 Python scripts, 8 Windows executables, 5 PDFs, 9 text files, 3 PNGs, 3 notebooks, 2 ZIP archives, 1 DOCX, 1 RAR, 1 CONF file and 2 RTF files.
+
+| Source group | Current supported replacement / decision | Packaging decision |
+|---|---|---|
+| `Applicability_domain_analysis.py` | `pharmaml.ml.applicability`, kNN/Williams-domain measures, bootstrap uncertainty, reliability figure, ML Applicability Domain lane and CLI | Do not add a second AD implementation. |
+| `MD_analysis.py` | `pharmaml.md.xvg`, `pharmaml.md.study`, registered MD workflow and GROMACS import | Do not execute the uploaded script or bundle GROMACS; parse supported exported data through maintained engines. |
+| `extracted_ali_code/…/Ml/D2.py` | `prepare_pic50_dataset`, `permutation_feature_importance`, `plot_permutation_importance`, ECFP3 family, quantile prediction intervals and SHAP modules | Scientific methods are absorbed, but the script's fixed high `N_JOBS` and broad warning suppression are not copied. |
+| `extracted_ali_code/…/Ml/pred.py` | Model Registry, model-bundle persistence, feature manifest and typed inference contracts | Do not use its pickle-only/manual-column-order inference path. |
+| `mismatchcheck.py`, `mismatch2.py` and `niggamatch.py` | Docking torsion audit: TORSDOF vs active REMARK torsion definitions vs BRANCH count, with MGLTools/Meeko convention handling | Use maintained parser; no Excel-only or fixed-path batch script. |
+| `pdbfromsmile.py`, `nigga.py`, `pdbqtgeneration.py`, `niggaqt.py` | Maintained SMILES→3D ligand generation, Meeko preparation and PDB/PDBQT/SDF workflows | Do not restore Python-2/MGLTools assumptions or arbitrary subprocess execution. |
+| `niggavinamulti.py`, `niggavina.py`, `batch.py`, `vinar.py`, `vinar_multiple.py`, `vina_reader.py`, `adder.py` | `docking.run_vina`, resource-aware `run_vina_batch`, skip-existing resume, config parsing, pose parsing, receptor distribution and the new ranked native folder scan | Keep external docking engines under the maintained dependency/provenance/release inventory. |
+| `fak_ml.ipynb`, `look.ipynb`, `xxx.ipynb` | Feature Factory, Datasets inspection, ML workflow and notebooks that use fold-local preprocessing | `xxx.ipynb`'s pre-split feature selection/scaling is explicitly rejected as leakage-prone. Notebooks are not copied into the installer. |
+| `کدهای ماشین لرنینگ.rar` and `pharma-ml-toolkit-v1.2.314.zip` | Reusable methods have been audited into the maintained `pharmaml` package; archives remain evidence, not runtime dependencies | Do not unpack or execute bundled binaries/scripts at installation time. |
+| PDFs, prompts, DOCX, screenshots, `skill.txt`, `ظظظ.txt` and pasted notes | Historical requirements, blocker evidence, design reference and user-reported issues | Reference material only; adopt an item only after reconciliation with current architecture and tests. |
+| `autodock4.exe`, `autogrid4.exe`, `vina.exe`, duplicate Vina binaries and `vina_split.exe` | External engines whose API/process lifecycle is owned by maintained docking integration | No executable from `upload/` was run or added to the MSI. Verify origin, version, licence, signature, SHA-256, architecture and update/removal behavior through the release dependency inventory first. |
+
+This is an inventory disposition, not a claim that every historical script is runnable or that each archived binary is redistributable. For Deep Learning, the current Model Registry imports compatible tabular bundles; graph, sequence-CNN and autoencoder inference retain their dedicated workflow paths rather than pretending that every architecture is a generic tabular bundle.
+
 ## Parity matrix
 
 Legend: **Present** = current Windows GUI has an owned workflow; **Implemented in this branch** = included in this branch but awaits CI / installed-app acceptance; **Partial / verify** = overlapping functionality exists but parity is not yet demonstrated; **Gap** = no equivalent user-facing lane was confirmed on the current main branch.
@@ -94,7 +114,7 @@ Legend: **Present** = current Windows GUI has an owned workflow; **Implemented i
 | Bacteriology and AMR | Bacteriology & AMR | Present | This is not automatically equivalent to the legacy Cell Lines / drug-response workbench. |
 | Cell-line expression / drug-response workbench | Machine Learning → Drug Response → Cell-line Biology | Implemented in this branch | Dataset-backed screen audit, replicate QC, median collapse, sensitivity matrix/calls, MAD ranking and expression-response biomarker discovery with BH-FDR; source datasets remain unchanged. |
 | ResponseAI family / multi-response workflow | ML or domain-owned response lane | Partial / verify | Separate generic response modelling from synthetic demo cards; require real data contracts, target semantics, and validation tests. |
-| Nested validation, three-way uncertainty and binary probability recalibration | ML → Evaluate | Implemented in this branch | Uses registered train/calibration/test datasets, exact key-overlap checks and the shared nested/uncertainty/recalibration engines. Nested execution remains synchronous without fold cancellation. |
+| Nested validation, three-way uncertainty and binary probability recalibration | ML → Evaluate | Present / implemented | Uses registered train/calibration/test datasets and exact key-overlap checks. Nested runs are managed by Job Center with persisted outer-fold checkpoints, progress, cancellation and resume guarded by dataset SHA-256 plus the complete request contract. |
 | Session reports and local run diagnostics | Introduction → System | Implemented / present | Existing Diagnostics, Resource Monitor, Job Center and Audit Trail are retained; the new Session Report uses persisted Runs/Jobs/Artifacts and digest-verified HTML artifact download. |
 | Legacy campaign wizard / active-learning extras | Machine Learning | Partial / verify | Port only if the current active-learning workflow does not already cover the same action and safety gates. |
 | Web Console Chem Lab, Docking Parser, Consensus Re-score, pose/RMSD extras, MCTS and most studio diagnostics | Existing domain workflows | Present / verify | Desktop already has the shared chemistry, docking parse/consensus, MCTS, Diagnostics, Resource Monitor and Job Center paths. Avoid duplicate panels. |
@@ -130,10 +150,10 @@ This table records the 29 legacy UI page/dialog modules individually. "Present" 
 | `responseai.py` | ML Drug Response, Multiresponse, Explainability and pharmacogenomics lanes | Present / verify | The main response-modeling workflows are represented; verify historic report formats and cell-line-specific input assumptions individually. |
 | `settings_page.py` | Application shell settings and design-system theme controls | Present | Keep settings centralized; do not port a second legacy settings screen. |
 | `table_tools.py` | Datasets → Inspect → Table Tools panel on this branch | Implemented in this branch | Eight validated operations restored; see implementation section. |
-| `uncertainty_dialog.py` | ML → Evaluate → Advanced validation | Implemented in this branch | Explicitly registered train/calibration/test inputs, exact key-overlap checks, regression/classification uncertainty and optional diagnostics. Comparing two saved JSON reports remains deferred. |
+| `uncertainty_dialog.py` | ML → Evaluate → Advanced validation | Implemented | Explicit registered train/calibration/test inputs, exact key-overlap checks, regression/classification uncertainty, optional diagnostics and local two-report JSON comparison. Comparison validates provenance schema and all three input SHA-256 values; it never uploads report bytes. |
 | `unsupervised.py` | ML → Unsupervised Learning | Present | Keep clustering/dimensionality-reduction ownership in the current ML workflow. |
 | `utilities.py` | Datasets tools, chemistry, Docking file/ligand workflows and export | Partial | Table merge/filter overlaps are now covered. Legacy table-compare, SMILES annotation, approved-drug filtering and arbitrary docking-folder file operations are not a single coherent new Windows feature; port only those with supported domain contracts and safe managed storage. |
-| `validation_dialog.py` | Machine Learning → Evaluate → Advanced validation | Implemented / partial | Nested Ridge/Logistic validation with inner/outer folds is available; group-aware splitting is supported by the engine. Fold-boundary cancellation/resume remains deferred. |
+| `validation_dialog.py` | Machine Learning → Evaluate → Advanced validation | Implemented | Nested Ridge/Logistic validation uses managed jobs, persisted fold checkpoints, cancellation and resume; group-aware splitting remains supported by the engine. Installed-app restart/recovery acceptance remains pending. |
 
 ## Detailed Web Console component audit
 
@@ -171,15 +191,15 @@ The Web Console remains a separate Next.js surface. Its 31 playground components
 | `session-report.tsx` | Introduction → System → Session Report | Implemented in this branch | Builds an HTML report from persisted Runs, Jobs, managed Artifacts and up to ten run environment snapshots, then uses the SHA-256 verified Tauri save lane. |
 | `studio-diagnostics.tsx` | Introduction → System / application shell | Present | Existing DiagnosticsCard, ResourceMonitor, Job Center and Audit Trail own the desktop diagnostics task; no duplicate card was created. Installed MSI/WebView2 acceptance remains required. |
 | `surgery-cards.tsx` | Generative AI → Generate → Molecule Surgery | Implemented in this branch | Ports RDKit ring-topology moves and seeded scaffold-hop crossover; reports non-viable children, preserves seed/parents and stores the structure grid as a managed artifact. Does not claim synthesis/activity. |
-| `vina-folder-scan.tsx` | Molecular Docking → Campaign / Inspect | Partial / intentionally bounded | Existing campaign storage and Vina/DLG parsers cover managed campaign outputs. Recursive arbitrary-directory scanning is not ported; use an explicit Tauri file-selection contract and managed import manifest before adding it. |
+| `vina-folder-scan.tsx` | Molecular Docking → Poses → Recursive Vina Folder Scan | Implemented / bounded | The existing Tauri picker applies depth/file/entry/byte limits and skips links/reparse points. The Windows panel ranks per-log affinity, retains unscored runs, opens a selected log in the backend parser and exports summary-only CSV through the digest-verified native Save path. Browser-side arbitrary paths and fuzzy ligand matching remain excluded. |
 
 ### Remaining gaps after this implementation pass
 
-1. **Nested validation execution controls:** the current nested endpoint is synchronous and does not provide fold-boundary cancellation, partial-result persistence or resume. It is bounded to 5,000 rows, 50 features and at most 5×5 folds; those limitations are surfaced in the response.
-2. **Saved uncertainty-report comparison:** the legacy uncertainty dialog can compare two previously saved reports. The current panel exports the report through the normal stage result path but does not yet provide a report-to-report comparison UI.
+1. **Installed nested-validation lifecycle verification:** the Studio already uses managed Job Center jobs, persisted fold checkpoints, cancellation and resume. Remaining acceptance is to test restart/recovery and cancellation on the installed MSI; retain the synchronous endpoint only for compatibility with API clients.
+2. **Scientific interpretation of saved uncertainty comparisons:** the local report-to-report comparison is implemented. Preserve the displayed limitation that unsigned metadata matches do not prove reproducibility, independence, exchangeability or validity; never rank one run as scientifically superior based on provenance equality.
 3. **Image Lab response-screen semantics:** the new matrix/ROI works over any registered numeric dataset, but it does not recreate the legacy domain-specific cell-line screen normalization/plate-layout semantics. The new panel intentionally avoids assuming those conventions.
 4. **Best-of-ML DP governance:** the new endpoint requires caller-provided public bounds and returns noisy statistics only, but it is explicitly an educational/research helper; it is not a persistent privacy release accountant and must not be used as a production privacy budget ledger.
-5. **Vina folder scan / ligand reconciliation:** managed Docking campaign outputs and Vina/DLG parsing exist. Recursive arbitrary folder traversal and fuzzy ligand reconciliation remain deferred until a secure Tauri file-selection/import manifest and canonical-identity conflict contract are implemented.
+5. **Canonical ligand reconciliation:** ranked Vina folder scan and verified summary CSV export are implemented with the bounded native Tauri picker. Browser-side fuzzy matching is still deferred until a canonical structure identity (for example, a normalized structure hash or InChIKey where scientifically appropriate), explicit conflict review and provenance contract are available.
 
 ## Implemented in this branch: Foundations Inferential Tests
 
@@ -519,6 +539,6 @@ Pure helper tests cover table parsing, PDBQT REMARK parsing, scientific notation
 
 ## Windows MSI acceptance blocker — Rust toolchain pin corrected
 
-The Windows Tauri job on commit `d10c153` did not reach Rust compilation or MSI creation. The runner failed during the `dtolnay/rust-toolchain` setup because the workflow requested the nonexistent toolchain `1.120.0-x86_64-pc-windows-msvc` (the rustup download endpoint returned HTTP 404). The failure occurred before frontend bundling, sidecar freezing, Tauri compilation or MSI installation; it is not evidence of a source-code or installer failure.
+The first Windows Tauri attempt on commit `d10c153` did not reach Rust compilation because the workflow requested the nonexistent toolchain `1.120.0` and rustup returned HTTP 404. The pin was corrected to `1.90.0`, which allowed Rust setup, frontend build, backend-stack installation, source inventory audit, PyInstaller sidecar freeze, frozen-sidecar runtime verification and all declared feature probes to succeed. The subsequent actual Tauri dependency resolution then identified the real minimum: the resolved `tauri 2.13.1`, `wry 0.58.3`, `muda 0.22.3`, `tao 0.38.1` and related crates require rustc 1.92.0. Cargo therefore rejected the build before compiling the Tauri host.
 
-Corrected the CI pin to `1.90.0`, matching `src-tauri/Cargo.toml`'s declared `rust-version = "1.90"`. The Windows job must now be rerun on the new PR head. Rust 1.90.0 is an official stable release ([Rust release announcement](https://blog.rust-lang.org/2025/09/18/Rust-1.90.0/)). The clean-install MSI, installed-sidecar feature audit, WebView2 native file-picker/Save dialog smoke and 45-minute resource soak remain unaccepted until that new Windows run completes successfully.
+The CI toolchain is aligned with the repository's current `main` workflow pin `dtolnay/rust-toolchain@1.92.0`, and `src-tauri/Cargo.toml`'s `rust-version` is raised from 1.90 to the evidence-backed 1.92 minimum. This is a dependency/MSRV correction, not a workaround to suppress Cargo's compatibility check. The current run proves the frozen sidecar and all declared feature probes work, but MSI creation, MSI installation, installed-sidecar audit, WebView2 picker/Save dialog acceptance and 45-minute soak remain unaccepted until the new Rust 1.92 run completes.

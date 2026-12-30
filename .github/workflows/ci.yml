@@ -1074,7 +1074,7 @@ jobs:
             pharma-ml-toolkit/packaging/windows/installer-requirements.txt
 
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@1.90.0
+        uses: dtolnay/rust-toolchain@1.92.0
         with:
           targets: x86_64-pc-windows-msvc
 
