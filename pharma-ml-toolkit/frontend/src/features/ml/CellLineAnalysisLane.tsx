@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,26 +101,6 @@ export function CellLineAnalysisLane({
   const screenColumns = screenDataset?.columns ?? [];
   const expressionColumns = expressionDataset?.columns ?? [];
 
-  useEffect(() => {
-    if (!screenDataset) return;
-    setCellColumn(screenColumns.includes("cell_line") ? "cell_line" : (screenColumns[0] ?? ""));
-    setCompoundColumn(screenColumns.includes("compound") ? "compound" : (screenColumns[1] ?? screenColumns[0] ?? ""));
-    setTissueColumn(screenColumns.includes("tissue") ? "tissue" : "");
-    setMetrics([]);
-    setCompounds([]);
-    setMetric("");
-    setCompound("");
-    setScreenMetaDatasetId(null);
-    setResult(null);
-  }, [screenDatasetId, screenDataset, screenColumns]);
-
-  useEffect(() => {
-    if (!expressionDataset) return;
-    setExpressionCellColumn(
-      expressionColumns.includes("cell_line") ? "cell_line" : (expressionColumns[0] ?? ""),
-    );
-  }, [expressionDatasetId, expressionDataset, expressionColumns]);
-
   function invalidateScreenMapping() {
     setMetrics([]);
     setCompounds([]);
@@ -130,6 +110,19 @@ export function CellLineAnalysisLane({
     setResult(null);
     onResult?.(null);
   }
+
+  const activeCellColumn = screenColumns.includes(cellColumn)
+    ? cellColumn
+    : (screenColumns.includes("cell_line") ? "cell_line" : (screenColumns[0] ?? ""));
+  const activeCompoundColumn = screenColumns.includes(compoundColumn)
+    ? compoundColumn
+    : (screenColumns.includes("compound") ? "compound" : (screenColumns[1] ?? screenColumns[0] ?? ""));
+  const activeTissueColumn = tissueColumn && screenColumns.includes(tissueColumn)
+    ? tissueColumn
+    : (screenColumns.includes("tissue") ? "tissue" : "");
+  const activeExpressionCellColumn = expressionColumns.includes(expressionCellColumn)
+    ? expressionCellColumn
+    : (expressionColumns.includes("cell_line") ? "cell_line" : (expressionColumns[0] ?? ""));
 
   const canRun =
     operation === "variable-genes"
@@ -152,14 +145,14 @@ export function CellLineAnalysisLane({
         operation,
         ...(operation !== "variable-genes" ? {
           screen_dataset_id: screenDatasetId,
-          cell_column: cellColumn,
-          compound_column: compoundColumn,
-          tissue_column: tissueColumn || null,
+          cell_column: activeCellColumn,
+          compound_column: activeCompoundColumn,
+          tissue_column: activeTissueColumn || null,
           ...(metrics.length ? { metrics } : {}),
           ...(operation !== "screen-audit" ? { metric, compound, lower_is_sensitive: lowerIsSensitive } : {}),
         } : {}),
         ...(operation === "variable-genes" || operation === "biomarkers"
-          ? { expression_dataset_id: expressionDatasetId, expression_cell_column: expressionCellColumn }
+          ? { expression_dataset_id: expressionDatasetId, expression_cell_column: activeExpressionCellColumn }
           : {}),
         top_n: parsedTopN,
         ...(operation === "biomarkers" ? {
@@ -229,25 +222,25 @@ export function CellLineAnalysisLane({
           {operation !== "variable-genes" && (
             <>
               <Field label="Response screen dataset">
-                <Select value={screenDatasetId} onValueChange={setScreenDatasetId}>
+                <Select value={screenDatasetId} onValueChange={(value) => { setScreenDatasetId(value); invalidateScreenMapping(); }}>
                   <SelectTrigger><SelectValue placeholder="Select registered screen" /></SelectTrigger>
                   <SelectContent>{datasets.map((dataset) => <SelectItem key={dataset.dataset_id} value={dataset.dataset_id}>{dataset.name}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
               <Field label="Cell-line column">
-                <Select value={cellColumn} onValueChange={(value) => { setCellColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
+                <Select value={activeCellColumn} onValueChange={(value) => { setCellColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
                   <SelectTrigger><SelectValue placeholder="Select cell-line column" /></SelectTrigger>
                   <SelectContent>{screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
               <Field label="Compound column">
-                <Select value={compoundColumn} onValueChange={(value) => { setCompoundColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
+                <Select value={activeCompoundColumn} onValueChange={(value) => { setCompoundColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
                   <SelectTrigger><SelectValue placeholder="Select compound column" /></SelectTrigger>
                   <SelectContent>{screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
               <Field label="Tissue / lineage column (optional)">
-                <Select value={tissueColumn || "__none"} onValueChange={(value) => { setTissueColumn(value === "__none" ? "" : value); invalidateScreenMapping(); }} disabled={!screenDataset}>
+                <Select value={activeTissueColumn || "__none"} onValueChange={(value) => { setTissueColumn(value === "__none" ? "" : value); invalidateScreenMapping(); }} disabled={!screenDataset}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none">Not provided</SelectItem>
@@ -266,7 +259,7 @@ export function CellLineAnalysisLane({
                 </Select>
               </Field>
               <Field label="Expression cell-line column">
-                <Select value={expressionCellColumn} onValueChange={setExpressionCellColumn} disabled={!expressionDataset}>
+                <Select value={activeExpressionCellColumn} onValueChange={setExpressionCellColumn} disabled={!expressionDataset}>
                   <SelectTrigger><SelectValue placeholder="Select cell-line column" /></SelectTrigger>
                   <SelectContent>{expressionColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
                 </Select>
