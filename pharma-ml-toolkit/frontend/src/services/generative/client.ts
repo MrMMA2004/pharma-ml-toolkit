@@ -519,6 +519,171 @@ export interface MetricsOptions {
   readonly column: string | null;
 }
 
+/** Input contract for the REINVENT numeric score-transform lab. */
+export interface ScoreTransformPreviewOptions {
+  readonly smiles: readonly string[];
+  readonly component: string;
+  readonly transform: string;
+  readonly params: Readonly<Record<string, number>>;
+  readonly alerts: readonly string[];
+}
+
+/** One input molecule and the production RDKit/REINVENT scoring result. */
+export interface ScoreTransformPreviewRow {
+  readonly index: number;
+  readonly smiles: string;
+  readonly raw: number | null;
+  readonly score: number | null;
+  readonly standardized: string | null;
+  readonly changed: boolean;
+  readonly alerts: readonly string[];
+  readonly alertScore: number | null;
+  readonly ok: boolean;
+  readonly error: string | null;
+}
+
+export interface ScoreTransformComponent {
+  readonly key: string;
+  readonly label: string;
+  readonly unit: string;
+}
+
+/** Bounded score-transform preview plus a registered, digest-bearing CSV. */
+export interface ScoreTransformPreviewResult {
+  readonly component: string;
+  readonly component_label: string;
+  readonly component_unit: string;
+  readonly transform: string;
+  readonly params: Readonly<Record<string, number>>;
+  readonly alerts: readonly string[];
+  readonly components: readonly ScoreTransformComponent[];
+  readonly transforms: readonly string[];
+  readonly rows: readonly ScoreTransformPreviewRow[];
+  readonly rdkitVersion: string;
+  readonly artifact: ArtifactView;
+  readonly scientific_note: string;
+}
+
+export function parseScoreTransformPreviewResult(
+  raw: unknown,
+  what = "score transform preview",
+): ScoreTransformPreviewResult {
+  const r = expectObject(raw, what);
+  const component = r["component"];
+  const componentLabel = r["component_label"];
+  const componentUnit = r["component_unit"];
+  const transform = r["transform"];
+  const rdkitVersion = r["rdkitVersion"];
+  const scientificNote = r["scientific_note"];
+  if (
+    typeof component !== "string" ||
+    typeof componentLabel !== "string" ||
+    typeof componentUnit !== "string" ||
+    typeof transform !== "string" ||
+    typeof rdkitVersion !== "string" ||
+    typeof scientificNote !== "string"
+  ) {
+    throw new Error(`${what}: required component, transform, RDKit version or scientific note is missing`);
+  }
+  const paramsRaw = expectObject(r["params"], `${what} params`);
+  const params: Record<string, number> = {};
+  for (const [key, value] of Object.entries(paramsRaw)) {
+    const number = asNumber(value);
+    if (number === null) {
+      throw new Error(`${what}: transform parameter ${key} is not finite`);
+    }
+    params[key] = number;
+  }
+  const alertsRaw = r["alerts"];
+  if (!Array.isArray(alertsRaw) || alertsRaw.some((item) => typeof item !== "string")) {
+    throw new Error(`${what}: alerts is not a string array`);
+  }
+  const transformsRaw = r["transforms"];
+  if (!Array.isArray(transformsRaw) || transformsRaw.some((item) => typeof item !== "string")) {
+    throw new Error(`${what}: transforms is not a string array`);
+  }
+  const componentsRaw = r["components"];
+  if (!Array.isArray(componentsRaw)) {
+    throw new Error(`${what}: components is not an array`);
+  }
+  const components: ScoreTransformComponent[] = componentsRaw.map((item, index) => {
+    const row = expectObject(item, `${what} components[${index}]`);
+    if (
+      typeof row["key"] !== "string" ||
+      typeof row["label"] !== "string" ||
+      typeof row["unit"] !== "string"
+    ) {
+      throw new Error(`${what}: component ${index} is malformed`);
+    }
+    return {
+      key: row["key"],
+      label: row["label"],
+      unit: row["unit"],
+    };
+  });
+  const rowsRaw = r["rows"];
+  if (!Array.isArray(rowsRaw) || rowsRaw.length < 1 || rowsRaw.length > 50) {
+    throw new Error(`${what}: rows must contain 1…50 molecules`);
+  }
+  const rows: ScoreTransformPreviewRow[] = rowsRaw.map((item, index) => {
+    const row = expectObject(item, `${what} rows[${index}]`);
+    const rowIndex = asNumber(row["index"]);
+    const smiles = row["smiles"];
+    const standardized = row["standardized"];
+    const changed = row["changed"];
+    const ok = row["ok"];
+    const error = row["error"];
+    const rawValue = row["raw"] === null ? null : asNumber(row["raw"]);
+    const score = row["score"] === null ? null : asNumber(row["score"]);
+    const alertScore = row["alertScore"] === null ? null : asNumber(row["alertScore"]);
+    const rowAlerts = row["alerts"];
+    if (
+      rowIndex === null ||
+      typeof smiles !== "string" ||
+      (standardized !== null && typeof standardized !== "string") ||
+      typeof changed !== "boolean" ||
+      typeof ok !== "boolean" ||
+      (error !== null && typeof error !== "string") ||
+      (row["raw"] !== null && rawValue === null) ||
+      (row["score"] !== null && score === null) ||
+      (row["alertScore"] !== null && alertScore === null) ||
+      !Array.isArray(rowAlerts) ||
+      rowAlerts.some((alert) => typeof alert !== "string")
+    ) {
+      throw new Error(`${what} rows[${index}] is malformed`);
+    }
+    if (score !== null && (score < 0 || score > 1)) {
+      throw new Error(`${what} rows[${index}] score must be within [0, 1]`);
+    }
+    return {
+      index: rowIndex,
+      smiles,
+      raw: rawValue,
+      score,
+      standardized,
+      changed,
+      alerts: rowAlerts as string[],
+      alertScore,
+      ok,
+      error,
+    };
+  });
+  return {
+    component,
+    component_label: componentLabel,
+    component_unit: componentUnit,
+    transform,
+    params,
+    alerts: alertsRaw as string[],
+    components,
+    transforms: transformsRaw as string[],
+    rows,
+    rdkitVersion,
+    artifact: parseArtifactView(r["artifact"], `${what} CSV artifact`),
+    scientific_note: scientificNote,
+  };
+}
+
 export const generativeApi = {
   /**
    * `POST /api/v1/generative/metrics` — the MOSES-lite audit over a
@@ -544,6 +709,27 @@ export const generativeApi = {
    * `GET /api/v1/generative/objectives` — the nine-objective scoring
    * catalog, each row the backend's own parameter schema.
    */
+  /**
+   * `POST /api/v1/generative/scoring/preview` — an explicit raw RDKit
+   * component → REINVENT4 numeric score transform preview, with optional
+   * SMARTS flags and a digest-registered CSV for the Tauri save broker.
+   */
+  async scoreTransformPreview(
+    options: ScoreTransformPreviewOptions,
+  ): Promise<ScoreTransformPreviewResult> {
+    const raw = await api.post<unknown>(
+      "/api/v1/generative/scoring/preview",
+      {
+        smiles: [...options.smiles],
+        component: options.component,
+        transform: options.transform,
+        params: { ...options.params },
+        alerts: [...options.alerts],
+      },
+    );
+    return parseScoreTransformPreviewResult(raw);
+  },
+
   async objectives(): Promise<ObjectivesResponse> {
     const raw = await api.get<Record<string, unknown>>(
       "/api/v1/generative/objectives",
