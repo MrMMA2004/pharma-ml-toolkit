@@ -1674,7 +1674,7 @@ def molecule_surgery(req: MoleculeSurgeryRequest, request: Request) -> dict[str,
         summary = (
             f"{len(viable)}/{req.children} viable scaffold-hop children "
             f"(seed {req.seed}). The operator uses homologous ring/linker/bridge cuts; "
-            "no child is a synthesis or activity prediction."
+            "this is not a synthesis or activity prediction."
         )
         figure = _molecule_surgery_grid(
             entries[:24],
