@@ -87,6 +87,7 @@ pharmaml.exceptions.DockingError: ligands directory not found: /tmp/pharmaml_doc
 from __future__ import annotations
 
 import hashlib
+import math
 import ntpath
 import os
 import platform
@@ -102,7 +103,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from pharmaml.exceptions import DockingError, DockingExecutionError, DockingParseError
+from pharmaml.exceptions import DataValidationError, DockingError, DockingExecutionError, DockingParseError
 from pharmaml.logger import get_logger
 from pharmaml.utils.io import safe_filename, safe_path_component
 
