@@ -2,12 +2,14 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError, formatApiErrorDetail } from "@/services/api/client";
 import { biologyApi, type CellLineAnalysisOperation, type CellLineAnalysisResponse } from "@/services/biology/client";
 import type { DatasetView } from "@/services/datasets/client";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
+
+const CONTROL_CLASS =
+  "h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+const CHECK_CLASS = "h-4 w-4 rounded border border-input accent-primary";
 
 const OPERATIONS: readonly { value: CellLineAnalysisOperation; label: string }[] = [
   { value: "screen-audit", label: "Screen audit and replicate QC" },
@@ -100,17 +102,6 @@ export function CellLineAnalysisLane({
   );
   const screenColumns = screenDataset?.columns ?? [];
   const expressionColumns = expressionDataset?.columns ?? [];
-
-  function invalidateScreenMapping() {
-    setMetrics([]);
-    setCompounds([]);
-    setMetric("");
-    setCompound("");
-    setScreenMetaDatasetId(null);
-    setResult(null);
-    onResult?.(null);
-  }
-
   const activeCellColumn = screenColumns.includes(cellColumn)
     ? cellColumn
     : (screenColumns.includes("cell_line") ? "cell_line" : (screenColumns[0] ?? ""));
@@ -123,6 +114,16 @@ export function CellLineAnalysisLane({
   const activeExpressionCellColumn = expressionColumns.includes(expressionCellColumn)
     ? expressionCellColumn
     : (expressionColumns.includes("cell_line") ? "cell_line" : (expressionColumns[0] ?? ""));
+
+  function invalidateScreenMapping() {
+    setMetrics([]);
+    setCompounds([]);
+    setMetric("");
+    setCompound("");
+    setScreenMetaDatasetId(null);
+    setResult(null);
+    onResult?.(null);
+  }
 
   const canRun =
     operation === "variable-genes"
@@ -214,90 +215,84 @@ export function CellLineAnalysisLane({
       <CardContent className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Field label="Analysis">
-            <Select value={operation} onValueChange={(value) => { setOperation(value as CellLineAnalysisOperation); setResult(null); onResult?.(null); }}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{OPERATIONS.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-            </Select>
+            <select className={CONTROL_CLASS} value={operation} onChange={(event) => { setOperation(event.target.value as CellLineAnalysisOperation); setResult(null); onResult?.(null); }}>
+              {OPERATIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
           </Field>
           {operation !== "variable-genes" && (
             <>
               <Field label="Response screen dataset">
-                <Select value={screenDatasetId} onValueChange={(value) => { setScreenDatasetId(value); invalidateScreenMapping(); }}>
-                  <SelectTrigger><SelectValue placeholder="Select registered screen" /></SelectTrigger>
-                  <SelectContent>{datasets.map((dataset) => <SelectItem key={dataset.dataset_id} value={dataset.dataset_id}>{dataset.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={screenDatasetId} onChange={(event) => { setScreenDatasetId(event.target.value); invalidateScreenMapping(); }}>
+                  <option value="">Select registered screen</option>
+                  {datasets.map((dataset) => <option key={dataset.dataset_id} value={dataset.dataset_id}>{dataset.name}</option>)}
+                </select>
               </Field>
               <Field label="Cell-line column">
-                <Select value={activeCellColumn} onValueChange={(value) => { setCellColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
-                  <SelectTrigger><SelectValue placeholder="Select cell-line column" /></SelectTrigger>
-                  <SelectContent>{screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={activeCellColumn} onChange={(event) => { setCellColumn(event.target.value); invalidateScreenMapping(); }} disabled={!screenDataset}>
+                  {screenColumns.map((column) => <option key={column} value={column}>{column}</option>)}
+                </select>
               </Field>
               <Field label="Compound column">
-                <Select value={activeCompoundColumn} onValueChange={(value) => { setCompoundColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
-                  <SelectTrigger><SelectValue placeholder="Select compound column" /></SelectTrigger>
-                  <SelectContent>{screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={activeCompoundColumn} onChange={(event) => { setCompoundColumn(event.target.value); invalidateScreenMapping(); }} disabled={!screenDataset}>
+                  {screenColumns.map((column) => <option key={column} value={column}>{column}</option>)}
+                </select>
               </Field>
               <Field label="Tissue / lineage column (optional)">
-                <Select value={activeTissueColumn || "__none"} onValueChange={(value) => { setTissueColumn(value === "__none" ? "" : value); invalidateScreenMapping(); }} disabled={!screenDataset}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none">Not provided</SelectItem>
-                    {screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={activeTissueColumn || "__none"} onChange={(event) => { setTissueColumn(event.target.value === "__none" ? "" : event.target.value); invalidateScreenMapping(); }} disabled={!screenDataset}>
+                  <option value="__none">Not provided</option>
+                  {screenColumns.map((column) => <option key={column} value={column}>{column}</option>)}
+                </select>
               </Field>
             </>
           )}
           {(operation === "variable-genes" || operation === "biomarkers") && (
             <>
               <Field label="Expression dataset">
-                <Select value={expressionDatasetId} onValueChange={(value) => { setExpressionDatasetId(value); setResult(null); onResult?.(null); }}>
-                  <SelectTrigger><SelectValue placeholder="Select expression dataset" /></SelectTrigger>
-                  <SelectContent>{datasets.map((dataset) => <SelectItem key={dataset.dataset_id} value={dataset.dataset_id}>{dataset.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={expressionDatasetId} onChange={(event) => { setExpressionDatasetId(event.target.value); setResult(null); onResult?.(null); }}>
+                  <option value="">Select expression dataset</option>
+                  {datasets.map((dataset) => <option key={dataset.dataset_id} value={dataset.dataset_id}>{dataset.name}</option>)}
+                </select>
               </Field>
               <Field label="Expression cell-line column">
-                <Select value={activeExpressionCellColumn} onValueChange={(value) => { setExpressionCellColumn(value); setResult(null); onResult?.(null); }} disabled={!expressionDataset}>
-                  <SelectTrigger><SelectValue placeholder="Select cell-line column" /></SelectTrigger>
-                  <SelectContent>{expressionColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={activeExpressionCellColumn} onChange={(event) => { setExpressionCellColumn(event.target.value); setResult(null); onResult?.(null); }} disabled={!expressionDataset}>
+                  {expressionColumns.map((column) => <option key={column} value={column}>{column}</option>)}
+                </select>
               </Field>
             </>
           )}
           {(operation === "sensitivity-matrix" || operation === "biomarkers") && (
             <>
               <Field label="Response metric">
-                <Select value={metric} onValueChange={setMetric} disabled={screenMetaDatasetId !== screenDatasetId || metrics.length === 0}>
-                  <SelectTrigger><SelectValue placeholder="Run screen audit first" /></SelectTrigger>
-                  <SelectContent>{metrics.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={metric} onChange={(event) => setMetric(event.target.value)} disabled={screenMetaDatasetId !== screenDatasetId || metrics.length === 0}>
+                  <option value="">Run screen audit first</option>
+                  {metrics.map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
               </Field>
               <Field label="Compound">
-                <Select value={compound} onValueChange={setCompound} disabled={screenMetaDatasetId !== screenDatasetId || compounds.length === 0}>
-                  <SelectTrigger><SelectValue placeholder="Run screen audit first" /></SelectTrigger>
-                  <SelectContent>{compounds.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={compound} onChange={(event) => setCompound(event.target.value)} disabled={screenMetaDatasetId !== screenDatasetId || compounds.length === 0}>
+                  <option value="">Run screen audit first</option>
+                  {compounds.map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
               </Field>
             </>
           )}
           <Field label="Top N genes / biomarkers">
-            <Input type="number" min={1} max={500} value={topN} onChange={(event) => setTopN(event.target.value)} />
+            <input className={CONTROL_CLASS} type="number" min={1} max={500} value={topN} onChange={(event) => setTopN(event.target.value)} />
           </Field>
           {operation === "biomarkers" && (
             <>
               <Field label="Correlation method">
-                <Select value={method} onValueChange={(value) => setMethod(value as "spearman" | "pearson")}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="spearman">Spearman</SelectItem><SelectItem value="pearson">Pearson</SelectItem></SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={method} onChange={(event) => setMethod(event.target.value as "spearman" | "pearson")}>
+                  <option value="spearman">Spearman</option>
+                  <option value="pearson">Pearson</option>
+                </select>
               </Field>
               <Field label="Missing expression values">
-                <Select value={imputeStrategy} onValueChange={(value) => setImputeStrategy(value as "none" | "median" | "mean")}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="none">Leave missing</SelectItem><SelectItem value="median">Per-gene median</SelectItem><SelectItem value="mean">Per-gene mean</SelectItem></SelectContent>
-                </Select>
+                <select className={CONTROL_CLASS} value={imputeStrategy} onChange={(event) => setImputeStrategy(event.target.value as "none" | "median" | "mean")}>
+                  <option value="none">Leave missing</option>
+                  <option value="median">Per-gene median</option>
+                  <option value="mean">Per-gene mean</option>
+                </select>
               </Field>
             </>
           )}
@@ -305,13 +300,13 @@ export function CellLineAnalysisLane({
         {(operation === "biomarkers" || operation === "sensitivity-matrix") && (
           <div className="flex flex-wrap gap-4 text-xs">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={lowerIsSensitive} onChange={(event) => setLowerIsSensitive(event.target.checked)} />
+              <input className={CHECK_CLASS} type="checkbox" checked={lowerIsSensitive} onChange={(event) => setLowerIsSensitive(event.target.checked)} />
               Lower metric values mean greater sensitivity
             </label>
             {operation === "biomarkers" && (
               <>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={logTransform} onChange={(event) => setLogTransform(event.target.checked)} />Apply log2(x + 1)</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={zScore} onChange={(event) => setZScore(event.target.checked)} />Per-gene z-score</label>
+                <label className="flex items-center gap-2"><input className={CHECK_CLASS} type="checkbox" checked={logTransform} onChange={(event) => setLogTransform(event.target.checked)} />Apply log2(x + 1)</label>
+                <label className="flex items-center gap-2"><input className={CHECK_CLASS} type="checkbox" checked={zScore} onChange={(event) => setZScore(event.target.checked)} />Per-gene z-score</label>
               </>
             )}
           </div>
