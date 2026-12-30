@@ -398,6 +398,12 @@ class TestTorsionBonds:
         assert not np.allclose(first, flat)  # actually randomised
         other = randomize_pose(butane, seed=7, center=[0.0, 0.0, 0.0])
         assert not np.allclose(first, other)  # the seed matters
+        for bad_seed in (-1, True, 1.5):
+            with pytest.raises(DataValidationError, match="seed"):
+                randomize_pose(butane, seed=bad_seed)
+        for bad_center in ([float("nan"), 0.0, 0.0], [0.0, 0.0], [0.0, 0.0, float("inf")]):
+            with pytest.raises(DataValidationError, match="center"):
+                randomize_pose(butane, center=bad_center)
 
 
 # ---------------------------------------------------------------------------
