@@ -98,9 +98,9 @@ from pharmaml.ml.provenance import (
     environment_snapshot,
     experiment_manifest_from_fingerprint,
 )
-from pharmaml.ml.training_provenance import compare_training_records
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
+from pharmaml.ml.training_provenance import compare_training_records
 from pharmaml.ml.xai import (
     XaiError,
     feature_permutation,
@@ -1306,7 +1306,7 @@ def _ml_nested_validation_body(
         if manager is not None and job_id is not None:
             manager.report_progress(
                 job_id,
-                int(round(100 * completed / max(1, total))),
+                round(100 * completed / max(1, total)),
                 f"Outer fold {completed}/{total}",
             )
         return True

@@ -83,6 +83,9 @@ def _frontend_path_set(source: str) -> set[str]:
     normalized = normalized.replace("${encodeURIComponent(artifactId)}", "{artifact_id}")
     normalized = normalized.replace("${encodeURIComponent(column)}", "{column}")
     normalized = normalized.replace("${encodeURIComponent(sampleId)}", "{sample_id}")
+    normalized = normalized.replace("${encodeURIComponent(budgetId)}", "{budget_id}")
+    normalized = normalized.replace("${encodeURIComponent(runId)}", "{run_id}")
+    normalized = normalized.replace("${encodeURIComponent(options.datasetId)}", "{dataset_id}")
     # quoted strings AND backtick template literals carry the paths
     hits = re.findall(r"/api/v1/[A-Za-z0-9_/{}\-]+", normalized)
     # strip query strings the client appends (?limit=…, ?workspace=…)
@@ -319,6 +322,10 @@ def test_dataset_rest_surface_covered() -> None:
         # part35 follow-up: the collapsed dataset card-export route
         # (GET-only; model card lives on the ml client)
         "/api/v1/datasets/{dataset_id}/dataset-card": {"GET"},
+        # r778 (the audit absorption): the explicit feature-selection
+        # lane — the high-dimensional nested-validation guard's own
+        # pre-execution surface (see routes/datasets.py)
+        "/api/v1/datasets/{dataset_id}/select-features": {"POST"},
     }
     # r775 (the part35-followups-remaining-items absorption): the
     # card-export family was collapsed to the single GET lane above
@@ -360,6 +367,11 @@ def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None
     backend = _backend_routes("advanced_validation.py")
     expected = {
         "/api/v1/ml/advanced-validation/nested": {"POST"},
+        "/api/v1/ml/advanced-validation/nested/jobs": {"POST"},
+        "/api/v1/ml/advanced-validation/nested/runs": {"GET"},
+        "/api/v1/ml/advanced-validation/nested/runs/{run_id}": {"GET"},
+        "/api/v1/ml/advanced-validation/nested/runs/{run_id}/cancel": {"POST"},
+        "/api/v1/ml/advanced-validation/nested/runs/{run_id}/resume": {"POST"},
         "/api/v1/ml/advanced-validation/uncertainty": {"POST"},
         "/api/v1/ml/advanced-validation/probability-calibration": {"POST"},
     }
@@ -381,24 +393,11 @@ def test_image_lab_matrix_rest_surface_covered() -> None:
     assert path in _frontend_path_set(client), "the Image Lab client lost its matrix route"
 
 
-def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None:
-    backend = _backend_routes("advanced_validation.py")
-    expected = {
-        "/api/v1/ml/advanced-validation/nested": {"POST"},
-        "/api/v1/ml/advanced-validation/uncertainty": {"POST"},
-        "/api/v1/ml/advanced-validation/probability-calibration": {"POST"},
-    }
-    assert backend == expected, f"advanced validation routes moved: {backend}"
-
-    client = _read(SERVICES / "ml" / "advancedValidation.ts")
-    missing = expected.keys() - _frontend_path_set(client)
-    assert not missing, f"advanced validation client lost routes: {sorted(missing)}"
-
-
 def test_best_of_ml_rest_surface_covered() -> None:
     backend = _backend_routes("best_of_ml.py")
     expected = {
         "/api/v1/ml/best-of-ml/privacy": {"POST"},
+        "/api/v1/ml/best-of-ml/privacy/budgets/{budget_id}": {"GET"},
         "/api/v1/ml/best-of-ml/recommender": {"POST"},
         "/api/v1/ml/best-of-ml/ann-search": {"POST"},
         "/api/v1/ml/best-of-ml/adversarial": {"POST"},
@@ -590,7 +589,7 @@ def test_hooks_bind_the_services_through_react_stores() -> None:
     assert "useSyncExternalStore" in hooks
     # the two documented actions reach the real API
     assert "jobsApi.cancel" in hooks
-    assert "tracker.refresh" in hooks
+    assert "acquire().refresh" in hooks  # the lazy tracker acquisition (r778/r779)
     # the singleton stream/tracker (§5.2's application services)
     assert "getEventStream" in hooks
     assert "getJobTracker" in hooks

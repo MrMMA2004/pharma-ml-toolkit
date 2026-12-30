@@ -29,12 +29,12 @@ def _upload(client: TestClient) -> dict:
             "file": (
                 "screen.csv",
                 (
-                    "sample_id,cell_line_a,cell_line_b,cell_line_c\n"
-                    "compound-01,1.0,2.0,3.0\n"
-                    "compound-02,2.0,,4.0\n"
-                    "compound-03,3.0,6.0,5.0\n"
-                    "compound-04,4.0,8.0,6.0\n"
-                ).encode("utf-8"),
+                    b"sample_id,cell_line_a,cell_line_b,cell_line_c\n"
+                    b"compound-01,1.0,2.0,3.0\n"
+                    b"compound-02,2.0,,4.0\n"
+                    b"compound-03,3.0,6.0,5.0\n"
+                    b"compound-04,4.0,8.0,6.0\n"
+                ),
                 "text/csv",
             )
         },
