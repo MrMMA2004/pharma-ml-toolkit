@@ -514,7 +514,11 @@ export function DatasetTableToolsPanel({
           <CardHeader>
             <CardTitle className="text-base">Result preview</CardTitle>
             <CardDescription>
-              <span>{preview.report.summary}</span> · {preview.preview.returned.toLocaleString()} of {preview.preview.n_rows.toLocaleString()} result rows shown
+              {/* r781 re-true: the absorbed uncertainty-compare seat moved the
+                  summary to its own prominent <p> in the content body — the
+                  description keeps only the rows-shown census (the duplicated
+                  summary span the seat's WIP left behind is removed). */}
+              {preview.preview.returned.toLocaleString()} of {preview.preview.n_rows.toLocaleString()} result rows shown
               {preview.preview.truncated ? " (preview truncated)" : ""}
             </CardDescription>
           </CardHeader>
