@@ -93,7 +93,7 @@ def _records(frame: pd.DataFrame, limit: int = _MAX_TABLE_ROWS) -> dict[str, Any
     return {
         "columns": [str(column) for column in frame.columns],
         "rows": json_safe(frame.head(limit).to_dict(orient="records")),
-        "total_rows": int(len(frame)),
+        "total_rows": len(frame),
         "truncated": len(frame) > limit,
     }
 
@@ -177,7 +177,7 @@ def analyze_cell_line_data(req: CellLineAnalysisRequest, request: Request) -> di
             return {
                 "operation": req.operation,
                 "screen": {
-                    "n_rows": int(len(screen.frame)),
+                    "n_rows": len(screen.frame),
                     "n_cell_lines": len(screen.cell_lines),
                     "n_compounds": len(screen.compounds),
                     "n_pairs": int(screen.n_pairs),
@@ -304,8 +304,8 @@ def analyze_cell_line_data(req: CellLineAnalysisRequest, request: Request) -> di
             "compound": req.compound,
             "metric": req.metric,
             "method": req.method,
-            "n_cell_lines_overlap": int(len(response_values)),
-            "n_genes_tested": int(len(associations)),
+            "n_cell_lines_overlap": len(response_values),
+            "n_genes_tested": len(associations),
             "n_significant": int(associations["significant"].sum()),
             "top_biomarkers": _records(top, limit=req.top_n),
             "normalization": {
