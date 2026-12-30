@@ -136,6 +136,8 @@ def create_app(
     persistence = (
         Persistence(Path(resolved).expanduser()) if resolved else None
     )
+    if persistence is not None:
+        persistence.recover_interrupted_nested_validation_runs()
 
     # part27 Phase 8 (r602): the central compute lane — the global
     # worker/native-thread/RAM budgets every expensive job draws

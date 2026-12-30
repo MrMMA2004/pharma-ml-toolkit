@@ -5,6 +5,17 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class NativeSaveDialogWindow {
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extraInfo);
+}
+"@
 
 $target = [System.IO.Path]::GetFullPath($TargetPath)
 $directory = [System.IO.Path]::GetDirectoryName($target)
@@ -46,33 +57,35 @@ while ((Get-Date) -lt $deadline) {
             throw "Native save dialog '$name' has no accessible filename edit control."
         }
 
-        $valuePattern = $edit.GetCurrentPattern(
-            [System.Windows.Automation.ValuePattern]::Pattern
-        )
-        $valuePattern.SetValue($target)
+        # Windows' common Save As dialog may expose a UIA ValuePattern
+        # whose SetValue COM call blocks until the provider times out.
+        # Focus the real native dialog by HWND, click the filename edit's
+        # screen rectangle, and use the Windows input queue instead.
+        # The real Save As UI and the write/read-back checks below remain.
+        $nativeHandle = [IntPtr]$window.Current.NativeWindowHandle
+        if ($nativeHandle -eq [IntPtr]::Zero) {
+            throw "Native save dialog '$name' has no window handle."
+        }
+        [NativeSaveDialogWindow]::ShowWindowAsync($nativeHandle, 9) | Out-Null
+        if (-not [NativeSaveDialogWindow]::SetForegroundWindow($nativeHandle)) {
+            throw "Could not bring native save dialog '$name' to the foreground."
+        }
 
-        $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-            [System.Windows.Automation.ControlType]::Button
-        )
-        $buttons = $window.FindAll(
-            [System.Windows.Automation.TreeScope]::Descendants,
-            $buttonCondition
-        )
-        $saveButton = $null
-        for ($j = 0; $j -lt $buttons.Count; $j++) {
-            $candidate = $buttons.Item($j)
-            if ($candidate.Current.Name -match '^Save$') {
-                $saveButton = $candidate
-                break
-            }
+        $rectangle = $edit.Current.BoundingRectangle
+        if ($rectangle.IsEmpty -or $rectangle.Width -le 0 -or $rectangle.Height -le 0) {
+            throw "Native save dialog '$name' filename field has no usable screen rectangle."
         }
-        if ($null -eq $saveButton) {
-            throw "Native save dialog '$name' has no accessible Save button."
-        }
-        $saveButton.GetCurrentPattern(
-            [System.Windows.Automation.InvokePattern]::Pattern
-        ).Invoke()
+        $clickX = [int]($rectangle.X + ($rectangle.Width / 2))
+        $clickY = [int]($rectangle.Y + ($rectangle.Height / 2))
+        [NativeSaveDialogWindow]::SetCursorPos($clickX, $clickY) | Out-Null
+        [NativeSaveDialogWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+        [NativeSaveDialogWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 200
+
+        [System.Windows.Forms.SendKeys]::SendWait("^a")
+        [System.Windows.Forms.SendKeys]::SendWait($target)
+        Start-Sleep -Milliseconds 200
+        [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 
         $writeDeadline = (Get-Date).AddSeconds(20)
         while ((Get-Date) -lt $writeDeadline) {

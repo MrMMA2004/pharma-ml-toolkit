@@ -31,8 +31,8 @@
           },
           "k": {
             "default": 5,
-            "maximum": 50.0,
-            "minimum": 1.0,
+            "maximum": 50,
+            "minimum": 1,
             "title": "K",
             "type": "integer"
           },
@@ -51,22 +51,22 @@
           },
           "n_models": {
             "default": 30,
-            "maximum": 200.0,
-            "minimum": 1.0,
+            "maximum": 200,
+            "minimum": 1,
             "title": "N Models",
             "type": "integer"
           },
           "percentile": {
-            "default": 95.0,
-            "exclusiveMaximum": 100.0,
-            "minimum": 50.0,
+            "default": 95,
+            "exclusiveMaximum": 100,
+            "minimum": 50,
             "title": "Percentile",
             "type": "number"
           },
           "random_state": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
@@ -207,8 +207,8 @@
           },
           "n_query": {
             "default": 10,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "N Query",
             "type": "integer"
           },
@@ -218,8 +218,8 @@
           },
           "random_state": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
@@ -307,8 +307,8 @@
           "n_components": {
             "anyOf": [
               {
-                "maximum": 50.0,
-                "minimum": 1.0,
+                "maximum": 50,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -360,8 +360,8 @@
         "properties": {
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -439,8 +439,8 @@
           },
           "n_estimators": {
             "default": 200,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "N Estimators",
             "type": "integer"
           },
@@ -460,7 +460,7 @@
         "properties": {
           "min_denominator": {
             "default": 30,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Min Denominator",
             "type": "integer"
           },
@@ -727,8 +727,8 @@
           },
           "preview_rows": {
             "default": 5,
-            "maximum": 50.0,
-            "minimum": 0.0,
+            "maximum": 50,
+            "minimum": 0,
             "title": "Preview Rows",
             "type": "integer"
           }
@@ -774,8 +774,8 @@
           },
           "top_k": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Top K",
             "type": "integer"
           }
@@ -790,8 +790,8 @@
         "properties": {
           "batch_size": {
             "default": 32,
-            "maximum": 512.0,
-            "minimum": 1.0,
+            "maximum": 512,
+            "minimum": 1,
             "title": "Batch Size",
             "type": "integer"
           },
@@ -801,8 +801,8 @@
           },
           "epochs": {
             "default": 120,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
@@ -820,15 +820,15 @@
           },
           "latent_dim": {
             "default": 8,
-            "maximum": 64.0,
-            "minimum": 1.0,
+            "maximum": 64,
+            "minimum": 1,
             "title": "Latent Dim",
             "type": "integer"
           },
           "learning_rate": {
             "default": 0.001,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Learning Rate",
             "type": "number"
           },
@@ -843,29 +843,29 @@
           },
           "patience": {
             "default": 15,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Patience",
             "type": "integer"
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
           "val_split": {
             "default": 0.15,
-            "exclusiveMaximum": 1.0,
-            "minimum": 0.0,
+            "exclusiveMaximum": 1,
+            "minimum": 0,
             "title": "Val Split",
             "type": "number"
           },
           "weight_decay": {
             "default": 0.0001,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Weight Decay",
             "type": "number"
           }
@@ -896,19 +896,19 @@
       "BatemanRequest": {
         "properties": {
           "dose_per_volume": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Dose Per Volume",
             "type": "number"
           },
           "ka": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Ka",
             "type": "number"
           },
           "ke": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Ke",
             "type": "number"
           },
@@ -931,6 +931,281 @@
         "title": "BatemanRequest",
         "type": "object"
       },
+      "BestOfMlAdversarialRequest": {
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Features",
+            "type": "array"
+          },
+          "regression_tolerance": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "title": "Regression Tolerance",
+            "type": "number"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "title": "Task",
+            "type": "string"
+          },
+          "test_fraction": {
+            "default": 0.25,
+            "exclusiveMinimum": 0.1,
+            "maximum": 0.4,
+            "title": "Test Fraction",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "features",
+          "target",
+          "task"
+        ],
+        "title": "BestOfMlAdversarialRequest",
+        "type": "object"
+      },
+      "BestOfMlAnnRequest": {
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Features",
+            "type": "array"
+          },
+          "k": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "K",
+            "type": "integer"
+          },
+          "n_queries": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 5,
+            "title": "N Queries",
+            "type": "integer"
+          },
+          "probes": {
+            "default": 2,
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Probes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "features"
+        ],
+        "title": "BestOfMlAnnRequest",
+        "type": "object"
+      },
+      "BestOfMlAssociationRequest": {
+        "properties": {
+          "max_length": {
+            "default": 4,
+            "maximum": 4,
+            "minimum": 2,
+            "title": "Max Length",
+            "type": "integer"
+          },
+          "min_confidence": {
+            "default": 0.5,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Min Confidence",
+            "type": "number"
+          },
+          "min_support": {
+            "default": 0.05,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Min Support",
+            "type": "number"
+          },
+          "transactions": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "maxItems": 2000,
+            "minItems": 2,
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "title": "BestOfMlAssociationRequest",
+        "type": "object"
+      },
+      "BestOfMlRecommenderRequest": {
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "item_column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Item Column",
+            "type": "string"
+          },
+          "method": {
+            "default": "item",
+            "enum": [
+              "user",
+              "item"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "neighbours": {
+            "default": 8,
+            "maximum": 40,
+            "minimum": 1,
+            "title": "Neighbours",
+            "type": "integer"
+          },
+          "rating_column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Rating Column",
+            "type": "string"
+          },
+          "top_n": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Top N",
+            "type": "integer"
+          },
+          "user_column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "User Column",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "user_column",
+          "item_column",
+          "rating_column"
+        ],
+        "title": "BestOfMlRecommenderRequest",
+        "type": "object"
+      },
+      "BestOfMlTimeSeriesRequest": {
+        "properties": {
+          "changepoint_alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Changepoint Alpha",
+            "type": "number"
+          },
+          "column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "max_lag": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Max Lag",
+            "type": "integer"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Order By"
+          },
+          "period": {
+            "default": 24,
+            "maximum": 168,
+            "minimum": 2,
+            "title": "Period",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "column"
+        ],
+        "title": "BestOfMlTimeSeriesRequest",
+        "type": "object"
+      },
       "BindingSiteSpec": {
         "description": "part25 Phase 5 -- the reference site for bad-residue proximity.\n\n``center`` is the docking grid-box center (angstrom, exactly three\nfinite values); ``radius`` the proximity radius around it.",
         "properties": {
@@ -944,8 +1219,8 @@
             "type": "array"
           },
           "radius": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Radius",
             "type": "number"
           }
@@ -1271,9 +1546,9 @@
           },
           "center": {
             "default": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "items": {
               "type": "number"
@@ -1285,8 +1560,8 @@
           },
           "exhaustiveness": {
             "default": 8,
-            "maximum": 64.0,
-            "minimum": 1.0,
+            "maximum": 64,
+            "minimum": 1,
             "title": "Exhaustiveness",
             "type": "integer"
           },
@@ -1301,8 +1576,8 @@
           },
           "num_modes": {
             "default": 9,
-            "maximum": 36.0,
-            "minimum": 1.0,
+            "maximum": 36,
+            "minimum": 1,
             "title": "Num Modes",
             "type": "integer"
           },
@@ -1314,8 +1589,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -1340,22 +1615,22 @@
           },
           "spacing": {
             "default": 0.375,
-            "exclusiveMinimum": 0.0,
-            "maximum": 2.0,
+            "exclusiveMinimum": 0,
+            "maximum": 2,
             "title": "Spacing",
             "type": "number"
           },
           "timeout_s": {
-            "default": 3600.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 7200.0,
+            "default": 3600,
+            "exclusiveMinimum": 0,
+            "maximum": 7200,
             "title": "Timeout S",
             "type": "number"
           },
           "workers": {
             "default": 1,
-            "maximum": 16.0,
-            "minimum": 1.0,
+            "maximum": 16,
+            "minimum": 1,
             "title": "Workers",
             "type": "integer"
           }
@@ -1365,6 +1640,33 @@
           "receptor_pdbqt"
         ],
         "title": "CampaignRequest",
+        "type": "object"
+      },
+      "CanonicalLigandRecord": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "smiles": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Smiles",
+            "type": "string"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "CanonicalLigandRecord",
         "type": "object"
       },
       "ChemFigureRequest": {
@@ -1383,8 +1685,8 @@
           },
           "bins": {
             "default": 25,
-            "maximum": 200.0,
-            "minimum": 2.0,
+            "maximum": 200,
+            "minimum": 2,
             "title": "Bins",
             "type": "integer"
           },
@@ -1425,8 +1727,8 @@
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -1466,8 +1768,8 @@
           },
           "max_columns": {
             "default": 9,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "Max Columns",
             "type": "integer"
           },
@@ -1698,8 +2000,8 @@
             "type": "string"
           },
           "steps": {
-            "maximum": 12.0,
-            "minimum": 1.0,
+            "maximum": 12,
+            "minimum": 1,
             "title": "Steps",
             "type": "integer"
           }
@@ -1727,7 +2029,7 @@
           "bandwidth": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -1769,7 +2071,7 @@
           "eps": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -1780,15 +2082,15 @@
             "title": "Eps"
           },
           "gamma": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
             "title": "Gamma",
             "type": "number"
           },
           "k": {
             "anyOf": [
               {
-                "minimum": 2.0,
+                "minimum": 2,
                 "type": "integer"
               },
               {
@@ -1834,8 +2136,8 @@
           },
           "min_samples": {
             "default": 5,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Min Samples",
             "type": "integer"
           },
@@ -1851,7 +2153,7 @@
           "n_clusters": {
             "anyOf": [
               {
-                "minimum": 2.0,
+                "minimum": 2,
                 "type": "integer"
               },
               {
@@ -1864,7 +2166,7 @@
           "n_components": {
             "anyOf": [
               {
-                "minimum": 1.0,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -1876,7 +2178,7 @@
           },
           "n_neighbors": {
             "default": 10,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "N Neighbors",
             "type": "integer"
           }
@@ -1941,29 +2243,29 @@
         "properties": {
           "batch_size": {
             "default": 32,
-            "maximum": 512.0,
-            "minimum": 1.0,
+            "maximum": 512,
+            "minimum": 1,
             "title": "Batch Size",
             "type": "integer"
           },
           "channels": {
             "default": 16,
-            "maximum": 128.0,
-            "minimum": 1.0,
+            "maximum": 128,
+            "minimum": 1,
             "title": "Channels",
             "type": "integer"
           },
           "epochs": {
             "default": 120,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
           "kernel": {
             "default": 3,
-            "maximum": 31.0,
-            "minimum": 1.0,
+            "maximum": 31,
+            "minimum": 1,
             "title": "Kernel",
             "type": "integer"
           },
@@ -1985,8 +2287,8 @@
           },
           "learning_rate": {
             "default": 0.001,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Learning Rate",
             "type": "number"
           },
@@ -2001,30 +2303,30 @@
           },
           "n_layers": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 1.0,
+            "maximum": 6,
+            "minimum": 1,
             "title": "N Layers",
             "type": "integer"
           },
           "patience": {
             "default": 15,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Patience",
             "type": "integer"
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
           "seed": {
             "anyOf": [
               {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
+                "maximum": 2147483647,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -2052,8 +2354,8 @@
           "synthetic_n": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 10.0,
+                "maximum": 500,
+                "minimum": 10,
                 "type": "integer"
               },
               {
@@ -2073,15 +2375,15 @@
           },
           "val_split": {
             "default": 0.15,
-            "exclusiveMaximum": 1.0,
-            "minimum": 0.0,
+            "exclusiveMaximum": 1,
+            "minimum": 0,
             "title": "Val Split",
             "type": "number"
           },
           "weight_decay": {
             "default": 0.0001,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Weight Decay",
             "type": "number"
           }
@@ -2137,8 +2439,8 @@
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -2179,8 +2481,8 @@
         "properties": {
           "alpha": {
             "default": 0.1,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Alpha",
             "type": "number"
           },
@@ -2280,8 +2582,8 @@
         "properties": {
           "alpha": {
             "default": 0.1,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Alpha",
             "type": "number"
           },
@@ -2520,14 +2822,14 @@
             "type": "string"
           },
           "resseq": {
-            "maximum": 99999.0,
-            "minimum": 0.0,
+            "maximum": 99999,
+            "minimum": 0,
             "title": "Resseq",
             "type": "integer"
           },
           "serial": {
-            "maximum": 99999.0,
-            "minimum": 1.0,
+            "maximum": 99999,
+            "minimum": 1,
             "title": "Serial",
             "type": "integer"
           },
@@ -2561,9 +2863,9 @@
       "ContactsRequest": {
         "properties": {
           "cutoff": {
-            "default": 5.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 20.0,
+            "default": 5,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
             "title": "Cutoff",
             "type": "number"
           },
@@ -2641,8 +2943,8 @@
           },
           "grid_points": {
             "default": 25,
-            "maximum": 60.0,
-            "minimum": 5.0,
+            "maximum": 60,
+            "minimum": 5,
             "title": "Grid Points",
             "type": "integer"
           },
@@ -2683,8 +2985,8 @@
         "properties": {
           "confidence": {
             "default": 0.95,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Confidence",
             "type": "number"
           },
@@ -2799,8 +3101,8 @@
           },
           "drift_radians": {
             "default": 0.05,
-            "maximum": 3.0,
-            "minimum": 0.0,
+            "maximum": 3,
+            "minimum": 0,
             "title": "Drift Radians",
             "type": "number"
           },
@@ -2821,29 +3123,29 @@
           },
           "n_frames": {
             "default": 80,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "N Frames",
             "type": "integer"
           },
           "n_residues": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "N Residues",
             "type": "integer"
           },
           "noise": {
             "default": 0.25,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -2959,8 +3261,8 @@
           "r_0": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 50.0,
+                "exclusiveMinimum": 0,
+                "maximum": 50,
                 "type": "number"
               },
               {
@@ -2980,12 +3282,12 @@
       "DLCrossValidationFoldResponse": {
         "properties": {
           "fit_seconds": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Fit Seconds",
             "type": "number"
           },
           "fold": {
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Fold",
             "type": "integer"
           },
@@ -3030,13 +3332,13 @@
             "type": "object"
           },
           "seed": {
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "train_rows": {
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Train Rows",
             "type": "integer"
           },
@@ -3046,7 +3348,7 @@
             "type": "object"
           },
           "validation_rows": {
-            "minimum": 2.0,
+            "minimum": 2,
             "title": "Validation Rows",
             "type": "integer"
           }
@@ -3093,8 +3395,8 @@
           },
           "folds": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 2.0,
+            "maximum": 10,
+            "minimum": 2,
             "title": "Folds",
             "type": "integer"
           },
@@ -3144,8 +3446,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -3194,8 +3496,8 @@
             "type": "array"
           },
           "folds": {
-            "maximum": 10.0,
-            "minimum": 2.0,
+            "maximum": 10,
+            "minimum": 2,
             "title": "Folds",
             "type": "integer"
           },
@@ -3228,8 +3530,8 @@
             "type": "object"
           },
           "seed": {
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -3279,8 +3581,8 @@
           "level": {
             "anyOf": [
               {
-                "exclusiveMaximum": 1.0,
-                "minimum": 0.0,
+                "exclusiveMaximum": 1,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -3328,12 +3630,12 @@
             "type": "string"
           },
           "training_rows": {
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Training Rows",
             "type": "integer"
           },
           "validation_rows": {
-            "minimum": 2.0,
+            "minimum": 2,
             "title": "Validation Rows",
             "type": "integer"
           }
@@ -3396,8 +3698,8 @@
           },
           "n_trials": {
             "default": 12,
-            "maximum": 50.0,
-            "minimum": 1.0,
+            "maximum": 50,
+            "minimum": 1,
             "title": "N Trials",
             "type": "integer"
           },
@@ -3439,8 +3741,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -3501,8 +3803,8 @@
             "type": "number"
           },
           "n_trials": {
-            "maximum": 50.0,
-            "minimum": 1.0,
+            "maximum": 50,
+            "minimum": 1,
             "title": "N Trials",
             "type": "integer"
           },
@@ -3531,8 +3833,8 @@
             "type": "object"
           },
           "seed": {
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -3582,7 +3884,7 @@
             "title": "Duration"
           },
           "number": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Number",
             "type": "integer"
           },
@@ -3618,8 +3920,8 @@
           },
           "limit": {
             "default": 5000,
-            "maximum": 5000.0,
-            "minimum": 1.0,
+            "maximum": 5000,
+            "minimum": 1,
             "title": "Limit",
             "type": "integer"
           },
@@ -3645,8 +3947,8 @@
           "fm": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1,
                 "type": "number"
               },
               {
@@ -3658,8 +3960,8 @@
           "ic50": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000,
                 "type": "number"
               },
               {
@@ -3676,8 +3978,8 @@
           "inhibitor_conc": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000,
                 "type": "number"
               },
               {
@@ -3689,8 +3991,8 @@
           "ki": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000,
                 "type": "number"
               },
               {
@@ -3702,8 +4004,8 @@
           "km": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000,
                 "type": "number"
               },
               {
@@ -3740,7 +4042,7 @@
           "observed_ratio": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -3768,8 +4070,8 @@
           "substrate_conc": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000,
                 "type": "number"
               },
               {
@@ -3786,7 +4088,7 @@
         "description": "Item 20 \u2014 the pre-run column/memory estimate.",
         "properties": {
           "n_rows": {
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "N Rows",
             "type": "integer"
           },
@@ -3872,7 +4174,7 @@
             "anyOf": [
               {
                 "exclusiveMinimum": 0.5,
-                "maximum": 4.0,
+                "maximum": 4,
                 "type": "number"
               },
               {
@@ -3898,8 +4200,8 @@
           },
           "center_points": {
             "default": 3,
-            "maximum": 50.0,
-            "minimum": 0.0,
+            "maximum": 50,
+            "minimum": 0,
             "title": "Center Points",
             "type": "integer"
           },
@@ -3929,15 +4231,15 @@
           },
           "replicates": {
             "default": 1,
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Replicates",
             "type": "integer"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           }
@@ -3948,12 +4250,101 @@
         "title": "DesignRsmRequest",
         "type": "object"
       },
+      "DifferentialPrivacyRequest": {
+        "properties": {
+          "accountant_epsilon": {
+            "default": 4,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
+            "title": "Accountant Epsilon",
+            "type": "number"
+          },
+          "budget_id": {
+            "maxLength": 128,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Budget Id",
+            "type": "string"
+          },
+          "column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "delta": {
+            "default": 0.00001,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
+            "title": "Delta",
+            "type": "number"
+          },
+          "epsilon": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Epsilon",
+            "type": "number"
+          },
+          "epsilon_limit": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Epsilon Limit",
+            "type": "number"
+          },
+          "histogram_bins": {
+            "default": 8,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Histogram Bins",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "maxLength": 128,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "lower_bound": {
+            "title": "Lower Bound",
+            "type": "number"
+          },
+          "steps": {
+            "default": 1500,
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Steps",
+            "type": "integer"
+          },
+          "upper_bound": {
+            "title": "Upper Bound",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "column",
+          "budget_id",
+          "epsilon_limit",
+          "idempotency_key",
+          "lower_bound",
+          "upper_bound"
+        ],
+        "title": "DifferentialPrivacyRequest",
+        "type": "object"
+      },
       "DiffusionSampleRequest": {
         "properties": {
           "n": {
             "default": 32,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "N",
             "type": "integer"
           },
@@ -3964,8 +4355,8 @@
           "seed": {
             "anyOf": [
               {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
+                "maximum": 2147483647,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -3985,8 +4376,8 @@
         "properties": {
           "batch_size": {
             "default": 32,
-            "maximum": 512.0,
-            "minimum": 1.0,
+            "maximum": 512,
+            "minimum": 1,
             "title": "Batch Size",
             "type": "integer"
           },
@@ -3996,8 +4387,8 @@
           },
           "epochs": {
             "default": 120,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
@@ -4015,8 +4406,8 @@
           },
           "learning_rate": {
             "default": 0.001,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Learning Rate",
             "type": "number"
           },
@@ -4036,22 +4427,22 @@
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
           "timesteps": {
             "default": 100,
-            "maximum": 1000.0,
-            "minimum": 2.0,
+            "maximum": 1000,
+            "minimum": 2,
             "title": "Timesteps",
             "type": "integer"
           },
           "weight_decay": {
             "default": 0.0001,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Weight Decay",
             "type": "number"
           }
@@ -4186,13 +4577,13 @@
           },
           "seed": {
             "default": 0,
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "size": {
-            "maximum": 100000.0,
-            "minimum": 1.0,
+            "maximum": 100000,
+            "minimum": 1,
             "title": "Size",
             "type": "integer"
           }
@@ -4248,8 +4639,8 @@
           },
           "bins": {
             "default": 20,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "Bins",
             "type": "integer"
           },
@@ -4288,16 +4679,16 @@
             "title": "Control Source"
           },
           "cutoff": {
-            "default": 5.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 20.0,
+            "default": 5,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
             "title": "Cutoff",
             "type": "number"
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -4429,8 +4820,8 @@
           "top_n": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 1.0,
+                "maximum": 100,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -4447,9 +4838,9 @@
         "properties": {
           "center": {
             "default": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "items": {
               "type": "number"
@@ -4470,8 +4861,8 @@
           },
           "exhaustiveness": {
             "default": 8,
-            "maximum": 64.0,
-            "minimum": 1.0,
+            "maximum": 64,
+            "minimum": 1,
             "title": "Exhaustiveness",
             "type": "integer"
           },
@@ -4496,8 +4887,8 @@
           },
           "num_modes": {
             "default": 9,
-            "maximum": 36.0,
-            "minimum": 1.0,
+            "maximum": 36,
+            "minimum": 1,
             "title": "Num Modes",
             "type": "integer"
           },
@@ -4509,8 +4900,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -4539,22 +4930,22 @@
           },
           "spacing": {
             "default": 0.375,
-            "exclusiveMinimum": 0.0,
-            "maximum": 2.0,
+            "exclusiveMinimum": 0,
+            "maximum": 2,
             "title": "Spacing",
             "type": "number"
           },
           "timeout_s": {
-            "default": 3600.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 7200.0,
+            "default": 3600,
+            "exclusiveMinimum": 0,
+            "maximum": 7200,
             "title": "Timeout S",
             "type": "number"
           },
           "workers": {
             "default": 1,
-            "maximum": 16.0,
-            "minimum": 1.0,
+            "maximum": 16,
+            "minimum": 1,
             "title": "Workers",
             "type": "integer"
           }
@@ -4594,22 +4985,22 @@
       "DoseAccumulationRequest": {
         "properties": {
           "dose": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 10000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10000000,
             "title": "Dose",
             "type": "number"
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
           "f": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "F",
             "type": "number"
           },
@@ -4627,8 +5018,8 @@
           "ke": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 100.0,
+                "exclusiveMinimum": 0,
+                "maximum": 100,
                 "type": "number"
               },
               {
@@ -4639,16 +5030,16 @@
           },
           "n_doses": {
             "default": 6,
-            "maximum": 24.0,
-            "minimum": 1.0,
+            "maximum": 24,
+            "minimum": 1,
             "title": "N Doses",
             "type": "integer"
           },
           "t_half": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 10000.0,
+                "exclusiveMinimum": 0,
+                "maximum": 10000,
                 "type": "number"
               },
               {
@@ -4658,8 +5049,8 @@
             "title": "T Half"
           },
           "tau": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 10000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
             "title": "Tau",
             "type": "number"
           },
@@ -4669,8 +5060,8 @@
             "type": "string"
           },
           "vd": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 10000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10000000,
             "title": "Vd",
             "type": "number"
           }
@@ -4739,15 +5130,15 @@
         "properties": {
           "epochs": {
             "default": 200,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
           "l2": {
             "default": 0.001,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "L2",
             "type": "number"
           },
@@ -4760,71 +5151,71 @@
           },
           "n_cells": {
             "default": 12,
-            "maximum": 40.0,
-            "minimum": 4.0,
+            "maximum": 40,
+            "minimum": 4,
             "title": "N Cells",
             "type": "integer"
           },
           "n_drugs": {
             "default": 4,
-            "maximum": 30.0,
-            "minimum": 2.0,
+            "maximum": 30,
+            "minimum": 2,
             "title": "N Drugs",
             "type": "integer"
           },
           "n_factors": {
             "default": 3,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Factors",
             "type": "integer"
           },
           "n_features": {
             "default": 8,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "N Features",
             "type": "integer"
           },
           "n_folds": {
             "default": 3,
-            "maximum": 5.0,
-            "minimum": 2.0,
+            "maximum": 5,
+            "minimum": 2,
             "title": "N Folds",
             "type": "integer"
           },
           "noise": {
             "default": 0.05,
             "maximum": 0.5,
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
           "observed": {
             "default": 0.85,
-            "maximum": 1.0,
+            "maximum": 1,
             "minimum": 0.5,
             "title": "Observed",
             "type": "number"
           },
           "profiles": {
             "default": 3,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "Profiles",
             "type": "integer"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "top_k": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "Top K",
             "type": "integer"
           }
@@ -4938,7 +5329,7 @@
             "type": "string"
           },
           "upper_limit": {
-            "default": 1000000000.0,
+            "default": 1000000000,
             "title": "Upper Limit",
             "type": "number"
           },
@@ -4972,16 +5363,16 @@
             "type": "array"
           },
           "cutoff": {
-            "default": 13.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "default": 13,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Cutoff",
             "type": "number"
           },
           "gamma": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1000000.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
             "title": "Gamma",
             "type": "number"
           }
@@ -5013,8 +5404,8 @@
           },
           "max_rows": {
             "default": 200,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Max Rows",
             "type": "integer"
           },
@@ -5099,28 +5490,28 @@
           },
           "morgan_bits": {
             "default": 2048,
-            "exclusiveMinimum": 32.0,
-            "maximum": 16384.0,
+            "exclusiveMinimum": 32,
+            "maximum": 16384,
             "title": "Morgan Bits",
             "type": "integer"
           },
           "morgan_radius": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 0.0,
+            "maximum": 6,
+            "minimum": 0,
             "title": "Morgan Radius",
             "type": "integer"
           },
           "n_conformers": {
             "default": 3,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Conformers",
             "type": "integer"
           },
           "n_rows": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 1000000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
             "title": "N Rows",
             "type": "integer"
           }
@@ -5179,29 +5570,29 @@
           },
           "morgan_bits": {
             "default": 2048,
-            "exclusiveMinimum": 32.0,
-            "maximum": 16384.0,
+            "exclusiveMinimum": 32,
+            "maximum": 16384,
             "title": "Morgan Bits",
             "type": "integer"
           },
           "morgan_radius": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 0.0,
+            "maximum": 6,
+            "minimum": 0,
             "title": "Morgan Radius",
             "type": "integer"
           },
           "n_conformers": {
             "default": 3,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Conformers",
             "type": "integer"
           },
           "n_jobs": {
             "default": 1,
-            "maximum": 32.0,
-            "minimum": 1.0,
+            "maximum": 32,
+            "minimum": 1,
             "title": "N Jobs",
             "type": "integer"
           },
@@ -5256,8 +5647,8 @@
           },
           "max_rows": {
             "default": 128,
-            "maximum": 256.0,
-            "minimum": 2.0,
+            "maximum": 256,
+            "minimum": 2,
             "title": "Max Rows",
             "type": "integer"
           },
@@ -5267,22 +5658,22 @@
           },
           "n_repeats": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Repeats",
             "type": "integer"
           },
           "output_index": {
             "default": 0,
-            "maximum": 255.0,
-            "minimum": 0.0,
+            "maximum": 255,
+            "minimum": 0,
             "title": "Output Index",
             "type": "integer"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           }
@@ -5298,8 +5689,8 @@
         "properties": {
           "cv": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 2.0,
+            "maximum": 10,
+            "minimum": 2,
             "title": "Cv",
             "type": "integer"
           },
@@ -5308,7 +5699,7 @@
             "type": "string"
           },
           "k": {
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "K",
             "type": "integer"
           },
@@ -5369,8 +5760,8 @@
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -5498,15 +5889,15 @@
           },
           "n_bits": {
             "default": 2048,
-            "exclusiveMinimum": 32.0,
-            "maximum": 16384.0,
+            "exclusiveMinimum": 32,
+            "maximum": 16384,
             "title": "N Bits",
             "type": "integer"
           },
           "radius": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 0.0,
+            "maximum": 6,
+            "minimum": 0,
             "title": "Radius",
             "type": "integer"
           },
@@ -5533,7 +5924,7 @@
             "anyOf": [
               {
                 "exclusiveMinimum": 0.5,
-                "maximum": 4.0,
+                "maximum": 4,
                 "type": "number"
               },
               {
@@ -5559,7 +5950,7 @@
           },
           "confidence": {
             "default": 0.95,
-            "exclusiveMaximum": 1.0,
+            "exclusiveMaximum": 1,
             "exclusiveMinimum": 0.5,
             "title": "Confidence",
             "type": "number"
@@ -5687,15 +6078,15 @@
           },
           "n_bits": {
             "default": 2048,
-            "exclusiveMinimum": 32.0,
-            "maximum": 16384.0,
+            "exclusiveMinimum": 32,
+            "maximum": 16384,
             "title": "N Bits",
             "type": "integer"
           },
           "radius": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 0.0,
+            "maximum": 6,
+            "minimum": 0,
             "title": "Radius",
             "type": "integer"
           },
@@ -5721,8 +6112,8 @@
         "properties": {
           "n": {
             "default": 32,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "N",
             "type": "integer"
           },
@@ -5733,8 +6124,8 @@
           "seed": {
             "anyOf": [
               {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
+                "maximum": 2147483647,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -5754,15 +6145,15 @@
         "properties": {
           "batch_size": {
             "default": 32,
-            "maximum": 512.0,
-            "minimum": 1.0,
+            "maximum": 512,
+            "minimum": 1,
             "title": "Batch Size",
             "type": "integer"
           },
           "d_steps": {
             "default": 1,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "D Steps",
             "type": "integer"
           },
@@ -5772,8 +6163,8 @@
           },
           "epochs": {
             "default": 100,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
@@ -5791,15 +6182,15 @@
           },
           "latent_dim": {
             "default": 16,
-            "maximum": 128.0,
-            "minimum": 1.0,
+            "maximum": 128,
+            "minimum": 1,
             "title": "Latent Dim",
             "type": "integer"
           },
           "learning_rate": {
             "default": 0.0002,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Learning Rate",
             "type": "number"
           },
@@ -5819,15 +6210,15 @@
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
           "weight_decay": {
-            "default": 0.0,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Weight Decay",
             "type": "number"
           }
@@ -5898,8 +6289,8 @@
         "properties": {
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -6047,8 +6438,8 @@
           "iters": {
             "anyOf": [
               {
-                "maximum": 2000.0,
-                "minimum": 10.0,
+                "maximum": 2000,
+                "minimum": 10,
                 "type": "integer"
               },
               {
@@ -6090,8 +6481,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -6108,8 +6499,8 @@
           },
           "top_k": {
             "default": 8,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Top K",
             "type": "integer"
           }
@@ -6198,8 +6589,8 @@
           },
           "epochs": {
             "default": 200,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
@@ -6221,15 +6612,15 @@
           },
           "heads": {
             "default": 1,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "Heads",
             "type": "integer"
           },
           "hidden": {
             "default": 16,
-            "maximum": 128.0,
-            "minimum": 1.0,
+            "maximum": 128,
+            "minimum": 1,
             "title": "Hidden",
             "type": "integer"
           },
@@ -6251,15 +6642,15 @@
           },
           "layers": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 1.0,
+            "maximum": 6,
+            "minimum": 1,
             "title": "Layers",
             "type": "integer"
           },
           "lr": {
             "default": 0.05,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Lr",
             "type": "number"
           },
@@ -6286,16 +6677,16 @@
           },
           "ratio": {
             "default": 0.5,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Ratio",
             "type": "number"
           },
           "seed": {
             "anyOf": [
               {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
+                "maximum": 2147483647,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -6307,8 +6698,8 @@
           "synthetic_n": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 10.0,
+                "maximum": 500,
+                "minimum": 10,
                 "type": "integer"
               },
               {
@@ -6318,9 +6709,9 @@
             "title": "Synthetic N"
           },
           "weight_decay": {
-            "default": 0.0,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Weight Decay",
             "type": "number"
           }
@@ -6332,8 +6723,8 @@
         "description": "One response's desirability goal (the \u00a76.6 contract).",
         "properties": {
           "exponent": {
-            "default": 1.0,
-            "maximum": 10.0,
+            "default": 1,
+            "maximum": 10,
             "minimum": 0.1,
             "title": "Exponent",
             "type": "number"
@@ -6388,9 +6779,9 @@
             "title": "Target"
           },
           "weight": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 10.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
             "title": "Weight",
             "type": "number"
           }
@@ -6420,8 +6811,8 @@
           "confidence": {
             "anyOf": [
               {
-                "maximum": 1.0,
-                "minimum": 0.0,
+                "maximum": 1,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -6433,8 +6824,8 @@
           "margin": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
+                "maximum": 100,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -6476,7 +6867,7 @@
           "receptor_atoms_in_box": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -6535,8 +6926,8 @@
           },
           "max_pockets": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "Max Pockets",
             "type": "integer"
           },
@@ -6551,9 +6942,9 @@
             "type": "string"
           },
           "padding": {
-            "default": 4.0,
-            "maximum": 30.0,
-            "minimum": 0.0,
+            "default": 4,
+            "maximum": 30,
+            "minimum": 0,
             "title": "Padding",
             "type": "number"
           },
@@ -6580,9 +6971,9 @@
             "title": "Residues"
           },
           "scan_step": {
-            "default": 1.0,
+            "default": 1,
             "exclusiveMinimum": 0.25,
-            "maximum": 2.0,
+            "maximum": 2,
             "title": "Scan Step",
             "type": "number"
           }
@@ -6611,14 +7002,14 @@
         "description": "One donor selection \u2014 the (heavy atom, hydrogen) index pair.",
         "properties": {
           "donor": {
-            "maximum": 299.0,
-            "minimum": 0.0,
+            "maximum": 299,
+            "minimum": 0,
             "title": "Donor",
             "type": "integer"
           },
           "hydrogen": {
-            "maximum": 299.0,
-            "minimum": 0.0,
+            "maximum": 299,
+            "minimum": 0,
             "title": "Hydrogen",
             "type": "integer"
           }
@@ -6643,9 +7034,9 @@
             "type": "array"
           },
           "angle_cutoff": {
-            "default": 130.0,
-            "maximum": 180.0,
-            "minimum": 0.0,
+            "default": 130,
+            "maximum": 180,
+            "minimum": 0,
             "title": "Angle Cutoff",
             "type": "number"
           },
@@ -6673,8 +7064,8 @@
           },
           "distance_cutoff": {
             "default": 3.5,
-            "exclusiveMinimum": 0.0,
-            "maximum": 20.0,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
             "title": "Distance Cutoff",
             "type": "number"
           },
@@ -6689,8 +7080,8 @@
           },
           "drift_radians": {
             "default": 0.05,
-            "maximum": 3.0,
-            "minimum": 0.0,
+            "maximum": 3,
+            "minimum": 0,
             "title": "Drift Radians",
             "type": "number"
           },
@@ -6711,15 +7102,15 @@
           },
           "n_frames": {
             "default": 80,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "N Frames",
             "type": "integer"
           },
           "n_residues": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "N Residues",
             "type": "integer"
           },
@@ -6741,8 +7132,8 @@
           },
           "noise": {
             "default": 0.25,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
@@ -6763,16 +7154,16 @@
             "title": "Positive"
           },
           "salt_bridge_cutoff": {
-            "default": 4.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 20.0,
+            "default": 4,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
             "title": "Salt Bridge Cutoff",
             "type": "number"
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -6805,6 +7196,246 @@
         "title": "HbondRequest",
         "type": "object"
       },
+      "ImageLabAssayRequest": {
+        "description": "Explicit per-well cell-line plate contract; no labels are inferred.",
+        "properties": {
+          "blank_label": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Label"
+          },
+          "cell_line_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Cell Line Column",
+            "type": "string"
+          },
+          "concentration_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Concentration Column",
+            "type": "string"
+          },
+          "concentration_unit": {
+            "default": "uM",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Concentration Unit",
+            "type": "string"
+          },
+          "control_type_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Control Type Column",
+            "type": "string"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "normalization_method": {
+            "enum": [
+              "percent_of_vehicle",
+              "z_score_vehicle"
+            ],
+            "title": "Normalization Method",
+            "type": "string"
+          },
+          "plate_format": {
+            "enum": [
+              "96",
+              "384",
+              "1536"
+            ],
+            "title": "Plate Format",
+            "type": "string"
+          },
+          "plate_id_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Plate Id Column",
+            "type": "string"
+          },
+          "positive_control_direction": {
+            "enum": [
+              "lower",
+              "higher"
+            ],
+            "title": "Positive Control Direction",
+            "type": "string"
+          },
+          "positive_label": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Positive Label",
+            "type": "string"
+          },
+          "readout_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Readout Column",
+            "type": "string"
+          },
+          "readout_unit": {
+            "default": "a.u.",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Readout Unit",
+            "type": "string"
+          },
+          "replicate_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Replicate Column",
+            "type": "string"
+          },
+          "sample_label": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sample Label",
+            "type": "string"
+          },
+          "treatment_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Treatment Column",
+            "type": "string"
+          },
+          "vehicle_label": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Vehicle Label",
+            "type": "string"
+          },
+          "well_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Well Column",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "plate_id_column",
+          "well_column",
+          "cell_line_column",
+          "treatment_column",
+          "concentration_column",
+          "replicate_column",
+          "readout_column",
+          "control_type_column",
+          "plate_format",
+          "normalization_method",
+          "positive_control_direction",
+          "vehicle_label",
+          "positive_label",
+          "sample_label"
+        ],
+        "title": "ImageLabAssayRequest",
+        "type": "object"
+      },
+      "ImageMatrixRequest": {
+        "description": "Bounded numeric matrix projection for the migrated Image Lab explorer.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 2,
+            "title": "Columns",
+            "type": "array"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "row_label": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Row Label"
+          },
+          "row_limit": {
+            "default": 200,
+            "maximum": 200,
+            "minimum": 2,
+            "title": "Row Limit",
+            "type": "integer"
+          },
+          "standardize": {
+            "default": false,
+            "title": "Standardize",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "columns"
+        ],
+        "title": "ImageMatrixRequest",
+        "type": "object"
+      },
+      "InferentialAnalyzeRequest": {
+        "description": "Bounded independent-group input for Welch ANOVA and two post-hocs.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/InferentialGroup"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "InferentialAnalyzeRequest",
+        "type": "object"
+      },
+      "InferentialGroup": {
+        "properties": {
+          "label": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 10000,
+            "minItems": 2,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "values"
+        ],
+        "title": "InferentialGroup",
+        "type": "object"
+      },
       "IntegratedGradientsRequest": {
         "description": "One local Integrated Gradients explanation for a tabular Torch model.",
         "properties": {
@@ -6830,8 +7461,8 @@
           },
           "max_baseline_rows": {
             "default": 256,
-            "maximum": 512.0,
-            "minimum": 2.0,
+            "maximum": 512,
+            "minimum": 2,
             "title": "Max Baseline Rows",
             "type": "integer"
           },
@@ -6841,27 +7472,27 @@
           },
           "output_index": {
             "default": 0,
-            "maximum": 255.0,
-            "minimum": 0.0,
+            "maximum": 255,
+            "minimum": 0,
             "title": "Output Index",
             "type": "integer"
           },
           "row_index": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Row Index",
             "type": "integer"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "steps": {
             "default": 64,
-            "maximum": 256.0,
-            "minimum": 2.0,
+            "maximum": 256,
+            "minimum": 2,
             "title": "Steps",
             "type": "integer"
           }
@@ -7067,13 +7698,13 @@
       "IvBolusRequest": {
         "properties": {
           "c0": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "C0",
             "type": "number"
           },
           "ke": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 10.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
             "title": "Ke",
             "type": "number"
           },
@@ -7099,8 +7730,8 @@
         "properties": {
           "k": {
             "default": 5,
-            "maximum": 50.0,
-            "minimum": 1.0,
+            "maximum": 50,
+            "minimum": 1,
             "title": "K",
             "type": "integer"
           },
@@ -7115,9 +7746,9 @@
             "type": "string"
           },
           "percentile": {
-            "default": 95.0,
-            "exclusiveMaximum": 100.0,
-            "minimum": 50.0,
+            "default": 95,
+            "exclusiveMaximum": 100,
+            "minimum": 50,
             "title": "Percentile",
             "type": "number"
           },
@@ -7160,8 +7791,8 @@
             "type": "number"
           },
           "num_heavy_atoms": {
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Num Heavy Atoms",
             "type": "integer"
           }
@@ -7178,8 +7809,8 @@
           "charge": {
             "anyOf": [
               {
-                "maximum": 10.0,
-                "minimum": -10.0,
+                "maximum": 10,
+                "minimum": -10,
                 "type": "integer"
               },
               {
@@ -7202,8 +7833,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -7218,6 +7849,34 @@
           "smiles"
         ],
         "title": "LigandPdbqtRequest",
+        "type": "object"
+      },
+      "LigandReconciliationRequest": {
+        "properties": {
+          "left": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalLigandRecord"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Left",
+            "type": "array"
+          },
+          "right": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalLigandRecord"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Right",
+            "type": "array"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "title": "LigandReconciliationRequest",
         "type": "object"
       },
       "LoadRequest": {
@@ -7270,8 +7929,8 @@
           },
           "dihedral_bins": {
             "default": 36,
-            "maximum": 180.0,
-            "minimum": 12.0,
+            "maximum": 180,
+            "minimum": 12,
             "title": "Dihedral Bins",
             "type": "integer"
           },
@@ -7360,15 +8019,15 @@
           },
           "rdf_bins": {
             "default": 50,
-            "maximum": 200.0,
-            "minimum": 5.0,
+            "maximum": 200,
+            "minimum": 5,
             "title": "Rdf Bins",
             "type": "integer"
           },
           "rdf_r_max": {
-            "default": 10.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 50.0,
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 50,
             "title": "Rdf R Max",
             "type": "number"
           }
@@ -7389,8 +8048,8 @@
           },
           "folds": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 2.0,
+            "maximum": 10,
+            "minimum": 2,
             "title": "Folds",
             "type": "integer"
           },
@@ -7438,8 +8097,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -7479,8 +8138,8 @@
         "properties": {
           "alpha": {
             "default": 0.1,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Alpha",
             "type": "number"
           },
@@ -7508,8 +8167,8 @@
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -7575,8 +8234,8 @@
           },
           "max_rows": {
             "default": 200,
-            "maximum": 500.0,
-            "minimum": 2.0,
+            "maximum": 500,
+            "minimum": 2,
             "title": "Max Rows",
             "type": "integer"
           },
@@ -7593,7 +8252,7 @@
           },
           "min_group_size": {
             "default": 10,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Min Group Size",
             "type": "integer"
           },
@@ -7610,15 +8269,15 @@
           },
           "n_repeats": {
             "default": 5,
-            "maximum": 30.0,
-            "minimum": 1.0,
+            "maximum": 30,
+            "minimum": 1,
             "title": "N Repeats",
             "type": "integer"
           },
           "sample": {
             "default": 0,
-            "maximum": 500.0,
-            "minimum": 0.0,
+            "maximum": 500,
+            "minimum": 0,
             "title": "Sample",
             "type": "integer"
           },
@@ -7650,8 +8309,8 @@
           "top_n": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 1.0,
+                "maximum": 100,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -7748,8 +8407,8 @@
           },
           "z": {
             "default": 1.96,
-            "exclusiveMinimum": 0.0,
-            "maximum": 10.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
             "title": "Z",
             "type": "number"
           }
@@ -7802,30 +8461,30 @@
         "description": "POST /api/v1/generative/mcts-optimize \u2014 the tree-search body.\n\nThe objective spec rides the SAME vocabulary every optimize lane\nserves (``_build_objective`` \u2014 one builder, one catalog, never a\nsecond scoring authority); the tree policy is a session-trained\nmolecular RNN prior (``prior_id``, injected as the engine's own\n``policy`` callable) or the engine's own on-the-fly prior over an\ninline corpus (or the engine's DEFAULT_CORPUS when neither is\ngiven); ``prefix`` is ChemTSv2's extension mode -- root the tree at\na partial SMILES and search only its continuations.",
         "properties": {
           "c_val": {
-            "default": 1.0,
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "default": 1,
+            "maximum": 100,
+            "minimum": 0,
             "title": "C Val",
             "type": "number"
           },
           "expansion_threshold": {
             "default": 0.995,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Expansion Threshold",
             "type": "number"
           },
           "iterations": {
             "default": 16,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Iterations",
             "type": "integer"
           },
           "max_len": {
             "default": 80,
-            "maximum": 256.0,
-            "minimum": 4.0,
+            "maximum": 256,
+            "minimum": 4,
             "title": "Max Len",
             "type": "integer"
           },
@@ -7850,8 +8509,8 @@
           },
           "prior_epochs": {
             "default": 8,
-            "maximum": 200.0,
-            "minimum": 1.0,
+            "maximum": 200,
+            "minimum": 1,
             "title": "Prior Epochs",
             "type": "integer"
           },
@@ -7868,22 +8527,22 @@
           },
           "puct_c": {
             "default": 2.5,
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Puct C",
             "type": "number"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "simulation_num": {
             "default": 3,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Simulation Num",
             "type": "integer"
           },
@@ -7904,8 +8563,8 @@
           },
           "top_n": {
             "default": 20,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Top N",
             "type": "integer"
           },
@@ -7930,8 +8589,8 @@
         "properties": {
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -8044,8 +8703,8 @@
           },
           "n_subjects": {
             "default": 40,
-            "maximum": 400.0,
-            "minimum": 8.0,
+            "maximum": 400,
+            "minimum": 8,
             "title": "N Subjects",
             "type": "integer"
           },
@@ -8159,6 +8818,105 @@
         "title": "ModelArtifactRequest",
         "type": "object"
       },
+      "MoleculeSurgeryRequest": {
+        "description": "Bounded ring-topology enumeration or seeded scaffold-hop crossover.",
+        "properties": {
+          "children": {
+            "default": 4,
+            "maximum": 8,
+            "minimum": 1,
+            "title": "Children",
+            "type": "integer"
+          },
+          "max_ring_size": {
+            "default": 8,
+            "maximum": 12,
+            "minimum": 4,
+            "title": "Max Ring Size",
+            "type": "integer"
+          },
+          "max_smiles_length": {
+            "default": 120,
+            "maximum": 300,
+            "minimum": 20,
+            "title": "Max Smiles Length",
+            "type": "integer"
+          },
+          "min_heavy_atoms": {
+            "default": 3,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Min Heavy Atoms",
+            "type": "integer"
+          },
+          "min_ring_size": {
+            "default": 5,
+            "maximum": 11,
+            "minimum": 3,
+            "title": "Min Ring Size",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "topology",
+              "breed"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "parent_a": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent A"
+          },
+          "parent_b": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent B"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 999999,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Smiles"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "MoleculeSurgeryRequest",
+        "type": "object"
+      },
       "MpnnPredictRequest": {
         "description": "POST /api/v1/dl/mpnn-predict \u2014 raw SMILES rows.",
         "properties": {
@@ -8197,16 +8955,16 @@
             "type": "string"
           },
           "aggregation_norm": {
-            "default": 100.0,
-            "exclusiveMinimum": 0.0,
+            "default": 100,
+            "exclusiveMinimum": 0,
             "title": "Aggregation Norm",
             "type": "number"
           },
           "batch_size": {
             "anyOf": [
               {
-                "maximum": 512.0,
-                "minimum": 1.0,
+                "maximum": 512,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -8221,30 +8979,30 @@
           },
           "depth": {
             "default": 3,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "Depth",
             "type": "integer"
           },
           "dropout": {
-            "default": 0.0,
-            "exclusiveMaximum": 1.0,
-            "minimum": 0.0,
+            "default": 0,
+            "exclusiveMaximum": 1,
+            "minimum": 0,
             "title": "Dropout",
             "type": "number"
           },
           "epochs": {
             "default": 200,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
           "ffn_hidden": {
             "anyOf": [
               {
-                "maximum": 1024.0,
-                "minimum": 1.0,
+                "maximum": 1024,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -8255,15 +9013,15 @@
           },
           "hidden_size": {
             "default": 64,
-            "maximum": 512.0,
-            "minimum": 1.0,
+            "maximum": 512,
+            "minimum": 1,
             "title": "Hidden Size",
             "type": "integer"
           },
           "lr": {
             "default": 0.001,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Lr",
             "type": "number"
           },
@@ -8278,8 +9036,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -8305,8 +9063,8 @@
           },
           "val_split": {
             "default": 0.2,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Val Split",
             "type": "number"
           }
@@ -8322,8 +9080,8 @@
         "description": "One property goal in a molecule-level MPO request.",
         "properties": {
           "exponent": {
-            "default": 1.0,
-            "maximum": 10.0,
+            "default": 1,
+            "maximum": 10,
             "minimum": 0.1,
             "title": "Exponent",
             "type": "number"
@@ -8383,9 +9141,9 @@
             "title": "Target"
           },
           "weight": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 10.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
             "title": "Weight",
             "type": "number"
           }
@@ -8431,8 +9189,8 @@
         "properties": {
           "cv": {
             "default": 3,
-            "maximum": 5.0,
-            "minimum": 2.0,
+            "maximum": 5,
+            "minimum": 2,
             "title": "Cv",
             "type": "integer"
           },
@@ -8452,15 +9210,15 @@
           },
           "n_trials": {
             "default": 20,
-            "maximum": 60.0,
-            "minimum": 1.0,
+            "maximum": 60,
+            "minimum": 1,
             "title": "N Trials",
             "type": "integer"
           },
           "n_weight_vectors": {
             "default": 8,
-            "maximum": 32.0,
-            "minimum": 2.0,
+            "maximum": 32,
+            "minimum": 2,
             "title": "N Weight Vectors",
             "type": "integer"
           },
@@ -8486,15 +9244,15 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "shortlist_keep": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "Shortlist Keep",
             "type": "integer"
           },
@@ -8538,8 +9296,8 @@
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
@@ -8567,8 +9325,8 @@
           },
           "test_size": {
             "default": 0.25,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Test Size",
             "type": "number"
           }
@@ -8599,8 +9357,8 @@
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
@@ -8633,8 +9391,8 @@
           },
           "test_size": {
             "default": 0.25,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Test Size",
             "type": "number"
           }
@@ -8675,6 +9433,74 @@
         "title": "NcaRequest",
         "type": "object"
       },
+      "NestedValidationRequest": {
+        "properties": {
+          "dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "inner_folds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "outer_folds": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "features",
+          "target",
+          "task"
+        ],
+        "title": "NestedValidationRequest",
+        "type": "object"
+      },
       "NlmeFitRequest": {
         "properties": {
           "init": {
@@ -8693,15 +9519,15 @@
           },
           "iterations": {
             "default": 300,
-            "maximum": 2000.0,
-            "minimum": 20.0,
+            "maximum": 2000,
+            "minimum": 20,
             "title": "Iterations",
             "type": "integer"
           },
           "lr": {
             "default": 0.08,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Lr",
             "type": "number"
           },
@@ -8716,8 +9542,8 @@
           },
           "n_subjects": {
             "default": 8,
-            "maximum": 40.0,
-            "minimum": 3.0,
+            "maximum": 40,
+            "minimum": 3,
             "title": "N Subjects",
             "type": "integer"
           },
@@ -8738,8 +9564,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -8760,32 +9586,32 @@
         "description": "One raw observation row (the source project's own layout).",
         "properties": {
           "CONC_MG_L": {
-            "maximum": 100000.0,
-            "minimum": 0.0,
+            "maximum": 100000,
+            "minimum": 0,
             "title": "Conc Mg L",
             "type": "number"
           },
           "DOSE_MG": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
             "title": "Dose Mg",
             "type": "number"
           },
           "ID": {
-            "maximum": 100000.0,
-            "minimum": 1.0,
+            "maximum": 100000,
+            "minimum": 1,
             "title": "Id",
             "type": "integer"
           },
           "TIME_H": {
-            "maximum": 10000.0,
-            "minimum": 0.0,
+            "maximum": 10000,
+            "minimum": 0,
             "title": "Time H",
             "type": "number"
           },
           "WEIGHT_KG": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 500.0,
+            "exclusiveMinimum": 0,
+            "maximum": 500,
             "title": "Weight Kg",
             "type": "number"
           }
@@ -8809,8 +9635,8 @@
             "type": "string"
           },
           "qed": {
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Qed",
             "type": "number"
           },
@@ -8870,7 +9696,7 @@
             "$ref": "#/components/schemas/ASTValueUnit"
           },
           "value": {
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Value",
             "type": "number"
           }
@@ -8890,15 +9716,15 @@
         "properties": {
           "addl": {
             "default": 0,
-            "maximum": 1000.0,
-            "minimum": 0.0,
+            "maximum": 1000,
+            "minimum": 0,
             "title": "Addl",
             "type": "integer"
           },
           "amt": {
-            "default": 0.0,
-            "maximum": 1000000000.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 1000000000,
+            "minimum": 0,
             "title": "Amt",
             "type": "number"
           },
@@ -8931,23 +9757,23 @@
             "type": "integer"
           },
           "ii": {
-            "default": 0.0,
-            "maximum": 10000.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
             "title": "Ii",
             "type": "number"
           },
           "rate": {
-            "default": 0.0,
-            "maximum": 1000000.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
             "title": "Rate",
             "type": "number"
           },
           "time": {
-            "default": 0.0,
-            "maximum": 100000.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
             "title": "Time",
             "type": "number"
           }
@@ -8969,8 +9795,8 @@
           },
           "h": {
             "default": 0.02,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "H",
             "type": "number"
           },
@@ -9058,8 +9884,8 @@
           },
           "crossover_rate": {
             "default": 0.7,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Crossover Rate",
             "type": "number"
           },
@@ -9076,29 +9902,29 @@
           },
           "elitism": {
             "default": 4,
-            "maximum": 64.0,
-            "minimum": 0.0,
+            "maximum": 64,
+            "minimum": 0,
             "title": "Elitism",
             "type": "integer"
           },
           "generations": {
             "default": 20,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Generations",
             "type": "integer"
           },
           "max_smiles_length": {
             "default": 120,
-            "maximum": 256.0,
-            "minimum": 20.0,
+            "maximum": 256,
+            "minimum": 20,
             "title": "Max Smiles Length",
             "type": "integer"
           },
           "min_heavy_atoms": {
             "default": 1,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Min Heavy Atoms",
             "type": "integer"
           },
@@ -9124,8 +9950,8 @@
           },
           "mutation_rate": {
             "default": 0.08,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Mutation Rate",
             "type": "number"
           },
@@ -9136,8 +9962,8 @@
           },
           "population_size": {
             "default": 64,
-            "maximum": 512.0,
-            "minimum": 4.0,
+            "maximum": 512,
+            "minimum": 4,
             "title": "Population Size",
             "type": "integer"
           },
@@ -9152,8 +9978,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -9174,15 +10000,15 @@
           },
           "top_n": {
             "default": 10,
-            "maximum": 50.0,
-            "minimum": 1.0,
+            "maximum": 50,
+            "minimum": 1,
             "title": "Top N",
             "type": "integer"
           },
           "tournament_k": {
             "default": 3,
-            "maximum": 16.0,
-            "minimum": 2.0,
+            "maximum": 16,
+            "minimum": 2,
             "title": "Tournament K",
             "type": "integer"
           }
@@ -9222,8 +10048,8 @@
           },
           "grid_points": {
             "default": 25,
-            "maximum": 60.0,
-            "minimum": 5.0,
+            "maximum": 60,
+            "minimum": 5,
             "title": "Grid Points",
             "type": "integer"
           },
@@ -9279,77 +10105,77 @@
         "properties": {
           "bp": {
             "default": 1.2,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Bp",
             "type": "number"
           },
           "bw": {
-            "default": 70.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 500.0,
+            "default": 70,
+            "exclusiveMinimum": 0,
+            "maximum": 500,
             "title": "Bw",
             "type": "number"
           },
           "clint": {
-            "default": 50.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100000.0,
+            "default": 50,
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
             "title": "Clint",
             "type": "number"
           },
           "dose_mg": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
             "title": "Dose Mg",
             "type": "number"
           },
           "f": {
             "default": 0.85,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "F",
             "type": "number"
           },
           "fu": {
             "default": 0.1,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Fu",
             "type": "number"
           },
           "ka": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Ka",
             "type": "number"
           },
           "kp_kidney": {
-            "default": 3.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "default": 3,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Kp Kidney",
             "type": "number"
           },
           "kp_liver": {
-            "default": 5.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "default": 5,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Kp Liver",
             "type": "number"
           },
           "kp_lung": {
-            "default": 2.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Kp Lung",
             "type": "number"
           },
           "kp_rest": {
             "default": 1.5,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Kp Rest",
             "type": "number"
           },
@@ -9398,8 +10224,8 @@
           },
           "n_components": {
             "default": 2,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Components",
             "type": "integer"
           }
@@ -9422,12 +10248,12 @@
             "type": "array"
           },
           "e0": {
-            "default": 0.0,
+            "default": 0,
             "title": "E0",
             "type": "number"
           },
           "ec50": {
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Ec50",
             "type": "number"
           },
@@ -9436,9 +10262,9 @@
             "type": "number"
           },
           "hill": {
-            "default": 1.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 20.0,
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
             "title": "Hill",
             "type": "number"
           }
@@ -9483,15 +10309,15 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "top_k": {
             "default": 5,
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Top K",
             "type": "integer"
           }
@@ -9503,8 +10329,8 @@
         "description": "MD-2 \u2014 one typed selection row: the ProLIF atom type rides the\nindex (the engine's own ``INTERACTION_TYPES`` vocabulary).",
         "properties": {
           "index": {
-            "maximum": 299.0,
-            "minimum": 0.0,
+            "maximum": 299,
+            "minimum": 0,
             "title": "Index",
             "type": "integer"
           },
@@ -9555,8 +10381,8 @@
           },
           "drift_radians": {
             "default": 0.05,
-            "maximum": 3.0,
-            "minimum": 0.0,
+            "maximum": 3,
+            "minimum": 0,
             "title": "Drift Radians",
             "type": "number"
           },
@@ -9586,22 +10412,22 @@
           },
           "n_frames": {
             "default": 80,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "N Frames",
             "type": "integer"
           },
           "n_residues": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "N Residues",
             "type": "integer"
           },
           "noise": {
             "default": 0.25,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
@@ -9616,8 +10442,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -9772,15 +10598,15 @@
           },
           "n_profiles": {
             "default": 3,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "N Profiles",
             "type": "integer"
           },
           "n_subjects": {
             "default": 100,
-            "maximum": 20000.0,
-            "minimum": 10.0,
+            "maximum": 20000,
+            "minimum": 10,
             "title": "N Subjects",
             "type": "integer"
           },
@@ -9795,22 +10621,22 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "sigma_add": {
-            "default": 0.0,
-            "maximum": 1000.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
             "title": "Sigma Add",
             "type": "number"
           },
           "sigma_prop": {
-            "default": 0.0,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "default": 0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Sigma Prop",
             "type": "number"
           },
@@ -9970,7 +10796,7 @@
           "confidence": {
             "anyOf": [
               {
-                "exclusiveMaximum": 1.0,
+                "exclusiveMaximum": 1,
                 "exclusiveMinimum": 0.5,
                 "type": "number"
               },
@@ -10018,8 +10844,8 @@
         "properties": {
           "batch_size": {
             "default": 32,
-            "maximum": 512.0,
-            "minimum": 4.0,
+            "maximum": 512,
+            "minimum": 4,
             "title": "Batch Size",
             "type": "integer"
           },
@@ -10047,36 +10873,36 @@
           },
           "embedding_dim": {
             "default": 48,
-            "maximum": 256.0,
-            "minimum": 8.0,
+            "maximum": 256,
+            "minimum": 8,
             "title": "Embedding Dim",
             "type": "integer"
           },
           "epochs": {
             "default": 8,
-            "maximum": 200.0,
-            "minimum": 1.0,
+            "maximum": 200,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
           "grad_clip": {
-            "default": 5.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "default": 5,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Grad Clip",
             "type": "number"
           },
           "hidden_dim": {
             "default": 96,
-            "maximum": 512.0,
-            "minimum": 8.0,
+            "maximum": 512,
+            "minimum": 8,
             "title": "Hidden Dim",
             "type": "integer"
           },
           "lr": {
             "default": 0.005,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Lr",
             "type": "number"
           },
@@ -10091,8 +10917,8 @@
           },
           "n_layers": {
             "default": 1,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "N Layers",
             "type": "integer"
           },
@@ -10112,8 +10938,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -10134,6 +10960,59 @@
           }
         },
         "title": "PriorTrainRequest",
+        "type": "object"
+      },
+      "ProbabilityCalibrationRequest": {
+        "properties": {
+          "calibration_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "key": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "positive_label": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "test_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "train_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "train_dataset_id",
+          "calibration_dataset_id",
+          "test_dataset_id",
+          "features",
+          "target",
+          "key",
+          "positive_label"
+        ],
+        "title": "ProbabilityCalibrationRequest",
         "type": "object"
       },
       "ProfileRequest": {
@@ -10269,15 +11148,15 @@
         "properties": {
           "cols": {
             "default": 5,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "Cols",
             "type": "integer"
           },
           "episodes": {
             "default": 50,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Episodes",
             "type": "integer"
           },
@@ -10303,8 +11182,8 @@
           },
           "rows": {
             "default": 4,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "Rows",
             "type": "integer"
           },
@@ -10325,22 +11204,22 @@
         "properties": {
           "alpha": {
             "default": 0.1,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Alpha",
             "type": "number"
           },
           "alpha_actor": {
             "default": 0.05,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Alpha Actor",
             "type": "number"
           },
           "alpha_critic": {
             "default": 0.1,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Alpha Critic",
             "type": "number"
           },
@@ -10351,50 +11230,50 @@
           },
           "batch": {
             "default": 32,
-            "maximum": 128.0,
-            "minimum": 4.0,
+            "maximum": 128,
+            "minimum": 4,
             "title": "Batch",
             "type": "integer"
           },
           "cols": {
             "default": 5,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "Cols",
             "type": "integer"
           },
           "episodes": {
             "default": 200,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "Episodes",
             "type": "integer"
           },
           "epsilon": {
             "default": 0.1,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Epsilon",
             "type": "number"
           },
           "gamma": {
             "default": 0.99,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Gamma",
             "type": "number"
           },
           "hidden": {
             "default": 32,
-            "maximum": 128.0,
-            "minimum": 4.0,
+            "maximum": 128,
+            "minimum": 4,
             "title": "Hidden",
             "type": "integer"
           },
           "lr": {
             "default": 0.01,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Lr",
             "type": "number"
           },
@@ -10421,15 +11300,15 @@
           },
           "replay_size": {
             "default": 512,
-            "maximum": 4096.0,
-            "minimum": 32.0,
+            "maximum": 4096,
+            "minimum": 32,
             "title": "Replay Size",
             "type": "integer"
           },
           "rows": {
             "default": 4,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "Rows",
             "type": "integer"
           },
@@ -10566,71 +11445,71 @@
           },
           "max_epochs": {
             "default": 200,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "Max Epochs",
             "type": "integer"
           },
           "n_cells": {
             "default": 12,
-            "maximum": 40.0,
-            "minimum": 4.0,
+            "maximum": 40,
+            "minimum": 4,
             "title": "N Cells",
             "type": "integer"
           },
           "n_drugs": {
             "default": 8,
-            "maximum": 30.0,
-            "minimum": 3.0,
+            "maximum": 30,
+            "minimum": 3,
             "title": "N Drugs",
             "type": "integer"
           },
           "n_factors": {
             "default": 3,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Factors",
             "type": "integer"
           },
           "n_features": {
             "default": 6,
-            "maximum": 20.0,
-            "minimum": 2.0,
+            "maximum": 20,
+            "minimum": 2,
             "title": "N Features",
             "type": "integer"
           },
           "noise": {
             "default": 0.3,
-            "maximum": 2.0,
-            "minimum": 0.0,
+            "maximum": 2,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
           "observed": {
             "default": 0.8,
-            "maximum": 1.0,
+            "maximum": 1,
             "minimum": 0.3,
             "title": "Observed",
             "type": "number"
           },
           "profiles": {
             "default": 3,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "Profiles",
             "type": "integer"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
           "top_k": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "Top K",
             "type": "integer"
           }
@@ -10674,43 +11553,43 @@
         "properties": {
           "anchor_weight": {
             "default": 0.1,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Anchor Weight",
             "type": "number"
           },
           "batch_size": {
             "default": 32,
-            "maximum": 256.0,
-            "minimum": 4.0,
+            "maximum": 256,
+            "minimum": 4,
             "title": "Batch Size",
             "type": "integer"
           },
           "entropy_bonus": {
             "default": 0.02,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Entropy Bonus",
             "type": "number"
           },
           "iterations": {
             "default": 30,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "Iterations",
             "type": "integer"
           },
           "lr": {
             "default": 0.003,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Lr",
             "type": "number"
           },
           "max_smiles_length": {
             "default": 120,
-            "maximum": 256.0,
-            "minimum": 10.0,
+            "maximum": 256,
+            "minimum": 10,
             "title": "Max Smiles Length",
             "type": "integer"
           },
@@ -10730,15 +11609,15 @@
           },
           "patience": {
             "default": 5,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Patience",
             "type": "integer"
           },
           "prior_epochs": {
             "default": 8,
-            "maximum": 200.0,
-            "minimum": 1.0,
+            "maximum": 200,
+            "minimum": 1,
             "title": "Prior Epochs",
             "type": "integer"
           },
@@ -10755,15 +11634,15 @@
           },
           "replay_size": {
             "default": 64,
-            "maximum": 1024.0,
-            "minimum": 1.0,
+            "maximum": 1024,
+            "minimum": 1,
             "title": "Replay Size",
             "type": "integer"
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -10785,14 +11664,14 @@
           "temperature": {
             "default": 0.9,
             "exclusiveMinimum": 0.05,
-            "maximum": 3.0,
+            "maximum": 3,
             "title": "Temperature",
             "type": "number"
           },
           "top_n": {
             "default": 20,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Top N",
             "type": "integer"
           }
@@ -10828,8 +11707,8 @@
           "max_sa": {
             "anyOf": [
               {
-                "maximum": 10.0,
-                "minimum": 1.0,
+                "maximum": 10,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -10841,8 +11720,8 @@
           "min_sa": {
             "anyOf": [
               {
-                "maximum": 10.0,
-                "minimum": 1.0,
+                "maximum": 10,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -10871,15 +11750,15 @@
         "properties": {
           "max_length": {
             "default": 120,
-            "maximum": 256.0,
-            "minimum": 10.0,
+            "maximum": 256,
+            "minimum": 10,
             "title": "Max Length",
             "type": "integer"
           },
           "n": {
             "default": 10,
-            "maximum": 500.0,
-            "minimum": 1.0,
+            "maximum": 500,
+            "minimum": 1,
             "title": "N",
             "type": "integer"
           },
@@ -10890,8 +11769,8 @@
           "seed": {
             "anyOf": [
               {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
+                "maximum": 2147483647,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -10901,17 +11780,17 @@
             "title": "Seed"
           },
           "temperature": {
-            "default": 1.0,
+            "default": 1,
             "exclusiveMinimum": 0.05,
-            "maximum": 3.0,
+            "maximum": 3,
             "title": "Temperature",
             "type": "number"
           },
           "top_k": {
             "anyOf": [
               {
-                "maximum": 256.0,
-                "minimum": 1.0,
+                "maximum": 256,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -10989,8 +11868,8 @@
           "n": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -11002,7 +11881,7 @@
           "n_clusters": {
             "anyOf": [
               {
-                "minimum": 1.0,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -11014,7 +11893,7 @@
           "per_cluster": {
             "anyOf": [
               {
-                "minimum": 1.0,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -11055,7 +11934,7 @@
           "seed": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -11092,8 +11971,8 @@
           },
           "waves": {
             "default": 1,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Waves",
             "type": "integer"
           }
@@ -11117,20 +11996,20 @@
             "type": "string"
           },
           "min_delta": {
-            "default": 1.0,
-            "minimum": 0.0,
+            "default": 1,
+            "minimum": 0,
             "title": "Min Delta",
             "type": "number"
           },
           "min_pairs": {
             "default": 1,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Min Pairs",
             "type": "integer"
           },
           "min_shared": {
             "default": 0,
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Min Shared",
             "type": "integer"
           },
@@ -11230,8 +12109,8 @@
           },
           "n_repeats": {
             "default": 3,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "N Repeats",
             "type": "integer"
           },
@@ -11243,7 +12122,7 @@
           "test_size": {
             "default": 0.25,
             "exclusiveMaximum": 0.9,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Test Size",
             "type": "number"
           }
@@ -11258,8 +12137,8 @@
         "properties": {
           "accept_quantile": {
             "default": 0.5,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "title": "Accept Quantile",
             "type": "number"
           },
@@ -11281,8 +12160,8 @@
           },
           "ensemble_size": {
             "default": 5,
-            "maximum": 11.0,
-            "minimum": 2.0,
+            "maximum": 11,
+            "minimum": 2,
             "title": "Ensemble Size",
             "type": "integer"
           },
@@ -11290,7 +12169,7 @@
             "default": 0.25,
             "description": "the held-out labeled split BOTH models are scored on (the mandated supervised-baseline comparison; carved BEFORE any pseudo-labeling)",
             "exclusiveMaximum": 0.9,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Holdout Fraction",
             "type": "number"
           },
@@ -11310,8 +12189,8 @@
           },
           "max_iter": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -11359,15 +12238,15 @@
             "type": "string"
           },
           "gamma": {
-            "default": 20.0,
-            "exclusiveMinimum": 0.0,
+            "default": 20,
+            "exclusiveMinimum": 0,
             "title": "Gamma",
             "type": "number"
           },
           "k_best": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "K Best",
             "type": "integer"
           },
@@ -11396,8 +12275,8 @@
           },
           "max_iter": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -11422,8 +12301,8 @@
           },
           "n_neighbors": {
             "default": 7,
-            "maximum": 50.0,
-            "minimum": 1.0,
+            "maximum": 50,
+            "minimum": 1,
             "title": "N Neighbors",
             "type": "integer"
           },
@@ -11434,8 +12313,8 @@
           },
           "threshold": {
             "default": 0.75,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Threshold",
             "type": "number"
           },
@@ -11454,9 +12333,9 @@
         "description": "PK-4 \u2014 the OSP-Suite sensitivity workflow over a real model.\n\n``model`` picks the closed-form structure (the router's own\niv-bolus / bateman family); ``params`` carries the model's own\nreference values (the vocabulary above); ``pk_parameter`` names the\nstandard PK parameter whose sensitivity is measured \u2014 one of the\nengine's own 31-entry registry.  The engine varies every parameter\nsymmetrically at ``ref * (1 +/- variation_range * k/steps)`` and\nreports the elasticity ``d ln(PK) / d ln(p)`` in the ``sa.csv``\nschema, plus the cumulative-0.9 ranking the OSP\n``allPKParameterSensitivitiesFor`` filter produces.",
         "properties": {
           "dose": {
-            "default": 100.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 1000000000.0,
+            "default": 100,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000,
             "title": "Dose",
             "type": "number"
           },
@@ -11470,8 +12349,8 @@
           },
           "number_of_steps": {
             "default": 2,
-            "maximum": 8.0,
-            "minimum": 1.0,
+            "maximum": 8,
+            "minimum": 1,
             "title": "Number Of Steps",
             "type": "integer"
           },
@@ -11492,8 +12371,8 @@
           },
           "variation_range": {
             "default": 0.1,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Variation Range",
             "type": "number"
           }
@@ -11529,15 +12408,15 @@
           },
           "n_bits": {
             "default": 2048,
-            "exclusiveMinimum": 32.0,
-            "maximum": 16384.0,
+            "exclusiveMinimum": 32,
+            "maximum": 16384,
             "title": "N Bits",
             "type": "integer"
           },
           "radius": {
             "default": 2,
-            "maximum": 6.0,
-            "minimum": 0.0,
+            "maximum": 6,
+            "minimum": 0,
             "title": "Radius",
             "type": "integer"
           },
@@ -11590,8 +12469,8 @@
           },
           "threshold": {
             "default": 0.9,
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "maximum": 1,
+            "minimum": 0,
             "title": "Threshold",
             "type": "number"
           }
@@ -11750,16 +12629,16 @@
           },
           "test_size": {
             "default": 0.2,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Test Size",
             "type": "number"
           },
           "val_size": {
             "anyOf": [
               {
-                "exclusiveMaximum": 1.0,
-                "exclusiveMinimum": 0.0,
+                "exclusiveMaximum": 1,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -11918,8 +12797,8 @@
           },
           "n_boot": {
             "default": 200,
-            "maximum": 2000.0,
-            "minimum": 0.0,
+            "maximum": 2000,
+            "minimum": 0,
             "title": "N Boot",
             "type": "integer"
           },
@@ -11940,8 +12819,8 @@
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -11963,8 +12842,8 @@
           },
           "whis": {
             "default": 1.5,
-            "exclusiveMinimum": 0.0,
-            "maximum": 10.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
             "title": "Whis",
             "type": "number"
           },
@@ -12026,7 +12905,7 @@
           "dose": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -12038,7 +12917,7 @@
           "lambda_z": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -12048,8 +12927,8 @@
             "title": "Lambda Z"
           },
           "tau": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 10000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
             "title": "Tau",
             "type": "number"
           },
@@ -12076,8 +12955,8 @@
         "properties": {
           "height": {
             "default": 200,
-            "maximum": 800.0,
-            "minimum": 100.0,
+            "maximum": 800,
+            "minimum": 100,
             "title": "Height",
             "type": "integer"
           },
@@ -12089,8 +12968,8 @@
           },
           "width": {
             "default": 300,
-            "maximum": 800.0,
-            "minimum": 100.0,
+            "maximum": 800,
+            "minimum": 100,
             "title": "Width",
             "type": "integer"
           }
@@ -12105,8 +12984,8 @@
         "properties": {
           "dihedral_bins": {
             "default": 36,
-            "maximum": 180.0,
-            "minimum": 12.0,
+            "maximum": 180,
+            "minimum": 12,
             "title": "Dihedral Bins",
             "type": "integer"
           },
@@ -12128,8 +13007,8 @@
           },
           "drift_radians": {
             "default": 0.05,
-            "maximum": 3.0,
-            "minimum": 0.0,
+            "maximum": 3,
+            "minimum": 0,
             "title": "Drift Radians",
             "type": "number"
           },
@@ -12164,22 +13043,22 @@
           },
           "n_frames": {
             "default": 60,
-            "maximum": 2000.0,
-            "minimum": 2.0,
+            "maximum": 2000,
+            "minimum": 2,
             "title": "N Frames",
             "type": "integer"
           },
           "n_residues": {
             "default": 10,
-            "maximum": 60.0,
-            "minimum": 1.0,
+            "maximum": 60,
+            "minimum": 1,
             "title": "N Residues",
             "type": "integer"
           },
           "noise": {
             "default": 0.25,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
@@ -12217,22 +13096,22 @@
           },
           "rdf_bins": {
             "default": 50,
-            "maximum": 200.0,
-            "minimum": 5.0,
+            "maximum": 200,
+            "minimum": 5,
             "title": "Rdf Bins",
             "type": "integer"
           },
           "rdf_r_max": {
-            "default": 10.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 50.0,
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 50,
             "title": "Rdf R Max",
             "type": "number"
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -12248,32 +13127,32 @@
       "SuperpositionRequest": {
         "properties": {
           "dose_per_volume": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Dose Per Volume",
             "type": "number"
           },
           "ka": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Ka",
             "type": "number"
           },
           "ke": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
             "title": "Ke",
             "type": "number"
           },
           "n_doses": {
             "default": 8,
-            "maximum": 1000.0,
-            "minimum": 1.0,
+            "maximum": 1000,
+            "minimum": 1,
             "title": "N Doses",
             "type": "integer"
           },
           "tau": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 10000.0,
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
             "title": "Tau",
             "type": "number"
           },
@@ -12315,8 +13194,8 @@
         "properties": {
           "drift_radians": {
             "default": 0.05,
-            "maximum": 3.0,
-            "minimum": 0.0,
+            "maximum": 3,
+            "minimum": 0,
             "title": "Drift Radians",
             "type": "number"
           },
@@ -12337,34 +13216,335 @@
           },
           "n_frames": {
             "default": 80,
-            "maximum": 2000.0,
-            "minimum": 1.0,
+            "maximum": 2000,
+            "minimum": 1,
             "title": "N Frames",
             "type": "integer"
           },
           "n_residues": {
             "default": 10,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "N Residues",
             "type": "integer"
           },
           "noise": {
             "default": 0.25,
-            "maximum": 10.0,
-            "minimum": 0.0,
+            "maximum": 10,
+            "minimum": 0,
             "title": "Noise",
             "type": "number"
           },
           "seed": {
             "default": 0,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           }
         },
         "title": "SyntheticRequest",
+        "type": "object"
+      },
+      "TableReshapeRequest": {
+        "description": "One bounded table operation over registered datasets.",
+        "properties": {
+          "action": {
+            "default": "preview",
+            "enum": [
+              "preview",
+              "register"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "aggfunc": {
+            "default": "mean",
+            "enum": [
+              "mean",
+              "median",
+              "std",
+              "min",
+              "max",
+              "count",
+              "sum",
+              "nunique"
+            ],
+            "title": "Aggfunc",
+            "type": "string"
+          },
+          "aggregation": {
+            "default": "mean",
+            "enum": [
+              "mean",
+              "median",
+              "std",
+              "min",
+              "max",
+              "count",
+              "sum",
+              "nunique"
+            ],
+            "title": "Aggregation",
+            "type": "string"
+          },
+          "aggregations": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aggregations"
+          },
+          "axis": {
+            "default": 0,
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Axis",
+            "type": "integer"
+          },
+          "by": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "By",
+            "type": "array"
+          },
+          "collapse_whitespace": {
+            "default": true,
+            "title": "Collapse Whitespace",
+            "type": "boolean"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "drop_missing": {
+            "default": false,
+            "title": "Drop Missing",
+            "type": "boolean"
+          },
+          "expression": {
+            "anyOf": [
+              {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expression"
+          },
+          "how": {
+            "default": "left",
+            "enum": [
+              "inner",
+              "left",
+              "outer"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "index": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Index",
+            "type": "array"
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys"
+          },
+          "lowercase": {
+            "default": false,
+            "title": "Lowercase",
+            "type": "boolean"
+          },
+          "min_periods": {
+            "default": 1,
+            "maximum": 100000,
+            "minimum": 1,
+            "title": "Min Periods",
+            "type": "integer"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On"
+          },
+          "operation": {
+            "enum": [
+              "combine",
+              "merge",
+              "groupby",
+              "pivot",
+              "clean_strings",
+              "resample",
+              "rolling",
+              "filter"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "second_dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Dataset Id"
+          },
+          "strip": {
+            "default": true,
+            "title": "Strip",
+            "type": "boolean"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "enum": [
+                  "classification",
+                  "regression"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          },
+          "time_column": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Column"
+          },
+          "uppercase": {
+            "default": false,
+            "title": "Uppercase",
+            "type": "boolean"
+          },
+          "value_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Value Columns",
+            "type": "array"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          },
+          "window": {
+            "default": 3,
+            "maximum": 100000,
+            "minimum": 2,
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation"
+        ],
+        "title": "TableReshapeRequest",
         "type": "object"
       },
       "TaxonomyImportIn": {
@@ -12402,8 +13582,8 @@
         "properties": {
           "cv_folds": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 2.0,
+            "maximum": 10,
+            "minimum": 2,
             "title": "Cv Folds",
             "type": "integer"
           },
@@ -12467,8 +13647,8 @@
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
@@ -12534,8 +13714,8 @@
           },
           "test_size": {
             "default": 0.25,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Test Size",
             "type": "number"
           }
@@ -12547,8 +13727,8 @@
         "properties": {
           "cv": {
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 2.0,
+            "maximum": 10,
+            "minimum": 2,
             "title": "Cv",
             "type": "integer"
           },
@@ -12584,8 +13764,8 @@
           },
           "n_jobs": {
             "default": 1,
-            "maximum": 64.0,
-            "minimum": -1.0,
+            "maximum": 64,
+            "minimum": -1,
             "title": "N Jobs",
             "type": "integer"
           },
@@ -12676,8 +13856,8 @@
           },
           "test_size": {
             "default": 0.2,
-            "exclusiveMaximum": 1.0,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMaximum": 1,
+            "exclusiveMinimum": 0,
             "title": "Test Size",
             "type": "number"
           }
@@ -12693,7 +13873,7 @@
         "properties": {
           "epochs": {
             "default": 100,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Epochs",
             "type": "integer"
           },
@@ -12712,25 +13892,25 @@
           },
           "hidden": {
             "default": 16,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Hidden",
             "type": "integer"
           },
           "inner_lr": {
             "default": 0.02,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Inner Lr",
             "type": "number"
           },
           "inner_steps": {
             "default": 2,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Inner Steps",
             "type": "integer"
           },
           "k": {
             "default": 4,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "K",
             "type": "integer"
           },
@@ -12747,32 +13927,32 @@
           },
           "meta_lr": {
             "default": 0.01,
-            "exclusiveMinimum": 0.0,
+            "exclusiveMinimum": 0,
             "title": "Meta Lr",
             "type": "number"
           },
           "n_query": {
             "default": 24,
-            "minimum": 2.0,
+            "minimum": 2,
             "title": "N Query",
             "type": "integer"
           },
           "n_support": {
             "default": 24,
-            "minimum": 2.0,
+            "minimum": 2,
             "title": "N Support",
             "type": "integer"
           },
           "random_state": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Random State",
             "type": "integer"
           },
           "scratch_steps": {
             "default": 200,
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Scratch Steps",
             "type": "integer"
           },
@@ -12799,13 +13979,91 @@
         "title": "TransferEvaluateRequest",
         "type": "object"
       },
+      "UncertaintyRequest": {
+        "properties": {
+          "alpha": {
+            "default": 0.1,
+            "exclusiveMaximum": 0.5,
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "calibration_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "diagnostics": {
+            "default": false,
+            "type": "boolean"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "key": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "regression"
+            ],
+            "type": "string"
+          },
+          "test_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "train_dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "train_dataset_id",
+          "calibration_dataset_id",
+          "test_dataset_id",
+          "features",
+          "target",
+          "key",
+          "task"
+        ],
+        "title": "UncertaintyRequest",
+        "type": "object"
+      },
       "UnsupervisedFigureRequest": {
         "description": "POST /api/v1/unsupervised/figure \u2014 diagnostic chart artifact.",
         "properties": {
           "bandwidth": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -12851,8 +14109,8 @@
           },
           "dpi": {
             "default": 150,
-            "maximum": 300.0,
-            "minimum": 72.0,
+            "maximum": 300,
+            "minimum": 72,
             "title": "Dpi",
             "type": "integer"
           },
@@ -12881,15 +14139,15 @@
           },
           "gridsize": {
             "default": 30,
-            "maximum": 100.0,
-            "minimum": 5.0,
+            "maximum": 100,
+            "minimum": 5,
             "title": "Gridsize",
             "type": "integer"
           },
           "k": {
             "anyOf": [
               {
-                "minimum": 2.0,
+                "minimum": 2,
                 "type": "integer"
               },
               {
@@ -12924,7 +14182,7 @@
           "n_components": {
             "anyOf": [
               {
-                "minimum": 1.0,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -12935,14 +14193,14 @@
           },
           "n_neighbors": {
             "default": 10,
-            "maximum": 200.0,
-            "minimum": 1.0,
+            "maximum": 200,
+            "minimum": 1,
             "title": "N Neighbors",
             "type": "integer"
           },
           "perplexity": {
-            "default": 30.0,
-            "exclusiveMinimum": 1.0,
+            "default": 30,
+            "exclusiveMinimum": 1,
             "title": "Perplexity",
             "type": "number"
           },
@@ -13006,7 +14264,7 @@
           "n_components": {
             "anyOf": [
               {
-                "minimum": 1.0,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -13157,9 +14415,9 @@
             "type": "string"
           },
           "residual_limit": {
-            "default": 3.0,
-            "exclusiveMinimum": 0.0,
-            "maximum": 10.0,
+            "default": 3,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
             "title": "Residual Limit",
             "type": "number"
           },
@@ -13210,8 +14468,8 @@
           },
           "n_synthetic": {
             "default": 30,
-            "maximum": 30.0,
-            "minimum": 12.0,
+            "maximum": 30,
+            "minimum": 12,
             "title": "N Synthetic",
             "type": "integer"
           },
@@ -13240,8 +14498,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           }
@@ -13380,8 +14638,8 @@
           "n_synthetic": {
             "anyOf": [
               {
-                "maximum": 30.0,
-                "minimum": 12.0,
+                "maximum": 30,
+                "minimum": 12,
                 "type": "integer"
               },
               {
@@ -13416,8 +14674,8 @@
           "seed": {
             "anyOf": [
               {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
+                "maximum": 2147483647,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -13449,8 +14707,8 @@
           },
           "n_synthetic": {
             "default": 30,
-            "maximum": 30.0,
-            "minimum": 12.0,
+            "maximum": 30,
+            "minimum": 12,
             "title": "N Synthetic",
             "type": "integer"
           },
@@ -13479,8 +14737,8 @@
           },
           "seed": {
             "default": 42,
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Seed",
             "type": "integer"
           },
@@ -13548,8 +14806,8 @@
         "properties": {
           "moving_average_window": {
             "default": 3,
-            "maximum": 101.0,
-            "minimum": 1.0,
+            "maximum": 101,
+            "minimum": 1,
             "title": "Moving Average Window",
             "type": "integer"
           },
@@ -17692,6 +18950,61 @@
         ]
       }
     },
+    "/api/v1/datasets/{dataset_id}/reshape": {
+      "post": {
+        "description": "Preview a table operation, then optionally register its derived dataset.",
+        "operationId": "reshape_dataset_api_v1_datasets__dataset_id__reshape_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TableReshapeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reshape Dataset Api V1 Datasets  Dataset Id  Reshape Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reshape Dataset",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
     "/api/v1/datasets/{dataset_id}/split": {
       "post": {
         "operationId": "split_dataset_api_v1_datasets__dataset_id__split_post",
@@ -19040,6 +20353,50 @@
         ]
       }
     },
+    "/api/v1/docking/ligands/reconcile": {
+      "post": {
+        "description": "Compare two ligand libraries using canonical Standard InChI identity.\n\nNames, filenames, formula-only equality and similarity do not establish\nmolecular identity. Invalid SMILES are returned as rejects; RDKit/InChI\ncapability failures fail the request rather than silently degrading.",
+        "operationId": "reconcile_ligand_libraries_api_v1_docking_ligands_reconcile_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigandReconciliationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reconcile Ligand Libraries Api V1 Docking Ligands Reconcile Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconcile Ligand Libraries",
+        "tags": [
+          "docking"
+        ]
+      }
+    },
     "/api/v1/docking/parse/dlg": {
       "post": {
         "operationId": "dlg_parse_api_v1_docking_parse_dlg_post",
@@ -19997,6 +21354,50 @@
         ]
       }
     },
+    "/api/v1/generative/surgery": {
+      "post": {
+        "description": "Enumerate conservative ring-topology moves or create a seeded scaffold-hop litter using the current RDKit engines.",
+        "operationId": "molecule_surgery_api_v1_generative_surgery_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoleculeSurgeryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Molecule Surgery",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Molecule Surgery",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
     "/api/v1/glossary": {
       "get": {
         "description": "The engine's own GLOSSARY, projected row-by-row.\n\n``total`` is the engine's live length (never a hardcoded count);\n``source`` names the engine module so a stale projection is\ndiscoverable; the rows keep the engine's insertion order (stable\nfor a given version, grouped the way the glossary file groups\nthem).",
@@ -20041,6 +21442,50 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/inferential/analyze": {
+      "post": {
+        "description": "Run Welch ANOVA, Tukey HSD and Games-Howell on named groups.",
+        "operationId": "analyze_inferential_groups_api_v1_inferential_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferentialAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Analyze Inferential Groups Api V1 Inferential Analyze Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyze Inferential Groups",
+        "tags": [
+          "inferential"
         ]
       }
     },
@@ -20856,6 +22301,660 @@
         "summary": "Active Learning Retrain",
         "tags": [
           "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested": {
+      "post": {
+        "description": "Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.",
+        "operationId": "nested_validation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NestedValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response NestedValidation",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nested Validation",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested/jobs": {
+      "post": {
+        "description": "Start a cancellable nested-validation job with durable fold checkpoints.",
+        "operationId": "start_nested_validation_api_v1_ml_advanced_validation_nested_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NestedValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Start Nested Validation Api V1 Ml Advanced Validation Nested Jobs Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Nested Validation",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested/runs": {
+      "get": {
+        "description": "List recent persisted nested-CV runs so interrupted work can be resumed after restart.",
+        "operationId": "list_nested_validation_runs_api_v1_ml_advanced_validation_nested_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Nested Validation Runs Api V1 Ml Advanced Validation Nested Runs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Nested Validation Runs",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested/runs/{run_id}": {
+      "get": {
+        "description": "Read durable fold progress, run status and the final result when ready.",
+        "operationId": "nested_validation_status_api_v1_ml_advanced_validation_nested_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Nested Validation Status Api V1 Ml Advanced Validation Nested Runs  Run Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nested Validation Status",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested/runs/{run_id}/cancel": {
+      "post": {
+        "description": "Request cancellation; the worker stops only at a completed outer-fold boundary.",
+        "operationId": "cancel_nested_validation_api_v1_ml_advanced_validation_nested_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cancel Nested Validation Api V1 Ml Advanced Validation Nested Runs  Run Id  Cancel Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Nested Validation",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/nested/runs/{run_id}/resume": {
+      "post": {
+        "description": "Resume after cancellation/failure/restart without repeating saved outer folds.",
+        "operationId": "resume_nested_validation_api_v1_ml_advanced_validation_nested_runs__run_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Resume Nested Validation Api V1 Ml Advanced Validation Nested Runs  Run Id  Resume Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Nested Validation",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/probability-calibration": {
+      "post": {
+        "description": "Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.",
+        "operationId": "probability_calibration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProbabilityCalibrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response ProbabilityCalibration",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probability Calibration",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/advanced-validation/uncertainty": {
+      "post": {
+        "description": "Run bounded advanced validation on registered session datasets without accepting filesystem paths or synthetic fallback data.",
+        "operationId": "uncertainty_analysis",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UncertaintyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response UncertaintyAnalysis",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Uncertainty Analysis",
+        "tags": [
+          "ml",
+          "advanced-validation"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/adversarial": {
+      "post": {
+        "operationId": "adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlAdversarialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response AdversarialRobustness ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adversarial Robustness",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/ann-search": {
+      "post": {
+        "operationId": "ann_search_api_v1_ml_best_of_ml_ann_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlAnnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response AnnSearch ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ann Search",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/association-rules": {
+      "post": {
+        "operationId": "association_rules_api_v1_ml_best_of_ml_association_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlAssociationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response AssociationRules ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Association Rules",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/privacy": {
+      "post": {
+        "description": "Release bounded statistics under a durable, idempotent pure-DP budget.\n\nBudget is reserved transactionally before noise generation. Failed or\ninterrupted reservations are not refunded. Identical committed retries\nreturn the identical stored noisy response and do not spend epsilon twice.",
+        "operationId": "differential_privacy_api_v1_ml_best_of_ml_privacy_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DifferentialPrivacyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Differential Privacy Api V1 Ml Best Of Ml Privacy Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Differential Privacy",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/privacy/budgets/{budget_id}": {
+      "get": {
+        "description": "Return the persisted privacy-budget ledger without exposing noisy payloads.",
+        "operationId": "privacy_budget_status_api_v1_ml_best_of_ml_privacy_budgets__budget_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "budget_id",
+            "required": true,
+            "schema": {
+              "title": "Budget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Privacy Budget Status Api V1 Ml Best Of Ml Privacy Budgets  Budget Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Privacy Budget Status",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/recommender": {
+      "post": {
+        "operationId": "recommender_api_v1_ml_best_of_ml_recommender_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlRecommenderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Recommender ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recommender",
+        "tags": [
+          "ml",
+          "best-of-ml"
+        ]
+      }
+    },
+    "/api/v1/ml/best-of-ml/time-series": {
+      "post": {
+        "operationId": "time_series_analysis_api_v1_ml_best_of_ml_time_series_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestOfMlTimeSeriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response TimeSeriesAnalysis ",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Time Series Analysis",
+        "tags": [
+          "ml",
+          "best-of-ml"
         ]
       }
     },
@@ -24493,6 +26592,50 @@
         ]
       }
     },
+    "/api/v1/visualization/image-lab/normalize": {
+      "post": {
+        "description": "Validate plate layout and normalize readouts within plate \u00d7 cell-line strata.\n\nVehicle and positive controls are required in triplicate per plate/cell-line.\nBlank controls are optional but, when declared and present, are also required\nin triplicate. No cell line, control role, response direction or concentration\nunit is inferred from column names or observed values.",
+        "operationId": "image_lab_assay_normalization_api_v1_visualization_image_lab_normalize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageLabAssayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Image Lab Assay Normalization Api V1 Visualization Image Lab Normalize Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Image Lab Assay Normalization",
+        "tags": [
+          "visualization"
+        ]
+      }
+    },
     "/api/v1/visualization/interactive": {
       "post": {
         "description": "The VIZ-5 lane: the figure as data + the offline HTML export.\n\nThe engine's own determinism is the acceptance pin \u2014 the same\nfigure always exports the same bytes, so the ``html_sha256`` the\nresponse carries is a stable fingerprint of the figure itself,\nidentical across two identical requests.",
@@ -24532,6 +26675,50 @@
           }
         },
         "summary": "Interactive",
+        "tags": [
+          "visualization"
+        ]
+      }
+    },
+    "/api/v1/visualization/matrix": {
+      "post": {
+        "description": "Return a bounded numeric dataset matrix and its stable row/column labels.",
+        "operationId": "image_lab_matrix_api_v1_visualization_matrix_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageMatrixRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Image Lab Matrix",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Image Lab Matrix",
         "tags": [
           "visualization"
         ]

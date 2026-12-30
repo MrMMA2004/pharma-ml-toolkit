@@ -251,6 +251,63 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
             ),
         ],
     ),
+    (
+        7,
+        [
+            """
+            CREATE TABLE privacy_budgets (
+                budget_id TEXT PRIMARY KEY,
+                epsilon_limit REAL NOT NULL CHECK (epsilon_limit > 0),
+                epsilon_spent REAL NOT NULL DEFAULT 0 CHECK (epsilon_spent >= 0),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE privacy_releases (
+                release_id TEXT PRIMARY KEY,
+                budget_id TEXT NOT NULL REFERENCES privacy_budgets(budget_id),
+                idempotency_key TEXT NOT NULL,
+                request_hash TEXT NOT NULL,
+                dataset_sha256 TEXT NOT NULL,
+                epsilon_cost REAL NOT NULL CHECK (epsilon_cost > 0),
+                state TEXT NOT NULL CHECK (state IN ('RESERVED', 'COMMITTED', 'FAILED')),
+                response_json TEXT,
+                created_at TEXT NOT NULL,
+                completed_at TEXT,
+                error TEXT,
+                UNIQUE (budget_id, idempotency_key)
+            )
+            """,
+            "CREATE INDEX idx_privacy_releases_budget_created ON privacy_releases (budget_id, created_at)",
+        ],
+    ),
+
+    (
+        8,
+        [
+            """
+            CREATE TABLE nested_validation_runs (
+                run_id TEXT PRIMARY KEY,
+                request_hash TEXT NOT NULL,
+                dataset_id TEXT NOT NULL,
+                dataset_sha256 TEXT NOT NULL,
+                request_json TEXT NOT NULL,
+                state TEXT NOT NULL CHECK (state IN ('QUEUED', 'RUNNING', 'CANCELLATION_REQUESTED', 'CANCELLED', 'FAILED', 'INTERRUPTED', 'COMPLETED')),
+                total_folds INTEGER NOT NULL CHECK (total_folds >= 2),
+                completed_folds INTEGER NOT NULL DEFAULT 0 CHECK (completed_folds >= 0),
+                fold_results_json TEXT NOT NULL DEFAULT '[]',
+                result_json TEXT,
+                job_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                completed_at TEXT,
+                error TEXT
+            )
+            """,
+            "CREATE INDEX idx_nested_validation_state_updated ON nested_validation_runs (state, updated_at)",
+        ],
+    ),
 ]
 
 #: The highest migration version known to this build.
@@ -766,6 +823,306 @@ class Persistence:
         if not rows or not rows[0]["storage_rel"]:
             return None
         return self.vault.read(rows[0]["storage_rel"])
+
+    # -- differential-privacy release ledger --------------------------------
+
+    def reserve_privacy_release(
+        self, *, budget_id: str, epsilon_limit: float, idempotency_key: str,
+        request_hash: str, dataset_sha256: str, epsilon_cost: float,
+    ) -> dict:
+        """Atomically reserve a pure-DP release against a durable budget.
+
+        A reservation is charged before noise generation and is never
+        refunded. A committed idempotency replay returns the exact stored
+        noisy response; a reserved/failed attempt cannot be re-executed.
+        This conservative crash policy prevents a retry from producing a
+        second independent release without another budget charge.
+        """
+        budget_id = str(budget_id).strip()
+        idempotency_key = str(idempotency_key).strip()
+        epsilon_limit = float(epsilon_limit)
+        epsilon_cost = float(epsilon_cost)
+        if not budget_id or not idempotency_key or not request_hash or not dataset_sha256:
+            raise ValueError("budget_id, idempotency_key, request_hash and dataset_sha256 are required")
+        if not (0.0 < epsilon_limit < float("inf")) or not (0.0 < epsilon_cost < float("inf")):
+            raise ValueError("privacy epsilon limits and costs must be finite and positive")
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        conn = self.connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            budget = conn.execute(
+                "SELECT epsilon_limit, epsilon_spent FROM privacy_budgets WHERE budget_id = ?",
+                (budget_id,),
+            ).fetchone()
+            if budget is None:
+                conn.execute(
+                    "INSERT INTO privacy_budgets (budget_id, epsilon_limit, epsilon_spent, created_at, updated_at) VALUES (?, ?, 0, ?, ?)",
+                    (budget_id, epsilon_limit, now, now),
+                )
+                spent = 0.0
+            else:
+                stored_limit = float(budget["epsilon_limit"])
+                if abs(stored_limit - epsilon_limit) > 1e-12:
+                    raise ValueError("epsilon_limit is immutable for an existing privacy budget_id")
+                spent = float(budget["epsilon_spent"])
+            existing = conn.execute(
+                "SELECT release_id, request_hash, dataset_sha256, epsilon_cost, state, response_json FROM privacy_releases WHERE budget_id = ? AND idempotency_key = ?",
+                (budget_id, idempotency_key),
+            ).fetchone()
+            if existing is not None:
+                if (existing["request_hash"] != request_hash or
+                        existing["dataset_sha256"] != dataset_sha256 or
+                        abs(float(existing["epsilon_cost"]) - epsilon_cost) > 1e-12):
+                    raise ValueError("idempotency_key was already used for a different privacy release")
+                if existing["state"] == "COMMITTED" and existing["response_json"]:
+                    response = json.loads(existing["response_json"])
+                    conn.commit()
+                    return {"replayed": True, "response": response}
+                raise ValueError(
+                    "this idempotent release is already reserved or failed; its privacy cost remains charged and it cannot be regenerated"
+                )
+            if spent + epsilon_cost > epsilon_limit + 1e-12:
+                raise ValueError(
+                    f"privacy budget exhausted: {spent:.8g} spent + {epsilon_cost:.8g} requested exceeds {epsilon_limit:.8g}"
+                )
+            release_id = uuid.uuid4().hex
+            spent_after = spent + epsilon_cost
+            conn.execute(
+                "UPDATE privacy_budgets SET epsilon_spent = ?, updated_at = ? WHERE budget_id = ?",
+                (spent_after, now, budget_id),
+            )
+            conn.execute(
+                "INSERT INTO privacy_releases (release_id, budget_id, idempotency_key, request_hash, dataset_sha256, epsilon_cost, state, created_at) VALUES (?, ?, ?, ?, ?, ?, 'RESERVED', ?)",
+                (release_id, budget_id, idempotency_key, request_hash, dataset_sha256, epsilon_cost, now),
+            )
+            conn.commit()
+            return {
+                "replayed": False,
+                "release_id": release_id,
+                "budget": {
+                    "budget_id": budget_id,
+                    "epsilon_limit": epsilon_limit,
+                    "epsilon_spent": spent_after,
+                    "epsilon_remaining": max(0.0, epsilon_limit - spent_after),
+                },
+            }
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def commit_privacy_release(self, release_id: str, response: dict) -> None:
+        """Persist the exact released noisy response for idempotent replay."""
+        conn = self.connect()
+        try:
+            cur = conn.execute(
+                "UPDATE privacy_releases SET state = 'COMMITTED', response_json = ?, completed_at = ?, error = NULL WHERE release_id = ? AND state = 'RESERVED'",
+                (json.dumps(json_safe(response), sort_keys=True), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), str(release_id)),
+            )
+            if cur.rowcount != 1:
+                raise ValueError("privacy release is missing or is no longer reservable")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def fail_privacy_release(self, release_id: str, error: str) -> None:
+        """Mark a failed reservation without refunding its privacy cost."""
+        self._execute_write(
+            "UPDATE privacy_releases SET state = 'FAILED', error = ?, completed_at = ? WHERE release_id = ? AND state = 'RESERVED'",
+            (str(error)[:500], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), str(release_id)),
+        )
+
+    def privacy_budget_status(self, budget_id: str) -> dict | None:
+        """Return a durable budget summary and release audit metadata."""
+        rows = self._execute(
+            "SELECT budget_id, epsilon_limit, epsilon_spent, created_at, updated_at FROM privacy_budgets WHERE budget_id = ?",
+            (str(budget_id),),
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        releases = self._execute(
+            "SELECT release_id, idempotency_key, request_hash, dataset_sha256, epsilon_cost, state, created_at, completed_at, error FROM privacy_releases WHERE budget_id = ? ORDER BY created_at, release_id",
+            (str(budget_id),),
+        )
+        limit = float(row["epsilon_limit"])
+        spent = float(row["epsilon_spent"])
+        return {
+            "budget_id": row["budget_id"],
+            "epsilon_limit": limit,
+            "epsilon_spent": spent,
+            "epsilon_remaining": max(0.0, limit - spent),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "releases": [dict(item) for item in releases],
+        }
+
+
+    # -- resumable nested-validation runs -----------------------------------
+
+    def create_nested_validation_run(
+        self, *, run_id: str, request_hash: str, dataset_id: str,
+        dataset_sha256: str, request: dict, total_folds: int,
+    ) -> None:
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self._execute_write(
+            "INSERT INTO nested_validation_runs (run_id, request_hash, dataset_id, dataset_sha256, request_json, state, total_folds, completed_folds, fold_results_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'QUEUED', ?, 0, '[]', ?, ?)",
+            (str(run_id), str(request_hash), str(dataset_id), str(dataset_sha256), json.dumps(json_safe(request), sort_keys=True), int(total_folds), now, now),
+        )
+
+    def attach_nested_validation_job(self, run_id: str, job_id: str) -> None:
+        self._execute_write(
+            "UPDATE nested_validation_runs SET job_id = ?, updated_at = ? WHERE run_id = ?",
+            (str(job_id), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), str(run_id)),
+        )
+
+    def load_nested_validation_run(self, run_id: str) -> dict | None:
+        rows = self._execute(
+            "SELECT * FROM nested_validation_runs WHERE run_id = ?",
+            (str(run_id),),
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        try:
+            request = json.loads(row["request_json"])
+            folds = json.loads(row["fold_results_json"] or "[]")
+            result = json.loads(row["result_json"]) if row["result_json"] else None
+        except (TypeError, ValueError):
+            raise ValueError("persisted nested-validation checkpoint JSON is corrupt")
+        return {
+            "run_id": row["run_id"],
+            "request_hash": row["request_hash"],
+            "dataset_id": row["dataset_id"],
+            "dataset_sha256": row["dataset_sha256"],
+            "request": request,
+            "state": row["state"],
+            "total_folds": int(row["total_folds"]),
+            "completed_folds": int(row["completed_folds"]),
+            "folds": folds,
+            "result": result,
+            "job_id": row["job_id"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "completed_at": row["completed_at"],
+            "error": row["error"],
+        }
+
+    def save_nested_validation_fold(
+        self, run_id: str, fold_record: dict, completed_folds: int, total_folds: int,
+    ) -> None:
+        fold_number = int(fold_record.get("fold", 0))
+        if fold_number != int(completed_folds) or not 1 <= fold_number <= int(total_folds):
+            raise ValueError("nested-validation checkpoint fold index is invalid")
+        conn = self.connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT completed_folds, fold_results_json, total_folds FROM nested_validation_runs WHERE run_id = ?",
+                (str(run_id),),
+            ).fetchone()
+            if row is None:
+                raise ValueError("unknown nested-validation run_id")
+            if int(row["total_folds"]) != int(total_folds):
+                raise ValueError("nested-validation total-fold contract changed")
+            records = json.loads(row["fold_results_json"] or "[]")
+            encoded = json.dumps(json_safe(fold_record), sort_keys=True)
+            if fold_number <= len(records):
+                if json.dumps(records[fold_number - 1], sort_keys=True) != encoded:
+                    raise ValueError("nested-validation checkpoint conflicts with an existing fold")
+                conn.commit()
+                return
+            if fold_number != len(records) + 1 or int(row["completed_folds"]) != len(records):
+                raise ValueError("nested-validation folds must be committed sequentially")
+            records.append(json_safe(fold_record))
+            now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            conn.execute(
+                "UPDATE nested_validation_runs SET fold_results_json = ?, completed_folds = ?, state = 'RUNNING', updated_at = ? WHERE run_id = ?",
+                (json.dumps(records, sort_keys=True), fold_number, now, str(run_id)),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def update_nested_validation_state(
+        self, run_id: str, state: str, *, job_id: str | None = None, error: str | None = None,
+    ) -> None:
+        allowed = {"QUEUED", "RUNNING", "CANCELLATION_REQUESTED", "CANCELLED", "FAILED", "INTERRUPTED", "COMPLETED"}
+        if state not in allowed:
+            raise ValueError(f"unsupported nested-validation state: {state}")
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        completed_at = now if state in {"CANCELLED", "FAILED", "COMPLETED", "INTERRUPTED"} else None
+        self._execute_write(
+            "UPDATE nested_validation_runs SET state = ?, job_id = COALESCE(?, job_id), error = ?, updated_at = ?, completed_at = COALESCE(?, completed_at) WHERE run_id = ?",
+            (state, job_id, str(error)[:1000] if error else None, now, completed_at, str(run_id)),
+        )
+
+    def complete_nested_validation_run(self, run_id: str, result: dict) -> None:
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        count = self._execute_write(
+            "UPDATE nested_validation_runs SET state = 'COMPLETED', result_json = ?, error = NULL, updated_at = ?, completed_at = ? WHERE run_id = ? AND completed_folds = total_folds",
+            (json.dumps(json_safe(result), sort_keys=True), now, now, str(run_id)),
+        )
+        if count != 1:
+            raise ValueError("nested-validation result cannot complete before every outer fold is checkpointed")
+
+    def claim_nested_validation_resume(
+        self, run_id: str, *, request_hash: str, dataset_sha256: str,
+    ) -> dict:
+        conn = self.connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT state, request_hash, dataset_sha256 FROM nested_validation_runs WHERE run_id = ?",
+                (str(run_id),),
+            ).fetchone()
+            if row is None:
+                raise ValueError("unknown nested-validation run_id")
+            if row["request_hash"] != request_hash or row["dataset_sha256"] != dataset_sha256:
+                raise ValueError("dataset content or validation configuration changed; this run cannot be resumed")
+            if row["state"] not in {"CANCELLED", "FAILED", "INTERRUPTED"}:
+                raise ValueError(f"nested-validation run is {row['state']} and is not resumable")
+            now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            conn.execute(
+                "UPDATE nested_validation_runs SET state = 'QUEUED', job_id = NULL, error = NULL, updated_at = ?, completed_at = NULL WHERE run_id = ?",
+                (now, str(run_id)),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        result = self.load_nested_validation_run(run_id)
+        if result is None:
+            raise ValueError("nested-validation run disappeared during resume")
+        return result
+
+    def list_nested_validation_runs(self, limit: int = 50) -> list[dict]:
+        """List recent resumable/terminal runs without returning their payloads."""
+        limit = max(1, min(100, int(limit)))
+        rows = self._execute(
+            "SELECT run_id, dataset_id, state, total_folds, "
+            "completed_folds, created_at, updated_at, completed_at, error "
+            "FROM nested_validation_runs ORDER BY created_at DESC, run_id DESC LIMIT ?",
+            (limit,),
+        )
+        return [dict(row) for row in rows]
+
+    def recover_interrupted_nested_validation_runs(self) -> int:
+        """Mark jobs lost at process exit as resumable, retaining fold checkpoints."""
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        return self._execute_write(
+            "UPDATE nested_validation_runs SET state = 'INTERRUPTED', error = 'Backend stopped before the managed run reached a terminal state.', updated_at = ?, completed_at = ? WHERE state IN ('QUEUED', 'RUNNING', 'CANCELLATION_REQUESTED')",
+            (now, now),
+        )
 
     # -- jobs --------------------------------------------------------------
 

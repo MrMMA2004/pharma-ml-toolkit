@@ -106,9 +106,11 @@ function mlEvaluationFigures(result: PredictResponse): StageFigureItem[] {
 
 export type MlStageResultInput = {
   readonly adCatalogResult: any;
+  readonly advancedValidationResult: StageResultPayload | null;
   readonly adResult: any;
   readonly admetLaneResult: any;
   readonly algorithmCatalogResult: any;
+  readonly bestOfMlResult: StageResultPayload | null;
   readonly boxResult: any;
   readonly catalog: any;
   readonly conformalStageResult: StageResultPayload | null;
@@ -173,9 +175,11 @@ export type MlStageResultInput = {
  * unchanged. */
 export function buildMlStageResult({
   adCatalogResult,
+  advancedValidationResult,
   adResult,
   admetLaneResult,
   algorithmCatalogResult,
+  bestOfMlResult,
   boxResult,
   catalog,
   conformalStageResult,
@@ -415,23 +419,24 @@ export function buildMlStageResult({
         break;
       }
       case "evaluate-predictions": {
-        if (predictResult === null && mlCrossValidationStageResult === null) {
+        if (
+          predictResult === null &&
+          mlCrossValidationStageResult === null &&
+          advancedValidationResult === null
+        ) {
           return null;
         }
-        title =
-          predictResult !== null && mlCrossValidationStageResult !== null
-            ? "Evaluation, predictions and cross-validation"
-            : predictResult !== null
-              ? "Evaluation and predictions"
-              : "ML cross-validation";
+        title = "Evaluation, predictions and advanced validation";
         if (predictResult !== null) {
           rows.push(...mlPredictRows(predictResult));
           figures.push(...mlEvaluationFigures(predictResult));
         }
-        if (mlCrossValidationStageResult !== null) {
-          rows.push(...(mlCrossValidationStageResult.rows ?? []));
-          figures.push(...(mlCrossValidationStageResult.figures ?? []));
-          artifacts.push(...(mlCrossValidationStageResult.artifacts ?? []));
+        for (const result of [mlCrossValidationStageResult, advancedValidationResult]) {
+          if (result !== null) {
+            rows.push(...(result.rows ?? []));
+            figures.push(...(result.figures ?? []));
+            artifacts.push(...(result.artifacts ?? []));
+          }
         }
         break;
       }
@@ -1173,8 +1178,25 @@ export function buildMlStageResult({
         return distributionsResult;
       case "cleaning-sampling":
         return cleaningResult;
-      case "algorithm-catalog":
-        return algorithmCatalogResult;
+      case "algorithm-catalog": {
+        if (algorithmCatalogResult === null) return bestOfMlResult;
+        if (bestOfMlResult === null) return algorithmCatalogResult;
+        return {
+          title: "Algorithm catalog and Best-of-ML",
+          rows: [
+            ...(algorithmCatalogResult.rows ?? []),
+            ...(bestOfMlResult.rows ?? []),
+          ],
+          figures: [
+            ...(algorithmCatalogResult.figures ?? []),
+            ...(bestOfMlResult.figures ?? []),
+          ],
+          artifacts: [
+            ...(algorithmCatalogResult.artifacts ?? []),
+            ...(bestOfMlResult.artifacts ?? []),
+          ],
+        };
+      }
       case "feature-selection":
         return featureSelectionResult;
       case "ad-method-catalog":

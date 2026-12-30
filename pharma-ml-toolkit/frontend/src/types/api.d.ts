@@ -1809,6 +1809,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/reshape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reshape Dataset
+         * @description Preview a table operation, then optionally register its derived dataset.
+         */
+        post: operations["reshape_dataset_api_v1_datasets__dataset_id__reshape_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/split": {
         parameters: {
             query?: never;
@@ -2501,6 +2521,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docking/ligands/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reconcile Ligand Libraries
+         * @description Compare two ligand libraries using canonical Standard InChI identity.
+         *
+         *     Names, filenames, formula-only equality and similarity do not establish
+         *     molecular identity. Invalid SMILES are returned as rejects; RDKit/InChI
+         *     capability failures fail the request rather than silently degrading.
+         */
+        post: operations["reconcile_ligand_libraries_api_v1_docking_ligands_reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docking/parse/dlg": {
         parameters: {
             query?: never;
@@ -2704,6 +2748,12 @@ export interface paths {
         head?: never;
         patch?: never;
         trace?: never;
+    };
+    "/api/v1/generative/surgery": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Molecule Surgery */
+        post: operations["molecule_surgery_api_v1_generative_surgery_post"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
     };
     "/api/v1/generative/figure": {
         parameters: {
@@ -2975,6 +3025,26 @@ export interface paths {
         get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inferential/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analyze Inferential Groups
+         * @description Run Welch ANOVA, Tukey HSD and Games-Howell on named groups.
+         */
+        post: operations["analyze_inferential_groups_api_v1_inferential_analyze_post"];
+        get?: never;
+        put?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3305,6 +3375,253 @@ export interface paths {
         put?: never;
         /** Xvg */
         post: operations["xvg_api_v1_md_xvg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/nested": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Nested Validation */
+        post: operations["nested_validation"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/nested/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Nested Validation
+         * @description Start a cancellable nested-validation job with durable fold checkpoints.
+         */
+        post: operations["start_nested_validation_api_v1_ml_advanced_validation_nested_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/nested/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Nested Validation Runs
+         * @description List recent persisted nested-CV runs so interrupted work can be resumed after restart.
+         */
+        get: operations["list_nested_validation_runs_api_v1_ml_advanced_validation_nested_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/nested/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nested Validation Status
+         * @description Read durable fold progress, run status and the final result when ready.
+         */
+        get: operations["nested_validation_status_api_v1_ml_advanced_validation_nested_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/nested/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Nested Validation
+         * @description Request cancellation; the worker stops only at a completed outer-fold boundary.
+         */
+        post: operations["cancel_nested_validation_api_v1_ml_advanced_validation_nested_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/nested/runs/{run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Nested Validation
+         * @description Resume after cancellation/failure/restart without repeating saved outer folds.
+         */
+        post: operations["resume_nested_validation_api_v1_ml_advanced_validation_nested_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/probability-calibration": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Probability Calibration */
+        post: operations["probability_calibration"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/api/v1/ml/advanced-validation/uncertainty": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        /** Uncertainty Analysis */
+        post: operations["uncertainty_analysis"];
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/adversarial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Adversarial Robustness */
+        post: operations["adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/ann-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ann Search */
+        post: operations["ann_search_api_v1_ml_best_of_ml_ann_search_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/association-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Association Rules */
+        post: operations["association_rules_api_v1_ml_best_of_ml_association_rules_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Differential Privacy
+         * @description Release bounded statistics under a durable, idempotent pure-DP budget.
+         *
+         *     Budget is reserved transactionally before noise generation. Failed or
+         *     interrupted reservations are not refunded. Identical committed retries
+         *     return the identical stored noisy response and do not spend epsilon twice.
+         */
+        post: operations["differential_privacy_api_v1_ml_best_of_ml_privacy_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/privacy/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Privacy Budget Status
+         * @description Return the persisted privacy-budget ledger without exposing noisy payloads.
+         */
+        get: operations["privacy_budget_status_api_v1_ml_best_of_ml_privacy_budgets__budget_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/recommender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recommender */
+        post: operations["recommender_api_v1_ml_best_of_ml_recommender_post"];
+        get?: never;
+        put?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/best-of-ml/time-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time Series Analysis */
+        post: operations["time_series_analysis_api_v1_ml_best_of_ml_time_series_post"];
+        get?: never;
+        put?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5256,6 +5573,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visualization/image-lab/normalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Image Lab Assay Normalization
+         * @description Validate plate layout and normalize readouts within plate × cell-line strata.
+         *
+         *     Vehicle and positive controls are required in triplicate per plate/cell-line.
+         *     Blank controls are optional but, when declared and present, are also required
+         *     in triplicate. No cell line, control role, response direction or concentration
+         *     unit is inferred from column names or observed values.
+         */
+        post: operations["image_lab_assay_normalization_api_v1_visualization_image_lab_normalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visualization/interactive": {
         parameters: {
             query?: never;
@@ -5275,6 +5617,23 @@ export interface paths {
          *     identical across two identical requests.
          */
         post: operations["interactive_api_v1_visualization_interactive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visualization/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Lab Matrix */
+        post: operations["image_lab_matrix_api_v1_visualization_matrix_post"];
+        get?: never;
+        put?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6303,6 +6662,13 @@ export interface components {
              * @default 1
              */
             workers: number;
+        };
+        /** CanonicalLigandRecord */
+        CanonicalLigandRecord: {
+            /** Name */
+            name?: string | null;
+            /** Smiles */
+            smiles: string;
         };
         /**
          * ChemFigureRequest
@@ -7343,6 +7709,47 @@ export interface components {
              */
             seed: number;
         };
+        DifferentialPrivacyRequest: {
+            /**
+             * Accountant Epsilon
+             * @default 4
+             */
+            accountant_epsilon: number;
+            /** Budget Id */
+            budget_id: string;
+            /** Column */
+            column: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Delta
+             * @default 0.00001
+             */
+            delta: number;
+            /**
+             * Epsilon
+             * @default 1
+             */
+            epsilon: number;
+            /** Epsilon Limit */
+            epsilon_limit: number;
+            /**
+             * Histogram Bins
+             * @default 8
+             */
+            histogram_bins: number;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Lower Bound */
+            lower_bound: number;
+            /**
+             * Steps
+             * @default 1500
+             */
+            steps: number;
+            /** Upper Bound */
+            upper_bound: number;
+        };
         /** DiffusionSampleRequest */
         DiffusionSampleRequest: {
             /**
@@ -8335,6 +8742,19 @@ export interface components {
          * GenerativeFigureRequest
          * @description POST /api/v1/generative/figure — extra generative-run chart artifact.
          */
+        /** MoleculeSurgeryRequest */
+        MoleculeSurgeryRequest: {
+            /** Mode */ mode: "topology" | "breed";
+            /** Smiles */ smiles?: string | null;
+            /** Parent A */ parent_a?: string | null;
+            /** Parent B */ parent_b?: string | null;
+            /** Children @default 4 */ children?: number;
+            /** Seed @default 42 */ seed?: number;
+            /** Min Ring Size @default 5 */ min_ring_size?: number;
+            /** Max Ring Size @default 8 */ max_ring_size?: number;
+            /** Max Smiles Length @default 120 */ max_smiles_length?: number;
+            /** Min Heavy Atoms @default 3 */ min_heavy_atoms?: number;
+        };
         GenerativeFigureRequest: {
             /**
              * Dpi
@@ -8728,6 +9148,101 @@ export interface components {
          *     ``x``/``y``/``color`` columns — ``express_figure``, the
          *     plotly.express one-liner, server-side).
          */
+        /** ImageMatrixRequest */
+        /** NestedValidationRequest */
+        NestedValidationRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Task */ task: "classification" | "regression";
+            /** Group */ group?: string | null;
+            /** Outer Folds @default 3 */ outer_folds?: number;
+            /** Inner Folds @default 3 */ inner_folds?: number;
+            /** Seed @default 42 */ seed?: number;
+        };
+        /** ProbabilityCalibrationRequest */
+        ProbabilityCalibrationRequest: {
+            /** Train Dataset Id */ train_dataset_id: string;
+            /** Calibration Dataset Id */ calibration_dataset_id: string;
+            /** Test Dataset Id */ test_dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Key */ key: string;
+            /** Positive Label */ positive_label: string;
+        };
+        /** UncertaintyRequest */
+        UncertaintyRequest: {
+            /** Train Dataset Id */ train_dataset_id: string;
+            /** Calibration Dataset Id */ calibration_dataset_id: string;
+            /** Test Dataset Id */ test_dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Key */ key: string;
+            /** Group */ group?: string | null;
+            /** Task */ task: "classification" | "regression";
+            /** Alpha @default 0.1 */ alpha?: number;
+            /** Diagnostics @default false */ diagnostics?: boolean;
+        };
+        ImageLabAssayRequest: {
+            /** Blank Label */
+            blank_label?: string | null;
+            /** Cell Line Column */
+            cell_line_column: string;
+            /** Concentration Column */
+            concentration_column: string;
+            /**
+             * Concentration Unit
+             * @default uM
+             */
+            concentration_unit: string;
+            /** Control Type Column */
+            control_type_column: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Normalization Method
+             * @enum {string}
+             */
+            normalization_method: "percent_of_vehicle" | "z_score_vehicle";
+            /**
+             * Plate Format
+             * @enum {string}
+             */
+            plate_format: "96" | "384" | "1536";
+            /** Plate Id Column */
+            plate_id_column: string;
+            /**
+             * Positive Control Direction
+             * @enum {string}
+             */
+            positive_control_direction: "lower" | "higher";
+            /** Positive Label */
+            positive_label: string;
+            /** Readout Column */
+            readout_column: string;
+            /**
+             * Readout Unit
+             * @default a.u.
+             */
+            readout_unit: string;
+            /** Replicate Column */
+            replicate_column: string;
+            /** Sample Label */
+            sample_label: string;
+            /** Treatment Column */
+            treatment_column: string;
+            /** Vehicle Label */
+            vehicle_label: string;
+            /** Well Column */
+            well_column: string;
+        };
+        ImageMatrixRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Columns */ columns: string[];
+            /** Row Label */ row_label?: string | null;
+            /** Row Limit @default 200 */ row_limit?: number;
+            /** Standardize @default false */ standardize?: boolean;
+        };
         InteractiveFigureRequest: {
             /** Color */
             color?: string | null;
@@ -8846,6 +9361,12 @@ export interface components {
             seed: number;
             /** Smiles */
             smiles: string;
+        };
+        LigandReconciliationRequest: {
+            /** Left */
+            left: components["schemas"]["CanonicalLigandRecord"][];
+            /** Right */
+            right: components["schemas"]["CanonicalLigandRecord"][];
         };
         /**
          * LoadRequest
@@ -11512,6 +12033,172 @@ export interface components {
          *     auto-detection (scaffold); ``group_column`` is the group lane's
          *     required input, never guessed (the DS-1 prerequisites verbatim).
          */
+        /**
+         * TableReshapeRequest
+         * @description One bounded table operation over registered datasets.
+         */
+        /**
+         * InferentialAnalyzeRequest
+         * @description Bounded independent-group input for Welch ANOVA and two post-hocs.
+         */
+        InferentialAnalyzeRequest: {
+            /** Groups */
+            groups: components["schemas"]["InferentialGroup"][];
+        };
+        /** InferentialGroup */
+        InferentialGroup: {
+            /** Label */
+            label: string;
+            /** Values */
+            values: number[];
+        };
+        /** BestOfMlAdversarialRequest */
+        BestOfMlAdversarialRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Features */ features: string[];
+            /** Target */ target: string;
+            /** Task */ task: "classification" | "regression";
+            /** Test Fraction @default 0.25 */ test_fraction?: number;
+            /** Regression Tolerance @default 1 */ regression_tolerance?: number;
+            /** Seed @default 42 */ seed?: number;
+        };
+        /** BestOfMlAnnRequest */
+        BestOfMlAnnRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Features */ features: string[];
+            /** Probes @default 2 */ probes?: 1 | 2;
+            /** K @default 5 */ k?: number;
+            /** N Queries @default 30 */ n_queries?: number;
+        };
+        /** BestOfMlAssociationRequest */
+        BestOfMlAssociationRequest: {
+            /** Transactions */ transactions: string[][];
+            /** Min Support @default 0.05 */ min_support?: number;
+            /** Min Confidence @default 0.5 */ min_confidence?: number;
+            /** Max Length @default 4 */ max_length?: number;
+        };
+        /** BestOfMlRecommenderRequest */
+        BestOfMlRecommenderRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** User Column */ user_column: string;
+            /** Item Column */ item_column: string;
+            /** Rating Column */ rating_column: string;
+            /** Method @default item */ method?: "user" | "item";
+            /** Neighbours @default 8 */ neighbours?: number;
+            /** Top N @default 5 */ top_n?: number;
+            /** User Id */ user_id?: string | null;
+        };
+        /** BestOfMlTimeSeriesRequest */
+        BestOfMlTimeSeriesRequest: {
+            /** Dataset Id */ dataset_id: string;
+            /** Column */ column: string;
+            /** Order By */ order_by?: string | null;
+            /** Period @default 24 */ period?: number;
+            /** Max Lag @default 30 */ max_lag?: number;
+            /** Changepoint Alpha @default 0.05 */ changepoint_alpha?: number;
+        };
+        TableReshapeRequest: {
+            /**
+             * Action
+             * @default preview
+             * @enum {string}
+             */
+            action?: "preview" | "register";
+            /**
+             * Aggfunc
+             * @default mean
+             * @enum {string}
+             */
+            aggfunc?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+            /**
+             * Aggregation
+             * @default mean
+             * @enum {string}
+             */
+            aggregation?: "mean" | "median" | "std" | "min" | "max" | "count" | "sum" | "nunique";
+            /** Aggregations */
+            aggregations?: { [key: string]: string[]; } | null;
+            /**
+             * Axis
+             * @default 0
+             * @enum {number}
+             */
+            axis?: 0 | 1;
+            /** By */
+            by?: string[];
+            /**
+             * Collapse Whitespace
+             * @default true
+             */
+            collapse_whitespace?: boolean;
+            /** Column */
+            column?: string | null;
+            /** Columns */
+            columns?: string | null;
+            /**
+             * Drop Missing
+             * @default false
+             */
+            drop_missing?: boolean;
+            /** Expression */
+            expression?: string | null;
+            /**
+             * How
+             * @default left
+             * @enum {string}
+             */
+            how?: "inner" | "left" | "outer";
+            /** Index */
+            index?: string[];
+            /** Keys */
+            keys?: string[] | null;
+            /**
+             * Lowercase
+             * @default false
+             */
+            lowercase?: boolean;
+            /**
+             * Min Periods
+             * @default 1
+             */
+            min_periods?: number;
+            /** On */
+            on?: string | null;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "combine" | "merge" | "groupby" | "pivot" | "clean_strings" | "resample" | "rolling" | "filter";
+            /** Rule */
+            rule?: string | null;
+            /** Second Dataset Id */
+            second_dataset_id?: string | null;
+            /**
+             * Strip
+             * @default true
+             */
+            strip?: boolean;
+            /** Target */
+            target?: string | null;
+            /** Task */
+            task?: ("classification" | "regression") | null;
+            /** Time Column */
+            time_column?: string | null;
+            /**
+             * Uppercase
+             * @default false
+             */
+            uppercase?: boolean;
+            /** Value Columns */
+            value_columns?: string[];
+            /** Values */
+            values?: string | null;
+            /**
+             * Window
+             * @default 3
+             */
+            window?: number;
+        };
         TrainSplitSpec: {
             /** Group Column */
             group_column?: string | null;
@@ -11971,6 +12658,224 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    adversarial_robustness_api_v1_ml_best_of_ml_adversarial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlAdversarialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    ann_search_api_v1_ml_best_of_ml_ann_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlAnnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    association_rules_api_v1_ml_best_of_ml_association_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlAssociationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    differential_privacy_api_v1_ml_best_of_ml_privacy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DifferentialPrivacyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    privacy_budget_status_api_v1_ml_best_of_ml_privacy_budgets__budget_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommender_api_v1_ml_best_of_ml_recommender_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlRecommenderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    time_series_analysis_api_v1_ml_best_of_ml_time_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestOfMlTimeSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": { [key: string]: unknown; }; };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["HTTPValidationError"]; };
+            };
+        };
+    };
+    analyze_inferential_groups_api_v1_inferential_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InferentialAnalyzeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     endpoints_api_v1_admet_endpoints_get: {
         parameters: {
             query?: never;
@@ -14960,6 +15865,43 @@ export interface operations {
             };
         };
     };
+    reshape_dataset_api_v1_datasets__dataset_id__reshape_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableReshapeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     split_dataset_api_v1_datasets__dataset_id__split_post: {
         parameters: {
             query?: never;
@@ -16024,6 +16966,41 @@ export interface operations {
             };
         };
     };
+    reconcile_ligand_libraries_api_v1_docking_ligands_reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigandReconciliationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dlg_parse_api_v1_docking_parse_dlg_post: {
         parameters: {
             query?: never;
@@ -16416,6 +17393,16 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+        };
+    };
+    molecule_surgery_api_v1_generative_surgery_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["MoleculeSurgeryRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
         };
     };
     generative_figure_api_v1_generative_figure_post: {
@@ -20365,6 +21352,227 @@ export interface operations {
             };
         };
     };
+    nested_validation: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["NestedValidationRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
+        };
+    };
+    start_nested_validation_api_v1_ml_advanced_validation_nested_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NestedValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_nested_validation_runs_api_v1_ml_advanced_validation_nested_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    nested_validation_status_api_v1_ml_advanced_validation_nested_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_nested_validation_api_v1_ml_advanced_validation_nested_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_nested_validation_api_v1_ml_advanced_validation_nested_runs__run_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    probability_calibration: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["ProbabilityCalibrationRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
+        };
+    };
+    uncertainty_analysis: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["UncertaintyRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
+        };
+    };
+    image_lab_assay_normalization_api_v1_visualization_image_lab_normalize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageLabAssayRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     interactive_api_v1_visualization_interactive_post: {
         parameters: {
             query?: never;
@@ -20398,6 +21606,16 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+        };
+    };
+    image_lab_matrix_api_v1_visualization_matrix_post: {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        requestBody: { content: {
+            "application/json": components["schemas"]["ImageMatrixRequest"];
+        }; };
+        responses: {
+            200: { headers: { [name: string]: unknown; }; content: { "application/json": { [key: string]: unknown; }; }; };
+            422: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HTTPValidationError"]; }; };
         };
     };
     md_series_api_v1_visualization_md_series_post: {

@@ -78,6 +78,7 @@ import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
+import { MoleculeSurgeryPanel } from "@/features/generative/MoleculeSurgeryPanel";
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
  * workflow:
@@ -653,6 +654,7 @@ export function GenerativePage({
 
   // the unified working set (both engines land here)
   const [workingSet, setWorkingSet] = useState<readonly WorkingRow[]>([]);
+  const [moleculeSurgeryResult, setMoleculeSurgeryResult] = useState<StageResultPayload | null>(null);
   const [workingSetLabel, setWorkingSetLabel] = useState<string>("");
   // stage 5b: the GEN-2 MOSES metrics lane (the roadmap's row 5)
   const [metricsReference, setMetricsReference] = useState<
@@ -1905,15 +1907,30 @@ export function GenerativePage({
       };
     }
     if (stage === "generate") {
-      return workingSet.length > 0
-        ? {
-            title: "Generated candidates",
-            rows: workingSet.map((row) => ({
-              smiles: row.smiles,
-              score: row.score,
-            })),
-          }
-        : null;
+      const generated: StageResultPayload | null =
+        workingSet.length > 0
+          ? {
+              title: "Generated candidates",
+              rows: workingSet.map((row) => ({
+                smiles: row.smiles,
+                score: row.score,
+              })),
+            }
+          : null;
+      if (generated === null) return moleculeSurgeryResult;
+      if (moleculeSurgeryResult === null) return generated;
+      return {
+        title: "Generated candidates and molecule surgery",
+        rows: [
+          ...(generated.rows ?? []),
+          ...(moleculeSurgeryResult.rows ?? []),
+        ],
+        figures: [...(moleculeSurgeryResult.figures ?? [])],
+        artifacts: [
+          ...(generated.artifacts ?? []),
+          ...(moleculeSurgeryResult.artifacts ?? []),
+        ],
+      };
     }
     if (stage === "validate" && validity !== null) {
       return {
@@ -2013,6 +2030,7 @@ export function GenerativePage({
     exportRows,
     exportArtifact,
     selfiesResult,
+    moleculeSurgeryResult,
   ]);
 
   return (
@@ -3788,6 +3806,9 @@ export function GenerativePage({
             {fmt(generateStrings.workingSetTemplate, workingSetLabel)}
           </p>
         ) : null}
+        <div className="mt-6 border-t border-[var(--color-border)] pt-6">
+          <MoleculeSurgeryPanel onResult={setMoleculeSurgeryResult} />
+        </div>
         </>
       )}
 

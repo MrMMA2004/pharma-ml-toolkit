@@ -22,6 +22,8 @@ def nested_logistic_validation(
     frame: pd.DataFrame, *, features: list[str], target: str, group: str | None = None,
     outer_folds: int = 3, inner_folds: int = 3, seed: int = 42,
     on_fold: Callable[[int, int], bool | None] | None = None,
+    completed_records: list[dict[str, Any]] | None = None,
+    on_fold_result: Callable[[dict[str, Any], int, int], None] | None = None,
 ) -> dict[str, Any]:
     """Evaluate a fixed, nested logistic tuning procedure, not a final model.
 
@@ -96,10 +98,14 @@ def nested_logistic_validation(
         inner_splits = checked_splits(inner.split(x_train, y_train, inner_groups), x_train, y_train, "inner")
         planned.append((training, evaluation, inner_splits))
 
-    records = []
-    if on_fold is not None and on_fold(0, outer_folds) is False:
+    records = [dict(row) for row in (completed_records or [])]
+    if len(records) > outer_folds or any(row.get("fold") != index for index, row in enumerate(records, 1)):
+        raise DataValidationError("completed fold checkpoints must be a contiguous prefix of this validation plan")
+    if on_fold is not None and on_fold(len(records), outer_folds) is False:
         raise JobCancelled("nested CV cancelled before the first fold")
     for fold, (training, evaluation, inner_splits) in enumerate(planned, 1):
+        if fold <= len(records):
+            continue
         pipeline = Pipeline([("prep", build_preprocessor()),
                              ("estimator", LogisticRegression(solver="lbfgs", max_iter=2000, tol=1e-4, random_state=seed))])
         search = GridSearchCV(pipeline, {"estimator__C": [0.1, 1.0, 10.0]},
@@ -112,11 +118,14 @@ def nested_logistic_validation(
                 raise DataValidationError("logistic regression failed to converge; validation aborted") from exc
         observed = y.iloc[evaluation]
         predictions = search.predict(X.iloc[evaluation])
-        records.append({"fold": fold, "train_rows": len(training), "test_rows": len(evaluation),
-                        "balanced_accuracy": float(balanced_accuracy_score(observed, predictions)),
-                        "accuracy": float(accuracy_score(observed, predictions)),
-                        "confusion_matrix": confusion_matrix(observed, predictions, labels=classes).tolist(),
-                        "selected_C": float(search.best_params_["estimator__C"])})
+        fold_record = {"fold": fold, "train_rows": len(training), "test_rows": len(evaluation),
+                       "balanced_accuracy": float(balanced_accuracy_score(observed, predictions)),
+                       "accuracy": float(accuracy_score(observed, predictions)),
+                       "confusion_matrix": confusion_matrix(observed, predictions, labels=classes).tolist(),
+                       "selected_C": float(search.best_params_["estimator__C"])}
+        records.append(fold_record)
+        if on_fold_result is not None:
+            on_fold_result(dict(fold_record), fold, outer_folds)
         if on_fold is not None and on_fold(fold, outer_folds) is False:
             raise JobCancelled("nested CV cancelled at an outer fold boundary")
     return {"task": "classification", "model": "logistic_regression", "metric": "balanced_accuracy",

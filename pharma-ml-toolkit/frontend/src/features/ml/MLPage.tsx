@@ -13,8 +13,11 @@ import {
   UnsupervisedLearningLane,
 } from "@/features/ml/UnsupervisedLearningLane";
 import { DistributionsLane } from "@/features/ml/DistributionsLane";
+import { InferentialTestsPanel } from "@/features/ml/InferentialTestsPanel";
 import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
+import { BestOfMLPanel } from "@/features/ml/BestOfMLPanel";
+import { AdvancedValidationPanel } from "@/features/ml/AdvancedValidationPanel";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
@@ -822,6 +825,8 @@ export function MLPage({
   const [integratedGradientsStageResult, setIntegratedGradientsStageResult] =
     useState<StageResultPayload | null>(null);
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
+    useState<StageResultPayload | null>(null);
+  const [advancedValidationResult, setAdvancedValidationResult] =
     useState<StageResultPayload | null>(null);
 
   // stage 13: export + the verified download
@@ -3599,9 +3604,13 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [distributionsResult, setDistributionsResult] =
     useState<StageResultPayload | null>(null);
+  const [inferentialResult, setInferentialResult] =
+    useState<StageResultPayload | null>(null);
   const [cleaningResult, setCleaningResult] =
     useState<StageResultPayload | null>(null);
   const [algorithmCatalogResult, setAlgorithmCatalogResult] =
+    useState<StageResultPayload | null>(null);
+  const [bestOfMlResult, setBestOfMlResult] =
     useState<StageResultPayload | null>(null);
   const [featureSelectionResult, setFeatureSelectionResult] =
     useState<StageResultPayload | null>(null);
@@ -3619,6 +3628,26 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [multiobjectiveLaneResult, setMultiobjectiveLaneResult] =
     useState<StageResultPayload | null>(null);
+
+  const combinedDistributionsResult = useMemo<StageResultPayload | null>(() => {
+    if (distributionsResult === null) return inferentialResult;
+    if (inferentialResult === null) return distributionsResult;
+    return {
+      title: "Statistical distributions and inferential analysis",
+      rows: [
+        ...(distributionsResult.rows ?? []),
+        ...(inferentialResult.rows ?? []),
+      ],
+      figures: [
+        ...(distributionsResult.figures ?? []),
+        ...(inferentialResult.figures ?? []),
+      ],
+      artifacts: [
+        ...(distributionsResult.artifacts ?? []),
+        ...(inferentialResult.artifacts ?? []),
+      ],
+    };
+  }, [distributionsResult, inferentialResult]);
 
   const mlStageResult = useMemo<StageResultPayload | null>(
     () =>
@@ -3675,14 +3704,16 @@ export function MLPage({
         exportArtifact,
         unsupervisedResult,
         reinforceResult,
-        distributionsResult,
+        distributionsResult: combinedDistributionsResult,
         cleaningResult,
         algorithmCatalogResult,
+        bestOfMlResult,
         featureSelectionResult,
         conformalStageResult,
         sensitivityStageResult,
         integratedGradientsStageResult,
         mlCrossValidationStageResult,
+        advancedValidationResult,
         adCatalogResult,
       }),
     [
@@ -3738,14 +3769,16 @@ export function MLPage({
     exportArtifact,
     unsupervisedResult,
     reinforceResult,
-    distributionsResult,
+    combinedDistributionsResult,
     cleaningResult,
     algorithmCatalogResult,
+    bestOfMlResult,
     featureSelectionResult,
     conformalStageResult,
     sensitivityStageResult,
     integratedGradientsStageResult,
     mlCrossValidationStageResult,
+    advancedValidationResult,
     adCatalogResult,
     ],
   );
@@ -3903,6 +3936,11 @@ export function MLPage({
             model={selectedTrained}
             datasets={datasets}
             onResult={setMLCrossValidationStageResult}
+          />
+          <AdvancedValidationPanel
+            datasets={datasets}
+            selected={selected}
+            onResult={setAdvancedValidationResult}
           />
         </>
       )}
@@ -4330,7 +4368,10 @@ export function MLPage({
         density/mass + CDF evaluation, the PPF quantiles, the seeded
         sampling with its goodness-of-fit diagnostics. */}
       {stage === "distributions" && (
-        <DistributionsLane onResult={setDistributionsResult} />
+        <>
+          <DistributionsLane onResult={setDistributionsResult} />
+          <InferentialTestsPanel onResult={setInferentialResult} />
+        </>
       )}
 
       {/* part25 Phase 14 — the auditable cleaning pipeline + the
@@ -4347,7 +4388,10 @@ export function MLPage({
         /api/v1/algorithms: the categorised model cards with the
         engine audit (native / external / reference). */}
       {stage === "algorithm-catalog" && (
-        <AlgorithmCatalogLane onResult={setAlgorithmCatalogResult} />
+        <>
+          <AlgorithmCatalogLane onResult={setAlgorithmCatalogResult} />
+          <BestOfMLPanel selected={selected} onResult={setBestOfMlResult} />
+        </>
       )}
 
       {/* part25 Phase 3 (the r426 connect-up) — the leakage-safe

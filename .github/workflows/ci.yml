@@ -92,10 +92,31 @@ jobs:
       - name: Install the locked Studio frontend dependencies
         run: npm ci --prefix frontend
 
+      - name: Preserve committed API types for exact drift comparison
+        run: cp frontend/src/types/api.d.ts "$RUNNER_TEMP/api-types-committed.d.ts"
+
       - name: Regenerate the API types from the contract and fail on drift
         run: |
           npm --prefix frontend run generate:types
-          git diff --exit-code -- pharma-ml-toolkit/frontend/src/types/api.d.ts
+          git diff --exit-code -- frontend/src/types/api.d.ts
+
+      - name: Retain generated API types for drift diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-api-types-${{ github.sha }}
+          path: pharma-ml-toolkit/frontend/src/types/api.d.ts
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Retain committed API types for exact comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: committed-api-types-${{ github.sha }}
+          path: ${{ runner.temp }}/api-types-committed.d.ts
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Type-check and build the offline Studio frontend
         run: npm --prefix frontend run build

@@ -49,7 +49,7 @@
     },
     {
       "group": "misc-tail",
-      "include": "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|mpo|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"
+      "include": "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|mpo|pharmacogenomics|reinforce|repurposing|inferential|system)(/.*)?$"
     }
   ]
 }
