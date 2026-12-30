@@ -395,6 +395,8 @@ export interface ContactsResponse {
   readonly cutoff: number;
   readonly n_contacts: number;
   readonly interaction_classes: readonly string[];
+  /** r781: the route's own heuristic-disclaimer note (science honesty). */
+  readonly classification_note: string;
   readonly contacts: readonly ContactRow[];
   readonly plif: readonly PlifRow[];
 }
@@ -1889,6 +1891,9 @@ export function parseContactsResponse(
     interaction_classes: Array.isArray(interactionClasses)
       ? interactionClasses.map((v) => String(v))
       : [],
+    classification_note: typeof r["classification_note"] === "string"
+      ? r["classification_note"]
+      : "",
     contacts: Array.isArray(contacts)
       ? contacts.map((row, i) => parseContactRow(row, `${what} contacts[${i}]`))
       : [],
