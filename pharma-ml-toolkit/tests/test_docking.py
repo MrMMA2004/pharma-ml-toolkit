@@ -183,6 +183,30 @@ class TestDLGParsing:
         with pytest.raises(DockingParseError, match="no cluster table"):
             parse_dlg_cluster_table("DPF> nothing to see here")
 
+    def test_cluster_table_rejects_zero_rank_and_empty_clusters(self) -> None:
+        malformed = (
+            "CLUSTERING HISTOGRAM\n"
+            "0 | -10.0 | 1 | -9.5 | 12 |\n"
+        )
+        with pytest.raises(DockingParseError, match="rank/count must be positive"):
+            parse_dlg_cluster_table(malformed)
+
+        empty_cluster = (
+            "CLUSTERING HISTOGRAM\n"
+            "1 | -10.0 | 1 | -9.5 | 0 |\n"
+        )
+        with pytest.raises(DockingParseError, match="rank/count must be positive"):
+            parse_dlg_cluster_table(empty_cluster)
+
+    def test_cluster_table_rejects_duplicate_ranks(self) -> None:
+        duplicate = (
+            "CLUSTERING HISTOGRAM\n"
+            "1 | -10.0 | 1 | -9.5 | 12 |\n"
+            "1 | -9.0 | 2 | -8.5 | 3 |\n"
+        )
+        with pytest.raises(DockingParseError, match="duplicate ranks"):
+            parse_dlg_cluster_table(duplicate)
+
     def test_parse_from_file(self, tmp_path, sample_dlg) -> None:
         log = tmp_path / "r.dlg"
         log.write_text(sample_dlg, encoding="utf-8")
@@ -228,6 +252,20 @@ class TestVinaParsing:
                 poses = parse_vina_output(text)
         assert [p.affinity for p in poses] == pytest.approx([-9.5, -8.9])
         assert "malformed Vina RESULT" in caplog.text
+
+    def test_non_finite_affinity_and_invalid_rmsd_are_not_ranked(self, caplog) -> None:
+        text = (
+            "REMARK VINA RESULT:    nan      0.000      0.000\n"
+            "REMARK VINA RESULT:    -8.0      -1.000      2.000\n"
+            "   1      -1.0e999          0          0\n"
+            "REMARK VINA RESULT:    -9.5      1.000      2.000\n"
+        )
+        with _pharmaml_logs_visible():
+            with caplog.at_level(logging.WARNING, logger="pharmaml.docking.parsing"):
+                poses = parse_vina_output(text)
+        assert [pose.affinity for pose in poses] == pytest.approx([-9.5])
+        assert "malformed Vina RESULT" in caplog.text
+        assert "invalid Vina pose row" in caplog.text
 
     def test_short_remark_line_warns(self, caplog) -> None:
         # A truncated REMARK (affinity only) must not vanish silently.
