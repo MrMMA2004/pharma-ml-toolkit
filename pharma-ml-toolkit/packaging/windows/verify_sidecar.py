@@ -232,22 +232,38 @@ def main() -> int:
             )
             return 1
         print("OK shutdown request accepted (envelope-first lane)")
+        timed_out = False
         try:
             code = proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
+            timed_out = True
+            print(
+                "WARN: the graceful shutdown did not exit within 30 seconds; "
+                "the verifier is terminating the still-running child.",
+                file=sys.stderr,
+            )
             proc.kill()
             code = proc.wait()
+        stderr_output = proc.stderr.read() if proc.stderr else ""
+        stdout_tail = proc.stdout.read() if proc.stdout else ""
         if code in (0, None):
             print(f"OK shutdown: exit={code}")
         else:
-            # r297: the previous shape printed "OK shutdown: exit=1" and
-            # THEN failed the run -- the OK line was a lie the step log
-            # carried into every diagnosis. The verdict is honest now.
             print(
                 f"FAIL: the sidecar exited {code} on the graceful shutdown "
-                "(the envelope-first path must exit 0)",
+                f"(timed_out={timed_out}; the envelope-first path must exit 0)",
                 file=sys.stderr,
             )
+            if stderr_output.strip():
+                print(
+                    "Sidecar stderr tail:\\n" + stderr_output[-12_000:],
+                    file=sys.stderr,
+                )
+            if stdout_tail.strip():
+                print(
+                    "Sidecar stdout tail:\\n" + stdout_tail[-4_000:],
+                    file=sys.stderr,
+                )
             return 1
         print("SIDECAR-VERIFIED")
         return 0
