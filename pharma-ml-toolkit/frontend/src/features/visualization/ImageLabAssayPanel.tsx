@@ -155,7 +155,7 @@ export function ImageLabAssayPanel({
             data: traces,
             layout: {
               title: { text: "Normalized cell-line assay response" },
-              xaxis: { title: { text: `Concentration (${response.concentration_unit})` }, type: "log" },
+              xaxis: { title: { text: `Concentration (${response.concentration_unit})` }, type: "linear" },
               yaxis: { title: { text: `Normalized readout (${response.normalization_method})` } },
               legend: { orientation: "h" },
             },

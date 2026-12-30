@@ -77,7 +77,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::backend_endpoint,
             commands::backend_restart,
-            commands::save_artifact
+            commands::save_artifact,
+            commands::pick_vina_folder_logs
         ])
         .build(tauri::generate_context!())
         .expect("the Tauri context builds (tauri.conf.json is validated by the workflow's schema step)")

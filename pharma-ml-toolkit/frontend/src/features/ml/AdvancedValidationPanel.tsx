@@ -206,7 +206,7 @@ export function AdvancedValidationPanel({
   useEffect(() => {
     if (mode !== "nested" || nestedRunId === null) return;
     let active = true;
-    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    let timer: number | undefined;
     const poll = async () => {
       try {
         const snapshot = await nestedValidationJobsApi.status(nestedRunId);
@@ -334,11 +334,9 @@ export function AdvancedValidationPanel({
       setResultMode(mode);
       onResult({
         title:
-          mode === "nested"
-            ? "Nested validation"
-            : mode === "uncertainty"
-              ? "Held-out conformal uncertainty"
-              : "Binary probability recalibration",
+          mode === "uncertainty"
+            ? "Held-out conformal uncertainty"
+            : "Binary probability recalibration",
         rows: resultRows(response),
         figures: resultFigures(mode, response),
       });

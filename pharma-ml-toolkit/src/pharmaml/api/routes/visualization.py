@@ -1486,9 +1486,9 @@ def image_lab_assay_normalization(req: ImageLabAssayRequest, request: Request) -
             })
         qc_rows.append({
             "plate_id": plate_id, "cell_line": cell_line,
-            "vehicle_n": int(len(vehicle)), "vehicle_mean": vehicle_mean, "vehicle_sd": vehicle_sd,
-            "positive_n": int(len(positive)), "positive_mean": positive_mean,
-            "blank_n": int(len(blank)), "blank_mean": blank_mean if len(blank) else None,
+            "vehicle_n": len(vehicle), "vehicle_mean": vehicle_mean, "vehicle_sd": vehicle_sd,
+            "positive_n": len(positive), "positive_mean": positive_mean,
+            "blank_n": len(blank), "blank_mean": blank_mean if len(blank) else None,
             "positive_control_direction": req.positive_control_direction,
             "positive_control_direction_pass": bool(direction_pass),
             "warnings": [] if direction_pass else ["Positive-control mean does not follow the declared expected direction relative to vehicle controls."],
@@ -1501,7 +1501,7 @@ def image_lab_assay_normalization(req: ImageLabAssayRequest, request: Request) -
         "n_wells": len(output_rows),
         "n_samples": sum(row["control_role"] == "sample" for row in output_rows),
         "grouping": ["plate_id", "cell_line"],
-        "minimum_controls_per_group": {"vehicle": 3, "positive": 3, "blank": 3 if blank_label is not None else 0},
+        "minimum_controls_per_group": {"vehicle": 3, "positive": 3, "blank": "optional; if present, at least 3"},
         "qc": qc_rows, "wells": output_rows, "source_immutable": True,
         "limitations": [
             "Normalization is computed independently within each plate × cell-line group; no cross-plate batch correction is attempted.",

@@ -2998,6 +2998,7 @@ export function DockingPage({  stageRequest = null,
 
       {stage === "ligands" && (
         <>
+        <LigandReconciliationPanel />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">

@@ -16,7 +16,6 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from pharmaml.exceptions import DataValidationError, JobCancelled
-from pharmaml.runtime.jobs import CancelledJob
 from pharmaml.ml.nested_classification import nested_logistic_validation
 from pharmaml.ml.probability_calibration import binary_probability_calibration_report
 from pharmaml.ml.uncertainty_workbench import (
@@ -24,6 +23,7 @@ from pharmaml.ml.uncertainty_workbench import (
     regression_uncertainty_report,
 )
 from pharmaml.ml.validation_workbench import nested_ridge_validation
+from pharmaml.runtime.jobs import CancelledJob
 
 from ..stores import json_safe
 
