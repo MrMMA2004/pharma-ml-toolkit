@@ -691,6 +691,7 @@ export function AdvancedValidationPanel({
             <div className="grid gap-3 md:grid-cols-2">
               <label className={LABEL_CLASS}>First uncertainty report (JSON)
                 <input
+                  aria-label="First uncertainty report (JSON)"
                   className={INPUT_CLASS}
                   type="file"
                   accept=".json,application/json"
@@ -708,6 +709,7 @@ export function AdvancedValidationPanel({
               </label>
               <label className={LABEL_CLASS}>Second uncertainty report (JSON)
                 <input
+                  aria-label="Second uncertainty report (JSON)"
                   className={INPUT_CLASS}
                   type="file"
                   accept=".json,application/json"
