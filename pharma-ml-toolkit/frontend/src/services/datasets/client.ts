@@ -163,6 +163,24 @@ export interface DatasetFeatureProjectionResult {
   readonly provenance: Readonly<Record<string, unknown>>;
 }
 
+export interface DatasetFeatureProjectionOptions {
+  readonly datasetId: string;
+  readonly sourceSha256: string;
+  readonly selectedColumns: readonly string[];
+  readonly method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+  readonly k: number;
+  readonly cv: number | null;
+  readonly randomState: number | null;
+}
+
+export interface DatasetFeatureProjectionResult {
+  readonly source_dataset_id: string;
+  readonly source_sha256: string;
+  readonly selected_columns: readonly string[];
+  readonly dataset: DatasetView;
+  readonly provenance: Readonly<Record<string, unknown>>;
+}
+
 /** One schema row of the batch column bridge. */
 export interface DatasetColumnSchema {
   readonly name: string;
