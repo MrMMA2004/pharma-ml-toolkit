@@ -26,7 +26,7 @@ import pytest
 import pharmaml.docking.smiles_docking as smiles_mod
 import pharmaml.docking.workflow as workflow_mod
 from pharmaml.docking.smiles_docking import dock_smiles_array
-from pharmaml.exceptions import JobCancelled
+from pharmaml.exceptions import DataValidationError, JobCancelled
 from pharmaml.utils.checkpoint_schema import (
     ENVELOPE_KEY,
     OPERATION_REGISTRY,
@@ -120,6 +120,29 @@ def _frames_equal(a: object, b: object) -> bool:
 
 
 class TestDockingBatchResume:
+    def test_blank_and_comment_rows_keep_names_aligned(self, tmp_path: Path) -> None:
+        frame = _dock(
+            tmp_path,
+            "filtered",
+            smiles=["", "CCO", "# ignored", "CCN"],
+            names=["blank", "ethanol", "comment", "ethylamine"],
+        )
+        assert set(frame["name"]) == {"ethanol", "ethylamine"}  # type: ignore[index]
+        assert len(frame) == 2  # type: ignore[arg-type]
+
+    def test_names_must_align_before_blank_rows_are_filtered(self, tmp_path: Path) -> None:
+        with pytest.raises(DataValidationError, match="before blank/comment rows"):
+            _dock(
+                tmp_path,
+                "bad-names",
+                smiles=["", "CCO", "# ignored", "CCN"],
+                names=["ethanol", "ethylamine"],
+            )
+
+    def test_non_positive_worker_count_is_rejected(self, tmp_path: Path) -> None:
+        with pytest.raises(DataValidationError, match="workers"):
+            _dock(tmp_path, "bad-workers", workers=0)
+
     def test_resumed_batch_is_bit_exact(self, tmp_path: Path) -> None:
         """THE registry proof: a full fresh run (checkpoints written,
         resume suppressed) vs a resume of it in the SAME campaign root
