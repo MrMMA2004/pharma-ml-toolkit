@@ -895,7 +895,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyze Cell Line Data */
+        /**
+         * Analyze Cell Line Data
+         * @description Run a real-data cell-line analysis over session-registered datasets.
+         */
         post: operations["analyze_cell_line_data_api_v1_biology_analyze_post"];
         delete?: never;
         options?: never;
