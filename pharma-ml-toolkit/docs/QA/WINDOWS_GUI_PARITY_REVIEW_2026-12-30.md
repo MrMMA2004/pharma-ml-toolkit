@@ -396,3 +396,40 @@ Added API coverage for the multi-ligand and flat-folder cases, parsing/unit norm
 Added Studio component tests for directory selection, unsupported-file filtering, result rendering, ligand switching, H-bond smoothing selection, preflight rejection and digest-verified CSV save. The hosted CI run and installed Windows MSI/WebView2 interaction still determine final acceptance.
 
 **Verification status:** implementation and test definitions are committed on the feature branch. This is not yet a claim that hosted API/frontend tests or the installed MSI have passed. A green final-head CI run and installed WebView2 test of the actual directory picker and CSV save dialog are still required.
+
+
+## Second implemented parity port: REINVENT score-transform laboratory
+
+### Web-to-installed trace
+
+The Web Chem Lab `ScoringCard` accepted up to 50 SMILES, selected a numeric RDKit component, chose a REINVENT4 numeric transform, edited transform parameters as JSON, entered optional custom-alert SMARTS, displayed raw/transformed/standardized values and exported CSV. The installable Studio's Generative AI workflow already used the same objective library for optimization, but did not expose a standalone transform preview or a local verified result artifact.
+
+### Windows Studio implementation
+
+A **REINVENT score transforms and standardization** panel is mounted in the existing **Configure Constraints/Objectives** stage. It exposes the seven numeric transforms supported for RDKit raw components:
+
+- Sigmoid and ReverseSigmoid
+- DoubleSigmoid
+- Step, LeftStep and RightStep
+- ExponentialDecay
+
+The categorical `ValueMapping` transform is intentionally not offered in this numeric-descriptor panel; it remains a separate transform class because its input domain is categorical rather than a numeric RDKit descriptor.
+
+The new local route `POST /api/v1/generative/scoring/preview` delegates the computation to `RAW_COMPONENTS`, `RawComponentObjective`, `make_transform`, `CustomAlertsObjective` and `reinvent_standardize_smiles` from the production package. Invalid SMILES follow the library's zero-score behavior and are visibly marked. Standardization is reported separately and never silently replaces the molecule that was scored. SMARTS hits are structural pattern flags, not clinical or toxicity conclusions.
+
+The panel validates finite numeric transform parameters and bounded text before submission, reports each raw value / transformed score / standardized SMILES / alert hit, and saves the result through the existing ArtifactStore + Tauri `saveArtifact` digest-verification path.
+
+### Scope and validation boundaries
+
+- Maximum 50 SMILES per request; maximum 4096 characters per molecule.
+- Maximum 50 alert SMARTS strings; maximum 512 characters per pattern.
+- Only numeric raw-component transforms are supported by this preview; arbitrary Python or user-supplied executable code is never accepted.
+- Malformed component names, transform names, numeric parameters and SMARTS are refused as validation errors.
+- Each result CSV is registered as a normal `generative-ai` workflow artifact with the component, transform, parameters, RDKit version and molecule count in its metadata.
+- This is a transform preview and audit surface, not a persistent optimizer objective and not a claim that generated molecules meet pharmacological or safety criteria.
+
+### Tests and verification state
+
+Added API tests for numeric scores, invalid-SMILES handling, custom-alert matches, artifact digest read-back, unknown components, invalid/categorical transforms, invalid parameter combinations, malformed SMARTS and the 50-molecule bound. Added React component tests for the input/parameter workflow, transform-specific defaults, score/standardization result display, the verified artifact save and client-side bounds. The Generative route-inventory guard now includes `/api/v1/generative/scoring/preview`.
+
+**Verification status:** code and test definitions are on this feature branch. Final hosted API/frontend checks, live OpenAPI/type generation and installed MSI/WebView2 acceptance are still required before either parity port is considered fully accepted.
