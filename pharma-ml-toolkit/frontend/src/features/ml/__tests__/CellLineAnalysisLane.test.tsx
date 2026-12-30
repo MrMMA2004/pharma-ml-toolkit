@@ -15,7 +15,7 @@ const SCREEN_DATASET = {
   dataset_id: "screen-1",
   name: "GDSC response screen",
   columns: ["cell_line", "compound", "tissue", "LN_IC50", "AUC"],
-} as DatasetView;
+} as unknown as DatasetView;
 
 const AUDIT_RESPONSE = {
   operation: "screen-audit",
@@ -55,8 +55,9 @@ describe("CellLineAnalysisLane", () => {
     render(<CellLineAnalysisLane datasets={[SCREEN_DATASET]} onResult={onResult} />);
 
     const combos = screen.getAllByRole("combobox");
-    await user.click(combos[1]);
-    await user.click(await screen.findByRole("option", { name: "GDSC response screen" }));
+    const datasetSelect = combos[1];
+    if (!datasetSelect) throw new Error("Response dataset selector was not rendered.");
+    await user.selectOptions(datasetSelect, "screen-1");
 
     await user.click(screen.getByRole("button", { name: "Audit response screen" }));
 
