@@ -187,3 +187,37 @@ The test file now uses a regex substring assertion for the displayed report summ
 - The API suite from that run had not reached a terminal result at the last observed status.
 
 The frontend CI issue is now treated as a test-isolation/assertion defect, not as a production API or Table Tools regression. The next gate is the new full CI run on the latest branch head.
+
+
+## Follow-up — route coverage and installed Save As guard synchronization (2026-12-30)
+
+The full frontend component lane on head `476d96d618760fa9ba73870b4e81ceadc8d29ede` passed **365 test files / 2,360 tests**, including the corrected Table Tools tests. TypeScript checking, API type regeneration/drift comparison and the frontend production build also passed. The next Python contract-guard step in the Studio frontend job failed **6 tests / 140 passed**.
+
+The six failures were inspected from the exact CI output:
+
+1. `test_dataset_rest_surface_covered` did not list `POST /datasets/{dataset_id}/select-features`, although the route and datasets service client already exist.
+2. `test_advanced_validation_routes_are_covered_by_the_frontend_client` pinned only the synchronous nested-validation, uncertainty and calibration routes. The async nested job, run-list/status, cancel and resume routes already exist in both the backend and `advancedValidation.ts`.
+3. `test_best_of_ml_rest_surface_covered` omitted the persisted privacy-budget read route, although `bestOfMlApi.privacyBudget` already calls it.
+4. `test_docking_rest_surface_covered` inspected only `docking/client.ts` and missed the separately-owned `docking/ligandIdentity.ts` service. The actual `LigandReconciliationPanel` imports and calls `reconcileLigandLibraries`, which covers `POST /docking/ligands/reconcile`.
+5. `test_visualization_rest_surface_covered` inspected only the general Visualization client and missed the dedicated `visualization/imageLab.ts` service, which covers both `POST /visualization/image-lab/normalize` and `POST /visualization/matrix`.
+6. `test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak` required obsolete `InvokePattern` and `Get-FileHash` source tokens. The native dialog implementation deliberately uses focus + input-queue automation (including the Windows 11 `%n` filename access key and SearchEditBox refusal), and .NET Framework SHA-256 with Node read-back. Those old tokens did not describe the current implementation.
+
+Corrections committed on the current branch:
+
+- `69636db` — generalized `_frontend_path_set` to normalize all `encodeURIComponent(camelCase)` route parameters to snake_case; added selected-feature, async nested-validation and privacy-budget routes to the expected route contract; removed a duplicate shadowed advanced-validation test definition.
+- `de17472` — included the dedicated canonical ligand identity service in docking route coverage and the anti-fabrication contract guard.
+- `18b1f68` — included the dedicated Image Lab service and its two endpoints in Visualization route coverage and OpenAPI anti-fabrication checks.
+- `6d2374c` — replaced stale Windows Save As source-token expectations with the actual runtime contract: UI Automation, filename access-key fallback, SearchEditBox refusal, .NET Framework SHA-256 and deterministic resource disposal; explicitly rejects reintroduction of `InvokePattern` and `Get-FileHash`.
+
+No backend route or frontend production behavior was changed in this follow-up; the route handlers and specialized client modules were already present. The fixes make the integration guards inspect the real ownership boundaries instead of falsely reporting routes as missing. The new generic path normalizer also prevents future false negatives for encoded `runId`, `budgetId`, and other camelCase route parameters.
+
+### Latest-head verification
+
+- Current branch head: `6d2374c7e7cff733356f6adc8c342fa2f2632db0`.
+- The previous full CI run `52797044631` on `476d96d...` is now **cancelled** because the branch advanced. It established 2,360/2,360 frontend component tests passed and identified the six contract-guard failures listed above. Browser smoke, both Playwright lanes, Windows bundled-engine smoke, Windows docking integration, Windows MD, chemistry/docking preparation, Docker, wheel installation, Python 3.10–3.13, and scikit-learn 1.3/1.5/1.8 lanes completed successfully on that previous head.
+- CodeQL run `52797029553` on `476d96d...` completed successfully across its configured language jobs.
+- New CI `52801918593`, Skills validation `52801918651`, and PR CodeQL `52801910452` target the latest head. CI and Skills validation were pending at the snapshot; CodeQL had begun. These latest-head results are **not yet verified**.
+- The prior Windows job reached the MSI build step after passing the PowerShell 5.1 SHA-256 guard, backend inventory, frozen sidecar probes and Tauri compilation, but the run was cancelled before MSI build/install and the installed 45-minute soak could complete.
+- PR #136 remains Draft and mergeable, 17 commits ahead and 0 behind `main`; no merge was performed.
+
+Phase 1 and Phase 6 remain open until the latest-head Windows MSI installs, starts the installed WebView2 app, completes the native export/read-back, completes a 45-minute soak with at least 20 Top-K cycles, and closes without orphaned sidecars. The CI-only source/type/test corrections do not substitute for installed acceptance.
