@@ -93,7 +93,12 @@ from pharmaml.ml.models import (
     list_models,
     resolve_model_name,
 )
-from pharmaml.ml.provenance import environment_snapshot
+from pharmaml.ml.provenance import (
+    compare_manifests,
+    environment_snapshot,
+    experiment_manifest_from_fingerprint,
+)
+from pharmaml.ml.training_provenance import compare_training_records
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
 from pharmaml.ml.xai import (
@@ -126,6 +131,28 @@ _MAX_PREVIEW_FEATURES = 50
 # the evaluation block's own wire bound (§17.3 again: the parity
 # plot's sample is bounded, the bound is reported, never silent)
 _MAX_EVALUATION_ROWS = 500
+
+
+class DeclaredExperimentManifestRequest(BaseModel):
+    """Fingerprint a registered upload and record user-declared ML setup."""
+
+    dataset_id: str = Field(min_length=1, max_length=128)
+    split_strategy: str = Field(min_length=1, max_length=256)
+    parameters: dict[str, str] = Field(default_factory=dict)
+
+
+class CompareManifestRecordsRequest(BaseModel):
+    """Compare two imported JSON-only declared manifests."""
+
+    first: dict[str, Any]
+    second: dict[str, Any]
+
+
+class CompareTrainingRecordsRequest(BaseModel):
+    """Compare two unsigned JSON-only observed CLI training records."""
+
+    first: dict[str, Any]
+    second: dict[str, Any]
 
 
 class TrainSplitSpec(BaseModel):
@@ -289,6 +316,113 @@ class DriftRequest(BaseModel):
                 "give either model_id=... or dataset_id=... as the drift "
                 "reference, not both/neither"
             )
+
+
+@router.get("/provenance/environment")
+def ml_provenance_environment() -> dict[str, Any]:
+    """Return read-only package/platform facts for the reproducibility panel."""
+    from pharmaml.ml.provenance import build_environment_card
+
+    return build_environment_card()
+
+
+@router.post("/provenance/declared-manifest")
+def create_declared_experiment_manifest(
+    req: DeclaredExperimentManifestRequest,
+    request: Request,
+) -> dict[str, Any]:
+    """Create an unsigned declared manifest from a registered dataset's exact bytes.
+
+    The desktop never sends an arbitrary local path. DatasetStore supplies
+    the filename, original byte length and SHA-256 observed at registration.
+    This endpoint does not execute training and does not claim that the
+    declared split/parameters were used by any saved run.
+    """
+    dataset_store = request.app.state.dataset_store
+    source = dataset_store.get(req.dataset_id)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Unknown or unavailable dataset_id.")
+    if source.sha256 is None:
+        raise HTTPException(
+            status_code=409,
+            detail="This registered dataset has no source-byte SHA-256; a declared manifest cannot be created.",
+        )
+    if len(req.parameters) > 100:
+        raise HTTPException(status_code=422, detail="At most 100 declared parameters are accepted.")
+    if any(
+        not key.strip() or len(key) > 128 or len(value) > 1024
+        for key, value in req.parameters.items()
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Parameter names must contain 1–128 characters and values are limited to 1024 characters.",
+        )
+    try:
+        manifest = experiment_manifest_from_fingerprint(
+            {
+                "name": source.source_filename,
+                "sha256": source.sha256,
+                "size_bytes": source.source_bytes,
+            },
+            parameters=req.parameters,
+            split_strategy=req.split_strategy,
+        )
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    payload = json.dumps(
+        manifest,
+        ensure_ascii=False,
+        indent=2,
+        allow_nan=False,
+    ).encode("utf-8") + b"\n"
+    artifact = request.app.state.artifact_store.register(
+        kind="manifest",
+        filename="declared-experiment-manifest.json",
+        content_type="application/json; charset=utf-8",
+        data=payload,
+        meta={
+            "format": "json",
+            "manifest_schema": manifest["schema"],
+            "dataset_id": req.dataset_id,
+            "dataset_sha256": source.sha256,
+        },
+        provenance={
+            "workflow": "ml",
+            "dataset_id": req.dataset_id,
+            "source": "user-declared-experiment-manifest",
+        },
+    )
+    return {
+        "manifest": manifest,
+        "artifact": artifact.view(),
+        "scientific_note": (
+            "This is an unsigned user declaration based on the registered source-file hash. "
+            "It does not prove that the declared parameters or split strategy were used in training."
+        ),
+    }
+
+
+@router.post("/provenance/compare-manifests")
+def compare_declared_experiment_manifests(
+    req: CompareManifestRecordsRequest,
+) -> dict[str, Any]:
+    """Compare two unsigned JSON manifests; never execute or deserialize code."""
+    try:
+        return compare_manifests(req.first, req.second)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/provenance/compare-training-records")
+def compare_observed_training_records(
+    req: CompareTrainingRecordsRequest,
+) -> dict[str, Any]:
+    """Compare two unsigned observed training records without loading model binaries."""
+    try:
+        return compare_training_records(req.first, req.second)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/models")
