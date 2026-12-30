@@ -298,12 +298,17 @@ class TestScoring:
     def test_ligand_efficiency(self) -> None:
         assert ligand_efficiency(-11.5, 23) == pytest.approx(0.5)
         assert ligand_efficiency(-8.0, 40) == pytest.approx(0.2)
+        # Preserve score direction: an unfavourable positive docking score
+        # must not become artificially favourable through abs(score).
+        assert ligand_efficiency(8.0, 40) == pytest.approx(-0.2)
 
     def test_ligand_efficiency_validation(self) -> None:
         with pytest.raises(DataValidationError):
             ligand_efficiency(-10.0, 0)
         with pytest.raises(DataValidationError):
             ligand_efficiency(-10.0, 12.5)  # non-integer atom count
+        with pytest.raises(DataValidationError):
+            ligand_efficiency(-10.0, True)  # bool is not an atom count
 
     def test_consensus_prefers_low_energy_and_big_clusters(self) -> None:
         frame = pd.DataFrame(
