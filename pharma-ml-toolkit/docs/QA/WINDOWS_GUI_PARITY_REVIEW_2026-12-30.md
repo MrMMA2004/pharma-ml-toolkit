@@ -515,3 +515,10 @@ The Rust folder picker still enforces the 12-level depth, 10,000-entry, 500-file
 ### Tests added
 
 Pure helper tests cover table parsing, PDBQT REMARK parsing, scientific notation, long-line rejection, score ranking, crash-row retention and formula-safe CSV values. Component tests cover ranking, individual parser loading, artifact registration + digest-verified save, and native-picker cancellation.
+
+
+## Windows MSI acceptance blocker — Rust toolchain pin corrected
+
+The Windows Tauri job on commit `d10c153` did not reach Rust compilation or MSI creation. The runner failed during the `dtolnay/rust-toolchain` setup because the workflow requested the nonexistent toolchain `1.120.0-x86_64-pc-windows-msvc` (the rustup download endpoint returned HTTP 404). The failure occurred before frontend bundling, sidecar freezing, Tauri compilation or MSI installation; it is not evidence of a source-code or installer failure.
+
+Corrected the CI pin to `1.90.0`, matching `src-tauri/Cargo.toml`'s declared `rust-version = "1.90"`. The Windows job must now be rerun on the new PR head. Rust 1.90.0 is an official stable release ([Rust release announcement](https://blog.rust-lang.org/2025/09/18/Rust-1.90.0/)). The clean-install MSI, installed-sidecar feature audit, WebView2 native file-picker/Save dialog smoke and 45-minute resource soak remain unaccepted until that new Windows run completes successfully.
