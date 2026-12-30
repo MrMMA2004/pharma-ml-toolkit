@@ -143,7 +143,7 @@ def test_biomarker_discovery_aligns_real_datasets_and_applies_bh(client):
             "compound_column": "compound",
             "metrics": ["LN_IC50"],
             "metric": "LN_IC50",
-            "compound": "D1",
+            "compound": "D2",
             "expression_cell_column": "cell_line",
             "method": "spearman",
             "log_transform": False,

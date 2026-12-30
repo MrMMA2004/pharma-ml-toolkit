@@ -76,7 +76,7 @@ def test_zero_unclassified_backend_only_lanes() -> None:
 
 
 def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
-    """r753: the census is EXPLICITLY one lane, not accidentally zero.
+    """r753: the census is EXPLICITLY pinned, not accidentally zero.
 
     The r426 connect-up wired all thirteen R424-classified lanes, so the
     census stood at zero.  r753 added the host lane; r773 added the
@@ -84,17 +84,21 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     absorption) added the thirteen card-export and workflow-replay
     lanes; the part35 follow-ups collapsed the twelve card variants to
     two GET lanes wired into the Model Registry and Datasets Inspect
-    UI; and r776 CLOSED the last two backend-first product lanes —
+    UI; r776 CLOSED the last two backend-first product lanes —
     the MultitaskPanel's analyze action (mlApi.multitaskAnalyze) and
-    the ledger drill-down's Replay button (mlApi.workflowReplayRun).
-    The census stands at ONE deliberate lane: POST
-    /api/v1/system/shutdown, called by the Tauri sidecar supervisor
-    on app close/restart (never by the SPA).  Any other move in this
+    the ledger drill-down's Replay button (mlApi.workflowReplayRun);
+    and r780 classified the FOUR provenance lanes the r779 seat
+    shipped backend-first (the reproducibility family under
+    /api/v1/ml/provenance/, SPA surface the seated next step).
+    The census stands at FIVE deliberate lanes: the desktop-host
+    shutdown called by the Tauri sidecar supervisor on
+    app close/restart (never by the SPA) plus the four provenance
+    audit lanes.  Any other move in this
     census is a real product decision — update the reason table and
     this pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 1, (
+    assert counts["backend_only"] == 5, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -105,6 +109,10 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     assert sorted(
         (r["method"], r["path"]) for r in backend_only
     ) == [
+        ("GET", "/api/v1/ml/provenance/environment"),
+        ("POST", "/api/v1/ml/provenance/compare-manifests"),
+        ("POST", "/api/v1/ml/provenance/compare-training-records"),
+        ("POST", "/api/v1/ml/provenance/declared-manifest"),
         ("POST", "/api/v1/system/shutdown"),
     ]
 

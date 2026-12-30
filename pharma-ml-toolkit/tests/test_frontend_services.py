@@ -306,7 +306,11 @@ def test_dataset_rest_surface_covered() -> None:
         "/api/v1/datasets/{dataset_id}/columns/batch": {"POST"},
         # part33 Phase 3.1 (merged lane) — the freebuff /columns bridge
         "/api/v1/datasets/{dataset_id}/columns": {"POST"},
-        # Phase 3 selected-feature projection: immutable derived dataset creation.
+        # Phase 3 selected-feature projection: immutable derived dataset
+        # creation; r778 (the audit absorption) trues the same lane as the
+        # high-dimensional nested-validation guard's own pre-execution
+        # surface (see routes/datasets.py) — ONE key, the union of both
+        # origins.
         "/api/v1/datasets/{dataset_id}/select-features": {"POST"},
         # DS-5 (r388): the pIC50 endpoint-preparation lane — the
         # potency-target verb over the REAL prepare_pic50_dataset engine
@@ -325,10 +329,6 @@ def test_dataset_rest_surface_covered() -> None:
         # part35 follow-up: the collapsed dataset card-export route
         # (GET-only; model card lives on the ml client)
         "/api/v1/datasets/{dataset_id}/dataset-card": {"GET"},
-        # r778 (the audit absorption): the explicit feature-selection
-        # lane — the high-dimensional nested-validation guard's own
-        # pre-execution surface (see routes/datasets.py)
-        "/api/v1/datasets/{dataset_id}/select-features": {"POST"},
     }
     # r775 (the part35-followups-remaining-items absorption): the
     # card-export family was collapsed to the single GET lane above

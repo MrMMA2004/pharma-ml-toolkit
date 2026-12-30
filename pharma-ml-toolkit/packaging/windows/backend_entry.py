@@ -37,7 +37,6 @@ import multiprocessing
 import sys
 
 
-
 def _run_module_inventory_probe(inventory_path: str) -> int:
     """Import every backend module and resolve every package asset in the frozen runtime."""
     import hashlib
@@ -47,7 +46,8 @@ def _run_module_inventory_probe(inventory_path: str) -> int:
     from pathlib import Path, PurePosixPath
 
     try:
-        inventory = json.loads(open(inventory_path, encoding="utf-8").read())
+        with open(inventory_path, encoding="utf-8") as inventory_handle:
+            inventory = json.loads(inventory_handle.read())
         if inventory.get("schema") != "pharmaml-frozen-module-inventory/2":
             raise ValueError("unsupported frozen module inventory schema")
         modules = inventory["modules"]
@@ -108,7 +108,7 @@ def _run_module_inventory_probe(inventory_path: str) -> int:
                 expected_size = asset.get("bytes")
                 expected_sha256 = asset.get("sha256")
                 if not isinstance(expected_size, int) or isinstance(expected_size, bool):
-                    raise ValueError("bundle asset byte count is invalid")
+                    raise TypeError("bundle asset byte count is invalid")
                 if (
                     not isinstance(expected_sha256, str)
                     or len(expected_sha256) != 64

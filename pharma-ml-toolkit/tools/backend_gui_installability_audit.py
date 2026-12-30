@@ -37,7 +37,7 @@ SPEC_PATH = ROOT / "packaging" / "windows" / "pharmaml_backend.spec"
 ENTRY_PATH = ROOT / "packaging" / "windows" / "backend_entry.py"
 
 sys.path.insert(0, str(ROOT / "packaging" / "windows"))
-from backend_inventory import (  # noqa: E402
+from backend_inventory import (
     discover_backend_assets,
     discover_backend_modules,
     discover_studio_bundle_assets,
@@ -47,7 +47,7 @@ HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head", "options"}
 API_METHOD_CALL = re.compile(
     r"\bapi\s*\.(?P<method>get|post|put|delete|patch|head|options|postForm|raw)\b"
     r"\s*(?:<[^;()]*>)?\s*\(",
-    re.IGNORECASE | re.S,
+    re.IGNORECASE | re.DOTALL,
 )
 JS_IDENTIFIER = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 

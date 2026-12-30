@@ -521,6 +521,35 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
     # /api/v1/ml/multitask/analyze) — their entries came out rather
     # than being laundered; only the desktop-host lifecycle control
     # stays.
+    #
+    # r780: the reproducibility/provenance family the r779 seat shipped
+    # backend-first (the four routes under /api/v1/ml/provenance/,
+    # contract-pinned at 302 paths / 244 schemas, engines tested —
+    # build_environment_card, the declared-experiment manifest builder,
+    # and the two pure-comparison lanes that never execute or
+    # deserialize manifest code). The SPA surface for the
+    # reproducibility panel is the seated next step; until then each
+    # lane carries its honest backend-first reason.
+    "GET /api/v1/ml/provenance/environment": (
+        "backend-first reproducibility lane: read-only package/platform "
+        "facts (build_environment_card) feeding the reproducibility "
+        "panel; the SPA surface is the seated next step"
+    ),
+    "POST /api/v1/ml/provenance/declared-manifest": (
+        "backend-first reproducibility lane: builds the unsigned "
+        "declared-experiment manifest over the registered source-file "
+        "hash; the SPA surface is the seated next step"
+    ),
+    "POST /api/v1/ml/provenance/compare-manifests": (
+        "backend-first reproducibility lane: pure JSON manifest "
+        "comparison that never executes or deserializes manifest code; "
+        "the SPA surface is the seated next step"
+    ),
+    "POST /api/v1/ml/provenance/compare-training-records": (
+        "backend-first reproducibility lane: compares observed "
+        "training records against a manifest or a second record; the "
+        "SPA surface is the seated next step"
+    ),
 }
 
 
