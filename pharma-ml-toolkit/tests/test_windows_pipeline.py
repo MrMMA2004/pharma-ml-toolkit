@@ -506,11 +506,27 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "UIAutomationClient",
         "AutomationElement",
         "ValuePattern",
-        "InvokePattern",
-        "Get-FileHash",
+        "GetCurrentPattern",
         "[System.Windows.Automation.PropertyCondition]::new",
+        # Windows 11 may not expose File name as a UIA Edit; the helper
+        # must use the dialog access key and explicitly reject SearchEditBox.
+        'SendWait("%n")',
+        "SearchEditBox",
+        # The installed host invokes powershell.exe / Windows PowerShell 5.1.
+        # Use .NET Framework crypto APIs, not pwsh-only or FileHash-module APIs.
+        "[System.Security.Cryptography.SHA256]::Create()",
+        "[System.BitConverter]::ToString($hashBytes)",
+        "[System.IO.File]::OpenRead($target)",
+        "sha256.Dispose()",
+        "stream.Dispose()",
     ):
         assert token in native_source, f"native save-dialog automation is missing {token!r}"
+    assert "InvokePattern" not in native_source, (
+        "the helper must not depend on an InvokePattern absent from the native common dialog"
+    )
+    assert "Get-FileHash" not in native_source, (
+        "the installed helper must not depend on the optional FileHash module"
+    )
 
     workspaces_source = _read(FRONTEND / "src" / "app" / "workspaces.ts")
     workspace_labels = re.findall(
