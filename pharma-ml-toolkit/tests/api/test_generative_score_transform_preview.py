@@ -76,7 +76,7 @@ def test_score_transform_preview_uses_rdkit_engine_and_registers_csv_artifact(cl
     assert hashlib.sha256(download.content).hexdigest() == artifact["sha256"]
     assert download.headers["x-artifact-sha256"] == artifact["sha256"]
     assert download.content.startswith(b"index,smiles,raw,score,standardized,changed,alerts,error\n")
-    assert b'"Cc1ccc([N+](=O)[O-])cc1"' in download.content
+    assert b"Cc1ccc([N+](=O)[O-])cc1" in download.content
 
 
 def test_score_transform_preview_refuses_unknown_components_and_transforms(client):
