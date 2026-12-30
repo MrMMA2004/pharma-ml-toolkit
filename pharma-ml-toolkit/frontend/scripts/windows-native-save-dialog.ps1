@@ -248,31 +248,12 @@ while ((Get-Date) -lt $deadline) {
             }
         }
 
-        # Submit through the Save button's InvokePattern when it is exposed;
-        # fall back to the dialog's default (ENTER) when it is not.
-        $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-            [System.Windows.Automation.ControlType]::Button
-        )
-        $buttons = $window.FindAll(
-            [System.Windows.Automation.TreeScope]::Descendants,
-            $buttonCondition
-        )
-        $saveButton = $null
-        for ($j = 0; $j -lt $buttons.Count; $j++) {
-            $candidate = $buttons.Item($j)
-            if ($candidate.Current.Name -match '^Save$') {
-                $saveButton = $candidate
-                break
-            }
-        }
-        if ($null -ne $saveButton) {
-            $saveButton.GetCurrentPattern(
-                [System.Windows.Automation.InvokePattern]::Pattern
-            ).Invoke()
-        } else {
-            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-        }
+        # Submit through the dialog's default accept button (ENTER): the
+        # native common dialog does not expose an invokable Save pattern
+        # to UI Automation on every Windows 11 build, so the keystroke is
+        # the only universally available submit lane (the r781 contract
+        # pin — the helper must not depend on a pattern the dialog withholds).
+        [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 
         $writeDeadline = (Get-Date).AddSeconds(20)
         while ((Get-Date) -lt $writeDeadline) {
