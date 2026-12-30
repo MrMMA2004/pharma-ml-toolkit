@@ -597,6 +597,12 @@ class TestScoring:
             with pytest.raises(DataValidationError, match="finite numeric"):
                 ligand_efficiency(value, 20)
 
+    def test_consensus_minmax_scaling_does_not_overflow_finite_values(self) -> None:
+        frame = pd.DataFrame({"dock_score": [-1e308, 1e308, 0.0]})
+        scores = consensus_rescore(frame, ["dock_score"])
+        assert np.isfinite(scores.to_numpy()).all()
+        assert scores.tolist() == pytest.approx([0.0, 1.0, 0.5])
+
     def test_consensus_rejects_non_finite_weights_and_duplicate_columns(self) -> None:
         frame = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]})
         for weights in ([float("nan"), 1.0], [float("inf"), 1.0], [True, 1.0]):
