@@ -82,6 +82,16 @@ export const bestOfMlApi = {
     );
   },
 
+  // r777 (the feat absorption): the privacy budget read lane — the
+  // authoritative spend/accounting view for one idempotency-registered budget.
+  async privacyBudget(budgetId: string): Promise<unknown> {
+    return (
+      await api.get<unknown>(
+        `/api/v1/ml/best-of-ml/privacy/budgets/${encodeURIComponent(budgetId)}`,
+      )
+    );
+  },
+
   async recommender(request: BestOfMlRecommenderRequest): Promise<BestOfMlResult> {
     return parseResult(
       await api.post<unknown>("/api/v1/ml/best-of-ml/recommender", request),
