@@ -55,9 +55,9 @@ pharmaml.exceptions.DataValidationError: receptor PDBQT file not found: nope.pdb
 ...                         "best_lowest_energy": [-7.1, -8.5, -6.3, -9.2]})
 >>> fig = plot_energy_distribution(summary)
 >>> (len(fig.axes), fig.axes[0].get_title())
-(1, 'Docking energy distribution — 4 ligand(s)')
+(1, 'Docking score distribution — 4 ligand(s)')
 >>> [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
-['median = -7.8 kcal/mol', 'best = -9.2 (lig4)']
+['median score = -7.8 kcal/mol', 'best score = -9.2 (lig4)']
 >>> close_figure(fig)
 >>> plot_energy_distribution(pd.DataFrame({"x": [1]}))
 Traceback (most recent call last):
@@ -67,7 +67,7 @@ pharmaml.exceptions.DataValidationError: summary frame needs a 'folder' column
 >>> from pharmaml.viz.docking_plots import plot_top_ligands
 >>> fig = plot_top_ligands(summary, top_n=3)
 >>> (fig.axes[0].get_title(), fig.axes[0].get_xlabel())
-('Top-ranked ligands by docking energy', 'best binding energy (kcal/mol) — lower is stronger')
+('Top-ranked ligands by docking score', 'best docking score (kcal/mol) — lower is more favorable under this scoring function')
 >>> [t.get_text() for t in fig.axes[0].get_yticklabels()]      # strongest on top
 ['lig1', 'lig2', 'lig4']
 >>> close_figure(fig)
