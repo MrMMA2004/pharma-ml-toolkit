@@ -1,6 +1,7 @@
 """``/api/v1/generative`` — the Generative AI workspace's API surface
 over the REAL backend (part10's queued row).
 
+* ``POST /api/v1/generative/scoring/preview`` — an explicit RDKit raw-component → REINVENT4 numeric score-transform preview, custom-alert SMARTS flags, toolkit standardization, and a digest-registered CSV artifact.
 * ``GET /api/v1/generative/objectives`` — the scoring-oracle catalog
   (the :mod:`pharmaml.generative.scoring` vocabulary: QED, SAS,
   band objectives, similarity, substructure, novelty, and the
