@@ -1853,7 +1853,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-
+        get?: never;
+        put?: never;
+        /**
+         * Project Selected Features
+         * @description Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.
+         */
+        post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/split": {
         parameters: {
             query?: never;
@@ -6097,19 +6109,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-        get?: never;
-        put?: never;
-        /**
-         * Project Selected Features
-         * @description Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.
-         */
-        post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6898,7 +6897,6 @@ export interface components {
             /** Smiles */
             smiles: string;
         };
-
         /**
          * CellLineAnalysisRequest
          * @description One bounded operation over registered cell-line datasets.
@@ -13028,7 +13026,6 @@ export interface components {
             /** Text */
             text: string;
         };
-
     };
     responses: never;
     parameters: never;
@@ -16106,7 +16103,36 @@ export interface operations {
             path: {
                 dataset_id: string;
             };
-
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetFeatureProjectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     split_dataset_api_v1_datasets__dataset_id__split_post: {
         parameters: {
             query?: never;
@@ -22845,36 +22871,6 @@ export interface operations {
                 "application/json": {
                     [key: string]: unknown;
                 };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DatasetFeatureProjectionRequest"];
             };
         };
         responses: {
