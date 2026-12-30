@@ -107,7 +107,7 @@ describe("VinaFolderScanPanel", () => {
     render(<VinaFolderScanPanel onSelectLog={onSelectLog} />);
     await user.click(screen.getByRole("button", { name: "Choose folder and scan recursively" }));
 
-    expect(await screen.findByText("-8.35")).toBeInTheDocument();
+    expect(await screen.findAllByText("-8.35")).toHaveLength(2);
     expect(screen.getByText("crashed")).toBeInTheDocument();
     expect(screen.getByText("Unscored")).toBeInTheDocument();
     expect(screen.getByText(/1 unscored log\(s\) are retained at the bottom/)).toBeInTheDocument();
