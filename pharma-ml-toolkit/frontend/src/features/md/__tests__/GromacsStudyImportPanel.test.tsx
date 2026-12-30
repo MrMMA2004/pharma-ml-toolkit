@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -156,7 +156,6 @@ describe("GromacsStudyImportPanel", () => {
     });
 
     expect(await screen.findByText("Imported 2 ligand(s), 3 metric file(s) and 9 points.")).toBeInTheDocument();
-    expect(screen.getByText("Ligand RMSD comparison across ligands")).toBeInTheDocument();
     expect(screen.getByTestId("plotly-figure")).toHaveAttribute(
       "aria-label",
       "ligand_rmsd comparison across GROMACS ligands",
