@@ -5,9 +5,16 @@ from __future__ import annotations
 import logging
 from contextlib import contextmanager
 
+import numpy as np
 import pandas as pd
 import pytest
 
+from pharmaml.docking.dockstring import (
+    f2_objective,
+    promiscuous_ppar_objective,
+    qed_penalty,
+    selective_jak2_objective,
+)
 from pharmaml.docking.parsing import (
     check_docking_completion,
     parse_dlg_cluster_table,
@@ -631,3 +638,39 @@ class TestScoring:
         frame = pd.DataFrame({"e": pd.Series(dtype=float), "n": pd.Series(dtype=float)})
         with pytest.raises(DataValidationError, match="frame is empty"):
             consensus_rescore(frame, columns=["e", "n"])
+
+class TestDockstringObjectives:
+    def test_reference_objective_values(self) -> None:
+        assert f2_objective(f2=-7.0, qed=0.8) == pytest.approx(-5.0)
+        assert promiscuous_ppar_objective(
+            ppara=-10.0, ppard=-7.0, pparg=-8.0, qed=0.8
+        ) == pytest.approx(-5.0)
+        assert selective_jak2_objective(
+            jak2=-9.0, lck=-7.0, qed=0.8
+        ) == pytest.approx(-7.0)
+        assert selective_jak2_objective(
+            jak2=-9.0, lck=-9.0, qed=0.8
+        ) == pytest.approx(-6.1)
+
+    def test_qed_and_infinite_scores_are_rejected(self) -> None:
+        for value in (True, float("nan"), float("inf"), -0.01, 1.01):
+            with pytest.raises(DataValidationError):
+                qed_penalty(value)
+        with pytest.raises(DataValidationError, match="finite or NaN"):
+            f2_objective(f2=float("inf"), qed=0.8)
+        with pytest.raises(DataValidationError, match="numeric, not boolean"):
+            f2_objective(f2=True, qed=0.8)
+
+    def test_nan_scores_propagate_without_hiding_invalid_qed(self) -> None:
+        assert np.isnan(f2_objective(f2=float("nan"), qed=0.8))
+        assert np.isnan(promiscuous_ppar_objective(
+            ppara=-8.0, ppard=float("nan"), pparg=-7.0, qed=0.8
+        ))
+        assert np.isnan(selective_jak2_objective(
+            jak2=float("nan"), lck=-7.0, qed=0.8
+        ))
+        with pytest.raises(DataValidationError, match="QED"):
+            promiscuous_ppar_objective(
+                ppara=float("nan"), ppard=-7.0, pparg=-8.0, qed=True
+            )
+
