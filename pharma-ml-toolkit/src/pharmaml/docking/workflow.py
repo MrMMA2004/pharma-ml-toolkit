@@ -1272,6 +1272,24 @@ def run_vina_batch(
     """
     import time
 
+    if (
+        not isinstance(max_parallel, int)
+        or isinstance(max_parallel, bool)
+        or max_parallel < 1
+    ):
+        raise DataValidationError("max_parallel must be a positive integer")
+    if (
+        isinstance(timeout_s, bool)
+        or not isinstance(timeout_s, (int, float))
+        or not math.isfinite(float(timeout_s))
+        or timeout_s <= 0
+    ):
+        raise DataValidationError("timeout_s must be a finite positive number")
+    if not isinstance(skip_existing, bool):
+        raise DataValidationError("skip_existing must be a bool")
+    if on_ligand is not None and not callable(on_ligand):
+        raise DataValidationError("on_ligand must be callable or None")
+
     conf = Path(conf_path)
     config = parse_vina_config(conf)
     if "receptor" not in config:
