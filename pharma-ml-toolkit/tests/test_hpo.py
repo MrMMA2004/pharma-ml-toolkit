@@ -479,6 +479,73 @@ def test_tpe_with_categorical_only_space() -> None:
     assert opt.best().params["kernel"] == "rbf"
 
 
+def test_random_sampler_best_treats_zero_as_a_valid_objective() -> None:
+    sampler = RandomSampler(SearchSpace.uniform("x", 0.0, 1.0), seed=0)
+    sampler.tell({"x": 0.0}, 0.0)
+    sampler.tell({"x": 1.0}, 1.0)
+
+    assert sampler.best().params == {"x": 0.0}
+
+
+def test_tpe_split_orders_zero_objective_before_positive_values() -> None:
+    optimizer = TPEOptimizer(SearchSpace.uniform("x", 0.0, 1.0), seed=0)
+    optimizer.tell({"x": 1.0}, 1.0)
+    optimizer.tell({"x": 0.0}, 0.0)
+
+    assert [trial.value for trial in optimizer._split()] == [0.0, 1.0]
+
+
+def test_tune_model_reports_zero_objective_as_zero_score(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sklearn import model_selection
+
+    monkeypatch.setattr(
+        model_selection,
+        "cross_val_score",
+        lambda *_args, **_kwargs: np.asarray([0.0]),
+    )
+    X, y = _toy_classification_data()
+    report = tune_model(
+        "ridge_classifier",
+        SearchSpace.uniform("alpha", 0.1, 1.0),
+        X,
+        y,
+        task="classification",
+        cv=2,
+        n_trials=1,
+        sampler="random",
+        seed=1,
+    )
+
+    assert report.best_score == 0.0
+    assert math.isfinite(report.best_score)
+
+
+def test_cancelled_tune_model_preserves_zero_best_score() -> None:
+    from pharmaml.exceptions import JobCancelled
+
+    X, y = _toy_classification_data()
+    with pytest.raises(JobCancelled) as caught:
+        tune_model(
+            "ridge_classifier",
+            SearchSpace.uniform("alpha", 0.1, 1.0),
+            X,
+            y,
+            task="classification",
+            cv=2,
+            n_trials=1,
+            sampler="random",
+            seed=1,
+            progress=lambda *_args: False,
+        )
+
+    partial = caught.value.partial_results
+    assert partial is not None
+    assert partial.best_score == 0.0
+    assert math.isfinite(partial.best_score)
+
+
 def test_tpe_all_good_no_bad_falls_back_to_random() -> None:
     # one completed trial -> gamma = 1 -> good = [t0], bad = [] -> fallback
     opt = TPEOptimizer(SearchSpace.uniform("x", 0.0, 1.0), n_startup=1, seed=0)
