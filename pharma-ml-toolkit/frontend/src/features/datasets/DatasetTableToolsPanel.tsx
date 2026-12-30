@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Calculator, Play, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,6 +66,7 @@ export function DatasetTableToolsPanel({
   selected,
   onRegistered,
 }: DatasetTableToolsPanelProps) {
+  const filterExpressionHelpId = useId();
   const [operation, setOperation] = useState<TableReshapeOperation>("filter");
   const [secondDatasetId, setSecondDatasetId] = useState("");
   const [axis, setAxis] = useState<0 | 1>(0);
@@ -424,19 +425,21 @@ export function DatasetTableToolsPanel({
       );
     }
     return (
-      <label className={labelClass}>
-        Safe filter expression
-        <textarea
-          aria-label="Safe filter expression"
-          className={fieldClass + " min-h-24 font-mono"}
-          value={filterExpression}
-          onChange={(event) => setFilterExpression(event.target.value)}
-          placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
-        />
-        <span className="mt-1 block font-normal">
+      <div>
+        <label className={labelClass}>
+          Safe filter expression
+          <textarea
+            className={fieldClass + " min-h-24 font-mono"}
+            value={filterExpression}
+            onChange={(event) => setFilterExpression(event.target.value)}
+            placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
+            aria-describedby={filterExpressionHelpId}
+          />
+        </label>
+        <span id={filterExpressionHelpId} className="mt-1 block text-xs font-normal text-[var(--color-muted-foreground)]">
           Supports column comparisons, in-lists, and/or/not, parentheses, and backticks around column names with spaces. Function calls and arbitrary Python are rejected.
         </span>
-      </label>
+      </div>
     );
   };
 

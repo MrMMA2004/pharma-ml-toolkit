@@ -1084,11 +1084,13 @@ jobs:
       - name: Syntax-check installed WebView2 acceptance runner
         run: node --check frontend/scripts/installed-studio-acceptance.mjs
 
-      - name: Syntax-check native Windows Save As automation
+      - name: Syntax-check and compile native Windows Save As automation
         shell: pwsh
         run: |
-          $source = Get-Content frontend/scripts/windows-native-save-dialog.ps1 -Raw
+          $scriptPath = "frontend/scripts/windows-native-save-dialog.ps1"
+          $source = Get-Content $scriptPath -Raw
           $null = [scriptblock]::Create($source)
+          & $scriptPath -TargetPath (Join-Path $env:RUNNER_TEMP "save-dialog-compile-check.csv") -ValidateOnly
 
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
