@@ -793,14 +793,15 @@ def smiles_to_pdbqt(
     name:
         Base filename (defaults to a safe SMILES slug).
     charge:
-        Formal-charge hint.  Currently **ignored** -- the neutral state
-        is always generated (no protonation engine is invoked); passing
-        a non-zero hint only triggers a :class:`UserWarning` so the
-        caller knows the output will not match the intended species.
+        Legacy formal-charge hint. It is not applied: formal charges
+        explicitly encoded in the input SMILES are preserved by RDKit,
+        and no protonation/tautomer enumeration is performed. Passing a
+        non-zero hint triggers a :class:`UserWarning`; it does not
+        neutralize or re-protonate the molecule.
     seed:
-        Random seed for the ETKDG embedding (default 0 = deterministic,
-        unlike RDKit's unseeded default).  Pass different seeds to
-        sample different conformers of a flexible molecule.
+        Non-negative integer random seed for the ETKDG embedding
+        (default 0 = deterministic). Pass different seeds to sample
+        different conformers of a flexible molecule.
 
     Returns
     -------
@@ -830,9 +831,18 @@ def smiles_to_pdbqt(
             "From the toolkit package root, run: python -m pip install -e '.[docking]'"
         ) from exc
 
+    if charge is not None and (
+        not isinstance(charge, Integral) or isinstance(charge, bool)
+    ):
+        raise DataValidationError("charge must be an integer hint or None")
+    if not isinstance(seed, Integral) or isinstance(seed, bool) or seed < 0 or seed > 2**31 - 1:
+        raise DataValidationError("seed must be an integer in the range 0..2^31-1")
+    if not isinstance(smiles, str) or not smiles.strip():
+        raise DataValidationError("smiles must be non-empty text")
     if charge not in (None, 0):
         warnings.warn(
-            "charge hint is currently ignored; generating the neutral state",
+            "charge hint is ignored; formal charges encoded in SMILES are preserved; "
+            "no protonation or tautomer enumeration is performed",
             UserWarning,
             stacklevel=2,
         )
