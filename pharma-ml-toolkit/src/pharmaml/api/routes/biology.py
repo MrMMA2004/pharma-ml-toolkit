@@ -171,6 +171,7 @@ def analyze_cell_line_data(req: CellLineAnalysisRequest, request: Request) -> di
                     "n_compounds": len(screen.compounds),
                     "n_pairs": int(screen.n_pairs),
                     "metrics": list(screen.metrics),
+                    "compounds": list(screen.compounds),
                     "summary": screen.summary(),
                 },
                 "audit": _records(audit),
