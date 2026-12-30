@@ -1073,8 +1073,11 @@ def contacts(req: ContactsRequest, request: Request) -> dict:
         "n_contacts": len(records),
         "interaction_classes": list(INTERACTION_CLASSES),
         "classification_note": (
-            "distance-based geometric heuristics only; donor/acceptor direction, "
-            "protonation, formal charge and aromatic pi interactions are not inferred"
+            "distance/atom-name heuristics only: salt_bridge is putative "
+            "carboxylate-N proximity and hbond is N/O proximity, not a confirmed "
+            "charge-state or donor/acceptor assignment. No hydrogen-bond angle, "
+            "formal charge, protonation state, aromatic pi interaction or "
+            "interaction energy is computed."
         ),
         "contacts": [
             {
