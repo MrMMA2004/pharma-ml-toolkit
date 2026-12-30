@@ -6076,14 +6076,15 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                dataset_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** Project Selected Features */
+        /**
+         * Project Selected Features
+         * @description Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.
+         */
         post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
         delete?: never;
         options?: never;
@@ -12890,14 +12891,14 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** Create an immutable derived dataset from an explicit feature subset. */
+        /**
+         * DatasetFeatureProjectionRequest
+         * @description Create an immutable derived dataset from an explicit feature subset.
+         */
         DatasetFeatureProjectionRequest: {
             /** Selected Columns */
             selected_columns: string[];
-            /**
-             * Source Sha256
-             * @pattern ^[0-9a-f]{64}$
-             */
+            /** Source Sha256 */
             source_sha256: string;
             /**
              * Method
@@ -12910,12 +12911,12 @@ export interface components {
              * Cv
              * @default null
              */
-            cv?: number | null;
+            cv: number | null;
             /**
              * Random State
              * @default null
              */
-            random_state?: number | null;
+            random_state: number | null;
         };
     };
     responses: never;
@@ -22752,5 +22753,4 @@ export interface operations {
             };
         };
     };
-
 }
