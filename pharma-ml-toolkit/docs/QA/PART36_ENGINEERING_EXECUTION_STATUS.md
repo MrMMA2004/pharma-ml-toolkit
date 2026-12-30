@@ -141,3 +141,27 @@ At this update:
 - The main CI workflow was still in progress; the completed checks observed so far had no failures. Studio frontend, API, browser/Playwright and Tauri checks had not all reached terminal states. Do not mark the PR verification PASS until the full required checks complete.
 - Local pytest/Vitest/typecheck/build and the canonical Skill Router CLI remain **BLOCKED** because this connector session has no checked-out working tree or local project runtime. No local command result is claimed.
 
+
+
+## Follow-up — Windows PowerShell 5.1 hash compatibility (2026-12-30)
+
+This update supersedes the earlier statement that the native Save As helper's `.NET SHA256` conversion was ready for the installed acceptance path. Inspection of `frontend/scripts/installed-studio-acceptance.mjs` shows that the harness launches the helper through **`powershell.exe`**, i.e. Windows PowerShell 5.1, while the helper had used `[System.Convert]::ToHexString`. Microsoft documents `Convert.ToHexString` as available on .NET 5 and later, not .NET Framework; therefore the earlier implementation was not compatible with the actual host runtime. See [Microsoft Learn: Convert.ToHexString](https://learn.microsoft.com/dotnet/api/system.convert.tohexstring).
+
+The helper now formats the SHA-256 bytes using `[System.BitConverter]::ToString(...).Replace("-", "").ToLowerInvariant()`, which is compatible with Windows PowerShell 5.1's .NET Framework runtime and modern PowerShell. Stream and hash objects remain deterministically disposed. The output is still independently read back and hashed by Node.js in the installed acceptance runner, and the two digests and byte counts must agree.
+
+A regression guard was added beside the native-save syntax check in `.github/workflows/ci.yml`. It launches **Windows PowerShell 5.1 explicitly** and checks the known SHA-256 test vector for UTF-8 `abc`:
+`ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
+This check is pending on the new Windows CI run; no local PowerShell execution is claimed.
+
+### Branch and verification snapshot
+
+- Base: `main` at `a3e562a4461ebf32d03798dbf2ca656c676d2a2c`.
+- Branch: `fix/part36-ci-nested-parser-and-api-types-2026-12-30`.
+- Current PR #136 head at this status edit: `da16742c879606c316bb26f04895203187b5e56a`; comparison: 10 commits ahead, 0 behind; PR remains Draft and mergeable.
+- The prior CI run `52792686368` targeted `dcf7747...`. At the last observed job snapshot, the Windows bundled-engine smoke, Python 3.10/3.12, NSIS syntax, GitHub page, and scikit-learn 1.3/1.8 jobs had passed; Studio frontend, API, browser/Playwright, and Windows Tauri MSI/installed acceptance were still in progress. Those results do not verify the newer head.
+- Skills validation run `52792686463` passed for `dcf7747...`; CodeQL run `52792678351` had C/C++, Python, Actions, and JavaScript/TypeScript analysis pass while Rust analysis remained in progress at the last observation.
+- New latest-head CI `52793312377` and Skills validation `52793312472` were queued after the Windows hash fix and compatibility test were committed. Their final results are pending.
+- The complete root `AGENTS.md`, canonical router Skill, routing policy, workflow matrix, `desktop-release-qa`, and `ci-cd-recovery` Skills were read for this Windows release/CI lane. The canonical router CLI itself remains **BLOCKED / NOT RUN** because this connector environment has no checked-out repository/runtime; no router output is claimed.
+- No merge to `main` was performed.
+
+Phase 1 remains open until the latest installed MSI acceptance run executes the native save operation and completes the full 45-minute soak with at least 20 Top-K cycles and bounded process/resource measurements. Phase 6 remains open. GPU execution, a genuine GPU package, HPO lifecycle completion, and Visualization migration remain separate open gates.
