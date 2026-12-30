@@ -750,3 +750,33 @@ class TestGracefulShutdownPush:
                 loop.close()
 
         assert _drive() == "ok"
+
+
+class TestEvictedJobResult:
+    def test_evicted_result_is_410_and_status_is_not_ready(self, client):
+        manager = client.app.state.job_manager
+        manager._max_result_bytes = 1
+        r = client.post(
+            "/api/v1/chemistry/descriptors",
+            headers=auth_headers(),
+            json={"smiles": ["CCO"], "mode": "job"},
+        )
+        assert r.status_code == 200
+        job_id = r.json()["job"]["job_id"]
+        deadline = time.monotonic() + 60
+        st = None
+        while time.monotonic() < deadline:
+            st = client.get(
+                f"/api/v1/jobs/{job_id}", headers=auth_headers()
+            ).json()
+            if st["state"] == "COMPLETED":
+                break
+            time.sleep(0.05)
+        assert st is not None and st["state"] == "COMPLETED"
+        assert st["result_evicted"] is True
+        assert st["result_ready"] is False
+        res = client.get(
+            f"/api/v1/jobs/{job_id}/result", headers=auth_headers()
+        )
+        assert res.status_code == 410
+        assert "evicted" in res.json()["detail"].lower()

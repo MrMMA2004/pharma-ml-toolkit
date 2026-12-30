@@ -37,6 +37,7 @@ export interface JobView {
   readonly stage: string;
   readonly configuration: Readonly<Record<string, unknown>>;
   readonly cancellation: string;
+  readonly result_evicted?: boolean;
   readonly error: string | null;
 }
 
@@ -117,6 +118,7 @@ export function parseJobView(raw: unknown, what: string): JobView {
     stage: r["stage"] as string,
     configuration: (r["configuration"] as Record<string, unknown>) ?? {},
     cancellation: r["cancellation"] as string,
+    result_evicted: r["result_evicted"] === true,
     error: (r["error"] as string | null) ?? null,
   };
 }

@@ -38,7 +38,9 @@ def job_status(job_id: str, request: Request) -> dict:
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown job_id.")
     view = record.public()
-    view["result_ready"] = record.state.value == "COMPLETED"
+    view["result_ready"] = (
+        record.state.value == "COMPLETED" and not record.result_evicted
+    )
     return view
 
 
@@ -55,6 +57,14 @@ def job_result(job_id: str, request: Request) -> dict:
         raise HTTPException(
             status_code=409,
             detail=f"Job state is {record.state.value}; not completed.",
+        )
+    if record.result_evicted:
+        raise HTTPException(
+            status_code=410,
+            detail=(
+                "Job result was evicted from the in-memory retention budget; "
+                "job history remains available."
+            ),
         )
     return {"job_id": job_id, "result": record.result}
 

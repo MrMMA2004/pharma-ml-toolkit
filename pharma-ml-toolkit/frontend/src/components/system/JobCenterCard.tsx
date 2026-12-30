@@ -295,9 +295,14 @@ export function JobCenterCard() {
                           {job.error}
                         </p>
                       ) : null}
+                      {job.result_evicted === true ? (
+                        <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                          {strings.resultEvicted}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {job.state === "COMPLETED" ? (
+                      {job.state === "COMPLETED" && job.result_evicted !== true ? (
                         <Button
                           size="sm"
                           variant="outline"

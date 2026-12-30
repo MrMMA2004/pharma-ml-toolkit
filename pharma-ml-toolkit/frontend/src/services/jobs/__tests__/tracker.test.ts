@@ -93,3 +93,33 @@ describe("JobTracker subscriber notifications", () => {
     untrack();
   });
 });
+
+describe("JobTracker poll timer lifecycle", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("starts no poll timer until a job is tracked, and stops it when the last job leaves", async () => {
+    vi.useFakeTimers();
+    const listeners = new Set<(envelope: EventEnvelope) => void>();
+    const stream = {
+      subscribe: (listener: (envelope: EventEnvelope) => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      onStateChange: () => () => undefined,
+    } as unknown as EventStreamClient;
+    vi.spyOn(jobsApi, "status").mockResolvedValue(makeJob());
+    const tracker = new JobTracker(stream, { pollMs: 60_000 });
+    const timers = tracker as unknown as { pollTimer: unknown };
+    tracker.start();
+    expect(timers.pollTimer).toBeNull();
+    const untrack = tracker.track("job-1");
+    await Promise.resolve();
+    expect(timers.pollTimer).not.toBeNull();
+    untrack();
+    expect(timers.pollTimer).toBeNull();
+    tracker.stop();
+  });
+});

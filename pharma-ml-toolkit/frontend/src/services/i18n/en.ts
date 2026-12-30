@@ -690,6 +690,7 @@ export const en = {
       cancelAria: "Cancel {0}",
       cancelAction: "Cancel…",
       fetchingResult: "fetching the completed result…",
+      resultEvicted: "Result payload was evicted from the in-memory retention budget; job history remains available.",
       empty: "No jobs this session yet — run a computation in any workspace and it lands here.",
       cancelTitle: "Cancel {0} ({1})?",
       cancelBody: "The job's cooperative cancellation is requested through POST /api/v1/jobs/{0}/cancel — a running computation stops at its next checkpoint. Completed jobs and the persisted history stay untouched.",

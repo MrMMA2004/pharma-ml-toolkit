@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`3dcf6f23` — the real app assembled in-memory, the committed contract
+`7f79f732` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -102,7 +102,7 @@ of feature/hook modules importing the client).
 | 102 | POST | `/api/v1/artifacts/figure` | `src/pharmaml/api/routes/artifacts.py:349` | `services/dl/client.ts:1155 dlApi()`<br>`services/docking/client.ts:1195 dockingApi()`<br>`services/generative/client.ts:853 generativeApi()`<br>`services/generative/client.ts:906 generativeApi()`<br>`services/pkpd/client.ts:912 pkpdApi()`<br>`services/pkpd/client.ts:961 pkpdApi()` | ✓ | ✓ | ✓ | 36 | **CONNECTED** |
 | 106 | POST | `/api/v1/artifacts/import-bundle` | `src/pharmaml/api/routes/artifacts.py:462` | `services/artifacts/client.ts:337 artifactsApi()` | ✓ | — | ✓ | 46 | **CONNECTED** |
 | 104 | POST | `/api/v1/artifacts/model` | `src/pharmaml/api/routes/artifacts.py:367` | `services/dl/client.ts:1182 dlApi()`<br>`services/ml/client.ts:3207 mlApi()`<br>`services/ml/client.ts:4092 mlApi()`<br>`services/ml/client.ts:4234 mlApi()` | ✓ | ✓ | ✓ | 77 | **CONNECTED** |
-| 103 | POST | `/api/v1/artifacts/table` | `src/pharmaml/api/routes/artifacts.py:358` | `features/datasets/DatasetsPage.tsx:1950 DatasetsPage()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
+| 103 | POST | `/api/v1/artifacts/table` | `src/pharmaml/api/routes/artifacts.py:358` | `features/datasets/DatasetsPage.tsx:1951 DatasetsPage()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
 | 108 | GET | `/api/v1/artifacts/workflow-summary` | `src/pharmaml/api/routes/artifacts.py:677` | `services/artifacts/client.ts:246 artifactsApi()` | ✓ | — | ✓ | 46 | **CONNECTED** |
 | 111 | DELETE | `/api/v1/artifacts/{artifact_id}` | `src/pharmaml/api/routes/artifacts.py:800` | `services/artifacts/client.ts:285 artifactsApi()` | ✓ | ✓ | ✓ | 46 | **CONNECTED** |
 | 109 | GET | `/api/v1/artifacts/{artifact_id}` | `src/pharmaml/api/routes/artifacts.py:689` | `services/artifacts/client.ts:277 artifactsApi()` | ✓ | ✓ | ✓ | 46 | **CONNECTED** |
@@ -163,15 +163,15 @@ of feature/hook modules importing the client).
 | 71 | POST | `/api/v1/distributions/summary` | `src/pharmaml/api/routes/distributions.py:131` | `services/ml/distributions.ts:248 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 120 | POST | `/api/v1/dl/autoencoder-encode` | `src/pharmaml/api/routes/dl.py:1334` | `services/dl/client.ts:1328 dlApi()`<br>`services/dl/client.ts:2612 parseAutoencoderTrainResult()` *(indirect)* | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 119 | POST | `/api/v1/dl/autoencoder-train` | `src/pharmaml/api/routes/dl.py:1285` | `services/dl/client.ts:1294 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
-| 118 | POST | `/api/v1/dl/cnn-predict` | `src/pharmaml/api/routes/dl.py:1195` | `services/dl/client.ts:1264 dlApi()`<br>`services/i18n/en.ts:1651 en()` *(indirect)*<br>`services/i18n/fa.ts:1393 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
+| 118 | POST | `/api/v1/dl/cnn-predict` | `src/pharmaml/api/routes/dl.py:1195` | `services/dl/client.ts:1264 dlApi()`<br>`services/i18n/en.ts:1652 en()` *(indirect)*<br>`services/i18n/fa.ts:1394 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
 | 117 | POST | `/api/v1/dl/cnn-train` | `src/pharmaml/api/routes/dl.py:1105` | `services/dl/client.ts:1231 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 113 | POST | `/api/v1/dl/cross-validation` | `src/pharmaml/api/routes/dl.py:574` | `services/dl/client.ts:852 dlApi()` | ✓ | — | ✓ | 13 | **CONNECTED** |
 | 122 | POST | `/api/v1/dl/efficiency` | `src/pharmaml/api/routes/dl.py:1644` | `services/dl/client.ts:1026 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
-| 121 | POST | `/api/v1/dl/gnn-explain` | `src/pharmaml/api/routes/dl.py:1443` | `services/dl/client.ts:1003 dlApi()`<br>`services/i18n/en.ts:1590 en()` *(indirect)*<br>`services/i18n/fa.ts:1332 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
-| 116 | POST | `/api/v1/dl/gnn-predict` | `src/pharmaml/api/routes/dl.py:992` | `services/dl/client.ts:975 dlApi()`<br>`services/i18n/en.ts:1580 en()` *(indirect)*<br>`services/i18n/fa.ts:1322 <module>()` *(indirect)* | ✓ | — | ✓ | 16 | **CONNECTED** |
+| 121 | POST | `/api/v1/dl/gnn-explain` | `src/pharmaml/api/routes/dl.py:1443` | `services/dl/client.ts:1003 dlApi()`<br>`services/i18n/en.ts:1591 en()` *(indirect)*<br>`services/i18n/fa.ts:1333 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
+| 116 | POST | `/api/v1/dl/gnn-predict` | `src/pharmaml/api/routes/dl.py:992` | `services/dl/client.ts:975 dlApi()`<br>`services/i18n/en.ts:1581 en()` *(indirect)*<br>`services/i18n/fa.ts:1323 <module>()` *(indirect)* | ✓ | — | ✓ | 16 | **CONNECTED** |
 | 115 | POST | `/api/v1/dl/gnn-train` | `src/pharmaml/api/routes/dl.py:910` | `services/dl/client.ts:945 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
-| 124 | POST | `/api/v1/dl/mpnn-predict` | `src/pharmaml/api/routes/dl.py:2076` | `services/dl/client.ts:1088 dlApi()`<br>`services/i18n/en.ts:1621 en()` *(indirect)*<br>`services/i18n/fa.ts:1363 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
-| 123 | POST | `/api/v1/dl/mpnn-train` | `src/pharmaml/api/routes/dl.py:1939` | `services/dl/client.ts:1060 dlApi()`<br>`services/i18n/en.ts:1611 en()` *(indirect)*<br>`services/i18n/fa.ts:1353 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
+| 124 | POST | `/api/v1/dl/mpnn-predict` | `src/pharmaml/api/routes/dl.py:2076` | `services/dl/client.ts:1088 dlApi()`<br>`services/i18n/en.ts:1622 en()` *(indirect)*<br>`services/i18n/fa.ts:1364 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
+| 123 | POST | `/api/v1/dl/mpnn-train` | `src/pharmaml/api/routes/dl.py:1939` | `services/dl/client.ts:1060 dlApi()`<br>`services/i18n/en.ts:1612 en()` *(indirect)*<br>`services/i18n/fa.ts:1354 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
 | 112 | GET | `/api/v1/dl/networks` | `src/pharmaml/api/routes/dl.py:507` | `services/dl/client.ts:810 dlApi()` | ✓ | — | ✓ | 13 | **CONNECTED** |
 | 114 | POST | `/api/v1/dl/train` | `src/pharmaml/api/routes/dl.py:669` | `services/dl/client.ts:894 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 158 | POST | `/api/v1/docking/campaign` | `src/pharmaml/api/routes/docking.py:1526` | `services/docking/client.ts:1113 dockingApi()` | ✓ | ✓ | ✓ | 8 | **CONNECTED** |
@@ -214,8 +214,8 @@ of feature/hook modules importing the client).
 | 1 | GET | `/api/v1/health` | `src/pharmaml/api/routes/health.py:19` | `services/api/startup.ts:245 wireAndVerify()`<br>`services/api/startup.ts:323 checkBackendRestarted()` | ✓ | ✓ | ✓ | 6 | **CONNECTED** |
 | 5 | GET | `/api/v1/jobs` | `src/pharmaml/api/routes/jobs.py:30` | `services/jobs/client.ts:28 jobsApi()` *(indirect)*<br>`services/jobs/client.ts:29 jobsApi()` *(indirect)* | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 6 | GET | `/api/v1/jobs/{job_id}` | `src/pharmaml/api/routes/jobs.py:35` | `services/jobs/client.ts:42 jobsApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
-| 8 | POST | `/api/v1/jobs/{job_id}/cancel` | `src/pharmaml/api/routes/jobs.py:62` | `services/jobs/client.ts:62 jobsApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
-| 7 | GET | `/api/v1/jobs/{job_id}/result` | `src/pharmaml/api/routes/jobs.py:45` | `services/jobs/client.ts:51 jobsApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
+| 8 | POST | `/api/v1/jobs/{job_id}/cancel` | `src/pharmaml/api/routes/jobs.py:72` | `services/jobs/client.ts:62 jobsApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
+| 7 | GET | `/api/v1/jobs/{job_id}/result` | `src/pharmaml/api/routes/jobs.py:47` | `services/jobs/client.ts:51 jobsApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 176 | POST | `/api/v1/md/analyze` | `src/pharmaml/api/routes/md.py:702` | `services/md/client.ts:758 mdApi()` | ✓ | ✓ | ✓ | 4 | **CONNECTED** |
 | 174 | GET | `/api/v1/md/catalog` | `src/pharmaml/api/routes/md.py:363` | `services/md/client.ts:664 mdApi()` | ✓ | ✓ | ✓ | 4 | **CONNECTED** |
 | 185 | POST | `/api/v1/md/correlation` | `src/pharmaml/api/routes/md.py:1571` | `services/md/client.ts:635 mdApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
@@ -242,7 +242,7 @@ of feature/hook modules importing the client).
 | 80 | GET | `/api/v1/ml/models` | `src/pharmaml/api/routes/ml.py:294` | `services/ml/client.ts:3102 mlApi()` | ✓ | ✓ | ✓ | 66 | **CONNECTED** |
 | 99 | POST | `/api/v1/ml/multitask/analyze` | `src/pharmaml/api/routes/ml.py:3395` | `services/ml/client.ts:4511 mlApi()` | ✓ | — | ✓ | 66 | **CONNECTED** |
 | 100 | POST | `/api/v1/ml/multitask/train` | `src/pharmaml/api/routes/ml.py:3510` | `services/ml/client.ts:4489 mlApi()` | ✓ | ✓ | ✓ | 66 | **CONNECTED** |
-| 87 | POST | `/api/v1/ml/predict` | `src/pharmaml/api/routes/ml.py:1439` | `services/i18n/en.ts:1178 en()` *(indirect)*<br>`services/i18n/en.ts:1580 en()` *(indirect)*<br>`services/i18n/en.ts:1621 en()` *(indirect)*<br>`services/i18n/en.ts:1651 en()` *(indirect)*<br>`services/i18n/en.ts:1680 en()` *(indirect)*<br>`services/i18n/fa.ts:1043 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1322 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1363 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1393 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1422 <module>()` *(indirect)*<br>`services/ml/client.ts:3336 mlApi()` | ✓ | ✓ | ✓ | 69 | **CONNECTED** |
+| 87 | POST | `/api/v1/ml/predict` | `src/pharmaml/api/routes/ml.py:1439` | `services/i18n/en.ts:1179 en()` *(indirect)*<br>`services/i18n/en.ts:1581 en()` *(indirect)*<br>`services/i18n/en.ts:1622 en()` *(indirect)*<br>`services/i18n/en.ts:1652 en()` *(indirect)*<br>`services/i18n/en.ts:1681 en()` *(indirect)*<br>`services/i18n/fa.ts:1044 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1323 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1364 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1394 <module>()` *(indirect)*<br>`services/i18n/fa.ts:1423 <module>()` *(indirect)*<br>`services/ml/client.ts:3336 mlApi()` | ✓ | ✓ | ✓ | 69 | **CONNECTED** |
 | 88 | POST | `/api/v1/ml/report` | `src/pharmaml/api/routes/ml.py:1559` | `services/ml/client.ts:4530 mlApi()` | ✓ | — | ✓ | 66 | **CONNECTED** |
 | 85 | POST | `/api/v1/ml/train` | `src/pharmaml/api/routes/ml.py:966` | `services/ml/client.ts:3309 mlApi()` | ✓ | ✓ | ✓ | 66 | **CONNECTED** |
 | 81 | GET | `/api/v1/ml/trained` | `src/pharmaml/api/routes/ml.py:323` | `services/ml/client.ts:3118 mlApi()` | ✓ | ✓ | ✓ | 66 | **CONNECTED** |
@@ -325,8 +325,8 @@ of feature/hook modules importing the client).
 | 192 | POST | `/api/v1/visualization/interactive` | `src/pharmaml/api/routes/visualization.py:1078` | `services/visualization/client.ts:665 vizApi()` | ✓ | ✓ | ✓ | 7 | **CONNECTED** |
 | 191 | POST | `/api/v1/visualization/md-series` | `src/pharmaml/api/routes/visualization.py:947` | `services/md/client.ts:1045 mdApi()`<br>`services/visualization/client.ts:629 vizApi()` | ✓ | — | ✓ | 11 | **CONNECTED** |
 | 194 | POST | `/api/v1/visualization/report` | `src/pharmaml/api/routes/visualization.py:1378` | `services/visualization/client.ts:731 vizApi()` | ✓ | — | ✓ | 7 | **CONNECTED** |
-| 187 | POST | `/api/v1/visualization/stat` | `src/pharmaml/api/routes/visualization.py:522` | `features/datasets/DatasetsPage.tsx:1772 DatasetsPage()`<br>`services/visualization/client.ts:522 vizApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 193 | POST | `/api/v1/visualization/table` | `src/pharmaml/api/routes/visualization.py:1239` | `features/datasets/DatasetsPage.tsx:1503 DatasetsPage()`<br>`features/dl/DLPage.tsx:1987 DLPage()`<br>`features/ml/MLPage.tsx:3521 MLPage()`<br>`services/docking/client.ts:1289 dockingApi()`<br>`services/generative/client.ts:939 generativeApi()`<br>`services/md/client.ts:1078 mdApi()`<br>`services/pkpd/client.ts:998 pkpdApi()`<br>`services/visualization/client.ts:698 vizApi()` | ✓ | ✓ | ✓ | 41 | **CONNECTED** |
+| 187 | POST | `/api/v1/visualization/stat` | `src/pharmaml/api/routes/visualization.py:522` | `features/datasets/DatasetsPage.tsx:1773 DatasetsPage()`<br>`services/visualization/client.ts:522 vizApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 193 | POST | `/api/v1/visualization/table` | `src/pharmaml/api/routes/visualization.py:1239` | `features/datasets/DatasetsPage.tsx:1504 DatasetsPage()`<br>`features/dl/DLPage.tsx:1987 DLPage()`<br>`features/ml/MLPage.tsx:3521 MLPage()`<br>`services/docking/client.ts:1289 dockingApi()`<br>`services/generative/client.ts:939 generativeApi()`<br>`services/md/client.ts:1078 mdApi()`<br>`services/pkpd/client.ts:998 pkpdApi()`<br>`services/visualization/client.ts:698 vizApi()` | ✓ | ✓ | ✓ | 41 | **CONNECTED** |
 | 242 | POST | `/api/v1/workflow/assets` | `src/pharmaml/api/routes/workflow.py:386` | `services/ml/client.ts:4436 mlApi()` | ✓ | ✓ | ✓ | 66 | **CONNECTED** |
 | 252 | POST | `/api/v1/workflow/compare` | `src/pharmaml/api/routes/workflow.py:820` | `services/ml/client.ts:4403 mlApi()` | ✓ | — | ✓ | 66 | **CONNECTED** |
 | 241 | POST | `/api/v1/workflow/preflight` | `src/pharmaml/api/routes/workflow.py:371` | `services/ml/client.ts:4420 mlApi()` | ✓ | ✓ | ✓ | 66 | **CONNECTED** |
@@ -409,4 +409,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `3dcf6f23` — round 424 (the 217th recorded run).
+Generated at HEAD `7f79f732` — round 424 (the 217th recorded run).
