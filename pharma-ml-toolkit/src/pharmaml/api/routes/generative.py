@@ -704,7 +704,7 @@ def generative_score_transform_preview(
     try:
         transform = make_transform(req.transform, **req.params)
         objective = RawComponentObjective(req.component, transform)
-    except DataValidationError as exc:
+    except (DataValidationError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     alerts = [value.strip() for value in req.alerts if value and value.strip()]
