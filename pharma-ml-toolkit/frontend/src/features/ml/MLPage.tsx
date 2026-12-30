@@ -25,6 +25,7 @@ import { AdmetProfileLane } from "@/features/ml/AdmetProfileLane";
 import { DtaLane } from "@/features/ml/DtaLane";
 import { RepurposingLane } from "@/features/ml/RepurposingLane";
 import { DrugResponseLane } from "@/features/ml/DrugResponseLane";
+import { CellLineAnalysisLane } from "@/features/ml/CellLineAnalysisLane";
 import { PharmacogenomicsLane } from "@/features/ml/PharmacogenomicsLane";
 import { MultiobjectiveLane } from "@/features/ml/MultiobjectiveLane";
 import {
@@ -3635,6 +3636,18 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [drugResponseLaneResult, setDrugResponseLaneResult] =
     useState<StageResultPayload | null>(null);
+  const [cellLineAnalysisResult, setCellLineAnalysisResult] =
+    useState<StageResultPayload | null>(null);
+  const combinedDrugResponseLaneResult = useMemo<StageResultPayload | null>(() => {
+    if (drugResponseLaneResult === null) return cellLineAnalysisResult;
+    if (cellLineAnalysisResult === null) return drugResponseLaneResult;
+    return {
+      title: "Drug response and cell-line biology",
+      rows: [...(drugResponseLaneResult.rows ?? []), ...(cellLineAnalysisResult.rows ?? [])],
+      figures: [...(drugResponseLaneResult.figures ?? []), ...(cellLineAnalysisResult.figures ?? [])],
+      artifacts: [...(drugResponseLaneResult.artifacts ?? []), ...(cellLineAnalysisResult.artifacts ?? [])],
+    };
+  }, [drugResponseLaneResult, cellLineAnalysisResult]);
   const [pharmacogenomicsLaneResult, setPharmacogenomicsLaneResult] =
     useState<StageResultPayload | null>(null);
   const [multiobjectiveLaneResult, setMultiobjectiveLaneResult] =
@@ -3692,7 +3705,7 @@ export function MLPage({
         admetLaneResult,
         dtaLaneResult,
         repurposingLaneResult,
-        drugResponseLaneResult,
+        drugResponseLaneResult: combinedDrugResponseLaneResult,
         pharmacogenomicsLaneResult,
         multiobjectiveLaneResult,
         wfValidate,
@@ -3757,7 +3770,7 @@ export function MLPage({
     admetLaneResult,
     dtaLaneResult,
     repurposingLaneResult,
-    drugResponseLaneResult,
+    combinedDrugResponseLaneResult,
     pharmacogenomicsLaneResult,
     multiobjectiveLaneResult,
     wfValidate,
@@ -4073,7 +4086,10 @@ export function MLPage({
       )}
 
       {stage === "drug-response" && (
-        <DrugResponseLane drRegistry={drRegistry} onResult={setDrugResponseLaneResult} />
+        <>
+          <DrugResponseLane drRegistry={drRegistry} onResult={setDrugResponseLaneResult} />
+          <CellLineAnalysisLane datasets={datasets} onResult={setCellLineAnalysisResult} />
+        </>
       )}
 
       {stage === "pharmacogenomics" && (
