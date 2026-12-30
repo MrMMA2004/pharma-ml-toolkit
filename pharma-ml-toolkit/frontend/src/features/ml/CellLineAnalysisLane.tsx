@@ -112,14 +112,24 @@ export function CellLineAnalysisLane({
     setCompound("");
     setScreenMetaDatasetId(null);
     setResult(null);
-  }, [screenDatasetId]);
+  }, [screenDatasetId, screenDataset, screenColumns]);
 
   useEffect(() => {
     if (!expressionDataset) return;
     setExpressionCellColumn(
       expressionColumns.includes("cell_line") ? "cell_line" : (expressionColumns[0] ?? ""),
     );
-  }, [expressionDatasetId]);
+  }, [expressionDatasetId, expressionDataset, expressionColumns]);
+
+  function invalidateScreenMapping() {
+    setMetrics([]);
+    setCompounds([]);
+    setMetric("");
+    setCompound("");
+    setScreenMetaDatasetId(null);
+    setResult(null);
+    onResult?.(null);
+  }
 
   const canRun =
     operation === "variable-genes"
@@ -193,7 +203,9 @@ export function CellLineAnalysisLane({
         : result.operation === "variable-genes" ? "ranked_genes" : "top_biomarkers"]
     : null;
   const rows = tableRows(tableSource);
-  const columns = tableColumns(tableSource, rows);
+  const columns = result?.operation === "sensitivity-matrix"
+    ? [String(asRecord(tableSource)?.["index_name"] ?? "cell_line"), ...tableColumns(tableSource, rows)]
+    : tableColumns(tableSource, rows);
   const screenSummary = asRecord(result?.["screen"]);
   const matrixSummary = asRecord(result?.["matrix"]);
 
@@ -223,19 +235,19 @@ export function CellLineAnalysisLane({
                 </Select>
               </Field>
               <Field label="Cell-line column">
-                <Select value={cellColumn} onValueChange={setCellColumn} disabled={!screenDataset}>
+                <Select value={cellColumn} onValueChange={(value) => { setCellColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
                   <SelectTrigger><SelectValue placeholder="Select cell-line column" /></SelectTrigger>
                   <SelectContent>{screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
               <Field label="Compound column">
-                <Select value={compoundColumn} onValueChange={setCompoundColumn} disabled={!screenDataset}>
+                <Select value={compoundColumn} onValueChange={(value) => { setCompoundColumn(value); invalidateScreenMapping(); }} disabled={!screenDataset}>
                   <SelectTrigger><SelectValue placeholder="Select compound column" /></SelectTrigger>
                   <SelectContent>{screenColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
               <Field label="Tissue / lineage column (optional)">
-                <Select value={tissueColumn || "__none"} onValueChange={(value) => setTissueColumn(value === "__none" ? "" : value)} disabled={!screenDataset}>
+                <Select value={tissueColumn || "__none"} onValueChange={(value) => { setTissueColumn(value === "__none" ? "" : value); invalidateScreenMapping(); }} disabled={!screenDataset}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none">Not provided</SelectItem>
