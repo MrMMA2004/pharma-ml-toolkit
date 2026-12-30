@@ -5,9 +5,16 @@ from __future__ import annotations
 import logging
 from contextlib import contextmanager
 
+import numpy as np
 import pandas as pd
 import pytest
 
+from pharmaml.docking.dockstring import (
+    f2_objective,
+    promiscuous_ppar_objective,
+    qed_penalty,
+    selective_jak2_objective,
+)
 from pharmaml.docking.parsing import (
     check_docking_completion,
     parse_dlg_cluster_table,
@@ -87,6 +94,30 @@ class TestGridComputation:
         with pytest.raises(DataValidationError):
             compute_grid_box(ligand, padding=-1.0)
 
+    def test_non_finite_coordinates_and_grid_parameters_are_rejected(
+        self, tmp_path
+    ) -> None:
+        ligand = tmp_path / "non-finite.pdbqt"
+        ligand.write_text(
+            f"ATOM      1  C   LIG A   1    {float('nan'):8.3f}{0.0:8.3f}{0.0:8.3f}  1.00  0.00     C\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(DockingParseError, match="non-finite"):
+            compute_grid_box(ligand)
+
+        ligand.write_text(
+            "ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     C\n",
+            encoding="utf-8",
+        )
+        for kwargs in (
+            {"padding": float("nan")},
+            {"spacing": float("inf")},
+            {"npts": (1, 60, 60)},
+            {"npts": (60, 60)},
+        ):
+            with pytest.raises(DataValidationError):
+                compute_grid_box(ligand, **kwargs)
+
     def test_padding_grows_npts_to_enclose_ligand_plus_margin(
         self, tmp_path
     ) -> None:
@@ -159,6 +190,30 @@ class TestDLGParsing:
         with pytest.raises(DockingParseError, match="no cluster table"):
             parse_dlg_cluster_table("DPF> nothing to see here")
 
+    def test_cluster_table_rejects_zero_rank_and_empty_clusters(self) -> None:
+        malformed = (
+            "CLUSTERING HISTOGRAM\n"
+            "0 | -10.0 | 1 | -9.5 | 12 |\n"
+        )
+        with pytest.raises(DockingParseError, match="rank/count must be positive"):
+            parse_dlg_cluster_table(malformed)
+
+        empty_cluster = (
+            "CLUSTERING HISTOGRAM\n"
+            "1 | -10.0 | 1 | -9.5 | 0 |\n"
+        )
+        with pytest.raises(DockingParseError, match="rank/count must be positive"):
+            parse_dlg_cluster_table(empty_cluster)
+
+    def test_cluster_table_rejects_duplicate_ranks(self) -> None:
+        duplicate = (
+            "CLUSTERING HISTOGRAM\n"
+            "1 | -10.0 | 1 | -9.5 | 12 |\n"
+            "1 | -9.0 | 2 | -8.5 | 3 |\n"
+        )
+        with pytest.raises(DockingParseError, match="duplicate ranks"):
+            parse_dlg_cluster_table(duplicate)
+
     def test_parse_from_file(self, tmp_path, sample_dlg) -> None:
         log = tmp_path / "r.dlg"
         log.write_text(sample_dlg, encoding="utf-8")
@@ -204,6 +259,20 @@ class TestVinaParsing:
                 poses = parse_vina_output(text)
         assert [p.affinity for p in poses] == pytest.approx([-9.5, -8.9])
         assert "malformed Vina RESULT" in caplog.text
+
+    def test_non_finite_affinity_and_invalid_rmsd_are_not_ranked(self, caplog) -> None:
+        text = (
+            "REMARK VINA RESULT:    nan      0.000      0.000\n"
+            "REMARK VINA RESULT:    -8.0      -1.000      2.000\n"
+            "   1      -1.0e999          0          0\n"
+            "REMARK VINA RESULT:    -9.5      1.000      2.000\n"
+        )
+        with _pharmaml_logs_visible():
+            with caplog.at_level(logging.WARNING, logger="pharmaml.docking.parsing"):
+                poses = parse_vina_output(text)
+        assert [pose.affinity for pose in poses] == pytest.approx([-9.5])
+        assert "malformed Vina RESULT" in caplog.text
+        assert "invalid Vina pose row" in caplog.text
 
     def test_short_remark_line_warns(self, caplog) -> None:
         # A truncated REMARK (affinity only) must not vanish silently.
@@ -274,12 +343,17 @@ class TestScoring:
     def test_ligand_efficiency(self) -> None:
         assert ligand_efficiency(-11.5, 23) == pytest.approx(0.5)
         assert ligand_efficiency(-8.0, 40) == pytest.approx(0.2)
+        # Preserve score direction: an unfavourable positive docking score
+        # must not become artificially favourable through abs(score).
+        assert ligand_efficiency(8.0, 40) == pytest.approx(-0.2)
 
     def test_ligand_efficiency_validation(self) -> None:
         with pytest.raises(DataValidationError):
             ligand_efficiency(-10.0, 0)
         with pytest.raises(DataValidationError):
             ligand_efficiency(-10.0, 12.5)  # non-integer atom count
+        with pytest.raises(DataValidationError):
+            ligand_efficiency(-10.0, True)  # bool is not an atom count
 
     def test_consensus_prefers_low_energy_and_big_clusters(self) -> None:
         frame = pd.DataFrame(
@@ -525,7 +599,78 @@ class TestScoring:
         with pytest.raises(DataValidationError, match="columns list is empty"):
             consensus_rescore(pd.DataFrame({"a": [1.0]}), columns=[])
 
+    def test_ligand_efficiency_rejects_non_finite_scores(self) -> None:
+        for value in (float("nan"), float("inf"), float("-inf"), "not-a-score", True):
+            with pytest.raises(DataValidationError, match="finite numeric"):
+                ligand_efficiency(value, 20)
+
+    def test_consensus_minmax_scaling_does_not_overflow_finite_values(self) -> None:
+        frame = pd.DataFrame({"dock_score": [-1e308, 1e308, 0.0]})
+        scores = consensus_rescore(frame, ["dock_score"])
+        assert np.isfinite(scores.to_numpy()).all()
+        assert scores.tolist() == pytest.approx([0.0, 1.0, 0.5])
+
+    def test_consensus_rejects_non_finite_weights_and_duplicate_columns(self) -> None:
+        frame = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]})
+        for weights in ([float("nan"), 1.0], [float("inf"), 1.0], [True, 1.0]):
+            with pytest.raises(DataValidationError, match="finite numbers"):
+                consensus_rescore(frame, ["a", "b"], weights=weights)
+        with pytest.raises(DataValidationError, match="unique"):
+            consensus_rescore(frame, ["a", "a"])
+        # Large but finite weights are safely rescaled rather than
+        # overflowing their sum and poisoning the consensus.
+        result = consensus_rescore(frame, ["a", "b"], weights=[1e308, 1e308])
+        assert result.notna().all()
+
+    def test_ligand_efficiency_series_masks_infinite_scores(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "best_lowest_energy": [float("inf"), -10.0, 5.0],
+                "num_heavy_atoms": [20, 25, 25],
+            }
+        )
+        result = ligand_efficiency_series(frame)
+        assert pd.isna(result.iloc[0])
+        assert result.iloc[1] == pytest.approx(0.4)
+        assert result.iloc[2] == pytest.approx(-0.2)
+
     def test_consensus_empty_frame_raises(self) -> None:
         frame = pd.DataFrame({"e": pd.Series(dtype=float), "n": pd.Series(dtype=float)})
         with pytest.raises(DataValidationError, match="frame is empty"):
             consensus_rescore(frame, columns=["e", "n"])
+
+class TestDockstringObjectives:
+    def test_reference_objective_values(self) -> None:
+        assert f2_objective(f2=-7.0, qed=0.8) == pytest.approx(-5.0)
+        assert promiscuous_ppar_objective(
+            ppara=-10.0, ppard=-7.0, pparg=-8.0, qed=0.8
+        ) == pytest.approx(-5.0)
+        assert selective_jak2_objective(
+            jak2=-9.0, lck=-7.0, qed=0.8
+        ) == pytest.approx(-7.0)
+        assert selective_jak2_objective(
+            jak2=-9.0, lck=-9.0, qed=0.8
+        ) == pytest.approx(-6.1)
+
+    def test_qed_and_infinite_scores_are_rejected(self) -> None:
+        for value in (True, float("nan"), float("inf"), -0.01, 1.01):
+            with pytest.raises(DataValidationError):
+                qed_penalty(value)
+        with pytest.raises(DataValidationError, match="finite or NaN"):
+            f2_objective(f2=float("inf"), qed=0.8)
+        with pytest.raises(DataValidationError, match="numeric, not boolean"):
+            f2_objective(f2=True, qed=0.8)
+
+    def test_nan_scores_propagate_without_hiding_invalid_qed(self) -> None:
+        assert np.isnan(f2_objective(f2=float("nan"), qed=0.8))
+        assert np.isnan(promiscuous_ppar_objective(
+            ppara=-8.0, ppard=float("nan"), pparg=-7.0, qed=0.8
+        ))
+        assert np.isnan(selective_jak2_objective(
+            jak2=float("nan"), lck=-7.0, qed=0.8
+        ))
+        with pytest.raises(DataValidationError, match="QED"):
+            promiscuous_ppar_objective(
+                ppara=float("nan"), ppard=-7.0, pparg=-8.0, qed=True
+            )
+

@@ -197,6 +197,14 @@ class TestLigandCoordinatesLane:
         with pytest.raises(DataValidationError):
             site_from_ligand_coordinates(rows, [])
 
+    def test_box_geometry_rejects_non_finite_coordinates_and_padding(self):
+        for coords, padding in (
+            (np.asarray([[0.0, 0.0, 0.0], [float("nan"), 1.0, 1.0]]), 4.0),
+            (np.asarray([[0.0, 0.0, 0.0]]), float("inf")),
+        ):
+            with pytest.raises(DataValidationError):
+                box_from_coordinates(coords, padding)
+
     def test_zero_receptor_coverage_note_is_honest(self):
         site = site_from_ligand_coordinates(
             [[100.0, 100.0, 100.0]],
@@ -349,6 +357,19 @@ class TestPocketScan:
     def test_empty_receptor_is_refused(self):
         with pytest.raises(DataValidationError, match="no centroid fallback exists"):
             scan_pockets([])
+
+    def test_scan_rejects_non_finite_and_invalid_parameters(self):
+        atoms = parse_structure_atoms(_shell_fixture())
+        invalid = (
+            {"step": float("nan")},
+            {"reach": float("inf")},
+            {"padding": float("nan")},
+            {"max_pockets": 0},
+            {"min_points": 0},
+        )
+        for kwargs in invalid:
+            with pytest.raises(DataValidationError):
+                scan_pockets(atoms, **kwargs)
 
     def test_step_bounds_are_enforced(self):
         atoms = parse_structure_atoms(_shell_fixture())

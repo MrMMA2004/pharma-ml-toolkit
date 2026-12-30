@@ -309,7 +309,13 @@ def _read_coordinates(pdbqt_path: Path) -> np.ndarray:
                     break
     if not coords:
         raise DockingParseError(f"no atom coordinates found in {pdbqt_path}")
-    return np.asarray(coords, dtype=float)
+    array = np.asarray(coords, dtype=float)
+    if not np.isfinite(array).all():
+        raise DockingParseError(
+            f"non-finite atom coordinate found in {pdbqt_path}; "
+            "grid geometry requires finite angstrom values"
+        )
+    return array
 
 
 def compute_grid_box(
@@ -345,8 +351,31 @@ def compute_grid_box(
     -------
     GridBox
     """
-    if padding < 0:
-        raise DataValidationError(f"padding must be >= 0, got {padding}")
+    if (
+        isinstance(padding, bool)
+        or not isinstance(padding, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(padding))
+        or padding < 0
+    ):
+        raise DataValidationError(f"padding must be finite and >= 0, got {padding!r}")
+    if (
+        not isinstance(npts, (tuple, list))
+        or len(npts) != 3
+        or any(
+            not isinstance(value, Integral)
+            or isinstance(value, bool)
+            or value < 2
+            for value in npts
+        )
+    ):
+        raise DataValidationError("npts must contain three integers >= 2")
+    if (
+        isinstance(spacing, bool)
+        or not isinstance(spacing, Real)
+        or not math.isfinite(float(spacing))
+        or spacing <= 0
+    ):
+        raise DataValidationError(f"spacing must be finite and positive, got {spacing!r}")
     coords = _read_coordinates(Path(ligand_path))
     mins, maxs = coords.min(axis=0), coords.max(axis=0)
     center = (mins + maxs) / 2.0
@@ -764,14 +793,15 @@ def smiles_to_pdbqt(
     name:
         Base filename (defaults to a safe SMILES slug).
     charge:
-        Formal-charge hint.  Currently **ignored** -- the neutral state
-        is always generated (no protonation engine is invoked); passing
-        a non-zero hint only triggers a :class:`UserWarning` so the
-        caller knows the output will not match the intended species.
+        Legacy formal-charge hint. It is not applied: formal charges
+        explicitly encoded in the input SMILES are preserved by RDKit,
+        and no protonation/tautomer enumeration is performed. Passing a
+        non-zero hint triggers a :class:`UserWarning`; it does not
+        neutralize or re-protonate the molecule.
     seed:
-        Random seed for the ETKDG embedding (default 0 = deterministic,
-        unlike RDKit's unseeded default).  Pass different seeds to
-        sample different conformers of a flexible molecule.
+        Non-negative integer random seed for the ETKDG embedding
+        (default 0 = deterministic). Pass different seeds to sample
+        different conformers of a flexible molecule.
 
     Returns
     -------
@@ -801,9 +831,18 @@ def smiles_to_pdbqt(
             "From the toolkit package root, run: python -m pip install -e '.[docking]'"
         ) from exc
 
+    if charge is not None and (
+        not isinstance(charge, Integral) or isinstance(charge, bool)
+    ):
+        raise DataValidationError("charge must be an integer hint or None")
+    if not isinstance(seed, Integral) or isinstance(seed, bool) or seed < 0 or seed > 2**31 - 1:
+        raise DataValidationError("seed must be an integer in the range 0..2^31-1")
+    if not isinstance(smiles, str) or not smiles.strip():
+        raise DataValidationError("smiles must be non-empty text")
     if charge not in (None, 0):
         warnings.warn(
-            "charge hint is currently ignored; generating the neutral state",
+            "charge hint is ignored; formal charges encoded in SMILES are preserved; "
+            "no protonation or tautomer enumeration is performed",
             UserWarning,
             stacklevel=2,
         )

@@ -99,6 +99,7 @@ pharmaml.exceptions.DockingParseError: docking directory not found: /tmp/pharmam
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -230,17 +231,34 @@ def parse_dlg_cluster_table(source: str | Path) -> list[DockingCluster]:
             continue
         match = _CLUSTER_ROW.match(line)
         if match:
+            rank = int(match.group(1))
+            lowest_energy = float(match.group(2))
+            mean_energy = float(match.group(3))
+            num_in_cluster = int(match.group(4))
+            if (
+                rank < 1
+                or num_in_cluster < 1
+                or not math.isfinite(lowest_energy)
+                or not math.isfinite(mean_energy)
+            ):
+                raise DockingParseError(
+                    f"invalid AutoDock cluster row (rank/count must be positive "
+                    f"and energies finite): {line.strip()!r}"
+                )
             clusters.append(
                 DockingCluster(
-                    rank=int(match.group(1)),
-                    lowest_energy=float(match.group(2)),
-                    mean_energy=float(match.group(3)),
-                    num_in_cluster=int(match.group(4)),
+                    rank=rank,
+                    lowest_energy=lowest_energy,
+                    mean_energy=mean_energy,
+                    num_in_cluster=num_in_cluster,
                 )
             )
     if not clusters:
         raise DockingParseError("no cluster table found in the provided DLG source")
-    return clusters
+    ranks = [cluster.rank for cluster in clusters]
+    if len(ranks) != len(set(ranks)):
+        raise DockingParseError("AutoDock cluster table contains duplicate ranks")
+    return sorted(clusters, key=lambda cluster: cluster.rank)
 
 
 def parse_dlg_summary(source: str | Path) -> dict[str, float | int]:
@@ -295,12 +313,19 @@ def parse_vina_output(source: str | Path) -> list[VinaPose]:
             parts = line.split(":")[-1].split()
             try:
                 if len(parts) >= 3:
+                    affinity, rmsd_lb, rmsd_ub = map(float, parts[:3])
+                    if (
+                        not all(math.isfinite(value) for value in (affinity, rmsd_lb, rmsd_ub))
+                        or rmsd_lb < 0
+                        or rmsd_ub < 0
+                    ):
+                        raise ValueError("non-finite affinity or invalid RMSD")
                     poses.append(
                         VinaPose(
                             mode=len(poses) + 1,
-                            affinity=float(parts[0]),
-                            rmsd_lb=float(parts[1]),
-                            rmsd_ub=float(parts[2]),
+                            affinity=affinity,
+                            rmsd_lb=rmsd_lb,
+                            rmsd_ub=rmsd_ub,
                         )
                     )
                     continue
@@ -317,16 +342,29 @@ def parse_vina_output(source: str | Path) -> list[VinaPose]:
             continue
         match = _VINA_ROW.match(line)
         if match:
+            mode = int(match.group(1))
+            affinity, rmsd_lb, rmsd_ub = map(float, match.groups()[1:])
+            if (
+                mode < 1
+                or not all(math.isfinite(value) for value in (affinity, rmsd_lb, rmsd_ub))
+                or rmsd_lb < 0
+                or rmsd_ub < 0
+            ):
+                _LOG.warning("Skipping invalid Vina pose row: %r", line.strip())
+                continue
             poses.append(
                 VinaPose(
-                    mode=int(match.group(1)),
-                    affinity=float(match.group(2)),
-                    rmsd_lb=float(match.group(3)),
-                    rmsd_ub=float(match.group(4)),
+                    mode=mode,
+                    affinity=affinity,
+                    rmsd_lb=rmsd_lb,
+                    rmsd_ub=rmsd_ub,
                 )
             )
     if not poses:
         raise DockingParseError("no Vina pose rows found in the provided source")
+    modes = [pose.mode for pose in poses]
+    if len(modes) != len(set(modes)):
+        raise DockingParseError("Vina output contains duplicate pose mode numbers")
     return sorted(poses, key=lambda p: p.mode)
 
 

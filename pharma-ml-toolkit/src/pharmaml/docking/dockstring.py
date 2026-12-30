@@ -141,13 +141,28 @@ def target_frame() -> pd.DataFrame:
 
 
 def _qed(value: Any) -> float:
+    if isinstance(value, (bool, np.bool_)):
+        raise DataValidationError("QED must be numeric, not boolean")
     try:
         qed = float(value)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise DataValidationError("QED must be numeric") from exc
     if not np.isfinite(qed) or not 0.0 <= qed <= 1.0:
         raise DataValidationError("QED must be finite and between 0 and 1")
     return qed
+
+
+def _docking_score(value: Any, label: str) -> float:
+    """Coerce an upstream objective score; preserve NaN, reject infinities."""
+    if isinstance(value, (bool, np.bool_)):
+        raise DataValidationError(f"{label} docking score must be numeric, not boolean")
+    try:
+        score = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise DataValidationError(f"{label} docking score must be numeric") from exc
+    if np.isinf(score):
+        raise DataValidationError(f"{label} docking score must be finite or NaN")
+    return score
 
 
 def qed_penalty(qed: float) -> float:
@@ -157,23 +172,34 @@ def qed_penalty(qed: float) -> float:
 
 def f2_objective(*, f2: float, qed: float) -> float:
     """Original F2 optimization objective (lower is better)."""
-    return float(f2) + qed_penalty(qed)
+    penalty = qed_penalty(qed)
+    return _docking_score(f2, "F2") + penalty
 
 
 def promiscuous_ppar_objective(
     *, ppara: float, ppard: float, pparg: float, qed: float
 ) -> float:
     """Worst (maximum) PPAR score plus QED penalty; any NaN propagates."""
-    values = [float(ppara), float(ppard), float(pparg)]
+    penalty = qed_penalty(qed)
+    values = [
+        _docking_score(ppara, "PPARA"),
+        _docking_score(ppard, "PPARD"),
+        _docking_score(pparg, "PPARG"),
+    ]
     if any(np.isnan(value) for value in values):
         return float("nan")
-    return max(values) + qed_penalty(qed)
+    return max(values) + penalty
 
 
 def selective_jak2_objective(*, jak2: float, lck: float, qed: float) -> float:
     """Corrected selective-JAK2 objective from upstream ``original.py``."""
+    penalty = qed_penalty(qed)
+    jak2_score = _docking_score(jak2, "JAK2")
+    lck_score = _docking_score(lck, "LCK")
+    if np.isnan(jak2_score) or np.isnan(lck_score):
+        return float("nan")
     lck_median_score = -8.1
-    return float(jak2) - min(float(lck) - lck_median_score, 0.0) + qed_penalty(qed)
+    return jak2_score - min(lck_score - lck_median_score, 0.0) + penalty
 
 
 DOCKSTRING_OBJECTIVES: tuple[str, ...] = ("F2", "promiscuous_PPAR", "selective_JAK2")

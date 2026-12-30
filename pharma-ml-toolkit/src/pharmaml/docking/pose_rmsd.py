@@ -734,6 +734,35 @@ def torsion_bonds(mol: Any) -> list[tuple[int, int]]:
     rotatable: list[tuple[int, int]] = []
     for bond in mol.GetBonds():
         a, b = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        # Only acyclic, non-aromatic single bonds can be torsions.  The
+        # former graph-only test also admitted alkene/alkyne bonds and
+        # amide C-N bonds, which are not freely rotatable degrees of freedom.
+        if (
+            bond.GetBondTypeAsDouble() != 1.0
+            or bond.GetIsAromatic()
+            or bond.IsInRing()
+        ):
+            continue
+        atom_a, atom_b = mol.GetAtomWithIdx(a), mol.GetAtomWithIdx(b)
+        amide_nitrogen = None
+        carbonyl_carbon = None
+        if atom_a.GetAtomicNum() == 7 and atom_b.GetAtomicNum() == 6:
+            amide_nitrogen, carbonyl_carbon = atom_a, atom_b
+        elif atom_b.GetAtomicNum() == 7 and atom_a.GetAtomicNum() == 6:
+            amide_nitrogen, carbonyl_carbon = atom_b, atom_a
+        if amide_nitrogen is not None and carbonyl_carbon is not None:
+            # Detect a carbonyl/thio-carbonyl/urea-like centre by its
+            # double bond to N, O or S; the N-C partial double bond must
+            # not be treated as a freely rotating single bond.
+            is_amide = any(
+                adjacent.GetBondTypeAsDouble() == 2.0
+                and adjacent.GetOtherAtom(carbonyl_carbon).GetAtomicNum() in (7, 8, 16)
+                for adjacent in carbonyl_carbon.GetBonds()
+                if adjacent.GetOtherAtom(carbonyl_carbon).GetIdx()
+                != amide_nitrogen.GetIdx()
+            )
+            if is_amide:
+                continue
         side_a = component_without((a, b), a)
         if b in side_a:
             continue  # removing the bond keeps the graph connected (rings)
@@ -878,12 +907,29 @@ def perturb_torsions(
 
     pos = _as_coords(coords, "coords").copy()
     updates = np.asarray(torsion_updates, dtype=np.float64)
-    if len(bonds) != len(updates) or len(bonds) != len(masks):
+    mask_array = np.asarray(masks, dtype=bool)
+    if (
+        updates.ndim != 1
+        or mask_array.shape != (len(bonds), len(pos))
+        or len(bonds) != len(updates)
+    ):
         raise DataValidationError(
-            f"perturb_torsions needs matching lengths: {len(bonds)} bonds, "
-            f"{len(masks)} masks, {len(updates)} updates"
+            "perturb_torsions needs one update and one atom mask per bond; "
+            f"got {len(bonds)} bonds, mask shape {mask_array.shape}, "
+            f"updates shape {updates.shape}"
         )
+    if not np.all(np.isfinite(updates)):
+        raise DataValidationError("torsion updates must be finite radians")
     for k, (u, v) in enumerate(bonds):
+        if (
+            not isinstance(u, (int, np.integer))
+            or isinstance(u, (bool, np.bool_))
+            or not isinstance(v, (int, np.integer))
+            or isinstance(v, (bool, np.bool_))
+            or u < 0 or v < 0 or u >= len(pos) or v >= len(pos)
+            or u == v
+        ):
+            raise DataValidationError(f"invalid torsion bond indices {(u, v)!r}")
         if updates[k] == 0.0:
             continue
         rot_vec = pos[u] - pos[v]
@@ -892,14 +938,14 @@ def perturb_torsions(
             continue
         rot_vec = rot_vec * (updates[k] / norm)
         rot_mat = Rotation.from_rotvec(rot_vec).as_matrix()
-        idx = list(np.nonzero(masks[k])[0])
+        idx = list(np.nonzero(mask_array[k])[0])
         if not idx:
             continue
         # ensure the mask rotates the side NOT containing the pivot's
         # fixed partner (v's side stays; u's side turns) -- DiffDock
         # asserts it; the toolkit enforces it by construction
-        if masks[k][v] and not masks[k][u]:
-            idx = list(np.nonzero(~masks[k])[0])
+        if mask_array[k][v] and not mask_array[k][u]:
+            idx = list(np.nonzero(~mask_array[k])[0])
         moved = pos[idx] - pos[v]
         pos[idx] = moved @ rot_mat.T + pos[v]
     return pos
@@ -938,7 +984,15 @@ def randomize_pose(
     True
     """
 
-    pos = np.asarray(mol.GetConformer(conf_id).GetPositions(), dtype=np.float64).copy()
+    if seed is not None and (
+        not isinstance(seed, (int, np.integer))
+        or isinstance(seed, (bool, np.bool_))
+        or seed < 0
+    ):
+        raise DataValidationError("seed must be a non-negative integer or None")
+    pos = _as_coords(
+        mol.GetConformer(conf_id).GetPositions(), "conformer coordinates"
+    ).copy()
     rng = np.random.default_rng(seed)
     bonds, masks = rotatable_masks(mol)
     if bonds:
@@ -949,7 +1003,14 @@ def randomize_pose(
     rotation = Rotation.random(random_state=seed)
     pos = (pos - pos.mean(axis=0)) @ rotation.as_matrix().T
     if center is not None:
-        centre = np.asarray(center, dtype=np.float64).reshape(3)
+        try:
+            centre = np.asarray(center, dtype=np.float64)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise DataValidationError("center must contain three finite coordinates") from exc
+        if centre.shape != (3,) or not np.all(np.isfinite(centre)):
+            raise DataValidationError(
+                f"center must be a finite (3,) xyz vector, got shape {centre.shape}"
+            )
         pos = pos + centre
     return pos
 
@@ -1009,8 +1070,21 @@ def pose_clusters(
         raise DataValidationError(
             f"rmsd_matrix must be a non-empty square matrix, got {matrix.shape}"
         )
-    if threshold <= 0:
-        raise DataValidationError(f"threshold must be positive, got {threshold!r}")
+    if not np.all(np.isfinite(matrix)):
+        raise DataValidationError("rmsd_matrix must contain only finite distances")
+    if np.any(matrix < 0):
+        raise DataValidationError("rmsd_matrix cannot contain negative distances")
+    if not np.allclose(matrix, matrix.T, rtol=1e-7, atol=1e-8):
+        raise DataValidationError("rmsd_matrix must be symmetric")
+    if not np.allclose(np.diag(matrix), 0.0, rtol=0.0, atol=1e-8):
+        raise DataValidationError("rmsd_matrix diagonal must be zero")
+    if (
+        not isinstance(threshold, (int, float, np.integer, np.floating))
+        or isinstance(threshold, (bool, np.bool_))
+        or not math.isfinite(float(threshold))
+        or threshold <= 0
+    ):
+        raise DataValidationError(f"threshold must be finite and positive, got {threshold!r}")
     n = matrix.shape[0]
     unassigned = list(range(n))
     clusters: list[list[int]] = []

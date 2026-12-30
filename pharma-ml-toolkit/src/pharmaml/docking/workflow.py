@@ -87,6 +87,7 @@ pharmaml.exceptions.DockingError: ligands directory not found: /tmp/pharmaml_doc
 from __future__ import annotations
 
 import hashlib
+import math
 import ntpath
 import os
 import platform
@@ -96,13 +97,13 @@ import struct
 import subprocess
 import tempfile
 from collections.abc import Callable, Sequence
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from pharmaml.exceptions import DockingError, DockingExecutionError, DockingParseError
+from pharmaml.exceptions import DataValidationError, DockingError, DockingExecutionError, DockingParseError
 from pharmaml.logger import get_logger
 from pharmaml.utils.io import safe_filename, safe_path_component
 
@@ -1250,11 +1251,11 @@ def run_vina_batch(
         ships.
     on_ligand:
         Called with the upcoming ligand's 0-based index BEFORE each
-        ``_dock_one`` (sequential) or each submit (parallel) — the
-        caller's cancellation/telemetry seam (the RL engine's own
-        pattern): an exception raised from the hook stops the batch
-        BETWEEN ligands, and every pose/log already promoted stays on
-        disk (the durable campaign folder IS the partial result).
+        ``_dock_one`` (sequential) or bounded submit (parallel).  The
+        parallel queue has at most ``max_parallel`` in-flight processes;
+        an exception raised from the hook prevents further submissions,
+        while already-running engines finish and retain their promoted
+        pose/log files.
         ``None`` keeps the historical behaviour.
 
     Returns
@@ -1271,6 +1272,24 @@ def run_vina_batch(
         or the ligands directory is missing.
     """
     import time
+
+    if (
+        not isinstance(max_parallel, int)
+        or isinstance(max_parallel, bool)
+        or max_parallel < 1
+    ):
+        raise DataValidationError("max_parallel must be a positive integer")
+    if (
+        isinstance(timeout_s, bool)
+        or not isinstance(timeout_s, (int, float))
+        or not math.isfinite(float(timeout_s))
+        or timeout_s <= 0
+    ):
+        raise DataValidationError("timeout_s must be a finite positive number")
+    if not isinstance(skip_existing, bool):
+        raise DataValidationError("skip_existing must be a bool")
+    if on_ligand is not None and not callable(on_ligand):
+        raise DataValidationError("on_ligand must be callable or None")
 
     conf = Path(conf_path)
     config = parse_vina_config(conf)
@@ -1353,13 +1372,36 @@ def run_vina_batch(
         max_parallel,
     )
     if max_parallel > 1:
+        # Bounded submission is essential for cooperative cancellation:
+        # the legacy implementation queued the entire campaign before it
+        # waited for a result, so a stop request could not prevent later
+        # ligands from starting.  At most max_parallel engine processes are
+        # now in flight; each completed process opens one slot for the next.
+        ordered: list[DockingRunResult | None] = [None] * len(ligands)
         with ThreadPoolExecutor(max_workers=max_parallel) as executor:
-            futures = []
-            for index, ligand in enumerate(ligands):
+            pending: dict[Any, int] = {}
+            next_index = 0
+
+            def submit_next() -> None:
+                nonlocal next_index
+                index = next_index
                 if on_ligand is not None:
                     on_ligand(index)
-                futures.append(executor.submit(_dock_one, ligand))
-            results = [future.result() for future in futures]
+                pending[executor.submit(_dock_one, ligands[index])] = index
+                next_index += 1
+
+            while next_index < len(ligands) and len(pending) < max_parallel:
+                submit_next()
+            while pending:
+                completed, _ = wait(pending, return_when=FIRST_COMPLETED)
+                for future in completed:
+                    index = pending.pop(future)
+                    ordered[index] = future.result()
+                while next_index < len(ligands) and len(pending) < max_parallel:
+                    submit_next()
+        # Every slot must have been filled unless the submission callback
+        # raised (in which case the exception is propagated above).
+        results = [item for item in ordered if item is not None]
     else:
         results = []
         for index, ligand in enumerate(ligands):

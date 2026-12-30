@@ -65,7 +65,11 @@ is enforced by ``tests/test_architecture_boundaries_r441.py``).
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import os
+import shutil
 import sys
 import tempfile
 import uuid
@@ -268,8 +272,15 @@ class ConsensusRequest(BaseModel):
 
 
 class LigandEfficiencyRequest(BaseModel):
-    affinity_kcal_mol: float
+    affinity_kcal_mol: float = Field(allow_inf_nan=False)
     num_heavy_atoms: int = Field(ge=1, le=500)
+
+    @field_validator("affinity_kcal_mol")
+    @classmethod
+    def _finite_score(cls, value: float) -> float:
+        if not math.isfinite(value):
+            raise ValueError("affinity_kcal_mol must be finite")
+        return value
 
 
 class ContactAtomSpec(BaseModel):
@@ -293,16 +304,37 @@ class ContactsRequest(BaseModel):
 
 class PoseRmsdRequest(BaseModel):
     smiles: str = Field(min_length=1, max_length=2000)
-    coords_ref: list[list[float]] = Field(min_length=3, max_length=500)
+    # One- and two-atom molecules are valid RMSD inputs too.
+    coords_ref: list[list[float]] = Field(min_length=1, max_length=500)
     poses: list[list[list[float]]] = Field(min_length=1, max_length=_MAX_POSES)
 
     @staticmethod
     def _check_rows(coords: Any, what: str) -> None:
         if not coords:
             raise ValueError(f"{what} cannot be empty")
-        width = len(coords[0])
-        if width != 3:
-            raise ValueError(f"{what} rows must be [x, y, z] triples")
+        for index, row in enumerate(coords):
+            if (
+                len(row) != 3
+                or not all(math.isfinite(float(value)) for value in row)
+            ):
+                raise ValueError(
+                    f"{what}[{index}] must be a finite [x, y, z] triple in angstroms"
+                )
+
+    @field_validator("coords_ref")
+    @classmethod
+    def _finite_reference_rows(cls, value: list[list[float]]) -> list[list[float]]:
+        cls._check_rows(value, "coords_ref")
+        return value
+
+    @field_validator("poses")
+    @classmethod
+    def _finite_pose_rows(
+        cls, value: list[list[list[float]]]
+    ) -> list[list[list[float]]]:
+        for index, pose in enumerate(value):
+            cls._check_rows(pose, f"poses[{index}]")
+        return value
 
     def _validate(self) -> None:
         self._check_rows(self.coords_ref, "coords_ref")
@@ -380,6 +412,17 @@ class GridSiteRequest(BaseModel):
     max_pockets: int = Field(default=5, ge=1, le=10)
 
 
+def _validated_docking_triplet(
+    value: list[float], label: str, *, positive: bool = False
+) -> list[float]:
+    """Validate a 3D box vector in angstroms at the HTTP boundary."""
+    if len(value) != 3 or not all(math.isfinite(float(item)) for item in value):
+        raise ValueError(f"{label} must contain exactly three finite values in angstroms")
+    if positive and any(float(item) <= 0 for item in value):
+        raise ValueError(f"{label} edges must all be positive angstrom values")
+    return value
+
+
 class DockRequest(BaseModel):
     smiles: list[str] = Field(min_length=1, max_length=_MAX_SMILES)
     receptor_pdbqt: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
@@ -407,6 +450,23 @@ class DockRequest(BaseModel):
     # docking run records it.  Optional and never validated against
     # the numbers (an edited box is honestly "manual").
     grid_provenance: GridProvenance | None = None
+
+    @field_validator("center")
+    @classmethod
+    def _center_is_finite(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "center")
+
+    @field_validator("size")
+    @classmethod
+    def _size_is_positive(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "size", positive=True)
+
+    @field_validator("spacing", "timeout_s")
+    @classmethod
+    def _positive_finite_parameters(cls, value: float) -> float:
+        if not math.isfinite(float(value)) or float(value) <= 0:
+            raise ValueError("spacing and timeout_s must be finite and positive")
+        return value
 
 
 @router.get("/engines")
@@ -983,6 +1043,10 @@ def scoring_ligand_efficiency(
         "affinity_kcal_mol": req.affinity_kcal_mol,
         "num_heavy_atoms": req.num_heavy_atoms,
         "ligand_efficiency": float(value),
+        "metric_note": (
+            "signed docking-score magnitude per heavy atom; a screening proxy, "
+            "not experimental ligand efficiency or measured binding free energy"
+        ),
     }
 
 
@@ -1008,6 +1072,13 @@ def contacts(req: ContactsRequest, request: Request) -> dict:
         "cutoff": req.cutoff,
         "n_contacts": len(records),
         "interaction_classes": list(INTERACTION_CLASSES),
+        "classification_note": (
+            "distance/atom-name heuristics only: salt_bridge is putative "
+            "carboxylate-N proximity and hbond is N/O proximity, not a confirmed "
+            "charge-state or donor/acceptor assignment. No hydrogen-bond angle, "
+            "formal charge, protonation state, aromatic pi interaction or "
+            "interaction energy is computed."
+        ),
         "contacts": [
             {
                 "ligand_serial": int(c.ligand_atom.serial),
@@ -1057,8 +1128,20 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
     import numpy as np
 
     ref = np.asarray(req.coords_ref, dtype=float)
+    if len(ref) != mol.GetNumAtoms():
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"coords_ref has {len(ref)} atoms but the SMILES contains "
+                f"{mol.GetNumAtoms()} atoms; provide coordinates in the "
+                "same atom order as the parsed molecule"
+            ),
+        )
     poses = [np.asarray(p, dtype=float) for p in req.poses]
-    values = best_pose_rmsd(mol, ref, poses)
+    try:
+        values = best_pose_rmsd(mol, ref, poses)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
         "smiles": req.smiles,
         "n_atoms": int(mol.GetNumAtoms()),
@@ -1680,6 +1763,23 @@ class CampaignRequest(BaseModel):
     # already exist (the engine's own heuristic)
     skip_existing: bool = True
 
+    @field_validator("center")
+    @classmethod
+    def _campaign_center_is_finite(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "center")
+
+    @field_validator("size")
+    @classmethod
+    def _campaign_size_is_positive(cls, value: list[float]) -> list[float]:
+        return _validated_docking_triplet(value, "size", positive=True)
+
+    @field_validator("spacing", "timeout_s")
+    @classmethod
+    def _campaign_positive_finite(cls, value: float) -> float:
+        if not math.isfinite(float(value)) or float(value) <= 0:
+            raise ValueError("spacing and timeout_s must be finite and positive")
+        return value
+
     @field_validator("campaign_id")
     @classmethod
     def _campaign_id_is_a_filename(cls, value: str | None) -> str | None:
@@ -1695,6 +1795,109 @@ def _campaign_root(request: Request) -> Path:
     ``DataValidationError`` — the same ``422 {"detail": ...}`` wire
     shape the app handler serves)."""
     return campaigns_root(request.app.state.persistence)
+
+
+def _campaign_request_manifest(req: CampaignRequest, engine_command: list[str]) -> dict[str, Any]:
+    """Build an immutable identity for every scientific input and engine build.
+
+    The Vina batch worker's low-level resume switch is intentionally only a
+    file-presence heuristic.  This higher-level campaign contract closes its
+    provenance gap by allowing that heuristic only when the full request and
+    the executable bytes match the original campaign.
+    """
+    engine_files: list[dict[str, Any]] = []
+    for token in engine_command:
+        executable = Path(token)
+        # Native executable paths are usually absolute.  A Wine wrapper may
+        # still be represented by its PATH name ("wine"), so resolve and
+        # fingerprint that executable too rather than merely recording its
+        # unchanged command token.
+        resolved = executable if executable.is_file() else Path(shutil.which(token) or "")
+        if not str(resolved) or not resolved.is_file():
+            continue
+        try:
+            content = resolved.read_bytes()
+        except OSError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"cannot fingerprint Vina executable {resolved}: {exc}",
+            ) from exc
+        engine_files.append(
+            {
+                "path": str(resolved.resolve()),
+                "size": len(content),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            }
+        )
+
+    inputs = {
+        "schema_version": 1,
+        "engine": "vina",
+        "engine_command": engine_command,
+        "engine_files": engine_files,
+        "receptor_sha256": hashlib.sha256(
+            req.receptor_pdbqt.encode("utf-8")
+        ).hexdigest(),
+        "ligands": [
+            {
+                "name": ligand.name,
+                "sha256": hashlib.sha256(ligand.text.encode("utf-8")).hexdigest(),
+            }
+            for ligand in req.ligands
+        ],
+        "center_angstrom": [float(value) for value in req.center],
+        "size_angstrom": [float(value) for value in req.size],
+        "spacing_angstrom_note_only": float(req.spacing),
+        "exhaustiveness": int(req.exhaustiveness),
+        "num_modes": int(req.num_modes),
+        "seed": int(req.seed),
+        "workers": int(req.workers),
+        "timeout_s": float(req.timeout_s),
+        "skip_existing": bool(req.skip_existing),
+    }
+    digest = hashlib.sha256(
+        json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return {"schema_version": 1, "fingerprint": digest, "inputs": inputs}
+
+
+def _guard_campaign_resume(campaign_dir: Path, manifest: dict[str, Any]) -> None:
+    """Refuse changed or unverifiable resumes before overwriting campaign files."""
+    manifest_path = campaign_dir / "campaign.request.json"
+    if manifest_path.is_file():
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "campaign request manifest is unreadable; create a new "
+                    "campaign_id rather than reusing unverifiable outputs"
+                ),
+            ) from exc
+        if previous.get("fingerprint") != manifest["fingerprint"]:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "campaign_id belongs to different docking inputs, settings, "
+                    "or engine binary; create a new campaign_id to avoid reusing "
+                    "stale poses and scores"
+                ),
+            )
+        return
+
+    # Legacy campaigns predate the manifest and cannot prove which inputs
+    # produced their output files.  Never accept them as a resumable campaign.
+    legacy_out = campaign_dir / "out"
+    if legacy_out.is_dir() and any(path.is_file() for path in legacy_out.iterdir()):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "campaign_id has outputs but no provenance manifest; its previous "
+                "results cannot be matched to the submitted inputs. Create a new "
+                "campaign_id for a verified run."
+            ),
+        )
 
 
 @router.post("/campaign")
@@ -1750,12 +1953,18 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     # an environmental boundary, not a job failure — and never an
     # orphan campaign folder: nothing is written before this passes
     try:
-        engine_argv("vina", None)
+        engine_command = engine_argv("vina", None)
     except DockingError as exc:
         raise HTTPException(
             status_code=422,
             detail=f"docking engine unavailable on this host: {exc}",
         ) from exc
+
+    manifest = _campaign_request_manifest(req, engine_command)
+    if req.campaign_id is not None:
+        # Check the identity BEFORE replacing receptor/ligand/config files.
+        # A mismatch is a client conflict, never a partial campaign mutation.
+        _guard_campaign_resume(campaign_dir, manifest)
 
     campaign_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1788,6 +1997,16 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     ]
     conf_path = path_within(campaign_dir, "vina.conf")
     conf_path.write_text("\n".join(conf_lines) + "\n", encoding="utf-8")
+
+    # Publish the manifest last: if an interrupted first submission leaves
+    # partial inputs, no trusted resume marker claims that they are complete.
+    manifest_path = path_within(campaign_dir, "campaign.request.json")
+    staged_manifest = campaign_dir / ".campaign.request.json.tmp"
+    staged_manifest.write_text(
+        json.dumps(manifest, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(staged_manifest, manifest_path)
 
     out_dir = campaign_dir / "out"
     out_dir.mkdir(parents=True, exist_ok=True)

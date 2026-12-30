@@ -887,14 +887,25 @@ class TestSmilesToPdbqt:
     """Direct contracts of the SMILES -> 3D PDBQT converter."""
 
     def test_charge_hint_warns_and_stays_neutral(self, tmp_path: Path) -> None:
-        # Regression: `charge` was dead code -- the docstring promised a
-        # protonation-state hint while the neutral state was always built.
-        with pytest.warns(UserWarning, match="charge hint is currently ignored"):
+        # The legacy charge hint is ignored; this neutral SMILES remains neutral.
+        # The converter does not perform protonation or neutralisation.
+        with pytest.warns(UserWarning, match="formal charges encoded in SMILES are preserved"):
             path = smiles_to_pdbqt("CCO", tmp_path, name="ethanol", charge=-1)
         assert path.is_file()
         # the generated ligand is the *neutral* state: partial charges
         # sum to ~0 (PDBQT rounds each to 3 decimals, so allow dust)
         assert sum(_pdbqt_charges(path)) == pytest.approx(0.0, abs=5e-3)
+
+    def test_seed_and_charge_hint_validation(self, tmp_path: Path) -> None:
+        for seed in (-1, True, 1.5, 2**31):
+            with pytest.raises(DataValidationError, match="seed"):
+                smiles_to_pdbqt("CCO", tmp_path, name="bad-seed", seed=seed)
+        with pytest.raises(DataValidationError, match="charge"):
+            smiles_to_pdbqt("CCO", tmp_path, name="bad-charge", charge=True)
+
+    def test_formal_charge_encoded_in_smiles_is_preserved(self, tmp_path: Path) -> None:
+        path = smiles_to_pdbqt("[NH4+]", tmp_path, name="ammonium")
+        assert sum(_pdbqt_charges(path)) == pytest.approx(1.0, abs=5e-3)
 
     def test_neutral_call_emits_no_charge_warning(self, tmp_path: Path) -> None:
         with warnings.catch_warnings(record=True) as caught:

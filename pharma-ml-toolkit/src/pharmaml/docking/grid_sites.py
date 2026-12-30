@@ -387,8 +387,23 @@ def box_from_coordinates(
     >>> box_from_coordinates(np.array([[0.0, 0.0, 0.0], [10.0, 4.0, 2.0]]), 4.0)
     ((5.0, 2.0, 1.0), (18.0, 12.0, 10.0))
     """
-    if padding < 0:
-        raise DataValidationError(f"padding must be >= 0, got {padding}")
+    try:
+        coords = np.asarray(coords, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise DataValidationError("coords must be a numeric (N, 3) array") from exc
+    if coords.ndim != 2 or coords.shape[0] == 0 or coords.shape[1] != 3:
+        raise DataValidationError(
+            f"coords must be a non-empty (N, 3) array, got shape {coords.shape}"
+        )
+    if not np.isfinite(coords).all():
+        raise DataValidationError("coords must contain only finite angstrom values")
+    if (
+        isinstance(padding, bool)
+        or not isinstance(padding, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(padding))
+        or padding < 0
+    ):
+        raise DataValidationError(f"padding must be finite and >= 0, got {padding!r}")
     mins = coords.min(axis=0)
     maxs = coords.max(axis=0)
     center = (mins + maxs) / 2.0
@@ -624,10 +639,17 @@ def _lattice(
     atoms: Sequence[StructureAtom], step: float, reach: float
 ) -> tuple[np.ndarray, tuple[int, int, int], np.ndarray, np.ndarray]:
     """The padded lattice bounds + the atom centre/radius arrays."""
-    coords = np.asarray([a.xyz for a in atoms], dtype=float)
-    radii = np.asarray(
-        [ELEMENT_RADII.get(a.element, 1.7) for a in atoms], dtype=float
-    )
+    try:
+        coords = np.asarray([a.xyz for a in atoms], dtype=float)
+        radii = np.asarray(
+            [ELEMENT_RADII.get(a.element, 1.7) for a in atoms], dtype=float
+        )
+    except (TypeError, ValueError) as exc:
+        raise DataValidationError("pocket-scan atoms need numeric coordinates and elements") from exc
+    if coords.ndim != 2 or coords.shape[0] == 0 or coords.shape[1] != 3:
+        raise DataValidationError("pocket-scan receptor coordinates must be a non-empty (N, 3) array")
+    if not np.isfinite(coords).all() or not np.isfinite(radii).all() or np.any(radii <= 0):
+        raise DataValidationError("pocket-scan receptor coordinates/radii must be finite and positive")
     pad = reach + float(radii.max()) + step
     mins = coords.min(axis=0) - pad
     maxs = coords.max(axis=0) + pad
@@ -683,11 +705,31 @@ def scan_pockets(
             "the pocket scan needs the receptor's atom records (an empty "
             "receptor has no pockets, and no centroid fallback exists)"
         )
-    if not 0.25 <= step <= 2.0:
-        raise DataValidationError(f"scan step must be 0.25-2.0 A, got {step}")
-    if reach <= 0:
-        raise DataValidationError(f"scan reach must be positive, got {reach}")
-    coords, shape, mins, radii = _lattice(receptor_atoms, step, reach)
+    if (
+        isinstance(step, bool)
+        or not isinstance(step, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(step))
+        or not 0.25 <= step <= 2.0
+    ):
+        raise DataValidationError(f"scan step must be finite and 0.25-2.0 A, got {step!r}")
+    if (
+        isinstance(reach, bool)
+        or not isinstance(reach, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(reach))
+        or reach <= 0
+    ):
+        raise DataValidationError(f"scan reach must be finite and positive, got {reach!r}")
+    if (
+        isinstance(padding, bool)
+        or not isinstance(padding, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(padding))
+        or padding < 0
+    ):
+        raise DataValidationError(f"scan padding must be finite and non-negative, got {padding!r}")
+    for label, value in (("max_pockets", max_pockets), ("min_points", min_points)):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise DataValidationError(f"{label} must be a positive integer")
+    coords, shape, mins, radii = _lattice(receptor_atoms, float(step), float(reach))
 
     # 1) the protein mask: per-atom sphere stamping (never a full
     #    points x atoms distance matrix -- that is the O(n*m) trap).

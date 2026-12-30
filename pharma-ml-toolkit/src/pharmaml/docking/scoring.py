@@ -4,8 +4,8 @@ Upgrades the intent behind ``Prettier_extracted_dlgs.py`` /
 ``dlg_extracter.py`` (ranking ligands across a docking campaign) with
 two standard analysis hooks:
 
-* :func:`ligand_efficiency` -- binding energy normalised by heavy-atom
-  count, the classic flat-scoring correction [1]_;
+* :func:`ligand_efficiency` -- a signed docking-score-per-heavy-atom
+  proxy; it is not experimental ligand efficiency or a measured ΔG;
 * :func:`consensus_rescore` -- min-max normalisation of several
   evidence columns into one 0–1 consensus score;
 * :func:`consensus_breakdown` -- the same normalisation, kept apart:
@@ -19,7 +19,7 @@ References
 Examples
 --------
 >>> from pharmaml.docking.scoring import ligand_efficiency
->>> ligand_efficiency(-12.4, 31)          # |dG| / N_heavy
+>>> ligand_efficiency(-12.4, 31)          # -docking_score / N_heavy
 0.4
 >>> ligand_efficiency(-9.0, 30)
 0.3
@@ -35,7 +35,7 @@ pharmaml.exceptions.DataValidationError: num_heavy_atoms must be a positive inte
 >>> le = ligand_efficiency_series(docked)
 >>> le.tolist()
 [0.5, 0.5]
->>> le.name                                # the affinity column, by default
+>>> le.name                                # source docking-score column
 'best_lowest_energy'
 
 >>> from pharmaml.docking.scoring import consensus_rescore
@@ -72,6 +72,8 @@ True
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -98,7 +100,7 @@ def _validated_atom_count(value: object, atoms_col: str) -> int:
     with a raw ``ValueError``.
     """
     count: int | None = None
-    if isinstance(value, (int, np.integer)) or isinstance(value, (float, np.floating)) and float(value).is_integer():
+    if not isinstance(value, (bool, np.bool_)) and (isinstance(value, (int, np.integer)) or isinstance(value, (float, np.floating)) and float(value).is_integer()):
         count = int(value)
     if count is None or count <= 0:
         raise DataValidationError(
@@ -109,25 +111,43 @@ def _validated_atom_count(value: object, atoms_col: str) -> int:
 
 
 def ligand_efficiency(affinity_kcal_mol: float, num_heavy_atoms: int) -> float:
-    """Ligand efficiency ``LE = |ΔG| / N_heavy`` (kcal/mol per atom).
+    """Signed docking-score proxy ``LE_score = -score / N_heavy`` (kcal/mol per atom).
+
+    This is a *screening proxy*: Vina/AutoDock scores are empirical scoring
+    function estimates, not measured binding free energies.  Do not report
+    this value as experimental Hopkins ligand efficiency.
 
     Parameters
     ----------
     affinity_kcal_mol:
-        Docking binding energy (kcal/mol, typically negative).
+        Signed docking score (kcal/mol).  More negative scores yield a
+        more positive score-per-heavy-atom proxy.
     num_heavy_atoms:
         Number of non-hydrogen atoms in the ligand.
 
     Raises
     ------
     DataValidationError
-        If the atom count is not a positive integer.
+        If the score is not finite or the atom count is not a positive integer.
     """
-    if not isinstance(num_heavy_atoms, (int, np.integer)) or num_heavy_atoms <= 0:
+    if (
+        not isinstance(affinity_kcal_mol, (int, float, np.integer, np.floating))
+        or isinstance(affinity_kcal_mol, (bool, np.bool_))
+        or not math.isfinite(float(affinity_kcal_mol))
+    ):
+        raise DataValidationError(
+            "affinity_kcal_mol must be a finite numeric docking score, "
+            f"got {affinity_kcal_mol!r}"
+        )
+    if (
+        not isinstance(num_heavy_atoms, (int, np.integer))
+        or isinstance(num_heavy_atoms, (bool, np.bool_))
+        or num_heavy_atoms <= 0
+    ):
         raise DataValidationError(
             f"num_heavy_atoms must be a positive integer, got {num_heavy_atoms!r}"
         )
-    return abs(affinity_kcal_mol) / num_heavy_atoms
+    return -float(affinity_kcal_mol) / int(num_heavy_atoms)
 
 
 def ligand_efficiency_series(
@@ -135,7 +155,11 @@ def ligand_efficiency_series(
     affinity_col: str = "best_lowest_energy",
     atoms_col: str = "num_heavy_atoms",
 ) -> pd.Series:
-    """Vectorised ligand-efficiency column for a docking summary table.
+    """Vectorised signed docking-score-per-heavy-atom proxy for a summary table.
+
+    Non-finite scores are preserved as NaN and warned about.  This is not
+    experimental ligand efficiency because the input is a docking score,
+    not a measured binding free energy.
 
     Parameters
     ----------
@@ -144,7 +168,7 @@ def ligand_efficiency_series(
         the frame's index, so it can be assigned straight back as a
         column.  An empty frame yields an empty float Series.
     affinity_col:
-        Binding-energy column (kcal/mol).  Missing/non-numeric
+        Signed docking-score column (kcal/mol).  Missing/non-numeric
         affinities produce NaN efficiencies and a warning instead of a
         raw ``TypeError``.
     atoms_col:
@@ -164,16 +188,18 @@ def ligand_efficiency_series(
                 f"column {col!r} missing; available: {list(frame.columns)}"
             )
     affinities = pd.to_numeric(frame[affinity_col], errors="coerce")
-    n_missing = int(affinities.isna().sum())
+    finite = np.isfinite(affinities.to_numpy(dtype=float, na_value=np.nan))
+    affinities = affinities.where(finite)
+    n_missing = int((~finite).sum())
     if n_missing:
         _LOG.warning(
-            "column %r has %d missing/non-numeric affinity value(s); "
+            "column %r has %d missing/non-numeric/non-finite affinity value(s); "
             "their ligand efficiencies will be NaN",
             affinity_col,
             n_missing,
         )
     atoms = [_validated_atom_count(value, atoms_col) for value in frame[atoms_col]]
-    return affinities.abs() / atoms
+    return -affinities / atoms
 
 
 def _normalised_evidence(
@@ -198,9 +224,17 @@ def _normalised_evidence(
         applied: higher is always better) and the effective weights
         (uniform when ``weights`` is None).
     """
-    if not columns:
+    if not isinstance(frame, pd.DataFrame):
+        raise DataValidationError(
+            f"frame must be a pandas DataFrame, got {type(frame).__name__}"
+        )
+    if not isinstance(columns, (list, tuple)) or not columns:
         raise DataValidationError(
             "columns list is empty -- pass the evidence columns to combine"
+        )
+    if len(set(columns)) != len(columns):
+        raise DataValidationError(
+            "columns must be unique; duplicate evidence would be double-counted"
         )
     missing = [c for c in columns if c not in frame.columns]
     if missing:
@@ -209,24 +243,54 @@ def _normalised_evidence(
         raise DataValidationError(
             "frame is empty -- consensus_rescore needs at least one row"
         )
-    if weights is not None and len(weights) != len(columns):
+    if weights is None:
+        effective_weights = [1.0] * len(columns)
+    else:
+        try:
+            effective_weights = list(weights)
+        except TypeError as exc:
+            raise DataValidationError("consensus weights must be a sequence of finite numbers") from exc
+    if len(effective_weights) != len(columns):
         raise DataValidationError(
-            f"got {len(weights)} weights for {len(columns)} columns"
+            f"got {len(effective_weights)} weights for {len(columns)} columns"
         )
-    if not weights:
-        weights = [1.0] * len(columns)
+    parsed_weights: list[float] = []
+    for value in effective_weights:
+        if (
+            not isinstance(value, (int, float, np.integer, np.floating))
+            or isinstance(value, (bool, np.bool_))
+            or not math.isfinite(float(value))
+        ):
+            raise DataValidationError(
+                f"consensus weights must be finite numbers, got {value!r}"
+            )
+        parsed_weights.append(float(value))
     # Negative or all-zero weights divide by zero inside pandas (a silent
     # NaN Series, not an exception) -- reject them with a named error.
-    if any(w < 0 for w in weights):
+    if any(weight < 0 for weight in parsed_weights):
         raise DataValidationError(
             "consensus weights must be non-negative, got "
-            f"{weights} (use higher_is_better to flip a column's direction)"
+            f"{parsed_weights} (use higher_is_better to flip a column's direction)"
         )
-    if sum(weights) <= 0:
+    largest_weight = max(parsed_weights, default=0.0)
+    if largest_weight <= 0:
         raise DataValidationError(
-            f"consensus weights must not all be zero, got {weights}"
+            f"consensus weights must not all be zero, got {parsed_weights}"
         )
+    # Scaling by the largest finite weight prevents overflow when several
+    # individually valid, very large weights are combined.
+    weights = [weight / largest_weight for weight in parsed_weights]
 
+    if higher_is_better is not None:
+        if not isinstance(higher_is_better, dict):
+            raise DataValidationError("higher_is_better must map evidence columns to bool values")
+        unknown_directions = sorted(set(higher_is_better) - set(columns))
+        if unknown_directions:
+            raise DataValidationError(
+                f"higher_is_better contains unknown columns {unknown_directions}"
+            )
+        if any(not isinstance(value, (bool, np.bool_)) for value in higher_is_better.values()):
+            raise DataValidationError("higher_is_better values must be booleans")
     direction = higher_is_better or {}
     normalised: list[pd.Series] = []
     for col in list(columns):
@@ -246,8 +310,10 @@ def _normalised_evidence(
                 n_invalid,
             )
             values = values.where(np.isfinite(values))
-        span = values.max() - values.min()
-        if span == 0:
+        lower = float(values.min())
+        upper = float(values.max())
+        scale = max(abs(lower), abs(upper))
+        if upper == lower:
             _LOG.warning("column %r has zero variance; scoring it as 0.5", col)
             # The neutral 0.5 must honour the NaN policy too: rows whose
             # value in THIS column is NaN/inf stay NaN (the warning above
@@ -257,7 +323,13 @@ def _normalised_evidence(
                 pd.Series(0.5, index=frame.index).where(values.notna())
             )
             continue
-        unit = (values - values.min()) / span
+        # Scale before subtracting: max-min can overflow for perfectly
+        # finite values near the float64 limits (e.g. -1e308, +1e308),
+        # producing NaN consensus scores from valid inputs.
+        scaled = values / scale
+        scaled_lower = lower / scale
+        scaled_span = upper / scale - scaled_lower
+        unit = (scaled - scaled_lower) / scaled_span
         if not direction.get(col, not col.endswith(("energy", "affinity"))):
             # Default: binding-energy/affinity columns (names ending in
             # "energy" or "affinity") are "lower is better".

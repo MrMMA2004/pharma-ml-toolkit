@@ -775,6 +775,33 @@ class TestRunVinaBatch:
         assert all(result.ok for result in results)
         assert len(commands) == 2
 
+    def test_parallel_submission_stops_at_bounded_window(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        conf = self._make_batch(tmp_path)
+        commands: list[list[str]] = []
+        self._fake_vina(monkeypatch, commands)
+        callbacks: list[int] = []
+
+        def stop_before_third(index: int) -> None:
+            callbacks.append(index)
+            if index == 2:
+                raise RuntimeError("cooperative stop")
+
+        with pytest.raises(RuntimeError, match="cooperative stop"):
+            run_vina_batch(
+                conf,
+                tmp_path / "ligands",
+                out_dir=tmp_path / "bounded",
+                max_parallel=2,
+                on_ligand=stop_before_third,
+            )
+
+        # Only the initial worker window may have been launched.  The
+        # third callback is the cancellation boundary, not a third submit.
+        assert callbacks == [0, 1, 2]
+        assert len(commands) == 2
+
     def test_failing_subprocess_reports_error(self, tmp_path, monkeypatch) -> None:
         conf = self._make_batch(tmp_path)
         monkeypatch.setattr(
@@ -841,6 +868,25 @@ class TestVinaBatchResume:
             return subprocess.CompletedProcess(cmd, 0, b"log", b"")
 
         monkeypatch.setattr(workflow_mod.subprocess, "run", fake_run)
+
+    def test_batch_rejects_invalid_execution_controls(self, tmp_path, monkeypatch) -> None:
+        conf = self._make_batch(tmp_path)
+        commands: list[list[str]] = []
+        self._fake_vina(monkeypatch, commands)
+        for kwargs, message in (
+            ({"max_parallel": 0}, "max_parallel"),
+            ({"max_parallel": True}, "max_parallel"),
+            ({"timeout_s": float("nan")}, "timeout_s"),
+            ({"timeout_s": float("inf")}, "timeout_s"),
+            ({"timeout_s": 0}, "timeout_s"),
+            ({"skip_existing": 1}, "skip_existing"),
+        ):
+            with pytest.raises(DataValidationError, match=message):
+                run_vina_batch(
+                    conf, tmp_path / "ligands", out_dir=tmp_path / "invalid",
+                    **kwargs,
+                )
+        assert commands == []
 
     def test_already_docked_ligands_are_skipped(self, tmp_path, monkeypatch) -> None:
         conf = self._make_batch(tmp_path)
