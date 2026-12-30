@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { FileSpreadsheet, Merge, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { saveLocalBlob } from "@/services/artifacts/download";
 import {
   Card,
   CardContent,
@@ -27,12 +28,11 @@ function delimiterFor(file: File): "," | "\t" | ";" | undefined {
 }
 
 function downloadText(filename: string, value: string): void {
-  const url = URL.createObjectURL(new Blob([value], { type: "text/csv;charset=utf-8" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  // r781 heal: the ONE-anchor contract (the phase 15/16 gate) — the
+  // locally-built blob rides the shared saveLocalBlob lane from
+  // services/artifacts/download.ts (the r775-established class for
+  // exactly this), never a lane-local anchor
+  saveLocalBlob(filename, new Blob([value], { type: "text/csv;charset=utf-8" }));
 }
 
 function TablePreview({ table }: { readonly table: DelimitedTable }) {

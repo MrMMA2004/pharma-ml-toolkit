@@ -223,7 +223,14 @@ class TestGroupby:
 
     def test_no_numeric_columns_reports_nothing_to_do(self):
         frame = pd.DataFrame({"cat": ["a", "b"]})
-        with pytest.raises(ValueError, match="no columns to aggregate"):
+        # r781 re-true: the message match follows 53264d33's rewording
+        # ("no numeric value columns remain after excluding the grouping
+        # keys" — the exclude-numeric-group-keys fix's own words, more
+        # precise than the old "no columns to aggregate")
+        with pytest.raises(
+            ValueError,
+            match="no numeric value columns remain after excluding",
+        ):
             groupby_summary(frame, by=["cat"])
 
 

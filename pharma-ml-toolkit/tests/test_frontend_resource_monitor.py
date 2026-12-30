@@ -190,7 +190,7 @@ def test_the_header_entry_mounts_on_every_workspace() -> None:
     # to the §10 gear — present on every workspace by construction
     assert "<ResourceMonitorHost />" in app.split("<main")[0]
     app_test = _read(SRC / "app" / "__tests__" / "App.test.tsx")
-    assert "Performance monitoring" in app_test, (
+    assert "Performance Monitoring" in app_test, (  # r781 re-true: the design-brief title case (the seat's own vitest pins carry it)
         "the shell integration test carries the §8 lane"
     )
 

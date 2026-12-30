@@ -402,7 +402,7 @@ class TestGenuine3dOnly:
 
     def test_package_pin_and_real_usage(self) -> None:
         manifest = json.loads((FRONTEND / "package.json").read_text(encoding="utf-8"))
-        assert manifest["dependencies"]["three"] == "^0.187.0"
+        assert manifest["dependencies"]["three"] == "^0.188.0"  # r781 re-true: the absorbed dependabot bump (three 0.187 -> 0.188) outran this pin
         # and the dependency is actually used now (the installed-but-
         # unused state this round inherited is closed)
         viewer = _read(COMPONENTS / "Molecule3D.tsx")

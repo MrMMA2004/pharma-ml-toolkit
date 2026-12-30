@@ -365,22 +365,14 @@ export interface MLNestedValidationOptions {
   readonly mode?: "job" | "sync";
 }
 
-/** Strict, model-family-specific result for nested Ridge/logistic validation. */
-export interface MLNestedValidationResult {
-  readonly dataset_id: string;
-  readonly task: "regression" | "classification";
-  readonly model: "ridge" | "logistic_regression";
-  readonly features: readonly string[];
-  readonly target: string;
-  readonly group: string | null;
-  readonly outer_folds: number;
-  readonly inner_folds: number;
-  readonly seed: number;
-  readonly metric_name: "mean_absolute_error" | "balanced_accuracy";
-  readonly mean_metric: number;
-  readonly folds: readonly Readonly<Record<string, unknown>>[];
-  readonly limitations: string;
-}
+/* r781 dedup: the windows-uncertainty seat's strict interface and the
+   part36 seat's Record-based parser type both landed as
+   ``MLNestedValidationResult`` (the absorbs re-landed what c92cd129
+   had deduplicated) — the parser's Record-based alias below stays the
+   single source (it satisfies the strict-field consumers AND the
+   Record<string, unknown> assignability the AdvancedValidationPanel's
+   result state demands); the name is hoisted for the forward
+   references in the submission union below. */
 
 export type MLNestedValidationSubmission =
   | { readonly mode: "job"; readonly job: JobView }
