@@ -336,6 +336,110 @@ async function runImportedStatPlotsSmoke(page, report) {
   };
 }
 
+async function runTopKSmoke(page, datasetId, datasetName) {
+  const machineLearning = page.getByRole("button", {
+    name: workspacePattern("Machine Learning"),
+  }).first();
+  await machineLearning.click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /Select Dataset/i }).first()
+    .click({ timeout: 15_000 });
+  const datasetRow = page.getByRole("row").filter({ hasText: datasetName }).first();
+  await datasetRow.waitFor({ state: "visible", timeout: 45_000 });
+  await datasetRow.click({ timeout: 30_000 });
+  const featureSelectionStage = page.getByRole("button", {
+    name: /Feature Selection/i,
+  }).first();
+  await featureSelectionStage.click({ timeout: 15_000 });
+
+  const method = page.getByLabel("The selection method");
+  await method.waitFor({ state: "visible", timeout: 30_000 });
+  await method.selectOption("variance");
+  await page.getByLabel("The top-k bound").fill("3");
+  const runButton = page.getByRole("button", {
+    name: "Run the selection (sync)",
+  });
+  await runButton.waitFor({ state: "visible", timeout: 30_000 });
+  await page.waitForFunction(() => {
+    const candidate = Array.from(document.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Run the selection (sync)",
+    );
+    return Boolean(candidate && !candidate.disabled);
+  }, null, { timeout: 45_000 });
+
+  const responsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/ml/feature-selection") &&
+      response.request().method() === "POST",
+    { timeout: 120_000 },
+  );
+  await runButton.click({ timeout: 30_000 });
+  const response = await responsePromise;
+  if (!response.ok()) {
+    throw new Error(`Installed Top-K API returned HTTP ${response.status()}.`);
+  }
+  const payload = await response.json();
+  const result = payload.report;
+  const featureIds = Array.isArray(result?.feature_ids) ? result.feature_ids : [];
+  const frequency = Array.isArray(result?.frequency) ? result.frequency : [];
+  const contractFailures = [];
+  if (payload.mode !== "sync") contractFailures.push("mode must be sync");
+  if (result?.dataset_id !== datasetId) contractFailures.push("dataset_id mismatch");
+  if (result?.method !== "variance") contractFailures.push("method must be variance");
+  if (result?.claims_predictive_relevance !== false) contractFailures.push("unsupervised method must not claim predictive relevance");
+  if (!Array.isArray(result?.selected_columns) || result.selected_columns.length !== 3) {
+    contractFailures.push("exactly three selected_columns are required");
+  }
+  if (
+    featureIds.length < 3 ||
+    frequency.length !== featureIds.length ||
+    new Set(frequency.map((entry) => entry?.feature)).size !== featureIds.length ||
+    frequency.some((entry) =>
+      typeof entry?.feature !== "string" ||
+      !Number.isInteger(entry?.folds_selected) ||
+      ![0, 1].includes(entry.folds_selected)
+    )
+  ) {
+    contractFailures.push("frequency must cover every feature in the single full-frame pass");
+  }
+  if (
+    Array.isArray(result?.selected_columns) &&
+    result.selected_columns.some((name) => !featureIds.includes(name))
+  ) {
+    contractFailures.push("selected_columns must be present in feature_ids");
+  }
+  if (contractFailures.length) {
+    throw new Error(
+      "Installed Top-K response failed its unsupervised dataset/provenance/selected-column contract: " +
+      JSON.stringify({
+        failures: contractFailures,
+        observed: {
+          mode: payload.mode ?? null,
+          dataset_id: result?.dataset_id ?? null,
+          method: result?.method ?? null,
+          selected_column_count: Array.isArray(result?.selected_columns) ? result.selected_columns.length : null,
+          feature_id_count: featureIds.length,
+          frequency_count: frequency.length,
+          claims_predictive_relevance: result?.claims_predictive_relevance ?? null,
+        },
+      }),
+    );
+  }
+  await page.getByText(/3 column\(s\) selected in the full-frame pass/).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+  await page.getByRole("table", { name: "The selection frequency table" })
+    .waitFor({ state: "visible", timeout: 30_000 });
+  return {
+    dataset_id: datasetId,
+    method: result.method,
+    k: result.k,
+    selected_columns: result.selected_columns,
+    claims_predictive_relevance: result.claims_predictive_relevance,
+    response_mode: payload.mode,
+    engine_version: result.engine_version,
+  };
+}
 function startNativeSaveDialogAutomation(targetPath) {
   const scriptPath = path.resolve("frontend/scripts/windows-native-save-dialog.ps1");
   const child = spawn(
@@ -464,6 +568,7 @@ async function main() {
       }
       if (
         url.includes("/api/v1/chemistry/fingerprints") ||
+        url.includes("/api/v1/ml/feature-selection") ||
         url.includes("/api/v1/jobs/")
       ) {
         report.apiTrace ??= [];
@@ -525,6 +630,15 @@ async function main() {
     report.checks.installedVisualizationAndDownloadSurfaces = true;
 
     await runImportedStatPlotsSmoke(page, report);
+    const importedDataset = report.checks.installedImportedDatasetStatPlots;
+    if (!importedDataset?.dataset_id) {
+      throw new Error("The imported QSAR dataset id was not recorded for Top-K validation.");
+    }
+    report.checks.installedTopKFeatureSelection = await runTopKSmoke(
+      page,
+      importedDataset.dataset_id,
+      "QSAR regression set (pIC50)",
+    );
     await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
       .click({ timeout: 15_000 });
     report.checks.importedDatasetStatPlotsPassed = true;
@@ -687,9 +801,10 @@ async function main() {
     const deadline = Date.now() + durationMs;
     let navigationIndex = 0;
     let scientificRunCount = 0;
+    let topKRunCount = 0;
     let odeRunCount = 0;
     let nextNavigation = Date.now() + 30_000;
-    let nextScientificRun = Date.now() + 5 * 60_000;
+    let nextScientificRun = Date.now() + 2 * 60_000;
     let nextOdeRun = Date.now() + 10 * 60_000;
     let nextSample = Date.now() + intervalSeconds * 1000;
     while (Date.now() < deadline) {
@@ -723,7 +838,17 @@ async function main() {
           timeout: 30_000,
         });
         scientificRunCount += 1;
-        nextScientificRun = Date.now() + 5 * 60_000;
+        const importedDataset = report.checks.installedImportedDatasetStatPlots;
+        if (!importedDataset?.dataset_id) {
+          throw new Error("The Top-K soak lost its registered dataset identity.");
+        }
+        await runTopKSmoke(
+          page,
+          importedDataset.dataset_id,
+          "QSAR regression set (pIC50)",
+        );
+        topKRunCount += 1;
+        nextScientificRun = Date.now() + 2 * 60_000;
       }
       if (now >= nextOdeRun) {
         await runOdeSmoke(page);
@@ -751,6 +876,7 @@ async function main() {
     report.checks.soakCompleted = true;
     report.checks.soakNavigationCycles = navigationIndex;
     report.checks.soakScientificRuns = scientificRunCount;
+    report.checks.soakTopKRuns = topKRunCount;
     report.checks.soakOdeRuns = odeRunCount;
     if (soakMinutes >= 5 && scientificRunCount === 0) {
       throw new Error("The resource soak completed without a repeated scientific workload.");
@@ -758,16 +884,31 @@ async function main() {
     if (soakMinutes >= 10 && odeRunCount === 0) {
       throw new Error("The resource soak completed without a repeated PK/PD ODE workload.");
     }
+    if (soakMinutes >= 45 && topKRunCount < 20) {
+      throw new Error(`The 45-minute installed soak completed only ${topKRunCount} Top-K cycles; at least 20 are required.`);
+    }
 
     const grouped = new Map();
     for (const sample of report.resourceSamples) {
       const byName = new Map();
       for (const proc of sample.processes) {
-        byName.set(proc.name, (byName.get(proc.name) ?? 0) + proc.privateBytes);
+        const metrics = byName.get(proc.name) ?? {
+          privateBytes: 0,
+          handles: 0,
+          threads: 0,
+        };
+        metrics.privateBytes += proc.privateBytes;
+        metrics.handles += proc.handles;
+        metrics.threads += proc.threads;
+        byName.set(proc.name, metrics);
       }
-      for (const [name, totalPrivateBytes] of byName.entries()) {
-        if (!grouped.has(name)) grouped.set(name, []);
-        grouped.get(name).push(totalPrivateBytes);
+      for (const [name, metrics] of byName.entries()) {
+        if (!grouped.has(name)) {
+          grouped.set(name, { privateBytes: [], handles: [], threads: [] });
+        }
+        grouped.get(name).privateBytes.push(metrics.privateBytes);
+        grouped.get(name).handles.push(metrics.handles);
+        grouped.get(name).threads.push(metrics.threads);
       }
     }
     const cpuSamples = report.resourceSamples
@@ -812,16 +953,31 @@ async function main() {
       }
     }
     report.resourceSummary = {};
-    for (const [name, values] of grouped.entries()) {
+    for (const [name, metrics] of grouped.entries()) {
+      const values = metrics.privateBytes;
       const baseline = median(values.slice(0, 10));
       const ending = median(values.slice(-10));
       const peak = Math.max(...values);
+      const handleBaseline = median(metrics.handles.slice(0, 10));
+      const handleEnding = median(metrics.handles.slice(-10));
+      const handlePeak = Math.max(...metrics.handles);
+      const threadBaseline = median(metrics.threads.slice(0, 10));
+      const threadEnding = median(metrics.threads.slice(-10));
+      const threadPeak = Math.max(...metrics.threads);
       report.resourceSummary[name] = {
         sampleCount: values.length,
         baselinePrivateBytes: baseline,
         endingPrivateBytes: ending,
         privateBytesDelta: ending - baseline,
         peakPrivateBytes: peak,
+        baselineHandles: handleBaseline,
+        endingHandles: handleEnding,
+        handlesDelta: handleEnding - handleBaseline,
+        peakHandles: handlePeak,
+        baselineThreads: threadBaseline,
+        endingThreads: threadEnding,
+        threadsDelta: threadEnding - threadBaseline,
+        peakThreads: threadPeak,
       };
       if (name === "backend-sidecar" && peak > 6 * 1024 * MB) {
         throw new Error("Backend private memory exceeded the 6 GiB CI acceptance limit.");

@@ -144,6 +144,20 @@ class TestUnsupervisedLane:
         assert report["claims_predictive_relevance"] is False
         assert "wide" in report["selected_columns"]
 
+    @pytest.mark.parametrize("method", ["variance", "redundancy"])
+    def test_unsupervised_frequency_is_one_full_frame_pass(self, method):
+        X = _frame(rows=40, features=6, seed=9)
+        report = top_k_report(X, None, k=2, method=method)
+        frequency = {
+            row["feature"]: row["folds_selected"]
+            for row in report["frequency"]
+        }
+        assert set(frequency) == set(X.columns)
+        assert set(frequency.values()) <= {0, 1}
+        assert {
+            name for name, count in frequency.items() if count == 1
+        } == set(report["selected_columns"])
+
     def test_redundancy_prunes_correlated_copies(self):
         rng = np.random.default_rng(5)
         base = rng.normal(size=40)
