@@ -89,7 +89,27 @@ DatasetsPage feature-frame register mode) and the R11 computation-
 lifecycle guard (`src/hooks/useActiveRun.ts` + the MD Execute and
 Visualization Generate pilot wirings + the 66-file test-fixture
 `onStateChange` re-pin) — registry-level additions, not matrix
-changes). The §5
+changes;
+r777–r780 (the absorption + verification close): the twenty-three-branch
+absorption (r777/r778) landed the docking MOAD pocket-extraction lane
+(`POST /api/v1/docking/moad-pocket` + the typed client + the Prepare
+Receptor UI lane), the pkpd dimension-safe unit-conversion core with the
+restored pharmacotherapy quick calculators (Configure stage), the
+feature-selection job-lifecycle union (the FeatureSelectionLane job-mode
+run + the useJob relay + cancellation UI beside the sync provenance-bound
+apply), the nested-validation strict parser guards (task/model
+consistency, fold bounds and numbering, metric range checks), the Image
+Lab dedicated clients, the docking canonical ligand identity service,
+the native Save As fallback with the framework hashing contract pins,
+and the cell-line analysis operation descriptions; the r779 interleaved
+seat added the reproducibility/provenance API family (`GET
+/api/v1/ml/provenance/environment` + the declared-manifest builder +
+the two pure-comparison lanes — backend-first, classified in the
+connection audit) and the generative invalid-SMILES-vs-zero-score
+distinction; r780 trued the lint/exec-bit state, the connection-audit
+census (5 deliberate backend-only lanes) and the four web pins
+(TEST 11,777 / COMPONENT 2,457 / FILE 2,923 / LINES 837,501) —
+registry-level additions, not matrix changes). The §5
 nine-card mapping (§10 below) was
 derived live at v1.2.169.
 
