@@ -214,7 +214,7 @@ export function CellLineAnalysisLane({
       <CardContent className="space-y-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Field label="Analysis">
-            <Select value={operation} onValueChange={(value) => setOperation(value as CellLineAnalysisOperation)}>
+            <Select value={operation} onValueChange={(value) => { setOperation(value as CellLineAnalysisOperation); setResult(null); onResult?.(null); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{OPERATIONS.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
             </Select>
@@ -253,13 +253,13 @@ export function CellLineAnalysisLane({
           {(operation === "variable-genes" || operation === "biomarkers") && (
             <>
               <Field label="Expression dataset">
-                <Select value={expressionDatasetId} onValueChange={setExpressionDatasetId}>
+                <Select value={expressionDatasetId} onValueChange={(value) => { setExpressionDatasetId(value); setResult(null); onResult?.(null); }}>
                   <SelectTrigger><SelectValue placeholder="Select expression dataset" /></SelectTrigger>
                   <SelectContent>{datasets.map((dataset) => <SelectItem key={dataset.dataset_id} value={dataset.dataset_id}>{dataset.name}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
               <Field label="Expression cell-line column">
-                <Select value={activeExpressionCellColumn} onValueChange={setExpressionCellColumn} disabled={!expressionDataset}>
+                <Select value={activeExpressionCellColumn} onValueChange={(value) => { setExpressionCellColumn(value); setResult(null); onResult?.(null); }} disabled={!expressionDataset}>
                   <SelectTrigger><SelectValue placeholder="Select cell-line column" /></SelectTrigger>
                   <SelectContent>{expressionColumns.map((column) => <SelectItem key={column} value={column}>{column}</SelectItem>)}</SelectContent>
                 </Select>
