@@ -14,6 +14,8 @@ The audit compared:
 
 The clearest safe parity gap was the legacy **Table Tools** surface. Its eight operations already had validated Python engines and tests, but the installable Datasets workflow did not expose them. This gap is implemented on branch `feat/windows-gui-legacy-parity-2026-12-30` as a single Datasets Inspect panel, without adding a ninth stage or mutating source datasets.
 
+A second domain gap is now addressed on this branch: the legacy Cell-line Biology workbench could load real response and expression tables, while the installable ML Drug Response lane was a synthetic seeded CaDRReS demonstration. The new dataset-backed Cell-line Biology panel uses the registered Datasets, the maintained `pharmaml.biology` engines, session-secured API and the existing ML result/download path; it does not replace or relabel the synthetic demo.
+
 ## Product boundaries and source findings
 
 ### Supported installable Windows Studio
@@ -90,7 +92,7 @@ Legend: **Present** = current Windows GUI has an owned workflow; **Implemented i
 | Trajectory / MD analyses | Molecular Dynamics Analysis | Present | Do not duplicate `MD_analysis.py`; verify each requested metric against current API/tests. |
 | Numeric Image Lab matrix, cell inspection and ROI summaries | Visualization → Inspect | Implemented in this branch | Bounded registered-dataset matrix projection, optional z-score, click-to-inspect heatmap and half-open ROI statistics; specialized cell-line plate semantics remain out of scope. |
 | Bacteriology and AMR | Bacteriology & AMR | Present | This is not automatically equivalent to the legacy Cell Lines / drug-response workbench. |
-| Cell-line expression / drug-response workbench | Bacteriology & AMR or a domain-owned response lane | Partial / verify | Existing biology and drug-response modules are not proof of complete GUI parity. Map each input/output and scientific validation rule before adding UI. |
+| Cell-line expression / drug-response workbench | Machine Learning → Drug Response → Cell-line Biology | Implemented in this branch | Dataset-backed screen audit, replicate QC, median collapse, sensitivity matrix/calls, MAD ranking and expression-response biomarker discovery with BH-FDR; source datasets remain unchanged. |
 | ResponseAI family / multi-response workflow | ML or domain-owned response lane | Partial / verify | Separate generic response modelling from synthetic demo cards; require real data contracts, target semantics, and validation tests. |
 | Nested validation, three-way uncertainty and binary probability recalibration | ML → Evaluate | Implemented in this branch | Uses registered train/calibration/test datasets, exact key-overlap checks and the shared nested/uncertainty/recalibration engines. Nested execution remains synchronous without fold cancellation. |
 | Session reports and local run diagnostics | Introduction → System | Implemented / present | Existing Diagnostics, Resource Monitor, Job Center and Audit Trail are retained; the new Session Report uses persisted Runs/Jobs/Artifacts and digest-verified HTML artifact download. |
@@ -105,7 +107,7 @@ This table records the 29 legacy UI page/dialog modules individually. "Present" 
 | Legacy module | Current Windows owner / evidence | Parity | Transfer decision |
 |---|---|---|---|
 | `bestofml.py` | ML → Algorithm Catalog | Implemented in this branch | Adds bounded registered-dataset privacy statistics, collaborative filtering, LSH benchmark, held-out adversarial audit, time-series analysis and Apriori association rules; no synthetic fallback. |
-| `biology.py` | Bacteriology & AMR workflow; ML drug-response and multi-response lanes | Partial | AMR/genomics are present. Cell-line assay design, response-matrix screening and legacy biology analyses require a separate input/output parity map; AMR is not a substitute for them. |
+| `biology.py` | Machine Learning → Drug Response → Cell-line Biology | Implemented in this branch | The four legacy real-data analyses now consume registered response/expression datasets through `pharmaml.biology`; Bacteriology & AMR remains separate. |
 | `calibration_dialog.py` | ML → Evaluate → Advanced validation | Implemented in this branch | Binary probability recalibration now uses separate registered train/calibration/test partitions. It is explicitly distinguished from conformal calibration. |
 | `campaign_status_dialog.py` | Docking jobs, campaign lane and Job Center | Present / verify | Use the current job lifecycle and progress events; do not add a parallel Qt-style status manager. |
 | `campaign_wizard.py` | Molecular Docking → Campaign lane | Present / verify | Keep review-before-launch, path validation, cancellation boundaries and engine provenance. Never adopt the old executable-path defaults or bundle arbitrary binaries from `upload/`. |
@@ -140,7 +142,7 @@ The Web Console remains a separate Next.js surface. Its 31 playground components
 | Web Console component | Closest Windows owner | Parity / disposition |
 |---|---|---|
 | `batch-configs.tsx` | Workflow/configuration controls | Configuration support exists in owning workflows; no separate desktop card required. |
-| `biology-playground.tsx` | Bacteriology & AMR; ML Drug Response | Partial; cell-line and screening tasks need an exact mapping. |
+| `biology-playground.tsx` | Machine Learning → Drug Response → Cell-line Biology | The Web Console card is a synthetic biomarker demo. The installable Studio now has a separate real-data cell-line lane; the synthetic demo remains explicitly labelled and separate. |
 | `calc-ui.tsx` | PK/PD and workflow calculators | Partial; only domain-validated calculations should be ported. |
 | `calibration-widget.tsx` | ML → Evaluate → Advanced validation | Implemented in this branch; binary probability recalibration and split-conformal uncertainty are distinct actions. |
 | `card-directory.ts` | Workflow registry/search | Present at the workflow-navigation level; Web Console cards do not become desktop workflows. |
@@ -352,6 +354,45 @@ Integrated inside the existing **Inspect** stage of `DatasetsPage.tsx`. No new w
 - Hosted CI is green.
 - The packaged Windows application is rebuilt and manually exercised through the installed WebView2/Tauri runtime.
 
+
+## Implemented on the current feature branch: dataset-backed Cell-line Biology
+
+### Source-to-Desktop trace
+
+| Source | Observed capability | Windows Studio decision |
+|---|---|---|
+| `legacy/ui/pages/biology.py` | Four real-data tabs: response-screen audit, replicate variability/collapse, sensitivity matrix/calls, variable-gene MAD ranking and expression-response biomarker discovery. | Preserve the scientific workflows, but replace Qt file dialogs and worker objects with registered dataset IDs, typed REST and the current stage result lifecycle. |
+| Legacy Playground Cell Lines tab | Same four analysis families and the shared screen/expression data contract. | No separate Playground runtime or duplicate data store. |
+| Web Console `biology-playground.tsx` | A seeded synthetic 24-line / 10-tissue biomarker demonstration. | Keep it labelled as a synthetic demo; do not treat it as real user-data analysis or copy its hard-coded synthetic panel into Studio. |
+| Current ML Drug Response lane | A seeded synthetic CaDRReS-style model, score matrix, ranking, per-drug weights and cell-line folds. | Retain it as a separate model demonstration; add a real-data workbench beside it rather than changing its scientific meaning. |
+| `pharmaml.biology` | Production response-table, replicate, sensitivity, omics normalization/imputation, MAD and BH-FDR association engines. | Reuse the existing engines directly; no second implementation of these calculations. |
+
+### Implemented Windows workflow
+
+The new **Cell-line Biology — real dataset analysis** panel is mounted inside the existing **Machine Learning → Drug Response** stage. It does not add a workflow or stage. It supports four operations over datasets already registered in the Datasets workflow:
+
+1. **Screen audit and replicate QC** — identifier/metric/tissue issues, replicate variability, median-collapse-derived compound summaries.
+2. **Sensitivity matrix** — cell-line × compound pivot, untested pairs preserved as missing, replicate pairs collapsed by the domain median rule, and explicit sensitive/intermediate/resistant calls with a selectable direction convention.
+3. **Variable genes (MAD)** — robust median absolute deviation ranking over a registered expression matrix.
+4. **Biomarker discovery** — align cell-line IDs across response and expression datasets, apply optional log2(x+1), per-gene z-score and per-gene imputation, then compute Spearman/Pearson associations with Benjamini-Hochberg FDR correction and direction-aware interpretation.
+
+The new route is `POST /api/v1/biology/analyze`. It resolves only live, session-registered dataset IDs; it does not accept arbitrary local paths or mutate source datasets. The response and expression datasets are independently selected and their cell-line identifiers must overlap. The API applies row/column/cell budgets, rejects ambiguous or invalid column mappings, and returns bounded tables for the existing stage visualization/download pipeline.
+
+### Scientific and data-integrity boundaries
+
+- Screen replicate pairs are audited before median collapse; the raw registered source is never overwritten.
+- Metric direction is explicit: the user chooses whether lower or higher values indicate greater sensitivity. The API does not infer direction from a metric label.
+- Expression and response datasets are aligned by exact cell-line identifiers; biomarker analysis requires a minimum number of matched, observed pairs.
+- Normalization is explicit. Log2(x+1) refuses negative expression values; z-score and imputation are performed by the maintained engines.
+- Biomarker associations are exploratory correlations with BH-FDR control, not causal findings, validated predictive models or clinical recommendations.
+- The synthetic CaDRReS demonstration and the synthetic Web Console biomarker card remain separately labelled; neither is used as a fallback when a user dataset is missing.
+- Specialized cell-line plate layout, assay control normalization and edge-effect correction are not claimed by this response-screen workflow. Those remain distinct Image Lab domain requirements.
+
+### Tests and contract
+
+Added API tests for screen audit/replicate variability, source non-mutation, median-collapsed sensitivity calls, MAD ranking, real-data biomarker alignment/BH-FDR and session-token protection. The typed service client, ML stage mount, route-parity guard, OpenAPI contract and generated TypeScript declarations include the new route and request model.
+
+**Verification status:** implementation and tests are on this branch. Hosted API, contract/type generation, frontend typecheck/component tests, Windows MSI acceptance and installed WebView2 export remain pending on the final branch HEAD.
 
 ## Implemented on the current feature branch: GROMACS multi-ligand folder import
 
