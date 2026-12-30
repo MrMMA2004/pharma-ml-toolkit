@@ -60,6 +60,7 @@ import {
   type VizTableResponse,
 } from "@/services/visualization/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
+import { HeatmapExplorerPanel } from "./HeatmapExplorerPanel";
 
 /**
  * The Visualization workspace — part11 §11.8's sequential workflow,
@@ -3810,6 +3811,11 @@ export function VisualizationPage({
           </CardContent>
         </Card>
           <ImageLabMatrixPanel selected={bridgeDataset} onResult={setImageLabResult} />
+        <Card>
+          <CardContent>
+            <HeatmapExplorerPanel />
+          </CardContent>
+        </Card>
         </>
       )}
 
