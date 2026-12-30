@@ -493,3 +493,25 @@ The retired Qt uncertainty dialog exposed **Compare saved reports**, backed by `
 ### Validation
 
 Added helper tests for key-order independence, changed fingerprints/parameters, workflow mismatch and malformed provenance. Added component tests for two-file local selection, comparison result publication and rejection of an unsupported schema. Hosted CI and installed MSI/WebView2 acceptance are tracked separately; source changes alone do not establish installer acceptance.
+
+
+## Web Console docking parity follow-up: ranked Vina results-folder scan
+
+A concrete Web Console surface was not yet present in the installable Windows Docking workflow. The root Web Console's `VinaFolderScan` ranked selected `.log/.txt` files by each log's lowest affinity, retained failed/unscored rows, and exported a CSV. The existing Desktop `VinaFolderScanPanel` already had a safer native recursive folder picker, but only listed paths and offered one-at-a-time loading into the parser.
+
+### Installed Studio enhancement
+
+- Adds per-log affinity and pose-count summaries using a bounded local parser compatible with the backend's Vina table and PDBQT `REMARK VINA RESULT` records.
+- Orders lower (more negative) affinities first; preserves unscored/interrupted logs at the bottom with an explicit `Unscored` state.
+- Adds scan totals, best affinity, best-log pose count and unscored-run count.
+- Preserves the per-file **Load in parser** action; the backend parser remains authoritative for full pose parsing.
+- Adds **Export ranked CSV** using `dockingApi.exportTable` and `saveArtifact`: the summary is registered as a normal `docking` artifact, verified by SHA-256 and file signature, then written through the native Save dialog.
+- Exports only the relative log label and summary columns; log contents and absolute paths never leave the WebView. Spreadsheet-formula-leading text is neutralized before the table export.
+
+### Existing security and scope preserved
+
+The Rust folder picker still enforces the 12-level depth, 10,000-entry, 500-file, 4 MiB per-file and 32 MiB aggregate caps; skips symlinks and Windows reparse points; and returns only root-relative names. No browser-only directory input, shell execution, Vina binary, or arbitrary file read was introduced.
+
+### Tests added
+
+Pure helper tests cover table parsing, PDBQT REMARK parsing, scientific notation, long-line rejection, score ranking, crash-row retention and formula-safe CSV values. Component tests cover ranking, individual parser loading, artifact registration + digest-verified save, and native-picker cancellation.

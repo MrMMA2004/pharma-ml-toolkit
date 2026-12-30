@@ -1633,13 +1633,31 @@
     "playground_tabs": 13,
     "studio_capabilities": 65,
     "cross_cutting": 7,
-    "total_rows": 85,
+    "total_rows": 86,
     "by_status": {
       "already-present": 81,
       "superseded-by-safer-method": 3,
       "not-applicable": 1
     },
     "missing_but_valid": 0,
-    "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method (each named), or not-applicable Tk chrome; ZERO missing-but-valid rows; the retired roots stay absent (test_legacy_retirement.py) and no legacy source was copied wholesale."
-  }
+    "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method, or not-applicable; the additional Web Console Vina folder scan is now implemented in the installed desktop Studio with native safe scanning and verified CSV export."
+  },
+  "web_console_parity": [
+    {
+      "legacy_feature": "web console docking: Vina results-folder scan (per-log best affinity ranking, crashed-run retention and CSV export)",
+      "historical_source": "src/components/explorer/playground/vina-folder-scan.tsx and src/lib/docking-configs.ts",
+      "underlying_engine": "pharmaml.docking.parse_vina_output / scan_vina_directory; Tauri pick_vina_folder_logs",
+      "current_studio_surface": {
+        "workspace": "molecular-docking",
+        "surface": "Docking → Poses → Recursive Vina Folder Scan",
+        "surface_path": "pharma-ml-toolkit/frontend/src/components/docking/VinaFolderScanPanel.tsx"
+      },
+      "tests": [
+        "pharma-ml-toolkit/frontend/src/services/docking/__tests__/vinaFolderScan.test.ts",
+        "pharma-ml-toolkit/frontend/src/components/docking/__tests__/VinaFolderScanPanel.test.tsx"
+      ],
+      "status": "implemented",
+      "migration_decision": "Ported to the installed desktop surface with the native Tauri folder picker and the existing safe recursive scan limits. It ranks each log by the minimum parsed affinity, retains unscored/crashed runs, opens selected logs in the authoritative backend parser, and exports summary-only rows through the registered ArtifactStore + digest-verified native Save dialog. Log contents and absolute paths are never sent to FastAPI."
+    }
+  ]
 }
