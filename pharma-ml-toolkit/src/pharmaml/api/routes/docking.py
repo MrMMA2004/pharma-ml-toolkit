@@ -1116,8 +1116,20 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
     import numpy as np
 
     ref = np.asarray(req.coords_ref, dtype=float)
+    if len(ref) != mol.GetNumAtoms():
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"coords_ref has {len(ref)} atoms but the SMILES contains "
+                f"{mol.GetNumAtoms()} atoms; provide coordinates in the "
+                "same atom order as the parsed molecule"
+            ),
+        )
     poses = [np.asarray(p, dtype=float) for p in req.poses]
-    values = best_pose_rmsd(mol, ref, poses)
+    try:
+        values = best_pose_rmsd(mol, ref, poses)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
         "smiles": req.smiles,
         "n_atoms": int(mol.GetNumAtoms()),
