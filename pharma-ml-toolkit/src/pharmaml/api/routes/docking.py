@@ -65,7 +65,10 @@ is enforced by ``tests/test_architecture_boundaries_r441.py``).
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import os
 import sys
 import tempfile
 import uuid
@@ -1697,6 +1700,102 @@ def _campaign_root(request: Request) -> Path:
     return campaigns_root(request.app.state.persistence)
 
 
+def _campaign_request_manifest(req: CampaignRequest, engine_command: list[str]) -> dict[str, Any]:
+    """Build an immutable identity for every scientific input and engine build.
+
+    The Vina batch worker's low-level resume switch is intentionally only a
+    file-presence heuristic.  This higher-level campaign contract closes its
+    provenance gap by allowing that heuristic only when the full request and
+    the executable bytes match the original campaign.
+    """
+    engine_files: list[dict[str, Any]] = []
+    for token in engine_command:
+        executable = Path(token)
+        if executable.is_file():
+            try:
+                content = executable.read_bytes()
+            except OSError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"cannot fingerprint Vina executable {executable}: {exc}",
+                ) from exc
+            engine_files.append(
+                {
+                    "path": str(executable.resolve()),
+                    "size": len(content),
+                    "sha256": hashlib.sha256(content).hexdigest(),
+                }
+            )
+
+    inputs = {
+        "schema_version": 1,
+        "engine": "vina",
+        "engine_command": engine_command,
+        "engine_files": engine_files,
+        "receptor_sha256": hashlib.sha256(
+            req.receptor_pdbqt.encode("utf-8")
+        ).hexdigest(),
+        "ligands": [
+            {
+                "name": ligand.name,
+                "sha256": hashlib.sha256(ligand.text.encode("utf-8")).hexdigest(),
+            }
+            for ligand in req.ligands
+        ],
+        "center_angstrom": [float(value) for value in req.center],
+        "size_angstrom": [float(value) for value in req.size],
+        "spacing_angstrom_note_only": float(req.spacing),
+        "exhaustiveness": int(req.exhaustiveness),
+        "num_modes": int(req.num_modes),
+        "seed": int(req.seed),
+        "workers": int(req.workers),
+        "timeout_s": float(req.timeout_s),
+    }
+    digest = hashlib.sha256(
+        json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return {"schema_version": 1, "fingerprint": digest, "inputs": inputs}
+
+
+def _guard_campaign_resume(campaign_dir: Path, manifest: dict[str, Any]) -> None:
+    """Refuse changed or unverifiable resumes before overwriting campaign files."""
+    manifest_path = campaign_dir / "campaign.request.json"
+    if manifest_path.is_file():
+        try:
+            previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "campaign request manifest is unreadable; create a new "
+                    "campaign_id rather than reusing unverifiable outputs"
+                ),
+            ) from exc
+        if previous.get("fingerprint") != manifest["fingerprint"]:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "campaign_id belongs to different docking inputs, settings, "
+                    "or engine binary; create a new campaign_id to avoid reusing "
+                    "stale poses and scores"
+                ),
+            )
+        return
+
+    # Legacy campaigns predate the manifest and cannot prove which inputs
+    # produced their output files.  Never accept them as a resumable campaign.
+    legacy_out = campaign_dir / "out"
+    if legacy_out.is_dir() and any(path.is_file() for path in legacy_out.iterdir()):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "campaign_id has outputs but no provenance manifest; its previous "
+                "results cannot be matched to the submitted inputs. Create a new "
+                "campaign_id for a verified run."
+            ),
+        )
+
+
 @router.post("/campaign")
 def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     """DOCK-2 — the durable, resumable docking campaign (job mode).
@@ -1750,12 +1849,18 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     # an environmental boundary, not a job failure — and never an
     # orphan campaign folder: nothing is written before this passes
     try:
-        engine_argv("vina", None)
+        engine_command = engine_argv("vina", None)
     except DockingError as exc:
         raise HTTPException(
             status_code=422,
             detail=f"docking engine unavailable on this host: {exc}",
         ) from exc
+
+    manifest = _campaign_request_manifest(req, engine_command)
+    if req.campaign_id is not None:
+        # Check the identity BEFORE replacing receptor/ligand/config files.
+        # A mismatch is a client conflict, never a partial campaign mutation.
+        _guard_campaign_resume(campaign_dir, manifest)
 
     campaign_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1788,6 +1893,16 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     ]
     conf_path = path_within(campaign_dir, "vina.conf")
     conf_path.write_text("\n".join(conf_lines) + "\n", encoding="utf-8")
+
+    # Publish the manifest last: if an interrupted first submission leaves
+    # partial inputs, no trusted resume marker claims that they are complete.
+    manifest_path = path_within(campaign_dir, "campaign.request.json")
+    staged_manifest = campaign_dir / ".campaign.request.json.tmp"
+    staged_manifest.write_text(
+        json.dumps(manifest, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(staged_manifest, manifest_path)
 
     out_dir = campaign_dir / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
