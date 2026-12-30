@@ -1846,6 +1846,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/select-features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+
     "/api/v1/datasets/{dataset_id}/split": {
         parameters: {
             query?: never;
@@ -6089,13 +6097,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/datasets/{dataset_id}/select-features": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
         get?: never;
         put?: never;
         /**
@@ -6897,6 +6898,97 @@ export interface components {
             /** Smiles */
             smiles: string;
         };
+
+        /**
+         * CellLineAnalysisRequest
+         * @description One bounded operation over registered cell-line datasets.
+         */
+        CellLineAnalysisRequest: {
+            /**
+             * Cell Column
+             * @default cell_line
+             */
+            cell_column: string;
+            /** Compound */
+            compound?: string | null;
+            /**
+             * Compound Column
+             * @default compound
+             */
+            compound_column: string;
+            /**
+             * Expression Cell Column
+             * @default cell_line
+             */
+            expression_cell_column: string;
+            /** Expression Dataset Id */
+            expression_dataset_id?: string | null;
+            /**
+             * Fdr Alpha
+             * @default 0.05
+             */
+            fdr_alpha: number;
+            /**
+             * Impute Strategy
+             * @default median
+             * @enum {string}
+             */
+            impute_strategy: "none" | "median" | "mean";
+            /**
+             * Log Transform
+             * @default true
+             */
+            log_transform: boolean;
+            /**
+             * Lower Is Sensitive
+             * @default true
+             */
+            lower_is_sensitive: boolean;
+            /**
+             * Method
+             * @default spearman
+             * @enum {string}
+             */
+            method: "spearman" | "pearson";
+            /** Metric */
+            metric?: string | null;
+            /** Metrics */
+            metrics?: string[] | null;
+            /**
+             * Min Cell Lines
+             * @default 3
+             */
+            min_cell_lines: number;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "screen-audit" | "sensitivity-matrix" | "variable-genes" | "biomarkers";
+            /**
+             * Resistant Quantile
+             * @default 0.75
+             */
+            resistant_quantile: number;
+            /** Screen Dataset Id */
+            screen_dataset_id?: string | null;
+            /**
+             * Sensitive Quantile
+             * @default 0.25
+             */
+            sensitive_quantile: number;
+            /** Tissue Column */
+            tissue_column?: string | null;
+            /**
+             * Top N
+             * @default 20
+             */
+            top_n: number;
+            /**
+             * Z Score
+             * @default true
+             */
+            z_score: boolean;
+        };
         /**
          * ChemFigureRequest
          * @description The VIZ-3 chem figure request (the roadmap's row 36).
@@ -6947,96 +7039,7 @@ export interface components {
             smiles_column?: string | null;
         };
         /** CleaningApplyRequest */
-        /**
-         * CellLineAnalysisRequest
-         * @description One bounded operation over registered cell-line datasets.
-         */
-        CellLineAnalysisRequest: {
-            /**
-             * Cell Column
-             * @default cell_line
-             */
-            cell_column: string;
-            /** Compound */
-            compound?: string | null;
-            /**
-             * Compound Column
-             * @default compound
-             */
-            compound_column: string;
-            /**
-             * Expression Cell Column
-             * @default cell_line
-             */
-            expression_cell_column: string;
-            /** Expression Dataset Id */
-            expression_dataset_id?: string | null;
-            /**
-             * Fdr Alpha
-             * @default 0.05
-             */
-            fdr_alpha: number;
-            /**
-             * Impute Strategy
-             * @default median
-             * @enum {string}
-             */
-            impute_strategy: "none" | "median" | "mean";
-            /**
-             * Log Transform
-             * @default true
-             */
-            log_transform: boolean;
-            /**
-             * Lower Is Sensitive
-             * @default true
-             */
-            lower_is_sensitive: boolean;
-            /** Metric */
-            metric?: string | null;
-            /** Metrics */
-            metrics?: string[] | null;
-            /**
-             * Method
-             * @default spearman
-             * @enum {string}
-             */
-            method: "spearman" | "pearson";
-            /**
-             * Min Cell Lines
-             * @default 3
-             */
-            min_cell_lines: number;
-            /**
-             * Operation
-             * @enum {string}
-             */
-            operation: "screen-audit" | "sensitivity-matrix" | "variable-genes" | "biomarkers";
-            /**
-             * Resistant Quantile
-             * @default 0.75
-             */
-            resistant_quantile: number;
-            /** Screen Dataset Id */
-            screen_dataset_id?: string | null;
-            /**
-             * Sensitive Quantile
-             * @default 0.25
-             */
-            sensitive_quantile: number;
-            /** Tissue Column */
-            tissue_column?: string | null;
-            /**
-             * Top N
-             * @default 20
-             */
-            top_n: number;
-            /**
-             * Z Score
-             * @default true
-             */
-            z_score: boolean;
-        };
+
         CleaningApplyRequest: {
             /** Columns */
             columns: {
@@ -7901,6 +7904,33 @@ export interface components {
              * @enum {string}
              */
             sampling: "head" | "evenly";
+        };
+        /**
+         * DatasetFeatureProjectionRequest
+         * @description Create an immutable derived dataset from an explicit feature subset.
+         */
+        DatasetFeatureProjectionRequest: {
+            /**
+             * Cv
+             * @default null
+             */
+            cv: number | null;
+            /** K */
+            k: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+            /**
+             * Random State
+             * @default null
+             */
+            random_state: number | null;
+            /** Selected Columns */
+            selected_columns: string[];
+            /** Source Sha256 */
+            source_sha256: string;
         };
         /**
          * DdiRequest
@@ -8798,7 +8828,7 @@ export interface components {
              */
             mode: "job" | "sync";
             /** Random State */
-            random_state: number | null;
+            random_state?: number | null;
         };
         /** FigureRequest */
         FigureRequest: {
@@ -12998,33 +13028,7 @@ export interface components {
             /** Text */
             text: string;
         };
-        /**
-         * DatasetFeatureProjectionRequest
-         * @description Create an immutable derived dataset from an explicit feature subset.
-         */
-        DatasetFeatureProjectionRequest: {
-            /** Selected Columns */
-            selected_columns: string[];
-            /** Source Sha256 */
-            source_sha256: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "f_classif" | "mutual_info" | "variance" | "redundancy";
-            /** K */
-            k: number;
-            /**
-             * Cv
-             * @default null
-             */
-            cv: number | null;
-            /**
-             * Random State
-             * @default null
-             */
-            random_state: number | null;
-        };
+
     };
     responses: never;
     parameters: never;
@@ -16095,6 +16099,14 @@ export interface operations {
             };
         };
     };
+    project_selected_features_api_v1_datasets__dataset_id__select_features_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+
     split_dataset_api_v1_datasets__dataset_id__split_post: {
         parameters: {
             query?: never;
@@ -22858,13 +22870,6 @@ export interface operations {
             };
         };
     };
-    project_selected_features_api_v1_datasets__dataset_id__select_features_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dataset_id: string;
-            };
             cookie?: never;
         };
         requestBody: {
