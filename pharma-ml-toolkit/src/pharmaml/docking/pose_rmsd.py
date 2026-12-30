@@ -690,13 +690,13 @@ def pose_rmsd_matrix(
 
     arrays = [_as_coords(pose, "pose") for pose in poses]
     n = len(arrays)
+    if n == 0:
+        raise DataValidationError("pose_rmsd_matrix needs at least one pose")
     sizes = {len(a) for a in arrays}
     if len(sizes) > 1:
         raise DataValidationError(
             f"pose_rmsd_matrix needs equal-size poses, got {sorted(sizes)}"
         )
-    if n == 0:
-        raise DataValidationError("pose_rmsd_matrix needs at least one pose")
     matrix = np.zeros((n, n), dtype=np.float64)
     for i in range(n):
         for j in range(i + 1, n):

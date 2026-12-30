@@ -35,7 +35,6 @@ def pdbqt_inputs(tmp_path):
     return rec, lig
 
 
-@pytest.mark.parametrize("content", [None, b""])
 @pytest.mark.parametrize(
     ("kwargs", "message"),
     [
@@ -59,6 +58,7 @@ def test_single_run_rejects_invalid_numeric_options(
         workflow.run_vina(rec, lig, tmp_path / "pose.pdbqt", (0, 0, 0), (1, 1, 1), **kwargs)
 
 
+@pytest.mark.parametrize("content", [None, b""])
 def test_single_run_rejects_missing_or_empty_output(tmp_path, monkeypatch, fake_engine, pdbqt_inputs, content):
     rec, lig = pdbqt_inputs
     output = tmp_path / "pose.pdbqt"
