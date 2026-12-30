@@ -145,8 +145,9 @@ def test_visualization_rest_surface_covered() -> None:
     method-for-method (the registry lane is the artifacts client's
     own — never re-declared here)."""
     client = _read(SERVICES / "visualization" / "client.ts")
-    carried = _frontend_api_paths(client)
-    assert carried, "the visualization client lost every path literal"
+    image_lab_client = _read(SERVICES / "visualization" / "imageLab.ts")
+    carried = _frontend_api_paths(client) | _frontend_api_paths(image_lab_client)
+    assert carried, "the visualization service clients lost every path literal"
     real = _backend_routes("visualization")
     unknown = carried - set(real)
     assert not unknown, (
@@ -169,6 +170,10 @@ def test_visualization_rest_surface_covered() -> None:
         "/api/v1/visualization/interactive": {"POST"},
         "/api/v1/visualization/table": {"POST"},
         "/api/v1/visualization/report": {"POST"},
+        # Image Lab owns its plate-normalization and bounded matrix clients
+        # separately from the general Visualization workspace client.
+        "/api/v1/visualization/image-lab/normalize": {"POST"},
+        "/api/v1/visualization/matrix": {"POST"},
     }, f"the visualization route surface drifted: {sorted(viz_routes)}"
     for path, methods in viz_routes.items():
         assert path in carried, f"{path} is not carried by the viz client"
@@ -181,7 +186,12 @@ def test_visualization_page_calls_only_contract_routes() -> None:
     contract."""
     page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
     client = _read(SERVICES / "visualization" / "client.ts")
-    carried = _frontend_api_paths(page) | _frontend_api_paths(client)
+    image_lab_client = _read(SERVICES / "visualization" / "imageLab.ts")
+    carried = (
+        _frontend_api_paths(page)
+        | _frontend_api_paths(client)
+        | _frontend_api_paths(image_lab_client)
+    )
     assert carried, "the Visualization workspace lost every path literal"
     contract = json.loads(_read(CONTRACTS / "openapi.json"))
     declared = set(contract["paths"])

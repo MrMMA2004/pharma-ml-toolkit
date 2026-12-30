@@ -177,8 +177,14 @@ def test_docking_rest_surface_covered() -> None:
     defines; all thirteen docking routes are covered method-for-
     method, and the job surface is never re-declared here."""
     client = _read(SERVICES / "docking" / "client.ts")
-    carried = _frontend_api_paths(client)
-    assert carried, "the docking client lost every path literal"
+    # Canonical ligand identity is deliberately isolated from the engine
+    # workflow client; it is consumed by LigandReconciliationPanel.
+    identity_client = _read(SERVICES / "docking" / "ligandIdentity.ts")
+    carried = _frontend_api_paths(client) | _frontend_api_paths(identity_client)
+    assert carried, "the docking service clients lost every path literal"
+    assert "/api/v1/docking/ligands/reconcile" in _frontend_api_paths(identity_client), (
+        "the canonical ligand reconciliation service lost its backend route"
+    )
     real: dict[str, set[str]] = {}
     for module in ("docking.py", "artifacts.py", "visualization.py"):
         real.update(_backend_routes(module))
@@ -227,7 +233,12 @@ def test_docking_page_calls_only_contract_routes() -> None:
     the docking client exists in the exported openapi contract."""
     page = _read(FEATURES / "docking" / "DockingPage.tsx")
     client = _read(SERVICES / "docking" / "client.ts")
-    carried = _frontend_api_paths(page) | _frontend_api_paths(client)
+    identity_client = _read(SERVICES / "docking" / "ligandIdentity.ts")
+    carried = (
+        _frontend_api_paths(page)
+        | _frontend_api_paths(client)
+        | _frontend_api_paths(identity_client)
+    )
     assert carried, "the Docking workspace lost every path literal"
     contract = json.loads(_read(CONTRACTS / "openapi.json"))
     declared = set(contract["paths"])

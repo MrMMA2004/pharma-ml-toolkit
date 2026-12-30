@@ -148,3 +148,83 @@ At this update:
 - The main CI workflow was still in progress; the completed checks observed so far had no failures. Studio frontend, API, browser/Playwright and Tauri checks had not all reached terminal states. Do not mark the PR verification PASS until the full required checks complete.
 - Local pytest/Vitest/typecheck/build and the canonical Skill Router CLI remain **BLOCKED** because this connector session has no checked-out working tree or local project runtime. No local command result is claimed.
 
+
+
+## Follow-up — Windows PowerShell 5.1 hash compatibility (2026-12-30)
+
+This update supersedes the earlier statement that the native Save As helper's `.NET SHA256` conversion was ready for the installed acceptance path. Inspection of `frontend/scripts/installed-studio-acceptance.mjs` shows that the harness launches the helper through **`powershell.exe`**, i.e. Windows PowerShell 5.1, while the helper had used `[System.Convert]::ToHexString`. Microsoft documents `Convert.ToHexString` as available on .NET 5 and later, not .NET Framework; therefore the earlier implementation was not compatible with the actual host runtime. See [Microsoft Learn: Convert.ToHexString](https://learn.microsoft.com/dotnet/api/system.convert.tohexstring).
+
+The helper now formats the SHA-256 bytes using `[System.BitConverter]::ToString(...).Replace("-", "").ToLowerInvariant()`, which is compatible with Windows PowerShell 5.1's .NET Framework runtime and modern PowerShell. Stream and hash objects remain deterministically disposed. The output is still independently read back and hashed by Node.js in the installed acceptance runner, and the two digests and byte counts must agree.
+
+A regression guard was added beside the native-save syntax check in `.github/workflows/ci.yml`. It launches **Windows PowerShell 5.1 explicitly** and checks the known SHA-256 test vector for UTF-8 `abc`:
+`ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
+This check is pending on the new Windows CI run; no local PowerShell execution is claimed.
+
+### Branch and verification snapshot
+
+- Base: `main` at `a3e562a4461ebf32d03798dbf2ca656c676d2a2c`.
+- Branch: `fix/part36-ci-nested-parser-and-api-types-2026-12-30`.
+- Current PR #136 head at this status edit: `da16742c879606c316bb26f04895203187b5e56a`; comparison: 10 commits ahead, 0 behind; PR remains Draft and mergeable.
+- The prior CI run `52792686368` targeted `dcf7747...`. At the last observed job snapshot, the Windows bundled-engine smoke, Python 3.10/3.12, NSIS syntax, GitHub page, and scikit-learn 1.3/1.8 jobs had passed; Studio frontend, API, browser/Playwright, and Windows Tauri MSI/installed acceptance were still in progress. Those results do not verify the newer head.
+- Skills validation run `52792686463` passed for `dcf7747...`; CodeQL run `52792678351` had C/C++, Python, Actions, and JavaScript/TypeScript analysis pass while Rust analysis remained in progress at the last observation.
+- New latest-head CI `52793312377` and Skills validation `52793312472` were queued after the Windows hash fix and compatibility test were committed. Their final results are pending.
+- The complete root `AGENTS.md`, canonical router Skill, routing policy, workflow matrix, `desktop-release-qa`, and `ci-cd-recovery` Skills were read for this Windows release/CI lane. The canonical router CLI itself remains **BLOCKED / NOT RUN** because this connector environment has no checked-out repository/runtime; no router output is claimed.
+- No merge to `main` was performed.
+
+Phase 1 remains open until the latest installed MSI acceptance run executes the native save operation and completes the full 45-minute soak with at least 20 Top-K cycles and bounded process/resource measurements. Phase 6 remains open. GPU execution, a genuine GPU package, HPO lifecycle completion, and Visualization migration remain separate open gates.
+
+
+## Follow-up — frontend Table Tools CI regression diagnosis (2026-12-30)
+
+The Studio frontend job in CI run `52793419689` passed API-type regeneration/drift, TypeScript checking and the production build, then failed in the component-test lane: **2,358 passed / 2 failed** (365 test files; one failing file). Both failures were in `frontend/src/features/datasets/__tests__/DatasetTableToolsPanel.test.tsx`.
+
+Root cause from the exact test output and fixture/component trace:
+
+1. The first test used exact text matching for `"Filter: kept 3 of 4 rows."`, but the rendered `CardDescription` contains the report summary plus the preview row count in the same text node. The exact matcher therefore failed even though the summary was rendered.
+2. That assertion aborted the test before the queued one-time `REGISTERED` response was consumed. The suite's `vi.clearAllMocks()` cleared call history but retained queued mock implementations. The next test consequently received the stale registration response where it expected a preview response, producing the misleading `unexpected registration response` error.
+
+The test file now uses a regex substring assertion for the displayed report summary and calls `reshapeMock.reshape.mockReset()` in `beforeEach` so one-time response queues cannot leak between tests. Production Table Tools behavior was not changed by this correction.
+
+### Verification status for this regression
+
+- Observed failure: CI run `52793419689`, job `Studio frontend`; TypeScript check/build passed before the two component-test failures.
+- The fix is committed on this branch in `69c5385431d399fcc74eba8fe315000e6a34e15a`.
+- A fresh full CI run for this exact commit has not yet produced a terminal result. This patch is **pending verification**, not yet marked PASS.
+- In the earlier Windows job for `1348df8...`, the explicit Windows PowerShell 5.1 SHA-256 known-answer test passed; source inventory, frozen sidecar, runtime handshake, feature probe, Tauri staging and Tauri host compilation also passed. The MSI build/install and installed GUI soak did not finish in that run; the Tauri job was cancelled before MSI completion.
+- The API suite from that run had not reached a terminal result at the last observed status.
+
+The frontend CI issue is now treated as a test-isolation/assertion defect, not as a production API or Table Tools regression. The next gate is the new full CI run on the latest branch head.
+
+
+## Follow-up — route coverage and installed Save As guard synchronization (2026-12-30)
+
+The full frontend component lane on head `476d96d618760fa9ba73870b4e81ceadc8d29ede` passed **365 test files / 2,360 tests**, including the corrected Table Tools tests. TypeScript checking, API type regeneration/drift comparison and the frontend production build also passed. The next Python contract-guard step in the Studio frontend job failed **6 tests / 140 passed**.
+
+The six failures were inspected from the exact CI output:
+
+1. `test_dataset_rest_surface_covered` did not list `POST /datasets/{dataset_id}/select-features`, although the route and datasets service client already exist.
+2. `test_advanced_validation_routes_are_covered_by_the_frontend_client` pinned only the synchronous nested-validation, uncertainty and calibration routes. The async nested job, run-list/status, cancel and resume routes already exist in both the backend and `advancedValidation.ts`.
+3. `test_best_of_ml_rest_surface_covered` omitted the persisted privacy-budget read route, although `bestOfMlApi.privacyBudget` already calls it.
+4. `test_docking_rest_surface_covered` inspected only `docking/client.ts` and missed the separately-owned `docking/ligandIdentity.ts` service. The actual `LigandReconciliationPanel` imports and calls `reconcileLigandLibraries`, which covers `POST /docking/ligands/reconcile`.
+5. `test_visualization_rest_surface_covered` inspected only the general Visualization client and missed the dedicated `visualization/imageLab.ts` service, which covers both `POST /visualization/image-lab/normalize` and `POST /visualization/matrix`.
+6. `test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak` required obsolete `InvokePattern` and `Get-FileHash` source tokens. The native dialog implementation deliberately uses focus + input-queue automation (including the Windows 11 `%n` filename access key and SearchEditBox refusal), and .NET Framework SHA-256 with Node read-back. Those old tokens did not describe the current implementation.
+
+Corrections committed on the current branch:
+
+- `69636db` — generalized `_frontend_path_set` to normalize all `encodeURIComponent(camelCase)` route parameters to snake_case; added selected-feature, async nested-validation and privacy-budget routes to the expected route contract; removed a duplicate shadowed advanced-validation test definition.
+- `de17472` — included the dedicated canonical ligand identity service in docking route coverage and the anti-fabrication contract guard.
+- `18b1f68` — included the dedicated Image Lab service and its two endpoints in Visualization route coverage and OpenAPI anti-fabrication checks.
+- `6d2374c` — replaced stale Windows Save As source-token expectations with the actual runtime contract: UI Automation, filename access-key fallback, SearchEditBox refusal, .NET Framework SHA-256 and deterministic resource disposal; explicitly rejects reintroduction of `InvokePattern` and `Get-FileHash`.
+
+No backend route or frontend production behavior was changed in this follow-up; the route handlers and specialized client modules were already present. The fixes make the integration guards inspect the real ownership boundaries instead of falsely reporting routes as missing. The new generic path normalizer also prevents future false negatives for encoded `runId`, `budgetId`, and other camelCase route parameters.
+
+### Latest-head verification
+
+- Current branch head: `6d2374c7e7cff733356f6adc8c342fa2f2632db0`.
+- The previous full CI run `52797044631` on `476d96d...` is now **cancelled** because the branch advanced. It established 2,360/2,360 frontend component tests passed and identified the six contract-guard failures listed above. Browser smoke, both Playwright lanes, Windows bundled-engine smoke, Windows docking integration, Windows MD, chemistry/docking preparation, Docker, wheel installation, Python 3.10–3.13, and scikit-learn 1.3/1.5/1.8 lanes completed successfully on that previous head.
+- CodeQL run `52797029553` on `476d96d...` completed successfully across its configured language jobs.
+- New CI `52801918593`, Skills validation `52801918651`, and PR CodeQL `52801910452` target the latest head. CI and Skills validation were pending at the snapshot; CodeQL had begun. These latest-head results are **not yet verified**.
+- The prior Windows job reached the MSI build step after passing the PowerShell 5.1 SHA-256 guard, backend inventory, frozen sidecar probes and Tauri compilation, but the run was cancelled before MSI build/install and the installed 45-minute soak could complete.
+- PR #136 remains Draft and mergeable, 17 commits ahead and 0 behind `main`; no merge was performed.
+
+Phase 1 and Phase 6 remain open until the latest-head Windows MSI installs, starts the installed WebView2 app, completes the native export/read-back, completes a 45-minute soak with at least 20 Top-K cycles, and closes without orphaned sidecars. The CI-only source/type/test corrections do not substitute for installed acceptance.

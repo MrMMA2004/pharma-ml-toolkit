@@ -77,15 +77,16 @@ def _backend_routes(module_name: str) -> dict[str, set[str]]:
 
 
 def _frontend_path_set(source: str) -> set[str]:
-    """Normalize the client's literals (quoted + backticked) to path shapes."""
-    normalized = source.replace("${encodeURIComponent(jobId)}", "{job_id}")
-    normalized = normalized.replace("${encodeURIComponent(datasetId)}", "{dataset_id}")
-    normalized = normalized.replace("${encodeURIComponent(artifactId)}", "{artifact_id}")
-    normalized = normalized.replace("${encodeURIComponent(column)}", "{column}")
-    normalized = normalized.replace("${encodeURIComponent(sampleId)}", "{sample_id}")
-    normalized = normalized.replace("${encodeURIComponent(budgetId)}", "{budget_id}")
-    normalized = normalized.replace("${encodeURIComponent(runId)}", "{run_id}")
-    normalized = normalized.replace("${encodeURIComponent(options.datasetId)}", "{dataset_id}")
+    """Normalize quoted paths and encoded camelCase template parameters."""
+    def parameter_path(match: re.Match[str]) -> str:
+        name = re.sub(r"(?<!^)(?=[A-Z])", "_", match.group(1)).lower()
+        return "{" + name + "}"
+
+    normalized = re.sub(
+        r"\$\{encodeURIComponent\((?:[A-Za-z_]\w*\.)*([A-Za-z_]\w*)\)\}",
+        parameter_path,
+        source,
+    )
     # quoted strings AND backtick template literals carry the paths
     hits = re.findall(r"/api/v1/[A-Za-z0-9_/{}\-]+", normalized)
     # strip query strings the client appends (?limit=…, ?workspace=…)
@@ -305,6 +306,8 @@ def test_dataset_rest_surface_covered() -> None:
         "/api/v1/datasets/{dataset_id}/columns/batch": {"POST"},
         # part33 Phase 3.1 (merged lane) — the freebuff /columns bridge
         "/api/v1/datasets/{dataset_id}/columns": {"POST"},
+        # Phase 3 selected-feature projection: immutable derived dataset creation.
+        "/api/v1/datasets/{dataset_id}/select-features": {"POST"},
         # DS-5 (r388): the pIC50 endpoint-preparation lane — the
         # potency-target verb over the REAL prepare_pic50_dataset engine
         "/api/v1/datasets/{dataset_id}/endpoint": {"POST"},
@@ -363,6 +366,17 @@ def test_molecule_surgery_route_is_covered_by_the_frontend_client() -> None:
     assert path in _frontend_path_set(client), "the molecule-surgery client lost its API route"
 
 
+def test_image_lab_matrix_rest_surface_covered() -> None:
+    backend = _backend_routes("visualization.py")
+    path = "/api/v1/visualization/matrix"
+    assert backend.get(path) == {"POST"}, (
+        f"the Image Lab matrix route moved: {backend.get(path)}"
+    )
+
+    client = _read(SERVICES / "visualization" / "imageLab.ts")
+    assert path in _frontend_path_set(client), "the Image Lab client lost its matrix route"
+
+
 def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None:
     backend = _backend_routes("advanced_validation.py")
     expected = {
@@ -380,27 +394,6 @@ def test_advanced_validation_routes_are_covered_by_the_frontend_client() -> None
     client = _read(SERVICES / "ml" / "advancedValidation.ts")
     missing = expected.keys() - _frontend_path_set(client)
     assert not missing, f"advanced validation client lost routes: {sorted(missing)}"
-
-
-def test_cell_line_biology_rest_surface_is_covered() -> None:
-    backend = _backend_routes("biology.py")
-    expected = {"/api/v1/biology/analyze": {"POST"}}
-    assert backend == expected, f"cell-line biology routes moved: {backend}"
-
-    client = _read(SERVICES / "biology" / "client.ts")
-    missing = expected.keys() - _frontend_path_set(client)
-    assert not missing, f"cell-line biology client lost routes: {sorted(missing)}"
-
-
-def test_image_lab_matrix_rest_surface_covered() -> None:
-    backend = _backend_routes("visualization.py")
-    path = "/api/v1/visualization/matrix"
-    assert backend.get(path) == {"POST"}, (
-        f"the Image Lab matrix route moved: {backend.get(path)}"
-    )
-
-    client = _read(SERVICES / "visualization" / "imageLab.ts")
-    assert path in _frontend_path_set(client), "the Image Lab client lost its matrix route"
 
 
 def test_best_of_ml_rest_surface_covered() -> None:

@@ -89,7 +89,10 @@ function renderPanel(onRegistered = vi.fn()) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // Clear queued mock implementations as well as call history. A previous
+  // assertion failure must not leak a pending one-time response into the
+  // next test and make it look like the API returned the wrong mode.
+  reshapeMock.reshape.mockReset();
 });
 
 describe("DatasetTableToolsPanel", () => {
@@ -126,7 +129,7 @@ describe("DatasetTableToolsPanel", () => {
     });
 
     expect(await screen.findByRole("heading", { name: "Result preview" })).toBeInTheDocument();
-    expect(screen.getByText("Filter: kept 3 of 4 rows.")).toBeInTheDocument();
+    expect(screen.getByText(/Filter: kept 3 of 4 rows\./)).toBeInTheDocument();
     expect(screen.getByLabelText("Target column for the derived dataset")).toHaveValue("pIC50");
 
     const register = screen.getByRole("button", { name: "Register derived dataset" });
