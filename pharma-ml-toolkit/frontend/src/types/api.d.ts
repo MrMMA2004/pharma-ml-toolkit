@@ -10938,7 +10938,7 @@ export interface components {
             /** Smiles */
             smiles: string;
         };
-;
+
         /**
          * PredictMultiResponseRequest
          * @description Inline rows -> multi-column predictions in the contract order.

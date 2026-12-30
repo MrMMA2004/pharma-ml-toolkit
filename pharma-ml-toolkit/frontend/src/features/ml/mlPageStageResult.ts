@@ -305,7 +305,7 @@ export function buildMlStageResult({
           random_state: randomState,
         });
         if (nestedValidationStageResult !== null) {
-          rows.push(...nestedValidationStageResult.rows);
+          rows.push(...(nestedValidationStageResult.rows ?? []));
           figures.push(...(nestedValidationStageResult.figures ?? []));
           artifacts.push(...(nestedValidationStageResult.artifacts ?? []));
         }

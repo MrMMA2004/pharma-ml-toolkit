@@ -168,7 +168,7 @@ export function FeatureSelectionLane({
       .result(jobId)
       .then((response) => {
         setReport(parseTopKReport(response.result, "feature-selection job result"));
-        setReportSourceSha256(jobSourceSha256);
+        setReportSourceSha256(jobSourceSha256.current);
         setError(null);
       })
       .catch((caught) => {

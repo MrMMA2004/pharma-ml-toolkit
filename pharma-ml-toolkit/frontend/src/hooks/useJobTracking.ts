@@ -20,11 +20,19 @@
  * error, loudly, instead of rendering a silent fake.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { jobsApi } from "@/services/jobs/client";
 import {
   getJobTracker,
+  type JobTracker,
   type TrackedJob,
 } from "@/services/jobs/tracker";
 import {
@@ -71,18 +79,36 @@ export interface UseJobResult {
 
 /** Track one job through its whole lifecycle (QUEUED → terminal). */
 export function useJob(jobId: string | null): UseJobResult {
-  const tracker = getJobTracker();
+  // The tracker is acquired LAZILY, never at render with a null job: a
+  // lane mounted before any job exists (the isolated-component-test
+  // rule, and the app's own pre-handshake window) must not force the
+  // event-stream handshake — `getJobTracker()` throws the documented
+  // configure error until the Tauri host completes the startup
+  // handshake, and a null-job render has nothing to track anyway.
+  const trackerRef = useRef<JobTracker | null>(null);
+  const acquire = useCallback((): JobTracker => {
+    if (trackerRef.current === null) {
+      trackerRef.current = getJobTracker();
+    }
+    return trackerRef.current;
+  }, []);
 
-  // the singleton starts exactly once, lazily, on first consumer
+  // the singleton starts exactly once, lazily, on first tracked job
+  const [started, setStarted] = useState(false);
   useEffect(() => {
-    tracker.start();
-  }, [tracker]);
+    if (jobId === null || started) {
+      return;
+    }
+    acquire().start();
+    setStarted(true);
+  }, [jobId, started, acquire]);
 
   const [subscribe, getSnapshot] = useMemo(() => {
     if (jobId === null) {
       const noop = () => () => undefined;
       return [noop, () => null] as const;
     }
+    const tracker = acquire();
     const sub = (cb: () => void) => {
       // track() seeds the tracker entry (and kicks the authoritative
       // REST read) BEFORE subscribe() registers this callback — the
@@ -99,7 +125,8 @@ export function useJob(jobId: string | null): UseJobResult {
     };
     const get = () => tracker.snapshot(jobId);
     return [sub, get] as const;
-  }, [tracker, jobId]);
+    // acquire is stable; the tracker rides the ref
+  }, [jobId, acquire]);
 
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
@@ -108,15 +135,15 @@ export function useJob(jobId: string | null): UseJobResult {
       return;
     }
     await jobsApi.cancel(jobId);
-    await tracker.refresh(jobId);
-  }, [jobId, tracker]);
+    await acquire().refresh(jobId);
+  }, [jobId, acquire]);
 
   const refresh = useCallback(async () => {
     if (jobId === null) {
       return;
     }
-    await tracker.refresh(jobId);
-  }, [jobId, tracker]);
+    await acquire().refresh(jobId);
+  }, [jobId, acquire]);
 
   return { snapshot, cancel, refresh };
 }

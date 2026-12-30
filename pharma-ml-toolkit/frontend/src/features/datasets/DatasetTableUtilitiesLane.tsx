@@ -210,7 +210,7 @@ export function DatasetTableUtilitiesLane({
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" disabled={busy || merged.rows.length === 0}
                     onClick={() => downloadText("appended-dataset.csv", encodeCsv(merged))}>
-                    Download merged CSV
+                    Download appended CSV
                   </Button>
                   <Button size="sm" disabled={busy || merged.rows.length === 0} onClick={selectMergedFile}>
                     <FileSpreadsheet aria-hidden className="h-4 w-4" />

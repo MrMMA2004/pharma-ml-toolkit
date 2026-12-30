@@ -252,13 +252,13 @@ describe("the application shell (§10)", () => {
     await screen.findByTestId("page-introduction");
 
     // the entry rides the header next to the settings gear, never the nav
-    const entry = screen.getByRole("button", { name: "Performance monitoring" });
+    const entry = screen.getByRole("button", { name: "Performance Monitoring" });
     const nav = screen.getByRole("navigation", { name: "Workspaces" });
     expect(nav).not.toContainElement(entry);
     expect(entry).toHaveAttribute("aria-expanded", "true");
 
     // visible by the §10 default preference -> the floating panel mounts
-    const panel = screen.getByRole("complementary", { name: "Performance monitoring" });
+    const panel = screen.getByRole("complementary", { name: "Performance Monitoring" });
     expect(nav).not.toContainElement(panel);
     // the compact summary carries the live snapshot values (the first
     // poll resolves async — findBy waits for it, never a race)
@@ -268,7 +268,7 @@ describe("the application shell (§10)", () => {
     // the entry closes it through the persisted preference
     await userEvent.click(entry);
     expect(
-      screen.queryByRole("complementary", { name: "Performance monitoring" }),
+      screen.queryByRole("complementary", { name: "Performance Monitoring" }),
     ).not.toBeInTheDocument();
     expect(entry).toHaveAttribute("aria-expanded", "false");
   });

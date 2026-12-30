@@ -514,7 +514,7 @@ export function DatasetTableToolsPanel({
           <CardHeader>
             <CardTitle className="text-base">Result preview</CardTitle>
             <CardDescription>
-              {preview.report.summary} · {preview.preview.returned.toLocaleString()} of {preview.preview.n_rows.toLocaleString()} result rows shown
+              <span>{preview.report.summary}</span> · {preview.preview.returned.toLocaleString()} of {preview.preview.n_rows.toLocaleString()} result rows shown
               {preview.preview.truncated ? " (preview truncated)" : ""}
             </CardDescription>
           </CardHeader>

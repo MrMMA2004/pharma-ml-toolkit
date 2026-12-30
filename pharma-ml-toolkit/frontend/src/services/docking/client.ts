@@ -824,17 +824,23 @@ export const dockingApi = {
     if (!Array.isArray(residuesRaw)) {
       throw new Error("docking pocket extraction.residues is not an array");
     }
-    const residues = residuesRaw.map((row, index) => {
+    const residues = residuesRaw.map((row, index): readonly [string, string, string] => {
+      if (!Array.isArray(row) || row.length !== 3) {
+        throw new Error(
+          `docking pocket extraction.residues[${index}] is not a chain/residue/insertion-code triple`,
+        );
+      }
+      const [chain, residue, insertion] = row;
       if (
-        !Array.isArray(row) ||
-        row.length !== 3 ||
-        !row.every((value) => typeof value === "string")
+        typeof chain !== "string" ||
+        typeof residue !== "string" ||
+        typeof insertion !== "string"
       ) {
         throw new Error(
           `docking pocket extraction.residues[${index}] is not a chain/residue/insertion-code triple`,
         );
       }
-      return [row[0], row[1], row[2]] as const;
+      return [chain, residue, insertion] as const;
     });
     if (
       !Array.isArray(chainsRaw) ||

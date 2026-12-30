@@ -156,7 +156,7 @@ afterEach(() => {
 async function renderPanel() {
   render(<ResourceMonitorHost />);
   const panel = await screen.findByRole("complementary", {
-    name: "Performance monitoring",
+    name: "Performance Monitoring",
   });
   return panel;
 }
@@ -440,7 +440,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByRole("complementary", { name: "Performance monitoring" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Performance Monitoring" })).toBeInTheDocument();
     expect(resourcesMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -475,7 +475,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
       screen.getByRole("button", { name: "Close performance monitoring" }),
     );
     expect(
-      screen.queryByRole("complementary", { name: "Performance monitoring" }),
+      screen.queryByRole("complementary", { name: "Performance Monitoring" }),
     ).not.toBeInTheDocument();
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);
     await act(async () => {
@@ -536,7 +536,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
   it("resizes within the clamped limits and the size survives a remount", async () => {
     const first = render(<ResourceMonitorHost />);
     const panel = await screen.findByRole("complementary", {
-      name: "Performance monitoring",
+      name: "Performance Monitoring",
     });
     const handle = screen.getByTestId("monitor-resize");
 
@@ -561,7 +561,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     first.unmount();
     render(<ResourceMonitorHost />);
     const remounted = await screen.findByRole("complementary", {
-      name: "Performance monitoring",
+      name: "Performance Monitoring",
     });
     expect(remounted.style.width).toBe(`${PANEL_MAX_WIDTH}px`);
   });
@@ -586,18 +586,18 @@ describe("the floating Performance Monitoring panel (§8)", () => {
 
   it("toggles open/closed through the persisted visible preference", async () => {
     await renderPanel();
-    const entry = screen.getByRole("button", { name: "Performance monitoring" });
+    const entry = screen.getByRole("button", { name: "Performance Monitoring" });
 
     expect(entry).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(entry);
     expect(
-      screen.queryByRole("complementary", { name: "Performance monitoring" }),
+      screen.queryByRole("complementary", { name: "Performance Monitoring" }),
     ).not.toBeInTheDocument();
     expect(entry).toHaveAttribute("aria-expanded", "false");
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);
 
     await userEvent.click(entry);
-    await screen.findByRole("complementary", { name: "Performance monitoring" });
+    await screen.findByRole("complementary", { name: "Performance Monitoring" });
     expect(entry).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -609,7 +609,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     // floating panel away
     await userEvent.keyboard("{Escape}");
     expect(
-      screen.getByRole("complementary", { name: "Performance monitoring" }),
+      screen.getByRole("complementary", { name: "Performance Monitoring" }),
     ).toBeInTheDocument();
 
     // the panel holds focus -> its own Escape closes it
@@ -617,7 +617,7 @@ describe("the floating Performance Monitoring panel (§8)", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(
-        screen.queryByRole("complementary", { name: "Performance monitoring" }),
+        screen.queryByRole("complementary", { name: "Performance Monitoring" }),
       ).not.toBeInTheDocument(),
     );
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);

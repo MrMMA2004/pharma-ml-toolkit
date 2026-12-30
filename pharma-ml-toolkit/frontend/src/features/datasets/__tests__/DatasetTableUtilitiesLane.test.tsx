@@ -12,7 +12,7 @@ describe("DatasetTableUtilitiesLane", () => {
     ];
     fireEvent.change(screen.getByLabelText("Files to merge"), { target: { files } });
     await screen.findByText(/2 files · 2 source rows · 3 union columns/i);
-    fireEvent.click(screen.getByRole("button", { name: /use merged file in dataset upload/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use appended file in dataset upload/i }));
     await waitFor(() => expect(onSelectMergedFile).toHaveBeenCalledOnce());
     const merged = onSelectMergedFile.mock.calls[0]?.[0] as File;
     expect(merged.name).toBe("appended-dataset.csv");
@@ -36,7 +36,7 @@ describe("DatasetTableUtilitiesLane", () => {
     render(<DatasetTableUtilitiesLane onSelectMergedFile={vi.fn()} />);
     const file = new File(["id,value\n1,a\n2,b\n3,c\n"], "input.csv", { type: "text/csv" });
     fireEvent.change(screen.getByLabelText("File to split"), { target: { files: [file] } });
-    await waitFor(() => expect(screen.getByLabelText("Rows per part")).toHaveValue("1000"));
+    await waitFor(() => expect(screen.getByLabelText("Rows per part")).toHaveValue(1000));
     fireEvent.change(screen.getByLabelText("Rows per part"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Prepare parts" }));
     expect(await screen.findByText("2 part(s) prepared")).toBeInTheDocument();

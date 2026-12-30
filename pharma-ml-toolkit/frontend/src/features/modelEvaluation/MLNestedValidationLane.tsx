@@ -276,7 +276,7 @@ export function MLNestedValidationLane({ dataset, onResult }: Props) {
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm" />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                Random seed
+                Nested validation seed
                 <input aria-label="Nested validation seed" type="number" min={0} max={2147483647}
                   value={seedText} onChange={(event) => setSeedText(event.target.value)}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-2 text-sm" />

@@ -828,6 +828,7 @@ export function MLPage({
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
     useState<StageResultPayload | null>(null);
   const [advancedValidationResult, setAdvancedValidationResult] =
+    useState<StageResultPayload | null>(null);
   const [nestedValidationStageResult, setNestedValidationStageResult] =
     useState<StageResultPayload | null>(null);
 
@@ -3854,6 +3855,7 @@ export function MLPage({
       )}
 
       {stage === "configure-split-cv" && (
+        <>
         <SplitCvStage
           cv={cv}
           setCv={setCv}
@@ -3877,6 +3879,7 @@ export function MLPage({
           dataset={selected}
           onResult={setNestedValidationStageResult}
         />
+        </>
       )}
 
       {stage === "select-algorithm" && (

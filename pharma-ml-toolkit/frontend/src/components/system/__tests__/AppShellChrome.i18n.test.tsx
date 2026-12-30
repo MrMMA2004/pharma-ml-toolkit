@@ -172,7 +172,7 @@ describe("the appShell dictionaries (the data guards)", () => {
     expect(en.appShell.jobCompleted).toBe("completed");
     expect(en.appShell.jobFailed).toBe("failed");
     expect(en.appShell.jobCancelled).toBe("cancelled");
-    expect(en.resourceMonitor.panelAria).toBe("Performance monitoring");
+    expect(en.resourceMonitor.panelAria).toBe("Performance Monitoring");
     expect(en.resourceMonitor.moveAria).toBe("Move panel (drag or arrow keys)");
     expect(en.resourceMonitor.closeAria).toBe("Close performance monitoring");
     expect(en.resourceMonitor.fetching).toBe("fetching the first snapshot…");
