@@ -1586,6 +1586,24 @@ _MAX_MD_STUDY_POINTS = 100_000
 _MAX_MD_STUDY_PATH_CHARS = 1024
 
 
+def _md_study_safe_windows_component(value: str) -> bool:
+    """Reject names that cannot safely become a temporary Windows path part."""
+    if not value or value in {".", ".."} or value.endswith((".", " ")):
+        return False
+    if not all(char.isalnum() or char in " _().+-" for char in value):
+        return False
+    device = value.split(".", 1)[0].upper()
+    if device in {"CON", "PRN", "AUX", "NUL"}:
+        return False
+    if (
+        len(device) == 4
+        and device[:3] in {"COM", "LPT"}
+        and device[3] in "123456789"
+    ):
+        return False
+    return True
+
+
 def _md_study_relative_parts(raw_path: str) -> tuple[str, str, str | None]:
     """Return (selected-root, metric-filename, optional ligand-folder).
 
@@ -1617,21 +1635,26 @@ def _md_study_relative_parts(raw_path: str) -> tuple[str, str, str | None]:
     if (
         len(root_name) > 128
         or len(filename) > 128
-        or filename.startswith(".")
+        or not _md_study_safe_windows_component(root_name)
+        or not _md_study_safe_windows_component(filename)
         or PureWindowsPath(filename).name != filename
         or Path(filename).name != filename
     ):
-        raise ValueError("folder and metric filenames must be plain names no longer than 128 characters")
+        raise ValueError(
+            "folder and metric filenames must be portable Windows-safe names no longer than 128 characters"
+        )
     ligand_name = None
     if len(parts) == 3:
         ligand_name = parts[1]
         if (
             len(ligand_name) > 128
-            or ligand_name in {"", ".", ".."}
+            or not _md_study_safe_windows_component(ligand_name)
             or PureWindowsPath(ligand_name).name != ligand_name
             or Path(ligand_name).name != ligand_name
         ):
-            raise ValueError("ligand folder names must be plain names no longer than 128 characters")
+            raise ValueError(
+                "ligand folder names must be portable Windows-safe names no longer than 128 characters"
+            )
     return root_name, filename, ligand_name
 
 
