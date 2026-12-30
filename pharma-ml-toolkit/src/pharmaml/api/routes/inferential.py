@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Sequence, cast
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -45,7 +45,7 @@ def _records(frame) -> list[dict[str, Any]]:
 def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]:
     """Run Welch ANOVA, Tukey HSD and Games-Howell on named groups."""
     labels: list[str] = []
-    arrays: list[list[float]] = []
+    arrays: list[np.ndarray] = []
     total_values = 0
 
     try:
@@ -80,11 +80,12 @@ def analyze_inferential_groups(req: InferentialAnalyzeRequest) -> dict[str, Any]
                     f"total observations exceed the {MAX_TOTAL_VALUES:,} value limit"
                 )
             labels.append(label)
-            arrays.append([float(value) for value in values])
+            arrays.append(values)
 
-        anova = welch_anova(arrays)
-        tukey = tukey_hsd(arrays)
-        howell = games_howell(arrays)
+        engine_groups = cast(Sequence[Sequence[float]], arrays)
+        anova = welch_anova(engine_groups)
+        tukey = tukey_hsd(engine_groups)
+        howell = games_howell(engine_groups)
 
         label_map = {f"g{index}": label for index, label in enumerate(labels)}
 

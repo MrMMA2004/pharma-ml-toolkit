@@ -101,6 +101,7 @@ describe("DatasetTableToolsPanel", () => {
       .mockResolvedValueOnce(REGISTERED);
 
     renderPanel(onRegistered);
+    await user.selectOptions(screen.getByLabelText("Operation"), "filter");
 
     await user.type(
       screen.getByLabelText("Safe filter expression"),
@@ -147,6 +148,7 @@ describe("DatasetTableToolsPanel", () => {
     const user = userEvent.setup();
     reshapeMock.reshape.mockResolvedValueOnce(PREVIEW);
     renderPanel();
+    await user.selectOptions(screen.getByLabelText("Operation"), "filter");
 
     const expression = screen.getByLabelText("Safe filter expression");
     await user.type(expression, "pIC50 > 5");

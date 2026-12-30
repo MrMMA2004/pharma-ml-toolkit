@@ -7,9 +7,17 @@ const apiMock = vi.hoisted(() => ({
   uncertainty: vi.fn(),
   probabilityCalibration: vi.fn(),
 }));
+const nestedJobsMock = vi.hoisted(() => ({
+  list: vi.fn(),
+  start: vi.fn(),
+  status: vi.fn(),
+  cancel: vi.fn(),
+  resume: vi.fn(),
+}));
 
 vi.mock("@/services/ml/advancedValidation", () => ({
   advancedValidationApi: apiMock,
+  nestedValidationJobsApi: nestedJobsMock,
 }));
 
 import { AdvancedValidationPanel } from "@/features/ml/AdvancedValidationPanel";
@@ -103,13 +111,30 @@ const UNCERTAINTY_RESULT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  nestedJobsMock.list.mockResolvedValue([]);
 });
 
 describe("AdvancedValidationPanel", () => {
   it("runs nested validation and publishes fold results for stage download", async () => {
     const user = userEvent.setup();
     const onResult = vi.fn();
-    apiMock.nested.mockResolvedValueOnce(NESTED_RESULT);
+    nestedJobsMock.start.mockResolvedValueOnce({
+      run_id: "ncv-test-run",
+      job_id: "job-test-run",
+      state: "QUEUED",
+      completed_folds: 0,
+      total_folds: 3,
+      request_hash: "test-request-hash",
+    });
+    nestedJobsMock.status.mockResolvedValueOnce({
+      run_id: "ncv-test-run",
+      state: "COMPLETED",
+      completed_folds: 3,
+      total_folds: 3,
+      folds: NESTED_RESULT.folds,
+      progress: { completed: 3, total: 3, percent: 100 },
+      result: NESTED_RESULT,
+    });
 
     render(
       <AdvancedValidationPanel
@@ -122,7 +147,7 @@ describe("AdvancedValidationPanel", () => {
     await user.click(screen.getByRole("button", { name: "Run analysis" }));
 
     await waitFor(() => {
-      expect(apiMock.nested).toHaveBeenCalledWith(
+      expect(nestedJobsMock.start).toHaveBeenCalledWith(
         expect.objectContaining({
           dataset_id: "ds-train",
           features: ["x1", "x2"],

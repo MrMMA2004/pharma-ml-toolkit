@@ -50,7 +50,7 @@ def test_ring_topology_enumerates_real_canonical_mutants_and_registers_grid(clie
     assert body["grid_panels"] == min(len(body["mutants"]), 24)
     assert body["artifact"]["kind"] == "figure"
     assert body["artifact"]["filename"].endswith(".png")
-    assert body["artifact"]["provenance"]["operation"] == "ring-topology"
+    assert body["artifact"]["provenance"]["context"]["operation"] == "ring-topology"
 
 
 def test_aromatic_and_invalid_molecules_do_not_claim_ring_mutants(client):
@@ -92,7 +92,7 @@ def test_scaffold_hop_breed_is_seeded_bounded_and_artifact_backed(client):
     assert body["viable"] == sum(child is not None for child in body["litter"])
     assert body["litter"] == second.json()["litter"]
     assert body["artifact"]["kind"] == "figure"
-    assert body["artifact"]["provenance"]["operation"] == "scaffold-hop"
+    assert body["artifact"]["provenance"]["context"]["operation"] == "scaffold-hop"
     assert "not a synthesis or activity prediction" in body["summary"]
 
 

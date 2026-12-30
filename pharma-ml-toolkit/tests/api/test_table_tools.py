@@ -26,7 +26,7 @@ def _upload(client: TestClient, filename: str, csv_text: str, target: str) -> di
         "/api/v1/datasets",
         headers=_headers(),
         files={"file": (filename, csv_text.encode("utf-8"), "text/csv")},
-        data={"mode": "sync", "target": target},
+        data={"mode": "sync", "target": target, "task": "regression"},
     )
     assert response.status_code == 200, response.text
     return response.json()["dataset"]
@@ -174,13 +174,13 @@ def test_side_by_side_combine_preserves_disambiguated_column_names(client):
     left = _upload(
         client,
         "left.csv",
-        "SMILES,pIC50,batch\\nCCO,6.1,b1\\nCC,5.2,b1\\nCCC,7.3,b2\\nC,4.4,b2\\n",
+        "SMILES,pIC50,batch\nCCO,6.1,b1\nCC,5.2,b1\nCCC,7.3,b2\nC,4.4,b2\n",
         "pIC50",
     )
     right = _upload(
         client,
         "right.csv",
-        "SMILES,solubility\\nCCO,1.1\\nCC,2.2\\nCCC,3.3\\nC,4.4\\n",
+        "SMILES,solubility\nCCO,1.1\nCC,2.2\nCCC,3.3\nC,4.4\n",
         "solubility",
     )
 
@@ -214,8 +214,8 @@ def test_side_by_side_combine_preserves_disambiguated_column_names(client):
 
 def test_merge_preflights_many_to_many_output_before_materializing(client):
     duplicate_rows = 3_200
-    left_csv = "compound,pIC50\\n" + ("A,6.1\\n" * duplicate_rows)
-    right_csv = "compound,solubility\\n" + ("A,1.1\\n" * duplicate_rows)
+    left_csv = "compound,pIC50\n" + ("A,6.1\n" * duplicate_rows)
+    right_csv = "compound,solubility\n" + ("A,1.1\n" * duplicate_rows)
     left = _upload(client, "left-duplicates.csv", left_csv, "pIC50")
     right = _upload(client, "right-duplicates.csv", right_csv, "solubility")
 
@@ -272,7 +272,7 @@ def test_groupby_numeric_key_does_not_duplicate_a_statistic_column(client):
     source = _upload(
         client,
         "dose-response.csv",
-        "dose,pIC50,batch\\n1,5.1,b1\\n1,6.1,b2\\n2,7.2,b1\\n",
+        "dose,pIC50,batch\n1,5.1,b1\n1,6.1,b2\n2,7.2,b1\n",
         "pIC50",
     )
     response = _reshape(

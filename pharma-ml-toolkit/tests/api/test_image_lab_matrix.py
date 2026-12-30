@@ -38,7 +38,7 @@ def _upload(client: TestClient) -> dict:
                 "text/csv",
             )
         },
-        data={"mode": "sync"},
+        data={"mode": "sync", "target": "cell_line_a", "task": "regression"},
     )
     assert response.status_code == 200, response.text
     return response.json()["dataset"]
@@ -155,7 +155,7 @@ def _upload_assay(client: TestClient, csv_text: str) -> dict:
         "/api/v1/datasets",
         headers=_headers(),
         files={"file": ("plate-assay.csv", csv_text.encode("utf-8"), "text/csv")},
-        data={"mode": "sync"},
+        data={"mode": "sync", "target": "readout", "task": "regression"},
     )
     assert response.status_code == 200, response.text
     return response.json()["dataset"]

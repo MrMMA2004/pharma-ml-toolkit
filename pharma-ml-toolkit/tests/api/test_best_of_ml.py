@@ -28,7 +28,7 @@ def _upload(client: TestClient, filename: str, csv_text: str, target: str | None
         "/api/v1/datasets",
         headers=_headers(),
         files={"file": (filename, csv_text.encode("utf-8"), "text/csv")},
-        data={"mode": "sync", **({"target": target} if target else {})},
+        data={"mode": "sync", "task": "regression", **({"target": target} if target else {})},
     )
     assert response.status_code == 200, response.text
     return response.json()["dataset"]
@@ -43,6 +43,7 @@ def test_dp_statistics_requires_public_bounds_and_never_returns_true_statistics(
         client,
         "assay.csv",
         "compound,solubility\nA,1.1\nB,1.8\nC,2.4\nD,3.2\nE,4.1\nF,5.0\nG,5.8\nH,6.6\n",
+        target="solubility",
     )
     no_bounds = _post(
         client,
@@ -137,7 +138,7 @@ def test_recommender_uses_registered_user_item_rating_data(client):
                 rows.append(f"u{user_index},i{item_index},{value}")
     # Deliberate duplicate to verify mean aggregation is reported.
     rows.append("u0,i0,3")
-    source = _upload(client, "ratings.csv", "\n".join(rows) + "\n")
+    source = _upload(client, "ratings.csv", "\n".join(rows) + "\n", target="rating")
 
     response = _post(
         client,
@@ -171,7 +172,7 @@ def test_ann_search_returns_recall_and_candidate_tradeoff_from_dataset(client):
     rows = ["f1,f2,f3"]
     matrix = rng.normal(size=(55, 3))
     rows.extend(",".join(f"{value:.8f}" for value in row) for row in matrix)
-    source = _upload(client, "vectors.csv", "\n".join(rows) + "\n")
+    source = _upload(client, "vectors.csv", "\n".join(rows) + "\n", target="f1")
 
     response = _post(
         client,
@@ -232,7 +233,7 @@ def test_time_series_returns_decomposition_changepoints_windows_and_spectrum(cli
     values = 2.0 * np.sin(2.0 * np.pi * t / 12.0) + 0.01 * t
     csv_rows = ["time,response"]
     csv_rows.extend(f"{index},{value:.8f}" for index, value in enumerate(values))
-    source = _upload(client, "series.csv", "\n".join(csv_rows) + "\n")
+    source = _upload(client, "series.csv", "\n".join(csv_rows) + "\n", target="response")
 
     response = _post(
         client,

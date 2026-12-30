@@ -603,7 +603,7 @@ class TestCanonicalLigandReconciliation:
         assert body["counts"]["right_only"] == 1
         assert {row["molecular_formula"] for row in body["matched"]} == {"C6H6", "C2H6O"}
         assert all(row["standard_inchi"].startswith("InChI=1S/") for row in body["matched"])
-        assert "no extra salt stripping" in body["identity_policy"]["normalization"]
+        assert "no separate salt stripping" in body["identity_policy"]["normalization"]
 
     def test_invalid_smiles_are_rejected_and_never_receive_an_identity(self, client):
         pytest.importorskip("rdkit.Chem.inchi")
