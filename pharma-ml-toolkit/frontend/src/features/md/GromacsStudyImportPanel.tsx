@@ -37,7 +37,7 @@ function formatBytes(bytes: number): string {
 }
 
 function formatStatistic(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? "—" : value.toPrecision(5);
+  return value === null || !Number.isFinite(value) ? "—" : Number(value.toPrecision(5)).toString();
 }
 
 function extensionOf(file: File): string {
