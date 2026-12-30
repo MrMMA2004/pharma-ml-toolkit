@@ -173,9 +173,16 @@ class TestHPOResume:
         plain = _tune(X, y)
         first7 = plain.history[:7]
         assert partial.history == first7
-        best7 = min(first7, key=lambda t: float(t.value or np.inf))
+        best7 = min(
+            first7,
+            key=lambda t: (
+                float(t.value) if t.value is not None else np.inf
+            ),
+        )
         assert partial.best_params == dict(best7.params)
-        assert partial.best_score == -float(best7.value or np.inf)
+        assert partial.best_score == (
+            -float(best7.value) if best7.value is not None else -np.inf
+        )
 
     def test_stale_config_checkpoint_refuses_to_resume(
         self, tmp_path: Path
