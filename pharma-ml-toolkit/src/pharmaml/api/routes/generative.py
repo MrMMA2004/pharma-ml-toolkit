@@ -665,7 +665,16 @@ def generative_score_transform_preview(
     objective. It delegates the raw value, transform and alert semantics
     to the same production library used by the genetic/RL/MCTS objectives.
     """
-    from rdkit import Chem, rdBase
+    try:
+        from rdkit import Chem, rdBase
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "RDKit is required for the REINVENT score-transform preview. "
+                "Install the Chemistry extra (pip install -e '.[chem]')."
+            ),
+        ) from exc
 
     from pharmaml.chem.standardize import reinvent_standardize_smiles
     from pharmaml.generative.scoring_transforms import (

@@ -131,6 +131,34 @@ def test_score_transform_preview_validates_transform_params_and_custom_smarts(cl
     assert "alert SMARTS" in invalid_smarts.json()["detail"]
 
 
+def test_score_transform_preview_returns_typed_dependency_error_when_rdkit_is_missing(
+    client, monkeypatch
+):
+    import builtins
+
+    original_import = builtins.__import__
+
+    def without_rdkit(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "rdkit" or name.startswith("rdkit."):
+            raise ImportError("simulated missing RDKit")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", without_rdkit)
+    response = client.post(
+        "/api/v1/generative/scoring/preview",
+        headers=headers(),
+        json={
+            "smiles": ["CCO"],
+            "component": "molecular_weight",
+            "transform": "Sigmoid",
+            "params": {"low": 0, "high": 100, "k": 1},
+        },
+    )
+    assert response.status_code == 422
+    assert "RDKit is required" in response.json()["detail"]
+    assert "Chemistry extra" in response.json()["detail"]
+
+
 def test_score_transform_preview_is_bounded_to_fifty_molecules(client):
     response = client.post(
         "/api/v1/generative/scoring/preview",
