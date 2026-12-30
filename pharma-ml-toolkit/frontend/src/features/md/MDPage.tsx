@@ -64,6 +64,7 @@ import {
   UNIFORM_COORDINATE_ELEMENT,
 } from "@/services/molecular3d/pdbqt";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
+import { GromacsStudyImportPanel } from "@/features/md/GromacsStudyImportPanel";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
@@ -3036,6 +3037,7 @@ export function MDPage({  stageRequest = null,
                 />
               </div>
             </div>
+            <GromacsStudyImportPanel />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button onClick={handleLoad}>{loadStrings.loadValidateButton}</Button>
               <Button
