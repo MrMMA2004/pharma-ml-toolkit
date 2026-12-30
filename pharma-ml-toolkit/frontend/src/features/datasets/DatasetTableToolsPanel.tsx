@@ -425,8 +425,8 @@ export function DatasetTableToolsPanel({
       );
     }
     return (
-      <div>
-        <label className={labelClass}>
+      <div className={labelClass}>
+        <label>
           Safe filter expression
           <textarea
             className={fieldClass + " min-h-24 font-mono"}

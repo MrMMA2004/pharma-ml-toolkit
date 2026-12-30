@@ -67,6 +67,6 @@ describe("PKPDQuickCalculators", () => {
       target: { value: "min" },
     });
     expect(screen.getByText("120")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "mg" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "mg" })).not.toBeInTheDocument();
   });
 });
