@@ -17124,6 +17124,7 @@
     },
     "/api/v1/biology/analyze": {
       "post": {
+        "description": "Run a real-data cell-line analysis over session-registered datasets.",
         "operationId": "analyze_cell_line_data_api_v1_biology_analyze_post",
         "requestBody": {
           "content": {
