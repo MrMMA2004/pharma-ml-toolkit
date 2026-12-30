@@ -165,3 +165,25 @@ This check is pending on the new Windows CI run; no local PowerShell execution i
 - No merge to `main` was performed.
 
 Phase 1 remains open until the latest installed MSI acceptance run executes the native save operation and completes the full 45-minute soak with at least 20 Top-K cycles and bounded process/resource measurements. Phase 6 remains open. GPU execution, a genuine GPU package, HPO lifecycle completion, and Visualization migration remain separate open gates.
+
+
+## Follow-up — frontend Table Tools CI regression diagnosis (2026-12-30)
+
+The Studio frontend job in CI run `52793419689` passed API-type regeneration/drift, TypeScript checking and the production build, then failed in the component-test lane: **2,358 passed / 2 failed** (365 test files; one failing file). Both failures were in `frontend/src/features/datasets/__tests__/DatasetTableToolsPanel.test.tsx`.
+
+Root cause from the exact test output and fixture/component trace:
+
+1. The first test used exact text matching for `"Filter: kept 3 of 4 rows."`, but the rendered `CardDescription` contains the report summary plus the preview row count in the same text node. The exact matcher therefore failed even though the summary was rendered.
+2. That assertion aborted the test before the queued one-time `REGISTERED` response was consumed. The suite's `vi.clearAllMocks()` cleared call history but retained queued mock implementations. The next test consequently received the stale registration response where it expected a preview response, producing the misleading `unexpected registration response` error.
+
+The test file now uses a regex substring assertion for the displayed report summary and calls `reshapeMock.reshape.mockReset()` in `beforeEach` so one-time response queues cannot leak between tests. Production Table Tools behavior was not changed by this correction.
+
+### Verification status for this regression
+
+- Observed failure: CI run `52793419689`, job `Studio frontend`; TypeScript check/build passed before the two component-test failures.
+- The fix is committed on this branch in `69c5385431d399fcc74eba8fe315000e6a34e15a`.
+- A fresh full CI run for this exact commit has not yet produced a terminal result. This patch is **pending verification**, not yet marked PASS.
+- In the earlier Windows job for `1348df8...`, the explicit Windows PowerShell 5.1 SHA-256 known-answer test passed; source inventory, frozen sidecar, runtime handshake, feature probe, Tauri staging and Tauri host compilation also passed. The MSI build/install and installed GUI soak did not finish in that run; the Tauri job was cancelled before MSI completion.
+- The API suite from that run had not reached a terminal result at the last observed status.
+
+The frontend CI issue is now treated as a test-isolation/assertion defect, not as a production API or Table Tools regression. The next gate is the new full CI run on the latest branch head.
