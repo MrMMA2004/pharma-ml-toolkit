@@ -611,11 +611,15 @@ class TestScoring:
 
     def test_ligand_efficiency_series_masks_infinite_scores(self) -> None:
         frame = pd.DataFrame(
-            {"best_lowest_energy": [float("inf"), -10.0], "num_heavy_atoms": [20, 25]}
+            {
+                "best_lowest_energy": [float("inf"), -10.0, 5.0],
+                "num_heavy_atoms": [20, 25, 25],
+            }
         )
         result = ligand_efficiency_series(frame)
         assert pd.isna(result.iloc[0])
         assert result.iloc[1] == pytest.approx(0.4)
+        assert result.iloc[2] == pytest.approx(-0.2)
 
     def test_consensus_empty_frame_raises(self) -> None:
         frame = pd.DataFrame({"e": pd.Series(dtype=float), "n": pd.Series(dtype=float)})
