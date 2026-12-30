@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,8 +13,8 @@ TEST_TOKEN = "advanced-validation-token-0123456789"
 
 
 @pytest.fixture()
-def client():
-    app = create_app(token=TEST_TOKEN)
+def client(tmp_path):
+    app = create_app(token=TEST_TOKEN, data_dir=tmp_path)
     with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
 
@@ -284,3 +286,46 @@ def test_advanced_validation_routes_require_session_token(client):
         },
     )
     assert response.status_code == 401
+
+
+def test_managed_nested_validation_persists_each_fold_and_returns_result(client):
+    source = _upload(
+        client,
+        "managed-regression.csv",
+        _rows_regression("managed-nested", 96),
+        "response",
+    )
+    started = _post(
+        client,
+        "/api/v1/ml/advanced-validation/nested/jobs",
+        {
+            "dataset_id": source["dataset_id"],
+            "features": ["x1", "x2"],
+            "target": "response",
+            "task": "regression",
+            "outer_folds": 3,
+            "inner_folds": 2,
+            "seed": 31,
+        },
+    )
+    assert started.status_code == 200, started.text
+    run_id = started.json()["run_id"]
+    deadline = time.monotonic() + 60
+    snapshot = None
+    while time.monotonic() < deadline:
+        response = client.get(
+            f"/api/v1/ml/advanced-validation/nested/runs/{run_id}",
+            headers=_headers(),
+        )
+        assert response.status_code == 200, response.text
+        snapshot = response.json()
+        if snapshot["state"] in {"COMPLETED", "FAILED", "CANCELLED"}:
+            break
+        time.sleep(0.05)
+    assert snapshot is not None
+    assert snapshot["state"] == "COMPLETED", snapshot
+    assert snapshot["completed_folds"] == snapshot["total_folds"] == 3
+    assert [row["fold"] for row in snapshot["folds"]] == [1, 2, 3]
+    assert snapshot["result"]["execution"]["resumable"] is True
+    assert snapshot["result"]["execution"]["cancel_boundary"] == "outer_fold"
+    assert snapshot["progress"]["percent"] == 100
