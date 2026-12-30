@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Calculator, Play, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,6 +90,7 @@ export function DatasetTableToolsPanel({
   const [rollingWindowSize, setRollingWindowSize] = useState("3");
   const [rollingMinPeriods, setRollingMinPeriods] = useState("1");
   const [filterExpression, setFilterExpression] = useState("");
+  const filterExpressionHelpId = useId();
   const [preview, setPreview] = useState<TableReshapePreview | null>(null);
   const [previewSignature, setPreviewSignature] = useState("");
   const [target, setTarget] = useState("");
@@ -424,18 +425,21 @@ export function DatasetTableToolsPanel({
       );
     }
     return (
-      <label className={labelClass}>
-        Safe filter expression
-        <textarea
-          className={fieldClass + " min-h-24 font-mono"}
-          value={filterExpression}
-          onChange={(event) => setFilterExpression(event.target.value)}
-          placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
-        />
-        <span className="mt-1 block font-normal">
+      <div className={labelClass}>
+        <label>
+          Safe filter expression
+          <textarea
+            className={fieldClass + " min-h-24 font-mono"}
+            value={filterExpression}
+            onChange={(event) => setFilterExpression(event.target.value)}
+            placeholder={"pIC50 >= 6 and batch in ['b1', 'b2']"}
+            aria-describedby={filterExpressionHelpId}
+          />
+        </label>
+        <span id={filterExpressionHelpId} className="mt-1 block font-normal">
           Supports column comparisons, in-lists, and/or/not, parentheses, and backticks around column names with spaces. Function calls and arbitrary Python are rejected.
         </span>
-      </label>
+      </div>
     );
   };
 
