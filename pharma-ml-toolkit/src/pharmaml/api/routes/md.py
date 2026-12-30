@@ -52,7 +52,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml.exceptions import (
@@ -100,7 +100,15 @@ from pharmaml.md.readers import (
     mdanalysis_available,
 )
 from pharmaml.md.trajectory import Topology, Trajectory, synthetic_trajectory
-from pharmaml.md.xvg import XvgSeries, metric_stats, moving_average, parse_xvg
+from pharmaml.md.xvg import (
+    XvgSeries,
+    classify_metric,
+    metric_stats,
+    moving_average,
+    parse_ndx_hbnum,
+    parse_xvg,
+)
+from pharmaml.md.study import MDStudy, metric_correlations, read_ligand_folder
 from pharmaml.viz.md_plots import plot_md_series
 
 from ..content_types import CONTENT_TYPES
@@ -1556,6 +1564,288 @@ async def load_trajectory_route(
         "source_artifacts": source_artifacts,
         "units": {"coordinates": "angstrom", "time": "ps"},
         **bundle,
+    }
+
+
+
+# GROMACS/MM-PBSA folder-study ingestion: a safe Windows-GUI port of
+# upload/MD_analysis.py. Scientific calculations stay in pharmaml.md.study;
+# this route owns bounded multipart decoding, path validation and exports.
+_MAX_MD_STUDY_FILES = 500
+_MAX_MD_STUDY_FILE_BYTES = 1 * 1024 * 1024
+_MAX_MD_STUDY_TOTAL_BYTES = 32 * 1024 * 1024
+_MAX_MD_STUDY_LIGANDS = 100
+_MAX_MD_STUDY_POINTS = 100_000
+_MAX_MD_STUDY_PATH_CHARS = 1024
+
+
+def _md_study_relative_parts(raw_path: str) -> tuple[str, str, str | None]:
+    """Return (selected-root, metric-filename, optional ligand-folder).
+
+    Browser directory uploads use root/file for a flat single-ligand
+    study or root/ligand/file for a campaign. More deeply nested paths
+    are refused: uploaded names never become arbitrary filesystem paths.
+    """
+    from pathlib import PureWindowsPath
+
+    if (
+        not isinstance(raw_path, str)
+        or not raw_path
+        or len(raw_path) > _MAX_MD_STUDY_PATH_CHARS
+        or "\\" in raw_path
+        or "\x00" in raw_path
+        or ":" in raw_path
+        or raw_path.startswith("/")
+        or PureWindowsPath(raw_path).drive
+    ):
+        raise ValueError("each relative path must be a plain browser directory path")
+    parts = raw_path.split("/")
+    if len(parts) not in (2, 3) or any(part in {"", ".", ".."} for part in parts):
+        raise ValueError(
+            "folder layout must be root/metric-file or root/ligand/metric-file"
+        )
+    root_name = parts[0]
+    filename = parts[-1]
+    if (
+        len(root_name) > 128
+        or len(filename) > 128
+        or filename.startswith(".")
+        or PureWindowsPath(filename).name != filename
+        or Path(filename).name != filename
+    ):
+        raise ValueError("folder and metric filenames must be plain names no longer than 128 characters")
+    ligand_name = None
+    if len(parts) == 3:
+        ligand_name = parts[1]
+        if (
+            len(ligand_name) > 128
+            or ligand_name in {"", ".", "..", "Global_plots"}
+            or PureWindowsPath(ligand_name).name != ligand_name
+            or Path(ligand_name).name != ligand_name
+        ):
+            raise ValueError("ligand folder names must be plain names no longer than 128 characters")
+    return root_name, filename, ligand_name
+
+
+@router.post("/study/import")
+async def import_gromacs_study(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    paths: list[str] = Form(...),
+    smooth_hbonds: bool = Form(default=True),
+) -> dict[str, Any]:
+    """Import a GROMACS/MM-PBSA folder or multi-ligand campaign.
+
+    The browser sends the selected directory's relative paths beside
+    repeated files multipart parts. Only recognised .xvg and .ndx
+    metric exports are decoded. The route never extracts an archive,
+    follows a supplied path, or executes an uploaded file.
+    """
+    if not files:
+        raise HTTPException(status_code=422, detail="Choose a folder containing GROMACS .xvg/.ndx exports.")
+    if len(files) > _MAX_MD_STUDY_FILES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"The study contains {len(files)} files; the limit is {_MAX_MD_STUDY_FILES}.",
+        )
+    if len(paths) != len(files):
+        raise HTTPException(
+            status_code=422,
+            detail="The multipart paths list must contain exactly one relative path per uploaded file.",
+        )
+    if len({path.casefold() for path in paths}) != len(paths):
+        raise HTTPException(status_code=422, detail="The folder contains duplicate relative file paths.")
+
+    parsed_paths: list[tuple[str, str, str | None]] = []
+    root_names: set[str] = set()
+    for raw_path in paths:
+        try:
+            root_name, filename, ligand_name = _md_study_relative_parts(raw_path)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        parsed_paths.append((root_name, filename, ligand_name))
+        root_names.add(root_name.casefold())
+    if len(root_names) != 1:
+        raise HTTPException(
+            status_code=422,
+            detail="All selected files must come from the same directory picker root.",
+        )
+
+    total_bytes = 0
+    received: list[tuple[str, str | None, str, bytes]] = []
+    for upload, (root_name, filename, ligand_name) in zip(files, parsed_paths):
+        suffix = Path(filename).suffix.lower()
+        if suffix not in {".xvg", ".ndx"}:
+            raise HTTPException(
+                status_code=415,
+                detail=f"Unsupported study file {filename!r}; only .xvg and .ndx exports are accepted.",
+            )
+        data = await upload.read(_MAX_MD_STUDY_FILE_BYTES + 1)
+        if len(data) > _MAX_MD_STUDY_FILE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"{filename!r} exceeds the {_MAX_MD_STUDY_FILE_BYTES}-byte per-file limit.",
+            )
+        total_bytes += len(data)
+        if total_bytes > _MAX_MD_STUDY_TOTAL_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"The selected study exceeds the {_MAX_MD_STUDY_TOTAL_BYTES}-byte total upload limit.",
+            )
+        received.append((root_name, ligand_name, Path(filename).stem + suffix, data))
+
+    study_name = parsed_paths[0][0]
+    warnings: list[str] = []
+    from collections import defaultdict
+
+    grouped: dict[str, list[str]] = defaultdict(list)
+    group_names: dict[str, str] = {}
+    file_keys: dict[str, set[str]] = defaultdict(set)
+    point_count = 0
+    recognized_file_count = 0
+
+    with tempfile.TemporaryDirectory(prefix="pharmaml-gromacs-study-") as workdir:
+        base = Path(workdir)
+        for root_name, ligand_path, filename, data in received:
+            # A flat root is one ligand named after the selected directory.
+            requested_name = ligand_path or study_name
+            if requested_name == "Global_plots":
+                warnings.append("Skipped the legacy Global_plots output directory.")
+                continue
+            group_key = requested_name.casefold()
+            ligand_name = group_names.setdefault(group_key, requested_name)
+            metric = classify_metric(filename)
+            if metric is None:
+                warnings.append(f"Skipped unrecognised metric file {filename!r} in {ligand_name!r}.")
+                continue
+            key = metric.key.casefold()
+            if key in file_keys[group_key]:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"More than one uploaded file resolves to metric {metric.key!r} for ligand {ligand_name!r}.",
+                )
+            file_keys[group_key].add(key)
+            try:
+                text = data.decode("utf-8-sig")
+                # A one-row text file must be made unambiguously content,
+                # not mistaken by the parser for a possible filesystem path.
+                if "\n" not in text and "\r" not in text:
+                    text += "\n"
+                parsed_series = (
+                    parse_ndx_hbnum(text)
+                    if Path(filename).suffix.lower() == ".ndx"
+                    else parse_xvg(text)
+                )
+                if (
+                    not np.all(np.isfinite(parsed_series.time))
+                    or not np.all(np.isfinite(parsed_series.values))
+                ):
+                    raise MDAnalysisError("the export contains non-finite time or metric values")
+            except (UnicodeDecodeError, MDAnalysisError, ValueError) as exc:
+                warnings.append(
+                    f"Skipped unreadable metric file {filename!r} for ligand {ligand_name!r}: {exc}"
+                )
+                continue
+            point_count += len(parsed_series)
+            if point_count > _MAX_MD_STUDY_POINTS:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"The study exceeds the {_MAX_MD_STUDY_POINTS}-point parsed-data limit.",
+                )
+            ligand_dir = base / ligand_name
+            ligand_dir.mkdir(parents=True, exist_ok=True)
+            (ligand_dir / filename).write_bytes(data)
+            grouped[ligand_name].append(filename)
+            recognized_file_count += 1
+
+        if not grouped:
+            detail = "No parsable recognised GROMACS metric exports were found."
+            if warnings:
+                detail += " " + " ".join(warnings[:6])
+            raise HTTPException(status_code=422, detail=detail)
+        if len(grouped) > _MAX_MD_STUDY_LIGANDS:
+            raise HTTPException(
+                status_code=413,
+                detail=f"The study contains {len(grouped)} ligands; the limit is {_MAX_MD_STUDY_LIGANDS}.",
+            )
+
+        ligands: list[dict[str, Any]] = []
+        engine_ligands = []
+        for ligand_name in sorted(grouped, key=str.casefold):
+            try:
+                ligand = read_ligand_folder(
+                    base / ligand_name,
+                    smooth_hbonds=smooth_hbonds,
+                )
+            except MDAnalysisError as exc:
+                warnings.append(f"Skipped ligand {ligand_name!r}: {exc}")
+                continue
+            engine_ligands.append(ligand)
+            correlation = metric_correlations(ligand.series)
+            correlation_payload = None
+            if correlation is not None:
+                labels, matrix = correlation
+                correlation_payload = {
+                    "labels": labels,
+                    "matrix": json_safe(matrix),
+                }
+            ligands.append({
+                "name": ligand.name,
+                "metric_keys": sorted(ligand.series),
+                "series": {
+                    key: series.to_dict()
+                    for key, series in ligand.series.items()
+                },
+                "stats": ligand.stats_rows(),
+                "correlations": correlation_payload,
+            })
+
+        if not engine_ligands:
+            raise HTTPException(
+                status_code=422,
+                detail="None of the selected ligand folders contained a parsable metric series.",
+            )
+        study = MDStudy(engine_ligands)
+        summary_csv = study.summary_csv().encode("utf-8")
+        artifact = request.app.state.artifact_store.register(
+            kind="table",
+            filename="md-gromacs-study-summary.csv",
+            content_type="text/csv; charset=utf-8",
+            data=summary_csv,
+            meta={
+                "format": "csv",
+                "study_name": study_name,
+                "ligand_count": len(engine_ligands),
+                "file_count": recognized_file_count,
+                "metric_keys": sorted({
+                    key for ligand in engine_ligands for key in ligand.metric_keys
+                }),
+                "smooth_hbonds": smooth_hbonds,
+            },
+            provenance={
+                "workflow": "md",
+                "source": "gromacs-multiligand-study-import",
+            },
+        )
+
+    return {
+        "study_name": study_name,
+        "ligand_count": len(engine_ligands),
+        "file_count": recognized_file_count,
+        "total_bytes": total_bytes,
+        "point_count": point_count,
+        "smooth_hbonds": smooth_hbonds,
+        "metric_keys": sorted({
+            key for ligand in engine_ligands for key in ligand.metric_keys
+        }),
+        "ligands": ligands,
+        "warnings": warnings,
+        "summary_csv_artifact": artifact.view(),
+        "scientific_note": (
+            "Metric series are parsed and unit-normalized by pharmaml.md.study. "
+            "Cross-metric Pearson correlations use the engine's minimum-common-length alignment "
+            "and are descriptive, not causal. Different ligands retain their own time axes."
+        ),
     }
 
 
