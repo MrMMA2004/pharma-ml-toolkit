@@ -4086,10 +4086,10 @@ export function MLPage({
       )}
 
       {stage === "drug-response" && (
-        <>
+        <div className="space-y-4">
           <DrugResponseLane drRegistry={drRegistry} onResult={setDrugResponseLaneResult} />
           <CellLineAnalysisLane datasets={datasets} onResult={setCellLineAnalysisResult} />
-        </>
+        </div>
       )}
 
       {stage === "pharmacogenomics" && (

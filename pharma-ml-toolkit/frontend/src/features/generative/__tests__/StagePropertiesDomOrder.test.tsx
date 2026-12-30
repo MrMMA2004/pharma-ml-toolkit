@@ -175,7 +175,7 @@ describe("the generative properties stage (part31 §8.3 — generative-propertie
     // the prior selection on the constraints stage (the registry select)
     await gotoStage("Configure Constraints/Objectives");
     await userEvent.selectOptions(
-      screen.getByRole("combobox"),
+      screen.getByLabelText("the session registry's prior"),
       "prior-1",
     );
 

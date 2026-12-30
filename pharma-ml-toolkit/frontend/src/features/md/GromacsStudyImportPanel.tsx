@@ -246,7 +246,7 @@ export function GromacsStudyImportPanel() {
           <div className="mt-1">Limits: 500 files, 1 MiB per file, 32 MiB total, 100 ligands and 100,000 parsed points.</div>
           {files.length > 0 ? (
             <div className="mt-1 break-all">
-              Campaign root: {files[0]?.webkitRelativePath.split("/")[0] ?? "—"}
+              Campaign root: {files[0]?.webkitRelativePath?.split("/")[0] ?? "—"}
             </div>
           ) : null}
         </div>
