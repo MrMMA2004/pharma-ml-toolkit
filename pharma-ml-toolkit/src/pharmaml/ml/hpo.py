@@ -866,7 +866,7 @@ def tune_model(
                     f"hpo study cancelled after {done}/{n_trials} trials -- "
                     "stopped at a checkpoint by the caller",
                     partial_results=TuneReport(
-                        best_params=dict(study.best().params) if study.trials else {},
+                        best_params=dict(best_trial.params) if best_trial is not None else {},
                         best_score=(
                             -float(best_trial.value)
                             if best_trial is not None and best_trial.value is not None

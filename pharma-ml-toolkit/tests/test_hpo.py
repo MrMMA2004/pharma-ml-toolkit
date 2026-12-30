@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -527,6 +528,7 @@ def test_tune_model_reports_zero_objective_as_zero_score(
 
 def test_cancelled_tune_model_preserves_zero_best_score(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     from sklearn import model_selection
 
@@ -549,6 +551,7 @@ def test_cancelled_tune_model_preserves_zero_best_score(
             n_trials=1,
             sampler="random",
             seed=1,
+            checkpoint_dir=tmp_path,
             progress=lambda *_args: False,
         )
 
