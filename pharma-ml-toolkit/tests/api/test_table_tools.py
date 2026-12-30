@@ -209,6 +209,8 @@ def test_side_by_side_combine_preserves_disambiguated_column_names(client):
     )
     assert registered.status_code == 200, registered.text
     derived = registered.json()["dataset"]
+    assert len(columns) == 5
+    assert "batch" in columns
     assert derived["shape"] == [4, 5]
     assert derived["target"] == "pIC50"
 
