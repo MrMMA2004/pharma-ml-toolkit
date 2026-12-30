@@ -97,13 +97,24 @@ import struct
 import subprocess
 import tempfile
 from collections.abc import Callable, Sequence
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
+from concurrent.futures import (
+    FIRST_COMPLETED,
+    ProcessPoolExecutor,
+    ThreadPoolExecutor,
+    as_completed,
+    wait,
+)
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from pharmaml.exceptions import DataValidationError, DockingError, DockingExecutionError, DockingParseError
+from pharmaml.exceptions import (
+    DataValidationError,
+    DockingError,
+    DockingExecutionError,
+    DockingParseError,
+)
 from pharmaml.logger import get_logger
 from pharmaml.utils.io import safe_filename, safe_path_component
 

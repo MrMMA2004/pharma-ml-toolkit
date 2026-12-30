@@ -356,7 +356,10 @@ def dock_smiles_array(
     ]
     rows = [row for row, _ in kept]
     if names is not None:
-        names = [name for _, name in kept]
+        # when names is not None every kept second element came from
+        # str(names[index]) above, so the guard only narrows mypy — the
+        # length is preserved (no None ever dropped).
+        names = [name for _, name in kept if name is not None]
     if not rows:
         raise DataValidationError("the SMILES array is empty -- nothing to dock")
 
