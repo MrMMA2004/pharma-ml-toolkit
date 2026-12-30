@@ -772,3 +772,10 @@ regeneration only; the signing lane is pipeline-ready but
 unexercised against a real certificate (no certificate exists in
 this environment — the honest unsigned default); the dl-sync
 absorption waits for its seat to finish.
+
+## The r781 v1.2.314 release window (2026-12-30/31)
+
+The release-firing status on the shipped tree:
+
+- **Resolved this round:** the native save-dialog InvokePattern drift (healed at source to the owner's 6d2374c7 contract pin — the ENTER-only submit); the twin-generation drift (the canonical `tools/strip_notebook_outputs.py` re-run, the `variant-note` id contract green); the notebooks' version freshness (all 8 re-executed at 1.2.314, the ml notebook's sandbox-path warning streams suppressed per the archive leak discipline).
+- **Still open (honest):** the Windows Release lane's EXE/MSI assets for v1.2.314 land when Actions run 52825035126 completes (the lane itself is the proven v1.2.313 pipeline — the same builder, the same signing verdict); the three active seats (feat/studio-offline-uncertainty-compare-r780, feat/windows-uncertainty-report-compare, fix/part36-ci-nested-parser-and-api-types) wait for their authoring sessions to settle before absorption; real code-signing stays owner-side (no certificate secret exists here — the lane records `signed: false` honestly); the SPA reproducibility panel for the r779 backend-first provenance APIs remains the seated next step; no browser run of the r776-era actions changed status this round (component tests + typecheck only).
