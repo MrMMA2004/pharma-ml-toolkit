@@ -209,7 +209,9 @@ def test_side_by_side_combine_preserves_disambiguated_column_names(client):
     )
     assert registered.status_code == 200, registered.text
     derived = registered.json()["dataset"]
-    assert derived["shape"] == [4, 6]
+    # Three columns from the left frame plus two from the right frame;
+    # the duplicate SMILES label is renamed, not duplicated or augmented.
+    assert derived["shape"] == [4, 5]
     assert derived["target"] == "pIC50"
 
 def test_merge_preflights_many_to_many_output_before_materializing(client):
