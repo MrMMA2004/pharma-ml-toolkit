@@ -1703,8 +1703,15 @@ async def import_gromacs_study(
         )
 
     total_bytes = 0
-    received: list[tuple[str, str | None, str, bytes]] = []
-    for upload, (root_name, filename, ligand_name) in zip(files, parsed_paths):
+    skipped_global_files = 0
+    received: list[tuple[str | None, str, bytes]] = []
+    for upload, (_, filename, ligand_name) in zip(files, parsed_paths):
+        # The legacy study's generated Global_plots directory is not a
+        # ligand source; ignore its contents before applying the metric
+        # extension whitelist (it may contain PNG/SVG/PDF reports).
+        if ligand_name is not None and ligand_name.casefold() == "global_plots":
+            skipped_global_files += 1
+            continue
         suffix = Path(filename).suffix.lower()
         if suffix not in {".xvg", ".ndx"}:
             raise HTTPException(
@@ -1723,10 +1730,14 @@ async def import_gromacs_study(
                 status_code=413,
                 detail=f"The selected study exceeds the {_MAX_MD_STUDY_TOTAL_BYTES}-byte total upload limit.",
             )
-        received.append((root_name, ligand_name, Path(filename).stem + suffix, data))
+        received.append((ligand_name, Path(filename).stem + suffix, data))
 
     study_name = parsed_paths[0][0]
     warnings: list[str] = []
+    if skipped_global_files:
+        warnings.append(
+            f"Skipped {skipped_global_files} file(s) in the legacy Global_plots output folder."
+        )
     from collections import defaultdict
 
     grouped: dict[str, list[str]] = defaultdict(list)
@@ -1737,12 +1748,9 @@ async def import_gromacs_study(
 
     with tempfile.TemporaryDirectory(prefix="pharmaml-gromacs-study-") as workdir:
         base = Path(workdir)
-        for root_name, ligand_path, filename, data in received:
+        for ligand_path, filename, data in received:
             # A flat root is one ligand named after the selected directory.
             requested_name = ligand_path or study_name
-            if requested_name == "Global_plots":
-                warnings.append("Skipped the legacy Global_plots output directory.")
-                continue
             group_key = requested_name.casefold()
             ligand_name = group_names.setdefault(group_key, requested_name)
             metric = classify_metric(filename)
