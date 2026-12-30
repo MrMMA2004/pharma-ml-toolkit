@@ -1032,6 +1032,24 @@ jobs:
           $source = Get-Content frontend/scripts/windows-native-save-dialog.ps1 -Raw
           $null = [scriptblock]::Create($source)
 
+      - name: Verify native Save As SHA-256 formatting under Windows PowerShell 5.1
+        shell: pwsh
+        run: |
+          $script = @'
+          $sha256 = [System.Security.Cryptography.SHA256]::Create()
+          try {
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes("abc")
+            $actual = [System.BitConverter]::ToString($sha256.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+          } finally {
+            $sha256.Dispose()
+          }
+          $expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          if ($actual -ne $expected) { throw "SHA-256 compatibility check failed: $actual" }
+          Write-Host "Windows PowerShell 5.1 SHA-256 formatting verified: $actual"
+          '@
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command $script
+          if ($LASTEXITCODE -ne 0) { throw "Windows PowerShell 5.1 SHA-256 compatibility check failed" }
+
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 
