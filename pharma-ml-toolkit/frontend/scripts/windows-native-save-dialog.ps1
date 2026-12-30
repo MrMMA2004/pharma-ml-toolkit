@@ -143,7 +143,22 @@ while ((Get-Date) -lt $deadline) {
             if (Test-Path -LiteralPath $target) {
                 $file = Get-Item -LiteralPath $target
                 if ($file.Length -gt 0) {
-                    $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+                    # Use the .NET hashing API instead of Get-FileHash.
+                    # The installed acceptance runner can invoke this script
+                    # in a PowerShell session where the FileHash module is
+                    # not imported; the framework crypto API is always present.
+                    $stream = [System.IO.File]::OpenRead($target)
+                    try {
+                        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+                        try {
+                            $hashBytes = $sha256.ComputeHash($stream)
+                            $hash = [System.Convert]::ToHexString($hashBytes).ToLowerInvariant()
+                        } finally {
+                            $sha256.Dispose()
+                        }
+                    } finally {
+                        $stream.Dispose()
+                    }
                     [pscustomobject]@{
                         saved = $true
                         path = $target
