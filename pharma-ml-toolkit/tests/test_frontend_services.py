@@ -83,7 +83,7 @@ def _frontend_path_set(source: str) -> set[str]:
         return "{" + name + "}"
 
     normalized = re.sub(
-        r"\$\{encodeURIComponent\(([A-Za-z_]\w*)\)\}",
+        r"\$\{encodeURIComponent\((?:[A-Za-z_]\w*\.)*([A-Za-z_]\w*)\)\}",
         parameter_path,
         source,
     )
