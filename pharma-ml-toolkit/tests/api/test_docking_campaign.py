@@ -275,6 +275,22 @@ def test_the_crashed_ligand_redo_rule(tmp_path: Path):
         }
 
 
+def test_campaign_resume_refuses_changed_engine_binary(durable_client, tmp_path: Path):
+    first = _submit(durable_client)
+    assert first.status_code == 200, first.text
+    body = first.json()
+    assert _wait_job(durable_client, body["job"]["job_id"], auth_headers()) == "COMPLETED"
+
+    engine_path = tmp_path / "bin" / ("vina.bat" if os.name == "nt" else "vina")
+    original = engine_path.read_text(encoding="utf-8")
+    marker = "\nREM modified engine identity\n" if os.name == "nt" else "\n# modified engine identity\n"
+    engine_path.write_text(original + marker, encoding="utf-8")
+
+    resumed = _submit(durable_client, campaign_id=body["campaign_id"])
+    assert resumed.status_code == 409, resumed.text
+    assert "engine binary" in resumed.json()["detail"]
+
+
 def test_legacy_campaign_with_outputs_cannot_be_resumed_without_provenance(
     durable_client, tmp_path: Path
 ):
