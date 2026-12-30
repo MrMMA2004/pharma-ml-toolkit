@@ -246,7 +246,7 @@ def test_nested_classification_validation_preserves_grouped_class_labels(client)
         "x1": (index % 2) * 3 + index / 200,
         "x2": index / 20,
         "batch": [f"plate-{i // 12:02d}" for i in index],
-        "y": np.where(index % 2, "01", "1"),
+        "y": np.where(index % 2, "pos", "neg"),
     })
     dataset_id = _upload(client, frame)
     response = client.post(
@@ -266,7 +266,7 @@ def test_nested_classification_validation_preserves_grouped_class_labels(client)
     result = response.json()["result"]
     assert result["task"] == "classification"
     assert result["model"] == "logistic_regression"
-    assert result["classes"] == ["01", "1"]
+    assert result["classes"] == ["neg", "pos"]
     assert result["split_strategy"] == "group_kfold"
     assert len(result["folds"]) == 3
     assert all(0 <= fold["balanced_accuracy"] <= 1 for fold in result["folds"])

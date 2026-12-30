@@ -701,6 +701,23 @@ def generative_score_transform_preview(
         )
     if any(not math.isfinite(float(value)) for value in req.params.values()):
         raise HTTPException(status_code=422, detail="Transform parameters must all be finite numbers.")
+    # The windowed transforms need a meaningful window and a positive
+    # steepness: an inverted window would silently flip the desirability
+    # and a non-positive k would flatten it, so the preview fails closed.
+    # (The library itself still admits the documented high == low hard-step
+    # degenerate case; only the strictly inverted window is rejected here.)
+    preview_params = {key.strip().lower(): float(value) for key, value in req.params.items()}
+    if "low" in preview_params and "high" in preview_params and preview_params["low"] > preview_params["high"]:
+        raise HTTPException(
+            status_code=422,
+            detail="The transform window is inverted: low must not exceed high "
+            f"(got low={preview_params['low']}, high={preview_params['high']}).",
+        )
+    if "k" in preview_params and preview_params["k"] <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail="The steepness parameter k must be positive.",
+        )
 
     try:
         transform = make_transform(req.transform, **req.params)
@@ -715,7 +732,7 @@ def generative_score_transform_preview(
     for smarts in alerts:
         query = Chem.MolFromSmarts(smarts)
         if query is None:
-            raise HTTPException(status_code=422, detail=f"Alert SMARTS could not be parsed: {smarts!r}")
+            raise HTTPException(status_code=422, detail=f"alert SMARTS could not be parsed: {smarts!r}")
         alert_queries.append((smarts, query))
     custom_alerts = CustomAlertsObjective(alerts) if alerts else None
 
