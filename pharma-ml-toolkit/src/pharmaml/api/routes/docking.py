@@ -1071,6 +1071,10 @@ def contacts(req: ContactsRequest, request: Request) -> dict:
         "cutoff": req.cutoff,
         "n_contacts": len(records),
         "interaction_classes": list(INTERACTION_CLASSES),
+        "classification_note": (
+            "distance-based geometric heuristics only; donor/acceptor direction, "
+            "protonation, formal charge and aromatic pi interactions are not inferred"
+        ),
         "contacts": [
             {
                 "ligand_serial": int(c.ligand_atom.serial),
