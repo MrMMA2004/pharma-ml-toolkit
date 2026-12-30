@@ -107,6 +107,17 @@ def _load_screen(request: Request, req: CellLineAnalysisRequest):
         columns=_MAX_SCREEN_COLUMNS,
         cells=5_000_000,
     )
+    for identifier_column in (req.cell_column, req.compound_column):
+        if identifier_column not in frame.columns:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Required identifier column {identifier_column!r} is not present in the screen.",
+            )
+        # Identifiers are keys, not measurements. StringDtype gives exact,
+        # stable joins to the expression matrix while preserving missing IDs.
+        frame[identifier_column] = frame[identifier_column].astype("string")
+    if req.tissue_column is not None and req.tissue_column in frame.columns:
+        frame[req.tissue_column] = frame[req.tissue_column].astype("string")
     try:
         screen = load_response_table(
             frame.reset_index(drop=True),
