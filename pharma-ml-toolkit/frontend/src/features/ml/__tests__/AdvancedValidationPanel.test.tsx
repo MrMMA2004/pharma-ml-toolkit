@@ -350,6 +350,6 @@ describe("AdvancedValidationPanel", () => {
     await user.upload(screen.getByLabelText("First uncertainty report (JSON)"), invalid);
     await user.upload(screen.getByLabelText("Second uncertainty report (JSON)"), valid);
     await user.click(screen.getByRole("button", { name: "Compare reports" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("First report lacks uncertainty-run provenance");
+    expect(await screen.findByRole("alert")).toHaveTextContent("First report uses an unsupported uncertainty-report schema.");
   });
 });
