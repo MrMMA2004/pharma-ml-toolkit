@@ -3,14 +3,14 @@
 **Date:** 2026-12-30  
 **Repository:** `MrMMA2004/pharma-ml-toolkit`  
 **Application scope:** `pharma-ml-toolkit/` desktop application only  
-**Base:** `main` at `565573530f663664e8113534fc91b14fc3cd9aaf`  
+**Base:** `main` at `21a330af87465062a2327d1ab2ab947cedd95f51`  
 **Working branch:** `fix/ml-feature-selection-job-lifecycle-part36-2026-12-30`
 
 ## Execution summary
 
-This branch adds defensive handling and UI tests for the Top-K feature-selection job response supported by the API. It is **not** a completion claim for the seven-phase release contract, and the reported GUI failure was not reproduced in a running desktop session.
+This branch strengthens the installed-Windows acceptance runner. It executes the real Top-K Feature Selection UI/API workflow on the imported QSAR sample, repeats that workflow during the installed-app soak, requires at least 20 Top-K cycles during a 45-minute run, and records process private memory, handles, and threads alongside the existing system/heap metrics.
 
-The reviewed GitHub tree contains 8,459 paths (3,079 under `pharma-ml-toolkit/`). The protected default branch was read at the base SHA above. No changes were made to the root Next.js console.
+An earlier defensive JobTracker integration was removed after GitHub CI exposed two regressions: the job tracker requires a completed backend startup handshake when constructed, and the extra English-only strings violated the existing Persian dictionary contract. More importantly, this Feature Selection button deliberately sends `mode: "sync"`; its normal route does not return a job. The original synchronous UI and its existing regression/i18n tests are restored byte-for-byte from current `main`. No unsupported root-cause claim is made for the reported GUI issue.
 
 ## Source-to-test trace
 
@@ -18,51 +18,54 @@ The reviewed GitHub tree contains 8,459 paths (3,079 under `pharma-ml-toolkit/`)
 
 | Layer | Current contract |
 |---|---|
-| UI | `frontend/src/features/ml/FeatureSelectionLane.tsx` validates K/CV and calls the ML client. |
-| Client | `frontend/src/services/ml/client.ts` posts `POST /api/v1/ml/feature-selection` and parses the `sync` / `job` response union. |
-| API schema and route | `src/pharmaml/api/routes/ml.py` defines `FeatureSelectionRequest.mode: Literal["job", "sync"]`; the route returns a synchronous report or submits `ml.feature_selection` to the existing JobManager. |
-| Domain engine | `_feature_selection_body` delegates to `top_k_report`; supervised selection remains fold-aware and unsupervised methods do not claim predictive relevance. |
-| Job lifecycle | `frontend/src/hooks/useJobTracking.ts`, `services/jobs/tracker.ts`, and `services/jobs/client.ts` provide WebSocket/REST state, result retrieval, and cooperative cancellation. |
-| Tests | `tests/api/test_ml_feature_selection.py` already contains a job-mode API contract test. The frontend lane test now covers the job response, authoritative REST result parsing, progress UI, and cancellation action. |
-
-The current Top-K button sends `mode: "sync"`; the inspected FastAPI route therefore returns `mode: "sync"` for this component's normal request. The job branch is a valid member of the client/API response union, but it is not normally reachable from this exact request without a contract change. This branch adds defensive handling and tests that branch; it does **not** establish that the job response caused the reported button failure. The synchronous path is preserved.
+| UI | `frontend/src/features/ml/FeatureSelectionLane.tsx` validates K/CV, sends `mode: "sync"`, and renders the real report. |
+| Client | `frontend/src/services/ml/client.ts` posts `POST /api/v1/ml/feature-selection` and parses the sync response. |
+| API schema and route | `src/pharmaml/api/routes/ml.py` validates the request and delegates to the feature-selection body. Job mode remains an API capability, but it is not requested by this UI control. |
+| Domain engine | `top_k_report` performs fold-aware supervised ranking and honest unsupervised variance/redundancy selection. |
+| Tests | Existing `MLFeatureSelection.i18n.test.tsx` and `FeatureSelectionLane.test.tsx` cover bilingual UI and the sync path. The installed Windows runner now exercises the actual UI click and checks the returned dataset id, method, K, selected columns and the unsupervised non-predictive claim. |
 
 ### Descriptor catalog / selected descriptor calculation
 
-The Datasets path was also traced separately:
+The separate Datasets path was traced:
 
 `DescriptorCatalogPanel` → `onApplyColumns` → `catalogColumns` in `DatasetsPage.tsx` → `chemistryApi.descriptors` → `POST /api/v1/chemistry/descriptors` → `_descriptors_body` → application `generate_descriptors` → `rdkit_descriptor_names` → `compute_descriptors(columns=...)`.
 
-Catalog identifiers such as `rdkit.MolWt` are mapped to RDKit engine names, and the compute engine accepts the requested subset. The Datasets page includes the exact catalog columns only when the descriptor set is `rdkit_all`; the UI labels the selection as applied to the next RDKit descriptors run. This descriptor-calculation flow is separate from Top-K statistical ranking. Its real GUI click and API effect were not reproduced or executed in this environment.
+Catalog IDs such as `rdkit.MolWt` are mapped to RDKit engine names; exact-column compute is implemented. The Datasets page includes those IDs only for `rdkit_all`. This is descriptor calculation, not Top-K statistical feature selection. The new installed-app acceptance runner retains the separate descriptor/fingerprint computation check.
 
-### Branch change
+## Installed Windows acceptance expansion
 
-The previous Top-K UI consumed only `response.mode === "sync"`. This branch adds the missing `job` branch using the existing JobTracker and JobManager contracts: status/progress, one-time REST result retrieval, typed failed/cancelled display, cancellation, and duplicate-submit gating. No new queue, persistence mechanism, or feature-selection engine is introduced.
+The existing Windows-2022 CI job builds and installs the real MSI, verifies the frozen sidecar handshake/health/auth/shutdown, probes packaged features/resources, launches the installed Tauri host/WebView2, and runs its 45-minute soak. This branch extends that installed-app runner:
 
-New UI copy is stored in the existing typed locale dictionaries. The new job-lifecycle entries are English in both dictionaries to honour the Part 36 English-only UI requirement; no Persian strings were added.
+- Runs Top-K once against the registered `QSAR regression set (pIC50)` sample using the unsupervised variance method with K=3.
+- During the 45-minute soak, runs fingerprint generation and Top-K every two minutes; the Top-K result is checked against the selected dataset and backend response contract.
+- Fails the acceptance run when fewer than 20 Top-K cycles complete.
+- Adds per-process baseline, ending, delta and peak handles/thread counts to the resource summary, alongside private bytes. No unsupported handle/thread growth threshold is invented before collecting a measured baseline.
+- Keeps the existing 10-workspace navigation, six imported StatPlots cases, descriptor/fingerprint reject accounting, table export SHA-256 readback, PK/PD ODE reference, and process/heap/RAM sampling.
 
-## Existing work that is not part of this branch
+This gives repeat Top-K evidence on the installed CPU runner. It does not certify DL/HPO repeated workloads or GPU execution.
 
-At the time of review, PRs #118 and #122 were open and carried overlapping Top-K-derived-dataset implementation work; PR #123 was open with a broad desktop GUI parity change. None of these open PRs was treated as merged evidence or modified by this task. Their code is not included in this branch.
+## CI findings and remediation
+
+The first frontend run on the earlier branch head completed 2,326 tests successfully and failed 10 tests across two files. The failures were traced to the added eager JobTracker initialization (the backend handshake was absent in isolated component tests) and English-only values added to the Persian dictionary. The JobTracker/UI/i18n patch was removed; the original four UI/source/test/locale files are restored from current `main`. A new CI run is queued for the new head; the repaired code is not yet marked green.
 
 ## Phase gate ledger
 
 | Phase | Status | Evidence / remaining gate |
 |---|---|---|
-| 0. Baseline and evidence | **PARTIAL / BLOCKED** | Remote source, tree, default-branch SHA, relevant UI/client/API/engine/tests, architecture references, descriptor catalog flow, and open PRs were inspected. The local canonical Skill Router, local working-tree status, reproducible desktop baseline, and resource capture could not be run because no repository checkout is available in this execution environment and the local Git remote lookup failed DNS resolution. |
-| 1. Repeated-computation freeze | **NOT STARTED — BLOCKED** | No local packaged application, process instrumentation, 20-cycle run, memory/thread/handle measurements, or 45–60 minute Windows soak was available. No performance threshold or speedup is claimed. |
-| 2. Hyperparameter optimization | **NOT COMPLETE** | The parity document distinguishes classical ML `GridSearchCV` from DL `HPOStudy`. No shared lifecycle implementation, study persistence/resume work, or real ML/DL HPO verification was performed in this branch. |
-| 3. Top-K and selected-feature workflow | **PARTIAL** | The optional job response is now handled defensively and frontend tests are added. The sync path is preserved. The reported GUI failure was not reproduced. Selected catalog descriptor/fingerprint computation and applying selected Top-K columns to a new derived dataset are not completed by this branch. |
-| 4. CPU/GPU compute and telemetry | **NOT STARTED — BLOCKED** | No compatible Windows/NVIDIA host or frozen GPU-enabled installer runner was available. GPU execution and CPU-temperature sensor claims are not certified. |
-| 5. Retire Visualization workspace | **NOT STARTED** | No complete seven-stage, per-capability migration matrix and owner-workflow test evidence was produced; therefore no Visualization navigation, page, or API was removed. |
-| 6. Integrated QA and Windows release | **NOT STARTED — BLOCKED** | No Windows EXE/MSI build, clean-machine install, packaged-app soak, CPU/GPU parity, or release evidence was generated. |
+| 0. Baseline and evidence | **PARTIAL / BLOCKED** | Remote source, tree, branch history, routes, clients, engines, tests, Windows workflow and relevant skills were inspected. No local checkout is available, so the canonical Skill Router CLI, local clean-tree check and reproducible local baseline were not run. |
+| 1. Repeated-computation freeze | **IN PROGRESS — CI EVIDENCE PENDING** | The installed MSI soak now checks at least 20 real Top-K cycles and samples process private memory, handles, threads, WebView2 heap, system CPU and RAM. It has not yet completed on this branch head. The existing CI soak also repeats fingerprints and PK/PD ODE, but it is not a full mixed ML/DL/HPO 20-cycle campaign. |
+| 2. Hyperparameter optimization | **NOT COMPLETE** | The parity document distinguishes classical ML `GridSearchCV` from DL `HPOStudy`. No persisted/resumable end-to-end HPO change or ML/DL best-parameter training proof was implemented in this slice. |
+| 3. Top-K and selected-feature workflow | **PARTIAL** | The sync Top-K UI remains unchanged. The new installed acceptance runner adds repeat real Top-K verification. Applying the selected Top-K feature set to a provenance-backed derived dataset is not implemented here. Descriptor catalog exact-column compute remains a separate existing workflow. |
+| 4. CPU/GPU compute and telemetry | **PARTIAL / GPU BLOCKED** | Windows CPU packaging/source runners are available in CI; this branch's installed Windows runner is being extended. No compatible NVIDIA GPU runner was used, and GPU execution/VRAM/temperature are not certified. |
+| 5. Retire Visualization workspace | **NOT STARTED** | The required per-capability migration matrix is not complete. No Visualization navigation/page/API is removed. Existing CI still checks the current 10-workspace surface, so it is not evidence for the 9-workspace post-migration target. |
+| 6. Integrated QA and Windows release | **IN PROGRESS — CI PENDING** | CI has previously passed frontend type-check/build, browser boot/full-stack smoke, Windows engine smoke, and multiple Python wheels on the earlier head. The updated component suite, API suite, Tauri MSI installation and new 45-minute soak must pass on the current head; no final release approval is claimed. |
 
 ## Skill routing and engineering references
 
-The complete root `AGENTS.md`, router `SKILL.md`, routing policy, workflow matrix, and the following complete Skill files were read from the repository:
+The complete root `AGENTS.md`, router `SKILL.md`, routing policy and workflow matrix, plus the following complete Skills were read:
 
 - `.agents/skills/pharmaml-skill-router/SKILL.md`
-- `.agents/skills/repo-scan/SKILL.md` (bootstrap instructions reviewed; no external skill installation performed)
+- `.agents/skills/repo-scan/SKILL.md` (bootstrap reviewed; no external skill installation performed)
 - `.agents/skills/codebase-onboarding/SKILL.md`
 - `.agents/skills/specialized/architecture-audit/SKILL.md`
 - `.agents/skills/specialized/integration-audit/SKILL.md`
@@ -72,33 +75,29 @@ The complete root `AGENTS.md`, router `SKILL.md`, routing policy, workflow matri
 - `.agents/skills/scientific/scientific-ml-validation/SKILL.md`
 - `.agents/skills/python/python-engineering/SKILL.md`
 - `.agents/skills/react-testing/SKILL.md`
+- `.agents/skills/react-performance/SKILL.md`
+- `.agents/skills/scientific/cheminformatics-validation/SKILL.md`
 
-**Canonical router execution:** BLOCKED — the router CLI requires a checked-out repository. Its code and policy were inspected, but `python3 .agents/skills/pharmaml-skill-router/scripts/route.py ...` was not run and no router output is claimed.
+**Canonical router execution:** BLOCKED — the router source and policy were inspected, but `python3 .agents/skills/pharmaml-skill-router/scripts/route.py ...` was not run because no repository checkout is available in this environment. No router output is claimed.
 
 ## Verification record
 
 | Check | Result |
 |---|---|
-| Remote source trace and API/JobManager contract review | Inspected via GitHub source |
-| Existing API job-mode test | Source inspected; **not run in this environment** |
-| New frontend job-mode result test | Added; **not run in this environment** |
-| New frontend cancellation/progress test | Added; **not run in this environment** |
-| Descriptor catalog stable-ID mapping and exact-column engine path | Source inspected; tests **not run** |
-| `python3 -m pytest pharma-ml-toolkit/tests/api/test_ml_feature_selection.py -q` | **NOT RUN** — no local checkout/runtime |
-| `cd pharma-ml-toolkit/frontend && npx vitest run src/features/ml/__tests__/FeatureSelectionLane.test.tsx` | **NOT RUN** — no local checkout/runtime |
-| Frontend build, lint, complete regression suites | **NOT RUN** — no local checkout/runtime |
-| Canonical Skill Router command | **BLOCKED** — no local checkout |
-| Windows installer / soak / GPU-host verification | **BLOCKED** — no suitable Windows/NVIDIA host |
-
-The attempted local Git remote lookup failed with DNS resolution for `github.com`; repository reads and branch publication were performed through the connected GitHub integration. Automated GitHub Actions results, if triggered by the branch update, must be checked separately and are not represented as local test runs.
-
-## Skills recorded for this change
-
-`pharmaml-skill-router` (policy read; CLI blocked), `architecture-audit`, `integration-audit`, `scientific-ml-validation`, `python-engineering`, `react-testing`, `regression-and-qa`, `security-audit`, and `performance-profiling`. Repository onboarding and repo-scan bootstrap files were also read; no external skill was installed.
+| Existing ML Feature Selection source and i18n/test files | Restored byte-for-byte from current `main` after CI regression diagnosis |
+| New installed Top-K smoke helper | Added; current-head CI pending |
+| 20-cycle Top-K soak gate | Added; current-head CI pending |
+| Per-process handles/threads trend summary | Added; current-head CI pending |
+| Earlier frontend build/type-check | Passed on prior head; must re-run on current head |
+| Earlier boot/full-stack Playwright | Passed on prior head; must re-run on current head |
+| Earlier generic CI matrices / Windows engine smoke | Passed on prior head; not a current-head result |
+| Failed earlier Vitest run | 2,326 passed, 10 failed; caused by now-removed eager JobTracker + Persian dictionary mismatch |
+| Local pytest/Vitest/build | **NOT RUN** — no local checkout/runtime |
+| Current-head CI + Windows MSI/soak | **PENDING** |
 
 ## Change inventory
 
-- `frontend/src/features/ml/FeatureSelectionLane.tsx` — consume job-mode responses; track status/progress; retrieve and parse the stored result; surface failed/cancelled/result-fetch errors; expose cancellation; prevent duplicate submissions while active.
-- `frontend/src/features/ml/__tests__/FeatureSelectionLane.test.tsx` — cover completed job result retrieval and active-job cancellation.
-- `frontend/src/services/i18n/en.ts`, `frontend/src/services/i18n/fa.ts` — add matching English-only job lifecycle copy.
-- `docs/QA/PART36_ENGINEERING_EXECUTION_STATUS.md` — record source trace, scope, skill review, verification limits, and open phase gates.
+- `frontend/scripts/installed-studio-acceptance.mjs` — repeat real Top-K and fingerprint cycles every two minutes during the installed Windows soak; enforce 20+ Top-K runs; report process private memory, handles and threads.
+- `docs/QA/PART36_ENGINEERING_EXECUTION_STATUS.md` — update scope, failure/remediation evidence, current phase gates, and CI limitations.
+
+The earlier experimental JobTracker changes are intentionally reverted. The current branch remains a draft PR and is not merged.

@@ -16,55 +16,16 @@
  *     bounds         the browser; no dataset selected states the
  *                     honest next step;
  *   the 422         — the backend's typed refusal (a supervised
- *                     method without a target) surfaces verbatim;
- *   the job         — a job-mode response is tracked, its completed
- *                     result is fetched through REST, and cancellation
- *                     remains available while the job is active.
+ *                     method without a target) surfaces verbatim.
  */
 
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { featureSelectionMock, jobsResultMock, cancelJobMock, trackerState } = vi.hoisted(() => ({
-  featureSelectionMock: vi.fn(),
-  jobsResultMock: vi.fn(),
-  cancelJobMock: vi.fn(),
-  trackerState: { state: "COMPLETED" as string },
-}));
-vi.mock("@/services/ml/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/services/ml/client")>();
-  return { ...actual, mlApi: { ...actual.mlApi, featureSelection: featureSelectionMock } };
-});
-vi.mock("@/services/jobs/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/services/jobs/client")>();
-  return { ...actual, jobsApi: { ...actual.jobsApi, result: jobsResultMock } };
-});
-vi.mock("@/hooks/useJobTracking", () => ({
-  useJob: (jobId: string | null) => ({
-    snapshot: jobId === "job-top-k" ? {
-      job_id: jobId,
-      view: {
-        job_id: jobId,
-        operation: "ml.feature_selection",
-        workspace: "ml",
-        state: trackerState.state,
-        created_at: "2026-12-30T00:00:00Z",
-        started_at: "2026-12-30T00:00:01Z",
-        completed_at: trackerState.state === "COMPLETED" ? "2026-12-30T00:00:02Z" : null,
-        progress: trackerState.state === "COMPLETED" ? 100 : 42,
-        stage: trackerState.state === "COMPLETED" ? "completed" : "ranking features",
-        configuration: { dataset_id: "ds-20250601-0001" },
-        cancellation: "none",
-        error: null,
-        result_ready: trackerState.state === "COMPLETED",
-      },
-      lastEvent: null,
-      lastError: null,
-    } : null,
-    cancel: cancelJobMock,
-    refresh: vi.fn(),
-  }),
+const featureSelectionMock = vi.hoisted(() => vi.fn());
+vi.mock("@/services/ml/client", () => ({
+  mlApi: { featureSelection: featureSelectionMock },
 }));
 
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
@@ -103,44 +64,6 @@ const SUPERVISED_REPORT = {
   fewerThanKReason: null,
 };
 
-const JOB = {
-  job_id: "job-top-k",
-  operation: "ml.feature_selection",
-  workspace: "ml",
-  state: "QUEUED",
-  created_at: "2026-12-30T00:00:00Z",
-  started_at: null,
-  completed_at: null,
-  progress: 0,
-  stage: "queued",
-  configuration: { dataset_id: "ds-20250601-0001" },
-  cancellation: "none",
-  error: null,
-};
-
-const SUPERVISED_REPORT_RAW = {
-  method: "f_classif",
-  k: 2,
-  cv: 5,
-  random_state: null,
-  feature_ids: ["molwt", "logp", "tpsa"],
-  engine_version: "1.2.291",
-  dataset_id: "ds-20250601-0001",
-  per_fold: [
-    { fold: 0, selected: ["molwt", "logp"], scores: { molwt: 12.1, logp: 8.2, tpsa: 1.1 } },
-  ],
-  frequency: [
-    { feature: "molwt", folds_selected: 5 },
-    { feature: "logp", folds_selected: 5 },
-    { feature: "tpsa", folds_selected: 0 },
-  ],
-  selected_columns: ["molwt", "logp"],
-  claims_predictive_relevance: true,
-  selection_note: "supervised scores are fit inside each CV fold (never on the full dataset); selected_columns lists the features chosen in EVERY fold",
-  scores: null,
-  fewer_than_k_reason: null,
-};
-
 const UNSUPERVISED_REPORT = {
   method: "redundancy",
   k: 3,
@@ -165,11 +88,6 @@ const UNSUPERVISED_REPORT = {
 
 beforeEach(() => {
   featureSelectionMock.mockReset();
-  jobsResultMock.mockReset();
-  cancelJobMock.mockReset();
-  trackerState.state = "COMPLETED";
-  cancelJobMock.mockResolvedValue(undefined);
-  jobsResultMock.mockResolvedValue({ job_id: JOB.job_id, result: SUPERVISED_REPORT_RAW });
 });
 
 describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
@@ -205,27 +123,6 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     expect(
       screen.getByText(/fit inside each CV fold/),
     ).toBeInTheDocument();
-  });
-
-  it("tracks a job-mode response and renders the result from the authoritative REST result", async () => {
-    featureSelectionMock.mockResolvedValue({ mode: "job", job: JOB });
-    trackerState.state = "COMPLETED";
-    render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.click(screen.getByRole("button", { name: "Run the selection (sync)" }));
-    await waitFor(() => expect(featureSelectionMock).toHaveBeenCalledWith(expect.objectContaining({ mode: "sync" })));
-    await waitFor(() => expect(jobsResultMock).toHaveBeenCalledWith(JOB.job_id));
-    await waitFor(() => expect(screen.getByText(/2 column\(s\) selected in every fold/)).toBeInTheDocument());
-    expect(screen.getAllByText("molwt").length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("allows cancellation while a feature-selection job is running", async () => {
-    featureSelectionMock.mockResolvedValue({ mode: "job", job: JOB });
-    trackerState.state = "RUNNING";
-    render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.click(screen.getByRole("button", { name: "Run the selection (sync)" }));
-    expect(await screen.findByRole("progressbar", { name: "Feature-selection progress" })).toHaveAttribute("aria-valuenow", "42");
-    await userEvent.click(screen.getByRole("button", { name: "Cancel job" }));
-    await waitFor(() => expect(cancelJobMock).toHaveBeenCalledOnce());
   });
 
   it("paints the unsupervised honesty: no predictive relevance + the fewer-than-k reason", async () => {
