@@ -525,6 +525,31 @@ class TestScoring:
         with pytest.raises(DataValidationError, match="columns list is empty"):
             consensus_rescore(pd.DataFrame({"a": [1.0]}), columns=[])
 
+    def test_ligand_efficiency_rejects_non_finite_scores(self) -> None:
+        for value in (float("nan"), float("inf"), float("-inf"), "not-a-score", True):
+            with pytest.raises(DataValidationError, match="finite numeric"):
+                ligand_efficiency(value, 20)
+
+    def test_consensus_rejects_non_finite_weights_and_duplicate_columns(self) -> None:
+        frame = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]})
+        for weights in ([float("nan"), 1.0], [float("inf"), 1.0], [True, 1.0]):
+            with pytest.raises(DataValidationError, match="finite numbers"):
+                consensus_rescore(frame, ["a", "b"], weights=weights)
+        with pytest.raises(DataValidationError, match="unique"):
+            consensus_rescore(frame, ["a", "a"])
+        # Large but finite weights are safely rescaled rather than
+        # overflowing their sum and poisoning the consensus.
+        result = consensus_rescore(frame, ["a", "b"], weights=[1e308, 1e308])
+        assert result.notna().all()
+
+    def test_ligand_efficiency_series_masks_infinite_scores(self) -> None:
+        frame = pd.DataFrame(
+            {"best_lowest_energy": [float("inf"), -10.0], "num_heavy_atoms": [20, 25]}
+        )
+        result = ligand_efficiency_series(frame)
+        assert pd.isna(result.iloc[0])
+        assert result.iloc[1] == pytest.approx(0.4)
+
     def test_consensus_empty_frame_raises(self) -> None:
         frame = pd.DataFrame({"e": pd.Series(dtype=float), "n": pd.Series(dtype=float)})
         with pytest.raises(DataValidationError, match="frame is empty"):
