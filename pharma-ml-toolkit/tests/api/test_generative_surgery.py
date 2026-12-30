@@ -93,7 +93,7 @@ def test_scaffold_hop_breed_is_seeded_bounded_and_artifact_backed(client):
     assert body["litter"] == second.json()["litter"]
     assert body["artifact"]["kind"] == "figure"
     assert body["artifact"]["provenance"]["context"]["operation"] == "scaffold-hop"
-    assert "not a synthesis or activity prediction" in body["summary"]
+    assert "no child is a synthesis or activity prediction" in body["summary"]
 
 
 def test_molecule_surgery_rejects_bad_inputs_and_requires_session(client):
