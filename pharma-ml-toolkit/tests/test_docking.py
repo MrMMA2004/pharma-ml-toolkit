@@ -87,6 +87,30 @@ class TestGridComputation:
         with pytest.raises(DataValidationError):
             compute_grid_box(ligand, padding=-1.0)
 
+    def test_non_finite_coordinates_and_grid_parameters_are_rejected(
+        self, tmp_path
+    ) -> None:
+        ligand = tmp_path / "non-finite.pdbqt"
+        ligand.write_text(
+            f"ATOM      1  C   LIG A   1    {float('nan'):8.3f}{0.0:8.3f}{0.0:8.3f}  1.00  0.00     C\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(DockingParseError, match="non-finite"):
+            compute_grid_box(ligand)
+
+        ligand.write_text(
+            "ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00     C\n",
+            encoding="utf-8",
+        )
+        for kwargs in (
+            {"padding": float("nan")},
+            {"spacing": float("inf")},
+            {"npts": (1, 60, 60)},
+            {"npts": (60, 60)},
+        ):
+            with pytest.raises(DataValidationError):
+                compute_grid_box(ligand, **kwargs)
+
     def test_padding_grows_npts_to_enclose_ligand_plus_margin(
         self, tmp_path
     ) -> None:
