@@ -908,6 +908,26 @@ class TestDockingPlots:
             "best_num_in_cluster": rng.integers(1, 40, size=10),
         })
 
+    def test_docking_plots_ignore_infinite_scores(self, close_all):
+        summary = pd.DataFrame({
+            "folder": ["finite_a", "positive_inf", "finite_b", "negative_inf"],
+            "best_lowest_energy": [-7.0, float("inf"), -9.0, float("-inf")],
+        })
+        fig = plot_energy_distribution(summary)
+        assert "median score = -8" in [
+            text.get_text() for text in fig.axes[0].get_legend().get_texts()
+        ]
+        ranked = plot_top_ligands(summary, top_n=None)
+        assert len(ranked.axes[0].patches) == 2
+
+    def test_consensus_plot_drops_infinite_values(self, close_all):
+        frame = pd.DataFrame({
+            "ligand": ["A", "B", "C"],
+            "consensus": [0.2, float("inf"), 0.9],
+        })
+        fig = plot_consensus_ranking(frame)
+        assert [tick.get_text() for tick in fig.axes[0].get_yticklabels()] == ["A", "C"]
+
     def test_energy_distribution(self, close_all):
         fig = plot_energy_distribution(self._summary())
         assert any("median" in t.get_text() for t in fig.axes[0].get_legend().get_texts())
