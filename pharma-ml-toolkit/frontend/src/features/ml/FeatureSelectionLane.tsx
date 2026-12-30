@@ -69,6 +69,9 @@ export function FeatureSelectionLane({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TopKReportView | null>(null);
+
+  const { t } = useTranslation();
+  const featureSelectionStrings = t.mlFeatureSelection;
   const [jobId, setJobId] = useState<string | null>(null);
   const relayed = useRef(false);
   const { snapshot, cancel } = useJob(jobId);
@@ -152,8 +155,6 @@ export function FeatureSelectionLane({
   // echo tail), the aria-labels, and every backend VALUE (the selected
   // column names, the per-fold sets, the scores, the host's own
   // selection note and fewer-than-k reason) stay machine verbatim.
-  const { t } = useTranslation();
-  const featureSelectionStrings = t.mlFeatureSelection;
 
   const run = useCallback(async () => {
     if (selected === null) {
