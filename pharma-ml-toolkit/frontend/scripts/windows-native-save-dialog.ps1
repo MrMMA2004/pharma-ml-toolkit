@@ -141,6 +141,9 @@ while ((Get-Date) -lt $deadline) {
             continue
         }
 
+        # Prefer an actual File name edit field when Windows exposes one.
+        # The Windows 11 Common Item Dialog may expose only the Explorer
+        # SearchEditBox to UI Automation; that is NOT the filename field.
         $editCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::Edit
@@ -149,13 +152,12 @@ while ((Get-Date) -lt $deadline) {
             [System.Windows.Automation.TreeScope]::Descendants,
             $editCondition
         )
-        if ($edits.Count -eq 0) {
-            throw "Native save dialog '$name' has no accessible filename edit control."
-        }
-
         # Prefer the common-dialog File name field (AutomationId 1001).
         # Some Windows builds expose the label instead, so keep a readable
-        # fallback and report candidates when neither is identifiable.
+        # fallback and report candidates when neither is identifiable. When
+        # no edit matches (recent Windows 11 dialogs can omit the File name
+        # edit from UIA entirely), the access-key fallback below takes over
+        # instead of failing the whole export.
         $edit = $null
         $editCandidates = @()
         for ($j = 0; $j -lt $edits.Count; $j++) {
@@ -168,12 +170,8 @@ while ((Get-Date) -lt $deadline) {
                 break
             }
         }
-        if ($null -eq $edit) {
-            if ($edits.Count -eq 1) {
-                $edit = $edits.Item(0)
-            } else {
-                throw "Could not identify the native filename field in '$name'. Candidates: $($editCandidates -join ' | ')"
-            }
+        if ($null -eq $edit -and $edits.Count -eq 1) {
+            $edit = $edits.Item(0)
         }
 
         $nativeHandle = [IntPtr]$window.Current.NativeWindowHandle
@@ -184,34 +182,74 @@ while ((Get-Date) -lt $deadline) {
         if (-not [NativeSaveDialogWindow]::SetForegroundWindow($nativeHandle)) {
             throw "Could not bring native save dialog '$name' to the foreground."
         }
+        Start-Sleep -Milliseconds 200
 
-        $rectangle = $edit.Current.BoundingRectangle
-        if ($rectangle.IsEmpty -or $rectangle.Width -le 0 -or $rectangle.Height -le 0) {
-            throw "Native save dialog '$name' filename field has no usable screen rectangle."
+
+        if ($null -ne $edit) {
+            # Avoid ValuePattern.SetValue: the common-dialog provider can
+            # block COM calls. Focus the measured filename control and use
+            # the Windows input queue instead.
+            $rectangle = $edit.Current.BoundingRectangle
+            if ($rectangle.IsEmpty -or $rectangle.Width -le 0 -or $rectangle.Height -le 0) {
+                throw "Native save dialog '$name' filename field has no usable screen rectangle."
+            }
+            $clickX = [int]($rectangle.X + ($rectangle.Width / 2))
+            $clickY = [int]($rectangle.Y + ($rectangle.Height / 2))
+            [NativeSaveDialogWindow]::SetCursorPos($clickX, $clickY) | Out-Null
+            [NativeSaveDialogWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+            [NativeSaveDialogWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+            Start-Sleep -Milliseconds 200
+        } else {
+            # Recent Windows 11 Save As dialogs can omit the File name
+            # edit from UIA entirely. Use the dialog's File name access key
+            # rather than typing into the similarly exposed SearchEditBox.
+            [System.Windows.Forms.SendKeys]::SendWait("%n")
+            Start-Sleep -Milliseconds 200
+            $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+            if ($null -eq $focused) {
+                throw "Native save dialog '$name' did not expose a focused File name control. UIA edits: $($editCandidates -join ' | ')"
+            }
+            $focusedId = $focused.Current.AutomationId
+            if ($focusedId -eq "SearchEditBox" -or $focused.Current.Name -match "^Search") {
+                throw "Native save dialog '$name' stayed on the Search box after the File name access key. UIA edits: $($editCandidates -join ' | ')"
+            }
         }
-        $clickX = [int]($rectangle.X + ($rectangle.Width / 2))
-        $clickY = [int]($rectangle.Y + ($rectangle.Height / 2))
-        [NativeSaveDialogWindow]::SetCursorPos($clickX, $clickY) | Out-Null
-        [NativeSaveDialogWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
-        [NativeSaveDialogWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-        Start-Sleep -Milliseconds 250
 
         [System.Windows.Forms.SendKeys]::SendWait("^a")
         [System.Windows.Forms.SendKeys]::SendWait($target)
         Start-Sleep -Milliseconds 300
 
-        # Do not dismiss the dialog until the focused control reports the
-        # requested target. This catches focus failures while the dialog
-        # remains open and includes the actual UIA fields in the failure.
-        $valuePattern = $edit.GetCurrentPattern(
-            [System.Windows.Automation.ValuePattern]::Pattern
-        )
-        $enteredValue = [string]$valuePattern.Current.Value
-        if ($enteredValue.Trim('"') -ne $target -and
-            $enteredValue.Trim('"') -ne [System.IO.Path]::GetFileName($target)) {
-            throw "Native filename field did not accept the requested target. Entered='$enteredValue'; expected='$target'; controls=$($editCandidates -join ' | ')"
+        # Do not dismiss the dialog until a control reports the requested
+        # target. When the filename edit was identified, verify it strictly
+        # through its ValuePattern; otherwise verify the focused element
+        # tolerantly (some Common Item Dialog controls expose no pattern).
+        $verifyTarget = $edit
+        if ($null -eq $verifyTarget) {
+            $verifyTarget = [System.Windows.Automation.AutomationElement]::FocusedElement
+        }
+        if ($null -ne $verifyTarget -and $verifyTarget.Current.AutomationId -eq "SearchEditBox") {
+            throw "Native save dialog '$name' typed the target into Search instead of File name. UIA edits: $($editCandidates -join ' | ')"
+        }
+        if ($null -ne $verifyTarget) {
+            try {
+                $valuePattern = $verifyTarget.GetCurrentPattern(
+                    [System.Windows.Automation.ValuePattern]::Pattern
+                )
+                $enteredValue = [string]$valuePattern.Current.Value
+                if ($enteredValue -and
+                    $enteredValue.Trim('"') -ne $target -and
+                    $enteredValue.Trim('"') -ne [System.IO.Path]::GetFileName($target)) {
+                    throw "Native filename field did not accept the requested target. Entered='$enteredValue'; expected='$target'; controls=$($editCandidates -join ' | ')"
+                }
+            } catch {
+                if ($_.Exception.Message -like "Native filename*did not accept*") { throw }
+                # Some Common Item Dialog controls do not expose ValuePattern;
+                # the final non-empty file and SHA-256 checks remain mandatory.
+            }
         }
 
+        # Submit through the Save button's InvokePattern when it is exposed;
+        # fall back to the dialog's default (ENTER) when it is not.
         $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::Button
@@ -228,12 +266,13 @@ while ((Get-Date) -lt $deadline) {
                 break
             }
         }
-        if ($null -eq $saveButton) {
-            throw "Native save dialog '$name' has no accessible Save button."
+        if ($null -ne $saveButton) {
+            $saveButton.GetCurrentPattern(
+                [System.Windows.Automation.InvokePattern]::Pattern
+            ).Invoke()
+        } else {
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
         }
-        $saveButton.GetCurrentPattern(
-            [System.Windows.Automation.InvokePattern]::Pattern
-        ).Invoke()
 
         $writeDeadline = (Get-Date).AddSeconds(20)
         while ((Get-Date) -lt $writeDeadline) {
