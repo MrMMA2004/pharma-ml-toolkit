@@ -159,6 +159,7 @@ def test_generative_rest_surface_covered() -> None:
         "/api/v1/generative/rnn/train",
         "/api/v1/generative/rnn/sample",
         "/api/v1/generative/optimize",
+        "/api/v1/generative/scoring/preview",
         # GEN-2 (r378, the roadmap's row 5): the MOSES metrics lane
         "/api/v1/generative/metrics",
         "/api/v1/artifacts/figure",
