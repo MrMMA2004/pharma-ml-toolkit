@@ -227,6 +227,22 @@ def test_the_campaign_runs_resumes_and_the_census_reads_it(
     assert "file-presence heuristic" in result2["note"]
     assert "Vina's own vocabulary" in result2["note"]
 
+    # A campaign id is immutable with respect to receptor, ligand,
+    # engine build and docking parameters.  Changing ligand text must be
+    # rejected BEFORE the existing on-disk campaign inputs are overwritten.
+    original_ligand = (
+        campaign_dir / "ligands" / "lig1.pdbqt"
+    ).read_text(encoding="utf-8")
+    changed = [dict(row) for row in THREE_LIGANDS]
+    changed[0]["text"] += "\nREMARK altered input\n"
+    conflict = _submit(client, campaign_id=campaign_id, ligands=changed)
+    assert conflict.status_code == 409, conflict.text
+    assert (
+        campaign_dir / "ligands" / "lig1.pdbqt"
+    ).read_text(encoding="utf-8") == original_ligand
+    assert (campaign_dir / "campaign.request.json").is_file()
+
+
 
 def test_the_crashed_ligand_redo_rule(tmp_path: Path):
     # the engine's own census semantics, fixture-pinned WITHOUT any
@@ -257,6 +273,20 @@ def test_the_crashed_ligand_redo_rule(tmp_path: Path):
         assert r.json()["census"] == {
             "total": 3, "docked": 1, "remaining": 2, "collisions": 0,
         }
+
+
+def test_legacy_campaign_with_outputs_cannot_be_resumed_without_provenance(
+    durable_client, tmp_path: Path
+):
+    campaign_dir = tmp_path / "data" / "campaigns" / "legacy-campaign"
+    (campaign_dir / "out").mkdir(parents=True)
+    (campaign_dir / "out" / "lig1_out.pdbqt").write_text("old pose\n")
+    (campaign_dir / "out" / "lig1.log").write_text("old log\n")
+
+    response = _submit(durable_client, campaign_id="legacy-campaign")
+    assert response.status_code == 409, response.text
+    assert "no provenance manifest" in response.json()["detail"]
+    assert not (campaign_dir / "campaign.request.json").exists()
 
 
 def test_the_honest_refusal_lanes(tmp_path: Path):
