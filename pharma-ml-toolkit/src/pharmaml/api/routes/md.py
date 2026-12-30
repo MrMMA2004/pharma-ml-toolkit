@@ -106,6 +106,7 @@ from pharmaml.md.readers import (
     load_trajectory,
     mdanalysis_available,
 )
+from pharmaml.md.study import MDStudy, metric_correlations, read_ligand_folder
 from pharmaml.md.trajectory import Topology, Trajectory, synthetic_trajectory
 from pharmaml.md.xvg import (
     XvgSeries,
@@ -115,7 +116,6 @@ from pharmaml.md.xvg import (
     parse_ndx_hbnum,
     parse_xvg,
 )
-from pharmaml.md.study import MDStudy, metric_correlations, read_ligand_folder
 from pharmaml.viz.md_plots import plot_md_series
 
 from ..content_types import CONTENT_TYPES
@@ -1595,13 +1595,11 @@ def _md_study_safe_windows_component(value: str) -> bool:
     device = value.split(".", 1)[0].upper()
     if device in {"CON", "PRN", "AUX", "NUL"}:
         return False
-    if (
+    return not (
         len(device) == 4
         and device[:3] in {"COM", "LPT"}
         and device[3] in "123456789"
-    ):
-        return False
-    return True
+    )
 
 
 def _md_study_relative_parts(raw_path: str) -> tuple[str, str, str | None]:
