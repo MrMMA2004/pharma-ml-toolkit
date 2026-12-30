@@ -49,19 +49,37 @@ while ((Get-Date) -lt $deadline) {
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::Edit
         )
-        $edit = $window.FindFirst(
+        $edits = $window.FindAll(
             [System.Windows.Automation.TreeScope]::Descendants,
             $editCondition
         )
-        if ($null -eq $edit) {
+        if ($edits.Count -eq 0) {
             throw "Native save dialog '$name' has no accessible filename edit control."
         }
 
-        # Windows' common Save As dialog may expose a UIA ValuePattern
-        # whose SetValue COM call blocks until the provider times out.
-        # Focus the real native dialog by HWND, click the filename edit's
-        # screen rectangle, and use the Windows input queue instead.
-        # The real Save As UI and the write/read-back checks below remain.
+        # Prefer the common-dialog File name field (AutomationId 1001).
+        # Some Windows builds expose the label instead, so keep a readable
+        # fallback and report candidates when neither is identifiable.
+        $edit = $null
+        $editCandidates = @()
+        for ($j = 0; $j -lt $edits.Count; $j++) {
+            $candidate = $edits.Item($j)
+            $automationId = $candidate.Current.AutomationId
+            $fieldName = $candidate.Current.Name
+            $editCandidates += ("id={0};name={1};class={2}" -f $automationId, $fieldName, $candidate.Current.ClassName)
+            if ($automationId -eq "1001" -or $fieldName -match "^(File name|File name:)$") {
+                $edit = $candidate
+                break
+            }
+        }
+        if ($null -eq $edit) {
+            if ($edits.Count -eq 1) {
+                $edit = $edits.Item(0)
+            } else {
+                throw "Could not identify the native filename field in '$name'. Candidates: $($editCandidates -join ' | ')"
+            }
+        }
+
         $nativeHandle = [IntPtr]$window.Current.NativeWindowHandle
         if ($nativeHandle -eq [IntPtr]::Zero) {
             throw "Native save dialog '$name' has no window handle."
@@ -80,12 +98,46 @@ while ((Get-Date) -lt $deadline) {
         [NativeSaveDialogWindow]::SetCursorPos($clickX, $clickY) | Out-Null
         [NativeSaveDialogWindow]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
         [NativeSaveDialogWindow]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
-        Start-Sleep -Milliseconds 200
+        Start-Sleep -Milliseconds 250
 
         [System.Windows.Forms.SendKeys]::SendWait("^a")
         [System.Windows.Forms.SendKeys]::SendWait($target)
-        Start-Sleep -Milliseconds 200
-        [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+        Start-Sleep -Milliseconds 300
+
+        # Do not dismiss the dialog until the focused control reports the
+        # requested target. This catches focus failures while the dialog
+        # remains open and includes the actual UIA fields in the failure.
+        $valuePattern = $edit.GetCurrentPattern(
+            [System.Windows.Automation.ValuePattern]::Pattern
+        )
+        $enteredValue = [string]$valuePattern.Current.Value
+        if ($enteredValue.Trim('"') -ne $target -and
+            $enteredValue.Trim('"') -ne [System.IO.Path]::GetFileName($target)) {
+            throw "Native filename field did not accept the requested target. Entered='$enteredValue'; expected='$target'; controls=$($editCandidates -join ' | ')"
+        }
+
+        $buttonCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+            [System.Windows.Automation.ControlType]::Button
+        )
+        $buttons = $window.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            $buttonCondition
+        )
+        $saveButton = $null
+        for ($j = 0; $j -lt $buttons.Count; $j++) {
+            $candidate = $buttons.Item($j)
+            if ($candidate.Current.Name -match '^Save$') {
+                $saveButton = $candidate
+                break
+            }
+        }
+        if ($null -eq $saveButton) {
+            throw "Native save dialog '$name' has no accessible Save button."
+        }
+        $saveButton.GetCurrentPattern(
+            [System.Windows.Automation.InvokePattern]::Pattern
+        ).Invoke()
 
         $writeDeadline = (Get-Date).AddSeconds(20)
         while ((Get-Date) -lt $writeDeadline) {

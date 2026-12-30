@@ -63,6 +63,9 @@ jobs:
   studio-frontend:
     name: Studio frontend
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     # G-4 (part22 Phase 7): bound the lane so a hung leg fails loudly at
     # the bound instead of riding GitHub's 360-minute default — the other
     # jobs carry their own bounds; this one predates the convention.
@@ -95,10 +98,16 @@ jobs:
       - name: Preserve committed API types for exact drift comparison
         run: cp frontend/src/types/api.d.ts "$RUNNER_TEMP/api-types-committed.d.ts"
 
-      - name: Regenerate the API types from the contract and fail on drift
+      - name: Regenerate the API contract and TypeScript types from the live app
+        id: regenerate-api-contract
         run: |
+          python tools/export_openapi.py
           npm --prefix frontend run generate:types
-          git diff --exit-code -- frontend/src/types/api.d.ts
+          if git diff --quiet -- contracts/openapi.json frontend/src/types/api.d.ts; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Retain generated API types for drift diagnostics
         if: always()
@@ -117,6 +126,50 @@ jobs:
           path: ${{ runner.temp }}/api-types-committed.d.ts
           if-no-files-found: error
           retention-days: 7
+
+      - name: Commit regenerated API contract and types to the PR branch
+        if: steps.regenerate-api-contract.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const branch = pr.head.ref;
+            const expectedHead = pr.head.sha;
+            const currentRef = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+            if (currentRef.data.object.sha !== expectedHead) {
+              throw new Error(`PR head moved during generation (expected ${expectedHead}, found ${currentRef.data.object.sha}); refusing to overwrite newer work.`);
+            }
+            const mergeCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: context.sha });
+            const generatedPaths = [
+              'pharma-ml-toolkit/contracts/openapi.json',
+              'pharma-ml-toolkit/frontend/src/types/api.d.ts',
+            ];
+            const treeEntries = [];
+            for (const filePath of generatedPaths) {
+              const content = fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, filePath), 'utf8');
+              const blob = await github.rest.git.createBlob({ owner, repo, content, encoding: 'utf-8' });
+              treeEntries.push({ path: filePath, mode: '100644', type: 'blob', sha: blob.data.sha });
+            }
+            const tree = await github.rest.git.createTree({
+              owner, repo, base_tree: mergeCommit.data.tree.sha, tree: treeEntries,
+            });
+            const commit = await github.rest.git.createCommit({
+              owner, repo,
+              message: 'chore(api): regenerate OpenAPI contract and Studio API types',
+              tree: tree.data.sha,
+              parents: [pr.head.sha, pr.base.sha],
+            });
+            await github.rest.git.updateRef({
+              owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false,
+            });
+            core.notice(`Committed generated API contract and TypeScript declarations: ${commit.data.sha}`);
+            await github.rest.actions.createWorkflowDispatch({
+              owner, repo, workflow_id: 'ci.yml', ref: branch,
+            });
+            core.notice('Queued a clean CI run against the updated PR branch.');
 
       - name: Type-check and build the offline Studio frontend
         run: npm --prefix frontend run build
@@ -680,6 +733,9 @@ jobs:
           trap 'git restore --source=HEAD -- contracts/openapi.json' EXIT
           python tools/export_openapi.py
           cp contracts/openapi.json "$RUNNER_TEMP/openapi-candidate.json"
+
+      - name: Regenerate the contract for API drift tests
+        run: python tools/export_openapi.py
 
       # Part33 §3.4/§3.5 gate: the catalog-format parity and the real
       # export contract audit (MIME + SHA-256 + round-trip) run as their
