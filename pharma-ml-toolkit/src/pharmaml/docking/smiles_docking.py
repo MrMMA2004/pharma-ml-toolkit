@@ -497,12 +497,16 @@ def dock_smiles_array(
             files: list[dict[str, Any]] = []
             for token in command:
                 candidate = Path(token)
+                if not candidate.is_file():
+                    resolved = shutil.which(token)
+                    candidate = Path(resolved) if resolved else candidate
                 if candidate.is_file():
+                    content = candidate.read_bytes()
                     files.append(
                         {
                             "path": str(candidate.resolve()),
-                            "size": candidate.stat().st_size,
-                            "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                            "size": len(content),
+                            "sha256": hashlib.sha256(content).hexdigest(),
                         }
                     )
             engine_identity[binary_name] = {"command": command, "files": files}
