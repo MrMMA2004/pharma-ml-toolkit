@@ -587,10 +587,11 @@ def run_docking_campaign(
             "run_vina_batch(skip_existing) writing every pose + log "
             "under the campaign folder — cancel at ligand N and every "
             "completed pose survives on disk; re-submit with the same "
-            "campaign_id to skip the completed ligands (the engine's "
-            "own file-presence heuristic: it does not match ligand "
-            "content, configuration, engine, or seed — its stated "
-            "caveat). The conf is Vina's own vocabulary (the box "
+            "campaign_id only after the API manifest has matched "
+            "the receptor and ligand content, docking parameters and "
+            "Vina executable bytes. The low-level engine skip rule is "
+            "still file-presence based and is not a standalone provenance "
+            "check. The conf is Vina's own vocabulary (the box "
             "sized in Å directly; spacing is stated, never applied)."
         ),
     }
