@@ -284,9 +284,16 @@ def kabsch_rmsd(
         raise DataValidationError(
             f"kabsch_rmsd needs equal atom counts, got {len(a)} and {len(b)}"
         )
-    if len(a) < 3:
-        # 1-2 points: translation-only alignment
-        return plain_rmsd(a, b, center=True)
+    if len(a) == 1:
+        # One point is removed exactly by the optimal translation.
+        return 0.0
+    if len(a) == 2:
+        # The optimal proper rotation aligns the two bond vectors. After
+        # centring, each atom is half a bond length from the origin, so the
+        # residual RMSD is half the absolute bond-length difference.
+        length_a = float(np.linalg.norm(a[1] - a[0]))
+        length_b = float(np.linalg.norm(b[1] - b[0]))
+        return abs(length_a - length_b) / 2.0
     rotation, translation = kabsch_transform(a, b)
     fitted = a @ rotation.T + translation
     return float(np.sqrt(np.mean(np.sum((fitted - b) ** 2, axis=1))))
@@ -330,6 +337,13 @@ def qcp_rmsd(
     0.0
     """
 
+    if (
+        isinstance(atol, (bool, np.bool_))
+        or not isinstance(atol, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(atol))
+        or atol < 0
+    ):
+        raise DataValidationError("atol must be a finite non-negative number")
     a = _as_coords(coords_a, "coords_a")
     b = _as_coords(coords_b, "coords_b")
     if len(a) != len(b):
@@ -356,7 +370,10 @@ def qcp_rmsd(
         lam = float(newton(quartic, (g_a + g_b) / 2.0, fprime=quartic_prime))
         if not math.isfinite(lam):
             raise RuntimeError("non-finite root")
-    except (RuntimeError, OverflowError):  # pragma: no cover - rare fallback
+    except (RuntimeError, OverflowError, ValueError, ZeroDivisionError, FloatingPointError):
+        # Degenerate or near-degenerate geometries can give Newton a zero
+        # derivative or a poorly conditioned quartic. The symmetric 4x4
+        # eigenproblem is a deterministic, numerically stable fallback.
         lam = float(np.max(np.linalg.eigvalsh(k)))
 
     n = len(a)
@@ -424,27 +441,25 @@ def hungarian_rmsd(
 _MAX_AUTOMORPHISMS = 200
 
 
-def _automorphism_permutations(mol: Any) -> list[tuple[int, ...]]:
-    """Every automorphism of the molecular graph (element + bond order).
+def _automorphism_permutations(
+    mol: Any, max_permutations: int = _MAX_AUTOMORPHISMS
+) -> list[tuple[int, ...]]:
+    """Enumerate bounded, stereochemistry-preserving graph automorphisms.
 
-    RDKit's ``GetSubstructMatches(mol, mol, uniquify=False)`` walks the
-    full match set; the identity is always first (RDKit's ordering),
-    which keeps degenerate comparisons on the fast path.  Capped at
-    :data:`_MAX_AUTOMORPHISMS`.
+    Request one match beyond the cap so RDKit itself stops enumeration once
+    truncation is known. Chirality-aware matching prevents an inverted
+    stereocentre from being treated as the same molecular pose.
     """
-    matches = mol.GetSubstructMatches(mol, uniquify=False, useChirality=False)
-    permutations: list[tuple[int, ...]] = []
-    for match in matches:
-        if len(permutations) >= _MAX_AUTOMORPHISMS:
-            _LOG.warning(
-                "automorphism enumeration capped at %d (a highly symmetric "
-                "molecule) -- the symmetry-corrected RMSD may overestimate",
-                _MAX_AUTOMORPHISMS,
-            )
-            break
-        permutations.append(tuple(match))
-    return permutations
-
+    matches = mol.GetSubstructMatches(
+        mol, uniquify=False, useChirality=True, maxMatches=max_permutations + 1
+    )
+    if len(matches) > max_permutations:
+        _LOG.warning(
+            "automorphism enumeration capped at %d (a highly symmetric "
+            "molecule) -- the symmetry-corrected RMSD may overestimate",
+            max_permutations,
+        )
+    return [tuple(match) for match in matches[:max_permutations]]
 
 class AutomorphismCache:
     """spyrmsd's pose-list economy: enumerate the automorphisms once.
@@ -467,19 +482,28 @@ class AutomorphismCache:
     """
 
     def __init__(self, max_permutations: int = _MAX_AUTOMORPHISMS) -> None:
-        if not isinstance(max_permutations, int) or max_permutations < 1:
+        if (
+            not isinstance(max_permutations, int)
+            or isinstance(max_permutations, bool)
+            or max_permutations < 1
+        ):
             raise DataValidationError(
                 f"max_permutations must be a positive int, got {max_permutations!r}"
             )
         self.max_permutations = int(max_permutations)
-        self._cache: dict[int, list[tuple[int, ...]]] = {}
+        # Retain the molecule alongside its id to prevent id reuse from
+        # returning another molecule's atom mapping after object collection.
+        self._cache: dict[int, tuple[Any, list[tuple[int, ...]]]] = {}
 
     def permutations(self, mol: Any) -> list[tuple[int, ...]]:
         """The molecule's automorphisms (computed once, cached)."""
         key = id(mol)
-        if key not in self._cache:
-            self._cache[key] = _automorphism_permutations(mol)[: self.max_permutations]
-        return self._cache[key]
+        cached = self._cache.get(key)
+        if cached is not None and cached[0] is mol:
+            return cached[1]
+        permutations = _automorphism_permutations(mol, self.max_permutations)
+        self._cache[key] = (mol, permutations)
+        return permutations
 
     def clear(self) -> None:
         """Drop every cached molecule."""
@@ -671,6 +695,8 @@ def pose_rmsd_matrix(
         raise DataValidationError(
             f"pose_rmsd_matrix needs equal-size poses, got {sorted(sizes)}"
         )
+    if n == 0:
+        raise DataValidationError("pose_rmsd_matrix needs at least one pose")
     matrix = np.zeros((n, n), dtype=np.float64)
     for i in range(n):
         for j in range(i + 1, n):
@@ -1258,12 +1284,13 @@ def _pdb_atom_lines(pdb_text: str) -> list[str]:
 
 def _line_coords(line: str) -> np.ndarray | None:
     try:
-        return np.array(
+        coords = np.array(
             [float(line[30:38]), float(line[38:46]), float(line[46:54])],
             dtype=np.float64,
         )
-    except ValueError:
+    except (ValueError, IndexError):
         return None
+    return coords if np.all(np.isfinite(coords)) else None
 
 
 def extract_pocket(
@@ -1316,10 +1343,19 @@ def extract_pocket(
     """
 
     ligand = _as_coords(ligand_coords, "ligand_coords")
-    if residue_cutoff <= 0:
+    if (
+        isinstance(residue_cutoff, (bool, np.bool_))
+        or not isinstance(residue_cutoff, (int, float, np.integer, np.floating))
+        or not math.isfinite(float(residue_cutoff))
+        or residue_cutoff <= 0
+    ):
         raise DataValidationError(
-            f"residue_cutoff must be positive, got {residue_cutoff!r}"
+            f"residue_cutoff must be finite and positive, got {residue_cutoff!r}"
         )
+    if not isinstance(keep_whole_chains, (bool, np.bool_)):
+        raise DataValidationError("keep_whole_chains must be a bool")
+    if not isinstance(include_hetatm, (bool, np.bool_)):
+        raise DataValidationError("include_hetatm must be a bool")
     lines = _pdb_atom_lines(protein_pdb_text)
     if not lines:
         raise DataValidationError(

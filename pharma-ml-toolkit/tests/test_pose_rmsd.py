@@ -146,6 +146,13 @@ class TestKabsch:
         a = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
         assert kabsch_rmsd(a, a + 5.0) == pytest.approx(0.0, abs=1e-12)
 
+    def test_two_points_use_the_optimal_rigid_rotation(self) -> None:
+        a = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+        rotated_and_shifted = np.array([[5.0, 2.0, 0.0], [5.0, 3.0, 0.0]])
+        unequal_bond = np.array([[5.0, 2.0, 0.0], [5.0, 4.0, 0.0]])
+        assert kabsch_rmsd(a, rotated_and_shifted) == pytest.approx(0.0, abs=1e-12)
+        assert kabsch_rmsd(a, unequal_bond) == pytest.approx(0.5, abs=1e-12)
+
     def test_unequal_lengths_refused(self) -> None:
         with pytest.raises(DataValidationError, match="equal atom counts"):
             kabsch_rmsd(_square(), _square()[:3])
@@ -160,6 +167,11 @@ class TestKabsch:
     def test_qcp_zero_for_rigid_moves(self) -> None:
         moved = _square() @ _rotation_z(0.9).T + np.array([1.0, 2.0, 3.0])
         assert qcp_rmsd(_square(), moved) == pytest.approx(0.0, abs=1e-9)
+
+    def test_qcp_degenerate_one_point_geometry_is_finite(self) -> None:
+        assert qcp_rmsd([[1.0, 2.0, 3.0]], [[9.0, 8.0, 7.0]]) == pytest.approx(0.0)
+        with pytest.raises(DataValidationError, match="atol"):
+            qcp_rmsd(_square(), _square(), atol=float("nan"))
 
 
 class TestPlainAndCentroid:
@@ -258,6 +270,8 @@ class TestSymmetryCorrectedRmsd:
     def test_size_guard_on_the_cache(self) -> None:
         with pytest.raises(DataValidationError, match="positive int"):
             AutomorphismCache(max_permutations=0)
+        with pytest.raises(DataValidationError, match="positive int"):
+            AutomorphismCache(max_permutations=True)
 
     def test_atom_count_mismatch_refused(self) -> None:
         ethane = Chem.MolFromSmiles("CC")
@@ -287,6 +301,10 @@ class TestSymmetryCorrectedRmsd:
         assert np.allclose(np.diag(matrix), 0.0)
         assert matrix[0, 1] == pytest.approx(math.sqrt(3), rel=1e-9)
         assert matrix[0, 2] > matrix[0, 1]
+
+    def test_pose_rmsd_matrix_rejects_empty_pose_sets(self) -> None:
+        with pytest.raises(DataValidationError, match="at least one pose"):
+            pose_rmsd_matrix([])
 
 
 # ---------------------------------------------------------------------------
@@ -577,7 +595,13 @@ class TestPocketExtraction:
             extract_pocket("REMARK nothing here\n", ligand_coords=[[0.0, 0.0, 0.0]])
 
     def test_bad_cutoff_refused(self) -> None:
-        with pytest.raises(DataValidationError, match="positive"):
+        with pytest.raises(DataValidationError, match="finite and positive"):
             extract_pocket(
                 _mini_protein(), ligand_coords=[[0.0, 0.0, 0.0]], residue_cutoff=0.0
             )
+        for cutoff in (float("nan"), float("inf"), True):
+            with pytest.raises(DataValidationError, match="finite and positive"):
+                extract_pocket(
+                    _mini_protein(), ligand_coords=[[0.0, 0.0, 0.0]],
+                    residue_cutoff=cutoff,
+                )

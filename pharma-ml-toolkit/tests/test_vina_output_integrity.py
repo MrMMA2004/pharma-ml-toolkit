@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from pharmaml.docking import workflow
+from pharmaml.exceptions import DataValidationError
 
 
 @pytest.fixture
@@ -35,6 +36,29 @@ def pdbqt_inputs(tmp_path):
 
 
 @pytest.mark.parametrize("content", [None, b""])
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"center": (0.0, float("nan"), 0.0)}, "center"),
+        ({"size": (1.0, 0.0, 1.0)}, "size"),
+        ({"exhaustiveness": 0}, "exhaustiveness"),
+        ({"num_modes": 0}, "num_modes"),
+        ({"cpu": -1}, "cpu"),
+        ({"seed": -1}, "seed"),
+        ({"timeout_s": float("inf")}, "timeout_s"),
+    ],
+)
+def test_single_run_rejects_invalid_numeric_options(
+    tmp_path, monkeypatch, fake_engine, pdbqt_inputs, kwargs, message
+):
+    rec, lig = pdbqt_inputs
+    monkeypatch.setattr(
+        workflow, "engine_argv", lambda *a, **kw: pytest.fail("engine must not be resolved")
+    )
+    with pytest.raises(DataValidationError, match=message):
+        workflow.run_vina(rec, lig, tmp_path / "pose.pdbqt", (0, 0, 0), (1, 1, 1), **kwargs)
+
+
 def test_single_run_rejects_missing_or_empty_output(tmp_path, monkeypatch, fake_engine, pdbqt_inputs, content):
     rec, lig = pdbqt_inputs
     output = tmp_path / "pose.pdbqt"

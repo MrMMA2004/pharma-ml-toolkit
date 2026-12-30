@@ -89,6 +89,7 @@ from __future__ import annotations
 import hashlib
 import math
 import ntpath
+import operator
 import os
 import platform
 import shlex
@@ -184,6 +185,70 @@ def _preflight_pdbqt_input(path: str | Path, role: str) -> str | None:
             f"{role} through the preparation lane before docking"
         )
     return None
+
+
+def _validated_triplet(
+    values: Sequence[float], name: str, *, positive: bool = False
+) -> tuple[float, float, float]:
+    """Validate a finite xyz triplet (and positive extents when requested)."""
+    if isinstance(values, (str, bytes)):
+        raise DataValidationError(f"{name} must contain exactly three finite numbers")
+    try:
+        parts = tuple(values)
+    except TypeError as exc:
+        raise DataValidationError(
+            f"{name} must contain exactly three finite numbers"
+        ) from exc
+    if len(parts) != 3:
+        raise DataValidationError(
+            f"{name} must contain exactly three finite numbers, got {len(parts)}"
+        )
+    parsed: list[float] = []
+    for item in parts:
+        if isinstance(item, (bool, str, bytes)) or type(item).__name__ == "bool_":
+            raise DataValidationError(f"{name} values must be finite real numbers")
+        try:
+            number = float(item)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise DataValidationError(
+                f"{name} values must be finite real numbers"
+            ) from exc
+        if not math.isfinite(number) or (positive and number <= 0.0):
+            qualifier = "finite and positive" if positive else "finite"
+            raise DataValidationError(f"{name} values must be {qualifier}")
+        parsed.append(number)
+    return parsed[0], parsed[1], parsed[2]
+
+
+def _validated_vina_integer(value: Any, name: str, minimum: int) -> int:
+    """Validate an integer-valued Vina option without accepting bools/floats."""
+    if isinstance(value, (bool, str, bytes)) or type(value).__name__ == "bool_":
+        raise DataValidationError(f"{name} must be an integer >= {minimum}")
+    try:
+        parsed = operator.index(value)
+    except TypeError as exc:
+        raise DataValidationError(f"{name} must be an integer >= {minimum}") from exc
+    if parsed < minimum or parsed > 2_147_483_647:
+        raise DataValidationError(
+            f"{name} must be between {minimum} and 2147483647"
+        )
+    return int(parsed)
+
+
+def _validated_timeout(value: Any, name: str = "timeout_s") -> float:
+    """Validate a finite positive subprocess timeout."""
+    if isinstance(value, (bool, str, bytes)) or type(value).__name__ == "bool_":
+        raise DataValidationError(f"{name} must be a finite positive number")
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise DataValidationError(
+            f"{name} must be a finite positive number"
+        ) from exc
+    if not math.isfinite(parsed) or parsed <= 0.0:
+        raise DataValidationError(f"{name} must be a finite positive number")
+    return parsed
+
 
 _LOG = get_logger(__name__)
 
@@ -793,6 +858,7 @@ def run_autodock4(
     work = Path(directory)
     if not work.is_dir():
         raise DockingError(f"docking directory not found: {work}")
+    timeout_s = _validated_timeout(timeout_s)
 
     def _workspace_filename(value: str, fallback: str, label: str) -> str:
         raw = str(value)
@@ -1010,6 +1076,14 @@ def run_vina(
     import time
 
     out_path = Path(out)
+    center = _validated_triplet(center, "center")
+    size = _validated_triplet(size, "size", positive=True)
+    exhaustiveness = _validated_vina_integer(exhaustiveness, "exhaustiveness", 1)
+    num_modes = _validated_vina_integer(num_modes, "num_modes", 1)
+    cpu = _validated_vina_integer(cpu, "cpu", 0)
+    if seed is not None:
+        seed = _validated_vina_integer(seed, "seed", 0)
+    timeout_s = _validated_timeout(timeout_s)
     # part33 Phase 2.2 — the pre-launch PDBQT verification (both
     # inputs, the receptor first): a refused input NEVER reaches the
     # engine — no engine resolution, no engine invocation, no
