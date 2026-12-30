@@ -199,6 +199,7 @@ def test_docking_rest_surface_covered() -> None:
         "/api/v1/docking/scoring/ligand-efficiency",
         "/api/v1/docking/contacts",
         "/api/v1/docking/pose-rmsd",
+        "/api/v1/docking/pocket/extract",
         "/api/v1/docking/dock",
         "/api/v1/artifacts/figure",
         "/api/v1/visualization/table",

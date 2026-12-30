@@ -38,20 +38,28 @@ describe("parseMLNestedValidationResult", () => {
       outer_folds: 3,
       inner_folds: 3,
       seed: 7,
+<<<<<<< HEAD
       folds: [
         { fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: 0.8, selected_C: 1 },
         { fold: 2, train_rows: 48, test_rows: 24, balanced_accuracy: 0.75, selected_C: 1 },
       ],
+=======
+      folds: [{ fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: 0.8, selected_C: 1 }],
+>>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
       mean_balanced_accuracy: 0.8,
       limitations: "Group choice remains the user's responsibility.",
     };
     expect(parseMLNestedValidationResult(source).metric_name).toBe("balanced_accuracy");
     expect(() => parseMLNestedValidationResult({
       ...source,
+<<<<<<< HEAD
       folds: [
         { fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: Number.NaN },
         { fold: 2, train_rows: 48, test_rows: 24, balanced_accuracy: 0.7, selected_C: 1 },
       ],
+=======
+      folds: [{ fold: 1, train_rows: 48, test_rows: 24, balanced_accuracy: Number.NaN }],
+>>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
     })).toThrow(/finite outer-fold metric/i);
   });
 });

@@ -14901,6 +14901,195 @@
         ],
         "title": "DatasetFeatureProjectionRequest",
         "type": "object"
+      },
+      "MLNestedValidationRequest": {
+        "description": "Nested validation of the fixed ridge/logistic tuning procedures.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "outer_folds": {
+            "default": 3,
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Outer Folds",
+            "type": "integer"
+          },
+          "inner_folds": {
+            "default": 3,
+            "maximum": 10,
+            "minimum": 2,
+            "title": "Inner Folds",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id"
+        ],
+        "title": "MLNestedValidationRequest",
+        "type": "object"
+      },
+      "PocketExtractRequest": {
+        "description": "MOAD-style residue-level PDB pocket extraction.",
+        "properties": {
+          "protein_pdb_text": {
+            "maxLength": 4000000,
+            "minLength": 1,
+            "title": "Protein Pdb Text",
+            "type": "string"
+          },
+          "ligand_coords": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ligand Coords",
+            "type": "array"
+          },
+          "residue_cutoff": {
+            "default": 5,
+            "exclusiveMinimum": 0,
+            "maximum": 50,
+            "title": "Residue Cutoff",
+            "type": "number"
+          },
+          "keep_whole_chains": {
+            "default": false,
+            "title": "Keep Whole Chains",
+            "type": "boolean"
+          },
+          "include_hetatm": {
+            "default": false,
+            "title": "Include Hetatm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "protein_pdb_text",
+          "ligand_coords"
+        ],
+        "title": "PocketExtractRequest",
+        "type": "object"
+      },
+      "DatasetFeatureProjectionRequest": {
+        "description": "Create an immutable derived dataset from an explicit feature subset.",
+        "properties": {
+          "selected_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Selected Columns",
+            "type": "array"
+          },
+          "source_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "f_classif",
+              "mutual_info",
+              "variance",
+              "redundancy"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "k": {
+            "maximum": 5000,
+            "minimum": 1,
+            "title": "K",
+            "type": "integer"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 2,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cv"
+          },
+          "random_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Random State"
+          }
+        },
+        "required": [
+          "selected_columns",
+          "source_sha256",
+          "method",
+          "k"
+        ],
+        "title": "DatasetFeatureProjectionRequest",
+        "type": "object"
       }
 
     }
@@ -27611,6 +27800,149 @@
         "summary": "Validate",
         "tags": [
           "workflow"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/select-features": {
+      "post": {
+        "description": "Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.",
+        "operationId": "project_selected_features_api_v1_datasets__dataset_id__select_features_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetFeatureProjectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Selected Features Api V1 Datasets  Dataset Id  Select Features Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Selected Features",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/ml/nested-validation": {
+      "post": {
+        "description": "Run nested Ridge regression or logistic classification validation with fold-local preprocessing and optional group-disjoint folds.",
+        "operationId": "ml_nested_validation_api_v1_ml_nested_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLNestedValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Cross Validation Api V1 Ml Cross Validation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Nested Validation",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/docking/pocket/extract": {
+      "post": {
+        "description": "Extract MOAD-style residues near ligand coordinates and register the resulting PDB as a docking artifact.",
+        "operationId": "pocket_extract_api_v1_docking_pocket_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PocketExtractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pocket Extract Api V1 Docking Pocket Extract Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pocket Extract",
+        "tags": [
+          "docking"
         ]
       }
     },

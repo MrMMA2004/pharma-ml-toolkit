@@ -20,6 +20,7 @@ import { BestOfMLPanel } from "@/features/ml/BestOfMLPanel";
 import { AdvancedValidationPanel } from "@/features/ml/AdvancedValidationPanel";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
+import { MLNestedValidationLane } from "@/features/modelEvaluation/MLNestedValidationLane";
 import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
 import { AdmetProfileLane } from "@/features/ml/AdmetProfileLane";
 import { DtaLane } from "@/features/ml/DtaLane";
@@ -826,7 +827,11 @@ export function MLPage({
     useState<StageResultPayload | null>(null);
   const [mlCrossValidationStageResult, setMLCrossValidationStageResult] =
     useState<StageResultPayload | null>(null);
+<<<<<<< HEAD
   const [advancedValidationResult, setAdvancedValidationResult] =
+=======
+  const [nestedValidationStageResult, setNestedValidationStageResult] =
+>>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
     useState<StageResultPayload | null>(null);
 
   // stage 13: export + the verified download
@@ -3724,7 +3729,11 @@ export function MLPage({
         sensitivityStageResult,
         integratedGradientsStageResult,
         mlCrossValidationStageResult,
+<<<<<<< HEAD
         advancedValidationResult,
+=======
+        nestedValidationStageResult,
+>>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
         adCatalogResult,
       }),
     [
@@ -3789,7 +3798,11 @@ export function MLPage({
     sensitivityStageResult,
     integratedGradientsStageResult,
     mlCrossValidationStageResult,
+<<<<<<< HEAD
     advancedValidationResult,
+=======
+        nestedValidationStageResult,
+>>>>>>> origin/audit/legacy-webgui-to-windows-2026-12-29
     adCatalogResult,
     ],
   );
@@ -3868,6 +3881,10 @@ export function MLPage({
           splitTestSize={splitTestSize}
           setSplitTestSize={setSplitTestSize}
           selected={selected}
+        />
+        <MLNestedValidationLane
+          dataset={selected}
+          onResult={setNestedValidationStageResult}
         />
       )}
 

@@ -492,6 +492,28 @@ class TestPocketExtraction:
         text = report.summary()
         assert "pocket residues" in text and "chains kept" in text
 
+    def test_no_residues_inside_cutoff_is_rejected(self) -> None:
+        with pytest.raises(DataValidationError, match="No protein residues"):
+            extract_pocket(
+                _mini_protein(),
+                ligand_coords=[[1000.0, 0.0, 0.0]],
+                residue_cutoff=2.0,
+                keep_whole_chains=False,
+            )
+
+    def test_empty_hetatm_only_input_is_rejected_when_hetatm_excluded(self) -> None:
+        hetatm = (
+            "HETATM    1  O   HOH A   1       0.000   0.000   0.000"
+            "  1.00  0.00           O  \\n"
+        )
+        with pytest.raises(DataValidationError, match="No protein residues"):
+            extract_pocket(
+                hetatm,
+                ligand_coords=[[0.0, 0.0, 0.0]],
+                residue_cutoff=5.0,
+                include_hetatm=False,
+            )
+
     def test_empty_protein_refused(self) -> None:
         with pytest.raises(DataValidationError, match="no ATOM/HETATM"):
             extract_pocket("REMARK nothing here\n", ligand_coords=[[0.0, 0.0, 0.0]])

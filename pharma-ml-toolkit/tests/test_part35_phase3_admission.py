@@ -85,6 +85,10 @@ class TestSubmitSiteAudit:
             profile_for_operation("datasets.load").kind
             is WorkloadClass.MEMORY_INTENSIVE
         )
+        nested = profile_for_operation("ml.nested-validation")
+        assert nested.kind is WorkloadClass.CPU_NUMERIC
+        assert nested.default_workers == 1
+        assert nested.reserve_bytes == 64 * 1024 * 1024
         unknown = profile_for_operation("some.future-operation")
         assert unknown.default_workers == 1
         assert unknown.reserve_bytes == 0

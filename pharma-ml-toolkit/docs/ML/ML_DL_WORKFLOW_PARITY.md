@@ -15,6 +15,7 @@ a tabular method applies to graph, sequence, or image representations.
 |---|---|---|---|
 | Leakage-aware Top-K feature selection | ML `FeatureSelectionLane`, `POST /api/v1/ml/feature-selection` | DL → Preprocess (tabular datasets) | Connected in this branch. The panel reports fold-aware selection; it does not mutate the registered dataset or silently change DL input columns. |
 | Hyperparameter optimization | ML `train_model` / `GridSearchCV`; DL `tune_tabular_network` / `HPOStudy` | Both workflows, with distinct search protocols | Both expose hyperparameter search, but they do **not** currently share one execution engine: classical ML evaluates registry `param_grid` values with scikit-learn `GridSearchCV`; DL validates a network-specific bounded search space and runs TPE/random trials through `pharmaml.ml.hpo.HPOStudy`. Keep this distinction explicit; a future shared adapter may normalize progress, cancellation and provenance, but must not erase the search-space or scoring differences. |
+| Nested validation | `pharmaml.ml.validation_workbench.nested_ridge_validation`; `pharmaml.ml.nested_classification.nested_logistic_validation`; `POST /api/v1/ml/nested-validation` | ML → Configure Split / CV | Connected for Ridge regression and logistic classification only. Inner-fold tuning is nested inside outer training folds; optional GroupKFold prevents group overlap. It is not yet a general estimator registry or DL nested-CV path. |
 | Trained-model registry and prediction | ML session model store and `POST /api/v1/ml/predict` | Both workflows | Already shared for compatible tabular estimators. DL graph models retain their dedicated graph prediction route because their input contract differs. |
 | Conformal prediction / coverage diagnostics | `/api/v1/model-evaluation/*`, shared `ConformalEvaluationLane` | ML Explainability and DL Evaluate | Connected to both workflows. The shared UI excludes the recorded training dataset, requires an independence attestation, obtains aligned columns in one batch, and partitions eligible rows into disjoint seeded calibration/test subsets. The backend accepts both ML- and DL-trained tabular estimators. |
 | Model report / artifact persistence | ML report and artifact routes | ML and DL trained models | Existing shared persistence/reporting path; do not create a second model store or duplicate prediction route. |
@@ -42,12 +43,17 @@ chosen columns before DL training. This avoids implying that the current
 
 ## Next implementation priorities
 
-1. **Nested model selection:** fixed-configuration ML-CV and DL-CV share
-   split choices, scorer semantics, provenance and compatibility-gated RunStore
-   comparison. They do not run nested CV yet. Add inner-fold HPO inside each
-   outer training fold before presenting post-selection outer scores; do not
-   compare ML GridSearchCV selection scores or DL tune-holdout scores with
-   fixed-configuration CV estimates.
+1. **Generalized nested model selection:** ML now exposes
+   `MLNestedValidationLane` through `POST /api/v1/ml/nested-validation`,
+   reusing the existing nested Ridge-regression and logistic-classification
+   engines. The lane uses inner-fold tuning inside each outer training fold,
+   supports optional group-disjoint folds, and runs as a single-worker managed
+   job. Its current scope is deliberately limited to those two estimators,
+   fixed alpha/C grids, at most 200 features and 10,000 rows; it is not a
+   generic registry-model nested-CV engine. DL still has no nested CV. The
+   next step is to generalize fold-local inner HPO across compatible registry
+   estimators and DL without comparing ML GridSearchCV selection scores or DL
+   tune-holdout scores with fixed-configuration CV estimates.
 2. **Shared experiment configuration:** factor common split/seed/metric
    contracts into typed shared frontend modules while retaining model-specific
    controls and explicit representation boundaries.

@@ -187,6 +187,18 @@ class MLCrossValidationRequest(BaseModel):
     mode: Literal["job", "sync"] = "job"
 
 
+class MLNestedValidationRequest(BaseModel):
+    """Nested validation of the fixed ridge/logistic tuning procedures."""
+
+    dataset_id: str = Field(min_length=1)
+    features: list[str] | None = Field(default=None, min_length=1, max_length=200)
+    group_column: str | None = None
+    outer_folds: int = Field(default=3, ge=2, le=10)
+    inner_folds: int = Field(default=3, ge=2, le=10)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    mode: Literal["job", "sync"] = "job"
+
+
 class PredictRequest(BaseModel):
     model_id: str
     rows: list[dict[str, Any]] | None = Field(default=None, max_length=500)
@@ -1121,11 +1133,184 @@ def _ml_cv_body(
     return result
 
 
-def _ml_cv_matrix_bytes(X) -> int:
-    """The CV lane RAM estimate, using the shared matrix helper."""
-    from pharmaml.ml.parallelism import _matrix_bytes
+def _ml_nested_validation_body(
+    dataset_id: str,
+    dataset_frame: pd.DataFrame,
+    dataset_X: pd.DataFrame,
+    dataset_y: pd.Series,
+    task: str,
+    features: list[str],
+    target: str,
+    group_column: str | None,
+    outer_folds: int,
+    inner_folds: int,
+    seed: int,
+    manager=None,
+    job_id: str | None = None,
+    cancel_event=None,
+) -> dict:
+    """Run the existing nested engines under the managed-job lifecycle."""
+    from pharmaml.exceptions import JobCancelled
 
-    return int(_matrix_bytes(X))
+    frame = dataset_X.loc[:, features].reset_index(drop=True).copy()
+    frame[target] = pd.Series(dataset_y).reset_index(drop=True)
+    if group_column is not None:
+        frame[group_column] = dataset_frame[group_column].reset_index(drop=True)
+
+    def on_fold(completed: int, total: int) -> bool:
+        if cancel_event is not None and cancel_event.is_set():
+            return False
+        if manager is not None and job_id is not None:
+            manager.report_progress(
+                job_id,
+                int(round(100 * completed / max(1, total))),
+                f"Outer fold {completed}/{total}",
+            )
+        return True
+
+    try:
+        if task == "regression":
+            from pharmaml.ml.validation_workbench import nested_ridge_validation
+
+            result = nested_ridge_validation(
+                frame,
+                features=features,
+                target=target,
+                group=group_column,
+                outer_folds=outer_folds,
+                inner_folds=inner_folds,
+                seed=seed,
+                on_fold=on_fold,
+            )
+        elif task == "classification":
+            from pharmaml.ml.nested_classification import nested_logistic_validation
+
+            if frame[target].isna().any():
+                raise DataValidationError("classification target contains missing labels")
+            frame[target] = frame[target].astype(str)
+            result = nested_logistic_validation(
+                frame,
+                features=features,
+                target=target,
+                group=group_column,
+                outer_folds=outer_folds,
+                inner_folds=inner_folds,
+                seed=seed,
+                on_fold=on_fold,
+            )
+        else:
+            raise DataValidationError(
+                "nested validation supports regression (Ridge) and classification (logistic regression) only"
+            )
+    except JobCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
+
+    return {
+        "dataset_id": dataset_id,
+        "task": task,
+        "features": features,
+        "target": target,
+        "group_column": group_column,
+        "outer_folds": outer_folds,
+        "inner_folds": inner_folds,
+        "seed": seed,
+        **result,
+    }
+
+
+@router.post("/nested-validation")
+def ml_nested_validation(
+    req: MLNestedValidationRequest, request: Request
+) -> dict:
+    """Expose the existing nested Ridge/logistic engines to the desktop workflow."""
+    dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if dataset.task not in {"regression", "classification"}:
+        raise HTTPException(
+            status_code=422,
+            detail="nested validation supports regression and classification datasets only",
+        )
+    frame = getattr(dataset, "frame", None)
+    if frame is None or len(frame) != len(dataset.X) or len(dataset.y) != len(dataset.X):
+        raise HTTPException(
+            status_code=422,
+            detail="nested validation requires the original row-aligned dataset frame",
+        )
+    features = list(req.features or dataset.X.columns)
+    if not features or len(features) > 200 or len(set(features)) != len(features):
+        raise HTTPException(
+            status_code=422,
+            detail="select between 1 and 200 unique numeric feature columns",
+        )
+    missing = [column for column in features if column not in dataset.X.columns]
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail="unknown feature column(s): " + ", ".join(missing),
+        )
+    if dataset.target in features:
+        raise HTTPException(status_code=422, detail="the target cannot be a model feature")
+    if len(dataset.X) > 10_000:
+        raise HTTPException(
+            status_code=422,
+            detail="nested validation is limited to 10,000 rows; select a smaller dataset",
+        )
+    if req.group_column is not None:
+        if req.group_column not in frame.columns:
+            raise HTTPException(
+                status_code=422,
+                detail=f"group column {req.group_column!r} is not in the original dataset",
+            )
+        if req.group_column in features or req.group_column == dataset.target:
+            raise HTTPException(
+                status_code=422,
+                detail="group_column must be metadata, not a feature or target",
+            )
+    call_args = {
+        "dataset_id": req.dataset_id,
+        "dataset_frame": frame,
+        "dataset_X": dataset.X,
+        "dataset_y": dataset.y,
+        "task": dataset.task,
+        "features": features,
+        "target": dataset.target,
+        "group_column": req.group_column,
+        "outer_folds": req.outer_folds,
+        "inner_folds": req.inner_folds,
+        "seed": req.seed,
+    }
+    if req.mode == "sync":
+        try:
+            return {
+                "mode": "sync",
+                "result": _ml_nested_validation_body(**call_args),
+            }
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    manager = request.app.state.job_manager
+    job = manager.submit(
+        "ml.nested-validation",
+        "ml",
+        _ml_nested_validation_body,
+        configuration={
+            "dataset_id": req.dataset_id,
+            "task": dataset.task,
+            "features": features,
+            "target": dataset.target,
+            "group_column": req.group_column,
+            "outer_folds": req.outer_folds,
+            "inner_folds": req.inner_folds,
+            "seed": req.seed,
+        },
+        requested_workers=1,
+        matrix_bytes=_ml_cv_matrix_bytes(dataset.X.loc[:, features]),
+        manager=manager,
+        **call_args,
+    )
+    return {"mode": "job", "job": job.public()}
+
 
 @router.post("/cross-validation")
 def ml_cross_validation(

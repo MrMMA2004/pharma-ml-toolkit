@@ -141,7 +141,7 @@ export const en = {
       jobToasts: "Job completion toasts",
     },
     monitor: {
-      title: "Performance monitoring",
+      title: "Performance Monitoring",
       interval: "Monitor update interval (ms)",
       showOnLaunch: "Show on launch",
       cpuThreshold: "CPU warning threshold (%)",
@@ -531,8 +531,8 @@ export const en = {
     jobCancelled: "cancelled",
   },
   resourceMonitor: {
-    title: "Performance monitoring",
-    panelAria: "Performance monitoring",
+    title: "Performance Monitoring",
+    panelAria: "Performance Monitoring",
     moveAria: "Move panel (drag or arrow keys)",
     resizeAria: "Resize panel (drag or arrow keys)",
     toggleAria: "Toggle detail",

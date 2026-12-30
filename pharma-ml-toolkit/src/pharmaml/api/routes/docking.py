@@ -114,7 +114,7 @@ from pharmaml.docking.parsing import (
     parse_dlg_summary,
     parse_vina_output,
 )
-from pharmaml.docking.pose_rmsd import best_pose_rmsd
+from pharmaml.docking.pose_rmsd import best_pose_rmsd, extract_pocket
 from pharmaml.docking.preparation import (
     receptor_atom_type_refusal,
     smiles_to_pdbqt,
@@ -313,6 +313,25 @@ class PoseRmsdRequest(BaseModel):
                 raise ValueError(
                     f"poses[{i}] has {len(pose)} atoms; the reference has {n_atoms}"
                 )
+
+
+class PocketExtractRequest(BaseModel):
+    """MOAD-style residue-level PDB pocket extraction."""
+
+    protein_pdb_text: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
+    ligand_coords: list[list[float]] = Field(min_length=1, max_length=500)
+    residue_cutoff: float = Field(default=5.0, gt=0.0, le=50.0)
+    keep_whole_chains: bool = False
+    include_hetatm: bool = False
+
+    def _validate(self) -> None:
+        for index, row in enumerate(self.ligand_coords):
+            if len(row) != 3 or not all(math.isfinite(value) for value in row):
+                raise ValueError(
+                    f"ligand_coords[{index}] must be a finite [x, y, z] triple"
+                )
+        if not math.isfinite(self.residue_cutoff):
+            raise ValueError("residue_cutoff must be finite")
 
 
 class GridProvenance(BaseModel):
@@ -1045,6 +1064,55 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
         "n_atoms": int(mol.GetNumAtoms()),
         "n_poses": len(poses),
         "rmsd": [float(v) for v in values],
+    }
+
+
+@router.post("/pocket/extract")
+def pocket_extract(req: PocketExtractRequest, request: Request) -> dict:
+    """Extract a MOAD-style residue pocket and register its PDB as an artifact."""
+    try:
+        req._validate()
+        report = extract_pocket(
+            req.protein_pdb_text,
+            ligand_coords=req.ligand_coords,
+            residue_cutoff=req.residue_cutoff,
+            keep_whole_chains=req.keep_whole_chains,
+            include_hetatm=req.include_hetatm,
+        )
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if report.n_atoms <= 0 or not report.pdb_text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Pocket extraction returned no ATOM/HETATM records.",
+        )
+
+    data = report.pdb_text.encode("utf-8")
+    artifact = request.app.state.artifact_store.register(
+        kind="docking-pocket-pdb",
+        filename="pocket.pdb",
+        content_type="chemical/x-pdb",
+        data=data,
+        meta={
+            "residues": [list(row) for row in report.residues],
+            "chains": list(report.chains),
+            "n_atoms": report.n_atoms,
+            "min_ligand_distance": report.min_ligand_distance,
+            "residue_cutoff": req.residue_cutoff,
+            "keep_whole_chains": req.keep_whole_chains,
+            "include_hetatm": req.include_hetatm,
+        },
+        provenance={"workflow": "docking"},
+    )
+    return {
+        "residues": [list(row) for row in report.residues],
+        "chains": list(report.chains),
+        "n_atoms": report.n_atoms,
+        "min_ligand_distance": report.min_ligand_distance,
+        "residue_cutoff": req.residue_cutoff,
+        "pdb_text": report.pdb_text,
+        "artifact": artifact.view(),
     }
 
 

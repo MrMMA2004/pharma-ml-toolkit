@@ -20,6 +20,7 @@ import { SarPanel } from "./SarPanel";
 import { ScaffoldNetworkPanel } from "./ScaffoldNetworkPanel";
 import { SimilarityPanel } from "./SimilarityPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
+import { DatasetTableUtilitiesLane } from "./DatasetTableUtilitiesLane";
 import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
 import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
@@ -2155,6 +2156,11 @@ export function DatasetsPage({
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[var(--color-primary)] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--color-primary-foreground)]"
                 />
               </label>
+              {file !== null ? (
+                <p className="text-xs text-[var(--color-muted-foreground)] md:col-span-3">
+                  Selected for upload: {file.name}
+                </p>
+              ) : null}
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-[var(--color-foreground)]">{strings.targetLabel}</span>
                 <input
@@ -2189,6 +2195,13 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
+        <DatasetTableUtilitiesLane
+          onSelectMergedFile={(mergedFile) => {
+            setFile(mergedFile);
+            setUploadError(null);
+            setUploadJobId(null);
+          }}
+        />
         </>
       )}
 
