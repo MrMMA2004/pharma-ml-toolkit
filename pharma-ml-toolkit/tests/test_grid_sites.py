@@ -359,7 +359,7 @@ class TestPocketScan:
             scan_pockets([])
 
     def test_scan_rejects_non_finite_and_invalid_parameters(self):
-        atoms = parse_structure_atoms(_mini_protein())
+        atoms = parse_structure_atoms(_shell_fixture())
         invalid = (
             {"step": float("nan")},
             {"reach": float("inf")},
