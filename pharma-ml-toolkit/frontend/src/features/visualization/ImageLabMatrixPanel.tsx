@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Grid3X3, MousePointer2, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ImageLabAssayPanel } from "./ImageLabAssayPanel";
 import {
   Card,
   CardContent,
@@ -285,6 +286,7 @@ export function ImageLabMatrixPanel({
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
@@ -447,5 +449,7 @@ export function ImageLabMatrixPanel({
         ) : null}
       </CardContent>
     </Card>
+    <ImageLabAssayPanel selected={selected} onResult={onResult} />
+    </>
   );
 }

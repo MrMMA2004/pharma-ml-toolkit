@@ -13,6 +13,47 @@ export interface ImageLabMatrixRequest {
   readonly standardize?: boolean;
 }
 
+
+
+export interface ImageLabAssayRequest {
+  readonly dataset_id: string;
+  readonly plate_id_column: string;
+  readonly well_column: string;
+  readonly cell_line_column: string;
+  readonly treatment_column: string;
+  readonly concentration_column: string;
+  readonly replicate_column: string;
+  readonly readout_column: string;
+  readonly control_type_column: string;
+  readonly plate_format: "96" | "384" | "1536";
+  readonly normalization_method: "percent_of_vehicle" | "z_score_vehicle";
+  readonly positive_control_direction: "lower" | "higher";
+  readonly sample_label: string;
+  readonly vehicle_label: string;
+  readonly positive_label: string;
+  readonly blank_label: string | null;
+  readonly readout_unit: string;
+  readonly concentration_unit: string;
+}
+
+export interface ImageLabAssayResponse {
+  readonly dataset_id: string;
+  readonly dataset_name: string;
+  readonly plate_format: string;
+  readonly normalization_method: string;
+  readonly normalization_formula: string;
+  readonly positive_control_direction: string;
+  readonly readout_unit: string;
+  readonly concentration_unit: string;
+  readonly n_wells: number;
+  readonly n_samples: number;
+  readonly grouping: readonly string[];
+  readonly qc: readonly Record<string, unknown>[];
+  readonly wells: readonly Record<string, unknown>[];
+  readonly limitations: readonly string[];
+  readonly source_immutable: true;
+}
+
 export interface ImageLabMatrixResponse {
   readonly dataset_id: string;
   readonly dataset_name: string;
@@ -44,6 +85,21 @@ function integer(raw: unknown, what: string): number {
 }
 
 export const imageLabApi = {
+  async normalizeAssay(request: ImageLabAssayRequest): Promise<ImageLabAssayResponse> {
+    const raw = object(
+      await api.post<unknown>("/api/v1/visualization/image-lab/normalize", request),
+      "Image Lab plate assay normalization",
+    );
+    if (
+      !Array.isArray(raw["wells"]) ||
+      !Array.isArray(raw["qc"]) ||
+      raw["source_immutable"] !== true ||
+      typeof raw["normalization_formula"] !== "string"
+    ) {
+      throw new Error("Image Lab assay response is missing well, QC or source-immutability data.");
+    }
+    return raw as unknown as ImageLabAssayResponse;
+  },
   async matrix(request: ImageLabMatrixRequest): Promise<ImageLabMatrixResponse> {
     if (request.columns.length < 2 || request.columns.length > 40) {
       throw new Error("Image Lab requires 2–40 numeric columns.");

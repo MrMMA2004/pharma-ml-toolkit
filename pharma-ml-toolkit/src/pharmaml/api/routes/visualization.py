@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tempfile
 from pathlib import Path
 from typing import Any, Literal
@@ -339,6 +340,29 @@ class ImageMatrixRequest(BaseModel):
     row_label: str | None = Field(default=None, max_length=256)
     row_limit: int = Field(default=200, ge=2, le=200)
     standardize: bool = False
+
+
+class ImageLabAssayRequest(BaseModel):
+    """Explicit per-well cell-line plate contract; no labels are inferred."""
+
+    dataset_id: str = Field(min_length=1)
+    plate_id_column: str = Field(min_length=1, max_length=128)
+    well_column: str = Field(min_length=1, max_length=128)
+    cell_line_column: str = Field(min_length=1, max_length=128)
+    treatment_column: str = Field(min_length=1, max_length=128)
+    concentration_column: str = Field(min_length=1, max_length=128)
+    replicate_column: str = Field(min_length=1, max_length=128)
+    readout_column: str = Field(min_length=1, max_length=128)
+    control_type_column: str = Field(min_length=1, max_length=128)
+    plate_format: Literal["96", "384", "1536"]
+    normalization_method: Literal["percent_of_vehicle", "z_score_vehicle"]
+    positive_control_direction: Literal["lower", "higher"]
+    vehicle_label: str = Field(min_length=1, max_length=64)
+    positive_label: str = Field(min_length=1, max_length=64)
+    sample_label: str = Field(min_length=1, max_length=64)
+    blank_label: str | None = Field(default=None, max_length=64)
+    readout_unit: str = Field(default="a.u.", min_length=1, max_length=32)
+    concentration_unit: str = Field(default="uM", min_length=1, max_length=32)
 
 
 class VisualizationTableRequest(BaseModel):
@@ -1326,6 +1350,165 @@ def image_lab_matrix(req: ImageMatrixRequest, request: Request) -> dict:
         "source_immutable": True,
     })
 
+
+
+
+def _well_coordinates(value: Any, plate_format: str) -> tuple[int, int] | None:
+    match = re.fullmatch(r"([A-Z]{1,2})0*([1-9][0-9]?)", str(value).strip().upper())
+    if match is None:
+        return None
+    row_code, column_text = match.groups()
+    row_index = 0
+    for character in row_code:
+        row_index = row_index * 26 + ord(character) - ord("A") + 1
+    row_index -= 1
+    column_index = int(column_text) - 1
+    max_rows, max_columns = {"96": (8, 12), "384": (16, 24), "1536": (32, 48)}[plate_format]
+    if not (0 <= row_index < max_rows and 0 <= column_index < max_columns):
+        return None
+    return row_index, column_index
+
+
+@router.post("/image-lab/normalize")
+def image_lab_assay_normalization(req: ImageLabAssayRequest, request: Request) -> dict:
+    """Validate plate layout and normalize readouts within plate × cell-line strata.
+
+    Vehicle and positive controls are required in triplicate per plate/cell-line.
+    Blank controls are optional but, when declared and present, are also required
+    in triplicate. No cell line, control role, response direction or concentration
+    unit is inferred from column names or observed values.
+    """
+    record = request.app.state.dataset_store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    frame = record.frame
+    required = {
+        req.plate_id_column, req.well_column, req.cell_line_column,
+        req.treatment_column, req.concentration_column, req.replicate_column,
+        req.readout_column, req.control_type_column,
+    }
+    if len(required) != 8:
+        raise HTTPException(status_code=422, detail="Plate assay identity, readout and control columns must be distinct.")
+    missing = sorted(column for column in required if column not in frame.columns)
+    if missing:
+        raise HTTPException(status_code=422, detail=f"Unknown plate assay columns: {missing}")
+    if frame.empty or len(frame) > 20_000:
+        raise HTTPException(status_code=422, detail="Plate assay input must contain 1–20,000 wells.")
+    labels = [req.sample_label.strip().casefold(), req.vehicle_label.strip().casefold(), req.positive_label.strip().casefold()]
+    if len(set(labels)) != 3 or any(not item for item in labels):
+        raise HTTPException(status_code=422, detail="Sample, vehicle and positive control labels must be nonempty and distinct.")
+    blank_label = req.blank_label.strip().casefold() if req.blank_label else None
+    if blank_label is not None and (not blank_label or blank_label in set(labels)):
+        raise HTTPException(status_code=422, detail="Blank control label must be nonempty and distinct from other labels.")
+    control_map = {req.sample_label.strip().casefold(): "sample", req.vehicle_label.strip().casefold(): "vehicle", req.positive_label.strip().casefold(): "positive"}
+    if blank_label is not None:
+        control_map[blank_label] = "blank"
+    try:
+        concentration = pd.to_numeric(frame[req.concentration_column], errors="raise").to_numpy(dtype=float)
+        readout = pd.to_numeric(frame[req.readout_column], errors="raise").to_numpy(dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Concentration and readout columns must be numeric.") from exc
+    if not np.isfinite(concentration).all() or (concentration < 0).any():
+        raise HTTPException(status_code=422, detail="Concentrations must be finite and non-negative.")
+    if not np.isfinite(readout).all():
+        raise HTTPException(status_code=422, detail="Readout values must be finite and present for every imported well.")
+    plate_values = frame[req.plate_id_column].astype("string").str.strip()
+    cell_values = frame[req.cell_line_column].astype("string").str.strip()
+    treatment_values = frame[req.treatment_column].astype("string").str.strip()
+    replicate_values = frame[req.replicate_column].astype("string").str.strip()
+    well_values = frame[req.well_column].astype("string").str.strip().str.upper()
+    control_values = frame[req.control_type_column].astype("string").str.strip().str.casefold()
+    identity_columns = {"plate": plate_values, "cell_line": cell_values, "treatment": treatment_values, "replicate": replicate_values, "well": well_values}
+    for label, series in identity_columns.items():
+        if series.isna().any() or series.eq("").any():
+            raise HTTPException(status_code=422, detail=f"{label} identity values cannot be missing or blank.")
+    unknown_controls = sorted(set(control_values.dropna()) - set(control_map))
+    if control_values.isna().any() or unknown_controls:
+        raise HTTPException(status_code=422, detail=f"Control labels must map explicitly to sample/vehicle/positive/blank roles; unknown labels: {unknown_controls}")
+    wells_seen: set[tuple[str, str]] = set()
+    replicate_seen: set[tuple[str, str, str, float, str, str]] = set()
+    for index, (plate, well, cell_line, treatment, replicate) in enumerate(zip(plate_values, well_values, cell_values, treatment_values, replicate_values, strict=True)):
+        if _well_coordinates(well, req.plate_format) is None:
+            raise HTTPException(status_code=422, detail=f"Well {well!r} at row {index + 1} is outside a {req.plate_format}-well plate layout.")
+        well_key = (str(plate), str(well))
+        if well_key in wells_seen:
+            raise HTTPException(status_code=422, detail=f"Duplicate plate/well assignment: {plate}/{well}.")
+        wells_seen.add(well_key)
+        rep_key = (str(plate), str(cell_line), str(treatment), float(concentration[index]), str(replicate), str(control_values.iloc[index]))
+        if rep_key in replicate_seen:
+            raise HTTPException(status_code=422, detail=f"Duplicate replicate identity at row {index + 1}.")
+        replicate_seen.add(rep_key)
+    control_roles = control_values.map(control_map)
+    work = pd.DataFrame({
+        "plate_id": plate_values.astype(str),
+        "well": well_values.astype(str),
+        "cell_line": cell_values.astype(str),
+        "treatment": treatment_values.astype(str),
+        "concentration": concentration,
+        "replicate": replicate_values.astype(str),
+        "control_role": control_roles.astype(str),
+        "raw_readout": readout,
+    })
+    output_rows: list[dict[str, Any]] = []
+    qc_rows: list[dict[str, Any]] = []
+    grouping = work.groupby(["plate_id", "cell_line"], sort=True, dropna=False)
+    for (plate_id, cell_line), group in grouping:
+        vehicle = group.loc[group["control_role"] == "vehicle", "raw_readout"].to_numpy(dtype=float)
+        positive = group.loc[group["control_role"] == "positive", "raw_readout"].to_numpy(dtype=float)
+        blank = group.loc[group["control_role"] == "blank", "raw_readout"].to_numpy(dtype=float)
+        if len(vehicle) < 3 or len(positive) < 3:
+            raise HTTPException(status_code=422, detail=f"Plate {plate_id!r}, cell line {cell_line!r} requires at least three vehicle and three positive controls.")
+        if blank_label is not None and len(blank) not in {0} and len(blank) < 3:
+            raise HTTPException(status_code=422, detail=f"Plate {plate_id!r}, cell line {cell_line!r} has fewer than three blank controls.")
+        vehicle_mean = float(vehicle.mean())
+        vehicle_sd = float(vehicle.std(ddof=1))
+        positive_mean = float(positive.mean())
+        blank_mean = float(blank.mean()) if len(blank) else 0.0
+        direction_pass = positive_mean < vehicle_mean if req.positive_control_direction == "lower" else positive_mean > vehicle_mean
+        if req.normalization_method == "percent_of_vehicle":
+            denominator = vehicle_mean - blank_mean
+            if abs(denominator) <= 1e-12:
+                raise HTTPException(status_code=422, detail=f"Plate {plate_id!r}, cell line {cell_line!r} has a zero vehicle-minus-blank normalization denominator.")
+            normalized = (group["raw_readout"].to_numpy(dtype=float) - blank_mean) / denominator * 100.0
+            formula = "100 * (readout - blank_mean) / (vehicle_mean - blank_mean); blank_mean=0 when no blank rows are present"
+        else:
+            if vehicle_sd <= 1e-12:
+                raise HTTPException(status_code=422, detail=f"Plate {plate_id!r}, cell line {cell_line!r} has a zero vehicle-control standard deviation.")
+            normalized = (group["raw_readout"].to_numpy(dtype=float) - vehicle_mean) / vehicle_sd
+            formula = "(readout - vehicle_mean) / sample_sd(vehicle controls)"
+        for (_, row), value in zip(group.iterrows(), normalized, strict=True):
+            output_rows.append({
+                "plate_id": row["plate_id"], "well": row["well"],
+                "cell_line": row["cell_line"], "treatment": row["treatment"],
+                "concentration": float(row["concentration"]), "replicate": row["replicate"],
+                "control_role": row["control_role"], "raw_readout": float(row["raw_readout"]),
+                "normalized_readout": float(value),
+            })
+        qc_rows.append({
+            "plate_id": plate_id, "cell_line": cell_line,
+            "vehicle_n": int(len(vehicle)), "vehicle_mean": vehicle_mean, "vehicle_sd": vehicle_sd,
+            "positive_n": int(len(positive)), "positive_mean": positive_mean,
+            "blank_n": int(len(blank)), "blank_mean": blank_mean if len(blank) else None,
+            "positive_control_direction": req.positive_control_direction,
+            "positive_control_direction_pass": bool(direction_pass),
+            "warnings": [] if direction_pass else ["Positive-control mean does not follow the declared expected direction relative to vehicle controls."],
+        })
+    return json_safe({
+        "dataset_id": req.dataset_id, "dataset_name": record.name,
+        "plate_format": req.plate_format, "normalization_method": req.normalization_method,
+        "normalization_formula": formula, "positive_control_direction": req.positive_control_direction,
+        "readout_unit": req.readout_unit, "concentration_unit": req.concentration_unit,
+        "n_wells": len(output_rows),
+        "n_samples": sum(row["control_role"] == "sample" for row in output_rows),
+        "grouping": ["plate_id", "cell_line"],
+        "minimum_controls_per_group": {"vehicle": 3, "positive": 3, "blank": 3 if blank_label is not None else 0},
+        "qc": qc_rows, "wells": output_rows, "source_immutable": True,
+        "limitations": [
+            "Normalization is computed independently within each plate × cell-line group; no cross-plate batch correction is attempted.",
+            "The positive-control direction is a user-declared assay expectation and a QC flag, not proof of assay validity.",
+            "Dose-response inference, edge-effect correction, B-score spatial correction and plate acceptance thresholds are not performed.",
+        ],
+    })
 
 @router.post("/table")
 def table(req: VisualizationTableRequest, request: Request) -> dict:
