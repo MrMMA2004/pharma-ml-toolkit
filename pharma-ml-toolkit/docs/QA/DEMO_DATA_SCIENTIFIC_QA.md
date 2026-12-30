@@ -76,6 +76,42 @@ All changes regenerate from `tools/build_example_data.py`
 - `tests/api/test_samples.py` + `tests/api/test_samples_packaging.py`
   — the catalog + manifest parity, green over the new reality.
 
+## Part 36 — installable-GUI demo asset improvements
+
+The shipped Windows GUI demo set was extended without changing any
+byte-pinned notebook default:
+
+- **`examples/data/ligand_library_extended.csv`** — 24 named drugs
+  (the starter eight plus 16 chemically diverse drugs such as
+  metformin, warfarin, fluconazole, ciprofloxacin, captopril and
+  omeprazole). Every row is RDKit-valid with a unique name and unique
+  canonical SMILES; served as `docking-ligand-library-extended`.
+- **`examples/data/aspirin_demo_ligand.pdbqt`** — a genuine 3D
+  aspirin ligand PDBQT generated once with the toolkit's own
+  `smiles_to_pdbqt` (RDKit ETKDG + Meeko, seed 0): 14 atoms, 4
+  rotatable bonds, Gasteiger charges and AD4 types; served as
+  `aspirin-ligand-pdbqt`.
+- **`examples/data/lysozyme_1aki_clean.pdb`** — protein-only chain A
+  copy of real PDB 1AKI (1,001 atoms, water/HETATM/CONECT records
+  removed, coordinates and header unchanged); served as
+  `lysozyme-receptor-clean`.
+- **Catalog honesty** — `demo-ligand-pdbqt` now names
+  `contacts_demo_ligand.pdbqt` as what it is (a SYNTHETIC ten-atom
+  contact-geometry fixture, not a bonded molecule) and points to the
+  real aspirin ligand; the raw 1AKI entry discloses its 78 crystal
+  waters and points to the cleaned variant.
+- **GUI handoff** (`DockingPage.tsx`) — loading a demo receptor PDB
+  now sets the receptor filename and selects the `pdb` (Meeko) lane
+  with a cleared cached result; loading a ligand PDBQT fills the 3D
+  ligand viewer rather than overwriting the receptor lane. Only
+  `lysozyme_1aki.pdb`, `lysozyme_1aki_clean.pdb` and the ligand PDBQTs
+  changed in the catalog/manifest; all prior pins stay green.
+
+Guards: `tests/test_part36_demo_assets.py`, the builder `--check`
+round-trip, the samples catalog/manifest suite and the docking
+component tests. Windows installer runtime checks remain not runtime
+tested in this Linux sandbox.
+
 ## Part 35 Phase 2 — catalog honesty and workspace discoverability
 
 A fresh catalog audit (2026-12-25) found no change in the shipped CSV bytes

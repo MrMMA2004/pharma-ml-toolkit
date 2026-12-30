@@ -122,6 +122,9 @@ PIN_ASPIRIN_SUMMARY = {  # parse_dlg_summary(01_aspirin/r.dlg), notebook cell 31
 }
 PIN_LYSOZYME_BYTES = 116_397
 PIN_CRN_BYTES = 49_491
+PIN_EXTENDED_LIGANDS = 24
+PIN_ASPIRIN_LIGAND_BYTES = 1411
+PIN_CLEAN_RECEPTOR_BYTES = 109_412
 
 STATS = {
     "written": 0,
@@ -825,6 +828,147 @@ def build_ligand_library() -> None:
 
 
 # ---------------------------------------------------------------------------
+# part36 -- real 3D ligand PDBQT (generated once with the toolkit's own
+# smiles_to_pdbqt: RDKit ETKDG + Meeko, seed 0) and the cleaned receptor.
+# ---------------------------------------------------------------------------
+ASPIRIN_DEMO_LIGAND_PDBQT = (
+    b"REMARK SMILES CC(=O)Oc1ccccc1C(=O)O\n"
+    b"REMARK SMILES IDX 5 1 6 2 7 3 8 4 9 5 10 6 4 7 2 8 3 9 1 10 11 11 12 12 13 13\n"
+    b"REMARK H PARENT 13 14\n"
+    b"ROOT\n"
+    b"ATOM      1  C   UNL     1      -0.057  -0.533  -0.220  1.00  0.00    +0.145 A \n"
+    b"ATOM      2  C   UNL     1      -0.103  -1.931  -0.237  1.00  0.00    +0.048 A \n"
+    b"ATOM      3  C   UNL     1      -1.153  -2.594   0.395  1.00  0.00    +0.004 A \n"
+    b"ATOM      4  C   UNL     1      -2.156  -1.863   1.030  1.00  0.00    +0.001 A \n"
+    b"ATOM      5  C   UNL     1      -2.117  -0.464   1.029  1.00  0.00    +0.019 A \n"
+    b"ATOM      6  C   UNL     1      -1.067   0.219   0.396  1.00  0.00    +0.102 A \n"
+    b"ENDROOT\n"
+    b"BRANCH   1   7\n"
+    b"ATOM      7  O   UNL     1       1.007   0.069  -0.898  1.00  0.00    -0.426 OA\n"
+    b"BRANCH   7   8\n"
+    b"ATOM      8  C   UNL     1       2.032   0.461  -0.044  1.00  0.00    +0.308 C \n"
+    b"ATOM      9  O   UNL     1       2.103   0.246   1.159  1.00  0.00    -0.252 OA\n"
+    b"ATOM     10  C   UNL     1       3.078   1.183  -0.840  1.00  0.00    +0.139 C \n"
+    b"ENDBRANCH   7   8\n"
+    b"ENDBRANCH   1   7\n"
+    b"BRANCH   6  11\n"
+    b"ATOM     11  C   UNL     1      -1.034   1.705   0.366  1.00  0.00    +0.339 C \n"
+    b"ATOM     12  O   UNL     1      -0.229   2.411  -0.214  1.00  0.00    -0.246 OA\n"
+    b"BRANCH  11  13\n"
+    b"ATOM     13  O   UNL     1      -2.036   2.259   1.076  1.00  0.00    -0.478 OA\n"
+    b"ATOM     14  H   UNL     1      -1.883   3.222   0.983  1.00  0.00    +0.297 HD\n"
+    b"ENDBRANCH  11  13\n"
+    b"ENDBRANCH   6  11\n"
+    b"TORSDOF 4\n"
+)
+
+
+@_owned
+def build_aspirin_demo_ligand() -> None:
+    data = ASPIRIN_DEMO_LIGAND_PDBQT
+    _check(len(data) == PIN_ASPIRIN_LIGAND_BYTES,
+           f"aspirin_demo_ligand.pdbqt is {len(data)} B, pinned {PIN_ASPIRIN_LIGAND_BYTES} B")
+    _write_if_changed(DATA_DIR / "aspirin_demo_ligand.pdbqt", data)
+
+
+@_owned
+def build_lysozyme_clean_receptor() -> None:
+    """Protein-only chain A copy of the pinned raw 1AKI receptor PDB.
+
+    Removes the 78 crystallographic waters (HETATM), CONECT/MASTER records
+    and keeps the original header + all 1,001 protein ATOM lines unchanged.
+    """
+    raw_path = DATA_DIR / "lysozyme_1aki.pdb"
+    if not raw_path.is_file():
+        # empty/--check tree: record the clean file as drift instead of
+        # crashing on the missing source PDB
+        _write_if_changed(DATA_DIR / "lysozyme_1aki_clean.pdb", b"")
+        return
+    raw = raw_path.read_text(encoding="utf-8").splitlines()
+    header: list[str] = []
+    atoms: list[str] = []
+    for line in raw:
+        if line.startswith("ATOM"):
+            atoms.append(line)
+        elif not atoms and line[:6].strip() not in {
+            "HETATM", "CONECT", "MASTER", "END", "TER",
+        }:
+            header.append(line)
+    remarks = [
+        "REMARK   1 CLEANED DEMO RECEPTOR: protein-only chain A copy of PDB 1AKI",
+        "REMARK   1 (hen egg-white lysozyme, 1.5 A). 78 crystallographic waters",
+        "REMARK   1 removed; protein coordinates unchanged; original header kept.",
+    ]
+    data = ("\n".join(header + remarks + atoms + ["TER", "END"]) + "\n").encode("utf-8")
+    _check(len(atoms) == 1001,
+           f"lysozyme_1aki_clean.pdb protein atoms {len(atoms)} != 1001")
+    _check(len(data) == PIN_CLEAN_RECEPTOR_BYTES,
+           f"lysozyme_1aki_clean.pdb is {len(data)} B, pinned {PIN_CLEAN_RECEPTOR_BYTES} B")
+    _write_if_changed(DATA_DIR / "lysozyme_1aki_clean.pdb", data)
+
+
+# ---------------------------------------------------------------------------
+# part36 demo-asset improvement -- extended ligand library (24 real drugs)
+# ---------------------------------------------------------------------------
+EXTENDED_LIGAND_TABLE = [
+    ("aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
+    ("ibuprofen", "CC(C)Cc1ccc(cc1)C(C)C(=O)O"),
+    ("paracetamol", "CC(=O)Nc1ccc(O)cc1"),
+    ("caffeine", "Cn1cnc2c1c(=O)n(C)c(=O)n2C"),
+    ("naproxen", "COc1ccc2cc(ccc2c1)C(C)C(=O)O"),
+    ("benzocaine", "CCOC(=O)c1ccc(N)cc1"),
+    ("coumarin", "O=C1Oc2ccccc2C=C1"),
+    ("vanillin", "COc1cc(C=O)ccc1O"),
+    ("metformin", "CN(C)C(=N)N=C(N)N"),
+    ("nicotine", "CN1CCCC1c1cccnc1"),
+    ("warfarin", "CC(=O)CC(c1ccccc1)c1c(O)c2ccccc2oc1=O"),
+    ("theophylline", "Cn1cnc2c1c(=O)[nH]c(=O)n2C"),
+    ("diclofenac", "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl"),
+    ("propranolol", "CC(C)NCC(O)COc1cccc2ccccc12"),
+    ("lidocaine", "CCN(CC)CC(=O)Nc1c(C)cccc1C"),
+    ("fluconazole", "OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F"),
+    ("captopril", "CC(CS)C(=O)N1CCCC1C(=O)O"),
+    ("omeprazole", "COc1ccc2[nH]c(S(=O)Cc3ncc(C)c(OC)c3C)nc2c1"),
+    ("sulfamethoxazole", "Cc1cc(NS(=O)(=O)c2ccc(N)cc2)no1"),
+    ("trimethoprim", "COc1cc(Cc2cnc(N)nc2N)cc(OC)c1OC"),
+    ("chloroquine", "CCN(CC)CCCC(C)Nc1ccnc2cc(Cl)ccc12"),
+    ("ciprofloxacin", "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O"),
+    ("acetazolamide", "CC(=O)Nc1nnc(S(N)(=O)=O)s1"),
+    ("furosemide", "NS(=O)(=O)c1cc(C(=O)O)c(NCc2ccco2)cc1Cl"),
+]
+
+
+@_owned
+def build_ligand_library_extended() -> None:
+    """24 RDKit-valid, canonical-unique named drugs for broader docking demos.
+
+    The 8-row ``ligand_library.csv`` stays byte-pinned for the notebooks;
+    this companion table adds 16 chemically diverse drugs (antimicrobials,
+    cardiovascular, CNS, metabolic) for ligand-preparation and screening
+    demos.
+    """
+    from rdkit import Chem
+
+    names = [name for name, _ in EXTENDED_LIGAND_TABLE]
+    smiles = [smi for _, smi in EXTENDED_LIGAND_TABLE]
+    mols = [Chem.MolFromSmiles(smi) for smi in smiles]
+    _check(all(mol is not None for mol in mols),
+           "ligand_library_extended.csv contains an invalid SMILES")
+    canonical = [Chem.MolToSmiles(mol) for mol in mols if mol is not None]
+    _check(len(set(names)) == len(names),
+           "ligand_library_extended.csv names must be unique")
+    _check(len(set(canonical)) == len(canonical),
+           "ligand_library_extended.csv canonical SMILES must be unique")
+    _check(len(names) == PIN_EXTENDED_LIGANDS,
+           f"ligand_library_extended.csv has {len(names)} rows, pinned {PIN_EXTENDED_LIGANDS}")
+    _write_frame(
+        DATA_DIR / "ligand_library_extended.csv",
+        pd.DataFrame({"name": names, "SMILES": smiles}),
+        index=False,
+    )
+
+
+# ---------------------------------------------------------------------------
 # complete_generative_workflow.ipynb -- cell 8 (embedded seed table)
 # ---------------------------------------------------------------------------
 SEED_TABLE = {
@@ -1206,6 +1350,33 @@ def verify() -> None:
     _check(invalid == {"not_a_smiles"},
            f"data_audit/ligand_library_planted.csv planted-invalid set {invalid}")
 
+    ext = read("ligand_library_extended.csv")
+    _check(ext.shape == (PIN_EXTENDED_LIGANDS, 2),
+           f"ligand_library_extended.csv shape {ext.shape} != ({PIN_EXTENDED_LIGANDS}, 2)")
+    _check(ext["name"].is_unique, "ligand_library_extended.csv names must be unique")
+    ext_mols = [Chem.MolFromSmiles(str(s)) for s in ext["SMILES"]]
+    _check(all(m is not None for m in ext_mols),
+           "ligand_library_extended.csv carries an invalid SMILES")
+    ext_canon = [Chem.MolToSmiles(m) for m in ext_mols if m is not None]
+    _check(len(set(ext_canon)) == len(ext_canon),
+           "ligand_library_extended.csv canonical SMILES must be unique")
+    _check(set(lig["SMILES"]) <= set(ext["SMILES"]),
+           "ligand_library_extended.csv must include the starter 8 ligands")
+
+    from pharmaml.docking.contacts import read_pdb_atoms, read_pdbqt_atoms
+    aspirin_pose = read_pdbqt_atoms(DATA_DIR / "aspirin_demo_ligand.pdbqt")
+    _check(len(aspirin_pose) == 14,
+           f"aspirin_demo_ligand.pdbqt has {len(aspirin_pose)} atoms, expected 14")
+    aspirin_text = (DATA_DIR / "aspirin_demo_ligand.pdbqt").read_text(encoding="utf-8")
+    _check("REMARK SMILES CC(=O)Oc1ccccc1C(=O)O" in aspirin_text
+           and "TORSDOF 4" in aspirin_text,
+           "aspirin_demo_ligand.pdbqt lost its SMILES remark or torsdof count")
+    clean_atoms = read_pdb_atoms(DATA_DIR / "lysozyme_1aki_clean.pdb")
+    _check(len(clean_atoms) == 1001,
+           f"lysozyme_1aki_clean.pdb has {len(clean_atoms)} atoms, expected 1001")
+    _check(all(atom.resname != "HOH" for atom in clean_atoms),
+           "lysozyme_1aki_clean.pdb must contain no waters")
+
     import json as _json
     selection = _json.loads((DATA_DIR / "selection_metadata.json").read_text())
     _check(selection.get("method") == "variance",
@@ -1439,7 +1610,9 @@ def main(argv: list[str] | None = None) -> None:
     _reset_stats()
     CHECK_ONLY["active"] = check_only
     ensure_pdbs()
+    build_lysozyme_clean_receptor()
     build_contacts_demo_ligand()
+    build_aspirin_demo_ligand()
     build_amr_demo_cohort()
     build_qsar_classification()
     build_screening_library()
@@ -1450,6 +1623,7 @@ def main(argv: list[str] | None = None) -> None:
     build_pk_population()
     build_walkthrough_tables()
     build_ligand_library()
+    build_ligand_library_extended()
     build_seed_molecules()
     build_selection_metadata()
     build_docking_campaign()

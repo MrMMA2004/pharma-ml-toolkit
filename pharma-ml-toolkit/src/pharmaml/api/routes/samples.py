@@ -315,8 +315,8 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "file_type": "csv",
         "library_columns": {"name": "name", "smiles": "SMILES"},
         "description": (
-            "A compact ligand list (name + SMILES) sized for a first "
-            "docking campaign — feeds ligand preparation. All eight "
+            "A compact starter ligand list (name + SMILES) sized for a "
+            "first docking campaign — feeds ligand preparation. All eight "
             "structures are RDKit-valid (the planted invalid rows live "
             "in the data_audit fixture)."
         ),
@@ -324,6 +324,28 @@ _CATALOG: tuple[dict[str, Any], ...] = (
             "Ligand-side input for receptor docking runs."
         ),
         "workflows": ("molecular-docking",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "docking-ligand-library-extended",
+        "title": "Extended docking ligand library (24 drugs)",
+        "filename": "ligand_library_extended.csv",
+        "kind": "library",
+        "file_type": "csv",
+        "library_columns": {"name": "name", "smiles": "SMILES"},
+        "description": (
+            "A broader real-drug ligand library (24 name + SMILES rows): "
+            "the starter eight plus 16 chemically diverse drugs "
+            "(metformin, warfarin, fluconazole, ciprofloxacin, captopril, "
+            "omeprazole, chloroquine and others). Every structure is "
+            "RDKit-valid with unique names and unique canonical SMILES."
+        ),
+        "scientific_context": (
+            "A diverse, clean ligand list for docking preparation, "
+            "screening and generative seed comparisons."
+        ),
+        "workflows": ("molecular-docking", "generative-ai", "chemistry"),
         "target": None,
         "task": None,
     },
@@ -499,7 +521,9 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "description": (
             "The classic hen egg-white lysozyme crystal structure "
             "(PDB 1AKI) — a real receptor for docking grid-box "
-            "configuration, MD-style inspection and 3D visualization."
+            "configuration, MD-style inspection and 3D visualization. "
+            "This raw entry keeps the 78 crystallographic waters; use "
+            "the cleaned entry for a protein-only PDB."
         ),
         "scientific_context": (
             "A complete protein receptor structure: the docking "
@@ -512,18 +536,66 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "task": None,
     },
     {
+        "id": "lysozyme-receptor-clean",
+        "title": "Lysozyme receptor — cleaned (PDB)",
+        "filename": "lysozyme_1aki_clean.pdb",
+        "kind": "text_file",
+        "file_type": "pdb",
+        "description": (
+            "Protein-only chain A copy of PDB 1AKI (hen egg-white "
+            "lysozyme): all 1,001 protein atoms unchanged, the 78 "
+            "crystallographic waters plus HETATM/CONECT records removed. "
+            "A smaller, cleaner receptor for Prepare Receptor (auto-"
+            "prepared to PDBQT), binding-site setup and 3D viewers."
+        ),
+        "scientific_context": (
+            "Clean protein receptor demo: the raw crystal waters are "
+            "removed, while the experimental coordinates and header "
+            "provenance are preserved."
+        ),
+        "workflows": ("molecular-docking", "molecular-dynamics",
+                      "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "aspirin-ligand-pdbqt",
+        "title": "Aspirin ligand — real 3D PDBQT",
+        "filename": "aspirin_demo_ligand.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "A real 3D aspirin ligand in AutoDock PDBQT form, generated "
+            "by the toolkit's own smiles_to_pdbqt (RDKit ETKDG + Meeko, "
+            "seed 0): 14 atoms, 4 rotatable bonds, Gasteiger partial "
+            "charges and AD4 atom types. Feeds pose/contact inspection "
+            "and the 3D viewers."
+        ),
+        "scientific_context": (
+            "A genuine small-molecule ligand PDBQT (aspirin) for "
+            "structure/pose demonstrations and 3D visualization."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
         "id": "demo-ligand-pdbqt",
-        "title": "Demo ligand (PDBQT)",
+        "title": "Contact-map geometry demo (PDBQT)",
         "filename": "contacts_demo_ligand.pdbqt",
         "kind": "text_file",
         "file_type": "pdbqt",
         "description": (
-            "A prepared ligand in AutoDock PDBQT form — feeds the "
-            "contacts/interaction analysis and the 3D viewers."
+            "SYNTHETIC contact-geometry demo: ten non-bonded atoms placed "
+            "clash-free 2.9–4.2 Å from real 1AKI cleft atoms — NOT a "
+            "bonded molecule and not for docking preparation. Pair it "
+            "with lysozyme_1aki.pdb for the contacts/PLIF demo (91 "
+            "contacts over 25 residues); use aspirin-ligand-pdbqt for a "
+            "real molecule in the 3D viewer."
         ),
         "scientific_context": (
-            "The ligand-side demo for pose inspection and contact "
-            "analysis."
+            "The reproducible contact-map/PLIF geometry fixture paired "
+            "with the real lysozyme receptor."
         ),
         "workflows": ("molecular-docking", "visualization"),
         "target": None,

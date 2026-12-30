@@ -24,6 +24,18 @@
       ]
     },
     {
+      "sample_id": "aspirin-ligand-pdbqt",
+      "relative_path": "aspirin_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1411,
+      "sha256": "cc66663e796fbaca1eb61ffa644cecae0e400d2601accd0eb078094229057438",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
       "sample_id": "campaign-ligands",
       "relative_path": "docking_campaign/ligands.csv",
       "file_type": "csv",
@@ -112,6 +124,19 @@
       ]
     },
     {
+      "sample_id": "docking-ligand-library-extended",
+      "relative_path": "ligand_library_extended.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 953,
+      "sha256": "ce5a48a528582517402fbc8def168d277ee6ad0d9ebf3ab40a2bc5b07a7b6537",
+      "workflows": [
+        "molecular-docking",
+        "generative-ai",
+        "chemistry"
+      ]
+    },
+    {
       "sample_id": "ligand-library-planted",
       "relative_path": "data_audit/ligand_library_planted.csv",
       "file_type": "csv",
@@ -130,6 +155,19 @@
       "kind": "text_file",
       "size_bytes": 116397,
       "sha256": "c75d7a689617248cdd92dc6633531d2506fb9bef1e6e21e26c8f579ae6955abb",
+      "workflows": [
+        "molecular-docking",
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "lysozyme-receptor-clean",
+      "relative_path": "lysozyme_1aki_clean.pdb",
+      "file_type": "pdb",
+      "kind": "text_file",
+      "size_bytes": 109412,
+      "sha256": "47f534a6273614f9f3d7a233f2eee93758e31d992f64513496587ff99a43fe68",
       "workflows": [
         "molecular-docking",
         "molecular-dynamics",

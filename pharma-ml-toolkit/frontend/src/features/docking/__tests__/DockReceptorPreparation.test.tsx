@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { demoTextTarget } from "@/features/docking/DockingPage";
 import { gotoStage, renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +27,20 @@ const dockingMocks = vi.hoisted(() => ({
 const artifactsMocks = vi.hoisted(() => ({
   download: vi.fn(),
   list: vi.fn(async () => []),
+}));
+
+const samplesMocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  preview: vi.fn(),
+  load: vi.fn(),
+}));
+
+vi.mock("@/services/samples/client", () => ({
+  samplesApi: {
+    list: samplesMocks.list,
+    preview: samplesMocks.preview,
+    load: samplesMocks.load,
+  },
 }));
 
 vi.mock("@/services/docking/client", async (importOriginal) => {
@@ -122,6 +137,7 @@ const MEKKO_REPORT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  samplesMocks.list.mockResolvedValue({ samples: [] });
   dockingMocks.engines.mockResolvedValue({
     engines: [],
     platform: "test",
@@ -192,5 +208,57 @@ describe("docking receptor preparation handoff", () => {
     ).toBeInTheDocument();
     expect(dockingMocks.dock).not.toHaveBeenCalled();
     expect(dockingMocks.receptorPrepare).not.toHaveBeenCalled();
+  });
+
+  it("classifies demo text samples by their real lane", () => {
+    expect(demoTextTarget({ sample_id: "aspirin-docking-log", file_type: "dlg" })).toBe("dlg");
+    expect(demoTextTarget({ sample_id: "aspirin-ligand-pdbqt", file_type: "pdbqt" })).toBe("ligand3d");
+    expect(demoTextTarget({ sample_id: "demo-ligand-pdbqt", file_type: "pdbqt" })).toBe("ligand3d");
+    expect(demoTextTarget({ sample_id: "lysozyme-receptor-clean", file_type: "pdb" })).toBe("receptor");
+  });
+
+  it("loads a demo receptor PDB with the pdb format selected and its filename", async () => {
+    const sample = {
+      sample_id: "lysozyme-receptor-clean",
+      title: "Lysozyme receptor — cleaned (PDB)",
+      filename: "lysozyme_1aki_clean.pdb",
+      kind: "text_file" as const,
+      file_type: "pdb",
+      series_columns: null,
+      library_columns: null,
+      description: "Protein-only chain A copy of PDB 1AKI.",
+      scientific_context: "Clean protein receptor demo.",
+      workflows: ["molecular-docking"],
+      target: null,
+      task: null,
+      size_bytes: RAW_PDB.length,
+      sha256: "d".repeat(64),
+      available: true,
+      cleanup: "nothing registered",
+    };
+    samplesMocks.list.mockResolvedValue({ samples: [sample] });
+    samplesMocks.load.mockResolvedValue({
+      mode: "sync",
+      kind: "text_file",
+      sample_id: sample.sample_id,
+      filename: sample.filename,
+      file_type: "pdb",
+      size_bytes: RAW_PDB.length,
+      sha256: sample.sha256,
+      content: RAW_PDB,
+      n_lines: 2,
+      truncated: false,
+    });
+
+    const user = userEvent.setup();
+    await renderAtStage();
+    await user.click(await screen.findByRole("button", { name: "Load demo" }));
+    await user.click(screen.getByRole("button", { name: "Confirm load" }));
+    await screen.findByText(/delivered .* of pdb content/i);
+    await gotoStage("Prepare Receptor");
+
+    expect(screen.getByLabelText("receptor format")).toHaveValue("pdb");
+    expect(screen.getByLabelText("filename")).toHaveValue("lysozyme_1aki_clean.pdb");
+    expect(screen.getByLabelText("the pasted receptor text")).toHaveValue(RAW_PDB);
   });
 });

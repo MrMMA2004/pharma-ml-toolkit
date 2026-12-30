@@ -1123,6 +1123,20 @@ export interface DockStageRequest {
   readonly nonce: number;
 }
 
+/** Route a loaded demo text-file sample to the lane it can actually fill. */
+export function demoTextTarget(payload: {
+  readonly sample_id: string;
+  readonly file_type: string;
+}): "dlg" | "ligand3d" | "receptor" {
+  if (payload.file_type === "dlg") {
+    return "dlg";
+  }
+  if (payload.sample_id.endsWith("ligand-pdbqt")) {
+    return "ligand3d";
+  }
+  return "receptor";
+}
+
 export interface DockingPageProps {
   /** The pending search request (null when none is pending). */
   readonly stageRequest?: DockStageRequest | null;
@@ -3055,9 +3069,19 @@ export function DockingPage({  stageRequest = null,
             onTextLoaded={(payload) => {
               if (payload.file_type === "dlg") {
                 setDlgText(payload.content);
+              } else if (demoTextTarget(payload) === "ligand3d") {
+                // a ligand PDBQT feeds the 3D ligand viewer, never the
+                // receptor lane
+                setLigand3dText(payload.content);
               } else {
-                // a PDB/PDBQT text sample fills the receptor lane
+                // a receptor PDB/PDBQT fills the receptor lane; set the
+                // lane's format + filename so the Meeko prepare and the
+                // dock preflight see the same structure the user loaded
                 setReceptorText(payload.content);
+                setReceptorFilename(payload.filename);
+                setReceptorFormat(payload.file_type === "pdb" ? "pdb" : "pdbqt");
+                setReceptorResult(null);
+                setReceptorDigest(null);
               }
             }}
           />

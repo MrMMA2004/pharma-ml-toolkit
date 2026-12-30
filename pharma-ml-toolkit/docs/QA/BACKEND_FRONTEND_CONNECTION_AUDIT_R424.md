@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`7f79f732` — the real app assembled in-memory, the committed contract
+`66c538e6` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -297,9 +297,9 @@ of feature/hook modules importing the client).
 | 274 | GET | `/api/v1/runs/trash` | `src/pharmaml/api/routes/runs.py:132` | `services/runs/client.ts:235 runsApi()` | ✓ | — | — | 2 | **CONNECTED** |
 | 277 | GET | `/api/v1/runs/{run_id}` | `src/pharmaml/api/routes/runs.py:221` | `services/runs/client.ts:225 runsApi()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
 | 278 | GET | `/api/v1/runs/{run_id}/environment-card` | `src/pharmaml/api/routes/runs.py:231` | `services/runs/client.ts:278 runsApi()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
-| 270 | GET | `/api/v1/samples` | `src/pharmaml/api/routes/samples.py:779` | `services/samples/client.ts:121 samplesApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
-| 272 | POST | `/api/v1/samples/{sample_id}/load` | `src/pharmaml/api/routes/samples.py:848` | `services/samples/client.ts:133 samplesApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
-| 271 | GET | `/api/v1/samples/{sample_id}/preview` | `src/pharmaml/api/routes/samples.py:807` | `services/samples/client.ts:126 samplesApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
+| 270 | GET | `/api/v1/samples` | `src/pharmaml/api/routes/samples.py:851` | `services/samples/client.ts:121 samplesApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
+| 272 | POST | `/api/v1/samples/{sample_id}/load` | `src/pharmaml/api/routes/samples.py:920` | `services/samples/client.ts:133 samplesApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
+| 271 | GET | `/api/v1/samples/{sample_id}/preview` | `src/pharmaml/api/routes/samples.py:879` | `services/samples/client.ts:126 samplesApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
 | 78 | GET | `/api/v1/sampling` | `src/pharmaml/api/routes/sampling.py:84` | `services/ml/dataCleaning.ts:384 samplingApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 79 | POST | `/api/v1/sampling/draw` | `src/pharmaml/api/routes/sampling.py:90` | `services/ml/dataCleaning.ts:426 samplingApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 126 | POST | `/api/v1/semi-supervised/evaluate` | `src/pharmaml/api/routes/semi_supervised.py:316` | `services/ml/client.ts:3681 mlApi()` | ✓ | — | ✓ | 66 | **CONNECTED** |
@@ -409,4 +409,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `7f79f732` — round 424 (the 217th recorded run).
+Generated at HEAD `66c538e6` — round 424 (the 217th recorded run).
