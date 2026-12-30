@@ -27,18 +27,56 @@ def auth_headers() -> dict[str, str]:
     return {"X-Session-Token": TEST_TOKEN}
 
 
+def _multipart_body(
+    rows: list[tuple[str, str, bytes]], smooth_hbonds: bool
+) -> tuple[bytes, str]:
+    """Build the multipart body explicitly.
+
+    httpx 0.28 (the venv's TestClient transport) dropped the
+    list-of-tuples ``files=``/``data=`` encoding for repeated multipart
+    fields, so the helper assembles the body by hand — the same wire
+    format the browser's directory picker produces (repeated ``files``
+    parts each paired with its ``paths`` form field).
+    """
+    boundary = "----pharmaml-gromacs-test"
+    chunks: list[bytes] = []
+    for filename, relative_path, payload in rows:
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="files"; '
+                f'filename="{filename}"\r\n'
+                "Content-Type: text/plain\r\n\r\n"
+            ).encode()
+            + payload
+            + b"\r\n"
+        )
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                'Content-Disposition: form-data; name="paths"\r\n\r\n'
+                f"{relative_path}\r\n"
+            ).encode()
+        )
+    chunks.append(
+        (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="smooth_hbonds"\r\n\r\n'
+            f"{str(smooth_hbonds).lower()}\r\n"
+        ).encode()
+    )
+    chunks.append(f"--{boundary}--\r\n".encode())
+    return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
+
+
 def _upload(client: TestClient, rows: list[tuple[str, str, bytes]], **form):
-    files = [
-        ("files", (filename, payload, "text/plain"))
-        for filename, _, payload in rows
-    ]
-    data = [("paths", relative_path) for _, relative_path, _ in rows]
-    data.append(("smooth_hbonds", str(form.get("smooth_hbonds", True)).lower()))
+    body, content_type = _multipart_body(
+        rows, bool(form.get("smooth_hbonds", True))
+    )
     return client.post(
         "/api/v1/md/study/import",
-        headers=auth_headers(),
-        files=files,
-        data=data,
+        headers={**auth_headers(), "Content-Type": content_type},
+        content=body,
     )
 
 

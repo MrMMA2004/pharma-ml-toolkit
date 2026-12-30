@@ -255,7 +255,7 @@ export function ReinventScoreTransformPanel() {
           ) : null}
           {result !== null ? (
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              RDKit {result.rdkitVersion} · {result.rows.filter((row) => row.ok).length} valid of {result.rows.length}
+              <span>RDKit {result.rdkitVersion}</span> · {result.rows.filter((row) => row.ok).length} valid of {result.rows.length}
             </span>
           ) : null}
         </div>

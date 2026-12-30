@@ -1829,6 +1829,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/select-features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Project Selected Features
+         * @description Register a new dataset with exactly the user-approved Top-K features.
+         *
+         *     The source is never mutated.  The expected SHA-256 binds the apply
+         *     action to the exact dataset version whose feature-selection report was
+         *     displayed.  Target, task, row order and cell values are preserved; the
+         *     selected columns are kept in the user's explicit order.
+         */
+        post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/split": {
         parameters: {
             query?: never;
@@ -2579,6 +2604,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docking/pocket/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pocket Extract
+         * @description Extract a MOAD-style residue pocket and register its PDB as an artifact.
+         */
+        post: operations["pocket_extract_api_v1_docking_pocket_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docking/pose-rmsd": {
         parameters: {
             query?: never;
@@ -2982,6 +3027,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/generative/scoring/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generative Score Transform Preview
+         * @description Score up to 50 SMILES with an explicit RDKit component/REINVENT transform.
+         *
+         *     This is a preview and reporting lane, not a persistent optimiser
+         *     objective. It delegates the raw value, transform and alert semantics
+         *     to the same production library used by the genetic/RL/MCTS objectives.
+         */
+        post: operations["generative_score_transform_preview_api_v1_generative_scoring_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/generative/surgery": {
         parameters: {
             query?: never;
@@ -3355,6 +3424,31 @@ export interface paths {
         put?: never;
         /** Study */
         post: operations["study_api_v1_md_study_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/md/study/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Gromacs Study
+         * @description Import a GROMACS/MM-PBSA folder or multi-ligand campaign.
+         *
+         *     The browser sends the selected directory's relative paths beside
+         *     repeated files multipart parts. Only recognised .xvg and .ndx
+         *     metric exports are decoded. The route never extracts an archive,
+         *     follows a supplied path, or executes an uploaded file.
+         */
+        post: operations["import_gromacs_study_api_v1_md_study_import_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4041,6 +4135,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/nested-validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ml Nested Validation
+         * @description Expose the existing nested Ridge/logistic engines to the desktop workflow.
+         */
+        post: operations["ml_nested_validation_api_v1_ml_nested_validation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/predict": {
         parameters: {
             query?: never;
@@ -4052,6 +4166,91 @@ export interface paths {
         put?: never;
         /** Ml Predict */
         post: operations["ml_predict_api_v1_ml_predict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/provenance/compare-manifests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Declared Experiment Manifests
+         * @description Compare two unsigned JSON manifests; never execute or deserialize code.
+         */
+        post: operations["compare_declared_experiment_manifests_api_v1_ml_provenance_compare_manifests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/provenance/compare-training-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Observed Training Records
+         * @description Compare two unsigned observed training records without loading model binaries.
+         */
+        post: operations["compare_observed_training_records_api_v1_ml_provenance_compare_training_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/provenance/declared-manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Declared Experiment Manifest
+         * @description Create an unsigned declared manifest from a registered dataset's exact bytes.
+         *
+         *     The desktop never sends an arbitrary local path. DatasetStore supplies
+         *     the filename, original byte length and SHA-256 observed at registration.
+         *     This endpoint does not execute training and does not claim that the
+         *     declared split/parameters were used by any saved run.
+         */
+        post: operations["create_declared_experiment_manifest_api_v1_ml_provenance_declared_manifest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/provenance/environment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ml Provenance Environment
+         * @description Return read-only package/platform facts for the reproducibility panel.
+         */
+        get: operations["ml_provenance_environment_api_v1_ml_provenance_environment_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6086,131 +6285,7 @@ export interface paths {
         head?: never;
         patch?: never;
         trace?: never;
-    };        "/api/v1/dl/cross-validation": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Dl Cross Validation */
-            post: operations["dl_cross_validation_api_v1_dl_cross_validation_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/ml/integrated-gradients": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Integrated Gradients Route */
-            post: operations["integrated_gradients_route_api_v1_ml_integrated_gradients_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/ml/cross-validation": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Ml Cross Validation */
-            post: operations["ml_cross_validation_api_v1_ml_cross_validation_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-
-        "/api/v1/ml/nested-validation": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Ml Nested Validation */
-            post: operations["ml_nested_validation_api_v1_ml_nested_validation_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/docking/pocket/extract": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Pocket Extract */
-            post: operations["pocket_extract_api_v1_docking_pocket_extract_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/datasets/{dataset_id}/select-features": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    dataset_id: string;
-                };
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Project Selected Features */
-            post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-        "/api/v1/datasets/{dataset_id}/select-features": {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    dataset_id: string;
-                };
-                cookie?: never;
-            };
-            get?: never;
-            put?: never;
-            /** Project Selected Features */
-            post: operations["project_selected_features_api_v1_datasets__dataset_id__select_features_post"];
-            delete?: never;
-            options?: never;
-            head?: never;
-            patch?: never;
-            trace?: never;
-        };
-
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6725,6 +6800,18 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_import_gromacs_study_api_v1_md_study_import_post */
+        Body_import_gromacs_study_api_v1_md_study_import_post: {
+            /** Files */
+            files: string[];
+            /** Paths */
+            paths: string[];
+            /**
+             * Smooth Hbonds
+             * @default true
+             */
+            smooth_hbonds: boolean;
         };
         /** Body_import_model_bundle_api_v1_ml_import_post */
         Body_import_model_bundle_api_v1_ml_import_post: {
@@ -7262,6 +7349,34 @@ export interface components {
              * @default 1000
              */
             limit: number;
+        };
+        /**
+         * CompareManifestRecordsRequest
+         * @description Compare two imported JSON-only declared manifests.
+         */
+        CompareManifestRecordsRequest: {
+            /** First */
+            first: {
+                [key: string]: unknown;
+            };
+            /** Second */
+            second: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * CompareTrainingRecordsRequest
+         * @description Compare two unsigned JSON-only observed CLI training records.
+         */
+        CompareTrainingRecordsRequest: {
+            /** First */
+            first: {
+                [key: string]: unknown;
+            };
+            /** Second */
+            second: {
+                [key: string]: unknown;
+            };
         };
         /** ConcentrationProfileRequest */
         ConcentrationProfileRequest: {
@@ -7856,6 +7971,27 @@ export interface components {
             sampling: "head" | "evenly";
         };
         /**
+         * DatasetFeatureProjectionRequest
+         * @description Create an immutable derived dataset from an explicit feature subset.
+         */
+        DatasetFeatureProjectionRequest: {
+            /** Cv */
+            cv?: number | null;
+            /** K */
+            k: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+            /** Random State */
+            random_state?: number | null;
+            /** Selected Columns */
+            selected_columns: string[];
+            /** Source Sha256 */
+            source_sha256: string;
+        };
+        /**
          * DdiRequest
          * @description PK-3 — the DDI risk call a pharmacist makes first.
          *
@@ -7900,6 +8036,20 @@ export interface components {
             predicted?: number[] | null;
             /** Substrate Conc */
             substrate_conc?: number | null;
+        };
+        /**
+         * DeclaredExperimentManifestRequest
+         * @description Fingerprint a registered upload and record user-declared ML setup.
+         */
+        DeclaredExperimentManifestRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Parameters */
+            parameters?: {
+                [key: string]: string;
+            };
+            /** Split Strategy */
+            split_strategy: string;
         };
         /**
          * DescriptorEstimateRequest
@@ -9816,6 +9966,39 @@ export interface components {
             z: number;
         };
         /**
+         * MLNestedValidationRequest
+         * @description Nested validation of the fixed ridge/logistic tuning procedures.
+         */
+        MLNestedValidationRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Features */
+            features?: string[] | null;
+            /** Group Column */
+            group_column?: string | null;
+            /**
+             * Inner Folds
+             * @default 3
+             */
+            inner_folds: number;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * Outer Folds
+             * @default 3
+             */
+            outer_folds: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /**
          * MLReportRequest
          * @description POST /api/v1/ml/report — the part23 §2.4 PDF report body.
          *
@@ -10868,6 +11051,31 @@ export interface components {
             trajectory_id?: string | null;
         };
         /**
+         * PocketExtractRequest
+         * @description MOAD-style residue-level PDB pocket extraction.
+         */
+        PocketExtractRequest: {
+            /**
+             * Include Hetatm
+             * @default false
+             */
+            include_hetatm: boolean;
+            /**
+             * Keep Whole Chains
+             * @default false
+             */
+            keep_whole_chains: boolean;
+            /** Ligand Coords */
+            ligand_coords: number[][];
+            /** Protein Pdb Text */
+            protein_pdb_text: string;
+            /**
+             * Residue Cutoff
+             * @default 5
+             */
+            residue_cutoff: number;
+        };
+        /**
          * PoppkDiagnosticsRequest
          * @description PK-5 stage 1: the poppk diagnostics over user-supplied tables.
          *
@@ -10938,7 +11146,6 @@ export interface components {
             /** Smiles */
             smiles: string;
         };
-
         /**
          * PredictMultiResponseRequest
          * @description Inline rows -> multi-column predictions in the contract order.
@@ -11673,6 +11880,30 @@ export interface components {
             dataset_id: string;
             /** Smiles Column */
             smiles_column: string;
+        };
+        /**
+         * ScoreTransformPreviewRequest
+         * @description Preview a numeric REINVENT4 raw-component transform over pasted SMILES.
+         */
+        ScoreTransformPreviewRequest: {
+            /** Alerts */
+            alerts?: string[];
+            /**
+             * Component
+             * @default molecular_weight
+             */
+            component: string;
+            /** Params */
+            params?: {
+                [key: string]: number;
+            };
+            /** Smiles */
+            smiles: string[];
+            /**
+             * Transform
+             * @default DoubleSigmoid
+             */
+            transform: string;
         };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
@@ -13032,208 +13263,6 @@ export interface components {
             moving_average_window: number;
             /** Text */
             text: string;
-        };
-            DLCrossValidationFoldResponse: {
-                fold: number;
-                seed: number;
-                train_rows: number;
-                validation_rows: number;
-                fit_seconds: number;
-                metrics: { [key: string]: number };
-                training: { [key: string]: unknown };
-                group_count_train?: number | null;
-                group_count_validation?: number | null;
-                groups_disjoint?: boolean | null;
-            };
-            DLCrossValidationJobResponse: {
-                mode: "job";
-                job: { [key: string]: unknown };
-            };
-            DLCrossValidationRequest: {
-                dataset_id: string;
-                network: "deep_mlp_classifier" | "deep_mlp_regressor" | "residual_mlp_classifier" | "residual_mlp_regressor" | "tabular_transformer_classifier" | "tabular_transformer_regressor";
-                hyperparams?: { [key: string]: unknown } | null;
-                folds?: number;
-                strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
-                group_column?: string | null;
-                smiles_column?: string | null;
-                seed?: number;
-                mode?: "job" | "sync";
-            };
-            DLCrossValidationSyncResponse: {
-                mode: "sync";
-                dataset_id: string;
-                network: string;
-                task: "classification" | "regression";
-                strategy: "stratified" | "kfold" | "group" | "scaffold";
-                folds: number;
-                seed: number;
-                metric_mean: { [key: string]: number };
-                metric_std: { [key: string]: number };
-                fold_results: components["schemas"]["DLCrossValidationFoldResponse"][];
-                protocol: { [key: string]: unknown };
-            };
-            IntegratedGradientsRequest: {
-                /** @default "dataset_median" */
-                baseline?: "dataset_median" | "zero";
-                dataset_id?: string | null;
-                /** @default 256 */
-                max_baseline_rows?: number;
-                model_id: string;
-                /** @default 0 */
-                output_index?: number;
-                row_index: number;
-                /** @default 42 */
-                seed?: number;
-                /** @default 64 */
-                steps?: number;
-            };
-            /** Fixed-configuration classical ML cross-validation. */
-            MLCrossValidationRequest: {
-                dataset_id: string;
-                /**
-                 * Folds
-                 * @default 5
-                 */
-                folds?: number;
-                /** Group Column */
-                group_column?: string | null;
-                /**
-                 * Mode
-                 * @default job
-                 * @enum {string}
-                 */
-                mode?: "job" | "sync";
-                /** Model */
-                model: string;
-                /** Model Params */
-                model_params?: { [key: string]: unknown } | null;
-                /**
-                 * Preprocess
-                 * @default true
-                 */
-                preprocess?: boolean;
-                /**
-                 * Seed
-                 * @default 42
-                 */
-                seed?: number;
-                /** Smiles Column */
-                smiles_column?: string | null;
-                /**
-                 * Strategy
-                 * @default auto
-                 * @enum {string}
-                 */
-                strategy?: "auto" | "stratified" | "kfold" | "group" | "scaffold";
-            };
-
-            /** Nested validation of the fixed ridge/logistic tuning procedures. */
-            MLNestedValidationRequest: {
-                /** Dataset Id */
-                dataset_id: string;
-                /** Features */
-                features?: string[] | null;
-                /** Group Column */
-                group_column?: string | null;
-                /**
-                 * Outer Folds
-                 * @default 3
-                 */
-                outer_folds?: number;
-                /**
-                 * Inner Folds
-                 * @default 3
-                 */
-                inner_folds?: number;
-                /**
-                 * Seed
-                 * @default 42
-                 */
-                seed?: number;
-                /**
-                 * Mode
-                 * @default job
-                 * @enum {string}
-                 */
-                mode?: "job" | "sync";
-            };
-
-        /** MOAD-style residue-level PDB pocket extraction. */
-        PocketExtractRequest: {
-            /** Include Hetatm */
-            include_hetatm?: boolean;
-            /** Keep Whole Chains */
-            keep_whole_chains?: boolean;
-            /** Ligand Coords */
-            ligand_coords: number[][];
-            /**
-             * Protein Pdb Text
-             * @maxLength 4000000
-             * @minLength 1
-             */
-            protein_pdb_text: string;
-            /**
-             * Residue Cutoff
-             * @default 5
-             * @exclusiveMinimum 0
-             * @maximum 50
-             */
-            residue_cutoff?: number;
-        }
-        /** Create an immutable derived dataset from an explicit feature subset. */
-        DatasetFeatureProjectionRequest: {
-            /** Selected Columns */
-            selected_columns: string[];
-            /**
-             * Source Sha256
-             * @pattern ^[0-9a-f]{64}$
-             */
-            source_sha256: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "f_classif" | "mutual_info" | "variance" | "redundancy";
-            /** K */
-            k: number;
-            /**
-             * Cv
-             * @default null
-             */
-            cv?: number | null;
-            /**
-             * Random State
-             * @default null
-             */
-            random_state?: number | null;
-        };
-        /** Create an immutable derived dataset from an explicit feature subset. */
-        DatasetFeatureProjectionRequest: {
-            /** Selected Columns */
-            selected_columns: string[];
-            /**
-             * Source Sha256
-             * @pattern ^[0-9a-f]{64}$
-             */
-            source_sha256: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "f_classif" | "mutual_info" | "variance" | "redundancy";
-            /** K */
-            k: number;
-            /**
-             * Cv
-             * @default null
-             */
-            cv?: number | null;
-            /**
-             * Random State
-             * @default null
-             */
-            random_state?: number | null;
         };
     };
     responses: never;
@@ -16270,6 +16299,43 @@ export interface operations {
             };
         };
     };
+    project_selected_features_api_v1_datasets__dataset_id__select_features_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetFeatureProjectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     split_dataset_api_v1_datasets__dataset_id__split_post: {
         parameters: {
             query?: never;
@@ -17439,6 +17505,41 @@ export interface operations {
             };
         };
     };
+    pocket_extract_api_v1_docking_pocket_extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PocketExtractRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pose_rmsd_api_v1_docking_pose_rmsd_post: {
         parameters: {
             query?: never;
@@ -17474,8 +17575,6 @@ export interface operations {
             };
         };
     };
-
-
     receptor_prepare_api_v1_docking_receptor_prepare_post: {
         parameters: {
             query?: never;
@@ -18157,6 +18256,41 @@ export interface operations {
             };
         };
     };
+    generative_score_transform_preview_api_v1_generative_scoring_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreTransformPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     molecule_surgery_api_v1_generative_surgery_post: {
         parameters: {
             query?: never;
@@ -18715,6 +18849,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StudyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_gromacs_study_api_v1_md_study_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_gromacs_study_api_v1_md_study_import_post"];
             };
         };
         responses: {
@@ -19803,6 +19972,41 @@ export interface operations {
             };
         };
     };
+    ml_nested_validation_api_v1_ml_nested_validation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MLNestedValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ml_predict_api_v1_ml_predict_post: {
         parameters: {
             query?: never;
@@ -19834,6 +20038,133 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_declared_experiment_manifests_api_v1_ml_provenance_compare_manifests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareManifestRecordsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_observed_training_records_api_v1_ml_provenance_compare_training_records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareTrainingRecordsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_declared_experiment_manifest_api_v1_ml_provenance_declared_manifest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclaredExperimentManifestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ml_provenance_environment_api_v1_ml_provenance_environment_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -23034,254 +23365,5 @@ export interface operations {
                 };
             };
         };
-    };        dl_cross_validation_api_v1_dl_cross_validation_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DLCrossValidationRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DLCrossValidationSyncResponse"] | components["schemas"]["DLCrossValidationJobResponse"];
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-        integrated_gradients_route_api_v1_ml_integrated_gradients_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["IntegratedGradientsRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-
-        ml_cross_validation_api_v1_ml_cross_validation_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MLCrossValidationRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-
-        ml_nested_validation_api_v1_ml_nested_validation_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MLNestedValidationRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-        pocket_extract_api_v1_docking_pocket_extract_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PocketExtractRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-
-        project_selected_features_api_v1_datasets__dataset_id__select_features_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    dataset_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DatasetFeatureProjectionRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
-        project_selected_features_api_v1_datasets__dataset_id__select_features_post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    dataset_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DatasetFeatureProjectionRequest"];
-                };
-            };
-            responses: {
-                /** @description Successful Response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation Error */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["HTTPValidationError"];
-                    };
-                };
-            };
-        };
+    };
 }

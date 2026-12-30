@@ -156,7 +156,8 @@ describe("GromacsStudyImportPanel", () => {
     });
 
     expect(await screen.findByText("Imported 2 ligand(s), 3 metric file(s) and 9 points.")).toBeInTheDocument();
-    expect(screen.getByTestId("plotly-figure")).toHaveAttribute(
+    expect(screen.getAllByTestId("plotly-figure").length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("plotly-figure")[0]).toHaveAttribute(
       "aria-label",
       "ligand_rmsd comparison across GROMACS ligands",
     );

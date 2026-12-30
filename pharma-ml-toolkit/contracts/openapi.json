@@ -1121,6 +1121,37 @@
         "title": "Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post",
         "type": "object"
       },
+      "Body_import_gromacs_study_api_v1_md_study_import_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "format": "binary",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "smooth_hbonds": {
+            "default": true,
+            "title": "Smooth Hbonds",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files",
+          "paths"
+        ],
+        "title": "Body_import_gromacs_study_api_v1_md_study_import_post",
+        "type": "object"
+      },
       "Body_import_model_bundle_api_v1_ml_import_post": {
         "properties": {
           "file": {
@@ -2287,6 +2318,48 @@
           "columns"
         ],
         "title": "ColumnsBatchRequest",
+        "type": "object"
+      },
+      "CompareManifestRecordsRequest": {
+        "description": "Compare two imported JSON-only declared manifests.",
+        "properties": {
+          "first": {
+            "additionalProperties": true,
+            "title": "First",
+            "type": "object"
+          },
+          "second": {
+            "additionalProperties": true,
+            "title": "Second",
+            "type": "object"
+          }
+        },
+        "required": [
+          "first",
+          "second"
+        ],
+        "title": "CompareManifestRecordsRequest",
+        "type": "object"
+      },
+      "CompareTrainingRecordsRequest": {
+        "description": "Compare two unsigned JSON-only observed CLI training records.",
+        "properties": {
+          "first": {
+            "additionalProperties": true,
+            "title": "First",
+            "type": "object"
+          },
+          "second": {
+            "additionalProperties": true,
+            "title": "Second",
+            "type": "object"
+          }
+        },
+        "required": [
+          "first",
+          "second"
+        ],
+        "title": "CompareTrainingRecordsRequest",
         "type": "object"
       },
       "ConcentrationProfileRequest": {
@@ -3815,6 +3888,73 @@
         "title": "DatasetColumnsRequest",
         "type": "object"
       },
+      "DatasetFeatureProjectionRequest": {
+        "description": "Create an immutable derived dataset from an explicit feature subset.",
+        "properties": {
+          "cv": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv"
+          },
+          "k": {
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "f_classif",
+              "mutual_info",
+              "variance",
+              "redundancy"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "random_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Random State"
+          },
+          "selected_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Selected Columns",
+            "type": "array"
+          },
+          "source_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "selected_columns",
+          "source_sha256",
+          "method",
+          "k"
+        ],
+        "title": "DatasetFeatureProjectionRequest",
+        "type": "object"
+      },
       "DdiRequest": {
         "description": "PK-3 \u2014 the DDI risk call a pharmacist makes first.\n\nTwo lanes over :mod:`pharmaml.pkpd.ddi`, the engine this router\nnever served: the *inhibition* lane takes the perpetrator/\nsubstrate parameters (``Ki`` directly, or the Cheng-Prusoff triple\n``ic50``/``substrate_conc``/``km`` the engine derives Ki from) plus\nthe inhibitor concentration ``[I]`` and the fraction metabolized\n``fm``, and answers the FDA-2020 basic-model AUC ratio\n``1 / (fm/R + 1 - fm)`` over the engine's own ``R = 1 + I/Ki``;\nthe *qualification* lane takes an observed/predicted AUC-ratio\npair set and answers the GMFE scorecard.  ``observed_ratio``\n(inhibition lane) anchors the Guest et al. window verdict.",
         "properties": {
@@ -3956,6 +4096,36 @@
           }
         },
         "title": "DdiRequest",
+        "type": "object"
+      },
+      "DeclaredExperimentManifestRequest": {
+        "description": "Fingerprint a registered upload and record user-declared ML setup.",
+        "properties": {
+          "dataset_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "split_strategy": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Split Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "split_strategy"
+        ],
+        "title": "DeclaredExperimentManifestRequest",
         "type": "object"
       },
       "DescriptorEstimateRequest": {
@@ -8293,6 +8463,78 @@
         "title": "MLFigureRequest",
         "type": "object"
       },
+      "MLNestedValidationRequest": {
+        "description": "Nested validation of the fixed ridge/logistic tuning procedures.",
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
+          "group_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Column"
+          },
+          "inner_folds": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Inner Folds",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "outer_folds": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Outer Folds",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_id"
+        ],
+        "title": "MLNestedValidationRequest",
+        "type": "object"
+      },
       "MLReportRequest": {
         "description": "POST /api/v1/ml/report \u2014 the part23 \u00a72.4 PDF report body.\n\nServes every trained model in the session store (classic ML and\ntorch DL alike \u2014 both predict through this router's single\nsession path). ``dataset_id`` (optional) enables the real\nevaluation pass; without it the report ships honestly without\nthe evaluation pages.",
         "properties": {
@@ -10352,6 +10594,52 @@
         "title": "PlifRequest",
         "type": "object"
       },
+      "PocketExtractRequest": {
+        "description": "MOAD-style residue-level PDB pocket extraction.",
+        "properties": {
+          "include_hetatm": {
+            "default": false,
+            "title": "Include Hetatm",
+            "type": "boolean"
+          },
+          "keep_whole_chains": {
+            "default": false,
+            "title": "Keep Whole Chains",
+            "type": "boolean"
+          },
+          "ligand_coords": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ligand Coords",
+            "type": "array"
+          },
+          "protein_pdb_text": {
+            "maxLength": 4000000,
+            "minLength": 1,
+            "title": "Protein Pdb Text",
+            "type": "string"
+          },
+          "residue_cutoff": {
+            "default": 5.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Residue Cutoff",
+            "type": "number"
+          }
+        },
+        "required": [
+          "protein_pdb_text",
+          "ligand_coords"
+        ],
+        "title": "PocketExtractRequest",
+        "type": "object"
+      },
       "PoppkDiagnosticsRequest": {
         "description": "PK-5 stage 1: the poppk diagnostics over user-supplied tables.\n\nEvery block is optional but at least one must be given, and each\nblock's own inputs must arrive together (etas needs omega,\nobserved needs predicted) -- the honest 422s name the pair.",
         "properties": {
@@ -12030,6 +12318,55 @@
           "smiles_column"
         ],
         "title": "ScaffoldNetworkRequest",
+        "type": "object"
+      },
+      "ScoreTransformPreviewRequest": {
+        "description": "Preview a numeric REINVENT4 raw-component transform over pasted SMILES.",
+        "properties": {
+          "alerts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Alerts",
+            "type": "array"
+          },
+          "component": {
+            "default": "molecular_weight",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Component",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 8,
+            "title": "Params",
+            "type": "object"
+          },
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          },
+          "transform": {
+            "default": "DoubleSigmoid",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Transform",
+            "type": "string"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "ScoreTransformPreviewRequest",
         "type": "object"
       },
       "SemiSupervisedEvaluateRequest": {
@@ -14832,266 +15169,7 @@
         ],
         "title": "XvgRequest",
         "type": "object"
-      },
-      "DatasetFeatureProjectionRequest": {
-        "description": "Create an immutable derived dataset from an explicit feature subset.",
-        "properties": {
-          "selected_columns": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 5000,
-            "minItems": 1,
-            "title": "Selected Columns",
-            "type": "array"
-          },
-          "source_sha256": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Source Sha256",
-            "type": "string"
-          },
-          "method": {
-            "enum": [
-              "f_classif",
-              "mutual_info",
-              "variance",
-              "redundancy"
-            ],
-            "title": "Method",
-            "type": "string"
-          },
-          "k": {
-            "maximum": 5000,
-            "minimum": 1,
-            "title": "K",
-            "type": "integer"
-          },
-          "cv": {
-            "anyOf": [
-              {
-                "maximum": 10,
-                "minimum": 2,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Cv"
-          },
-          "random_state": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Random State"
-          }
-        },
-        "required": [
-          "selected_columns",
-          "source_sha256",
-          "method",
-          "k"
-        ],
-        "title": "DatasetFeatureProjectionRequest",
-        "type": "object"
-      },
-      "MLNestedValidationRequest": {
-        "description": "Nested validation of the fixed ridge/logistic tuning procedures.",
-        "properties": {
-          "dataset_id": {
-            "minLength": 1,
-            "title": "Dataset Id",
-            "type": "string"
-          },
-          "features": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 200,
-                "minItems": 1,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Features"
-          },
-          "group_column": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Group Column"
-          },
-          "outer_folds": {
-            "default": 3,
-            "maximum": 10,
-            "minimum": 2,
-            "title": "Outer Folds",
-            "type": "integer"
-          },
-          "inner_folds": {
-            "default": 3,
-            "maximum": 10,
-            "minimum": 2,
-            "title": "Inner Folds",
-            "type": "integer"
-          },
-          "seed": {
-            "default": 42,
-            "maximum": 2147483647,
-            "minimum": 0,
-            "title": "Seed",
-            "type": "integer"
-          },
-          "mode": {
-            "default": "job",
-            "enum": [
-              "job",
-              "sync"
-            ],
-            "title": "Mode",
-            "type": "string"
-          }
-        },
-        "required": [
-          "dataset_id"
-        ],
-        "title": "MLNestedValidationRequest",
-        "type": "object"
-      },
-      "PocketExtractRequest": {
-        "description": "MOAD-style residue-level PDB pocket extraction.",
-        "properties": {
-          "protein_pdb_text": {
-            "maxLength": 4000000,
-            "minLength": 1,
-            "title": "Protein Pdb Text",
-            "type": "string"
-          },
-          "ligand_coords": {
-            "items": {
-              "items": {
-                "type": "number"
-              },
-              "maxItems": 3,
-              "minItems": 3,
-              "type": "array"
-            },
-            "maxItems": 500,
-            "minItems": 1,
-            "title": "Ligand Coords",
-            "type": "array"
-          },
-          "residue_cutoff": {
-            "default": 5,
-            "exclusiveMinimum": 0,
-            "maximum": 50,
-            "title": "Residue Cutoff",
-            "type": "number"
-          },
-          "keep_whole_chains": {
-            "default": false,
-            "title": "Keep Whole Chains",
-            "type": "boolean"
-          },
-          "include_hetatm": {
-            "default": false,
-            "title": "Include Hetatm",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "protein_pdb_text",
-          "ligand_coords"
-        ],
-        "title": "PocketExtractRequest",
-        "type": "object"
-      },
-      "DatasetFeatureProjectionRequest": {
-        "description": "Create an immutable derived dataset from an explicit feature subset.",
-        "properties": {
-          "selected_columns": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 5000,
-            "minItems": 1,
-            "title": "Selected Columns",
-            "type": "array"
-          },
-          "source_sha256": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Source Sha256",
-            "type": "string"
-          },
-          "method": {
-            "enum": [
-              "f_classif",
-              "mutual_info",
-              "variance",
-              "redundancy"
-            ],
-            "title": "Method",
-            "type": "string"
-          },
-          "k": {
-            "maximum": 5000,
-            "minimum": 1,
-            "title": "K",
-            "type": "integer"
-          },
-          "cv": {
-            "anyOf": [
-              {
-                "maximum": 10,
-                "minimum": 2,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Cv"
-          },
-          "random_state": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Random State"
-          }
-        },
-        "required": [
-          "selected_columns",
-          "source_sha256",
-          "method",
-          "k"
-        ],
-        "title": "DatasetFeatureProjectionRequest",
-        "type": "object"
       }
-
     }
   },
   "info": {
@@ -19273,6 +19351,61 @@
         ]
       }
     },
+    "/api/v1/datasets/{dataset_id}/select-features": {
+      "post": {
+        "description": "Register a new dataset with exactly the user-approved Top-K features.\n\nThe source is never mutated.  The expected SHA-256 binds the apply\naction to the exact dataset version whose feature-selection report was\ndisplayed.  Target, task, row order and cell values are preserved; the\nselected columns are kept in the user's explicit order.",
+        "operationId": "project_selected_features_api_v1_datasets__dataset_id__select_features_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetFeatureProjectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Selected Features Api V1 Datasets  Dataset Id  Select Features Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Selected Features",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
     "/api/v1/datasets/{dataset_id}/split": {
       "post": {
         "operationId": "split_dataset_api_v1_datasets__dataset_id__split_post",
@@ -20751,6 +20884,50 @@
         ]
       }
     },
+    "/api/v1/docking/pocket/extract": {
+      "post": {
+        "description": "Extract a MOAD-style residue pocket and register its PDB as an artifact.",
+        "operationId": "pocket_extract_api_v1_docking_pocket_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PocketExtractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pocket Extract Api V1 Docking Pocket Extract Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pocket Extract",
+        "tags": [
+          "docking"
+        ]
+      }
+    },
     "/api/v1/docking/pose-rmsd": {
       "post": {
         "operationId": "pose_rmsd_api_v1_docking_pose_rmsd_post",
@@ -21622,6 +21799,50 @@
         ]
       }
     },
+    "/api/v1/generative/scoring/preview": {
+      "post": {
+        "description": "Score up to 50 SMILES with an explicit RDKit component/REINVENT transform.\n\nThis is a preview and reporting lane, not a persistent optimiser\nobjective. It delegates the raw value, transform and alert semantics\nto the same production library used by the genetic/RL/MCTS objectives.",
+        "operationId": "generative_score_transform_preview_api_v1_generative_scoring_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreTransformPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generative Score Transform Preview Api V1 Generative Scoring Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generative Score Transform Preview",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
     "/api/v1/generative/surgery": {
       "post": {
         "description": "Expose the legacy ring-topology and BREED-style scaffold-hop operators.",
@@ -22349,6 +22570,50 @@
           }
         },
         "summary": "Study",
+        "tags": [
+          "md"
+        ]
+      }
+    },
+    "/api/v1/md/study/import": {
+      "post": {
+        "description": "Import a GROMACS/MM-PBSA folder or multi-ligand campaign.\n\nThe browser sends the selected directory's relative paths beside\nrepeated files multipart parts. Only recognised .xvg and .ndx\nmetric exports are decoded. The route never extracts an archive,\nfollows a supplied path, or executes an uploaded file.",
+        "operationId": "import_gromacs_study_api_v1_md_study_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_gromacs_study_api_v1_md_study_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Gromacs Study Api V1 Md Study Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Gromacs Study",
         "tags": [
           "md"
         ]
@@ -23736,6 +24001,50 @@
         ]
       }
     },
+    "/api/v1/ml/nested-validation": {
+      "post": {
+        "description": "Expose the existing nested Ridge/logistic engines to the desktop workflow.",
+        "operationId": "ml_nested_validation_api_v1_ml_nested_validation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLNestedValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Nested Validation Api V1 Ml Nested Validation Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Nested Validation",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
     "/api/v1/ml/predict": {
       "post": {
         "operationId": "ml_predict_api_v1_ml_predict_post",
@@ -23774,6 +24083,162 @@
           }
         },
         "summary": "Ml Predict",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/provenance/compare-manifests": {
+      "post": {
+        "description": "Compare two unsigned JSON manifests; never execute or deserialize code.",
+        "operationId": "compare_declared_experiment_manifests_api_v1_ml_provenance_compare_manifests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareManifestRecordsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compare Declared Experiment Manifests Api V1 Ml Provenance Compare Manifests Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Declared Experiment Manifests",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/provenance/compare-training-records": {
+      "post": {
+        "description": "Compare two unsigned observed training records without loading model binaries.",
+        "operationId": "compare_observed_training_records_api_v1_ml_provenance_compare_training_records_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareTrainingRecordsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compare Observed Training Records Api V1 Ml Provenance Compare Training Records Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Observed Training Records",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/provenance/declared-manifest": {
+      "post": {
+        "description": "Create an unsigned declared manifest from a registered dataset's exact bytes.\n\nThe desktop never sends an arbitrary local path. DatasetStore supplies\nthe filename, original byte length and SHA-256 observed at registration.\nThis endpoint does not execute training and does not claim that the\ndeclared split/parameters were used by any saved run.",
+        "operationId": "create_declared_experiment_manifest_api_v1_ml_provenance_declared_manifest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclaredExperimentManifestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Create Declared Experiment Manifest Api V1 Ml Provenance Declared Manifest Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Declared Experiment Manifest",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/provenance/environment": {
+      "get": {
+        "description": "Return read-only package/platform facts for the reproducibility panel.",
+        "operationId": "ml_provenance_environment_api_v1_ml_provenance_environment_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Provenance Environment Api V1 Ml Provenance Environment Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ml Provenance Environment",
         "tags": [
           "ml"
         ]
@@ -27802,205 +28267,6 @@
           "workflow"
         ]
       }
-    },
-    "/api/v1/datasets/{dataset_id}/select-features": {
-      "post": {
-        "description": "Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.",
-        "operationId": "project_selected_features_api_v1_datasets__dataset_id__select_features_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "dataset_id",
-            "required": true,
-            "schema": {
-              "title": "Dataset Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DatasetFeatureProjectionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Project Selected Features Api V1 Datasets  Dataset Id  Select Features Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Project Selected Features",
-        "tags": [
-          "datasets"
-        ]
-      }
-    },
-    "/api/v1/ml/nested-validation": {
-      "post": {
-        "description": "Run nested Ridge regression or logistic classification validation with fold-local preprocessing and optional group-disjoint folds.",
-        "operationId": "ml_nested_validation_api_v1_ml_nested_validation_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MLNestedValidationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Ml Cross Validation Api V1 Ml Cross Validation Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Ml Nested Validation",
-        "tags": [
-          "ml"
-        ]
-      }
-    },
-    "/api/v1/docking/pocket/extract": {
-      "post": {
-        "description": "Extract MOAD-style residues near ligand coordinates and register the resulting PDB as a docking artifact.",
-        "operationId": "pocket_extract_api_v1_docking_pocket_extract_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PocketExtractRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Pocket Extract Api V1 Docking Pocket Extract Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Pocket Extract",
-        "tags": [
-          "docking"
-        ]
-      }
-    },
-    "/api/v1/datasets/{dataset_id}/select-features": {
-      "post": {
-        "description": "Create an immutable model-ready dataset containing only explicitly approved Top-K numeric features and the original target. The request is bound to the exact source SHA-256.",
-        "operationId": "project_selected_features_api_v1_datasets__dataset_id__select_features_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "dataset_id",
-            "required": true,
-            "schema": {
-              "title": "Dataset Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DatasetFeatureProjectionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Project Selected Features Api V1 Datasets  Dataset Id  Select Features Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Project Selected Features",
-        "tags": [
-          "datasets"
-        ]
-      }
     }
-
   }
 }

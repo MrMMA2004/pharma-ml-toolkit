@@ -75,9 +75,9 @@ export function GromacsStudyImportPanel() {
     if (oversized) return `${oversized.name} exceeds the 1 MiB per-file limit.`;
     if (totalBytes > MAX_TOTAL_BYTES) return "The selected folder exceeds the 32 MiB total upload limit.";
     const missingPath = files.find((file) => !file.webkitRelativePath);
-    if (missingPath) return `${missingPath.name} has no relative folder path. Use the directory picker instead of selecting individual files.`;
+    if (missingPath) return `${missingPath.name} has no relative folder path — select the directory itself (the campaign folder picker), not individual files.`;
     const rootNames = new Set(
-      files.map((file) => file.webkitRelativePath.split("/")[0]?.toLocaleLowerCase() ?? ""),
+      files.map((file) => file.webkitRelativePath?.split("/")[0]?.toLocaleLowerCase() ?? ""),
     );
     if (rootNames.size !== 1) return "Select one campaign folder at a time.";
     return null;
@@ -246,7 +246,7 @@ export function GromacsStudyImportPanel() {
           <div className="mt-1">Limits: 500 files, 1 MiB per file, 32 MiB total, 100 ligands and 100,000 parsed points.</div>
           {files.length > 0 ? (
             <div className="mt-1 break-all">
-              Campaign root: {files[0]?.webkitRelativePath.split("/")[0] ?? "—"}
+              Campaign root: {files[0]?.webkitRelativePath?.split("/")[0] ?? "—"}
             </div>
           ) : null}
         </div>
