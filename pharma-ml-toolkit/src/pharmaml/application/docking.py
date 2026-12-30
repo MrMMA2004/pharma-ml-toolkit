@@ -590,8 +590,8 @@ def run_docking_campaign(
             "campaign_id only after the API manifest has matched "
             "the receptor and ligand content, docking parameters and "
             "Vina executable bytes. The low-level engine skip rule is "
-            "still file-presence based and is not a standalone provenance "
-            "check. The conf is Vina's own vocabulary (the box "
+            "still a file-presence heuristic and is not a standalone "
+            "provenance check. The conf is Vina's own vocabulary (the box "
             "sized in Å directly; spacing is stated, never applied)."
         ),
     }
