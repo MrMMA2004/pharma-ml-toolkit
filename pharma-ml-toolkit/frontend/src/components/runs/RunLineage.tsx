@@ -211,37 +211,37 @@ function RunDetail({ run }: { run: ExperimentRun }) {
       </DetailSection>
 
       {run.hyperparameters.hpo_report !== null ? (
-        <DetailSection title="HPO report">
-          <DetailRow label="Score role" value={run.hyperparameters.hpo_report.score_role} />
+        <DetailSection title={strings.hpoReportTitle}>
+          <DetailRow label={strings.labelScoreRole} value={run.hyperparameters.hpo_report.score_role} />
           <DetailRow
-            label="Evaluation protocol"
+            label={strings.labelEvaluationProtocol}
             value={`${run.hyperparameters.hpo_report.protocol.kind} · ${run.hyperparameters.hpo_report.protocol.strategy}`}
           />
-          <DetailRow label="Search algorithm" value={run.hyperparameters.hpo_report.search_algorithm} />
-          <DetailRow label="Best selection score" value={run.hyperparameters.hpo_report.best.score.toFixed(4)} />
-          <DetailRow label="Metric direction" value={run.hyperparameters.hpo_report.metric_direction} />
+          <DetailRow label={strings.labelSearchAlgorithm} value={run.hyperparameters.hpo_report.search_algorithm} />
+          <DetailRow label={strings.labelBestSelectionScore} value={run.hyperparameters.hpo_report.best.score.toFixed(4)} />
+          <DetailRow label={strings.labelMetricDirection} value={run.hyperparameters.hpo_report.metric_direction} />
           <DetailRow
-            label="Trials completed / requested"
+            label={strings.labelTrialsCompletedRequested}
             value={`${run.hyperparameters.hpo_report.trial_counts.completed} / ${run.hyperparameters.hpo_report.trial_counts.requested}`}
           />
           <DetailRow
-            label="Exact checkpoint resume"
-            value={run.hyperparameters.hpo_report.resume.exact_checkpoint_resume ? "available" : "unavailable"}
+            label={strings.labelExactCheckpointResume}
+            value={run.hyperparameters.hpo_report.resume.exact_checkpoint_resume ? strings.checkpointResumeAvailable : strings.checkpointResumeUnavailable}
           />
-          <DetailRow label="Trials resumed" value={run.hyperparameters.hpo_report.resume.resumed_trials} />
+          <DetailRow label={strings.labelTrialsResumed} value={run.hyperparameters.hpo_report.resume.resumed_trials} />
           <DetailRow
-            label="Dataset content SHA-256"
+            label={strings.labelDatasetContentSha256}
             value={run.hyperparameters.hpo_report.provenance.dataset_content_sha256}
           />
           <DetailRow
-            label="Split SHA-256"
+            label={strings.labelSplitSha256}
             value={run.hyperparameters.hpo_report.provenance.split_sha256}
           />
           <DetailRow
-            label="Configuration SHA-256"
+            label={strings.labelConfigurationSha256}
             value={run.hyperparameters.hpo_report.provenance.configuration_sha256}
           />
-          <p className="mt-1 text-[10px] text-[var(--color-muted-foreground)]">search_space</p>
+          <p className="mt-1 text-[10px] text-[var(--color-muted-foreground)]">{strings.labelSearchSpace}</p>
           <JsonBlock value={run.hyperparameters.hpo_report.search_space} />
           {run.hyperparameters.hpo_report.limitations.map((limitation) => (
             <p key={limitation} className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
@@ -296,7 +296,7 @@ function RunDetail({ run }: { run: ExperimentRun }) {
         />
         <DetailRow label={strings.labelPrimaryMetric} value={run.evaluation.primary_metric ?? "—"} />
         <DetailRow
-          label="Selection score"
+          label={strings.labelSelectionScore}
           value={
             run.evaluation.selection_score === null
               ? "—"
