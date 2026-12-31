@@ -61,11 +61,6 @@ beforeEach(() => {
   campaignMocks.run.mockResolvedValue(PREVIEW);
 });
 
-function uploadZip() {
-  const file = new File(["zip bytes"], "campaign.zip", { type: "application/zip" });
-  return userEvent.upload(screen.getByLabelText("Campaign ZIP archive"), file);
-}
-
 describe("CampaignFileToolsPanel", () => {
   it("previews an operation before creating any output archive", async () => {
     const user = userEvent.setup();
