@@ -41,12 +41,12 @@ const TEXT_BYTES = new Uint8Array([
   0x63, 0x6f, 0x6d, 0x70, 0x6f, 0x75, 0x6e, 0x64, 0x2c, 0x6c, 0x6f, 0x67,
 ]);
 const JSON_BYTES = new TextEncoder().encode('{"rows": 1}');
-const SMI_BYTES = new TextEncoder().encode("CCO ethanol\\nCCN ethylamine\\n");
+const SMI_BYTES = new TextEncoder().encode("CCO ethanol\nCCN ethylamine\n");
 const SDF_BYTES = new TextEncoder().encode(
-  "ethanol\\n  RDKit          3D\\n\\n" +
-    "  3  2  0  0  0  0  0  0  0  0999 V2000\\n" +
-    "M  END\\n" +
-    "$$\\n",
+  "ethanol\n  RDKit          3D\n\n" +
+    "  3  2  0  0  0  0  0  0  0  0999 V2000\n" +
+    "M  END\n" +
+    "$".repeat(4) + "\n",
 );
 
 function view(overrides: Partial<ArtifactView> = {}): ArtifactView {
@@ -364,7 +364,7 @@ describe("the .bin defect class (part30 Phase 5)", () => {
         filename: "structures.sdf",
         content_type: "chemical/x-mdl-sdfile; charset=utf-8",
       },
-      new Blob(["ethanol\\nM  END\\n"], { type: "chemical/x-mdl-sdfile" }),
+      new Blob(["ethanol\nM  END\n"], { type: "chemical/x-mdl-sdfile" }),
       "structures.sdf",
     );
     await expect(
@@ -383,7 +383,7 @@ describe("the .bin defect class (part30 Phase 5)", () => {
         filename: "structures.sdf",
         content_type: "chemical/x-mdl-sdfile; charset=utf-8",
       },
-      new Blob(["ethanol\\n$$$$\\n"], { type: "chemical/x-mdl-sdfile" }),
+      new Blob(["ethanol\n", "$".repeat(4), "\n"], { type: "chemical/x-mdl-sdfile" }),
       "structures.sdf",
     );
     await expect(
