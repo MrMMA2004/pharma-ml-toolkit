@@ -3880,7 +3880,7 @@ export function DatasetsPage({
           <CardHeader>
             <CardTitle className="text-base">Dataset matrix tools</CardTitle>
             <CardDescription>
-              Build an assay matrix from the selected dataset or inspect a pasted numeric matrix with a selectable region of interest.
+              Build an assay matrix from the selected dataset or paste/load a CSV, TSV or TXT numeric matrix. Inspect a selectable ROI, local statistics and histogram; download the ROI table and figures from this stage.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
