@@ -98,13 +98,16 @@ class TestStructuralIntegrity:
     }
 
     def test_no_ragged_rows_anywhere(self) -> None:
+        import csv
+        import io
+
         for path in sorted(DATA.rglob("*.csv")):
-            lines = path.read_text(encoding="utf-8").splitlines()
-            ncol = len(lines[0].split(","))
+            rows = list(csv.reader(io.StringIO(path.read_text(encoding="utf-8"))))
+            ncol = len(rows[0])
             ragged = [
                 i + 1
-                for i, ln in enumerate(lines[1:])
-                if ln.strip() and len(ln.split(",")) != ncol
+                for i, row in enumerate(rows[1:])
+                if row and len(row) != ncol
             ]
             assert not ragged, f"{path.name}: ragged rows {ragged[:5]}"
 

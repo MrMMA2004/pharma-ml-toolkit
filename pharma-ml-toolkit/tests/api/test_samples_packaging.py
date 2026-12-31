@@ -304,7 +304,9 @@ class TestLoadLanesSurviveTheResolverChange:
                 # a non-tabular payload kind (library/series/text)
                 # or auto-detects (descriptor-library's activity).
                 assert load.status_code == 422, entry["sample_id"]
-            elif entry["sample_id"] == "amr-demo-cohort":
+            elif entry["sample_id"] in {
+                "amr-demo-cohort", "amr-demo-cohort-extended",
+            }:
                 # the part32 §3.6 AMR sample: a target-less
                 # surveillance table (isolate metadata + interpreted
                 # AST rows) — the features+target import rightly

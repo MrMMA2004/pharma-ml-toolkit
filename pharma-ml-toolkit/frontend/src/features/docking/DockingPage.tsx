@@ -1127,14 +1127,18 @@ export interface DockStageRequest {
 export function demoTextTarget(payload: {
   readonly sample_id: string;
   readonly file_type: string;
-}): "dlg" | "ligand3d" | "receptor" {
+}): "dlg" | "ligand3d" | "receptor" | "copy" {
   if (payload.file_type === "dlg") {
     return "dlg";
   }
   if (payload.sample_id.endsWith("ligand-pdbqt")) {
     return "ligand3d";
   }
-  return "receptor";
+  if (payload.file_type === "pdb" || payload.file_type === "pdbqt") {
+    return "receptor";
+  }
+  // README/overview or other text samples: copy-only, never a receptor
+  return "copy";
 }
 
 export interface DockingPageProps {
@@ -3067,13 +3071,14 @@ export function DockingPage({  stageRequest = null,
               setLigandText(payload.smiles.join("\n"));
             }}
             onTextLoaded={(payload) => {
-              if (payload.file_type === "dlg") {
+              const target = demoTextTarget(payload);
+              if (target === "dlg") {
                 setDlgText(payload.content);
-              } else if (demoTextTarget(payload) === "ligand3d") {
+              } else if (target === "ligand3d") {
                 // a ligand PDBQT feeds the 3D ligand viewer, never the
                 // receptor lane
                 setLigand3dText(payload.content);
-              } else {
+              } else if (target === "receptor") {
                 // a receptor PDB/PDBQT fills the receptor lane; set the
                 // lane's format + filename so the Meeko prepare and the
                 // dock preflight see the same structure the user loaded
@@ -3083,6 +3088,8 @@ export function DockingPage({  stageRequest = null,
                 setReceptorResult(null);
                 setReceptorDigest(null);
               }
+              // target === "copy": README/overview text — the dialog's own
+              // copy button handles it; do not misroute it into the receptor lane
             }}
           />
           {/* the §11.5 orientation lane — the page's own honesty

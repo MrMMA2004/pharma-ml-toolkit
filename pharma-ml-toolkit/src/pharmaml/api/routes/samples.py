@@ -591,7 +591,8 @@ _CATALOG: tuple[dict[str, Any], ...] = (
             "bonded molecule and not for docking preparation. Pair it "
             "with lysozyme_1aki.pdb for the contacts/PLIF demo (91 "
             "contacts over 25 residues); use aspirin-ligand-pdbqt for a "
-            "real molecule in the 3D viewer."
+            "real molecule in the 3D viewer, or "
+            "aspirin-docked-ligand-pdbqt for the real Vina pose."
         ),
         "scientific_context": (
             "The reproducible contact-map/PLIF geometry fixture paired "
@@ -647,6 +648,372 @@ _CATALOG: tuple[dict[str, Any], ...] = (
         "workflows": ("bacteriology-amr",),
         "target": None,
         "task": None,
+    },
+    {
+        "id": "lysozyme-receptor-pdbqt",
+        "title": "Lysozyme receptor — prepared PDBQT (chain A)",
+        "filename": "lysozyme_1aki.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "Meeko-prepared chain-A receptor from lysozyme_1aki_clean.pdb "
+            "(1,262 atoms, Gasteiger charges, AD4 atom types, polar "
+            "hydrogens): the exact receptor used for the shipped real "
+            "Vina docking result. Ready for Vina/AutoDock4 box setup "
+            "without a local receptor-preparation step."
+        ),
+        "scientific_context": (
+            "Prepared docking receptor for the 1AKI demo; atom types and "
+            "charges come from Meeko 0.9.0 / RDKit 2026.09.3."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "aspirin-docked-ligand-pdbqt",
+        "title": "Aspirin docked in lysozyme — real Vina pose",
+        "filename": "aspirin_docked_1aki_vina.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "REAL AutoDock Vina 1.2.7 result (seed 42, exhaustiveness 8): "
+            "nine aspirin poses docked into the prepared 1AKI receptor, "
+            "top score -5.204 kcal/mol. A bonded 14-atom ligand with "
+            "valid PDBQT records — the default contacts/PLIF and 3D "
+            "viewer pose; pair it with lysozyme_1aki_clean.pdb."
+        ),
+        "scientific_context": (
+            "A genuine docking output for pose/contact inspection; the "
+            "score is a docking estimate, not an experimental affinity."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "docking-campaign-overview",
+        "title": "Demo docking campaign — overview README",
+        "filename": "docking_campaign/README.md",
+        "kind": "text_file",
+        "file_type": "md",
+        "description": (
+            "The demo docking campaign's own audit summary: 12 complete "
+            "runs, one missing log (08_benzocaine), one incomplete run "
+            "(10_nicotine). Describes what each folder contains and how "
+            "the campaign audit classifies it."
+        ),
+        "scientific_context": (
+            "Campaign-level provenance and audit context for the "
+            "shipped docking logs."
+        ),
+        "workflows": ("molecular-docking",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "ibuprofen-docking-log",
+        "title": "Demo campaign docking log (ibuprofen DLG)",
+        "filename": "docking_campaign/02_ibuprofen/r.dlg",
+        "kind": "text_file",
+        "file_type": "dlg",
+        "description": (
+            "The completed ibuprofen run of the demo docking campaign — "
+            "an AutoDock4-style result log with a clustering histogram, "
+            "ready for DLG parsing and scoring lanes."
+        ),
+        "scientific_context": (
+            "Docked-result inspection: cluster energies for a second "
+            "campaign ligand."
+        ),
+        "workflows": ("molecular-docking",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "nicotine-incomplete-log",
+        "title": "Demo campaign log — incomplete run (nicotine)",
+        "filename": "docking_campaign/10_nicotine/r.dlg",
+        "kind": "text_file",
+        "file_type": "dlg",
+        "description": (
+            "The deliberately INCOMPLETE nicotine campaign run (missing "
+            "r.dpf): the negative audit case that demonstrates "
+            "incomplete-run detection. Never a complete result."
+        ),
+        "scientific_context": (
+            "Campaign audit negative fixture: shows how a truncated or "
+            "unfinished docking run is flagged."
+        ),
+        "workflows": ("molecular-docking",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "benzocaine-missing-readme",
+        "title": "Demo campaign — missing-log audit case (benzocaine)",
+        "filename": "docking_campaign/08_benzocaine/README.md",
+        "kind": "text_file",
+        "file_type": "md",
+        "description": (
+            "The deliberately MISSING_LOG benzocaine campaign folder: "
+            "only this README explains why no r.dlg exists. The negative "
+            "audit fixture for missing docking output."
+        ),
+        "scientific_context": (
+            "Campaign audit negative fixture: explains a missing "
+            "docking result instead of hiding it."
+        ),
+        "workflows": ("molecular-docking",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "delaney-solubility",
+        "title": "Delaney ESOL aqueous solubility (real data)",
+        "filename": "delaney_solubility.csv",
+        "kind": "tabular",
+        "file_type": "csv",
+        "description": (
+            "REAL experimental aqueous solubility (1,144 compounds; "
+            "Delaney 2004, MIT-licensed PatWalters/solubility mirror): "
+            "compound_id, SMILES, measured logS (mol/L) and the ESOL "
+            "prediction. All source rows are kept, including 21 repeated "
+            "SMILES rows, so the real duplicate-measurement structure "
+            "stays visible."
+        ),
+        "scientific_context": (
+            "Measured solubility modelling and descriptor/visualization "
+            "demos; target logS_measured, not a synthetic label."
+        ),
+        "workflows": ("datasets", "machine-learning", "visualization"),
+        "target": "logS_measured",
+        "task": "regression",
+    },
+    {
+        "id": "md-demo-topology",
+        "title": "MD demo topology — 12-residue peptide (PDB)",
+        "filename": "md_demo_topology.pdb",
+        "kind": "text_file",
+        "file_type": "pdb",
+        "description": (
+            "SYNTHETIC format-valid MD topology: a 12-residue ALA "
+            "peptide (60 atoms) with PDB ATOM records. Its 60-atom "
+            "order matches md_demo_trajectory.pdb for MD load/topology "
+            "demos; not an experimental structure."
+        ),
+        "scientific_context": (
+            "Synthetic topology demo for MD loading, RMSD/Rg and "
+            "trajectory inspection lanes."
+        ),
+        "workflows": ("molecular-dynamics", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "md-demo-trajectory",
+        "title": "MD demo trajectory — 8-model PDB",
+        "filename": "md_demo_trajectory.pdb",
+        "kind": "text_file",
+        "file_type": "pdb",
+        "description": (
+            "SYNTHETIC multi-model MD trajectory: eight frames of the "
+            "12-residue / 60-atom peptide from md_demo_topology.pdb, "
+            "with deterministic backbone motion. Load it with the demo "
+            "topology for the MD trajectory lane."
+        ),
+        "scientific_context": (
+            "Synthetic trajectory demo for RMSD, radius of gyration "
+            "and frame inspection; not simulation data from a force field."
+        ),
+        "workflows": ("molecular-dynamics", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "md-demo-colvar",
+        "title": "MD demo COLVAR (XVG)",
+        "filename": "md_demo_colvar.xvg",
+        "kind": "text_file",
+        "file_type": "xvg",
+        "description": (
+            "SYNTHETIC GROMACS-style XVG with 41 time points "
+            "(0–10 ns): C-alpha RMSD (Å) and radius of gyration (Å) "
+            "for the MD demo trajectory. Header uses standard "
+            "#! FIELDS and @ legend lines."
+        ),
+        "scientific_context": (
+            "Synthetic time-series demo for the MD COLVAR/XGX "
+            "visualization lane; not a production simulation observable."
+        ),
+        "workflows": ("molecular-dynamics", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "ibuprofen-ligand-pdbqt",
+        "title": "Ibuprofen ligand — real 3D PDBQT",
+        "filename": "ibuprofen_demo_ligand.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "A real 3D ibuprofen ligand in AutoDock PDBQT form "
+            "(16 atoms, generated by smiles_to_pdbqt with RDKit ETKDG "
+            "+ Meeko, seed 0): ready for docking preparation and 3D "
+            "viewer demos."
+        ),
+        "scientific_context": (
+            "Genuine small-molecule ligand PDBQT for docking and "
+            "structure visualization."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "naproxen-ligand-pdbqt",
+        "title": "Naproxen ligand — real 3D PDBQT",
+        "filename": "naproxen_demo_ligand.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "A real 3D naproxen ligand in AutoDock PDBQT form "
+            "(18 atoms, generated by smiles_to_pdbqt with RDKit ETKDG "
+            "+ Meeko, seed 0): ready for docking preparation and 3D "
+            "viewer demos."
+        ),
+        "scientific_context": (
+            "Genuine small-molecule ligand PDBQT for docking and "
+            "structure visualization."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "paracetamol-ligand-pdbqt",
+        "title": "Paracetamol ligand — real 3D PDBQT",
+        "filename": "paracetamol_demo_ligand.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "A real 3D paracetamol (acetaminophen) ligand in AutoDock "
+            "PDBQT form (13 atoms, generated by smiles_to_pdbqt with "
+            "RDKit ETKDG + Meeko, seed 0): ready for docking preparation "
+            "and 3D viewer demos."
+        ),
+        "scientific_context": (
+            "Genuine small-molecule ligand PDBQT for docking and "
+            "structure visualization."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "caffeine-ligand-pdbqt",
+        "title": "Caffeine ligand — real 3D PDBQT",
+        "filename": "caffeine_demo_ligand.pdbqt",
+        "kind": "text_file",
+        "file_type": "pdbqt",
+        "description": (
+            "A real 3D caffeine ligand in AutoDock PDBQT form "
+            "(14 atoms, generated by smiles_to_pdbqt with RDKit ETKDG "
+            "+ Meeko, seed 0): ready for docking preparation and 3D "
+            "viewer demos."
+        ),
+        "scientific_context": (
+            "Genuine small-molecule ligand PDBQT for docking and "
+            "structure visualization."
+        ),
+        "workflows": ("molecular-docking", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "amr-demo-cohort-extended",
+        "title": "AMR extended demo cohort (SYNTHETIC)",
+        "filename": "amr_demo_cohort_extended.csv",
+        "kind": "tabular",
+        "file_type": "csv",
+        "description": (
+            "An EXTENDED synthetic demo AST panel: 26 interpreted "
+            "cells over all 12 synthetic isolates, adding ampicillin, "
+            "gentamicin, ceftriaxone, meropenem and linezolid "
+            "observations to the core 16-row panel. The core "
+            "amr_demo_cohort.csv is unchanged; every row here is "
+            "labelled SYNTHETIC_DEMO and interpreted by the same "
+            "breakpoint engine."
+        ),
+        "scientific_context": (
+            "Synthetic surveillance demo for antibiogram/resistance "
+            "review; not real patient or isolate data."
+        ),
+        "workflows": ("bacteriology-amr", "datasets"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "amr-demo-amrfinder",
+        "title": "AMRFinderPlus demo output — resistance genes (SYNTHETIC)",
+        "filename": "amr_demo_amrfinder.txt",
+        "kind": "text_file",
+        "file_type": "txt",
+        "description": (
+            "SYNTHETIC multi-record AMRFinderPlus-style TSV showing "
+            "three beta-lactamase hits (TEM-1, CTX-M-15, KPC-2) with "
+            "standard columns for the bacteriology genetics lane "
+            "preview/paste demo. Not a real isolate's tool output."
+        ),
+        "scientific_context": (
+            "Resistance-gene annotation demo in a standard "
+            "AMRFinderPlus column layout."
+        ),
+        "workflows": ("bacteriology-amr",),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "pk-profile-iv",
+        "title": "PK IV bolus concentration–time profile",
+        "filename": "pk_profile_iv.csv",
+        "kind": "series",
+        "file_type": "csv",
+        "series_columns": {"time": "time_h", "value": "conc_ng_ml"},
+        "description": (
+            "A synthetic one-compartment IV bolus profile (250 mg, "
+            "48 time points to 24 h, seeded 4% noise): the IV pair to "
+            "the existing oral pk_profile.csv for NCA/compartment "
+            "comparisons."
+        ),
+        "scientific_context": (
+            "Synthetic IV concentration–time series for PK analysis "
+            "demos, not measured data."
+        ),
+        "workflows": ("pkpd", "visualization"),
+        "target": None,
+        "task": None,
+    },
+    {
+        "id": "pk-population-covariates",
+        "title": "PK population table — oral + covariates",
+        "filename": "pk_population_covariates.csv",
+        "kind": "tabular",
+        "file_type": "csv",
+        "description": (
+            "A synthetic oral population PK table with covariates: 12 "
+            "subjects x 10 time points (120 rows), dose_mg, weight_kg, "
+            "age_years, sex and creatinine_clearance_ml_min. Built for "
+            "NLME and covariate-effect demos; the existing "
+            "pk_population.csv stays unchanged."
+        ),
+        "scientific_context": (
+            "Synthetic population PK data for NLME and covariate "
+            "demonstrations, not measured patient data."
+        ),
+        "workflows": ("pkpd", "datasets"),
+        "target": "conc_ng_ml",
+        "task": "regression",
     },
 )
 

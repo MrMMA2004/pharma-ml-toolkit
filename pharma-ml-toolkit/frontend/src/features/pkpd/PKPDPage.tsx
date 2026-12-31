@@ -1145,26 +1145,21 @@ export function PKPDPage({
     setSsResult(null);
   }, []);
 
-  // stage 1 (PK-1): the dataset registry, fetched once on mount — the
-  // bridge lists what the Datasets workspace actually registered
-  useEffect(() => {
-    let cancelled = false;
-    datasetsApi
-      .list()
-      .then((response) => {
-        if (!cancelled) {
-          setDatasets(response.datasets);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setRegistryError(describeError(error));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
+  // stage 1 (PK-1): the dataset registry, fetched on mount and after a
+  // demo tabular load — the bridge lists what the Datasets workspace
+  // actually registered
+  const refreshDatasets = useCallback(async () => {
+    try {
+      const response = await datasetsApi.list();
+      setDatasets(response.datasets);
+    } catch (error) {
+      setRegistryError(describeError(error));
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshDatasets();
+  }, [refreshDatasets]);
 
   const selectBridgeDataset = useCallback(async (datasetId: string) => {
     setBridgeNote(null);
@@ -2418,6 +2413,10 @@ export function PKPDPage({
             a series load fills stage one's series textarea verbatim */}
         <DemoDataSection
           workflow="pkpd"
+          onDatasetLoaded={() => {
+            // a loaded demo table registers a dataset; refresh the bridge
+            void refreshDatasets();
+          }}
           onSeriesLoaded={(payload) => {
             setSeriesText(
               payload.times

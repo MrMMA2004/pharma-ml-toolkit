@@ -1403,6 +1403,23 @@ export interface MdStageRequest {
   readonly nonce: number;
 }
 
+/** Route a loaded MD demo text sample to the lane it can actually fill. */
+export function demoMdTextTarget(payload: {
+  readonly sample_id: string;
+  readonly file_type: string;
+}): "topology" | "trajectory" | "xvg" | "copy" {
+  if (payload.file_type === "xvg") {
+    return "xvg";
+  }
+  if (payload.sample_id === "md-demo-topology") {
+    return "topology";
+  }
+  if (payload.sample_id === "md-demo-trajectory") {
+    return "trajectory";
+  }
+  return "copy";
+}
+
 export interface MDPageProps {
   /** The pending search request (null when none is pending). */
   readonly stageRequest?: MdStageRequest | null;
@@ -2784,7 +2801,34 @@ export function MDPage({  stageRequest = null,
           {/* part16 §8 (Phase 5): the workspace's demo-data entry point
               (the lysozyme receptor structure + the ligand files the
               analysis lanes inspect; content copies to the paste lanes) */}
-          <DemoDataSection workflow="molecular-dynamics" />
+          <DemoDataSection
+            workflow="molecular-dynamics"
+            onTextLoaded={(payload) => {
+              const target = demoMdTextTarget(payload);
+              if (target === "xvg") {
+                // COLVAR/XGX text feeds the XVG paste lane directly
+                setXvgText(payload.content);
+                setXvgResult(null);
+              } else if (target === "topology" || target === "trajectory") {
+                // topology/trajectory PDBs fill the real-file lane as
+                // File objects, so the existing multipart loader runs
+                const file = new File([payload.content], payload.filename, {
+                  type: "chemical/x-pdb",
+                });
+                if (target === "topology") {
+                  setTopologyFile(file);
+                } else {
+                  setTrajectoryFile(file);
+                }
+                setSourceKey("file");
+                setLoadResult(null);
+                setLoadedShape(null);
+                setBundle(null);
+                setLoadError(null);
+              }
+              // target === "copy": other structures stay copy-only
+            }}
+          />
           {/* the §11.7 orientation lane — the page's own honesty
               statement, its arrow chain trued to the registry labels at
               the r455 migration (the shell owns the h1 + purpose; this

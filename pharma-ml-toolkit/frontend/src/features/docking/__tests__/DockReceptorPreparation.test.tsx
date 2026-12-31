@@ -214,7 +214,11 @@ describe("docking receptor preparation handoff", () => {
     expect(demoTextTarget({ sample_id: "aspirin-docking-log", file_type: "dlg" })).toBe("dlg");
     expect(demoTextTarget({ sample_id: "aspirin-ligand-pdbqt", file_type: "pdbqt" })).toBe("ligand3d");
     expect(demoTextTarget({ sample_id: "demo-ligand-pdbqt", file_type: "pdbqt" })).toBe("ligand3d");
+    expect(demoTextTarget({ sample_id: "aspirin-docked-ligand-pdbqt", file_type: "pdbqt" })).toBe("ligand3d");
     expect(demoTextTarget({ sample_id: "lysozyme-receptor-clean", file_type: "pdb" })).toBe("receptor");
+    expect(demoTextTarget({ sample_id: "lysozyme-receptor-pdbqt", file_type: "pdbqt" })).toBe("receptor");
+    expect(demoTextTarget({ sample_id: "docking-campaign-overview", file_type: "md" })).toBe("copy");
+    expect(demoTextTarget({ sample_id: "benzocaine-missing-readme", file_type: "md" })).toBe("copy");
   });
 
   it("loads a demo receptor PDB with the pdb format selected and its filename", async () => {

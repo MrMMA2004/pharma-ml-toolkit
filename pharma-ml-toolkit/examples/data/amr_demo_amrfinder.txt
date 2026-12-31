@@ -1,0 +1,5 @@
+## AMRFinderPlus version 4.0.3, database 2024-01-31.1 -- SYNTHETIC DEMO
+Protein identifier	Contig id	Start	Stop	Strand	Gene symbol	Sequence name	Element type	Element symbol	Class	Subclass	Method	Target length	Reference length	Coverage	Identity
+WP_1	c1	100	200	+	TEM-1	TEM-1	AMR	blaTEM-1	BETA-LACTAM	BETA-LACTAM	EXACTX	296	296	100.0	100.0
+WP_2	c2	400	520	+	CTX-M-15	CTX-M-15	AMR	blaCTX-M-15	BETA-LACTAM	CEPHALOSPORIN	EXACTX	291	291	100.0	100.0
+WP_3	c3	700	980	-	KPC-2	KPC-2	AMR	blaKPC-2	BETA-LACTAM	CARBAPENEM	EXACTX	293	293	99.7	100.0
