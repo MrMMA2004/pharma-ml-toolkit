@@ -34,11 +34,10 @@ function parseInput(text: string): ParsedInput {
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith("#"));
   const parsed = rows.map((line, index) => {
-    const [smiles, ...nameParts] = line.split(/\s+/);
-    return {
-      smiles,
-      name: nameParts.join(" ").trim() || "molecule_" + (index + 1),
-    };
+    const parts = line.split(/\s+/);
+    const smiles = parts[0] ?? "";
+    const name = parts.slice(1).join(" ").trim() || "molecule_" + (index + 1);
+    return { smiles, name };
   });
   return {
     smiles: parsed.map((row) => row.smiles),
