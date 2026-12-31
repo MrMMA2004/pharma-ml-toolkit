@@ -1615,6 +1615,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/annotate-smiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annotate Registered Table
+         * @description Add reference SMILES columns by normalized ligand-name lookup.
+         */
+        post: operations["annotate_registered_table_api_v1_datasets__dataset_id__annotate_smiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/approved-drugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Approved Drugs Report
+         * @description Build CSV and DOCX approved-drug reports from a registered table.
+         */
+        post: operations["create_approved_drugs_report_api_v1_datasets__dataset_id__approved_drugs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/column/{column}": {
         parameters: {
             query?: never;
@@ -1691,6 +1731,26 @@ export interface paths {
          *     contract for the one-dimensional kinds.
          */
         post: operations["dataset_columns_batch_api_v1_datasets__dataset_id__columns_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Registered Tables
+         * @description Compare two registered name columns using the maintained table engine.
+         */
+        post: operations["compare_registered_tables_api_v1_datasets__dataset_id__compare_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2300,6 +2360,26 @@ export interface paths {
          *     silently applied.
          */
         post: operations["campaign_submit_api_v1_docking_campaign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/docking/campaign-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Campaign File Tools
+         * @description Preview or apply a legacy campaign file operation to an uploaded ZIP copy.
+         */
+        post: operations["campaign_file_tools_api_v1_docking_campaign_files_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6575,6 +6655,28 @@ export interface components {
              */
             probes: 1 | 2;
         };
+        /** AnnotateSmilesRequest */
+        AnnotateSmilesRequest: {
+            /** Name Columns */
+            name_columns: string[];
+            /** Reference Dataset Id */
+            reference_dataset_id: string;
+            /**
+             * Reference Name Column
+             * @default Ligand
+             */
+            reference_name_column: string;
+            /**
+             * Reference Smiles Column
+             * @default SMILES
+             */
+            reference_smiles_column: string;
+            /**
+             * Suffix
+             * @default _SMILES
+             */
+            suffix: string;
+        };
         /**
          * AnomalyRequest
          * @description POST /api/v1/unsupervised/anomaly — Isolation Forest.
@@ -6620,6 +6722,24 @@ export interface components {
             window_end?: string | null;
             /** Window Start */
             window_start?: string | null;
+        };
+        /** ApprovedDrugsRequest */
+        ApprovedDrugsRequest: {
+            /**
+             * Approval Column
+             * @default regulatory approval
+             */
+            approval_column: string;
+            /**
+             * Approval Status
+             * @default approved
+             */
+            approval_status: string;
+            /**
+             * Drug Column
+             * @default drug
+             */
+            drug_column: string;
         };
         /**
          * ArtifactBundleRequest
@@ -6812,6 +6932,30 @@ export interface components {
             center: number[];
             /** Radius */
             radius: number;
+        };
+        /** Body_campaign_file_tools_api_v1_docking_campaign_files_post */
+        Body_campaign_file_tools_api_v1_docking_campaign_files_post: {
+            /**
+             * Action
+             * @default preview
+             * @enum {string}
+             */
+            action: "preview" | "execute";
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "collect" | "list" | "distribute" | "delete_named" | "cleanup" | "reindex";
+            /**
+             * Options Json
+             * @default {}
+             */
+            options_json: string;
         };
         /** Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post */
         Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post: {
@@ -7473,6 +7617,30 @@ export interface components {
             second: {
                 [key: string]: unknown;
             };
+        };
+        /** CompareTablesRequest */
+        CompareTablesRequest: {
+            /** Column */
+            column: string;
+            /**
+             * Lowercase
+             * @default true
+             */
+            lowercase: boolean;
+            /**
+             * Normalize
+             * @default true
+             */
+            normalize: boolean;
+            /** Second Column */
+            second_column?: string | null;
+            /** Second Dataset Id */
+            second_dataset_id: string;
+            /**
+             * Strip Extension
+             * @default true
+             */
+            strip_extension: boolean;
         };
         /**
          * CompareTrainingRecordsRequest
@@ -16080,6 +16248,80 @@ export interface operations {
             };
         };
     };
+    annotate_registered_table_api_v1_datasets__dataset_id__annotate_smiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnotateSmilesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_approved_drugs_report_api_v1_datasets__dataset_id__approved_drugs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovedDrugsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dataset_column_api_v1_datasets__dataset_id__column__column__get: {
         parameters: {
             query?: {
@@ -16165,6 +16407,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ColumnsBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_registered_tables_api_v1_datasets__dataset_id__compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareTablesRequest"];
             };
         };
         responses: {
@@ -17163,6 +17442,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    campaign_file_tools_api_v1_docking_campaign_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_campaign_file_tools_api_v1_docking_campaign_files_post"];
             };
         };
         responses: {
