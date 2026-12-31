@@ -1288,6 +1288,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/structures/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Structures Convert
+         * @description Bounded direct-SMILES conversion to canonical representations or ETKDGv3 SDF.
+         */
+        post: operations["structures_convert_api_v1_chemistry_structures_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/structure/svg": {
         parameters: {
             query?: never;
@@ -12719,6 +12739,34 @@ export interface components {
          *     inspector's explicit unavailable state -- never a blank drawing or
          *     a placeholder image).
          */
+        /**
+         * StructureConvertRequest
+         * @description Bounded direct-SMILES conversion for canonical and 3D structure output.
+         */
+        StructureConvertRequest: {
+            /** Canonicalize */
+            canonicalize: boolean;
+            /** Names */
+            names?: string[] | null;
+            /**
+             * Num Confs
+             * @default 3
+             */
+            num_confs: number;
+            /**
+             * Output
+             * @default smiles
+             * @enum {string}
+             */
+            output: "smiles" | "tautomer" | "sdf3d";
+            /**
+             * Seed
+             * @default 65293
+             */
+            seed: number;
+            /** Smiles */
+            smiles: string[];
+        };
         StructureSvgRequest: {
             /**
              * Height
@@ -15652,6 +15700,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StandardizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    structures_convert_api_v1_chemistry_structures_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureConvertRequest"];
             };
         };
         responses: {
