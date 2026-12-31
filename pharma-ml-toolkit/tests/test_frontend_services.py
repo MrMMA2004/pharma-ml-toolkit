@@ -394,12 +394,13 @@ def test_campaign_file_tools_route_and_upload_contract_are_covered() -> None:
             upload_block,
         )
     )
-    assert backend_fields == {"request", "file", "operation", "action", "options_json"} - {"request"}
+    assert backend_fields == {"file", "operation", "action", "options_json"}
     for field in sorted(backend_fields):
         assert f'form.set("{field}"' in client, (
             f"campaign ZIP upload lost form field {field!r}"
         )
     assert "api.postForm" in client
+
 
 def test_molecule_surgery_route_is_covered_by_the_frontend_client() -> None:
     backend = _backend_routes("generative.py")
