@@ -461,6 +461,33 @@ def test_best_of_ml_rest_surface_covered() -> None:
     assert not missing, f"Best-of-ML frontend client lost routes: {sorted(missing)}"
 
 
+def test_ml_provenance_rest_surface_covered() -> None:
+    backend = _backend_routes("ml.py")
+    expected = {
+        "/api/v1/ml/provenance/environment": {"GET"},
+        "/api/v1/ml/provenance/declared-manifest": {"POST"},
+        "/api/v1/ml/provenance/compare-manifests": {"POST"},
+        "/api/v1/ml/provenance/compare-training-records": {"POST"},
+    }
+    for path, methods in expected.items():
+        assert backend.get(path) == methods, (
+            f"the ML provenance backend route moved: {path} -> {backend.get(path)}"
+        )
+
+    client = _read(SERVICES / "ml" / "provenance.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, (
+        f"the Studio provenance client lost routes: {sorted(missing)}"
+    )
+    assert 'from "@/types/api.d"' in client, (
+        "declared-manifest request must use the generated OpenAPI DTO"
+    )
+    assert 'components["schemas"]["DeclaredExperimentManifestRequest"]' in client
+    assert "parseArtifactView" in client, (
+        "declared manifests must use the registered artifact contract"
+    )
+
+
 def test_inferential_analysis_rest_surface_covered() -> None:
     backend = _backend_routes("inferential.py")
     expected = {"/api/v1/inferential/analyze": {"POST"}}
