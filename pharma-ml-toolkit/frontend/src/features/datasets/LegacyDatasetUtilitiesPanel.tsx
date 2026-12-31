@@ -285,7 +285,7 @@ export function LegacyDatasetUtilitiesPanel({
           </div>
         )}
 
-        {error !== null ? <p role="alert" className="text-sm text-[var(--color-danger,#b42318)]">{error}</p> : null}
+        {error !== null ? <p role="alert" className="text-sm text-[var(--color-destructive,#b42318)]">{error}</p> : null}
         <Button onClick={() => void run()} disabled={selected === null || busy || (mode !== "approved" && otherDataset === null)}>
           {busy ? "Processing…" : mode === "compare" ? "Compare tables" : mode === "annotate" ? "Annotate and export" : "Generate approved-drug reports"}
         </Button>
