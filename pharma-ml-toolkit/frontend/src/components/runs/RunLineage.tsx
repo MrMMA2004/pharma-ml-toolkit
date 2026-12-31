@@ -220,6 +220,9 @@ function RunDetail({ run }: { run: ExperimentRun }) {
           <DetailRow label={strings.labelSearchAlgorithm} value={run.hyperparameters.hpo_report.search_algorithm} />
           <DetailRow label={strings.labelBestSelectionScore} value={run.hyperparameters.hpo_report.best.score.toFixed(4)} />
           <DetailRow label={strings.labelMetricDirection} value={run.hyperparameters.hpo_report.metric_direction} />
+          {run.hyperparameters.hpo_report.protocol.fold_count !== null ? (
+            <DetailRow label={strings.labelFolds} value={run.hyperparameters.hpo_report.protocol.fold_count} />
+          ) : null}
           <DetailRow
             label={strings.labelTrialsCompletedRequested}
             value={`${run.hyperparameters.hpo_report.trial_counts.completed} / ${run.hyperparameters.hpo_report.trial_counts.requested}`}

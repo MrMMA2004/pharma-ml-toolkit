@@ -104,8 +104,9 @@ export interface HPOReport {
   readonly protocol: {
     readonly kind: string;
     readonly strategy: string;
-    readonly training_rows: number;
-    readonly validation_rows: number;
+    readonly training_rows: number | null;
+    readonly validation_rows: number | null;
+    readonly fold_count: number | null;
     readonly split_sha256: string;
   };
   readonly trial_counts: {
@@ -118,7 +119,7 @@ export interface HPOReport {
     readonly params: Readonly<Record<string, unknown>>;
     readonly score: number;
   };
-  readonly search_space: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly search_space: Readonly<Record<string, unknown>>;
   readonly seed: number;
   readonly resume: {
     readonly exact_checkpoint_resume: boolean;
@@ -362,8 +363,9 @@ function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
     protocol: {
       kind: requireString(protocol, "kind", ctx),
       strategy: requireString(protocol, "strategy", ctx),
-      training_rows: requireNumber(protocol, "training_rows", ctx),
-      validation_rows: requireNumber(protocol, "validation_rows", ctx),
+      training_rows: numberOrNull(protocol["training_rows"]),
+      validation_rows: numberOrNull(protocol["validation_rows"]),
+      fold_count: numberOrNull(protocol["fold_count"]),
       split_sha256: requireString(protocol, "split_sha256", ctx),
     },
     trial_counts: {
@@ -376,7 +378,7 @@ function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
       params: params as Record<string, unknown>,
       score: requireNumber(best, "score", ctx),
     },
-    search_space: searchSpace as Record<string, Record<string, unknown>>,
+    search_space: searchSpace as Record<string, unknown>,
     seed: requireNumber(report, "seed", ctx),
     resume: {
       exact_checkpoint_resume: requireBoolean(resume, "exact_checkpoint_resume", ctx),

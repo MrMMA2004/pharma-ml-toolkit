@@ -464,6 +464,53 @@ describe("runsApi (the REST surface)", () => {
     expect(parsed.evaluation.selection_score).toBe(0.83);
   });
 
+  it("parses the classical GridSearchCV report as CV, not holdout", () => {
+    const payload = fullPayload();
+    const hyperparameters = payload["hyperparameters"] as Record<string, unknown>;
+    hyperparameters["hpo_report"] = {
+      schema: "pharmaml-hpo-report/1",
+      workflow_family: "classical_ml",
+      search_algorithm: "grid_search_cv",
+      objective_name: "roc_auc_ovo",
+      metric_direction: "maximize",
+      internal_objective_direction: "maximize",
+      trial_value_direction: "maximize",
+      score_role: "hyperparameter_selection",
+      protocol: {
+        kind: "cross_validation",
+        strategy: "StratifiedKFold",
+        training_rows: 120,
+        validation_rows: null,
+        fold_count: 5,
+        split_sha256: "s".repeat(64),
+      },
+      trial_counts: { requested: 12, completed: 12, failed: null, pruned: null },
+      best: { params: { C: 0.5 }, score: 0.91 },
+      search_space: { C: [0.1, 0.5, 1.0], gamma: ["scale", "auto"] },
+      seed: 42,
+      resume: {
+        exact_checkpoint_resume: false,
+        checkpoint_configured: false,
+        resumed_trials: 0,
+        checkpoint_identity_sha256: null,
+      },
+      provenance: {
+        source_dataset_sha256: "d".repeat(64),
+        dataset_content_sha256: "e".repeat(64),
+        feature_order_sha256: "f".repeat(64),
+        split_sha256: "s".repeat(64),
+        configuration_sha256: "g".repeat(64),
+        implementation_sha256: "i".repeat(64),
+      },
+      limitations: ["CV score is used for hyperparameter selection."],
+    };
+    const parsed = parseExperimentRun(payload, "GridSearchCV fixture");
+    expect(parsed.hyperparameters.hpo_report?.workflow_family).toBe("classical_ml");
+    expect(parsed.hyperparameters.hpo_report?.protocol.kind).toBe("cross_validation");
+    expect(parsed.hyperparameters.hpo_report?.protocol.fold_count).toBe(5);
+    expect(parsed.hyperparameters.hpo_report?.search_space["C"]).toEqual([0.1, 0.5, 1.0]);
+  });
+
   it("surfaces a drifted detail payload as ApiSchemaError", async () => {
     getMock.mockResolvedValue({ nope: true });
     await expect(runsApi.detail("run-x")).rejects.toBeInstanceOf(ApiSchemaError);

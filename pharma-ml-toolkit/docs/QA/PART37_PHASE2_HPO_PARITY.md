@@ -57,7 +57,7 @@ Primary inspected sources:
 
 | Gate | Required evidence | Status |
 |---|---|---|
-| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | PARTIAL — versioned tabular-DL envelope is typed and persisted; classical ML envelope remains open |
+| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | IMPLEMENTED AT SOURCE LEVEL — CV and objective-holdout variants; same-SHA CI pending |
 | DL partial cancellation report | Cancel-after-N application and API result-handoff tests | IMPLEMENTED — CI PENDING |
 | DL exact checkpoint resume | Interrupted/resumed study equals uninterrupted study for trial params/values/states and best result | IMPLEMENTED — CI PENDING |
 | Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | IMPLEMENTED — CI PENDING |
@@ -144,3 +144,17 @@ The three DL HPO implementation gates above are implementation-complete at sourc
 ## CI correction note — HPO envelope success path (2027-01-01)
 
 The first Python 3.11 Ruff execution on the preceding source head identified a duplicate `hpo_report` dictionary key in the successful tune result and an out-of-scope `best_trial` reference in that duplicate block. The actual success-path envelope builder already uses the selected `best` trial; the redundant second entry has been removed. The cancellation helper keeps its own locally scoped `best_trial`. This is a source correction, not a passing test claim; a fresh same-head run is required.
+
+
+## Phase 2 shared report contract — classical ML GridSearchCV (2027-01-01)
+
+**Source implementation pushed; same-SHA CI pending.**
+
+- Classical tuned ML now persists the same `pharmaml-hpo-report/1` envelope as tabular DL, with `workflow_family=classical_ml`, `search_algorithm=grid_search_cv`, scorer name, metric direction, best selected parameters/score and candidate-grid counts.
+- Its protocol is explicitly `kind=cross_validation`; fold count and split fingerprint come from the existing `cv_protocol`. There is no single validation-row count for overlapping CV folds, so that field is null rather than fabricated.
+- The dataset-content digest hashes the feature/target inputs consumed by GridSearchCV, including column/dtype/shape metadata. The uploaded-source byte digest remains separate. The implementation digest comes from the training module source.
+- The selected CV mean remains the ordinary CV metric and is additionally identified as a hyperparameter-selection score. The DL holdout score remains a separate objective-holdout selection score. Both protocols and optimization directions remain explicit.
+- The generic API schema and TypeScript parser now accept either protocol and list-valued classical grids. Parser and API regression tests pin the GridSearchCV report to the actual fold fingerprints and selected result.
+- The scorer reports sklearn's larger-is-better score direction (including sign-adjusted scorers such as `neg_root_mean_squared_error`); the report does not rewrite it into raw metric direction.
+
+The shared report gate is implemented at source level but remains unverified until same-SHA Python/API/Studio CI and generated contract checks pass.
