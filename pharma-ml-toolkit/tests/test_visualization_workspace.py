@@ -651,6 +651,12 @@ def test_dataset_matrix_tools_have_one_owner_and_generic_inspector_is_retained()
     assert "const [imageLabResult, setImageLabResult]" in datasets_page
     assert "imageLabResult?.rows" in datasets_page
     assert "imageLabResult?.figures" in datasets_page
+    # The freeform editor's ROI table and both figures join the same
+    # stage-result/download aggregation rather than remaining panel-local.
+    assert "const [freeformHeatmapResult, setFreeformHeatmapResult]" in datasets_page
+    assert "freeformHeatmapResult?.rows" in datasets_page
+    assert "freeformHeatmapResult?.figures" in datasets_page
+    assert '<HeatmapMatrixExplorer onResult={setFreeformHeatmapResult} />' in datasets_page
 
     visualize_start = datasets_page.index('{stage === "visualize" && (')
     export_start = datasets_page.index('{stage === "export" && (', visualize_start)
