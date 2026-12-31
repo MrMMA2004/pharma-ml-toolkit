@@ -117,6 +117,16 @@ class TestAutomaticAdmission:
             time.sleep(0.01)
         assert record.state is JobState.COMPLETED
 
+        # JobRecord exposes COMPLETED just before the worker's finally
+        # releases its scheduler reservation. Observe both completion and
+        # resource release rather than racing that final cleanup on Windows.
+        release_deadline = time.monotonic() + 10.0
+        while time.monotonic() < release_deadline:
+            state = scheduler.state()
+            if state["workers_in_use"] == 0 and state["live_jobs"] == []:
+                break
+            time.sleep(0.01)
+
         rows = scheduler.telemetry()
         assert len(rows) == 1
         row = rows[0]
