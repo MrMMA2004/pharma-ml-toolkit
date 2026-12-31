@@ -92,7 +92,7 @@ describe("SelfiesCodecPanel", () => {
     });
 
     expect(await screen.findByText("100.0%")).toBeTruthy();
-    expect(screen.getByText("Canonical match")).toBeTruthy();
+    expect(screen.getAllByText("Canonical match").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("[C][C][O]")).toBeTruthy();
     expect(screen.getByText("Canonical round-trip fidelity note.")).toBeTruthy();
 
