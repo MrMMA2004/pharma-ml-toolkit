@@ -489,6 +489,8 @@ async function runInstalledExperimentProvenanceSmoke(page, datasetName) {
 
   const panel = page.getByTestId("ml-experiment-provenance");
   await panel.waitFor({ state: "visible", timeout: 45_000 });
+  await panel.getByRole("heading", { name: "Runtime environment card", exact: true })
+    .waitFor({ state: "visible", timeout: 30_000 });
   await panel.getByText("Observed package versions", { exact: true }).waitFor({
     state: "visible",
     timeout: 60_000,
