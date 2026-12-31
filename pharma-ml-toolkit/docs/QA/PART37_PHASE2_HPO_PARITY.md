@@ -1,0 +1,75 @@
+# MASTER_PROMPT part37 — Phase 2: HPO parity
+
+**Status:** STARTED — source audit complete; implementation and acceptance remain open.  
+**Started:** 2027-01-01  
+**Base:** `main` at `e74f24a9e4db4f66cfa0b2342cc8c93fe52fd171`  
+**Working branch:** `feat/part37-phase2-hpo-parity-2027-01-01`  
+**Application in scope:** `pharma-ml-toolkit/` (FastAPI + React/Vite + Tauri Studio).
+
+## 1. Objective and non-goals
+
+Establish one honest, testable HPO lifecycle and reporting contract across classical ML and tabular DL while preserving the scientific distinction between their evaluation protocols.
+
+This phase does **not** replace classical `GridSearchCV` with the DL sampler, does not make objective-holdout scores comparable to cross-validation scores, and does not add a new HPO database or parallel job registry. Existing `HPOStudy`, `JobManager`, model/run/artifact stores and checkpoint infrastructure remain the authorities.
+
+## 2. Source-backed baseline
+
+Inspected at the base commit:
+
+| Concern | Classical ML | Tabular DL | Phase 2 finding |
+|---|---|---|---|
+| Search engine | `train_model` uses registry-grid `GridSearchCV` after removing pinned parameters | `tune_tabular_network` uses `HPOStudy` with TPE/random | Keep distinct algorithms and search spaces; align outer lifecycle/report fields |
+| Evaluation design | CV folds over the training pipeline; per-fold scores and aggregate statistics | One seeded random 80/20 objective holdout; each trial reuses it; winner refit on all rows | Non-negotiable semantic boundary; label separately |
+| Metric direction | sklearn scorer is larger-is-better | `HPOStudy` is smaller-is-better and DL negates `estimator.score` | Expose original metric and direction, not only internal objective value |
+| Trial report | `TuneReport` includes trial history and best result | `DLTuneReportResponse` includes trial rows, best params/score, sampler, seed and search echo | Normalize common fields without erasing workflow-specific fields |
+| Cancellation | `tune_model` can raise `JobCancelled` with a partial `TuneReport` | checks cancellation between trials and raises `UseCaseCancelled`; no partial tune report is attached | DL partial-result semantics are missing |
+| Resume | `tune_model(checkpoint_dir=...)` fingerprints config + data and persists trials plus sampler RNG state for bit-exact resume | `tune_tabular_network` constructs an in-memory `HPOStudy`; no checkpoint directory, fingerprint, or restore path is passed | DL resumability is a concrete parity gap |
+| Provenance | ML training lineage records dataset/feature hashes, preprocessing, search space, seed, CV/fold fingerprints, split, evaluation and environment | DL tune response echoes seed/search and holdout row counts; it does not publish an equivalent HPO provenance block | Add explicit, typed provenance while retaining distinct split protocol |
+| Execution | sync and managed-job modes | sync and managed-job modes | Preserve equivalent terminal states, progress and cancellation behavior |
+
+Primary inspected sources:
+- `src/pharmaml/ml/hpo.py` — `HPOStudy.capture_state/restore_state` and resumable `tune_model`.
+- `src/pharmaml/ml/training.py` — classical ML training and lineage.
+- `src/pharmaml/application/deep_learning.py` — `tune_tabular_network`.
+- `src/pharmaml/api/routes/dl.py` — DL request/response models and job/sync adapter.
+- `tests/test_hpo_resumability.py`, `tests/api/test_dl_tune.py`, and `tests/test_frontend_dl_tune.py`.
+
+## 3. Implementation sequence
+
+1. **Shared report vocabulary:** define stable common fields for workflow family, objective/metric name, external metric direction, internal objective direction, score role, search algorithm, seed, requested/completed/failed/pruned trial counts, best parameters, and protocol metadata. Preserve typed ML/DL-specific payloads and backwards compatibility.
+2. **DL cancellation semantics:** preserve completed trial history and best-so-far selection report when cooperative cancellation occurs between trials. Do not register/refit a final model after cancellation.
+3. **DL checkpoint/resume:** add durable checkpoints at trial boundaries using existing checkpoint primitives and complete `HPOStudy` state (including RNG state). Fingerprint network, constructor base parameters, search-space definition, sampler, seed, objective split, dataset contents and requested trial budget. Refuse stale or malformed checkpoints; never silently resume a different study.
+4. **Provenance:** emit dataset digest, split indices/fingerprint (without exposing row-level data), network, metric, score role, search config, sampler, seed, package/runtime versions and checkpoint/resume status. Keep CV provenance and objective-holdout provenance distinguishable.
+5. **UI and contract parity:** expose lifecycle/provenance/status consistently in ML and DL trial/result surfaces; preserve all existing labels that explain score meaning.
+6. **Acceptance:** exact-resume parity, interrupted-prefix parity, stale-checkpoint refusal, cancellation partial-report behavior, API sync/job parity, OpenAPI/client type parity, UI tests and regression suite.
+
+## 4. Scientific invariants
+
+- Classical CV scores and DL objective-holdout scores are **not directly comparable**.
+- The DL holdout is repeatedly queried during model selection. Its best score is a selection score, not an unbiased generalization estimate.
+- The DL winner is refit on the full dataset; do not publish the same holdout as a post-refit test score.
+- Resume must restore the sampler RNG state as well as trial history. Replaying history alone is not exact.
+- Dataset/config mismatch must start a fresh study or fail explicitly; it must never produce a mixed-history report.
+- Cancellation is cooperative and occurs between completed trials. Preserve the completed prefix; never claim the active trial was checkpointed if it was not.
+- Timing fields are measurements and need not be bit-identical across resumed vs uninterrupted runs. Parameters, objective values, states, and best result must be bit-exact where deterministic inputs permit.
+
+## 5. Acceptance gates
+
+| Gate | Required evidence | Status |
+|---|---|---|
+| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | NOT STARTED |
+| DL partial cancellation report | Cancel-after-N API and application tests | NOT STARTED |
+| DL exact checkpoint resume | Interrupted/resumed study equals uninterrupted study for trial params/values/states and best result | NOT STARTED |
+| Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | NOT STARTED |
+| ML/DL score semantics | Tests prove CV vs holdout roles and direction metadata remain distinct | SOURCE AUDIT COMPLETE |
+| Sync/job lifecycle parity | API tests for equivalent final reports and cancellation | PARTIAL — existing tests cover report and CANCELLED state separately |
+| Frontend parity | Vitest page/client tests and typecheck | NOT STARTED |
+| Runtime verification | Focused pytest, API suite, Studio frontend suite and same-SHA CI | NOT RUN IN THIS SESSION |
+
+## 6. Verification boundary
+
+This audit was performed through GitHub source and workflow APIs. No local checkout or local Python/Node runtime was available, so the canonical Skill Router CLI, pytest, Vitest, typecheck and local build were not run. Source inspection is not test execution.
+
+At the base commit, GitHub Actions run [53024871461](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53024871461) had all reported jobs successful except **Studio Tauri (Windows compile)**. The Windows job built/froze the backend, compiled Tauri, and built the MSI; its installed acceptance step failed before the soak because the runner invocation omitted required restart-recovery arguments `--host-exe`, `--host-cwd`, and `--host-pid-file`. This is a separate Phase 1 acceptance-harness defect, not evidence against HPO. The skills validation run [53024871382](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53024871382) succeeded.
+
+No Phase 2 acceptance gate is claimed complete by this entry.
