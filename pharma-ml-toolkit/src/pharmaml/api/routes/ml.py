@@ -2730,6 +2730,11 @@ def feature_selection(
     dataset = store.get(req.dataset_id)
     if dataset is None:
         raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if req.method in {"f_classif", "mutual_info"} and req.cv is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Supervised feature selection requires a CV fold count.",
+        )
     manager = request.app.state.job_manager
     if req.mode == "sync":
         return {

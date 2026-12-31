@@ -3042,13 +3042,24 @@ export interface TopKReportView {
   readonly k: number;
   readonly cv: number | null;
   readonly randomState: number | null;
+  readonly task: "classification" | "regression" | null;
+  readonly target: string | null;
+  readonly nRows: number | null;
+  readonly sourceDatasetSha256: string | null;
   readonly featureIds: readonly string[];
   readonly engineVersion: string;
   readonly datasetId: string;
+  readonly splitStrategy: string | null;
+  readonly splitFingerprint: string | null;
   readonly perFold: readonly {
     fold: number;
+    trainRows: number | null;
+    validationRows: number | null;
+    trainIndicesSha256: string | null;
+    validationIndicesSha256: string | null;
+    splitSha256: string | null;
     selected: readonly string[];
-    scores: Readonly<Record<string, number>>;
+    scores: Readonly<Record<string, number | null>>;
   }[];
   readonly frequency: readonly {
     feature: string;
@@ -3057,8 +3068,11 @@ export interface TopKReportView {
   readonly selectedColumns: readonly string[];
   readonly claimsPredictiveRelevance: boolean;
   readonly selectionNote: string;
-  readonly scores: Readonly<Record<string, number>> | null;
+  readonly scores: Readonly<Record<string, number | null>> | null;
+  readonly scoreSpread: Readonly<Record<string, number | null>> | null;
   readonly fewerThanKReason: string | null;
+  /** Exact backend JSON, retained for the provenance-bound Apply request. */
+  readonly wireReport: Readonly<Record<string, unknown>>;
 }
 
 /** The feature-selection answer: the sync report or the job handle. */
@@ -4617,7 +4631,7 @@ export const mlApi = {
       dataset_id: options.datasetId,
       k: options.k,
       method: options.method,
-      cv: options.cv ?? 5,
+      cv: options.cv === undefined ? 5 : options.cv,
       random_state: options.randomState ?? null,
       mode: options.mode ?? "sync",
     })) as Record<string, unknown>;
@@ -10356,8 +10370,13 @@ export function parseTopKReport(
         : {};
     return {
       fold: asNumber(fr["fold"]) ?? i,
+      trainRows: asNumber(fr["train_rows"]),
+      validationRows: asNumber(fr["validation_rows"]),
+      trainIndicesSha256: asString(fr["train_indices_sha256"]),
+      validationIndicesSha256: asString(fr["validation_indices_sha256"]),
+      splitSha256: asString(fr["split_sha256"]),
       selected: selected.map((s) => String(s)),
-      scores,
+      scores: scores as Record<string, number | null>,
     };
   });
   const frequencyRaw = r["frequency"];
@@ -10380,9 +10399,18 @@ export function parseTopKReport(
     k,
     cv: asNumber(r["cv"]),
     randomState: asNumber(r["random_state"]),
+    task:
+      r["task"] === "classification" || r["task"] === "regression"
+        ? r["task"]
+        : null,
+    target: asString(r["target"]),
+    nRows: asNumber(r["n_rows"]),
+    sourceDatasetSha256: asString(r["source_dataset_sha256"]),
     featureIds: featureIds.map((s) => String(s)),
     engineVersion: asString(r["engine_version"]) ?? "",
     datasetId: asString(r["dataset_id"]) ?? "",
+    splitStrategy: asString(r["split_strategy"]),
+    splitFingerprint: asString(r["split_fingerprint"]),
     perFold,
     frequency,
     selectedColumns: selectedColumns.map((s) => String(s)),
@@ -10390,9 +10418,14 @@ export function parseTopKReport(
     selectionNote: asString(r["selection_note"]) ?? "",
     scores:
       typeof r["scores"] === "object" && r["scores"] !== null
-        ? (r["scores"] as Record<string, number>)
+        ? (r["scores"] as Record<string, number | null>)
+        : null,
+    scoreSpread:
+      typeof r["score_spread"] === "object" && r["score_spread"] !== null
+        ? (r["score_spread"] as Record<string, number | null>)
         : null,
     fewerThanKReason: asString(r["fewer_than_k_reason"]),
+    wireReport: r,
   };
 }
 
