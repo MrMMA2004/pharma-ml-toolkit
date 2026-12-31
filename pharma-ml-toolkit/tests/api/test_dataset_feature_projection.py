@@ -36,27 +36,58 @@ def upload_source(client: TestClient) -> tuple[str, dict]:
     return view["dataset_id"], view
 
 
+def _selection_report(
+    client: TestClient,
+    dataset_id: str,
+    *,
+    method: str,
+    k: int,
+    cv: int | None,
+    random_state: int | None = 42,
+) -> dict:
+    response = client.post(
+        "/api/v1/ml/feature-selection",
+        headers=auth_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "k": k,
+            "method": method,
+            "cv": cv,
+            "random_state": random_state,
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["report"]
+
+
 class TestDatasetFeatureProjection:
     def test_apply_selected_features_registers_immutable_ordered_dataset(self, client: TestClient):
         source_id, source = upload_source(client)
+        report = _selection_report(
+            client, source_id, method="f_classif", k=2, cv=3, random_state=42
+        )
+        selected_columns = list(reversed(report["selected_columns"]))
+        assert len(selected_columns) == 2
         response = client.post(
             f"/api/v1/datasets/{source_id}/select-features",
             headers=auth_headers(),
             json={
-                "selected_columns": ["x2", "x1"],
+                "selected_columns": selected_columns,
                 "source_sha256": source["sha256"],
                 "method": "f_classif",
                 "k": 2,
                 "cv": 3,
                 "random_state": 42,
+                "selection_report": report,
             },
         )
         assert response.status_code == 200, response.text
         body = response.json()
         derived = body["dataset"]
         assert derived["dataset_id"] != source_id
-        assert derived["columns"] == ["x2", "x1", "y"]
-        assert derived["feature_names"] == ["x2", "x1"]
+        assert derived["columns"] == [*selected_columns, "y"]
+        assert derived["feature_names"] == selected_columns
         assert derived["target"] == "y"
         assert derived["task"] == "classification"
         assert derived["shape"][0] == source["shape"][0] == 24
@@ -66,6 +97,9 @@ class TestDatasetFeatureProjection:
         assert body["provenance"]["row_order_preserved"] is True
         assert body["provenance"]["target_preserved"] is True
         assert body["provenance"]["missing_values_preserved"] is True
+        assert body["provenance"]["selection_report"] == report
+        assert body["provenance"]["selection_report_sha256"]
+        assert body["provenance"]["selection_split_fingerprint"] == report["split_fingerprint"]
 
         source_after = client.get(
             f"/api/v1/datasets/{source_id}", headers=auth_headers()
@@ -96,6 +130,9 @@ class TestDatasetFeatureProjection:
         )
         assert response.status_code == 200, response.text
         source = response.json()["dataset"]
+        report = _selection_report(
+            client, source["dataset_id"], method="variance", k=2, cv=None
+        )
         projected = client.post(
             f"/api/v1/datasets/{source['dataset_id']}/select-features",
             headers=auth_headers(),
@@ -105,6 +142,8 @@ class TestDatasetFeatureProjection:
                 "method": "variance",
                 "k": 2,
                 "cv": None,
+                "random_state": 42,
+                "selection_report": report,
             },
         )
         assert projected.status_code == 200, projected.text
@@ -122,7 +161,10 @@ class TestDatasetFeatureProjection:
         assert projected.json()["provenance"]["missing_values_preserved"] is True
 
     def test_rejects_stale_source_hash_without_registering(self, client: TestClient):
-        source_id, _ = upload_source(client)
+        source_id, source = upload_source(client)
+        report = _selection_report(
+            client, source_id, method="variance", k=1, cv=None
+        )
         before = len(client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"])
         response = client.post(
             f"/api/v1/datasets/{source_id}/select-features",
@@ -133,6 +175,8 @@ class TestDatasetFeatureProjection:
                 "method": "variance",
                 "k": 1,
                 "cv": None,
+                "random_state": 42,
+                "selection_report": report,
             },
         )
         assert response.status_code == 409
@@ -166,9 +210,18 @@ class TestDatasetFeatureProjection:
     )
     def test_rejects_invalid_projection_contract(self, client: TestClient, payload, detail):
         source_id, source = upload_source(client)
+        method = payload["method"]
+        report = _selection_report(
+            client,
+            source_id,
+            method=method,
+            k=2 if method == "variance" else 1,
+            cv=3 if method == "f_classif" else None,
+        )
         request = {
             **payload,
             "source_sha256": source["sha256"],
+            "selection_report": report,
         }
         response = client.post(
             f"/api/v1/datasets/{source_id}/select-features",
