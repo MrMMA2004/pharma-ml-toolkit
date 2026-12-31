@@ -35,6 +35,7 @@ vi.mock("@/services/runs/client", () => ({
 }));
 
 import { RunLineage } from "@/components/runs/RunLineage";
+import { en } from "@/services/i18n";
 import type { ExperimentRun, RunSummary } from "@/services/runs/types";
 
 const COMPLETED_SUMMARY: RunSummary = {
