@@ -82,6 +82,7 @@ function fullPayload(): Record<string, unknown> {
       requested: { C: 0.5 },
       tuned: true,
       best_params: { C: 0.5 },
+      hpo_report: null,
     },
     random_seed: 42,
     cross_validation: {
@@ -102,6 +103,10 @@ function fullPayload(): Record<string, unknown> {
       cv_mean: 0.9123,
       cv_std: 0.0141,
       primary_metric: "roc_auc_ovo (balanced_accuracy without predict_proba)",
+      selection_score: null,
+      score_role: null,
+      metric_name: null,
+      metric_direction: null,
     },
     model_artifact: {
       model_id: "model-20250601-0001",
