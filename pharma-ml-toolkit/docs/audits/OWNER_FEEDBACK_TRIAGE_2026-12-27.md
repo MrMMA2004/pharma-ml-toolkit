@@ -172,19 +172,7 @@ before closing the report.
 
 > در ml و dl بخشی قرار بده که مدل train شده رو ذخیره کنه و بخش دیگری که بشه مدل train شده رو وارد کرد و ازش روی یک dataset جدید استفاده کرد
 
-**State: import/export/apply workflow paths present on PR #89; portability scope and security remain explicit.** ML
-training results expose the model-export artifact path, while the
-registry import lane accepts a PharmaML `.joblib/.pkl` bundle and
-applies it to a user-selected new dataset through the shared predict
-route. The backend round-trip test covers save → import → new dataset
-→ prediction. DL has a dedicated checkpoint/export stage and a focused
-registry view for compatible tabular model imports; graph, sequence
-CNN and autoencoder families retain their dedicated inference paths.
-Important security boundary: `.joblib/.pkl` is pickle-based
-deserialization. Import only bundles created locally or received from
-a fully trusted source; the format is not safe for untrusted files.
-The Studio importer now displays this warning. Installed Windows
-acceptance remains pending.
+**State: expanded family-aware import/export/apply implementation on `feature/dl-portable-model-import-20270101`; execution and installed-Windows acceptance remain pending.** ML keeps its existing save → import → new dataset → predict flow. The shared DL Model Registry now exposes digest-verified export and delete actions in the reuse view and identifies the imported estimator family. The backend import route recognizes fitted GNN, Sequence CNN, D-MPNN and Tabular Autoencoder estimators in addition to tabular models; the UI dispatches imported models through their own inference contracts. Autoencoder dataset inference validates feature names and realigns a reordered but otherwise identical feature set; missing/extra features are rejected. D-MPNN selects the new dataset's SMILES column and refuses a truncated 500-row column read. GNN and sequence-CNN accept typed structured input matching their training representation. API regression tests now cover family round trips for GNN, sequence-CNN, D-MPNN and Autoencoder, alongside the existing tabular round trip. Important security boundary: `.joblib/.pkl` is pickle-based deserialization. Import only bundles created locally or received from a fully trusted source; the format is not safe for untrusted files. The Studio importer continues to display this warning. Run CI and installed-Windows acceptance before closing.
 
 ---
 
