@@ -297,6 +297,19 @@ class TestDistributeFiles:
         ]
         assert (target / "sub" / "engine.exe").read_text(encoding="utf-8") == "v2"
 
+    def test_source_inside_target_is_never_copied_onto_itself(self, tmp_path) -> None:
+        target = tmp_path / "campaign"
+        (target / "ligand_01").mkdir(parents=True)
+        (target / "ligand_02").mkdir(parents=True)
+        source = target / "ligand_01" / "r.pdbqt"
+        source.write_text("receptor", encoding="utf-8")
+
+        written = distribute_files([source], target, overwrite=True)
+
+        assert written == [target / "ligand_02" / "r.pdbqt"]
+        assert source.read_text(encoding="utf-8") == "receptor"
+        assert (target / "ligand_02" / "r.pdbqt").read_text(encoding="utf-8") == "receptor"
+
     def test_no_subdirectories_returns_empty(self, tmp_path) -> None:
         target = tmp_path / "flat"
         target.mkdir()
