@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`c94979f8` — the real app assembled in-memory, the committed contract
+`ea9b62e6` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -227,7 +227,7 @@ of feature/hook modules importing the client).
 | 81 | POST | `/api/v1/inferential/analyze` | `src/pharmaml/api/routes/inferential.py:45` | `services/ml/inferential.ts:129 inferentialApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 5 | GET | `/api/v1/jobs` | `src/pharmaml/api/routes/jobs.py:30` | `services/jobs/client.ts:28 jobsApi()` *(indirect)*<br>`services/jobs/client.ts:29 jobsApi()` *(indirect)* | ✓ | ✓ | ✓ | 17 | **CONNECTED** |
 | 6 | GET | `/api/v1/jobs/{job_id}` | `src/pharmaml/api/routes/jobs.py:35` | `services/jobs/client.ts:42 jobsApi()` | ✓ | ✓ | ✓ | 17 | **CONNECTED** |
-| 8 | POST | `/api/v1/jobs/{job_id}/cancel` | `src/pharmaml/api/routes/jobs.py:93` | `services/jobs/client.ts:62 jobsApi()` | ✓ | ✓ | ✓ | 17 | **CONNECTED** |
+| 8 | POST | `/api/v1/jobs/{job_id}/cancel` | `src/pharmaml/api/routes/jobs.py:93` | `services/jobs/client.ts:66 jobsApi()` | ✓ | ✓ | ✓ | 17 | **CONNECTED** |
 | 7 | GET | `/api/v1/jobs/{job_id}/result` | `src/pharmaml/api/routes/jobs.py:54` | `services/jobs/client.ts:51 jobsApi()` | ✓ | ✓ | ✓ | 17 | **CONNECTED** |
 | 209 | POST | `/api/v1/md/analyze` | `src/pharmaml/api/routes/md.py:717` | `services/md/client.ts:802 mdApi()` | ✓ | ✓ | ✓ | 5 | **CONNECTED** |
 | 207 | GET | `/api/v1/md/catalog` | `src/pharmaml/api/routes/md.py:378` | `services/md/client.ts:708 mdApi()` | ✓ | ✓ | ✓ | 5 | **CONNECTED** |
@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `c94979f8` — round 424 (the 217th recorded run).
+Generated at HEAD `ea9b62e6` — round 424 (the 217th recorded run).
