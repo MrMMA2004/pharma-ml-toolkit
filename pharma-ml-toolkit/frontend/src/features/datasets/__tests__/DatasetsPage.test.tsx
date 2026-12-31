@@ -2575,6 +2575,12 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     expect(
       screen.getAllByRole("region", { name: "Matrix heatmap explorer" }),
     ).toHaveLength(1);
+    // The freeform matrix emits a stage result: both Plotly figures and
+    // ROI rows must reach the shared workflow download surface.
+    expect(await screen.findByText("Dataset visualization")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByTestId("plotly-stub").length).toBeGreaterThanOrEqual(2);
+    });
   });
 });
 
