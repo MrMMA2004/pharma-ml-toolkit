@@ -211,7 +211,7 @@ file path in a table row must exist, every cited `VERB /path` must be a
 live path in `contracts/openapi.json`, every Class cell must be
 `V` / `E` / `P` / `M`, and a `P`/`M` row that cites an existing UI file
 and route is flagged for re-checking. Run
-`python tools/capability_matrix_guard.py` (or `--check`).
+`python tools/capability_matrix_guard.py` (exit 0 when clean, 1 on drift).
 
 ## Slice 6 delivery notes (2026-12-27)
 

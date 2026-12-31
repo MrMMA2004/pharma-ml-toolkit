@@ -23,15 +23,13 @@ row's factual claims from live evidence:
 
 Usage (from pharma-ml-toolkit/):
 
-    python tools/capability_matrix_guard.py            # report + exit code
-    python tools/capability_matrix_guard.py --check    # exit 1 on drift
+    python tools/capability_matrix_guard.py    # exit 1 on drift, 0 when clean
 """
 
 from __future__ import annotations
 
 import json
 import re
-import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -143,8 +141,8 @@ def check_matrix(
         findings.append(f"contract missing: {contract_path}")
 
     for row in _table_rows(text):
-        label = _cells(row)[0][:60]
         cells = _cells(row)
+        label = cells[0][:60]
         tokens = re.findall(r"`([^`]+)`", row)
 
         # 1) cited file paths must exist
@@ -176,8 +174,7 @@ def check_matrix(
                 )
             elif class_cell[:1] in {"P", "M"}:
                 has_ui = any(
-                    token.endswith((".tsx", ".ts"))
-                    and _UI_FILE_RE.match(token)
+                    _UI_FILE_RE.match(token)
                     and _resolve_path(token, repo) is not None
                     for token in tokens
                 )
@@ -194,8 +191,7 @@ def check_matrix(
     return findings
 
 
-def main(argv: list[str] | None = None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
+def main() -> int:
     findings = check_matrix()
     if findings:
         print(f"FAIL: {len(findings)} capability-matrix drift finding(s):")

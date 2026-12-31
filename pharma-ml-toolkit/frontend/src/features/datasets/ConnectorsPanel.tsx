@@ -26,6 +26,30 @@ export interface ConnectorsPanelProps {
   readonly onImported?: (datasetId: string) => void;
 }
 
+type MappingKey =
+  | "smiles"
+  | "cid"
+  | "name"
+  | "molecularFormula"
+  | "molecularWeight"
+  | "inchi"
+  | "inchiKey";
+
+type MappingState = Record<MappingKey, string>;
+
+const INITIAL_MAPPING: MappingState = {
+  smiles: "SMILES",
+  cid: "CID",
+  name: "IUPACName",
+  molecularFormula: "MolecularFormula",
+  molecularWeight: "MolecularWeight",
+  inchi: "InChI",
+  inchiKey: "InChIKey",
+};
+
+const FIELD_CLASS =
+  "mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs";
+
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     const detail =
@@ -49,13 +73,7 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
   const { t } = useTranslation();
   const s = t.datasetsConnectors;
   const [file, setFile] = useState<File | null>(null);
-  const [smilesColumn, setSmilesColumn] = useState("SMILES");
-  const [cidColumn, setCidColumn] = useState("CID");
-  const [nameColumn, setNameColumn] = useState("IUPACName");
-  const [formulaColumn, setFormulaColumn] = useState("MolecularFormula");
-  const [weightColumn, setWeightColumn] = useState("MolecularWeight");
-  const [inchiColumn, setInchiColumn] = useState("InChI");
-  const [inchiKeyColumn, setInchiKeyColumn] = useState("InChIKey");
+  const [mapping, setMapping] = useState<MappingState>(INITIAL_MAPPING);
   const [target, setTarget] = useState("");
   const [task, setTask] = useState<"" | "classification" | "regression">("");
   const [busy, setBusy] = useState(false);
@@ -63,6 +81,16 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
   const [result, setResult] = useState<PubchemImportResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  const mappingFields: readonly (readonly [MappingKey, string])[] = [
+    ["smiles", s.smilesColumnLabel],
+    ["cid", s.cidColumnLabel],
+    ["name", s.nameColumnLabel],
+    ["molecularFormula", s.molecularFormulaColumnLabel],
+    ["molecularWeight", s.molecularWeightColumnLabel],
+    ["inchi", s.inchiColumnLabel],
+    ["inchiKey", s.inchiKeyColumnLabel],
+  ];
 
   const handleImport = async () => {
     if (file === null) return;
@@ -72,13 +100,13 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
     setSaveError(null);
     try {
       const answer = await connectorsApi.importPubchemCsv(file, {
-        smilesColumn,
-        cidColumn,
-        nameColumn,
-        molecularFormulaColumn: formulaColumn,
-        molecularWeightColumn: weightColumn,
-        inchiColumn,
-        inchiKeyColumn,
+        smilesColumn: mapping.smiles,
+        cidColumn: mapping.cid,
+        nameColumn: mapping.name,
+        molecularFormulaColumn: mapping.molecularFormula,
+        molecularWeightColumn: mapping.molecularWeight,
+        inchiColumn: mapping.inchi,
+        inchiKeyColumn: mapping.inchiKey,
         target,
         task,
       });
@@ -107,6 +135,8 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
     }
   };
 
+  const dataset = result?.dataset ?? null;
+
   return (
     <section
       aria-label={s.title}
@@ -126,7 +156,7 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
             type="file"
             accept=".csv,.tsv,.txt"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-[var(--color-primary)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--color-primary-foreground)]"
+            className={`${FIELD_CLASS} file:mr-3 file:rounded-md file:border-0 file:bg-[var(--color-primary)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--color-primary-foreground)]`}
           />
         </label>
         <Button disabled={file === null || busy} onClick={() => void handleImport()}>
@@ -138,69 +168,28 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
         {s.mappingNote}
       </p>
       <div className="mt-2 grid gap-2 md:grid-cols-4">
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.smilesColumnLabel}
-          <input
-            value={smilesColumn}
-            onChange={(event) => setSmilesColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.cidColumnLabel}
-          <input
-            value={cidColumn}
-            onChange={(event) => setCidColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.nameColumnLabel}
-          <input
-            value={nameColumn}
-            onChange={(event) => setNameColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.molecularFormulaColumnLabel}
-          <input
-            value={formulaColumn}
-            onChange={(event) => setFormulaColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.molecularWeightColumnLabel}
-          <input
-            value={weightColumn}
-            onChange={(event) => setWeightColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.inchiColumnLabel}
-          <input
-            value={inchiColumn}
-            onChange={(event) => setInchiColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
-        <label className="text-xs text-[var(--color-muted-foreground)]">
-          {s.inchiKeyColumnLabel}
-          <input
-            value={inchiKeyColumn}
-            onChange={(event) => setInchiKeyColumn(event.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-          />
-        </label>
+        {mappingFields.map(([key, label]) => (
+          <label
+            key={key}
+            className="text-xs text-[var(--color-muted-foreground)]"
+          >
+            {label}
+            <input
+              value={mapping[key]}
+              onChange={(event) =>
+                setMapping((prev) => ({ ...prev, [key]: event.target.value }))
+              }
+              className={FIELD_CLASS}
+            />
+          </label>
+        ))}
         <label className="text-xs text-[var(--color-muted-foreground)]">
           {s.targetLabel}
           <input
             value={target}
             onChange={(event) => setTarget(event.target.value)}
             placeholder={s.targetPlaceholder}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+            className={FIELD_CLASS}
           />
         </label>
         <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -210,7 +199,7 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
             onChange={(event) =>
               setTask(event.target.value as "" | "classification" | "regression")
             }
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+            className={FIELD_CLASS}
           >
             <option value="">{s.taskAutoOption}</option>
             <option value="classification">{s.taskClassificationOption}</option>
@@ -260,17 +249,17 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
               {saveError}
             </p>
           ) : null}
-          {result.dataset !== null ? (
+          {dataset !== null ? (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                {s.datasetLabel}: {result.dataset.name} ({result.dataset.dataset_id}) ·{" "}
-                {result.dataset.shape[0]} × {result.dataset.shape[1]}
+                {s.datasetLabel}: {dataset.name} ({dataset.dataset_id}) ·{" "}
+                {dataset.shape[0]} × {dataset.shape[1]}
               </span>
               {onImported !== undefined ? (
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onImported(result.dataset!.dataset_id)}
+                  onClick={() => onImported(dataset.dataset_id)}
                 >
                   {s.selectDatasetButton}
                 </Button>

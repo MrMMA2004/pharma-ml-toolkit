@@ -148,73 +148,23 @@ async def import_pubchem_csv(
 
     mapped_csv = mapped.to_csv(index=False).encode("utf-8")
     stem = safe_filename(Path(filename).stem) or "pubchem"
-    dropped = int(len(source) - len(mapped))
-    active_mapping = {
-        canonical: source
-        for canonical, source in (
-            ("smiles", mapping.smiles),
-            ("pubchem_cid", mapping.cid),
-            ("name", mapping.name),
-            ("molecular_formula", mapping.molecular_formula),
-            ("molecular_weight", mapping.molecular_weight),
-            ("inchi", mapping.inchi),
-            ("inchi_key", mapping.inchi_key),
-        )
-        if source and canonical in mapped.columns
-    }
-    connector_block = {
-        "connector": "pubchem-csv",
-        "source_filename": filename,
-        "rows_in": int(len(source)),
-        "rows_out": int(len(mapped)),
-        "rows_dropped_missing_smiles": dropped,
-        "columns": [str(c) for c in mapped.columns],
-        "mapping": active_mapping,
-        "engine": "pharmaml.connectors",
-    }
-    artifact = artifact_store.register(
-        kind="connector-pubchem-csv",
-        filename=f"{stem}-pubchem-mapped.csv",
-        content_type="text/csv",
-        data=mapped_csv,
-        meta={
-            "connector": "pubchem-csv",
-            "source_filename": filename,
-            "rows_in": int(len(source)),
-            "rows_out": int(len(mapped)),
-        },
-        provenance={
-            "workflow": "connectors",
-            "context": {
-                "connector": "pubchem-csv",
-                "source_filename": filename,
-                "rows_in": int(len(source)),
-                "rows_out": int(len(mapped)),
-            },
-        },
-    )
+    columns = [str(c) for c in mapped.columns]
+    rows_in = int(len(source))
+    rows_out = int(len(mapped))
 
-    record = None
+    # Validate every request-level input before any side effect, so a 422
+    # never leaves a cached artifact (or a half-registered dataset) behind.
     target_column = target.strip()
+    if target_column and target_column not in mapped.columns:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"target column {target_column!r} is not in the mapped "
+                f"table; mapped columns: {columns}"
+            ),
+        )
+    dataset = None
     if target_column:
-        if target_column not in mapped.columns:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"target column {target_column!r} is not in the mapped "
-                    f"table; mapped columns: {[str(c) for c in mapped.columns]}"
-                ),
-            )
-        provenance = {
-            "workflow": "connectors",
-            "kind": "pubchem-csv",
-            "source_filename": filename,
-            "rows_in": int(len(source)),
-            "rows_out": int(len(mapped)),
-            "rows_dropped_missing_smiles": dropped,
-            "smiles_column": mapping.smiles,
-            "target": target_column,
-        }
         with tempfile.TemporaryDirectory(prefix="pharmaml-connector-") as tmp:
             path = Path(tmp) / "pubchem-mapped.csv"
             path.write_bytes(mapped_csv)
@@ -224,18 +174,62 @@ async def import_pubchem_csv(
                 )
             except DataValidationError as exc:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    stats = {
+        "connector": "pubchem-csv",
+        "source_filename": filename,
+        "rows_in": rows_in,
+        "rows_out": rows_out,
+    }
+    artifact = artifact_store.register(
+        kind="connector-pubchem-csv",
+        filename=f"{stem}-pubchem-mapped.csv",
+        content_type="text/csv",
+        data=mapped_csv,
+        meta=stats,
+        provenance={"workflow": "connectors", "context": stats},
+    )
+
+    record = None
+    if dataset is not None:
         record = dataset_store.register(
             dataset,
             name=f"{stem} (pubchem)",
             source_bytes=len(mapped_csv),
             source_filename=f"{stem}-pubchem-mapped.csv",
             raw_bytes=mapped_csv,
-            derived=provenance,
+            derived={
+                "workflow": "connectors",
+                "kind": "pubchem-csv",
+                "source_filename": filename,
+                "rows_in": rows_in,
+                "rows_out": rows_out,
+                "rows_dropped_missing_smiles": rows_in - rows_out,
+                "smiles_column": mapping.smiles,
+                "target": target_column,
+            },
         )
 
+    active_mapping = {
+        canonical: source_column
+        for canonical, source_column in (
+            ("smiles", mapping.smiles),
+            ("pubchem_cid", mapping.cid),
+            ("name", mapping.name),
+            ("molecular_formula", mapping.molecular_formula),
+            ("molecular_weight", mapping.molecular_weight),
+            ("inchi", mapping.inchi),
+            ("inchi_key", mapping.inchi_key),
+        )
+        if source_column and canonical in mapped.columns
+    }
     return json_safe(
         {
-            **connector_block,
+            **stats,
+            "rows_dropped_missing_smiles": rows_in - rows_out,
+            "columns": columns,
+            "mapping": active_mapping,
+            "engine": "pharmaml.connectors",
             "preview": mapped.head(10).to_dict("records"),
             "artifact": artifact.view(),
             "dataset": record.view(preview_rows=10) if record is not None else None,

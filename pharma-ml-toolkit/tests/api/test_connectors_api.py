@@ -155,10 +155,19 @@ class TestPubchemConnectorImport:
         assert r.status_code == 422
         assert "no SMILES column" in r.json()["detail"]
 
-    def test_unknown_target_column_is_a_typed_422(self, client) -> None:
+    def test_unknown_target_column_is_a_typed_422_without_side_effects(self, client) -> None:
         r = _post(client, {"target": "activity"})
         assert r.status_code == 422
         assert "not in the mapped table" in r.json()["detail"]
+        # A refused import leaves neither a cached artifact nor a dataset.
+        artifacts = client.get(
+            "/api/v1/artifacts",
+            headers=auth_headers(),
+            params={"workflow": "connectors"},
+        ).json()
+        assert artifacts["artifacts"] == []
+        listed = client.get("/api/v1/datasets", headers=auth_headers()).json()
+        assert listed["datasets"] == []
 
     def test_unsupported_suffix_and_empty_upload_are_refused(self, client) -> None:
         r = _post(client, filename="dump.xlsx", payload=b"x")
