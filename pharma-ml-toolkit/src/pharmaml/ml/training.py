@@ -677,6 +677,15 @@ def train_model(
         try:
             with _threadpool_limits(native_limit), parallel_backend_context():
                 search.fit(X_train, y_train)
+            candidate_scores = np.asarray(
+                search.cv_results_["mean_test_score"], dtype=float
+            )
+            failed_candidates = int(np.count_nonzero(~np.isfinite(candidate_scores)))
+            cv_protocol.update({
+                "hpo_candidate_count": int(candidate_scores.size),
+                "hpo_completed_candidates": int(candidate_scores.size - failed_candidates),
+                "hpo_failed_candidates": failed_candidates,
+            })
         except _WORKER_DEATH as exc:
             # part16 §5.2 -- translate the OS worker kill into the
             # typed, actionable ModelError (original chained, never
