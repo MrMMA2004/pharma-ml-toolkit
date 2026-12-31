@@ -1,0 +1,1 @@
+r782 write-lane probe (safe to delete): if this file lands, the MCP contents lane is authorized and the r782 commit 8a9d4db3 can follow.
