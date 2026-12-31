@@ -122,12 +122,12 @@ describe("comparisonDeltas and crossRunVerdict", () => {
       report({ coverage: 0.92, alpha: 0.1 }),
       report({ coverage: 0.82, alpha: 0.2 }),
     );
-    expect(comparisonDeltas(shiftedTarget).find((row) => row.metric === "coverage"))
-      .toMatchObject({
-        delta: -0.1,
-        direction: "unchanged",
-        nominal_target: { first: 0.9, second: 0.8 },
-      });
+    const shiftedTargetCoverage = comparisonDeltas(shiftedTarget).find((row) => row.metric === "coverage");
+    expect(shiftedTargetCoverage).toMatchObject({
+      direction: "unchanged",
+      nominal_target: { first: 0.9, second: 0.8 },
+    });
+    expect(shiftedTargetCoverage?.delta).toBeCloseTo(-0.1, 10);
   });
 
   it("rejects missing or invalid alpha because target direction would be unknowable", () => {
