@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PKPDQuickCalculators } from "@/features/pkpd/PKPDQuickCalculators";
@@ -25,7 +25,7 @@ describe("PKPDQuickCalculators", () => {
     fireEvent.change(screen.getByLabelText("Age (years (adult))"), {
       target: { value: "17" },
     });
-    expect(screen.getByRole("alert")).toHaveTextContent(/18–120/);
+    expect(within(screen.getByTestId("pkpd-crcl-calculator")).getByRole("alert")).toHaveTextContent(/18–120/);
     expect(screen.queryByText("66.111111")).not.toBeInTheDocument();
   });
 
@@ -37,27 +37,28 @@ describe("PKPDQuickCalculators", () => {
     fireEvent.change(screen.getByLabelText("Height (cm)"), {
       target: { value: "175" },
     });
-    expect(screen.getByText("1.844664")).toBeInTheDocument();
+    expect(screen.getByText("1.844662")).toBeInTheDocument();
   });
 
   it("calculates loading and maintenance doses with explicit IV and F assumptions", () => {
     render(<PKPDQuickCalculators />);
-    fireEvent.change(screen.getByLabelText("Target concentration (mg/L)"), {
+    const card = within(screen.getByTestId("pkpd-loading-maintenance-calculator"));
+    fireEvent.change(card.getByLabelText("Target concentration (mg/L)"), {
       target: { value: "12" },
     });
-    fireEvent.change(screen.getByLabelText("Volume of distribution (L)"), {
+    fireEvent.change(card.getByLabelText("Volume of distribution (L)"), {
       target: { value: "45" },
     });
-    fireEvent.change(screen.getByLabelText("Clearance CL (L/h)"), {
+    fireEvent.change(card.getByLabelText("Clearance CL (L/h)"), {
       target: { value: "3.2" },
     });
-    fireEvent.change(screen.getByLabelText("Target Css (mg/L)"), {
+    fireEvent.change(card.getByLabelText("Target Css (mg/L)"), {
       target: { value: "6" },
     });
-    fireEvent.change(screen.getByLabelText("Dosing interval tau (h)"), {
+    fireEvent.change(card.getByLabelText("Dosing interval tau (h)"), {
       target: { value: "8" },
     });
-    fireEvent.change(screen.getByLabelText("Bioavailability F (0–1)"), {
+    fireEvent.change(card.getByLabelText("Bioavailability F (0–1)"), {
       target: { value: "0.8" },
     });
     expect(screen.getByText("540")).toBeInTheDocument();
