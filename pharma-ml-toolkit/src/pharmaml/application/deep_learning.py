@@ -428,32 +428,42 @@ def tune_tabular_network(
         return -float(estimator.score(X_val, y_val))
 
     def _table_fingerprint(table: Any) -> str:
-        """Hash tabular values, index, labels and dtypes without storing data."""
-        if hasattr(table, "to_json"):
-            payload = table.to_json(orient="split", double_precision=15)
-            columns = [str(value) for value in getattr(table, "columns", [])]
-            dtype_values = getattr(table, "dtypes", getattr(table, "dtype", None))
-            if hasattr(dtype_values, "tolist"):
-                dtype_values = dtype_values.tolist()
+        """Hash pandas values/index without lossy float-to-JSON rounding."""
+        if hasattr(table, "columns") or hasattr(table, "index") and hasattr(table, "dtype"):
+            import pandas as pd
+
+            hashes = pd.util.hash_pandas_object(
+                table, index=True, categorize=True
+            ).to_numpy(dtype=np.uint64, copy=False)
             metadata = {
-                "columns": columns,
-                "dtypes": [str(value) for value in dtype_values]
-                if isinstance(dtype_values, (list, tuple))
-                else str(dtype_values),
+                "kind": type(table).__name__,
+                "columns": [str(value) for value in getattr(table, "columns", [])],
+                "dtypes": (
+                    [str(value) for value in table.dtypes]
+                    if hasattr(table, "dtypes")
+                    else str(getattr(table, "dtype", ""))
+                ),
                 "name": str(getattr(table, "name", "")),
+                "shape": list(getattr(table, "shape", (len(table),))),
             }
+            payload = hashes.tobytes()
         else:
             array = np.asarray(table)
-            payload = json.dumps(
-                array.tolist(), sort_keys=True, separators=(",", ":"),
-                default=str, allow_nan=True,
-            )
             metadata = {"dtype": str(array.dtype), "shape": list(array.shape)}
-        canonical = json.dumps(
-            {"metadata": metadata, "payload": payload},
-            sort_keys=True, separators=(",", ":"), default=str,
+            if array.dtype.hasobject:
+                payload = json.dumps(
+                    array.tolist(), sort_keys=True, separators=(",", ":"),
+                    default=str, allow_nan=True,
+                ).encode("utf-8")
+            else:
+                payload = np.ascontiguousarray(array).tobytes()
+        digest = hashlib.sha256()
+        digest.update(
+            json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8")
         )
-        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        digest.update(b"\\0")
+        digest.update(payload)
+        return digest.hexdigest()
 
     dataset_fp = hashlib.sha256(
         (

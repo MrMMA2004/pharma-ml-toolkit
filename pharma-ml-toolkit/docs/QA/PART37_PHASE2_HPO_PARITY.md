@@ -73,3 +73,17 @@ This audit was performed through GitHub source and workflow APIs. No local check
 At the base commit, GitHub Actions run [53024871461](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53024871461) had all reported jobs successful except **Studio Tauri (Windows compile)**. The Windows job built/froze the backend, compiled Tauri, and built the MSI; its installed acceptance step failed before the soak because the runner invocation omitted required restart-recovery arguments `--host-exe`, `--host-cwd`, and `--host-pid-file`. This is a separate Phase 1 acceptance-harness defect, not evidence against HPO. The skills validation run [53024871382](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53024871382) succeeded.
 
 No Phase 2 acceptance gate is claimed complete by this entry.
+
+
+## Phase 2 implementation entry — tabular DL exact resume (2027-01-01)
+
+**Source changes pushed; CI verification pending.** The tabular-DL application use case now writes the complete `HPOStudy` state at completed-trial boundaries using the existing `CheckpointManager` and registered `deep_learning_hpo` operation envelope.
+
+- The checkpoint carries completed trial records **and** the sampler RNG state through `HPOStudy.capture_state()`; restore uses `restore_state()`.
+- Checkpoint identity binds source dataset ID and a content fingerprint, the seeded 80/20 split fingerprint, network/task, base hyperparameters, search space, sampler, seed, objective direction and requested trial budget. The operation ID additionally binds the current `deep_learning.py` source fingerprint.
+- Checkpoints are isolated by study fingerprint below the supplied checkpoint root (or the existing per-user default checkpoint directory). A config/code/data mismatch starts a fresh study; malformed/stale state is cleared so a higher-step checkpoint cannot mask the fresh prefix.
+- Cancellation remains cooperative between completed trials. A cancelled search does not refit or register a final model; its completed prefix is available to a later matching invocation through the durable checkpoint.
+- The scientific protocol is unchanged: fixed seeded 80/20 objective holdout, larger-is-better external metric represented internally as a minimized objective, final refit on all rows, and no post-refit score on the reused holdout.
+- A new API-suite test file, `tests/api/test_dl_hpo_resumability.py`, proves the integration-level bit-exact restore, changed-dataset refusal, and operation registry proof pointer. The test has been pushed but no current CI job has completed it yet.
+
+**Remaining in Phase 2:** partial cancellation report handoff through JobManager/API, typed HPO provenance and common report semantics, frontend parity, and same-SHA test/build/Windows evidence. Exact resume must remain UNVERIFIED until the API test and relevant suite complete successfully.

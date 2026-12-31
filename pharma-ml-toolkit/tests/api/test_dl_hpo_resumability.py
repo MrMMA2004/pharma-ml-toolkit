@@ -39,7 +39,8 @@ class _TinyEstimator:
         return self
 
     def score(self, X, y) -> float:
-        return 1.0 - (self.learning_rate - 0.23) ** 2
+        optimum = 0.23 + 0.05 * float(X.iloc[:, 0].mean())
+        return 1.0 - (self.learning_rate - optimum) ** 2
 
 
 class _Record:
@@ -171,10 +172,10 @@ def test_resumed_dl_hpo_study_is_bit_exact(
     assert resumed["tune"]["n_trials"] == uninterrupted["tune"]["n_trials"] == 14
 
 
-def test_dl_hpo_resume_refuses_a_different_seed(
+def test_dl_hpo_resume_refuses_changed_dataset(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A checkpoint for a different seeded search is never mixed into history."""
+    """A changed dataset must not reuse even a same-seed partial study."""
     _prepare(monkeypatch)
     X, y = _inputs()
     checkpoint_dir = tmp_path / "stale"
@@ -188,13 +189,17 @@ def test_dl_hpo_resume_refuses_a_different_seed(
             cancel_event=_CancelAfterTwoTrials(),
         )
 
-    restarted, _ = _run(X, y, checkpoint_dir, seed=18)
+    changed_X = X.copy()
+    changed_X["a"] = changed_X["a"] + 5.0
+    restarted, _ = _run(changed_X, y, checkpoint_dir, seed=17)
     clean, _ = _run(
-        X, y, tmp_path / "seed-18-clean", seed=18, checkpoint_resume=False
+        changed_X, y, tmp_path / "changed-data-clean",
+        seed=17, checkpoint_resume=False,
     )
 
     assert restarted is not None and clean is not None
     assert _trial_identity(restarted) == _trial_identity(clean)
+    assert restarted["tune"]["best_params"] == clean["tune"]["best_params"]
     assert restarted["tune"]["n_trials"] == 14
 
 
