@@ -49,13 +49,11 @@ test("the advanced validation panel paints its modes and comparison disclosure",
   // The three analysis modes ship with the panel.
   const analysisSelect = page.getByLabel("Analysis");
   await expect(analysisSelect).toBeVisible({ timeout: 30_000 });
-  for (const option of [
+  await expect(analysisSelect.locator("option")).toHaveText([
     "Nested cross-validation",
     "Split-conformal uncertainty",
     "Binary probability recalibration",
-  ]) {
-    await expect(analysisSelect.locator(`option`, { hasText: option })).toBeVisible();
-  }
+  ]);
 
   // The saved-run tracking chrome of the nested mode.
   await expect(
@@ -104,7 +102,7 @@ test("the settings popover carries the opt-in update check without firing it", a
   await settingsEntry.click();
 
   // The section renders with its explicit-consent note.
-  await expect(page.getByText("Software updates")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Software updates" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Check for updates/i })).toBeVisible();
   await expect(
     page.getByText(/nothing is checked or sent automatically/i).first(),
