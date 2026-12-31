@@ -8,6 +8,21 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ([string]::IsNullOrWhiteSpace($env:PHARMAML_STUDIO_DATA) -or
+    -not (Test-Path -LiteralPath $env:PHARMAML_STUDIO_DATA -PathType Container)) {
+  throw "The existing PHARMAML_STUDIO_DATA directory is missing; process restart must not silently create a new empty database."
+}
+if ([string]::IsNullOrWhiteSpace($env:WEBVIEW2_USER_DATA_FOLDER) -or
+    -not (Test-Path -LiteralPath $env:WEBVIEW2_USER_DATA_FOLDER -PathType Container)) {
+  throw "The existing WebView2 user-data directory is missing; process restart must reuse the same profile."
+}
+if ($env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -notmatch [regex]::Escape("--remote-debugging-port=$CdpPort")) {
+  throw "The restarted host must inherit the same WebView2 CDP port."
+}
+$dataDirectory = [System.IO.Path]::GetFullPath($env:PHARMAML_STUDIO_DATA)
+$webviewDirectory = [System.IO.Path]::GetFullPath($env:WEBVIEW2_USER_DATA_FOLDER)
+$env:PHARMAML_STUDIO_DATA = $dataDirectory
+$env:WEBVIEW2_USER_DATA_FOLDER = $webviewDirectory
 
 function Test-TcpListener {
   param([int]$Port)
@@ -116,6 +131,9 @@ $result = [ordered]@{
   cdp_port = $CdpPort
   restarted_at = (Get-Date -Format o)
   persistent_data_directory_reused = $true
+  persistent_data_directory = $dataDirectory
+  webview2_user_data_directory_reused = $true
+  webview2_user_data_directory = $webviewDirectory
   working_directory = $workingPath
 }
 Write-Output ($result | ConvertTo-Json -Compress -Depth 5)
