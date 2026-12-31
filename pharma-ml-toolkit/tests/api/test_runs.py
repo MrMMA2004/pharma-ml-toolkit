@@ -438,6 +438,31 @@ class TestMLCrossValidationProvenance:
             and len(fold["validation_indices_sha256"]) == 64
             for fold in cv["fold_index_fingerprints"]
         )
+        report = record["hyperparameters"]["hpo_report"]
+        assert report["schema"] == "pharmaml-hpo-report/1"
+        assert report["workflow_family"] == "classical_ml"
+        assert report["search_algorithm"] == "grid_search_cv"
+        assert report["objective_name"] == "roc_auc_ovo"
+        assert report["metric_direction"] == "maximize"
+        assert report["internal_objective_direction"] == "maximize"
+        assert report["trial_value_direction"] == "maximize"
+        assert report["score_role"] == "hyperparameter_selection"
+        assert report["protocol"]["kind"] == "cross_validation"
+        assert report["protocol"]["fold_count"] == cv["cv_folds"]
+        assert report["protocol"]["validation_rows"] is None
+        assert report["protocol"]["split_sha256"] == cv["split_fingerprint"]
+        assert report["trial_counts"]["requested"] == report["trial_counts"]["completed"]
+        assert report["best"]["score"] == pytest.approx(record["evaluation"]["cv_mean"])
+        assert report["best"]["params"] == record["hyperparameters"]["best_params"]
+        assert report["search_space"] == record["hyperparameters"]["search_space"]
+        assert report["resume"]["exact_checkpoint_resume"] is False
+        assert report["resume"]["resumed_trials"] == 0
+        assert len(report["provenance"]["dataset_content_sha256"]) == 64
+        assert report["provenance"]["source_dataset_sha256"] == dataset["sha256"]
+        assert len(report["provenance"]["configuration_sha256"]) == 64
+        assert len(report["provenance"]["implementation_sha256"]) == 64
+        assert record["evaluation"]["selection_score"] == pytest.approx(report["best"]["score"])
+        assert record["evaluation"]["score_role"] == "hyperparameter_selection"
 
     def test_fixed_fit_is_explicitly_not_a_cv_comparison_candidate(self, client):
         dataset = _load_demo(client)

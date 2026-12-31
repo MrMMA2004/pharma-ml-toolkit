@@ -232,16 +232,17 @@ class DLTrainRequest(BaseModel):
 
 
 class HPOProtocolResponse(BaseModel):
-    kind: Literal["objective_holdout"]
-    strategy: Literal["seeded_random_holdout"]
-    training_rows: int = Field(ge=1)
-    validation_rows: int = Field(ge=2)
+    kind: Literal["objective_holdout", "cross_validation"]
+    strategy: str
+    training_rows: int | None = None
+    validation_rows: int | None = None
+    fold_count: int | None = None
     split_sha256: str
 
 
 class HPOTrialCountsResponse(BaseModel):
-    requested: int = Field(ge=1, le=50)
-    completed: int = Field(ge=0, le=50)
+    requested: int = Field(ge=1)
+    completed: int = Field(ge=0)
     failed: int | None
     pruned: int | None
 
@@ -254,7 +255,7 @@ class HPOBestResponse(BaseModel):
 class HPOResumeResponse(BaseModel):
     exact_checkpoint_resume: bool
     checkpoint_configured: bool
-    resumed_trials: int = Field(ge=0, le=50)
+    resumed_trials: int = Field(ge=0)
     checkpoint_identity_sha256: str | None
 
 
@@ -271,17 +272,17 @@ class HPOReportResponse(BaseModel):
     """Versioned HPO envelope; protocol and score role remain explicit."""
 
     schema_version: Literal["pharmaml-hpo-report/1"] = Field(alias="schema")
-    workflow_family: Literal["tabular_dl"]
-    search_algorithm: Literal["tpe", "random"]
-    objective_name: Literal["estimator.score"]
-    metric_direction: Literal["maximize"]
-    internal_objective_direction: Literal["minimize"]
-    trial_value_direction: Literal["minimize"]
+    workflow_family: Literal["tabular_dl", "classical_ml"]
+    search_algorithm: Literal["tpe", "random", "grid_search_cv"]
+    objective_name: str
+    metric_direction: Literal["maximize", "minimize"]
+    internal_objective_direction: Literal["maximize", "minimize"]
+    trial_value_direction: Literal["maximize", "minimize"]
     score_role: Literal["hyperparameter_selection"]
     protocol: HPOProtocolResponse
     trial_counts: HPOTrialCountsResponse
     best: HPOBestResponse
-    search_space: dict[str, dict[str, Any]]
+    search_space: dict[str, Any>
     seed: int = Field(ge=0, le=2**31 - 1)
     resume: HPOResumeResponse
     provenance: HPOProvenanceResponse
