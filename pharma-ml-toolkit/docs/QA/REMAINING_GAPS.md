@@ -795,3 +795,12 @@ The source-backed Phase 0 baseline is recorded in [PART37_PHASE0_BASELINE.md](PA
 - **GPU acceptance remains blocked** until an actual supported NVIDIA workload and device/VRAM telemetry are recorded.
 
 Verification boundary: Skills ecosystem validation passed on this snapshot commit (run 52869544139). The CI push run 52869533825 reported failure with zero job records, so it produced no Python/frontend/Windows test result. No current pytest, Vitest, typecheck, build, browser, Windows soak, clean-install or GPU test is claimed.
+
+## Part37 Phase 1 entry — CI acceptance restored (2026-12-31)
+
+Phase 1 has entered its **acceptance/bootstrap** step; production lifecycle remediation remains **BLOCKED** pending a reproducible freeze and repeatable measured resource baseline, as required by the master execution gate.
+
+- **CI workflow repair:** commit `021a47f0ab60529152e4e966ca5d4789448096b1` removes six unresolved merge-conflict marker lines from the repository-root `.github/workflows/ci.yml`. The Windows PowerShell 5.1 SHA-256 compatibility check, installed MSI + WebView2 acceptance command, 45-minute soak, graceful shutdown/orphan-sidecar checks, and unconditional evidence artifact upload were preserved.
+- **Regression guard:** `pharma-ml-toolkit/tests/test_windows_pipeline.py` now rejects unresolved merge-conflict markers in root GitHub Actions workflow files. It is marked `checkout_only` and has not yet run.
+- **Fresh workflow scheduling:** PR CI run [52872559058](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/52872559058) registered 24 jobs; at this entry checkpoint, several Linux/API/Python/NSIS jobs were running and the Windows Tauri installed-app job was queued. Skills validation run [52872561184](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/52872561184) was queued.
+- **Evidence boundary:** no new test is yet reported PASS; the Windows installed-app soak has not run and no resource report exists. A successful build or CI parse is not a freeze reproduction. Phase 1 remains blocked until the packaged-app workflow produces its report. If it fails, preserve the report and identify the first failing operation/process layer before changing production lifecycle code.
