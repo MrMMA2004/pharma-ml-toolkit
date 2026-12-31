@@ -157,7 +157,9 @@ jobs:
             // The standalone API/QA refresh workflow may commit these exact
             // generated files while this job is building from the same PR
             // head. If the branch moved, continue only when every generated
-            // artifact on the newer head byte-matches this job's output.
+            // artifact on the newer head matches this job's output (exactly for
+            // the API contract/types, structurally for JSON metrics, and
+            // allowing only the two generated source-HEAD markers in the audit).
             // This preserves the stale-write guard without turning a benign
             // duplicate generator race into a failed frontend build.
             if (currentRef.data.object.sha !== expectedHead) {
@@ -177,7 +179,7 @@ jobs:
               };
               const stableAudit = (content) => content
                 .replace(
-                  /(connection_audit\\.py` at HEAD\\n`)[0-9a-f]{8}(`)/,
+                  /(connection_audit\.py` at HEAD\n`)[0-9a-f]{8}(`)/,
                   '$1<HEAD>$2',
                 )
                 .replace(/Generated at HEAD `[0-9a-f]{8}`/, 'Generated at HEAD `<HEAD>`');
