@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SimilarityPanel } from "@/features/datasets/SimilarityPanel";
+import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { ApiError, api } from "@/services/api/client";
 import { en, fmt3 } from "@/services/i18n";
 
@@ -86,6 +87,47 @@ describe("SimilarityPanel (part35 Phase 4)", () => {
     expect(screen.getAllByText("CCO").length).toBeGreaterThan(0);
     expect(screen.getByText("CCC")).toBeTruthy();
     expect(screen.getByText("0.500")).toBeTruthy();
+  });
+
+  it("publishes backend pair rows and a top-match figure to the Clean stage", async () => {
+    vi.mocked(api.post).mockResolvedValue(ANSWER);
+    const onResult = vi.fn<(result: StageResultPayload | null) => void>();
+    render(
+      <SimilarityPanel
+        datasetId="ds-1"
+        columns={["smiles", "y"]}
+        onResult={onResult}
+      />,
+    );
+    fillQuery();
+    fireEvent.click(
+      screen.getByRole("button", { name: en.datasetsSimilarity.runButton }),
+    );
+    await waitFor(() => {
+      expect(onResult).toHaveBeenLastCalledWith(expect.objectContaining({
+        title: "Molecular similarity scan",
+        rows: expect.arrayContaining([
+          expect.objectContaining({
+            section: "similarity pair",
+            reference_smiles: "CCO",
+            target_smiles: "CCO",
+            tanimoto_similarity: 1,
+          }),
+        ]),
+        figures: [expect.objectContaining({
+          id: "similarity-scan-top-pairs",
+          label: "Top 2 Tanimoto matches",
+          plotly: expect.objectContaining({
+            data: [expect.objectContaining({
+              type: "bar",
+              orientation: "h",
+              x: [1, 0.5],
+              y: ["Ref 1 → target 1", "Ref 2 → target 1"],
+            })],
+          }),
+        })],
+      }));
+    });
   });
 
   it("sends the campaign mode to the same route", async () => {

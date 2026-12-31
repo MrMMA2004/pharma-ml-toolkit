@@ -13026,6 +13026,28 @@
         "title": "SensitivityRequest",
         "type": "object"
       },
+      "SimilarityBenchmarkRequest": {
+        "description": "Bounded seeded benchmark over the production Tanimoto matrix engine.",
+        "properties": {
+          "n_molecules": {
+            "default": 1024,
+            "maximum": 4096.0,
+            "minimum": 64.0,
+            "multipleOf": 64.0,
+            "title": "N Molecules",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "SimilarityBenchmarkRequest",
+        "type": "object"
+      },
       "SimilarityScanRequest": {
         "description": "``POST /chemistry/similarity/scan`` body.\n\nA thin contract over :mod:`pharmaml.chem.similarity`: reference\nSMILES are scanned against either an explicit target list or one\ndataset's SMILES column. ``mode=\"scan\"`` calls ``similarity_scan``;\n``mode=\"campaign\"`` calls ``run_similarity_campaign`` (the same\nmath in reference chunks; checkpoint persistence stays a library\nfeature and is not kept by this synchronous route).",
         "properties": {
@@ -18198,6 +18220,50 @@
           }
         },
         "summary": "Scaffold Network",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/similarity/benchmark": {
+      "post": {
+        "description": "Queue a bounded, reproducible Tanimoto throughput benchmark.\n\nThe run mirrors the retired Image Lab performance tab: seeded binary\nfingerprints (2048 bits, density 0.15) are passed to the real\n:func:`pharmaml.chem.similarity.tanimoto_matrix`. Only timing and matrix\nintegrity statistics are retained; the large similarity matrix itself\nis discarded and is never serialized into the job result.\n\nThe peak-memory estimate reserves five output-matrix equivalents plus\nthe input bit matrix and a bounded random-generation scratch block for\nthe global ComputeScheduler. Cancellation is cooperative at native-kernel\nboundaries; a running NumPy matrix product is not forcibly interrupted.",
+        "operationId": "similarity_benchmark_api_v1_chemistry_similarity_benchmark_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarityBenchmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Similarity Benchmark Api V1 Chemistry Similarity Benchmark Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Similarity Benchmark",
         "tags": [
           "chemistry"
         ]

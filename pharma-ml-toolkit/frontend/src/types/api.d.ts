@@ -1205,6 +1205,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/similarity/benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Similarity Benchmark
+         * @description Queue a bounded, reproducible Tanimoto throughput benchmark.
+         *
+         *     The run mirrors the retired Image Lab performance tab: seeded binary
+         *     fingerprints (2048 bits, density 0.15) are passed to the real
+         *     :func:`pharmaml.chem.similarity.tanimoto_matrix`. Only timing and matrix
+         *     integrity statistics are retained; the large similarity matrix itself
+         *     is discarded and is never serialized into the job result.
+         *
+         *     The peak-memory estimate reserves five output-matrix equivalents plus
+         *     the input bit matrix and a bounded random-generation scratch block for
+         *     the global ComputeScheduler. Cancellation is cooperative at native-kernel
+         *     boundaries; a running NumPy matrix product is not forcibly interrupted.
+         */
+        post: operations["similarity_benchmark_api_v1_chemistry_similarity_benchmark_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/similarity/scan": {
         parameters: {
             query?: never;
@@ -12378,6 +12409,22 @@ export interface components {
             variation_range: number;
         };
         /**
+         * SimilarityBenchmarkRequest
+         * @description Bounded seeded benchmark over the production Tanimoto matrix engine.
+         */
+        SimilarityBenchmarkRequest: {
+            /**
+             * N Molecules
+             * @default 1024
+             */
+            n_molecules: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /**
          * SimilarityScanRequest
          * @description ``POST /chemistry/similarity/scan`` body.
          *
@@ -15468,6 +15515,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScaffoldNetworkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similarity_benchmark_api_v1_chemistry_similarity_benchmark_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarityBenchmarkRequest"];
             };
         };
         responses: {

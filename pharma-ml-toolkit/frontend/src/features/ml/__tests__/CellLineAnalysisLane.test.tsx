@@ -11,6 +11,21 @@ vi.mock("@/services/biology/client", () => ({
   biologyApi: { analyze: biologyMocks.analyze },
 }));
 
+vi.mock("@/components/charts/PlotlyFigure", () => ({
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+  }) => (
+    <div
+      data-testid="cell-line-sensitivity-heatmap"
+      data-label={props.ariaLabel}
+      data-x={JSON.stringify(props.data[0]?.["x"] ?? [])}
+      data-y={JSON.stringify(props.data[0]?.["y"] ?? [])}
+      data-z={JSON.stringify(props.data[0]?.["z"] ?? [])}
+    />
+  ),
+}));
+
 const SCREEN_DATASET = {
   dataset_id: "screen-1",
   name: "GDSC response screen",
@@ -87,4 +102,69 @@ describe("CellLineAnalysisLane", () => {
     expect(screen.getByRole("button", { name: "Audit response screen" })).toBeDisabled();
     expect(biologyMocks.analyze).not.toHaveBeenCalled();
   });
+
+  it("renders and exports the real sensitivity matrix without filling untested pairs", async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn<(payload: StageResultPayload | null) => void>();
+    const sensitivityResponse = {
+      operation: "sensitivity-matrix",
+      metric: "LN_IC50",
+      n_cell_lines: 3,
+      n_compounds: 2,
+      matrix: {
+        index_name: "cell_line",
+        columns: ["Drug A", "Drug B"],
+        rows: [
+          { cell_line: "A", "Drug A": 1.2, "Drug B": 3.4 },
+          { cell_line: "B", "Drug A": 2.1, "Drug B": null },
+          { cell_line: "C", "Drug A": 4.5, "Drug B": 5.6 },
+        ],
+        truncated_rows: false,
+        truncated_columns: false,
+      },
+      sensitivity_calls: [],
+      direction: "lower values indicate greater sensitivity",
+      note: "Replicate pairs are collapsed by median; untested pairs remain missing.",
+    };
+    biologyMocks.analyze.mockResolvedValueOnce(AUDIT_RESPONSE).mockResolvedValueOnce(sensitivityResponse);
+    render(<CellLineAnalysisLane datasets={[SCREEN_DATASET]} onResult={onResult} />);
+
+    const combos = screen.getAllByRole("combobox");
+    const operationSelect = combos[0];
+    const datasetSelect = combos[1];
+    if (!operationSelect || !datasetSelect) throw new Error("Expected analysis and dataset selectors.");
+    await user.selectOptions(datasetSelect, "screen-1");
+    await user.click(screen.getByRole("button", { name: "Audit response screen" }));
+    await waitFor(() => expect(biologyMocks.analyze).toHaveBeenCalledTimes(1));
+
+    await user.selectOptions(operationSelect, "sensitivity-matrix");
+    await user.click(screen.getByRole("button", { name: "Run cell-line analysis" }));
+    await waitFor(() => expect(biologyMocks.analyze).toHaveBeenCalledTimes(2));
+
+    const heatmap = await screen.findByTestId("cell-line-sensitivity-heatmap");
+    expect(JSON.parse(heatmap.getAttribute("data-x") ?? "[]")).toEqual(["Drug A", "Drug B"]);
+    expect(JSON.parse(heatmap.getAttribute("data-y") ?? "[]")).toEqual(["A", "B", "C"]);
+    expect(JSON.parse(heatmap.getAttribute("data-z") ?? "[]")).toEqual([
+      [1.2, 3.4],
+      [2.1, null],
+      [4.5, 5.6],
+    ]);
+    expect(onResult).toHaveBeenLastCalledWith(expect.objectContaining({
+      title: expect.stringContaining("Sensitivity matrix"),
+      rows: expect.arrayContaining([expect.objectContaining({ cell_line: "B", "Drug B": null })]),
+      figures: [expect.objectContaining({
+        id: "cell-line-sensitivity-matrix",
+        label: "Cell-line sensitivity matrix",
+        plotly: expect.objectContaining({
+          data: [expect.objectContaining({
+            type: "heatmap",
+            x: ["Drug A", "Drug B"],
+            y: ["A", "B", "C"],
+            z: [[1.2, 3.4], [2.1, null], [4.5, 5.6]],
+          })],
+        }),
+      })],
+    }));
+  });
+
 });

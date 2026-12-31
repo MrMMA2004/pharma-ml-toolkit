@@ -45,6 +45,8 @@ import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
+import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";
+import { SimilarityBenchmarkPanel } from "@/features/datasets/SimilarityBenchmarkPanel";
 import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
@@ -654,6 +656,7 @@ export function DatasetsPage({
   const [stdError, setStdError] = useState<string | null>(null);
   const [stdBusy, setStdBusy] = useState(false);
   const [stdReport, setStdReport] = useState<StandardizeReport | null>(null);
+  const [similarityResult, setSimilarityResult] = useState<StageResultPayload | null>(null);
 
   // stage 4: the endpoint preparation lane (DS-5 — the potency-target
   // verb: IC50/Ki magnitudes -> the log-transformed regression target)
@@ -719,6 +722,11 @@ export function DatasetsPage({
   // the same derived-registration lane)
   const [regFeaturization, setRegFeaturization] = useState<RegisterFeaturization>("descriptors");
   const [ffFamilies, setFfFamilies] = useState<readonly FeatureFrameFamily[]>(["ecfp"]);
+  // The 3D shape family exposes the backend ETKDG conformer count (1–10).
+  const [ffConformerText, setFfConformerText] = useState("3");
+  const ffConformerCount = Number(ffConformerText);
+  const ffConformerCountValid = Number.isInteger(ffConformerCount) && ffConformerCount >= 1 && ffConformerCount <= 10;
+  const ffNeedsConformers = ffFamilies.includes("shape_3d");
   const [ffReport, setFfReport] = useState<FeatureFrameReport | null>(null);
   // part27 Phase 9 — the pre-run plan estimate for the feature-frame
   // lane: which knobs each family actually consumes, the planned
@@ -771,6 +779,10 @@ export function DatasetsPage({
   const [chemFigureError, setChemFigureError] = useState<string | null>(null);
   const [chemFigureResult, setChemFigureResult] = useState<ChemFigureResponse | null>(null);
   const [chemFigureDigestStatus, setChemFigureDigestStatus] = useState<string | null>(null);
+  // Registered-dataset Image Lab is owned by this workflow; its matrix and
+  // assay results join the same stage-level visualization/download pipeline.
+  const [imageLabResult, setImageLabResult] = useState<StageResultPayload | null>(null);
+  const [similarityBenchmarkResult, setSimilarityBenchmarkResult] = useState<StageResultPayload | null>(null);
 
   // stage 8: export
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -844,6 +856,7 @@ export function DatasetsPage({
     setChemJobId(null);
     setStdJobId(null);
     setStdReport(null);
+    setSimilarityResult(null);
     setEpReport(null);
     setEpError(null);
     setDescriptorFrame(null);
@@ -859,6 +872,7 @@ export function DatasetsPage({
     setSplitSmilesColumn("");
     setSplitGroupColumn("");
     setStatResult(null);
+    setImageLabResult(null);
     setVizDigestStatus(null);
     // part23 §5.1 — the chemistry figures lane follows the selection
     setChemDatasetId(datasetId);
@@ -1568,6 +1582,10 @@ export function DatasetsPage({
           setRegError("pick at least one feature family first");
           return;
         }
+        if (ffNeedsConformers && !ffConformerCountValid) {
+          setRegError("3D conformers must be an integer from 1 to 10.");
+          return;
+        }
         const response = await chemistryApi.registerFeatureFrames(selectedId, {
           column: smilesColumn,
           families: ffFamilies,
@@ -1575,7 +1593,7 @@ export function DatasetsPage({
           morganBits: nBits,
           asCounts,
           includeChirality,
-          nConformers: 3,
+          nConformers: ffNeedsConformers ? ffConformerCount : 3,
           nJobs: 1,
           target: null,
           mode: "job",
@@ -1605,7 +1623,7 @@ export function DatasetsPage({
     } finally {
       setRegBusy(false);
     }
-  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, regBusy]);
+  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, ffConformerText, ffConformerCount, ffConformerCountValid, ffNeedsConformers, regBusy]);
 
   // part27 Phase 9 — the pre-run estimate for the feature-frame card:
   // the engine's own plan answers the per-family widths, the control
@@ -1617,7 +1635,13 @@ export function DatasetsPage({
     if (regFeaturization !== "feature-frame" || ffFamilies.length === 0 || selected === null) {
       return;
     }
+    if (ffNeedsConformers && !ffConformerCountValid) {
+      setFfEstimate(null);
+      setFfEstimateError("3D conformers must be an integer from 1 to 10.");
+      return;
+    }
     const nRows = selected.shape[0];
+    const conformerCount = ffNeedsConformers ? ffConformerCount : 3;
     let cancelled = false;
     chemistryApi
       .featureFramesEstimate(ffFamilies, nRows, {
@@ -1625,7 +1649,7 @@ export function DatasetsPage({
         morganBits: nBits,
         asCounts,
         includeChirality,
-        nConformers: 3,
+        nConformers: conformerCount,
       })
       .then((estimate) => {
         if (!cancelled) {
@@ -1642,7 +1666,7 @@ export function DatasetsPage({
     return () => {
       cancelled = true;
     };
-  }, [regFeaturization, ffFamilies, selected, radius, nBits, asCounts, includeChirality]);
+  }, [regFeaturization, ffFamilies, selected, radius, nBits, asCounts, includeChirality, ffConformerCount, ffNeedsConformers, ffConformerCountValid]);
 
   const handleRegisterFramesResult = useCallback(
     (result: unknown) => {
@@ -2047,9 +2071,11 @@ export function DatasetsPage({
       const rows = [
         ...metricRows(stdReport, "standardization"),
         ...metricRows(epReport, "endpoint preparation"),
+        ...(similarityResult?.rows ?? []),
       ];
-      return rows.length > 0
-        ? { title: "Cleaning report", rows }
+      const figures = [...(similarityResult?.figures ?? [])];
+      return rows.length > 0 || figures.length > 0
+        ? { title: "Cleaning and similarity results", rows, figures }
         : null;
     }
     if (stage === "descriptor-generation" && descriptorFrame !== null) {
@@ -2075,13 +2101,19 @@ export function DatasetsPage({
         : null;
     }
     if (stage === "visualize") {
-      const rows = statResult === null ? [] : metricRows(statResult.stats, "stat");
+      const rows = [
+        ...(statResult === null ? [] : metricRows(statResult.stats, "stat")),
+        ...(imageLabResult?.rows ?? []),
+        ...(similarityBenchmarkResult?.rows ?? []),
+      ];
+      const figures = [...(imageLabResult?.figures ?? [])];
       const artifacts = [
         statResult === null ? null : statResult.artifact,
         chemFigureResult === null ? null : chemFigureResult.artifact,
+        ...(imageLabResult?.artifacts ?? []),
       ].filter((artifact): artifact is ArtifactView => artifact !== null);
-      return rows.length > 0 || artifacts.length > 0
-        ? { title: "Dataset visualization", rows, artifacts }
+      return rows.length > 0 || figures.length > 0 || artifacts.length > 0
+        ? { title: "Dataset visualization", rows, figures, artifacts }
         : null;
     }
     return null;
@@ -2092,10 +2124,13 @@ export function DatasetsPage({
     computedExportArtifact,
     stdReport,
     epReport,
+    similarityResult,
     descriptorFrame,
     splitReport,
     statResult,
     chemFigureResult,
+    imageLabResult,
+    similarityBenchmarkResult,
   ]);
 
   return (
@@ -2856,7 +2891,7 @@ export function DatasetsPage({
                   <ScaffoldNetworkPanel datasetId={selectedId} columns={selectedColumns} />
                 </div>
                 <div className="mt-4">
-                  <SimilarityPanel datasetId={selectedId} columns={selectedColumns} />
+                  <SimilarityPanel datasetId={selectedId} columns={selectedColumns} onResult={setSimilarityResult} />
                 </div>
                 <div className="mt-4">
                   <ActiveLearningPanel datasets={datasets} selectedId={selectedId} />
@@ -3392,7 +3427,7 @@ export function DatasetsPage({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid || (regFeaturization === "feature-frame" && ffFamilies.length === 0)}
+                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid || (regFeaturization === "feature-frame" && (ffFamilies.length === 0 || (ffNeedsConformers && !ffConformerCountValid)))}
                   onClick={() => void handleRegisterFrames()}
                 >
                   {regBusy ? "Registering…" : "Register as derived dataset"}
@@ -3428,6 +3463,33 @@ export function DatasetsPage({
                       );
                     })}
                   </div>
+                  {ffNeedsConformers ? (
+                    <div className="mt-3 max-w-xs">
+                      <label className="block text-xs text-[var(--color-muted-foreground)]">
+                        3D conformers per molecule (1–10)
+                        <input
+                          aria-label="3D conformers per molecule (1–10)"
+                          type="number"
+                          min={1}
+                          max={10}
+                          step={1}
+                          inputMode="numeric"
+                          value={ffConformerText}
+                          onChange={(event) => setFfConformerText(event.target.value)}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                        />
+                      </label>
+                      {!ffConformerCountValid ? (
+                        <p role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+                          3D conformers must be an integer from 1 to 10.
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                          Used by shape_3d only. Higher counts increase per-molecule embedding and optimization cost.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
                   {/* part27 Phase 9 — the pre-run plan estimate: the
                       engine's own widths, the family-aware control
                       schema, the honest memory arithmetic */}
@@ -4033,6 +4095,10 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
+        {/* The numeric matrix and plate-assay tools operate on the selected
+            registered dataset, so they belong beside its other figures. */}
+        <ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />
+        <SimilarityBenchmarkPanel onResult={setSimilarityBenchmarkResult} />
         </>
       )}
 

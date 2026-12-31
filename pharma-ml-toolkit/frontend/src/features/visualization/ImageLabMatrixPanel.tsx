@@ -300,7 +300,7 @@ export function ImageLabMatrixPanel({
       <CardContent className="space-y-4">
         {selected === null ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Choose a registered dataset in the Visualization Variables stage, then return to Inspect.
+            Select a registered dataset in Datasets → Import or Inspect, then open the Visualize stage.
           </p>
         ) : (
           <>

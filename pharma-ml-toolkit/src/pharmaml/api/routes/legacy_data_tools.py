@@ -82,7 +82,7 @@ def _register_frame_artifact(
             data=data,
             meta={
                 "rows": len(frame),
-                "columns": frame.shape[1],
+                "columns": int(frame.shape[1]),
                 "column_names": [str(column) for column in frame.columns],
                 **metadata,
             },
@@ -119,7 +119,7 @@ def _register_docx_artifact(
             data=data,
             meta={
                 "rows": len(frame),
-                "columns": frame.shape[1],
+                "columns": int(frame.shape[1]),
                 "format": "docx",
                 **metadata,
             },

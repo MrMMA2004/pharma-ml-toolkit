@@ -183,3 +183,102 @@ represented as those separate acceptance criteria.
   A future full-library operation should use a bounded managed job with
   checkpoint/cancellation and a complete provenance record, not raise the
   synchronous API cap without resource analysis.
+
+
+## Image Lab ownership correction: registered datasets stay in Datasets
+
+The source-to-GUI review found that the installable Studio had a working
+registered-dataset Image Lab panel, but it was mounted under the generic
+Visualization workspace. That separated a dataset-owned analysis from the
+dataset selection and its other figures.
+
+The panel is now mounted in **Datasets → Visualize**, using the selected
+registered dataset directly. It retains the existing bounded
+`/api/v1/visualization/matrix` request, stable row/column identity, missing
+cells, optional per-column z-score, click-to-inspect heatmap, and half-open ROI
+statistics. The nested plate-assay panel remains with it; plate/cell-line/
+treatment/control columns and normalization conventions remain explicit user
+selections, never inferred scientific metadata.
+
+The matrix and assay callbacks feed the existing Datasets
+`StageVisualizationDownload` pipeline. Their result rows and figures become
+available immediately in the producing stage for the standard table/figure
+export controls. Changing the selected dataset clears the previous Image Lab
+result. No new endpoint, storage format, scientific calculation or parallel
+artifact registry was introduced.
+
+The general-purpose pasted/uploaded matrix explorers remain in
+**Visualization**. This is an ownership correction, not retirement of generic
+matrix exploration. Frontend integration coverage exercises dataset selection,
+the exact bounded matrix request, rendered heatmap and stage-result handoff;
+the Python workspace guard pins the owner boundary.
+
+**Verification boundary:** this change is source-level until the current
+branch's Studio frontend tests, typecheck, production build and Windows
+installed-MSI acceptance complete.
+
+
+## Dataset similarity scan — producer-owned visualization and export
+
+The Datasets similarity scan previously rendered its summary and first 25
+matches inside the card and offered a standalone JSON download, but did not
+publish its computed result to the Datasets stage-owned result block. It now
+also emits the bounded pair table and a Plotly horizontal bar figure for the
+top 25 matches through the existing `StageVisualizationDownload` callback.
+
+- The chart is built only from the backend's sorted Tanimoto result; the
+  frontend does not fingerprint molecules or recompute similarity.
+- The stage table includes up to 2,000 returned pairs plus settings, counts,
+  and an explicit row-cap disclosure. The existing JSON action still downloads
+  the full API answer, so the display cap does not silently truncate the
+  original response.
+- A failed or replaced scan clears the prior stage result; changing the
+  selected dataset also clears it.
+- The scan's fingerprint, bit length, radius, threshold, target dataset, and
+  source SMILES column remain in the summary row.
+
+The frontend component test pins the callback payload, pair-row fields, chart
+orientation and backend-provided similarity values. The workspace guard pins
+the producer-to-stage wiring.
+
+**Verification boundary:** this remains source-level until the current PR's
+Studio frontend tests, typecheck, production build and Windows MSI acceptance
+complete.
+
+
+## 3D feature-factory parity — expose the existing conformer control
+
+The upload notebook's ETKDGv3/MMFF94s 3D-shape path is already implemented by
+the 20-family FeatureConfig engine as `shape_3d` (nine RDKit shape descriptors).
+The installable Datasets Feature Factory already exposes that family, its
+estimated width and its expensive-per-molecule cost class. However, the UI
+previously hard-coded `n_conformers=3` even though the session-guarded backend
+contract accepts 1–10 and the notebook helper exposed the count as a parameter.
+
+The Datasets Feature Factory now shows **3D conformers per molecule (1–10)**
+only when `shape_3d` is selected. The selected count feeds both the pre-run
+family/memory estimate and the managed registration job. Invalid, fractional,
+empty or out-of-range input blocks the request. `rism` is not coupled to this
+setting because its engine does not consume the ETKDG conformer count.
+
+The 3D shape pipeline remains deterministic under the engine's existing
+ETKDGv3 seed and MMFF94s → UFF fallback. The registration response continues
+to preserve failed 3D rows as NaN with per-family failure accounting; no
+failed molecule is silently dropped by this 3D family.
+
+**Explicit remaining distinction:** the uploaded notebook's optional Mordred
+3D descriptor branch is not the same family as RDKit `shape_3d`. The installed
+Mordred descriptor path currently uses `ignore_3D=True`; the current 20-family
+engine exposes RDKit 3D shape and 3D-RISM-KH, but does not claim to compute
+Mordred WHIM/RDF 3D descriptors. That branch remains dependency-/version-gated
+until its exact descriptor inventory, conformer contract, missing-value
+semantics and test vectors are verified.
+
+
+## Image Lab performance benchmark — managed Tanimoto throughput probe
+
+The legacy Image Lab performance tab used seeded binary fingerprint matrices with 2048 bits, density 0.15 and 64–4096 molecules (step 64), then measured all-vs-all Tanimoto matrix time and throughput. The installable GUI now restores this in **Datasets → Visualize** using the production `pharmaml.chem.similarity.tanimoto_matrix` function, not a JavaScript reimplementation.
+
+The backend queues the work through JobManager/ComputeScheduler and reserves five output-matrix equivalents plus the bit matrix and bounded random-generation scratch space. At 4096 molecules the matrix alone is 128 MiB (float64); the response never serializes it. The result carries molecule count, bit length, density, seed, pair count, elapsed seconds, pairs/sec, million pairs/sec, matrix shape/dtype, diagonal check, off-diagonal mean and engine id. The results are passed to the Datasets Visualize StageVisualizationDownload table.
+
+Cancellation is cooperative: it is checked during seeded matrix generation and at the boundary after the NumPy matrix product; a running native matrix product is not forcibly interrupted. The benchmark uses synthetic seeded fingerprints and is not a throughput claim about a user's chemical library. API tests verify the managed job, real matrix-engine call boundary, result metrics, auth and input bounds; the frontend test verifies result relay and cancellation.

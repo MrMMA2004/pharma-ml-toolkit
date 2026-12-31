@@ -56,6 +56,7 @@ type SarMmpRequestDto = components["schemas"]["SarMmpRequest"];
 type SarRgroupsRequestDto = components["schemas"]["SarRgroupsRequest"];
 type ScaffoldNetworkRequestDto = components["schemas"]["ScaffoldNetworkRequest"];
 type SimilarityScanRequestDto = components["schemas"]["SimilarityScanRequest"];
+type SimilarityBenchmarkRequestDto = components["schemas"]["SimilarityBenchmarkRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
 export const CHEMISTRY_MAX_SMILES = 500;
@@ -632,6 +633,40 @@ export const chemistryApi = {
       request,
     )) as unknown;
     return parseSimilarityScanResult(raw);
+  },
+
+  /**
+   * Queue the bounded legacy Image Lab Tanimoto throughput benchmark.
+   * The backend reserves peak matrix memory through the ComputeScheduler;
+   * the returned job result contains metrics only, never the matrix.
+   */
+  async similarityBenchmark(options: {
+    readonly nMolecules: number;
+    readonly seed?: number;
+  }): Promise<SimilarityBenchmarkSubmission> {
+    const request: SimilarityBenchmarkRequestDto = {
+      n_molecules: options.nMolecules,
+      seed: options.seed ?? 42,
+    };
+    const raw = (await api.post<Record<string, unknown>>(
+      "/api/v1/chemistry/similarity/benchmark",
+      request,
+    )) as Record<string, unknown>;
+    if (raw["mode"] !== "job") {
+      throw new Error("similarity benchmark: expected a managed job response");
+    }
+    const memory = raw["estimated_peak_matrix_bytes"];
+    if (typeof memory !== "number" || !Number.isFinite(memory) || memory < 0) {
+      throw new Error("similarity benchmark: invalid peak-memory estimate");
+    }
+    return {
+      job: parseJobView(raw["job"], "similarity benchmark submission"),
+      estimatedPeakMatrixBytes: memory,
+      cancellationNote:
+        typeof raw["cancellation_note"] === "string"
+          ? raw["cancellation_note"]
+          : "Cancellation is cooperative at NumPy kernel boundaries.",
+    };
   },
 };
 
@@ -1481,7 +1516,99 @@ export interface SimilarityScanResult {
   readonly engine: string;
 }
 
+export interface SimilarityBenchmarkSubmission {
+  readonly job: JobView;
+  readonly estimatedPeakMatrixBytes: number;
+  readonly cancellationNote: string;
+}
+
+/** The compact metrics returned by the managed legacy Image Lab benchmark. */
+export interface SimilarityBenchmarkResult {
+  readonly nMolecules: number;
+  readonly nBits: number;
+  readonly density: number;
+  readonly seed: number;
+  readonly nPairs: number;
+  readonly elapsedSeconds: number;
+  readonly pairsPerSecond: number | null;
+  readonly millionPairsPerSecond: number | null;
+  readonly matrixShape: readonly [number, number];
+  readonly matrixDtype: string;
+  readonly diagonalAllOnes: boolean;
+  readonly diagonalMinimum: number;
+  readonly diagonalMaximum: number;
+  readonly offDiagonalMean: number;
+  readonly engine: string;
+  readonly timingNote: string;
+}
+
 /** Narrow an untrusted similarity-scan answer (part35 Phase 4). */
+export function parseSimilarityBenchmarkResult(
+  raw: unknown,
+): SimilarityBenchmarkResult {
+  const what = "chemistry/similarity/benchmark";
+  const r = expectObject(raw, what);
+  const nMolecules = asFiniteNumber(r["n_molecules"]);
+  const nBits = asFiniteNumber(r["n_bits"]);
+  const nPairs = asFiniteNumber(r["n_pairs"]);
+  const matrixShape = r["matrix_shape"];
+  if (
+    !Number.isInteger(nMolecules) ||
+    nMolecules < 64 ||
+    nMolecules > 4096 ||
+    !Number.isInteger(nBits) ||
+    nBits !== 2048 ||
+    !Number.isInteger(nPairs) ||
+    !Array.isArray(matrixShape) ||
+    matrixShape.length !== 2 ||
+    matrixShape[0] !== nMolecules ||
+    matrixShape[1] !== nMolecules
+  ) {
+    throw new Error(`${what}: invalid matrix shape or workload counts`);
+  }
+  const nullableRate = (key: string): number | null => {
+    const value = r[key];
+    if (value === null) return null;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      throw new Error(`${what}: invalid ${key}`);
+    }
+    return value;
+  };
+  const elapsedSeconds = r["elapsed_seconds"];
+  if (typeof elapsedSeconds !== "number" || !Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) {
+    throw new Error(`${what}: invalid elapsed_seconds`);
+  }
+  const density = r["density"];
+  if (typeof density !== "number" || !Number.isFinite(density) || density <= 0 || density >= 1) {
+    throw new Error(`${what}: invalid density`);
+  }
+  const diagonalAllOnes = r["diagonal_all_ones"];
+  if (typeof diagonalAllOnes !== "boolean") {
+    throw new Error(`${what}: invalid diagonal_all_ones`);
+  }
+  if (typeof r["matrix_dtype"] !== "string" || typeof r["engine"] !== "string") {
+    throw new Error(`${what}: invalid matrix identity`);
+  }
+  return {
+    nMolecules,
+    nBits,
+    density,
+    seed: asFiniteNumber(r["seed"]),
+    nPairs,
+    elapsedSeconds,
+    pairsPerSecond: nullableRate("pairs_per_second"),
+    millionPairsPerSecond: nullableRate("million_pairs_per_second"),
+    matrixShape: [nMolecules, nMolecules],
+    matrixDtype: r["matrix_dtype"],
+    diagonalAllOnes,
+    diagonalMinimum: asFiniteNumber(r["diagonal_min"]),
+    diagonalMaximum: asFiniteNumber(r["diagonal_max"]),
+    offDiagonalMean: asFiniteNumber(r["off_diagonal_mean"]),
+    engine: r["engine"],
+    timingNote: typeof r["timing_note"] === "string" ? r["timing_note"] : "",
+  };
+}
+
 export function parseSimilarityScanResult(
   raw: unknown,
 ): SimilarityScanResult {
