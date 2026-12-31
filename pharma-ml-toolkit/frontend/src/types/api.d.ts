@@ -12409,6 +12409,22 @@ export interface components {
             variation_range: number;
         };
         /**
+         * SimilarityBenchmarkRequest
+         * @description Bounded seeded benchmark over the production Tanimoto matrix engine.
+         */
+        SimilarityBenchmarkRequest: {
+            /**
+             * N Molecules
+             * @default 1024
+             */
+            n_molecules: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /**
          * SimilarityScanRequest
          * @description ``POST /chemistry/similarity/scan`` body.
          *
@@ -12419,22 +12435,6 @@ export interface components {
          *     math in reference chunks; checkpoint persistence stays a library
          *     feature and is not kept by this synchronous route).
          */
-        /**
-         * SimilarityBenchmarkRequest
-         * @description Bounded seeded benchmark over the production Tanimoto matrix engine.
-         */
-        SimilarityBenchmarkRequest: {
-            /**
-             * N Molecules
-             * @default 1024
-             */
-            n_molecules?: number;
-            /**
-             * Seed
-             * @default 42
-             */
-            seed?: number;
-        };
         SimilarityScanRequest: {
             /**
              * Fingerprint
