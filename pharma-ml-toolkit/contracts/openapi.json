@@ -13632,6 +13632,70 @@
         "title": "SteadyStateRequest",
         "type": "object"
       },
+      "StructureConvertRequest": {
+        "description": "Bounded direct-SMILES conversion for canonical and 3D structure output.",
+        "properties": {
+          "canonicalize": {
+            "default": true,
+            "title": "Canonicalize",
+            "type": "boolean"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Names"
+          },
+          "num_confs": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Num Confs",
+            "type": "integer"
+          },
+          "output": {
+            "default": "smiles",
+            "enum": [
+              "smiles",
+              "tautomer",
+              "sdf3d"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "seed": {
+            "default": 65293,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "StructureConvertRequest",
+        "type": "object"
+      },
       "StructureSvgRequest": {
         "description": "part27 Phase 10 \u2014 ``POST /api/v1/chemistry/structure/svg``.\n\nOne SMILES in, one RDKit-generated 2D SVG out (the point-click\ninspector's structure lane).  Sync-only: a depiction is\nsub-second.  An unparseable SMILES is the honest 422 (the\ninspector's explicit unavailable state -- never a blank drawing or\na placeholder image).",
         "properties": {
@@ -18371,6 +18435,50 @@
           }
         },
         "summary": "Standardize",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/structures/convert": {
+      "post": {
+        "description": "Convert up to 30 SMILES to canonical SMILES, canonical tautomers or deterministic ETKDGv3 multi-conformer SDF. Invalid input rows remain visible.",
+        "operationId": "structures_convert_api_v1_chemistry_structures_convert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureConvertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Structures Convert Api V1 Chemistry Structures Convert Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structures Convert",
         "tags": [
           "chemistry"
         ]
