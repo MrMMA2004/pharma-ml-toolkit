@@ -59,7 +59,6 @@ import {
   type VizTableResponse,
 } from "@/services/visualization/client";
 import { fmt, fmtN, useTranslation } from "@/services/i18n";
-import { HeatmapExplorerPanel } from "./HeatmapExplorerPanel";
 
 /**
  * The Visualization workspace — part11 §11.8's sequential workflow,
@@ -3802,11 +3801,6 @@ export function VisualizationPage({
                 {inspectStrings.emptyState}
               </p>
             ) : null}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <HeatmapExplorerPanel />
           </CardContent>
         </Card>
         </>
