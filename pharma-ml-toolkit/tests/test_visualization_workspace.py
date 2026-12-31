@@ -640,8 +640,14 @@ def test_registered_dataset_image_lab_is_owned_by_datasets_visualize_stage() -> 
     datasets_page = _read(FEATURES / "datasets" / "DatasetsPage.tsx")
     visualization_page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
 
-    assert 'import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";' in datasets_page
-    assert '<ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />' in datasets_page
+    image_lab_import = 'import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";'
+    image_lab_mount = '<ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />'
+    assert datasets_page.count(image_lab_import) == 1, (
+        "Image Lab must have exactly one import in the Datasets workflow"
+    )
+    assert datasets_page.count(image_lab_mount) == 1, (
+        "the registered-dataset matrix panel must be mounted exactly once"
+    )
     assert "const [imageLabResult, setImageLabResult]" in datasets_page
     assert "imageLabResult?.rows" in datasets_page
     assert "imageLabResult?.figures" in datasets_page
