@@ -183,6 +183,7 @@ export interface RegionStatistics {
   readonly count: number;
   readonly missing: number;
   readonly mean: number | null;
+  readonly median: number | null;
   readonly minimum: number | null;
   readonly maximum: number | null;
   readonly standardDeviation: number | null;
@@ -230,12 +231,18 @@ export function statisticsForRegion(
       count: 0,
       missing,
       mean: null,
+      median: null,
       minimum: null,
       maximum: null,
       standardDeviation: null,
     };
   }
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 === 1
+    ? sorted[middle] ?? null
+    : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
   const variance =
     values.reduce((sum, value) => sum + (value - mean) ** 2, 0) /
     values.length;
@@ -243,6 +250,7 @@ export function statisticsForRegion(
     count: values.length,
     missing,
     mean,
+    median,
     minimum: Math.min(...values),
     maximum: Math.max(...values),
     standardDeviation: Math.sqrt(variance),
