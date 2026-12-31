@@ -11,6 +11,7 @@ import type { StageResultPayload } from "@/components/workflow/StageVisualizatio
 import type { PlotTrace } from "@/components/charts/PlotlyFigure";
 import {
   histogramForMatrix,
+  MATRIX_MAX_TEXT_CHARS,
   normalizeRegion,
   parseNumericMatrix,
   rowsForRegion,
@@ -101,6 +102,7 @@ function matrixPayload(
       count: stats.count,
       missing_cells: stats.missing,
       mean: stats.mean,
+      median: stats.median,
       minimum: stats.minimum,
       maximum: stats.maximum,
       population_sd: stats.standardDeviation,
@@ -196,6 +198,7 @@ export function HeatmapMatrixExplorer({
   readonly onResult?: (payload: StageResultPayload | null) => void;
 }) {
   const [matrixText, setMatrixText] = useState(SAMPLE_MATRIX);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [colourMap, setColourMap] = useState<ColourMap>("viridis");
   const [hover, setHover] = useState<{ row: number; column: number } | null>(null);
   const [drag, setDrag] = useState<{ rowStart: number; columnStart: number; rowEnd: number; columnEnd: number } | null>(null);
@@ -300,8 +303,42 @@ export function HeatmapMatrixExplorer({
             maxLength={1_000_000}
             spellCheck={false}
             value={matrixText}
-            onChange={(event) => setMatrixText(event.target.value)}
+            onChange={(event) => {
+              setMatrixText(event.target.value);
+              setFileError(null);
+            }}
             className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+          />
+          <span className="mt-2 block text-[10px] text-[var(--color-muted-foreground)]">
+            Load CSV, TSV or TXT files up to 1 MB. File contents stay in this webview.
+          </span>
+          <input
+            aria-label="Load matrix file (CSV, TSV, TXT; max 1 MB)"
+            type="file"
+            accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+            className="mt-1 block w-full text-xs"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              if (file.size > MATRIX_MAX_TEXT_CHARS) {
+                setFileError("The selected matrix file exceeds the 1 MB limit.");
+                return;
+              }
+              void file.text().then((text) => {
+                if (text.length > MATRIX_MAX_TEXT_CHARS) {
+                  setFileError("The selected matrix file exceeds the 1,000,000 character limit.");
+                  return;
+                }
+                setMatrixText(text);
+                setFileError(null);
+                setHover(null);
+                setDrag(null);
+                dragRef.current = false;
+              }).catch(() => {
+                setFileError("The selected matrix file could not be read as text.");
+              });
+            }}
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_repeat(4,minmax(4rem,0.35fr))]">
@@ -340,9 +377,9 @@ export function HeatmapMatrixExplorer({
           ))}
         </div>
 
-        {parsed.error !== null ? (
+        {fileError !== null || parsed.error !== null ? (
           <p role="alert" className="rounded-md border border-[var(--color-destructive)] px-3 py-2 text-xs">
-            {parsed.error}
+            {fileError ?? parsed.error}
           </p>
         ) : null}
 
@@ -459,11 +496,12 @@ export function HeatmapMatrixExplorer({
                     </span>
                   </div>
                 ) : null}
-                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {[
                     ["Values", String(stats.count)],
                     ["Missing", String(stats.missing)],
                     ["Mean", formatNumber(stats.mean)],
+                    ["Median", formatNumber(stats.median)],
                     ["Min", formatNumber(stats.minimum)],
                     ["Max", formatNumber(stats.maximum)],
                   ].map(([label, value]) => (
