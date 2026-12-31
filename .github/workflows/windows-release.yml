@@ -57,7 +57,7 @@ on:
       - ".github/workflows/windows-release.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   PYTHON_VERSION: "3.12"
@@ -618,14 +618,6 @@ jobs:
           path: ${{ env.RELEASE_DIR }}
           if-no-files-found: error
 
-      - name: "23b. Attach to the GitHub Release (tag builds only)"
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ env.RELEASE_DIR }}/*
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-
       # PR-only candidate acceptance on a fresh Windows Server 2022 runner.
       # Installs the MSI, verifies the INSTALLED sidecar, launches the
       # installed host, checks graceful close/no orphan, then uninstalls.
@@ -800,3 +792,26 @@ jobs:
           Write-Host "  BLOCKED: offline launch flows (dataset import -> descriptors -> ML -> plots)"
           Write-Host "  BLOCKED: upgrade + uninstall behavior (user data retention)"
           Write-Host "Run packaging/windows/TAURI_RELEASE_PIPELINE.md section 'clean-machine smoke test' on a real clean machine before any standalone claim."
+  # Publishing is split out so the PR build/install job runs with
+  # contents:read. Only a signed/tagged release job receives write access.
+  publish-release:
+    name: Attach verified Windows artifacts to the tagged release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the exact build's Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pharmaml-studio-windows-${{ github.sha }}
+          path: release/windows
+
+      - name: Attach MSI, NSIS, manifests, SBOM and checksums to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/windows/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
