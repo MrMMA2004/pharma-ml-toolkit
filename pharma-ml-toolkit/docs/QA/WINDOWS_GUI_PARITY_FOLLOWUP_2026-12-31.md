@@ -79,6 +79,68 @@ frontend tests. The PR must be placed in the ready-for-review state and the
 actual Studio frontend test/typecheck/build jobs must be inspected before any
 green verification claim.
 
+## Additional utility parity: Datasets
+
+The old Qt Utilities page exposed a direct table comparison, SMILES annotation,
+and an approved-drug report path. These operations are now available in the
+installable Datasets workflow through a separate **Compare, annotate and
+approved-drug reports** panel.
+
+- **Compare tables** selects two registered datasets and independent name
+  columns, with explicit normalization, filename-extension, and case options.
+  The complete three-way set difference is retained in a registered CSV
+  artifact; the UI preview is capped at 50 rows per category.
+- **Annotate with SMILES** maps one or more columns in a source dataset against
+  a reference dataset's name and SMILES columns. The result is a new CSV
+  artifact; the source dataset is not edited. Unmatched values remain blank
+  and are counted.
+- **Approved drugs** lets the user choose the drug column, regulatory status
+  column, and exact approval value, then emits both CSV and DOCX artifacts.
+
+The APIs reuse `compare_tables`, `annotate_with_smiles`,
+`filter_approved_drugs`, and the maintained DOCX exporter. Artifact metadata
+and provenance record the input dataset IDs and operation parameters.
+Normalized name matching is explicitly metadata matching, never chemical
+identity. Exact structure grouping remains in the separate RDKit
+Standard InChI 1S reconciliation workflow.
+
+## Additional utility parity: Campaign File Tools
+
+The legacy campaign collect/list/distribute/delete/cleanup/reindex actions are
+now available in the Docking workflow against a user-selected ZIP archive.
+No host filesystem path is accepted by the API. ZIP entries are validated
+before extraction; traversal, absolute or drive-qualified paths, symlinks,
+encrypted entries, special files, duplicate/case-colliding names, Windows
+device names, oversized content, and suspicious compression ratios are
+rejected.
+
+Preview is the default action. Delete and cleanup require explicit
+confirmation; overwrite distribution also requires confirmation. Execution
+operates only on a temporary extracted copy and returns a separately registered
+ZIP artifact. The uploaded source archive is never overwritten. Campaign
+reports use archive-relative paths so temporary runner/host paths are not
+leaked into downloadable output.
+
+API regression coverage exercises preview and execute, artifact downloads,
+source-dataset immutability, session-token enforcement, archive traversal
+rejection, inventory, and reindex. Frontend component tests cover the preview
+path, destructive-action confirmation, and generated artifact flow.
+
+## Windows installer candidate acceptance
+
+The existing Windows release workflow now also runs for relevant pull requests.
+After producing and validating the candidate MSI, the PR lane installs it on a
+fresh Windows Server 2022 hosted runner, verifies the installed host and
+sidecar, runs the frozen-sidecar health/auth/shutdown and feature probes,
+launches the installed host, checks graceful close and absence of an orphan
+backend process, uninstalls the MSI, and uploads logs and resource samples.
+
+This checks a real MSI installation lifecycle rather than only the build
+directory. It does not emulate consumer Windows 10/11 devices, validate
+offline WebView2 bootstrap on hardware without WebView2, click through all nine
+Studio workflows, or test upgrade/data-retention policy across existing user
+profiles. Those remain separate acceptance criteria.
+
 ## Deliberate non-port decisions
 
 - Name-only comparison remains distinct from molecular identity and is not
@@ -94,16 +156,15 @@ green verification claim.
 
 ## Remaining acceptance
 
-- Hosted Studio frontend test/typecheck/build gates must pass on the final PR
-  head.
-- The installed MSI must be rebuilt and exercised under WebView2, including
-  Dataset Registry loading, dataset selection, aligned-column extraction,
-  Standard InChI reconciliation, and dataset-source immutability.
+- The final PR head must pass the hosted Studio frontend component,
+  typecheck, and production-build gates, plus the backend API/OpenAPI and
+  generated TypeScript contract checks.
+- The pull-request Windows candidate MSI lane must pass its install, installed
+  sidecar, launch/close, uninstall, and evidence-upload stages.
+- Real Windows 10/11 device acceptance and interactive verification of all
+  workflows remain additional sign-off items; Windows Server 2022 CI is not
+  represented as that wider acceptance.
 - Reconciliation above 500 records per side is not included in this change.
   A future full-library operation should use a bounded managed job with
   checkpoint/cancellation and a complete provenance record, not raise the
   synchronous API cap without resource analysis.
-- The legacy name-only table comparison / annotation utilities are still a
-  separate potential UI task. If reintroduced, they must be explicitly
-  labelled as metadata-key operations and must never overrule canonical
-  molecular identity.
