@@ -300,6 +300,34 @@ export function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
   const params = best["params"];
   const searchSpace = report["search_space"];
   const limitations = report["limitations"];
+  const workflowFamily = requireString(report, "workflow_family", ctx);
+  const searchAlgorithm = requireString(report, "search_algorithm", ctx);
+  const metricDirection = requireString(report, "metric_direction", ctx);
+  const internalDirection = requireString(report, "internal_objective_direction", ctx);
+  const trialDirection = requireString(report, "trial_value_direction", ctx);
+  const scoreRole = requireString(report, "score_role", ctx);
+  const protocolKind = requireString(protocol, "kind", ctx);
+  if (workflowFamily !== "tabular_dl" && workflowFamily !== "classical_ml") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO workflow family`);
+  }
+  if (searchAlgorithm !== "tpe" && searchAlgorithm !== "random" && searchAlgorithm !== "grid_search_cv") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO search algorithm`);
+  }
+  if (metricDirection !== "maximize" && metricDirection !== "minimize") {
+    throw new ApiSchemaError(`${ctx}: unknown external metric direction`);
+  }
+  if (internalDirection !== "maximize" && internalDirection !== "minimize") {
+    throw new ApiSchemaError(`${ctx}: unknown internal objective direction`);
+  }
+  if (trialDirection !== "maximize" && trialDirection !== "minimize") {
+    throw new ApiSchemaError(`${ctx}: unknown trial value direction`);
+  }
+  if (scoreRole !== "hyperparameter_selection") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO score role`);
+  }
+  if (protocolKind !== "objective_holdout" && protocolKind !== "cross_validation") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO protocol kind`);
+  }
   if (!isObject(params) || !isObject(searchSpace)) {
     throw new ApiSchemaError(`${ctx}: malformed HPO parameter/search-space blocks`);
   }
@@ -308,15 +336,15 @@ export function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
   }
   return {
     schema: "pharmaml-hpo-report/1",
-    workflow_family: requireString(report, "workflow_family", ctx),
-    search_algorithm: requireString(report, "search_algorithm", ctx),
+    workflow_family: workflowFamily,
+    search_algorithm: searchAlgorithm,
     objective_name: requireString(report, "objective_name", ctx),
-    metric_direction: requireString(report, "metric_direction", ctx),
-    internal_objective_direction: requireString(report, "internal_objective_direction", ctx),
-    trial_value_direction: requireString(report, "trial_value_direction", ctx),
-    score_role: requireString(report, "score_role", ctx),
+    metric_direction: metricDirection,
+    internal_objective_direction: internalDirection,
+    trial_value_direction: trialDirection,
+    score_role: scoreRole,
     protocol: {
-      kind: requireString(protocol, "kind", ctx),
+      kind: protocolKind,
       strategy: requireString(protocol, "strategy", ctx),
       training_rows: numberOrNull(protocol["training_rows"]),
       validation_rows: numberOrNull(protocol["validation_rows"]),
