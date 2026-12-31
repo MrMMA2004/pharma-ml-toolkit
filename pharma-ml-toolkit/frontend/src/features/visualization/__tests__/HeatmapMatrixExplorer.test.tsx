@@ -13,6 +13,9 @@ describe("HeatmapMatrixExplorer", () => {
       "Numeric heatmap, 6 rows by 6 columns",
     );
     expect(screen.getByRole("gridcell", { name: "aspirin · A1: 0.91" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/preloaded example is demonstration data only/i),
+    ).toBeInTheDocument();
 
     fireEvent.mouseEnter(
       screen.getByRole("gridcell", { name: "ibuprofen · A2: 0.79" }),
