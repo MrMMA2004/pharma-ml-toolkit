@@ -1,0 +1,59 @@
+name: Docking reconciliation frontend checks
+
+on:
+  push:
+    branches:
+      - feat/windows-ligand-library-import-2026-12-31
+    paths:
+      - pharma-ml-toolkit/frontend/src/components/docking/LigandReconciliationPanel.tsx
+      - pharma-ml-toolkit/frontend/src/components/docking/__tests__/LigandReconciliationPanel.test.tsx
+      - pharma-ml-toolkit/frontend/src/services/docking/ligandIdentity.ts
+      - pharma-ml-toolkit/frontend/src/services/datasets/client.ts
+      - pharma-ml-toolkit/frontend/package.json
+      - pharma-ml-toolkit/frontend/package-lock.json
+      - .github/workflows/docking-reconciliation-frontend.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - pharma-ml-toolkit/frontend/src/components/docking/LigandReconciliationPanel.tsx
+      - pharma-ml-toolkit/frontend/src/components/docking/__tests__/LigandReconciliationPanel.test.tsx
+      - pharma-ml-toolkit/frontend/src/services/docking/ligandIdentity.ts
+      - pharma-ml-toolkit/frontend/src/services/datasets/client.ts
+      - pharma-ml-toolkit/frontend/package.json
+      - pharma-ml-toolkit/frontend/package-lock.json
+      - .github/workflows/docking-reconciliation-frontend.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docking-reconciliation-frontend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Docking component tests, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: Install locked frontend dependencies
+        run: npm ci --prefix pharma-ml-toolkit/frontend
+
+      - name: Run the full Studio frontend component and service suite
+        run: npm test --prefix pharma-ml-toolkit/frontend
+
+      - name: Run strict Studio frontend typecheck
+        run: npm run typecheck --prefix pharma-ml-toolkit/frontend
+
+      - name: Build the production Studio frontend
+        run: npm run build --prefix pharma-ml-toolkit/frontend
