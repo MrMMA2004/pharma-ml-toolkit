@@ -40,6 +40,14 @@ const COLOUR_STOPS: Record<ColourMap, readonly (readonly [number, number, number
   grayscale: [[24, 24, 27], [80, 80, 86], [140, 140, 146], [200, 200, 205], [250, 250, 252]],
 };
 
+function colourMapGradient(map: ColourMap): string {
+  const stops = COLOUR_STOPS[map].map(([red, green, blue], index, all) => {
+    const percentage = (index / Math.max(1, all.length - 1)) * 100;
+    return `rgb(${red}, ${green}, ${blue}) ${percentage}%`;
+  });
+  return `linear-gradient(to right, ${stops.join(", ")})`;
+}
+
 function colourAt(value: number, minimum: number, maximum: number, map: ColourMap): string {
   const scale = COLOUR_STOPS[map];
   const fraction = Math.max(
@@ -375,6 +383,18 @@ export function HeatmapMatrixExplorer({
               }
             />
           ))}
+        </div>
+        <div className="rounded-md border border-[var(--color-border)] px-3 py-2">
+          <div
+            role="img"
+            aria-label="Heatmap colormap scale"
+            className="h-2 w-full rounded"
+            style={{ background: colourMapGradient(colourMap) }}
+          />
+          <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--color-muted-foreground)]">
+            <span>{formatNumber(bounds.minimum)}</span>
+            <span>{formatNumber(bounds.maximum)}</span>
+          </div>
         </div>
 
         {fileError !== null || parsed.error !== null ? (
