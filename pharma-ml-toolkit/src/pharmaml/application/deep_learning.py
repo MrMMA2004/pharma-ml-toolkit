@@ -883,11 +883,6 @@ def tune_tabular_network(
                 "validation_rows": len(val_idx),
                 "fingerprint": split_fp,
             },
-            "hpo_report": _build_hpo_report(
-                best_params=dict(best_trial.params),
-                best_score=-float(best_trial.value),
-                completed_trials=len(study.trials),
-            ),
             "sampler": sampler,
             "seed": seed,
             "searched": {

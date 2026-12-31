@@ -139,3 +139,8 @@ The three DL HPO implementation gates above are implementation-complete at sourc
 - The API response model, RunStore record and API acceptance test include the same report vocabulary. Frontend Run Lineage DTO/detail rendering and generated OpenAPI artifact refresh remain required.
 
 **Verification boundary:** this source is not marked PASS until same-SHA API/Studio CI executes successfully. The existing CI jobs on the previous SHA remain queued; source inspection alone is not acceptance.
+
+
+## CI correction note — HPO envelope success path (2027-01-01)
+
+The first Python 3.11 Ruff execution on the preceding source head identified a duplicate `hpo_report` dictionary key in the successful tune result and an out-of-scope `best_trial` reference in that duplicate block. The actual success-path envelope builder already uses the selected `best` trial; the redundant second entry has been removed. The cancellation helper keeps its own locally scoped `best_trial`. This is a source correction, not a passing test claim; a fresh same-head run is required.
