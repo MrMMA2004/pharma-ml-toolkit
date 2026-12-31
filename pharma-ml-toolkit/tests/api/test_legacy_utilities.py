@@ -61,11 +61,11 @@ def _campaign(client: TestClient, payload: bytes, operation: str, action: str = 
 def test_compare_tables_uses_name_normalization_and_registers_complete_csv(client):
     first = _upload(
         client, "first.csv",
-        "Ligand,Target\nAspirin.pdbqt,0\nWarfarin,1\n",
+        "Ligand,Score,Target\nAspirin.pdbqt,0.2,0\nWarfarin,0.8,1\n",
     )
     second = _upload(
         client, "second.csv",
-        "Compound,Target\naspirin,0\nCaffeine,1\n",
+        "Compound,Score,Target\naspirin,0.3,0\nCaffeine,0.9,1\n",
     )
     response = client.post(
         f"/api/v1/datasets/{first['dataset_id']}/compare",
@@ -99,7 +99,7 @@ def test_smiles_annotation_creates_new_artifact_without_mutating_source(client):
     )
     reference = _upload(
         client, "reference.csv",
-        "Ligand,SMILES,Target\naspirin,CC(=O)Oc1ccccc1C(=O)O,0\nwarfarin,CC(=O)N(CC1=CC=CC=C1)C(=O)c1ccccc1,1\n",
+        "Ligand,SMILES,Score,Target\naspirin,CC(=O)Oc1ccccc1C(=O)O,0.5,0\nwarfarin,CC(=O)N(CC1=CC=CC=C1)C(=O)c1ccccc1,0.7,1\n",
     )
     before = client.get(
         f"/api/v1/datasets/{source['dataset_id']}", headers=HEADERS
@@ -136,9 +136,9 @@ def test_smiles_annotation_creates_new_artifact_without_mutating_source(client):
 def test_approved_drugs_report_emits_csv_and_docx(client):
     source = _upload(
         client, "approvals.csv",
-        "Drug,Regulatory Approval,source,Target\nAspirin,Approved,DB,0\n"
-        "Warfarin,approved,DB,1\nCaffeine,not approved,DB,0\n"
-        "Aspirin,APPROVED,Other,1\n",
+        "Drug,Regulatory Approval,source,Score,Target\nAspirin,Approved,DB,0.2,0\n"
+        "Warfarin,approved,DB,0.8,1\nCaffeine,not approved,DB,0.3,0\n"
+        "Aspirin,APPROVED,Other,0.9,1\n",
     )
     response = client.post(
         f"/api/v1/datasets/{source['dataset_id']}/approved-drugs",
