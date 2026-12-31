@@ -575,7 +575,7 @@ describe("ModelRegistry (part16 §15.3)", () => {
     // The focused DL reuse view omits ML-only report and model-card actions.
     expect(
       screen.queryByRole("button", {
-        name: "generate model report for logistic_regression",
+        name: "generate the PDF report for logistic_regression",
       }),
     ).toBeNull();
 
