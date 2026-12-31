@@ -11,6 +11,9 @@ RDKit refusal (422) when the wheel is absent.
 from __future__ import annotations
 
 import io
+import time
+
+import numpy as np
 
 import pandas as pd
 import pytest
@@ -339,3 +342,81 @@ class TestSimilarityScanRoute:
         assert body["counts"]["n_pairs"] >= 1
         assert body["pairs"][0]["target"] == "CCO"
         assert body["pairs"][0]["similarity"] == pytest.approx(1.0)
+
+
+class TestSimilarityBenchmarkRoute:
+    def test_benchmark_uses_the_real_matrix_engine_and_returns_only_metrics(
+        self, client, monkeypatch
+    ):
+        captured: dict = {}
+
+        def fake_matrix(reference, targets):
+            captured["reference_shape"] = tuple(reference.shape)
+            captured["targets_shape"] = tuple(targets.shape)
+            return np.eye(reference.shape[0], dtype=np.float64)
+
+        monkeypatch.setattr("pharmaml.chem.similarity.tanimoto_matrix", fake_matrix)
+        response = client.post(
+            "/api/v1/chemistry/similarity/benchmark",
+            headers=auth_headers(),
+            json={"n_molecules": 64, "seed": 7},
+        )
+        assert response.status_code == 200, response.text
+        submission = response.json()
+        assert submission["mode"] == "job"
+        expected_reservation = (
+            5 * 64 * 64 * 8
+            + 64 * 2048
+            + 64 * 2048 * 8
+        )
+        assert submission["estimated_peak_matrix_bytes"] == expected_reservation
+        job_id = submission["job"]["job_id"]
+
+        status = None
+        for _ in range(200):
+            status_response = client.get(
+                f"/api/v1/jobs/{job_id}", headers=auth_headers()
+            )
+            assert status_response.status_code == 200, status_response.text
+            status = status_response.json()
+            if status["state"] in {"COMPLETED", "FAILED", "CANCELLED"}:
+                break
+            time.sleep(0.01)
+        assert status is not None and status["state"] == "COMPLETED", status
+        assert captured["reference_shape"] == (64, 2048)
+        assert captured["targets_shape"] == (64, 2048)
+
+        result_response = client.get(
+            f"/api/v1/jobs/{job_id}/result", headers=auth_headers()
+        )
+        assert result_response.status_code == 200, result_response.text
+        result = result_response.json()["result"]
+        assert result["n_molecules"] == 64
+        assert result["n_bits"] == 2048
+        assert result["seed"] == 7
+        assert result["n_pairs"] == 4096
+        assert result["matrix_shape"] == [64, 64]
+        assert result["matrix_dtype"] == "float64"
+        assert result["diagonal_all_ones"] is True
+        assert result["off_diagonal_mean"] == 0.0
+        assert result["million_pairs_per_second"] > 0
+        assert "matrix" not in result
+        assert result["engine"] == "pharmaml.chem.similarity.tanimoto_matrix"
+
+    @pytest.mark.parametrize("n_molecules", [63, 65, 4160, True])
+    def test_benchmark_rejects_out_of_range_or_non_step_sizes(
+        self, client, n_molecules
+    ):
+        response = client.post(
+            "/api/v1/chemistry/similarity/benchmark",
+            headers=auth_headers(),
+            json={"n_molecules": n_molecules},
+        )
+        assert response.status_code == 422, response.text
+
+    def test_benchmark_requires_the_session_token(self, client):
+        response = client.post(
+            "/api/v1/chemistry/similarity/benchmark",
+            json={"n_molecules": 64},
+        )
+        assert response.status_code == 401

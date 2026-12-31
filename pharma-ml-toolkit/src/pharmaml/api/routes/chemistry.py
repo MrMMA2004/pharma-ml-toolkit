@@ -1535,3 +1535,137 @@ def similarity_scan_route(req: SimilarityScanRequest, request: Request) -> dict:
         "pairs": _sar_records(pairs),
         "engine": "pharmaml.chem.similarity",
     }
+
+
+# -- legacy Image Lab: bounded Tanimoto performance benchmark ------------
+
+
+class SimilarityBenchmarkRequest(BaseModel):
+    """Bounded seeded benchmark over the production Tanimoto matrix engine."""
+
+    n_molecules: StrictInt = Field(default=1024, ge=64, le=4096, multiple_of=64)
+    seed: StrictInt = Field(default=42, ge=0, le=2_147_483_647)
+
+
+@router.post("/similarity/benchmark")
+def similarity_benchmark(req: SimilarityBenchmarkRequest, request: Request) -> dict:
+    """Queue a bounded, reproducible Tanimoto throughput benchmark.
+
+    The run mirrors the retired Image Lab performance tab: seeded binary
+    fingerprints (2048 bits, density 0.15) are passed to the real
+    :func:`pharmaml.chem.similarity.tanimoto_matrix`. Only timing and matrix
+    integrity statistics are retained; the large similarity matrix itself
+    is discarded and is never serialized into the job result.
+
+    The peak-memory estimate reserves five output-matrix equivalents plus
+    the input bit matrix and a bounded random-generation scratch block for
+    the global ComputeScheduler. Cancellation is cooperative at native-kernel
+    boundaries; a running NumPy matrix product is not forcibly interrupted.
+    """
+    from time import perf_counter
+    from numpy.random import default_rng
+
+    from pharmaml.chem.similarity import tanimoto_matrix
+
+    n = req.n_molecules
+    n_bits = 2048
+    density = 0.15
+    pair_count = n * n
+    output_bytes = pair_count * np.dtype(np.float64).itemsize
+    scratch_bytes = min(n, 64) * n_bits * np.dtype(np.float64).itemsize
+    matrix_bytes = output_bytes * 5 + n * n_bits + scratch_bytes
+
+    manager: JobManager = request.app.state.job_manager
+
+    def execute(*, cancel_event, job_id: str) -> dict[str, Any]:
+        if cancel_event.is_set():
+            raise CancelledJob("Similarity benchmark cancelled before fingerprint generation.")
+        manager.report_progress(job_id, 10, "generate seeded bit matrix")
+        rng = default_rng(req.seed)
+        bits = np.zeros((n, n_bits), dtype=np.uint8)
+        # Bounded row chunks keep the temporary float64 random block below 1 MiB.
+        for start_row in range(0, n, 64):
+            if cancel_event.is_set():
+                raise CancelledJob("Similarity benchmark cancelled during fingerprint generation.")
+            end_row = min(n, start_row + 64)
+            bits[start_row:end_row] = (
+                rng.random((end_row - start_row, n_bits)) < density
+            ).astype(np.uint8)
+        if cancel_event.is_set():
+            raise CancelledJob("Similarity benchmark cancelled before the Tanimoto matrix.")
+        manager.report_progress(job_id, 25, "calculate Tanimoto matrix")
+        started = perf_counter()
+        similarities = tanimoto_matrix(bits, bits)
+        elapsed = max(0.0, perf_counter() - started)
+        if cancel_event.is_set():
+            raise CancelledJob(
+                "Similarity benchmark cancellation was requested during the NumPy kernel; "
+                "the completed matrix was discarded."
+            )
+        manager.report_progress(job_id, 90, "validate and summarize matrix")
+        diagonal = np.diag(similarities)
+        off_diagonal_count = pair_count - n
+        off_diagonal_sum = float(
+            similarities.sum(dtype=np.float64) - diagonal.sum(dtype=np.float64)
+        )
+        off_diagonal_mean = off_diagonal_sum / off_diagonal_count
+        pairs_per_second = pair_count / elapsed if elapsed > 0.0 else None
+        result = {
+            "n_molecules": n,
+            "n_bits": n_bits,
+            "density": density,
+            "seed": req.seed,
+            "n_pairs": pair_count,
+            "elapsed_seconds": elapsed,
+            "pairs_per_second": pairs_per_second,
+            "million_pairs_per_second": (
+                pairs_per_second / 1_000_000.0
+                if pairs_per_second is not None
+                else None
+            ),
+            "matrix_shape": [int(similarities.shape[0]), int(similarities.shape[1])],
+            "matrix_dtype": str(similarities.dtype),
+            "diagonal_all_ones": bool(np.allclose(diagonal, 1.0)),
+            "diagonal_min": float(diagonal.min()),
+            "diagonal_max": float(diagonal.max()),
+            "off_diagonal_mean": float(off_diagonal_mean),
+            "engine": "pharmaml.chem.similarity.tanimoto_matrix",
+            "timing_note": (
+                "Wall-clock timing is load-dependent and is an observation, "
+                "not a performance guarantee."
+            ),
+        }
+        del similarities, bits, diagonal
+        if cancel_event.is_set():
+            raise CancelledJob("Similarity benchmark cancelled before its result was committed.")
+        return result
+
+    try:
+        job = manager.submit(
+            "chemistry.similarity-benchmark",
+            "datasets",
+            execute,
+            configuration={
+                "n_molecules": n,
+                "n_bits": n_bits,
+                "density": density,
+                "seed": req.seed,
+                "n_pairs": pair_count,
+                "estimated_peak_matrix_bytes": matrix_bytes,
+                "cancellation_boundary": "between fingerprint generation and the NumPy matrix kernel",
+            },
+            expensive=True,
+            requested_workers=1,
+            matrix_bytes=matrix_bytes,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=f"Could not queue the similarity benchmark: {exc}") from exc
+    return {
+        "mode": "job",
+        "job": job.public(),
+        "estimated_peak_matrix_bytes": matrix_bytes,
+        "cancellation_note": (
+            "Cancellation is cooperative. A running NumPy matrix product completes "
+            "before a pending cancellation is acknowledged and its result discarded."
+        ),
+    }

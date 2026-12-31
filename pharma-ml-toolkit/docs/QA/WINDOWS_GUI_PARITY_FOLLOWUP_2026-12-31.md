@@ -273,3 +273,12 @@ engine exposes RDKit 3D shape and 3D-RISM-KH, but does not claim to compute
 Mordred WHIM/RDF 3D descriptors. That branch remains dependency-/version-gated
 until its exact descriptor inventory, conformer contract, missing-value
 semantics and test vectors are verified.
+
+
+## Image Lab performance benchmark — managed Tanimoto throughput probe
+
+The legacy Image Lab performance tab used seeded binary fingerprint matrices with 2048 bits, density 0.15 and 64–4096 molecules (step 64), then measured all-vs-all Tanimoto matrix time and throughput. The installable GUI now restores this in **Datasets → Visualize** using the production `pharmaml.chem.similarity.tanimoto_matrix` function, not a JavaScript reimplementation.
+
+The backend queues the work through JobManager/ComputeScheduler and reserves five output-matrix equivalents plus the bit matrix and bounded random-generation scratch space. At 4096 molecules the matrix alone is 128 MiB (float64); the response never serializes it. The result carries molecule count, bit length, density, seed, pair count, elapsed seconds, pairs/sec, million pairs/sec, matrix shape/dtype, diagonal check, off-diagonal mean and engine id. The results are passed to the Datasets Visualize StageVisualizationDownload table.
+
+Cancellation is cooperative: it is checked during seeded matrix generation and at the boundary after the NumPy matrix product; a running native matrix product is not forcibly interrupted. The benchmark uses synthetic seeded fingerprints and is not a throughput claim about a user's chemical library. API tests verify the managed job, real matrix-engine call boundary, result metrics, auth and input bounds; the frontend test verifies result relay and cancellation.

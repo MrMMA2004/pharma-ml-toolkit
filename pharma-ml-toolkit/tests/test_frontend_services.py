@@ -672,3 +672,19 @@ def test_hooks_bind_the_services_through_react_stores() -> None:
     # the singleton stream/tracker (§5.2's application services)
     assert "getEventStream" in hooks
     assert "getJobTracker" in hooks
+
+
+def test_similarity_benchmark_route_is_covered_by_the_chemistry_client() -> None:
+    backend = _backend_routes("chemistry.py")
+    path = "/api/v1/chemistry/similarity/benchmark"
+    assert backend.get(path) == {"POST"}, (
+        f"the legacy Image Lab benchmark route moved: {backend.get(path)}"
+    )
+
+    client = _read(SERVICES / "chemistry" / "client.ts")
+    assert path in _frontend_path_set(client), (
+        "the installable Datasets GUI lost the Tanimoto benchmark route"
+    )
+    assert 'components["schemas"]["SimilarityBenchmarkRequest"]' in client, (
+        "the benchmark request must use the generated OpenAPI DTO"
+    )

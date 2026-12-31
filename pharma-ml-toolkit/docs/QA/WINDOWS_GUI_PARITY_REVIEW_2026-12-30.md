@@ -555,3 +555,10 @@ previously fixed at 3 in the Datasets UI. It now exposes backend-valid
 pre-run estimate and managed registration job. Mordred WHIM/RDF 3D descriptors
 remain a separately disclosed non-parity item; the installed Mordred 2D path
 uses `ignore_3D=True`.
+
+
+### Image Lab performance benchmark — installed Datasets owner
+
+The retired Image Lab performance tab is restored as **Datasets → Visualize → Tanimoto performance benchmark**. It queues the production `tanimoto_matrix` engine over deterministic seeded 2048-bit binary fingerprints (density 0.15; seed 42) at 64–4096 molecules in 64-molecule steps. The maximum 4096-molecule matrix has 16,777,216 pairs and an approximately 128 MiB float64 output matrix; the backend reserves five output-matrix equivalents plus bounded fingerprint-generation buffers through ComputeScheduler before running. The matrix itself is discarded server-side. The job returns measured wall time, pairs/sec, M pairs/sec, off-diagonal mean, diagonal integrity and engine identity only. Result rows join the Datasets stage's normal CSV/XLSX download surface. Cancellation is cooperative at native-kernel boundaries; a running NumPy matrix product cannot be forcibly interrupted.
+
+The seeded input is a synthetic engine workload, not a measurement of user-dataset molecules. Wall time is host/load dependent and is displayed as an observation, not a guarantee.

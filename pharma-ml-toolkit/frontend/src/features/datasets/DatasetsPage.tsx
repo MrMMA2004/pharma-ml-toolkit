@@ -46,6 +46,7 @@ import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";
+import { SimilarityBenchmarkPanel } from "@/features/datasets/SimilarityBenchmarkPanel";
 import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
@@ -781,6 +782,7 @@ export function DatasetsPage({
   // Registered-dataset Image Lab is owned by this workflow; its matrix and
   // assay results join the same stage-level visualization/download pipeline.
   const [imageLabResult, setImageLabResult] = useState<StageResultPayload | null>(null);
+  const [similarityBenchmarkResult, setSimilarityBenchmarkResult] = useState<StageResultPayload | null>(null);
 
   // stage 8: export
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -2102,6 +2104,7 @@ export function DatasetsPage({
       const rows = [
         ...(statResult === null ? [] : metricRows(statResult.stats, "stat")),
         ...(imageLabResult?.rows ?? []),
+        ...(similarityBenchmarkResult?.rows ?? []),
       ];
       const figures = [...(imageLabResult?.figures ?? [])];
       const artifacts = [
@@ -2127,6 +2130,7 @@ export function DatasetsPage({
     statResult,
     chemFigureResult,
     imageLabResult,
+    similarityBenchmarkResult,
   ]);
 
   return (
@@ -4094,6 +4098,7 @@ export function DatasetsPage({
         {/* The numeric matrix and plate-assay tools operate on the selected
             registered dataset, so they belong beside its other figures. */}
         <ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />
+        <SimilarityBenchmarkPanel onResult={setSimilarityBenchmarkResult} />
         </>
       )}
 
