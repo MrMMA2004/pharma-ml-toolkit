@@ -597,6 +597,7 @@ def tune_tabular_network(
                 "strategy": "seeded_random_holdout",
                 "training_rows": len(train_idx),
                 "validation_rows": len(val_idx),
+                "fold_count": None,
                 "split_sha256": split_fp,
             },
             "trial_counts": {
@@ -688,16 +689,13 @@ def tune_tabular_network(
                 latest.path, manager_name=checkpoint_store.name
             )
             state = latest.state
-            envelope_operation = (
-                validation.envelope.get("operation", {})
-                if validation.envelope is not None
-                else {}
-            )
+            envelope = validation.envelope or {}
+            envelope_operation = envelope.get("operation", {})
             identity_matches = (
                 validation.ok
                 and envelope_operation.get("type") == "deep_learning_hpo"
                 and envelope_operation.get("id") == checkpoint_identity
-                and validation.envelope.get("implementation_fingerprint")
+                and envelope.get("implementation_fingerprint")
                 == current_implementation_fp
                 and state.get("config_fp") == config_fp
                 and state.get("implementation_fp") == current_implementation_fp

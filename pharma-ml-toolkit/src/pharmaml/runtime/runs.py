@@ -459,10 +459,14 @@ def build_ml_train_run(
                 "hyperparameter_selection" if hpo_report is not None else None
             ),
             "metric_name": (
-                cv_protocol.get("metric_name") if hpo_report is not None else None
+                cv_protocol.get("metric_name")
+                if cv_protocol is not None and hpo_report is not None
+                else None
             ),
             "metric_direction": (
-                cv_protocol.get("metric_direction") if hpo_report is not None else None
+                cv_protocol.get("metric_direction")
+                if cv_protocol is not None and hpo_report is not None
+                else None
             ),
             # part23 §2.3 — the FULL target's class distribution (the
             # frame the fit actually saw, computed by the route from
