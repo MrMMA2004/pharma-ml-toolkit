@@ -149,6 +149,36 @@ describe("JobCenterCard", () => {
     expect(await screen.findByText(/"cv_mean": 0\.87/)).toBeInTheDocument();
   });
 
+  it("offers a retained partial result for a cancelled job", async () => {
+    jobsMocks.list.mockResolvedValue({
+      jobs: [
+        job({
+          job_id: "job-103",
+          state: "CANCELLED",
+          partial_result_ready: true,
+        }),
+      ],
+    });
+    jobsMocks.result.mockResolvedValue({
+      job_id: "job-103",
+      partial: true,
+      result: {
+        partial: true,
+        tune: { n_trials: 2, best_score: 0.8 },
+      },
+    });
+    render(<JobCenterCard />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Fetch the result of ml.train" }),
+    );
+    await waitFor(() => {
+      expect(jobsMocks.result).toHaveBeenCalledWith("job-103");
+    });
+    expect(await screen.findByText(/"partial": true/)).toBeInTheDocument();
+    expect(screen.getByText(/"n_trials": 2/)).toBeInTheDocument();
+  });
+
   it("explains an evicted result and does not offer the Result button", async () => {
     jobsMocks.list.mockResolvedValue({
       jobs: [
