@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Database, GitCompareArrows, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -319,13 +319,10 @@ export function LigandReconciliationPanel() {
     };
   }, [refreshKey]);
 
-  const datasetById = useMemo(() => {
-    const byId = new Map<string, DatasetView>();
-    for (const dataset of datasets) {
-      byId.set(dataset.dataset_id, dataset);
-    }
-    return byId;
-  }, [datasets]);
+  const datasetById = new Map<string, DatasetView>();
+  for (const dataset of datasets) {
+    datasetById.set(dataset.dataset_id, dataset);
+  }
   const leftDataset = datasetById.get(leftDatasetId) ?? null;
   const rightDataset = datasetById.get(rightDatasetId) ?? null;
 
@@ -366,6 +363,9 @@ export function LigandReconciliationPanel() {
   }, [rightDataset?.dataset_id]);
 
   const refreshDatasets = () => {
+    setError(null);
+    setResult(null);
+    setSourceSummary(null);
     setRefreshKey((current) => current + 1);
   };
 
@@ -506,7 +506,11 @@ export function LigandReconciliationPanel() {
                 className={INPUT_CLASS}
                 rows={7}
                 value={leftText}
-                onChange={(event) => setLeftText(event.target.value)}
+                onChange={(event) => {
+                  setLeftText(event.target.value);
+                  setResult(null);
+                  setSourceSummary(null);
+                }}
               />
             </label>
             <label className="block text-xs font-medium text-[var(--color-muted-foreground)]">
@@ -515,7 +519,11 @@ export function LigandReconciliationPanel() {
                 className={INPUT_CLASS}
                 rows={7}
                 value={rightText}
-                onChange={(event) => setRightText(event.target.value)}
+                onChange={(event) => {
+                  setRightText(event.target.value);
+                  setResult(null);
+                  setSourceSummary(null);
+                }}
               />
             </label>
           </div>
@@ -551,14 +559,19 @@ export function LigandReconciliationPanel() {
                   setLeftNameColumn("");
                   setResult(null);
                   setSourceSummary(null);
+                  setError(null);
                 }}
                 onSmilesColumnChange={(value) => {
                   setLeftSmilesColumn(value);
                   setResult(null);
+                  setSourceSummary(null);
+                  setError(null);
                 }}
                 onNameColumnChange={(value) => {
                   setLeftNameColumn(value);
                   setResult(null);
+                  setSourceSummary(null);
+                  setError(null);
                 }}
               />
               <DatasetSourceFields
@@ -574,14 +587,19 @@ export function LigandReconciliationPanel() {
                   setRightNameColumn("");
                   setResult(null);
                   setSourceSummary(null);
+                  setError(null);
                 }}
                 onSmilesColumnChange={(value) => {
                   setRightSmilesColumn(value);
                   setResult(null);
+                  setSourceSummary(null);
+                  setError(null);
                 }}
                 onNameColumnChange={(value) => {
                   setRightNameColumn(value);
                   setResult(null);
+                  setSourceSummary(null);
+                  setError(null);
                 }}
               />
             </div>
@@ -596,7 +614,12 @@ export function LigandReconciliationPanel() {
                   max={MAX_RECONCILIATION_ROWS}
                   step={1}
                   value={datasetRowLimit}
-                  onChange={(event) => setDatasetRowLimit(event.target.value)}
+                  onChange={(event) => {
+                    setDatasetRowLimit(event.target.value);
+                    setResult(null);
+                    setSourceSummary(null);
+                    setError(null);
+                  }}
                 />
               </label>
             </div>
@@ -609,7 +632,11 @@ export function LigandReconciliationPanel() {
           </div>
         )}
 
-        <Button size="sm" onClick={() => void run()} disabled={busy}>
+        <Button
+          size="sm"
+          onClick={() => void run()}
+          disabled={busy || (sourceMode === "datasets" && datasetsLoading)}
+        >
           <GitCompareArrows aria-hidden className="mr-1 h-3.5 w-3.5" />
           {busy ? "Canonicalizing and reconciling…" : "Reconcile exact molecular identities"}
         </Button>
