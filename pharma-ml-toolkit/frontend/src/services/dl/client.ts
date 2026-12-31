@@ -77,6 +77,7 @@ import {
   type TrainedModelView,
 } from "@/services/ml/client";
 import { type JobView, parseJobView } from "@/services/jobs/types";
+import { parseHPOReport, type HPOReport } from "@/services/runs/types";
 import type { components } from "@/types/api.d";
 
 type DLTrainRequest = components["schemas"]["DLTrainRequest"];
@@ -1604,9 +1605,14 @@ export function parseDLTuneReport(
   if (typeof searched !== "object" || searched === null) {
     throw new Error(`${what}: searched is not an object`);
   }
+  const hpoReport = parseHPOReport(r["hpo_report"], `${what} hpo_report`);
+  if (hpoReport === null) {
+    throw new Error(`${what}: tuned DL result is missing its HPO report`);
+  }
   return {
     best_params: bestParams as Record<string, unknown>,
     best_score: bestScore,
+    hpo_report: hpoReport as HPOReport,
     n_trials: nTrials,
     task,
     trials,
