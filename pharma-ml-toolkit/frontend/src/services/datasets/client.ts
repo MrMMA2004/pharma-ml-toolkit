@@ -153,6 +153,7 @@ export interface DatasetFeatureProjectionOptions {
   readonly k: number;
   readonly cv: number | null;
   readonly randomState: number | null;
+  readonly selectionReport: Readonly<Record<string, unknown>>;
 }
 
 export interface DatasetFeatureProjectionResult {
@@ -171,6 +172,7 @@ export interface DatasetFeatureProjectionOptions {
   readonly k: number;
   readonly cv: number | null;
   readonly randomState: number | null;
+  readonly selectionReport: Readonly<Record<string, unknown>>;
 }
 
 export interface DatasetFeatureProjectionResult {
@@ -189,6 +191,7 @@ export interface DatasetFeatureProjectionOptions {
   readonly k: number;
   readonly cv: number | null;
   readonly randomState: number | null;
+  readonly selectionReport: Readonly<Record<string, unknown>>;
 }
 
 export interface DatasetFeatureProjectionResult {
@@ -626,6 +629,7 @@ export const datasetsApi = {
         k: options.k,
         cv: options.cv,
         random_state: options.randomState,
+        selection_report: options.selectionReport,
       },
     );
     const selected = raw["selected_columns"];
