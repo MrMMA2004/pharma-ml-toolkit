@@ -76,7 +76,8 @@ export function StructureConverterPanel() {
           : output === "sdf3d" &&
               (!Number.isInteger(numConfs) || numConfs < 1 || numConfs > 20)
             ? "Conformers per molecule must be an integer from 1 to 20."
-            : !Number.isInteger(seed) || seed < 0 || seed > 2_147_483_647
+            : output === "sdf3d" &&
+                (!Number.isInteger(seed) || seed < 0 || seed > 2_147_483_647)
               ? "The random seed must be an integer from 0 to 2,147,483,647."
               : null;
 
@@ -94,9 +95,9 @@ export function StructureConverterPanel() {
         smiles: parsed.smiles,
         names: parsed.names,
         output,
-        numConfs,
+        numConfs: output === "sdf3d" ? numConfs : 3,
         canonicalize,
-        seed,
+        seed: output === "sdf3d" ? seed : 0xF00D,
       });
       setResult(converted);
     } catch (caught) {
