@@ -2,10 +2,11 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import { ApiError, formatApiErrorDetail } from "@/services/api/client";
 import { biologyApi, type CellLineAnalysisOperation, type CellLineAnalysisResponse } from "@/services/biology/client";
 import type { DatasetView } from "@/services/datasets/client";
-import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
+import type { StageFigureItem, StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 
 const CONTROL_CLASS =
   "h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
@@ -48,6 +49,63 @@ function exportRows(result: CellLineAnalysisResponse): Record<string, unknown>[]
     ? "matrix"
     : result.operation === "variable-genes" ? "ranked_genes" : "top_biomarkers";
   return tableRows(result[key]);
+}
+
+function finiteCell(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** Build only from the backend's collapsed response matrix; null stays a heatmap gap. */
+function sensitivityMatrixFigure(result: CellLineAnalysisResponse): StageFigureItem | null {
+  if (result.operation !== "sensitivity-matrix") return null;
+  const matrix = asRecord(result["matrix"]);
+  if (matrix === null) return null;
+  const columns = Array.isArray(matrix["columns"])
+    ? matrix["columns"].filter((column): column is string => typeof column === "string")
+    : [];
+  const rows = tableRows(matrix);
+  const indexName = typeof matrix["index_name"] === "string" ? matrix["index_name"] : "cell_line";
+  if (columns.length === 0 || rows.length === 0) return null;
+  const cellLines = rows.map((row, index) => {
+    const value = row[indexName];
+    return typeof value === "string" || typeof value === "number" ? String(value) : `row ${index + 1}`;
+  });
+  const values: (number | null)[][] = rows.map((row) =>
+    columns.map((column) => finiteCell(row[column])),
+  );
+  const metric = typeof result["metric"] === "string" ? result["metric"] : "Response";
+  const note = [
+    "Replicate pairs are median-collapsed by the backend.",
+    "Untested cell-line/compound pairs remain missing; no value is imputed.",
+    matrix["truncated_rows"] === true || matrix["truncated_columns"] === true
+      ? "The backend response is bounded and truncated."
+      : null,
+  ].filter((item): item is string => item !== null).join(" ");
+  const trace: PlotTrace = {
+    type: "heatmap",
+    name: metric,
+    x: columns,
+    y: cellLines,
+    z: values,
+    colorscale: "Viridis",
+    hoverongaps: false,
+    hovertemplate: "%{y}<br>%{x}: %{z}<extra></extra>",
+    colorbar: { title: { text: metric } },
+  };
+  return {
+    id: "cell-line-sensitivity-matrix",
+    label: "Cell-line sensitivity matrix",
+    description: note,
+    plotly: {
+      data: [trace],
+      layout: {
+        title: { text: `${metric} · ${cellLines.length} cell lines × ${columns.length} compounds` },
+        xaxis: { title: { text: "Compound" }, automargin: true },
+        yaxis: { title: { text: "Cell line" }, automargin: true, autorange: "reversed" },
+        margin: { l: 110, r: 35, t: 55, b: 85 },
+      },
+    },
+  };
 }
 
 function errorText(error: unknown): string {
@@ -178,9 +236,11 @@ export function CellLineAnalysisLane({
         setCompound(discoveredCompounds[0] ?? "");
         setScreenMetaDatasetId(screenDatasetId);
       }
+      const figure = sensitivityMatrixFigure(response);
       onResult?.({
         title: "Cell-line Biology — " + (OPERATIONS.find((item) => item.value === operation)?.label ?? operation),
         rows: exportRows(response),
+        ...(figure === null ? {} : { figures: [figure] }),
       });
     } catch (caught) {
       setResult(null);
@@ -202,6 +262,7 @@ export function CellLineAnalysisLane({
     : tableColumns(tableSource, rows);
   const screenSummary = asRecord(result?.["screen"]);
   const matrixSummary = asRecord(result?.["matrix"]);
+  const sensitivityFigure = result === null ? null : sensitivityMatrixFigure(result);
 
   return (
     <Card className="mt-4">
@@ -332,6 +393,17 @@ export function CellLineAnalysisLane({
           </div>
         )}
         {matrixSummary && <p className="text-xs text-[var(--color-muted-foreground)]">Matrix: {String(matrixSummary["n_cell_lines"] ?? "—")} cell lines × {String(matrixSummary["n_compounds"] ?? "—")} compounds.</p>}
+        {sensitivityFigure?.plotly !== undefined ? (
+          <div className="rounded-md border border-[var(--color-border)] p-2">
+            <PlotlyFigure
+              data={sensitivityFigure.plotly.data}
+              layout={sensitivityFigure.plotly.layout}
+              height={Math.min(620, Math.max(320, rows.length * 18 + 120))}
+              ariaLabel="Cell-line response sensitivity heatmap; missing pairs are shown as gaps"
+            />
+            <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">{sensitivityFigure.description}</p>
+          </div>
+        ) : null}
         {result && (
           <div className="overflow-x-auto rounded-md border">
             <div className="border-b bg-muted/30 px-3 py-2 text-xs font-semibold">

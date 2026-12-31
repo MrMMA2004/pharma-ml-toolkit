@@ -81,7 +81,7 @@ def _register_frame_artifact(
             content_type="text/csv",
             data=data,
             meta={
-                "rows": int(len(frame)),
+                "rows": len(frame),
                 "columns": int(frame.shape[1]),
                 "column_names": [str(column) for column in frame.columns],
                 **metadata,
@@ -250,7 +250,7 @@ def annotate_registered_table(
         for column in added_columns
     )
     return {
-        "rows": int(len(annotated)),
+        "rows": len(annotated),
         "added_columns": added_columns,
         "mapped_cells": mapped,
         "unmatched_cells": max(0, len(annotated) * len(added_columns) - mapped),
