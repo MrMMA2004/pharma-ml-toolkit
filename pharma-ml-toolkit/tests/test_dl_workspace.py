@@ -300,8 +300,8 @@ def test_checkpoint_rides_the_model_artifact_lane() -> None:
         "saveCheckpoint" in page
     ), "the page lost the checkpoint stage's lane note"
     assert "digest_verified" in page, "the checkpoint lost its digest labels"
-    # DL uses the shared trained-model registry for portable tabular bundles;
-    # the registry offers import, digest-verified export and dataset prediction.
+    # DL uses the shared trained-model registry for portable family-aware bundles;
+    # its reuse view exposes digest-verified export, import and inference.
     assert 'import { ModelRegistry } from "@/components/registry/ModelRegistry";' in page
     checkpoint_stage = page.split('{stage === "save-checkpoint" && (', 1)[1].split(
         '{stage === "graph-neural-network" && (', 1
