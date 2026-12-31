@@ -264,7 +264,10 @@ def _execute_operation(root: Path, operation: str, options: dict[str, Any], acti
             }
             for source in sources
             for folder in subdirs
-            if overwrite or not (folder / source.name).exists()
+            if (
+                source.resolve() != (folder / source.name).resolve()
+                and (overwrite or not (folder / source.name).exists())
+            )
         ]
         if len(planned) > MAX_CAMPAIGN_COPIES:
             raise ValueError(
