@@ -360,6 +360,14 @@ def test_import_accepts_dmpnn_and_uses_molecular_predict(
     assert response.json()["n_valid"] == 2
     assert len(response.json()["predictions"]) == 2
 
+    tabular = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={"model_id": model_id, "rows": [{"smiles": "CCO"}]},
+    )
+    assert tabular.status_code == 422
+    assert "molecular D-MPNN" in tabular.json()["detail"]
+
 
 def test_import_accepts_autoencoder_and_validates_new_dataset_features(
     client, tmp_path: Path
