@@ -1288,26 +1288,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/chemistry/structures/convert": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Structures Convert
-         * @description Bounded direct-SMILES conversion to canonical representations or ETKDGv3 SDF.
-         */
-        post: operations["structures_convert_api_v1_chemistry_structures_convert_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/chemistry/structure/svg": {
         parameters: {
             query?: never;
@@ -1323,6 +1303,31 @@ export interface paths {
          *     ``MolDraw2DSVG``, deterministic per SMILES on a fixed build).
          */
         post: operations["structure_svg_api_v1_chemistry_structure_svg_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chemistry/structures/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Structures Convert
+         * @description Convert up to 30 pasted SMILES using the maintained RDKit structure engine.
+         *
+         *     When at least one row converts, the generated file is a normal session
+         *     artifact and is downloaded through the same SHA-256-verified Tauri Save As
+         *     path as other workflow outputs. All-invalid batches return their row errors
+         *     without registering an empty file. No user-supplied path is accepted.
+         */
+        post: operations["structures_convert_api_v1_chemistry_structures_convert_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12730,21 +12735,14 @@ export interface components {
             times: number[];
         };
         /**
-         * StructureSvgRequest
-         * @description part27 Phase 10 — ``POST /api/v1/chemistry/structure/svg``.
-         *
-         *     One SMILES in, one RDKit-generated 2D SVG out (the point-click
-         *     inspector's structure lane).  Sync-only: a depiction is
-         *     sub-second.  An unparseable SMILES is the honest 422 (the
-         *     inspector's explicit unavailable state -- never a blank drawing or
-         *     a placeholder image).
-         */
-        /**
          * StructureConvertRequest
          * @description Bounded direct-SMILES conversion for canonical and 3D structure output.
          */
         StructureConvertRequest: {
-            /** Canonicalize */
+            /**
+             * Canonicalize
+             * @default true
+             */
             canonicalize: boolean;
             /** Names */
             names?: string[] | null;
@@ -12761,12 +12759,22 @@ export interface components {
             output: "smiles" | "tautomer" | "sdf3d";
             /**
              * Seed
-             * @default 65293
+             * @default 61453
              */
             seed: number;
             /** Smiles */
             smiles: string[];
         };
+        /**
+         * StructureSvgRequest
+         * @description part27 Phase 10 — ``POST /api/v1/chemistry/structure/svg``.
+         *
+         *     One SMILES in, one RDKit-generated 2D SVG out (the point-click
+         *     inspector's structure lane).  Sync-only: a depiction is
+         *     sub-second.  An unparseable SMILES is the honest 422 (the
+         *     inspector's explicit unavailable state -- never a blank drawing or
+         *     a placeholder image).
+         */
         StructureSvgRequest: {
             /**
              * Height
@@ -15725,7 +15733,7 @@ export interface operations {
             };
         };
     };
-    structures_convert_api_v1_chemistry_structures_convert_post: {
+    structure_svg_api_v1_chemistry_structure_svg_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15734,7 +15742,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StructureConvertRequest"];
+                "application/json": components["schemas"]["StructureSvgRequest"];
             };
         };
         responses: {
@@ -15760,7 +15768,7 @@ export interface operations {
             };
         };
     };
-    structure_svg_api_v1_chemistry_structure_svg_post: {
+    structures_convert_api_v1_chemistry_structures_convert_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15769,7 +15777,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StructureSvgRequest"];
+                "application/json": components["schemas"]["StructureConvertRequest"];
             };
         };
         responses: {

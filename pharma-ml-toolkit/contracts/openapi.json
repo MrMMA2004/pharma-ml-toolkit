@@ -364,7 +364,7 @@
           "seed": {
             "default": 42,
             "maximum": 2147483647.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Seed",
             "type": "integer"
           },
@@ -13653,7 +13653,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Names"
           },
           "num_confs": {
@@ -13674,9 +13673,9 @@
             "type": "string"
           },
           "seed": {
-            "default": 65293,
+            "default": 61453,
             "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Seed",
             "type": "integer"
           },
@@ -18440,50 +18439,6 @@
         ]
       }
     },
-    "/api/v1/chemistry/structures/convert": {
-      "post": {
-        "description": "Convert up to 30 pasted SMILES using the maintained RDKit structure engine.\n\nWhen at least one row converts, the generated file is a normal session\nartifact and is downloaded through the same SHA-256-verified Tauri Save As\npath as other workflow outputs. All-invalid batches return their row errors\nwithout registering an empty file. No user-supplied path is accepted.",
-        "operationId": "structures_convert_api_v1_chemistry_structures_convert_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StructureConvertRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Structures Convert Api V1 Chemistry Structures Convert Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Structures Convert",
-        "tags": [
-          "chemistry"
-        ]
-      }
-    },
     "/api/v1/chemistry/structure/svg": {
       "post": {
         "description": "part27 Phase 10 \u2014 the 2D structure depiction (RDKit's own\n``MolDraw2DSVG``, deterministic per SMILES on a fixed build).",
@@ -18523,6 +18478,50 @@
           }
         },
         "summary": "Structure Svg",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/structures/convert": {
+      "post": {
+        "description": "Convert up to 30 pasted SMILES using the maintained RDKit structure engine.\n\nWhen at least one row converts, the generated file is a normal session\nartifact and is downloaded through the same SHA-256-verified Tauri Save As\npath as other workflow outputs. All-invalid batches return their row errors\nwithout registering an empty file. No user-supplied path is accepted.",
+        "operationId": "structures_convert_api_v1_chemistry_structures_convert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureConvertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Structures Convert Api V1 Chemistry Structures Convert Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structures Convert",
         "tags": [
           "chemistry"
         ]
