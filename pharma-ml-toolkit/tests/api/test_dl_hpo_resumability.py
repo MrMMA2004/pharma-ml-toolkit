@@ -153,7 +153,9 @@ def test_resumed_dl_hpo_study_is_bit_exact(
             cancel_event=_CancelAfterTwoTrials(),
         )
 
-    saved = CheckpointManager(checkpoint_dir, "dl-hpo-study").latest()
+    saved_paths = list(checkpoint_dir.glob("*/dl-hpo-study.step-*.json"))
+    assert saved_paths, "the cancelled run must persist a checkpoint"
+    saved = CheckpointManager(saved_paths[0].parent, "dl-hpo-study").latest()
     assert saved is not None and saved.step == 2
     assert saved.resumable
 

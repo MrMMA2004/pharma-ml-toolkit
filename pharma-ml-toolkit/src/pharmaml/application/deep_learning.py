@@ -71,7 +71,7 @@ import numpy as np
 
 
 from pharmaml.application.descriptors import UseCaseCancelled
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, PersistenceError
 from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import (
     SequenceCNNClassifier,
@@ -525,7 +525,7 @@ def tune_tabular_network(
         )
 
         checkpoint_home = (
-            checkpoint_dir
+            os.path.join(os.fspath(checkpoint_dir), config_fp[:24])
             if checkpoint_dir is not None
             else default_directory(f"dl-hpo-{config_fp[:24]}")
         )
@@ -540,7 +540,7 @@ def tune_tabular_network(
         current_implementation_fp = implementation_fingerprint(
             implementation_module
         )
-    except (ImportError, OSError, ValueError, TypeError) as exc:
+    except (ImportError, OSError, ValueError, TypeError, PersistenceError) as exc:
         _LOG.warning(
             "DL HPO checkpointing is unavailable; running without resume: %s",
             exc,
@@ -663,7 +663,7 @@ def tune_tabular_network(
                     note=f"DL HPO {completed}/{n_trials} trials",
                     operation=operation_spec,
                 )
-            except (OSError, TypeError, ValueError) as exc:
+            except (OSError, TypeError, ValueError, PersistenceError) as exc:
                 _LOG.warning(
                     "DL HPO checkpoint save failed at %d/%d; continuing: %s",
                     completed, n_trials, exc,
