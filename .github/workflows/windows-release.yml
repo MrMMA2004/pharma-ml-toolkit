@@ -804,7 +804,7 @@ jobs:
           if (-not $gracefulClose) { throw "Installed host crashed or did not close gracefully" }
           if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
           if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
-          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspace navigation, dataset import/inspect, plots, Top-K, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes."
+          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/workspace-remount/resume, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes. The nested-validation smoke does not restart the host process."
 
       - name: "23f. Uninstall candidate MSI and verify removal"
         if: always() && github.event_name == 'pull_request'
