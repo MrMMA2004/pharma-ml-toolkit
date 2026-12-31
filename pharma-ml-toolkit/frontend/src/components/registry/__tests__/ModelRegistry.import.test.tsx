@@ -56,6 +56,27 @@ const datasetsMocks = vi.hoisted(() => ({ list: vi.fn() }));
 vi.mock("@/services/datasets/client", () => ({
   datasetsApi: { list: datasetsMocks.list },
 }));
+const dlMocks = vi.hoisted(() => ({
+  gnnPredict: vi.fn(),
+  cnnPredict: vi.fn(),
+  autoencoderEncode: vi.fn(),
+  mpnnPredict: vi.fn(),
+}));
+vi.mock("@/services/dl/client", async () => {
+  const actual = await vi.importActual<typeof import("@/services/dl/client")>(
+    "@/services/dl/client",
+  );
+  return {
+    ...actual,
+    dlApi: {
+      ...actual.dlApi,
+      gnnPredict: dlMocks.gnnPredict,
+      cnnPredict: dlMocks.cnnPredict,
+      autoencoderEncode: dlMocks.autoencoderEncode,
+      mpnnPredict: dlMocks.mpnnPredict,
+    },
+  };
+});
 
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import type { TrainedModelView } from "@/services/ml/client";
@@ -159,6 +180,10 @@ beforeEach(() => {
   mlMocks.importBundle.mockReset();
   mlMocks.predict.mockReset();
   datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
+  dlMocks.gnnPredict.mockReset();
+  dlMocks.cnnPredict.mockReset();
+  dlMocks.autoencoderEncode.mockReset();
+  dlMocks.mpnnPredict.mockReset();
   downloadMock.mockReset();
   vi.stubGlobal(
     "URL",
@@ -276,6 +301,83 @@ describe("the import model bundle lane (r762)", () => {
     });
     // no status line landed (the import failed)
     expect(screen.queryByText(/imported imported_ridge/)).not.toBeInTheDocument();
+  });
+});
+
+describe("specialized DL import/apply lanes", () => {
+  it("applies an imported GNN through its graph endpoint, never the tabular route", async () => {
+    const graphModel = {
+      ...TRAINED[0]!,
+      model_id: "mdl-imported-graph",
+      name: "portable_gnn",
+      task: "classification",
+      dataset_id: "",
+      features: [],
+      model_family: "graph",
+    };
+    mlMocks.trained.mockResolvedValue({ models: [graphModel] });
+    mlMocks.trainedView.mockResolvedValue(graphModel);
+    dlMocks.gnnPredict.mockResolvedValue({
+      model_id: graphModel.model_id,
+      n_graphs: 1,
+      predictions: [1],
+      classes: [0, 1],
+      probabilities: [[0.1, 0.9]],
+    });
+    render(<ModelRegistry variant="reuse" />);
+    await waitFor(() => {
+      expect(screen.getByText("1 / 16")).toBeTruthy();
+    });
+    const table = screen.getByLabelText("Trained models");
+    await userEvent.click(
+      within(table).getByLabelText("trained model mdl-imported-graph"),
+    );
+
+    const input = await screen.findByLabelText("new graph batch JSON");
+    await userEvent.type(
+      input,
+      '{"graphs":[{"x":[[1,0],[0,1]],"edge_index":[[0,1],[1,0]]}]}',
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: en.modelRegistry.applyPredictButton }),
+    );
+
+    await waitFor(() => {
+      expect(dlMocks.gnnPredict).toHaveBeenCalledWith({
+        modelId: graphModel.model_id,
+        graphs: [{ x: [[1, 0], [0, 1]], edge_index: [[0, 1], [1, 0]] }],
+        probabilities: true,
+      });
+    });
+    expect(mlMocks.predict).not.toHaveBeenCalled();
+    expect(await screen.findByText(/"n_graphs": 1/)).toBeTruthy();
+  });
+
+  it("keeps the family label and save action visible in the DL reuse registry", async () => {
+    const graphModel = {
+      ...TRAINED[0]!,
+      model_id: "mdl-imported-graph",
+      model_family: "graph",
+      features: [],
+    };
+    mlMocks.trained.mockResolvedValue({ models: [graphModel] });
+    render(<ModelRegistry variant="reuse" />);
+    await waitFor(() => {
+      expect(screen.getByText("1 / 16")).toBeTruthy();
+    });
+    expect(
+      screen.getByRole("columnheader", { name: en.modelRegistry.headerActions }),
+    ).toBeInTheDocument();
+    const row = within(screen.getByLabelText("Trained models")).getByLabelText(
+      "trained model mdl-imported-graph",
+    );
+    await userEvent.click(row);
+    expect(await screen.findByText("graph")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: en.modelRegistry.exportAriaTemplate.replace("{0}", "logistic_regression"),
+      }),
+    ).toBeInTheDocument();
   });
 });
 
