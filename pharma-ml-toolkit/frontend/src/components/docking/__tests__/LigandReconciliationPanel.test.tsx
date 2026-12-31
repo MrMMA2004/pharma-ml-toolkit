@@ -134,6 +134,7 @@ describe("LigandReconciliationPanel registered dataset input", () => {
     await user.click(
       await screen.findByRole("button", { name: "Use registered datasets" }),
     );
+    await screen.findByRole("option", { name: /Reference library/ });
     await user.selectOptions(
       screen.getByLabelText("Reference dataset"),
       referenceDataset.dataset_id,
@@ -190,6 +191,7 @@ describe("LigandReconciliationPanel registered dataset input", () => {
     await user.click(
       await screen.findByRole("button", { name: "Use registered datasets" }),
     );
+    await screen.findByRole("option", { name: /Reference library/ });
     await user.selectOptions(
       screen.getByLabelText("Reference dataset"),
       referenceDataset.dataset_id,
