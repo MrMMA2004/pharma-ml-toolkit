@@ -858,3 +858,40 @@ The previous CI docstring failure was the weighted consensus example's binary-fl
 
 
 The stage-profile gate is fail-closed: on an installed soak with the CI flag enabled, at least one system-resource response must exist, every response must have one captured profile, and all seven stage boundaries must be numeric. A passing report can no longer silently omit the resource-route attribution data.
+
+## Part37 Phase 1 — resource-profile capture wiring correction (2026-12-31)
+
+The 45m19s installed-app artifact from run
+[52936564218](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/52936564218)
+is valid evidence of repeated handle growth (backend raw handles 1,196 → 7,776),
+but it is **not** a stage-attribution run. Its source SHA was
+\`b8b3d2dbc39900e287c285d78775798796bf7f09\`, before the CI-only route profiler
+was added; the archived acceptance JSON contains 1,331 resource responses
+but no per-response \`resource_profile\` samples. The installed workload itself
+reported 45m19s, 233 resource samples, 22 scientific cycles and 22 Top-K
+cycles, with no API, page or console errors.
+
+Inspection of the newer profiler path found a separate evidence-collection
+defect: the backend route emitted \`resource_profile\`, and the CI workflow
+set \`PHARMAML_RESOURCE_PROFILE_HANDLES=1\`, but the installed Playwright
+response listener neither incremented the current \`systemApiRequests\`
+counters nor decoded the resource response body. Consequently the new
+\`resourceHandleProfileSamples\` array could never be populated, so the
+fail-closed stage-attribution gate could not succeed.
+
+This change restores response counting for both resource and compute-scheduler
+endpoints, decodes each successful resource response, captures its seven
+boundary values, and records explicit errors for missing/invalid profile
+payloads. The Windows acceptance gate now waits for either a captured profile
+or an explicit capture error for every resource response and fails with the
+recent error details. An API test pins the Windows-only route response shape;
+a checkout-only source guard pins the browser response-to-report wiring.
+
+**Verification boundary:** the canonical router CLI, RED/GREEN pytest cycle,
+and local Node/pytest checks could not run because this GitHub connector session
+has no repository checkout or execution environment. The router and selected
+Skills were read; the required fresh Python/Windows CI run is still pending.
+No handle-leak root cause is claimed, and Phase 1 remains **BLOCKED** until a
+new installed 45-minute run captures complete per-stage deltas and the
+responsible resource-route stage is identified.
+

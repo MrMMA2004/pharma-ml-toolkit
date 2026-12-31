@@ -13,6 +13,9 @@ describe("HeatmapMatrixExplorer", () => {
       "Numeric heatmap, 6 rows by 6 columns",
     );
     expect(screen.getByRole("gridcell", { name: "aspirin · A1: 0.91" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/preloaded example is demonstration data only/i),
+    ).toBeInTheDocument();
 
     fireEvent.mouseEnter(
       screen.getByRole("gridcell", { name: "ibuprofen · A2: 0.79" }),
@@ -69,7 +72,7 @@ describe("HeatmapMatrixExplorer", () => {
     fireEvent.mouseUp(grid);
 
     expect(await screen.findByText("ROI 1–2 × 1–2")).toBeInTheDocument();
-    expect(screen.getByText("0.85")).toBeInTheDocument();
+    expect(screen.getAllByText("0.85").length).toBeGreaterThan(0);
   });
 
   it("refuses malformed cells instead of coercing them to zero", async () => {
@@ -100,5 +103,45 @@ describe("HeatmapMatrixExplorer", () => {
       "Numeric heatmap, 2 rows by 2 columns",
     );
     expect(screen.getByRole("gridcell", { name: "MolWt · A: 300" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Heatmap colormap scale" })).toBeInTheDocument();
+  });
+
+  it("loads CSV files locally and reports median in ROI statistics", async () => {
+    render(<HeatmapMatrixExplorer />);
+    const file = new File([], "matrix.csv", { type: "text/csv" });
+    // jsdom's File.text() support varies by version; make the local file
+    // read deterministic while still exercising the input/change handler.
+    Object.defineProperty(file, "text", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue(
+        "feature,A,B\nMolWt,300,400\nLogP,1.2,2.4",
+      ),
+    });
+    fireEvent.change(screen.getByLabelText("Load matrix file (CSV, TSV, TXT; max 1 MB)"), {
+      target: { files: [file] },
+    });
+
+    expect(await screen.findByRole("grid")).toHaveAttribute(
+      "aria-label",
+      "Numeric heatmap, 2 rows by 2 columns",
+    );
+    expect(screen.getByRole("gridcell", { name: "MolWt · A: 300" })).toBeInTheDocument();
+    expect(screen.getByText("Median")).toBeInTheDocument();
+  });
+
+  it("rejects matrix files larger than 1 MB without replacing the current matrix", async () => {
+    render(<HeatmapMatrixExplorer />);
+    const oversized = new File(["x".repeat(1_000_001)], "oversized.csv", {
+      type: "text/csv",
+    });
+    fireEvent.change(screen.getByLabelText("Load matrix file (CSV, TSV, TXT; max 1 MB)"), {
+      target: { files: [oversized] },
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/exceeds the 1 MB limit/i);
+    expect(screen.getByRole("grid")).toHaveAttribute(
+      "aria-label",
+      "Numeric heatmap, 6 rows by 6 columns",
+    );
   });
 });

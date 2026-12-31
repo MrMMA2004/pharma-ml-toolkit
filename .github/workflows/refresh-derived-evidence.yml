@@ -109,7 +109,18 @@ jobs:
           if [[ "$remote_sha" != "$PR_HEAD_SHA" ]]; then
             remote_matches=true
             for file in "${generated_paths[@]}"; do
-              if ! git show "$remote_sha:$file" | cmp -s - "$file"; then
+              if [[ "$file" == "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md" ]]; then
+                # Studio frontend may run on a synthetic PR merge ref, while
+                # this workflow checks out the PR head. The report embeds that
+                # source SHA in two provenance labels; normalize only those
+                # volatile labels, then compare the remaining report exactly.
+                if ! diff -u \
+                  <(git show "$remote_sha:pharma-ml-toolkit/$file" | sed -E 's/HEAD `[0-9a-f]{8}`/HEAD `REVISION`/g') \
+                  <(sed -E 's/HEAD `[0-9a-f]{8}`/HEAD `REVISION`/g' "$file"); then
+                  remote_matches=false
+                  break
+                fi
+              elif ! git show "$remote_sha:pharma-ml-toolkit/$file" | cmp -s - "$file"; then
                 remote_matches=false
                 break
               fi

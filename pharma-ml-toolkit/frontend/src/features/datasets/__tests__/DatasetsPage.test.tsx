@@ -2568,13 +2568,21 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       screen.getByRole("heading", { name: "Dataset matrix tools" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
+      screen.getAllByRole("heading", {
         name: "Image Lab — matrix explorer and ROI",
       }),
-    ).toBeInTheDocument();
+    ).toHaveLength(1);
     expect(
-      screen.getByRole("region", { name: "Matrix heatmap explorer" }),
+      screen.getAllByRole("region", { name: "Matrix heatmap explorer" }),
+    ).toHaveLength(1);
+    // The freeform matrix emits a stage result: both Plotly figures and
+    // ROI rows must reach the shared workflow download surface.
+    expect(
+      await screen.findByRole("heading", { name: "Visualization — Dataset visualization" }),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByTestId("plotly-stub").length).toBeGreaterThanOrEqual(2);
+    });
   });
 });
 
@@ -2639,11 +2647,8 @@ describe("Image Lab ownership — registered-dataset visualization", () => {
             "Image Lab numeric dataset heatmap; click a cell to inspect its value",
         ),
       ).toBe(true);
-            /* trued this absorb: the shell's stage-result card prefixes the
-       * title ("Visualization — <title>"), the established pattern in
-       * the md/pkpd/generative dom-order suites. */
       expect(
-        screen.getByText("Visualization — Dataset visualization"),
+        screen.getByRole("heading", { name: "Visualization — Dataset visualization" }),
       ).toBeInTheDocument();
     });
   });

@@ -168,3 +168,49 @@ class TestScopeContract:
         body = _get(client).json()
         assert "JobManager" in body["scope"]["note"]
         assert "unchanged" in body["scope"]["note"]
+
+class TestResourceHandleProfile:
+    def test_ci_windows_profile_exposes_every_route_boundary(
+        self, client, monkeypatch
+    ):
+        monkeypatch.setattr(system_route.sys, "platform", "win32")
+        monkeypatch.setenv(system_route._RESOURCE_HANDLE_PROFILE_ENV, "1")
+        counts = iter(range(100, 107))
+        monkeypatch.setattr(
+            system_route,
+            "_resource_process_handle_count",
+            lambda: next(counts),
+        )
+
+        def profiled_psutil(handle_profile=None):
+            assert handle_profile is not None
+            handle_profile["before_cpu_temperature"] = (
+                system_route._resource_process_handle_count()
+            )
+            handle_profile["after_cpu_temperature"] = (
+                system_route._resource_process_handle_count()
+            )
+            return {"cpu_count": 1}
+
+        monkeypatch.setattr(system_route, "_psutil_system", profiled_psutil)
+        monkeypatch.setattr(system_route, "_process_block", lambda: {})
+        monkeypatch.setattr(system_route, "_gpu_block", lambda: {})
+
+        body = _get(client).json()
+        assert body["resource_profile"] == {
+            "before_job_manager": 100,
+            "after_job_manager": 101,
+            "before_cpu_temperature": 102,
+            "after_cpu_temperature": 103,
+            "after_system": 104,
+            "after_process": 105,
+            "after_gpu": 106,
+        }
+
+    def test_profile_flag_does_not_expose_diagnostics_on_non_windows(
+        self, client, monkeypatch
+    ):
+        monkeypatch.setattr(system_route.sys, "platform", "linux")
+        monkeypatch.setenv(system_route._RESOURCE_HANDLE_PROFILE_ENV, "1")
+        assert "resource_profile" not in _get(client).json()
+

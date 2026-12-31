@@ -634,17 +634,29 @@ def test_report_job_lane_rides_the_real_tracker() -> None:
 
 
 
-def test_registered_dataset_image_lab_is_owned_by_datasets_visualize_stage() -> None:
-    """The registered-dataset matrix/assay belongs to Datasets, while
-    general paste/upload matrix exploration stays in Visualization."""
+def test_dataset_matrix_tools_have_one_owner_and_generic_inspector_is_retained() -> None:
+    """The dataset-bound Image Lab and freeform matrix editor have one
+    Datasets owner; Visualization retains its generic result inspector."""
     datasets_page = _read(FEATURES / "datasets" / "DatasetsPage.tsx")
     visualization_page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
 
-    assert 'import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";' in datasets_page
-    assert '<ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />' in datasets_page
+    image_lab_import = 'import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";'
+    image_lab_mount = '<ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />'
+    assert datasets_page.count(image_lab_import) == 1, (
+        "Image Lab must have exactly one import in the Datasets workflow"
+    )
+    assert datasets_page.count(image_lab_mount) == 1, (
+        "the registered-dataset matrix panel must be mounted exactly once"
+    )
     assert "const [imageLabResult, setImageLabResult]" in datasets_page
     assert "imageLabResult?.rows" in datasets_page
     assert "imageLabResult?.figures" in datasets_page
+    # The freeform editor's ROI table and both figures join the same
+    # stage-result/download aggregation rather than remaining panel-local.
+    assert "const [freeformHeatmapResult, setFreeformHeatmapResult]" in datasets_page
+    assert "freeformHeatmapResult?.rows" in datasets_page
+    assert "freeformHeatmapResult?.figures" in datasets_page
+    assert '<HeatmapMatrixExplorer onResult={setFreeformHeatmapResult} />' in datasets_page
 
     visualize_start = datasets_page.index('{stage === "visualize" && (')
     export_start = datasets_page.index('{stage === "export" && (', visualize_start)
@@ -653,9 +665,19 @@ def test_registered_dataset_image_lab_is_owned_by_datasets_visualize_stage() -> 
 
     assert "ImageLabMatrixPanel" not in visualization_page
     assert "imageLabResult" not in visualization_page
-    # General-purpose matrices remain owned by the general Visualization workflow.
-    assert "HeatmapMatrixExplorer" in visualization_page
-    assert "HeatmapExplorerPanel" in visualization_page
+    heatmap_import = 'import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExplorer";'
+    assert datasets_page.count(heatmap_import) == 1, (
+        "the freeform matrix explorer must have exactly one Datasets import"
+    )
+    assert datasets_page.count("<HeatmapMatrixExplorer") == 1, (
+        "the freeform matrix explorer must be mounted exactly once"
+    )
+    assert "HeatmapMatrixExplorer" not in visualization_page, (
+        "the freeform matrix editor must not be duplicated in Visualization"
+    )
+    # Generic inspection remains on generated statistical/interactive results;
+    # the freeform matrix editor is no longer mounted in the general workspace.
+    assert "HeatmapExplorerPanel" not in visualization_page
 
 
 def test_similarity_scan_emits_stage_owned_visualization_and_download_result() -> None:

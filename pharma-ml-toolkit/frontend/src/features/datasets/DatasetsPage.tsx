@@ -24,7 +24,6 @@ import { DatasetTableUtilitiesLane } from "./DatasetTableUtilitiesLane";
 import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
 import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExplorer";
-import { HeatmapExplorerPanel } from "@/features/visualization/HeatmapExplorerPanel";
 import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
 import { LegacyDatasetUtilitiesPanel } from "./LegacyDatasetUtilitiesPanel";
 import { TableToolsPanel } from "./TableToolsPanel";
@@ -784,6 +783,7 @@ export function DatasetsPage({
   // Registered-dataset Image Lab is owned by this workflow; its matrix and
   // assay results join the same stage-level visualization/download pipeline.
   const [imageLabResult, setImageLabResult] = useState<StageResultPayload | null>(null);
+  const [freeformHeatmapResult, setFreeformHeatmapResult] = useState<StageResultPayload | null>(null);
   const [similarityBenchmarkResult, setSimilarityBenchmarkResult] = useState<StageResultPayload | null>(null);
 
   // stage 8: export
@@ -2019,10 +2019,6 @@ export function DatasetsPage({
     }
   }, [exportArtifact]);
 
-  const handleFreeformHeatmapResult = useCallback((_result: StageResultPayload | null) => {
-    // The freeform matrix explorer owns its ROI CSV download; its result
-    // remains local to the panel and does not replace the dataset artifact.
-  }, []);
 
   const selectedColumns = selected?.columns ?? [];
   const numericCandidates = selected?.feature_names ?? [];
@@ -2111,18 +2107,30 @@ export function DatasetsPage({
       const rows = [
         ...(statResult === null ? [] : metricRows(statResult.stats, "stat")),
         ...(imageLabResult?.rows ?? []),
+        ...(freeformHeatmapResult?.rows ?? []),
         ...(similarityBenchmarkResult?.rows ?? []),
       ];
-      const figures = [...(imageLabResult?.figures ?? [])];
+      const figures = [
+        ...(imageLabResult?.figures ?? []),
+        ...(freeformHeatmapResult?.figures ?? []),
+      ];
       const artifacts = [
         statResult === null ? null : statResult.artifact,
         chemFigureResult === null ? null : chemFigureResult.artifact,
         ...(imageLabResult?.artifacts ?? []),
+        ...(freeformHeatmapResult?.artifacts ?? []),
       ].filter((artifact): artifact is ArtifactView => artifact !== null);
       return (
-        rows.length > 0 || figures.length > 0 || artifacts.length > 0
+        rows.length > 0 ||
+        figures.length > 0 ||
+        artifacts.length > 0
       )
-        ? { title: "Dataset visualization", rows, figures, artifacts }
+        ? {
+            title: "Dataset visualization",
+            rows,
+            figures,
+            artifacts,
+          }
         : null;
     }
     return null;
@@ -2139,6 +2147,7 @@ export function DatasetsPage({
     statResult,
     chemFigureResult,
     imageLabResult,
+    freeformHeatmapResult,
     similarityBenchmarkResult,
   ]);
 
@@ -3872,15 +3881,12 @@ export function DatasetsPage({
           <CardHeader>
             <CardTitle className="text-base">Dataset matrix tools</CardTitle>
             <CardDescription>
-              Build an assay matrix from the selected dataset or inspect a pasted numeric matrix with a selectable region of interest.
+              Build an assay matrix from the selected dataset or paste/load a CSV, TSV or TXT numeric matrix. Inspect a selectable ROI, local statistics and histogram; download the ROI table and figures from this stage.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />
-            <HeatmapMatrixExplorer onResult={handleFreeformHeatmapResult} />
-            {/* the legacy paste-a-matrix explorer relocated beside the
-                registered-dataset lane (the absorbed tranche's intent) */}
-            <HeatmapExplorerPanel />
+            <HeatmapMatrixExplorer onResult={setFreeformHeatmapResult} />
           </CardContent>
         </Card>
         <Card>

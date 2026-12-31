@@ -1,6 +1,6 @@
 /**
  * Browser-side table utilities for the desktop Studio (Datasets
- * workspace's Table tools panel and Visualization workspace's heatmap
+ * workspace's Table tools panel and Datasets workspace's matrix
  * explorer).
  *
  * These pure functions carry the table/data operations that exist in

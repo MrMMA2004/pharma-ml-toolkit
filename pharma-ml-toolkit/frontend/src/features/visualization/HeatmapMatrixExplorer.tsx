@@ -11,6 +11,7 @@ import type { StageResultPayload } from "@/components/workflow/StageVisualizatio
 import type { PlotTrace } from "@/components/charts/PlotlyFigure";
 import {
   histogramForMatrix,
+  MATRIX_MAX_TEXT_CHARS,
   normalizeRegion,
   parseNumericMatrix,
   rowsForRegion,
@@ -38,6 +39,14 @@ const COLOUR_STOPS: Record<ColourMap, readonly (readonly [number, number, number
   inferno: [[0, 0, 4], [87, 16, 110], [188, 55, 84], [249, 142, 9], [252, 255, 164]],
   grayscale: [[24, 24, 27], [80, 80, 86], [140, 140, 146], [200, 200, 205], [250, 250, 252]],
 };
+
+function colourMapGradient(map: ColourMap): string {
+  const stops = COLOUR_STOPS[map].map(([red, green, blue], index, all) => {
+    const percentage = (index / Math.max(1, all.length - 1)) * 100;
+    return `rgb(${red}, ${green}, ${blue}) ${percentage}%`;
+  });
+  return `linear-gradient(to right, ${stops.join(", ")})`;
+}
 
 function colourAt(value: number, minimum: number, maximum: number, map: ColourMap): string {
   const scale = COLOUR_STOPS[map];
@@ -101,6 +110,7 @@ function matrixPayload(
       count: stats.count,
       missing_cells: stats.missing,
       mean: stats.mean,
+      median: stats.median,
       minimum: stats.minimum,
       maximum: stats.maximum,
       population_sd: stats.standardDeviation,
@@ -196,6 +206,7 @@ export function HeatmapMatrixExplorer({
   readonly onResult?: (payload: StageResultPayload | null) => void;
 }) {
   const [matrixText, setMatrixText] = useState(SAMPLE_MATRIX);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [colourMap, setColourMap] = useState<ColourMap>("viridis");
   const [hover, setHover] = useState<{ row: number; column: number } | null>(null);
   const [drag, setDrag] = useState<{ rowStart: number; columnStart: number; rowEnd: number; columnEnd: number } | null>(null);
@@ -280,15 +291,18 @@ export function HeatmapMatrixExplorer({
   };
 
   return (
-    <Card className="mt-4" data-testid="freeform-heatmap-explorer">
+    <section role="region" aria-label="Matrix heatmap explorer">
+      <Card className="mt-4" data-testid="freeform-heatmap-explorer">
       <CardHeader>
         <CardTitle className="text-base">Free-form heatmap explorer</CardTitle>
         <CardDescription>
-          Paste a numeric matrix (CSV, TSV, semicolon or whitespace separated).
+          Paste or load a numeric matrix (CSV, TSV, semicolon or whitespace separated).
           Optional column headers and row-label columns are detected. Hover any
           cell, drag a rectangular region of interest, inspect its statistics,
           and use the stage Download panel for the complete ROI table and charts.
-          Limits: 100 rows, 100 columns and 5,000 cells per matrix.
+          The preloaded example is demonstration data only; replace it before
+          interpreting or exporting scientific results. Limits: 100 rows, 100
+          columns and 5,000 cells per matrix.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -300,8 +314,42 @@ export function HeatmapMatrixExplorer({
             maxLength={1_000_000}
             spellCheck={false}
             value={matrixText}
-            onChange={(event) => setMatrixText(event.target.value)}
+            onChange={(event) => {
+              setMatrixText(event.target.value);
+              setFileError(null);
+            }}
             className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+          />
+          <span className="mt-2 block text-[10px] text-[var(--color-muted-foreground)]">
+            Load CSV, TSV or TXT files up to 1 MB. File contents stay in this webview.
+          </span>
+          <input
+            aria-label="Load matrix file (CSV, TSV, TXT; max 1 MB)"
+            type="file"
+            accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+            className="mt-1 block w-full text-xs"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              if (file.size > MATRIX_MAX_TEXT_CHARS) {
+                setFileError("The selected matrix file exceeds the 1 MB limit.");
+                return;
+              }
+              void file.text().then((text) => {
+                if (text.length > MATRIX_MAX_TEXT_CHARS) {
+                  setFileError("The selected matrix file exceeds the 1,000,000 character limit.");
+                  return;
+                }
+                setMatrixText(text);
+                setFileError(null);
+                setHover(null);
+                setDrag(null);
+                dragRef.current = false;
+              }).catch(() => {
+                setFileError("The selected matrix file could not be read as text.");
+              });
+            }}
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_repeat(4,minmax(4rem,0.35fr))]">
@@ -339,10 +387,22 @@ export function HeatmapMatrixExplorer({
             />
           ))}
         </div>
+        <div className="rounded-md border border-[var(--color-border)] px-3 py-2">
+          <div
+            role="img"
+            aria-label="Heatmap colormap scale"
+            className="h-2 w-full rounded"
+            style={{ background: colourMapGradient(colourMap) }}
+          />
+          <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--color-muted-foreground)]">
+            <span>{formatNumber(bounds.minimum)}</span>
+            <span>{formatNumber(bounds.maximum)}</span>
+          </div>
+        </div>
 
-        {parsed.error !== null ? (
+        {fileError !== null || parsed.error !== null ? (
           <p role="alert" className="rounded-md border border-[var(--color-destructive)] px-3 py-2 text-xs">
-            {parsed.error}
+            {fileError ?? parsed.error}
           </p>
         ) : null}
 
@@ -459,11 +519,12 @@ export function HeatmapMatrixExplorer({
                     </span>
                   </div>
                 ) : null}
-                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {[
                     ["Values", String(stats.count)],
                     ["Missing", String(stats.missing)],
                     ["Mean", formatNumber(stats.mean)],
+                    ["Median", formatNumber(stats.median)],
                     ["Min", formatNumber(stats.minimum)],
                     ["Max", formatNumber(stats.maximum)],
                   ].map(([label, value]) => (
@@ -510,5 +571,6 @@ export function HeatmapMatrixExplorer({
         ) : null}
       </CardContent>
     </Card>
+    </section>
   );
 }

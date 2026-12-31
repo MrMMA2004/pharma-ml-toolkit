@@ -85,6 +85,7 @@ describe("heatmap ROI analysis", () => {
       count: 3,
       missing: 1,
       mean: 2,
+      median: 2,
       minimum: 1,
       maximum: 3,
       standardDeviation: Math.sqrt(2 / 3),
