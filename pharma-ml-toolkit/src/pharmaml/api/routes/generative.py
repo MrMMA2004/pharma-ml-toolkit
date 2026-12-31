@@ -78,6 +78,7 @@ from pharmaml.application.generative import (
 )
 from pharmaml.chem.selfies_codec import (
     batch_smiles_to_selfies,
+    selfies_roundtrip_report,
     selfies_to_smiles,
 )
 from pharmaml.exceptions import (
@@ -128,6 +129,12 @@ class ScoreTransformPreviewRequest(BaseModel):
     transform: str = Field(default="DoubleSigmoid", min_length=1, max_length=80)
     params: dict[str, float] = Field(default_factory=dict, max_length=8)
     alerts: list[str] = Field(default_factory=list, max_length=50)
+
+
+class SelfiesRoundtripRequest(BaseModel):
+    """Audit a bounded SMILES batch through the production SELFIES codec."""
+
+    smiles: list[str] = Field(min_length=1, max_length=50)
 
 
 class PriorTrainRequest(BaseModel):
@@ -844,6 +851,149 @@ def generative_score_transform_preview(
             "by RawComponentObjective. Invalid SMILES receive a zero score and are marked. "
             "Custom-alert matches are rule-based SMARTS flags, not clinical or toxicity conclusions. "
             "Standardization is reported separately and does not change the scored input molecule."
+        ),
+    }
+
+
+@router.post("/selfies/roundtrip")
+def generative_selfies_roundtrip(
+    req: SelfiesRoundtripRequest,
+    request: Request,
+) -> dict[str, Any]:
+    """Encode and decode up to 50 SMILES and audit canonical round-trip fidelity.
+
+    The route exposes the same SELFIES codec used by the Generative AI
+    prior/evolution engines. Every input row is retained in the response
+    and CSV artifact, including rows rejected by RDKit or the encoder.
+    """
+    try:
+        from rdkit import Chem, rdBase
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "RDKit is required for the SELFIES round-trip audit. "
+                "Install the Chemistry extra (pip install -e '.[chem]')."
+            ),
+        ) from exc
+
+    smiles = [value.strip() for value in req.smiles if value and value.strip()]
+    if not smiles:
+        raise HTTPException(
+            status_code=422,
+            detail="Pass at least one non-empty SMILES string.",
+        )
+    if len(smiles) > 50:
+        raise HTTPException(
+            status_code=422,
+            detail="At most 50 molecules are accepted per SELFIES round-trip audit.",
+        )
+    if any(len(value) > 4096 for value in smiles):
+        raise HTTPException(
+            status_code=422,
+            detail="Each SMILES entry is limited to 4096 characters.",
+        )
+
+    try:
+        encoded_batch = batch_smiles_to_selfies(smiles)
+        audit = selfies_roundtrip_report(smiles)
+    except DependencyError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    encode_errors = {index: message for index, _value, message in encoded_batch.errors}
+    rows: list[dict[str, Any]] = []
+    for index, value in enumerate(smiles):
+        encoded = encoded_batch.selfies[index]
+        original_mol = Chem.MolFromSmiles(value)
+        decoded: str | None = None
+        error: str | None = None
+        if original_mol is None:
+            error = "RDKit could not parse the input SMILES."
+        elif encoded is None:
+            error = encode_errors.get(index, "The SELFIES encoder rejected this molecule.")
+        else:
+            try:
+                decoded = selfies_to_smiles(encoded)
+            except (DataValidationError, DependencyError) as exc:
+                error = str(exc)
+
+        decoded_mol = Chem.MolFromSmiles(decoded) if decoded is not None else None
+        canonical_match = bool(
+            original_mol is not None
+            and decoded_mol is not None
+            and Chem.MolToSmiles(original_mol) == Chem.MolToSmiles(decoded_mol)
+        )
+        if error is None and not canonical_match:
+            error = (
+                "The decoded molecule did not match the input's canonical "
+                "RDKit SMILES."
+                if decoded_mol is not None
+                else "The decoded SMILES could not be parsed by RDKit."
+            )
+        rows.append({
+            "index": index,
+            "smiles": value,
+            "selfies": encoded,
+            "decoded": decoded,
+            "canonicalMatch": canonical_match,
+            "ok": canonical_match and error is None,
+            "error": error,
+        })
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow([
+        "index", "smiles", "selfies", "decoded",
+        "canonical_match", "ok", "error",
+    ])
+    for row in rows:
+        writer.writerow([
+            row["index"],
+            row["smiles"],
+            row["selfies"],
+            row["decoded"],
+            row["canonicalMatch"],
+            row["ok"],
+            row["error"],
+        ])
+
+    artifact = request.app.state.artifact_store.register(
+        kind="table",
+        filename="selfies-roundtrip-audit.csv",
+        content_type="text/csv; charset=utf-8",
+        data=output.getvalue().encode("utf-8"),
+        meta={
+            "format": "csv",
+            "molecule_count": len(smiles),
+            "canonical_match_count": audit.n_canonical_match,
+            "fidelity": audit.fidelity,
+            "rdkit_version": str(rdBase.rdkitVersion),
+        },
+        provenance={
+            "workflow": "generative",
+            "source": "selfies-roundtrip-audit",
+        },
+    )
+    return {
+        "nInput": audit.n_input,
+        "nParsed": audit.n_parsed,
+        "nEncoded": audit.n_encoded,
+        "nDecoded": audit.n_decoded,
+        "nCanonicalMatch": audit.n_canonical_match,
+        "fidelity": audit.fidelity,
+        "alphabetSize": audit.alphabet_size,
+        "maxSelfiesLen": audit.max_selfies_len,
+        "meanSelfiesLen": audit.mean_selfies_len,
+        "encodeErrors": [list(item) for item in audit.encode_errors],
+        "mismatchExamples": [list(item) for item in audit.mismatch_examples],
+        "rows": rows,
+        "rdkitVersion": str(rdBase.rdkitVersion),
+        "artifact": artifact.view(),
+        "scientific_note": (
+            "Round-trip fidelity is the fraction of input rows that are "
+            "RDKit-parseable, SELFIES-encodable, decodable and canonical-SMILES "
+            "equal. Invalid or rejected rows remain visible and are never "
+            "silently dropped."
         ),
     }
 
