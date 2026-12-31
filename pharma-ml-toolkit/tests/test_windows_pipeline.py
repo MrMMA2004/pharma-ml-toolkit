@@ -118,7 +118,10 @@ def test_windows_release_workflow_is_registered_for_the_repo_topology() -> None:
     # (workspace root) resolve the SAME directory
     assert "RELEASE_DIR: ${{ github.workspace }}/pharma-ml-toolkit/release/windows" in src
     assert "path: ${{ env.RELEASE_DIR }}" in src
-    assert "files: ${{ env.RELEASE_DIR }}/*" in src
+    # The tag-only publish job downloads the build artifact into
+    # release/windows before attaching files; it is intentionally not
+    # the absolute workspace path used by the build job upload above.
+    assert "files: release/windows/*" in src
     # and no unprefixed leftover of the old relative form remains
     assert "path: release/windows/" not in src, (
         "upload-artifact resolves paths against the workspace root — the "
