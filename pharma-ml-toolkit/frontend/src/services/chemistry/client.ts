@@ -251,7 +251,7 @@ export interface StructureConvertResult {
   readonly notes: readonly string[];
   readonly rdkitVersion: string;
   readonly seed: number;
-  readonly artifact: ArtifactView;
+  readonly artifact: ArtifactView | null;
   readonly scientificNote: string;
 }
 
@@ -1800,7 +1800,10 @@ export function parseStructureConvertResult(
     seed,
     rdkitVersion,
     notes,
-    artifact: parseArtifactView(r["artifact"], `${what} artifact`),
+    artifact:
+      r["artifact"] === null
+        ? null
+        : parseArtifactView(r["artifact"], `${what} artifact`),
     scientificNote,
   };
 }
