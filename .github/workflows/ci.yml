@@ -1378,6 +1378,9 @@ jobs:
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
           $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP "pharmaml-webview2-$($env:GITHUB_RUN_ID)"
           $env:PHARMAML_STUDIO_DATA = Join-Path $env:RUNNER_TEMP "pharmaml-studio-data-$($env:GITHUB_RUN_ID)"
+          # CI-only resource-route profiling; the installed product default
+          # and every ordinary API response remain unchanged.
+          $env:PHARMAML_RESOURCE_PROFILE_HANDLES = "1"
           New-Item -ItemType Directory -Force $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
           New-Item -ItemType Directory -Force $env:PHARMAML_STUDIO_DATA | Out-Null
 

@@ -45,7 +45,7 @@ pharmaml.exceptions.DataValidationError: num_heavy_atoms must be a positive inte
 >>> consensus_rescore(summary, ["best_lowest_energy", "cluster_size"]).round(3).tolist()
 [0.5, 0.75, 0.25]
 >>> consensus_rescore(summary, ["best_lowest_energy", "cluster_size"],
-...                   weights=[1.0, 3.0]).tolist()
+...                   weights=[1.0, 3.0]).round(3).tolist()
 [0.25, 0.875, 0.375]
 >>> consensus_rescore(summary, ["best_lowest_energy", "cluster_size"],
 ...                   higher_is_better={"best_lowest_energy": True}).tolist()

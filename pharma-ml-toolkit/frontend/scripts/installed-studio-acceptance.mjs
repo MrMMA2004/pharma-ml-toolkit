@@ -518,6 +518,7 @@ async function main() {
     resourceSamples: [],
     javascriptHeapSamples: [],
     systemApiRequests: { resources: 0, computeScheduler: 0 },
+    resourceHandleProfileSamples: [],
     checks: {},
     verdict: "running",
   };
@@ -566,7 +567,7 @@ async function main() {
     page.on("console", (message) => {
       if (message.type() === "error") report.consoleErrors.push(message.text());
     });
-    page.on("response", (response) => {
+    page.on("response", async (response) => {
       const url = response.url();
       const status = response.status();
       if (url.includes("/api/v1/") && (status >= 400 || status === 422)) {
@@ -578,6 +579,21 @@ async function main() {
       }
       if (url.includes("/api/v1/system/resources")) {
         report.systemApiRequests.resources += 1;
+        if (response.status() === 200) {
+          try {
+            const body = await response.json();
+            if (body?.resource_profile && typeof body.resource_profile === "object") {
+              report.resourceHandleProfileSamples.push({
+                at: new Date().toISOString(),
+                ...body.resource_profile,
+              });
+            }
+          } catch (error) {
+            report.pageErrors.push(
+              "Unable to decode resource handle profile: " + String(error),
+            );
+          }
+        }
       }
       if (url.includes("/api/v1/system/compute-scheduler")) {
         report.systemApiRequests.computeScheduler += 1;
@@ -927,6 +943,49 @@ async function main() {
         grouped.get(name).threads.push(metrics.threads);
       }
     }
+    const handleProfileStages = [
+      ["job_manager", "before_job_manager", "after_job_manager"],
+      ["host_system_pre_temperature", "after_job_manager", "before_cpu_temperature"],
+      ["cpu_temperature", "before_cpu_temperature", "after_cpu_temperature"],
+      ["host_system_post_temperature", "after_cpu_temperature", "after_system"],
+      ["process", "after_system", "after_process"],
+      ["gpu", "after_process", "after_gpu"],
+    ];
+    const handleProfileDeltas = {};
+    for (const [name, startKey, endKey] of handleProfileStages) {
+      const deltas = report.resourceHandleProfileSamples
+        .map((sample) => {
+          const start = sample[startKey];
+          const end = sample[endKey];
+          return Number.isFinite(start) && Number.isFinite(end)
+            ? end - start
+            : null;
+        })
+        .filter(Number.isFinite)
+        .sort((a, b) => a - b);
+      const mid = Math.floor(deltas.length / 2);
+      handleProfileDeltas[name] = {
+        sampleCount: deltas.length,
+        positiveSamples: deltas.filter((value) => value > 0).length,
+        negativeSamples: deltas.filter((value) => value < 0).length,
+        zeroSamples: deltas.filter((value) => value === 0).length,
+        medianDelta: deltas.length
+          ? (deltas.length % 2 ? deltas[mid] : (deltas[mid - 1] + deltas[mid]) / 2)
+          : null,
+        meanDelta: deltas.length
+          ? deltas.reduce((sum, value) => sum + value, 0) / deltas.length
+          : null,
+        maxDelta: deltas.length ? Math.max(...deltas) : null,
+      };
+    }
+    report.resourceHandleProfileSummary = {
+      sampleCount: report.resourceHandleProfileSamples.length,
+      stages: handleProfileDeltas,
+      note: report.resourceHandleProfileSamples.length
+        ? "per-request GetProcessHandleCount deltas; positive stage deltas identify the route section retaining Windows handles"
+        : "not enabled — PHARMAML_RESOURCE_PROFILE_HANDLES was not set for the installed backend",
+    };
+
     const cpuSamples = report.resourceSamples
       .map((sample) => sample.system?.cpuPercent)
       .filter(Number.isFinite);

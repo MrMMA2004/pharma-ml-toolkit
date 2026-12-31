@@ -469,3 +469,40 @@ class TestGpuTelemetryLane:
         block = system_module._gpu_block()
         assert block["available"] is False
         assert block["devices"] == []
+
+
+class TestResourceHandleProfile:
+    """The installed Windows soak can attribute handle growth to one route stage."""
+
+    def test_handle_profile_is_absent_without_the_ci_flag(
+        self, client, monkeypatch
+    ):
+        import pharmaml.api.routes.system as sysroute
+
+        monkeypatch.delenv("PHARMAML_RESOURCE_PROFILE_HANDLES", raising=False)
+        monkeypatch.setattr(sysroute, "_resource_handle_profile_enabled", lambda: False)
+        response = client.get("/api/v1/system/resources", headers=auth_headers())
+        assert response.status_code == 200
+        assert "resource_profile" not in response.json()
+
+    def test_handle_profile_measures_each_resource_stage_without_opening_handles(
+        self, client, monkeypatch
+    ):
+        import pharmaml.api.routes.system as sysroute
+
+        counts = iter([100, 100, 101, 105, 106, 107, 111])
+        monkeypatch.setattr(sysroute, "_resource_handle_profile_enabled", lambda: True)
+        monkeypatch.setattr(sysroute, "_resource_process_handle_count", lambda: next(counts))
+
+        response = client.get("/api/v1/system/resources", headers=auth_headers())
+
+        assert response.status_code == 200, response.text
+        assert response.json()["resource_profile"] == {
+            "before_job_manager": 100,
+            "after_job_manager": 100,
+            "before_cpu_temperature": 101,
+            "after_cpu_temperature": 105,
+            "after_system": 106,
+            "after_process": 107,
+            "after_gpu": 111,
+        }

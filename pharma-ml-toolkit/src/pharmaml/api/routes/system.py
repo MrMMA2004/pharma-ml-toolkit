@@ -271,20 +271,34 @@ def _disk_block() -> dict:
     }
 
 
-def _psutil_system() -> dict | None:
-    """The rich block when psutil is importable, else ``None`` (the
-    caller degrades to the stdlib subset)."""
+def _psutil_system(
+    handle_profile: dict[str, int | None] | None = None,
+) -> dict | None:
+    """The rich block when psutil is importable, else ``None``.
+
+    The optional handle-profile seam is activated only by the installed
+    Windows CI soak. It splits ordinary psutil host sampling from the
+    COM/WMI temperature fallback so per-request handle growth can be
+    attributed to the correct substage.
+    """
     try:
         import psutil
     except Exception:  # noqa: BLE001 — optionality is the designed state
         return None
     vm = psutil.virtual_memory()
     sw = psutil.swap_memory()
+    cpu_percent = psutil.cpu_percent(interval=None)
+    disk = _disk_block()
+    if handle_profile is not None:
+        handle_profile["before_cpu_temperature"] = _resource_process_handle_count()
+    cpu_temperature = _monitored_cpu_temperature_block(psutil)
+    if handle_profile is not None:
+        handle_profile["after_cpu_temperature"] = _resource_process_handle_count()
     return {
         "cpu_count": os.cpu_count(),
         # non-blocking since-last-call semantics (psutil's own contract:
         # the first observation after import is 0.0 — stated, not hidden)
-        "cpu_percent": psutil.cpu_percent(interval=None),
+        "cpu_percent": cpu_percent,
         "loadavg": _loadavg_or_none(),
         "memory": {
             "total": vm.total,
@@ -298,13 +312,12 @@ def _psutil_system() -> dict | None:
             "free": sw.free,
             "percent": sw.percent,
         },
-        "disk": _disk_block(),
+        "disk": disk,
         # part29 Phase E — the provider-adapter lane (the bounded-probe
         # monitor: psutil primary, the WMI thermal-zone fallback on
         # Windows, last-valid caching with stale labelling)
-        "cpu_temperature": _monitored_cpu_temperature_block(psutil),
+        "cpu_temperature": cpu_temperature,
     }
-
 
 # A kernel driver reports an unreadable thermal zone as absolute zero
 # (-273.15 °C). That sentinel is not a temperature: the GitHub Actions
@@ -384,22 +397,92 @@ def _process_block() -> dict:
     return block
 
 
+# Optional CI-only instrumentation for the installed Windows soak. This
+# uses GetCurrentProcess (a pseudo-handle) rather than OpenProcess, so
+# measuring the count does not itself allocate a process handle.
+_RESOURCE_HANDLE_PROFILE_ENV = "PHARMAML_RESOURCE_PROFILE_HANDLES"
+_RESOURCE_HANDLE_PROFILE_LOCK = threading.Lock()
+_RESOURCE_HANDLE_COUNT_READER = None
+
+
+def _resource_handle_profile_enabled() -> bool:
+    return (
+        sys.platform == "win32"
+        and os.environ.get(_RESOURCE_HANDLE_PROFILE_ENV) == "1"
+    )
+
+
+def _resource_process_handle_count() -> int | None:
+    """Read this process's handle count without opening another process handle."""
+    global _RESOURCE_HANDLE_COUNT_READER
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+
+        with _RESOURCE_HANDLE_PROFILE_LOCK:
+            reader = _RESOURCE_HANDLE_COUNT_READER
+            if reader is None:
+                kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                get_current_process = kernel32.GetCurrentProcess
+                get_current_process.restype = ctypes.c_void_p
+                get_handle_count = kernel32.GetProcessHandleCount
+                get_handle_count.argtypes = (
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_ulong),
+                )
+                get_handle_count.restype = ctypes.c_int
+
+                def reader() -> int | None:
+                    count = ctypes.c_ulong()
+                    ok = get_handle_count(
+                        get_current_process(), ctypes.byref(count)
+                    )
+                    return int(count.value) if ok else None
+
+                _RESOURCE_HANDLE_COUNT_READER = reader
+        return reader()
+    except Exception:  # noqa: BLE001 — diagnostics must never break telemetry
+        return None
+
+
 @router.get("/resources")
 def resources(request: Request) -> dict:
     """The §15 resource snapshot (see the module docstring for scope)."""
+    handle_profile: dict[str, int | None] | None = None
+    if _resource_handle_profile_enabled():
+        handle_profile = {
+            "before_job_manager": _resource_process_handle_count(),
+        }
+
     state = request.app.state
     jobs = state.job_manager.list_jobs()
+    if handle_profile is not None:
+        handle_profile["after_job_manager"] = _resource_process_handle_count()
+
     by_state = {s: 0 for s in _JOB_STATES}
     for job in jobs:
         job_state = job.get("state")
         if job_state in by_state:
             by_state[job_state] += 1
-    rich = _psutil_system()
-    return {
+
+    rich = _psutil_system(handle_profile)
+    if handle_profile is not None:
+        handle_profile["after_system"] = _resource_process_handle_count()
+
+    process = _process_block()
+    if handle_profile is not None:
+        handle_profile["after_process"] = _resource_process_handle_count()
+
+    gpu = _gpu_block()
+    if handle_profile is not None:
+        handle_profile["after_gpu"] = _resource_process_handle_count()
+
+    response = {
         "source": "psutil" if rich is not None else "stdlib-fallback",
         "backend": {"name": "pharmaml", "version": pharmaml.__version__},
         "system": rich if rich is not None else _stdlib_system(),
-        "process": _process_block(),
+        "process": process,
         "jobs": {
             "active": sum(by_state[s] for s in _ACTIVE_STATES),
             "by_state": by_state,
@@ -409,9 +492,12 @@ def resources(request: Request) -> dict:
                 "persistence contract is unchanged)."
             ),
         },
-        "gpu": _gpu_block(),
+        "gpu": gpu,
         "scope": _SCOPE,
     }
+    if handle_profile is not None:
+        response["resource_profile"] = handle_profile
+    return response
 
 
 # ---------------------------------------------------------------------------
