@@ -35,6 +35,7 @@ vi.mock("@/services/runs/client", () => ({
 }));
 
 import { RunLineage } from "@/components/runs/RunLineage";
+import type { HPOReport } from "@/services/runs/types";
 import { en } from "@/services/i18n";
 import type { ExperimentRun, RunSummary } from "@/services/runs/types";
 
@@ -196,7 +197,7 @@ describe("RunLineage (part16 §15.2)", () => {
   });
 
   it("renders a DL objective-holdout HPO report without presenting it as CV", async () => {
-    const report = {
+    const report: HPOReport = {
       schema: "pharmaml-hpo-report/1" as const,
       workflow_family: "tabular_dl",
       search_algorithm: "random",
