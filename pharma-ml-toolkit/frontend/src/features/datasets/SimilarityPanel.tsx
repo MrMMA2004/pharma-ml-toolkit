@@ -13,7 +13,7 @@
  * scientific value comes from the backend response.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { downloadJson } from "@/services/downloadJson";
