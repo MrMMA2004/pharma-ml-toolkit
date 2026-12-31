@@ -41,6 +41,13 @@ const TEXT_BYTES = new Uint8Array([
   0x63, 0x6f, 0x6d, 0x70, 0x6f, 0x75, 0x6e, 0x64, 0x2c, 0x6c, 0x6f, 0x67,
 ]);
 const JSON_BYTES = new TextEncoder().encode('{"rows": 1}');
+const SMI_BYTES = new TextEncoder().encode("CCO ethanol\\nCCN ethylamine\\n");
+const SDF_BYTES = new TextEncoder().encode(
+  "ethanol\\n  RDKit          3D\\n\\n" +
+    "  3  2  0  0  0  0  0  0  0  0999 V2000\\n" +
+    "M  END\\n" +
+    "$$\\n",
+);
 
 function view(overrides: Partial<ArtifactView> = {}): ArtifactView {
   return {
@@ -293,4 +300,100 @@ describe("the .bin defect class (part30 Phase 5)", () => {
       }),
     ).rejects.toBeInstanceOf(ArtifactFormatMismatchError);
   });
+
+  it("accepts a registered SMI file only when it is non-empty UTF-8 text", async () => {
+    await arrange(
+      {
+        filename: "structures.smi",
+        content_type: "chemical/x-daylight-smiles; charset=utf-8",
+      },
+      new Blob([SMI_BYTES], { type: "chemical/x-daylight-smiles" }),
+      "structures.smi",
+    );
+    const saved = await saveArtifact({
+      artifact_id: "art-bin1",
+      filename: "structures.smi",
+      sha256: "a".repeat(64),
+    });
+    expect(saved.saved).toBe(true);
+    const payload = invokeMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload["extension"]).toBe("smi");
+  });
+
+  it("refuses binary bytes disguised as an SMI file", async () => {
+    await arrange(
+      {
+        filename: "structures.smi",
+        content_type: "chemical/x-daylight-smiles; charset=utf-8",
+      },
+      new Blob([PNG_BYTES], { type: "chemical/x-daylight-smiles" }),
+      "structures.smi",
+    );
+    await expect(
+      saveArtifact({
+        artifact_id: "art-bin1",
+        filename: "structures.smi",
+        sha256: "a".repeat(64),
+      }),
+    ).rejects.toBeInstanceOf(ArtifactFormatMismatchError);
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts an SDF only when every record has M END and a $$$$ delimiter", async () => {
+    await arrange(
+      {
+        filename: "structures.sdf",
+        content_type: "chemical/x-mdl-sdfile; charset=utf-8",
+      },
+      new Blob([SDF_BYTES], { type: "chemical/x-mdl-sdfile" }),
+      "structures.sdf",
+    );
+    const saved = await saveArtifact({
+      artifact_id: "art-bin1",
+      filename: "structures.sdf",
+      sha256: "a".repeat(64),
+    });
+    expect(saved.saved).toBe(true);
+    const payload = invokeMock.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload["extension"]).toBe("sdf");
+  });
+
+  it("refuses an SDF without a complete MDL record delimiter", async () => {
+    await arrange(
+      {
+        filename: "structures.sdf",
+        content_type: "chemical/x-mdl-sdfile; charset=utf-8",
+      },
+      new Blob(["ethanol\\nM  END\\n"], { type: "chemical/x-mdl-sdfile" }),
+      "structures.sdf",
+    );
+    await expect(
+      saveArtifact({
+        artifact_id: "art-bin1",
+        filename: "structures.sdf",
+        sha256: "a".repeat(64),
+      }),
+    ).rejects.toBeInstanceOf(ArtifactFormatMismatchError);
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses an SDF record without the MDL M END terminator", async () => {
+    await arrange(
+      {
+        filename: "structures.sdf",
+        content_type: "chemical/x-mdl-sdfile; charset=utf-8",
+      },
+      new Blob(["ethanol\\n$$$$\\n"], { type: "chemical/x-mdl-sdfile" }),
+      "structures.sdf",
+    );
+    await expect(
+      saveArtifact({
+        artifact_id: "art-bin1",
+        filename: "structures.sdf",
+        sha256: "a".repeat(64),
+      }),
+    ).rejects.toBeInstanceOf(ArtifactFormatMismatchError);
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
 });
