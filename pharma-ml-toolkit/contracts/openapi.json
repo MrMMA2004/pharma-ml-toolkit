@@ -18442,7 +18442,7 @@
     },
     "/api/v1/chemistry/structures/convert": {
       "post": {
-        "description": "Convert up to 30 pasted SMILES using the maintained RDKit structure engine.\n\nThe generated file is a normal session artifact and is downloaded through\nthe same SHA-256-verified Tauri Save As path as other workflow outputs.\nNo user-supplied filesystem path is accepted.",
+        "description": "Convert up to 30 pasted SMILES using the maintained RDKit structure engine.\n\nWhen at least one row converts, the generated file is a normal session\nartifact and is downloaded through the same SHA-256-verified Tauri Save As\npath as other workflow outputs. All-invalid batches return their row errors\nwithout registering an empty file. No user-supplied path is accepted.",
         "operationId": "structures_convert_api_v1_chemistry_structures_convert_post",
         "requestBody": {
           "content": {
