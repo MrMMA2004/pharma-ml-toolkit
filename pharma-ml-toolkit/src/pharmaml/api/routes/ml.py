@@ -1868,6 +1868,16 @@ def ml_predict(req: PredictRequest, request: Request) -> dict:
                 "reconstruction errors)"
             ),
         )
+    if isinstance(model_record.model, DMPNN):
+        # molecular message passing consumes SMILES/Molecule inputs, not
+        # a tabular DataFrame. Keep it on the D-MPNN's own prediction lane.
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"model {req.model_id} is a molecular D-MPNN; predict it "
+                "through POST /api/v1/dl/mpnn-predict with SMILES rows"
+            ),
+        )
     if req.rows is not None:
         X = pd.DataFrame(req.rows)
         evaluation_dataset = None  # inline rows carry no aligned actuals
