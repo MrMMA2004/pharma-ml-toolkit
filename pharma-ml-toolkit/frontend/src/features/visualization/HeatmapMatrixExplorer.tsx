@@ -295,11 +295,13 @@ export function HeatmapMatrixExplorer({
       <CardHeader>
         <CardTitle className="text-base">Free-form heatmap explorer</CardTitle>
         <CardDescription>
-          Paste a numeric matrix (CSV, TSV, semicolon or whitespace separated).
+          Paste or load a numeric matrix (CSV, TSV, semicolon or whitespace separated).
           Optional column headers and row-label columns are detected. Hover any
           cell, drag a rectangular region of interest, inspect its statistics,
           and use the stage Download panel for the complete ROI table and charts.
-          Limits: 100 rows, 100 columns and 5,000 cells per matrix.
+          The preloaded example is demonstration data only; replace it before
+          interpreting or exporting scientific results. Limits: 100 rows, 100
+          columns and 5,000 cells per matrix.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
