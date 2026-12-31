@@ -4513,7 +4513,7 @@ export function DLPage({
         <ModelRegistry
           className="mt-4"
           variant="reuse"
-          description="Import a compatible tabular model bundle, then apply it to a new registered tabular dataset. Tabular MLP and Transformer models share the ML prediction route; graph, sequence CNN and autoencoder models keep their dedicated inference stages."
+          description="Import or export portable tabular, GNN, sequence-CNN, D-MPNN and autoencoder bundles. Each imported family keeps its own inference contract; dataset-based application validates the selected feature or SMILES schema."
         />
         </>
       )}
