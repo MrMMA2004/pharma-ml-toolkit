@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { LigandReconciliationPanel } from "@/components/docking/LigandReconciliationPanel";
@@ -134,7 +134,7 @@ describe("LigandReconciliationPanel registered dataset input", () => {
     await user.click(
       await screen.findByRole("button", { name: "Use registered datasets" }),
     );
-    await screen.findByRole("option", { name: /Reference library/ });
+    await within(screen.getByLabelText("Reference dataset")).findByRole("option", { name: /Reference library/ });
     await user.selectOptions(
       screen.getByLabelText("Reference dataset"),
       referenceDataset.dataset_id,
@@ -191,7 +191,7 @@ describe("LigandReconciliationPanel registered dataset input", () => {
     await user.click(
       await screen.findByRole("button", { name: "Use registered datasets" }),
     );
-    await screen.findByRole("option", { name: /Reference library/ });
+    await within(screen.getByLabelText("Reference dataset")).findByRole("option", { name: /Reference library/ });
     await user.selectOptions(
       screen.getByLabelText("Reference dataset"),
       referenceDataset.dataset_id,
