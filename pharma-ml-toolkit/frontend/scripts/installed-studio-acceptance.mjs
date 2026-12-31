@@ -481,6 +481,96 @@ function startNativeSaveDialogAutomation(targetPath) {
   return { child, result };
 }
 
+async function runInstalledExperimentProvenanceSmoke(page, datasetName) {
+  const exportStage = page.getByRole("button", {
+    name: /Export$/i,
+  }).first();
+  await exportStage.click({ timeout: 20_000 });
+
+  const panel = page.getByTestId("ml-experiment-provenance");
+  await panel.waitFor({ state: "visible", timeout: 45_000 });
+  await panel.getByText("Observed package versions", { exact: true }).waitFor({
+    state: "visible",
+    timeout: 60_000,
+  });
+
+  const datasetSelect = panel.getByLabel("Registered dataset");
+  const option = datasetSelect.locator("option").filter({
+    hasText: datasetName,
+  }).first();
+  await option.waitFor({ state: "attached", timeout: 30_000 });
+  const datasetId = await option.getAttribute("value");
+  if (!datasetId) {
+    throw new Error("The provenance panel did not list the registered QSAR dataset.");
+  }
+  await datasetSelect.selectOption(datasetId);
+  await panel.getByLabel("Declared split strategy")
+    .fill("random train/test split (installed acceptance declaration)");
+  await panel.getByLabel("Declared parameters JSON")
+    .fill('{"purpose":"installed acceptance","seed":"42"}');
+
+  await panel.getByRole("button", { name: "Create declared manifest" })
+    .click({ timeout: 30_000 });
+  await panel.getByText("declared-experiment-manifest.json", { exact: true })
+    .waitFor({ state: "visible", timeout: 60_000 });
+
+  const hashLine = await panel.locator("p").filter({ hasText: "SHA-256:" })
+    .first().textContent();
+  const expectedSha256 = hashLine?.match(/\b[a-f0-9]{64}\b/i)?.[0]?.toLowerCase();
+  if (!expectedSha256) {
+    throw new Error("The declared manifest artifact has no visible SHA-256 digest.");
+  }
+
+  const outputDirectory = process.env.RUNNER_TEMP ?? path.dirname(reportPath);
+  const manifestPath = path.join(outputDirectory, "pharmaml-installed-provenance-manifest.json");
+  const saveAutomation = startNativeSaveDialogAutomation(manifestPath);
+  await panel.getByRole("button", { name: "Save manifest JSON" })
+    .click({ timeout: 30_000 });
+  const dialogEvidence = await saveAutomation.result;
+  const savedStats = await stat(manifestPath);
+  const savedBytes = await readFile(manifestPath);
+  const actualSha256 = createHash("sha256").update(savedBytes).digest("hex");
+  if (
+    savedStats.size <= 0 ||
+    savedStats.size !== savedBytes.length ||
+    actualSha256 !== expectedSha256 ||
+    dialogEvidence.sha256 !== actualSha256 ||
+    dialogEvidence.size_bytes !== savedStats.size
+  ) {
+    throw new Error("The installed declared-manifest save failed its SHA-256 or file read-back check.");
+  }
+  await panel.getByText(/file read-back verified/i).waitFor({
+    state: "visible",
+    timeout: 30_000,
+  });
+
+  // The comparison stays JSON-only: load the saved manifest bytes twice
+  // through the visible file controls. No model binary is opened.
+  await panel.getByLabel("First JSON record").setInputFiles(manifestPath);
+  await panel.getByLabel("Second JSON record").setInputFiles(manifestPath);
+  await panel.getByRole("button", { name: "Compare records" })
+    .click({ timeout: 30_000 });
+  await panel.getByText("Match", { exact: true }).nth(3).waitFor({
+    state: "visible",
+    timeout: 60_000,
+  });
+  await panel.getByText(/matching records do not prove reproducibility/i)
+    .waitFor({ state: "visible", timeout: 30_000 });
+
+  return {
+    dataset_id: datasetId,
+    manifest_path: manifestPath,
+    filename: "declared-experiment-manifest.json",
+    expected_sha256: expectedSha256,
+    read_back_sha256: actualSha256,
+    file_size_bytes: savedStats.size,
+    read_back_verified: true,
+    native_save_dialog: dialogEvidence,
+    identical_manifest_comparison: true,
+    comparison_notice: "Matching records do not prove reproducibility.",
+  };
+}
+
 async function runInstalledNestedValidationRecovery(page, datasetName) {
   const machineLearning = page.getByRole("button", {
     name: workspacePattern("Machine Learning"),
@@ -745,6 +835,11 @@ async function main() {
     );
     report.checks.installedNestedValidationRecovery =
       await runInstalledNestedValidationRecovery(
+        page,
+        "QSAR regression set (pIC50)",
+      );
+    report.checks.installedExperimentProvenance =
+      await runInstalledExperimentProvenanceSmoke(
         page,
         "QSAR regression set (pIC50)",
       );
