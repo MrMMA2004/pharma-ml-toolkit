@@ -390,7 +390,7 @@ def test_campaign_file_tools_route_and_upload_contract_are_covered() -> None:
     upload_block = upload_block.split(") -> dict[str, Any]:", 1)[0]
     backend_fields = set(
         re.findall(
-            r"(\\w+):\\s*[^\\n=]+=\\s*(?:File|Form)\\(",
+            r"(\w+):\s*[^\n=]+=\s*(?:File|Form)\(",
             upload_block,
         )
     )
