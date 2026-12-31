@@ -632,6 +632,11 @@ def test_chemistry_rest_surface_covered() -> None:
         # part35 Phase 4: the similarity scan/campaign contract over
         # pharmaml.chem.similarity.
         "/api/v1/chemistry/similarity/scan": {"POST"},
+        # trued this absorb (the image-lab parity tranche): the
+        # similarity BENCHMARK lane — the Tanimoto benchmark over a
+        # reference dataset, consumed by the Datasets visualize stage's
+        # SimilarityBenchmarkPanel (services/chemistry/client.ts:652).
+        "/api/v1/chemistry/similarity/benchmark": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

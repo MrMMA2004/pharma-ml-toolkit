@@ -13380,9 +13380,13 @@ def test_the_amr_genomics_branch_is_bilingual() -> None:
     fa_branch = _ts_branch(I18N / "fa.ts", "amrGenomics")
 
     # the flat parser's letter-only key pattern drops the one
-    # digit-keyed value (n50Label) — 96 letter-keyed entries stand,
-    # identical in both locales (r685: +8 the save-status key pairs)
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 96
+    # digit-keyed value (n50Label) — 97 letter-keyed entries stand,
+    # identical in both locales (r685: +8 the save-status key pairs;
+    # trued this absorb: the 96 pin was stale for the shipped
+    # dictionaries — the r7xx absorption window never ran the f-g leg,
+    # so the drift hid behind the collection census; the measured count
+    # is 97 in BOTH locales with identical key sets)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 97
 
     # the digit-keyed value the flat parser drops: the EN raw line
     # pinned verbatim; the FA key present with the Latin N50 token

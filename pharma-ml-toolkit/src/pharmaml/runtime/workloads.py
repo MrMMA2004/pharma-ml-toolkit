@@ -102,6 +102,16 @@ WORKLOAD_PROFILES: dict[str, WorkloadProfile] = {
     "chemistry.fingerprints": WorkloadProfile(
         "chemistry.fingerprints", WorkloadClass.CPU_NUMERIC, 2, 32 * _MIB,
     ),
+    # trued this absorb (the image-lab parity tranche): the similarity
+    # BENCHMARK lane materialises the n×n Tanimoto matrix — the route
+    # carries estimated_peak_matrix_bytes in its submit configuration,
+    # so the profile is honest about the memory envelope instead of
+    # riding a light default (the submit-site audit caught the gap).
+    "chemistry.similarity-benchmark": WorkloadProfile(
+        "chemistry.similarity-benchmark", WorkloadClass.MEMORY_INTENSIVE, 2,
+        256 * _MIB,
+        note="The n×n Tanimoto matrix dominates; the route reports its estimated peak bytes.",
+    ),
     "chemistry.standardize": WorkloadProfile(
         "chemistry.standardize", WorkloadClass.LIGHT_IO, 1, 0,
     ),

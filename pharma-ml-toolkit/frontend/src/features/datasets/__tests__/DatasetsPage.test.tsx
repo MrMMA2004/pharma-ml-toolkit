@@ -2639,7 +2639,12 @@ describe("Image Lab ownership — registered-dataset visualization", () => {
             "Image Lab numeric dataset heatmap; click a cell to inspect its value",
         ),
       ).toBe(true);
-      expect(screen.getByText("Dataset visualization")).toBeInTheDocument();
+            /* trued this absorb: the shell's stage-result card prefixes the
+       * title ("Visualization — <title>"), the established pattern in
+       * the md/pkpd/generative dom-order suites. */
+      expect(
+        screen.getByText("Visualization — Dataset visualization"),
+      ).toBeInTheDocument();
     });
   });
 });

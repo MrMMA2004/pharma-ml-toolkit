@@ -1,10 +1,9 @@
-........................................................................ [ 16%]
-........................................................................ [ 32%]
-........................................................................ [ 48%]
-........................................................................ [ 64%]
-......................................s..........s...................... [ 80%]
-........................................................................ [ 96%]
-...............                                                          [100%]
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 51%]
+........................................................................ [ 68%]
+............................................................s..........s [ 85%]
+.............................................................            [100%]
 =============================== warnings summary ===============================
 ../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
   /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -14,30 +13,10 @@ tests/api/test_active_learning_api.py: 40 warnings
   /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2830: UserWarning: X does not have valid feature names, but RandomForestClassifier was fitted with feature names
     warnings.warn(
 
-tests/api/test_data_quality.py: 16 warnings
-  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2742: RuntimeWarning: invalid value encountered in subtract
-    X -= avg[:, None]
-
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
-    sqr = _ensure_numeric((avg - values) ** 2)
-
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:4658: RuntimeWarning: invalid value encountered in subtract
-    subtract(b, diff_b_a * (1 - t), out=lerp_interpolation, where=t >= 0.5,
-
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1256: RuntimeWarning: invalid value encountered in subtract
-    adjusted = values - mean
-
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
-  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1344: RuntimeWarning: invalid value encountered in subtract
-    adjusted = values - mean
+tests/api/test_advanced_validation.py: 23 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api1a files=29 rc=0 duration=74s log=/home/z/my-project/scratch/r776_gate_api1a.txt
+[gate] leg=api1a files=29 rc=0 duration=78s log=/home/z/my-project/scratch/r776_gate_api1a.txt

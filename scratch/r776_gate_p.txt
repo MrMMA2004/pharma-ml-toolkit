@@ -1,16 +1,21 @@
-........................................................................ [ 11%]
-........................................................................ [ 22%]
-........................................................................ [ 33%]
-........................................................................ [ 44%]
-........................................................................ [ 55%]
-........................................................................ [ 66%]
-........................................................................ [ 78%]
-........................................................................ [ 89%]
-......................................................................   [100%]
+........................................................................ [ 10%]
+........................................................................ [ 21%]
+........................................................................ [ 32%]
+........................................................................ [ 42%]
+........................................................................ [ 53%]
+........................................................................ [ 64%]
+........................................................................ [ 74%]
+........................................................................ [ 85%]
+........................................................................ [ 96%]
+.........................                                                [100%]
 =============================== warnings summary ===============================
 ../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
   /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     self.loader.exec_module(module)
+
+tests/test_phase1_repeat_compute.py: 42 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/feature_selection/_univariate_selection.py:106: RuntimeWarning: invalid value encountered in divide
+    msb = ssbn / float(dfbn)
 
 tests/test_phase5_chem_analytics.py::TestChemAnalyticsExecution::test_template_runs_end_to_end_with_pdf_and_inspector_tables
 tests/test_phase5_chem_analytics.py::TestChemAnalyticsExecution::test_template_runs_end_to_end_with_pdf_and_inspector_tables
@@ -35,4 +40,4 @@ tests/test_probability_calibration.py: 17 warnings
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=p files=41 rc=0 duration=176s log=/home/z/my-project/scratch/r776_gate_p.txt
+[gate] leg=p files=44 rc=0 duration=133s log=/home/z/my-project/scratch/r776_gate_p.txt

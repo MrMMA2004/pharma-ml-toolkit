@@ -1,35 +1,10 @@
-........................................................................ [ 55%]
-..........................................................               [100%]
+........................................................................ [ 56%]
+.......................................................                  [100%]
 =============================== warnings summary ===============================
 ../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
   /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     self.loader.exec_module(module)
 
-tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle
-tests/api/test_md_load.py::test_session_source_feeds_the_hbond_lane
-tests/api/test_md_load.py::test_load_answer_carries_the_time_axis_and_units
-tests/api/test_md_load.py::test_load_preserves_the_sources_as_md_source_artifacts
-  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/md/readers.py:160: UserWarning: Reader has no dt information, set to 1.0 ps
-    times[i] = float(ts.time)
-
-tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle
-  /home/z/.venv/lib/python3.12/site-packages/_pytest/python.py:170: PytestReturnNotNoneWarning: Test functions should return None, but tests/api/test_md_load.py::test_1crn_pdb_loads_and_feeds_the_metric_bundle returned <class 'dict'>.
-  Did you mean to use `assert` instead of `return`?
-  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for more information.
-    warnings.warn(
-
-tests/api/test_md_load.py::test_broken_pdb_content_is_the_readers_own_error
-  /home/z/.venv/lib/python3.12/site-packages/MDAnalysis/topology/PDBParser.py:409: UserWarning: Element information is missing, elements attribute will not be populated. If needed these can be guessed using universe.guess_TopologyAttrs(context='default', to_guess=['elements']).
-    warnings.warn(
-
-tests/api/test_ml_feature_permutation.py: 22 warnings
-  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2830: UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names
-    warnings.warn(
-
-tests/api/test_ml_import.py::test_import_round_trip_then_predict_on_new_dataset
-  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2823: UserWarning: X has feature names, but Ridge was fitted without feature names
-    warnings.warn(
-
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api1b3 files=14 rc=0 duration=146s log=/home/z/my-project/scratch/r776_gate_api1b3.txt
+[gate] leg=api1b3 files=14 rc=0 duration=50s log=/home/z/my-project/scratch/r776_gate_api1b3.txt

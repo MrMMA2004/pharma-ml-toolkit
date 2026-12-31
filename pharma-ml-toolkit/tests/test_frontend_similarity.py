@@ -91,8 +91,11 @@ class TestSimilarityFrontendPins:
     def test_panel_is_mounted_in_the_datasets_workflow(self) -> None:
         page = _read(PAGE)
         assert 'import { SimilarityPanel } from "./SimilarityPanel";' in page
+        # trued this absorb (the image-lab parity tranche): the panel
+        # now reports its result upward (onResult={setSimilarityResult})
+        # so the visualize stage can consume the benchmark's rows.
         assert (
-            "<SimilarityPanel datasetId={selectedId} columns={selectedColumns} />"
+            "<SimilarityPanel datasetId={selectedId} columns={selectedColumns} onResult={setSimilarityResult} />"
             in page
         )
         # mounted in the Clean stage (the same stage as SAR + scaffold)
