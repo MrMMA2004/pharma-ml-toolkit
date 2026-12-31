@@ -1095,12 +1095,7 @@ jobs:
           $source = Get-Content $scriptPath -Raw
           $null = [scriptblock]::Create($source)
           & $scriptPath -TargetPath (Join-Path $env:RUNNER_TEMP "save-dialog-compile-check.csv") -ValidateOnly
-<<<<<<< HEAD
 
-<<<<<<< HEAD
-=======
->>>>>>> origin/feat/windows-md-gromacs-multiligand-import-2026-12-30
-=======
       - name: Verify native Save As SHA-256 formatting under Windows PowerShell 5.1
         shell: pwsh
         run: |
@@ -1119,7 +1114,6 @@ jobs:
           & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command $script
           if ($LASTEXITCODE -ne 0) { throw "Windows PowerShell 5.1 SHA-256 compatibility check failed" }
 
->>>>>>> origin/fix/part36-ci-nested-parser-and-api-types-2026-12-30
       - name: Build the Studio frontend
         run: npm --prefix frontend run build
 
@@ -1388,6 +1382,9 @@ jobs:
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
           $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP "pharmaml-webview2-$($env:GITHUB_RUN_ID)"
           $env:PHARMAML_STUDIO_DATA = Join-Path $env:RUNNER_TEMP "pharmaml-studio-data-$($env:GITHUB_RUN_ID)"
+          # CI-only resource-route profiling; the installed product default
+          # and every ordinary API response remain unchanged.
+          $env:PHARMAML_RESOURCE_PROFILE_HANDLES = "1"
           New-Item -ItemType Directory -Force $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
           New-Item -ItemType Directory -Force $env:PHARMAML_STUDIO_DATA | Out-Null
 

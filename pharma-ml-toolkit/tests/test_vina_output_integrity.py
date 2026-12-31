@@ -55,7 +55,10 @@ def test_single_run_rejects_invalid_numeric_options(
         workflow, "engine_argv", lambda *a, **kw: pytest.fail("engine must not be resolved")
     )
     with pytest.raises(DataValidationError, match=message):
-        workflow.run_vina(rec, lig, tmp_path / "pose.pdbqt", (0, 0, 0), (1, 1, 1), **kwargs)
+        options = dict(kwargs)
+        center = options.pop("center", (0, 0, 0))
+        size = options.pop("size", (1, 1, 1))
+        workflow.run_vina(rec, lig, tmp_path / "pose.pdbqt", center, size, **options)
 
 
 @pytest.mark.parametrize("content", [None, b""])

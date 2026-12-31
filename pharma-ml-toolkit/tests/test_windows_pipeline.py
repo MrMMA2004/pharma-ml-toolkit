@@ -697,3 +697,18 @@ def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() 
     assert "pharmaml-installed-smoke-export.csv" in evidence
     assert "pharmaml-installed-provenance-manifest.json" in evidence
     assert "pharmaml-candidate-host-after-restart.json" in evidence
+
+@pytest.mark.checkout_only
+def test_root_workflow_files_have_no_unresolved_merge_conflict_markers() -> None:
+    """Keep broken conflict syntax out of the Actions workflow registry."""
+    marker_prefixes = ("<<<<<<<", "=======", ">>>>>>>")
+    workflow_files = sorted(WORKFLOWS.glob("*.yml")) + sorted(WORKFLOWS.glob("*.yaml"))
+    assert workflow_files, "the repository-root GitHub Actions workflow directory is missing"
+
+    unresolved = []
+    for workflow in workflow_files:
+        for line_number, line in enumerate(_read(workflow).splitlines(), start=1):
+            if line.lstrip().startswith(marker_prefixes):
+                unresolved.append(f"{workflow.relative_to(REPO_ROOT)}:{line_number}: {line.strip()}")
+
+    assert not unresolved, "unresolved merge-conflict markers in GitHub Actions workflows:\\n" + "\\n".join(unresolved)

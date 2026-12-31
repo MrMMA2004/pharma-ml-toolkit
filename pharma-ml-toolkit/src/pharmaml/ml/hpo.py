@@ -316,7 +316,10 @@ class RandomSampler:
     def best(self) -> Trial:
         if not self._trials:
             raise ValueError("no trials yet")
-        return min(self._trials, key=lambda t: t.value or math.inf)
+        return min(
+            self._trials,
+            key=lambda t: t.value if t.value is not None else math.inf,
+        )
 
 
 class TPEOptimizer(RandomSampler):
@@ -357,7 +360,9 @@ class TPEOptimizer(RandomSampler):
     def _split(self) -> list[Trial]:
         """The completed trials sorted by value; TPE's l-side is the top gamma."""
         done = [t for t in self._trials if t.value is not None]
-        done.sort(key=lambda t: float(t.value or math.inf))
+        done.sort(
+            key=lambda t: float(t.value) if t.value is not None else math.inf
+        )
         return done
 
     def ask(self) -> dict[str, Any]:
@@ -856,12 +861,17 @@ def tune_model(
                         exc,
                     )
             if progress is not None and progress(done, n_trials, "hpo study") is False:
+                best_trial = study.best() if study.trials else None
                 raise JobCancelled(
                     f"hpo study cancelled after {done}/{n_trials} trials -- "
                     "stopped at a checkpoint by the caller",
                     partial_results=TuneReport(
-                        best_params=dict(study.best().params) if study.trials else {},
-                        best_score=-float(study.best().value or math.inf) if study.trials else -math.inf,
+                        best_params=dict(best_trial.params) if best_trial is not None else {},
+                        best_score=(
+                            -float(best_trial.value)
+                            if best_trial is not None and best_trial.value is not None
+                            else -math.inf
+                        ),
                         n_trials=len(study.trials),
                         history=list(study.trials),
                         task=task,
@@ -887,7 +897,9 @@ def tune_model(
     best = study.best()
     return TuneReport(
         best_params=dict(best.params),
-        best_score=-float(best.value or math.inf),
+        best_score=(
+            -float(best.value) if best.value is not None else -math.inf
+        ),
         n_trials=len(study.trials),
         history=list(study.trials),
         task=task,
