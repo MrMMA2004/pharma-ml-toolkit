@@ -94,6 +94,8 @@ pharmaml.exceptions.DataValidationError: column 'nope' not found -- available co
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import os
 import re
 import shutil
@@ -291,7 +293,7 @@ def list_file_names(
 
 
 def distribute_files(
-    files: list[str | Path],
+    files: Sequence[str | Path],
     target_dir: str | Path,
     overwrite: bool = False,
 ) -> list[Path]:
