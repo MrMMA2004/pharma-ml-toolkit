@@ -93,6 +93,7 @@ from pharmaml.ml.models import (
     list_models,
     resolve_model_name,
 )
+from pharmaml.ml.mpnn import DMPNN
 from pharmaml.ml.provenance import (
     compare_manifests,
     environment_snapshot,
@@ -448,21 +449,36 @@ def model_catalog(
     }
 
 
-def _view_with_capabilities(record: Any) -> dict:
-    """part30 Phase 3 §3.2 — the trained-model DTO with the LIVE
-    capability block, derived here at the API layer (the runtime
-    layer's record view stays the persisted shape — the architecture
-    boundary keeps ``runtime.stores`` off the engine imports, so the
-    derivation rides the route that already owns the ml tree).
+def _model_family(model: Any) -> str:
+    """Return the fitted estimator's inference family, never a name guess.
 
-    The block is derived from the FITTED estimator (never the family
-    name): an SVC fit without ``probability=True`` has no attribute,
-    the deep MLP regressor has none while its classifier sibling
-    does, a pipeline proxies its final step — and the GUI gates its
-    probability control on exactly this answer instead of provoking
-    the honest 422 a name-only guess produces."""
+    These identifiers select the matching prediction contract in the
+    registry UI. Graph, sequence, molecular and autoencoder models must
+    never be routed through the tabular ``/ml/predict`` endpoint.
+    """
+    if isinstance(model, GraphClassifier):
+        return "graph"
+    if isinstance(model, (SequenceCNNClassifier, SequenceCNNRegressor)):
+        return "sequence_cnn"
+    if isinstance(model, TabularAutoencoder):
+        return "tabular_autoencoder"
+    if isinstance(model, DMPNN):
+        return "dmpnn"
+    return "tabular"
+
+
+def _view_with_capabilities(record: Any) -> dict:
+    """The trained-model DTO with fitted capabilities and inference family.
+
+    The capability block is derived from the FITTED estimator (never
+    the family name): an SVC fit without ``probability=True`` has no
+    attribute, the deep MLP regressor has none while its classifier
+    sibling does, and a pipeline proxies its final step. The family
+    token separately routes models to their owning inference contract.
+    """
     view = record.view()
     view["capabilities"] = predict_capabilities(record.model)
+    view["model_family"] = _model_family(record.model)
     return view
 
 
@@ -514,30 +530,19 @@ def evict_trained_model(model_id: str, request: Request) -> dict:
 def import_model_bundle(
     request: Request, file: UploadFile = File(...)
 ) -> dict:
-    """r762 — the trained-model import lane (the save/import/apply ask).
+    """Import a trusted PharmaML bundle and register its fitted estimator.
 
-    Imports a PharmaML model bundle (a ``.joblib`` written by
-    :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
-    lane, ``pharmaml ml save``, or another PharmaML session), loads it
-    through the SAME ``load_model`` engine, and registers the fitted
-    estimator into the session's trained-model registry: the imported
-    model then predicts on ANY registered dataset through the same
-    ``POST /api/v1/ml/predict`` lane a model trained here rides.
+    Tabular estimators retain the feature-contract requirement and use
+    ``POST /api/v1/ml/predict``. Dedicated DL families are also portable:
+    GNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are
+    registered with their own ``model_family`` and continue through
+    their native inference endpoint. The training dataset is never
+    bundled; the user chooses a new dataset or supplies the family-
+    specific structured input after import.
 
-    Honesty rails:
-
-    * the training dataset itself is NOT transported — ``dataset_id``
-      stays ``None`` on the record and the answer says so (the
-      Evaluate lane pairs the imported model with a dataset the USER
-      selects);
-    * the bundle must record its feature contract (``features``) —
-      predict refuses without it, so import refuses first with the
-      same words;
-    * a version-skewed bundle (sklearn trained-then vs runtime-now)
-      imports with an explicit warning in the answer (never silently);
-    * ``n_train_rows``/``fit_seconds`` are 0 on the imported record —
-      metrics were measured on the exporting machine and ride the
-      ``bundle`` block verbatim instead of being re-claimed here.
+    Security: joblib/pickle can execute code during deserialization.
+    Only import files created locally or received from a fully trusted
+    source.
     """
     from pharmaml.ml.persistence import load_model
 
@@ -578,26 +583,81 @@ def import_model_bundle(
             model, meta = load_model(staged)
         except PersistenceError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-    task = str(meta.get("task") or "")
-    if task not in {"classification", "regression"}:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the bundle's task must be 'classification' or "
-                f"'regression' for the predict lane; got {task!r} — "
-                "re-save the model with pharmaml.ml.persistence.save_model"
-            ),
-        )
-    features = meta.get("features")
-    if not isinstance(features, list) or not features:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the bundle records no feature contract (features=...) — "
-                "predict-on-dataset needs the ordered feature names; "
-                "re-save the model with save_model(features=[...])"
-            ),
-        )
+
+    family = _model_family(model)
+    features_raw = meta.get("features")
+    features = (
+        [str(column) for column in features_raw]
+        if isinstance(features_raw, list)
+        else []
+    )
+    expected_tasks = {
+        "graph": "classification",
+        "sequence_cnn": (
+            "classification"
+            if isinstance(model, SequenceCNNClassifier)
+            else "regression"
+        ),
+        "tabular_autoencoder": "unsupervised",
+        "dmpnn": "regression",
+    }
+    if family == "tabular":
+        task = str(meta.get("task") or "")
+        if task not in {"classification", "regression"}:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle's task must be 'classification' or "
+                    f"'regression' for the tabular predict lane; got {task!r} — "
+                    "use a supported PharmaML model bundle"
+                ),
+            )
+        if not features:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle records no feature contract (features=...) — "
+                    "tabular predict-on-dataset needs ordered feature names; "
+                    "re-save the model with save_model(features=[...])"
+                ),
+            )
+    else:
+        task = expected_tasks[family]
+        declared_task = meta.get("task")
+        if declared_task not in {None, "", task}:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the {family} estimator requires task {task!r}; "
+                    f"the bundle declares {declared_task!r}"
+                ),
+            )
+        if family in {"tabular_autoencoder", "dmpnn"} and not features:
+            required = (
+                "the ordered tabular feature columns"
+                if family == "tabular_autoencoder"
+                else "the one trained SMILES column"
+            )
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the {family} bundle records no input contract "
+                    f"({required}); re-export it from a trained PharmaML session"
+                ),
+            )
+        if family == "dmpnn" and len(features) != 1:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "a D-MPNN bundle must record exactly one trained SMILES "
+                    f"column; got {len(features)}"
+                ),
+            )
+        # GNN node features and sequence channels are per-record tensors,
+        # not tabular column names; empty features are correct for them.
+        if family in {"graph", "sequence_cnn"}:
+            features = []
+
     name = str(meta.get("name") or Path(filename).stem)
     record = TrainedModelRecord(
         model_id=f"mdl-{uuid.uuid4().hex[:12]}",
@@ -606,7 +666,7 @@ def import_model_bundle(
         task=task,
         dataset_id=None,
         target=meta.get("target"),
-        features=[str(c) for c in features],
+        features=features,
         n_train_rows=0,
         best_params=dict(meta.get("best_params") or {}),
         cv_scores=None,
@@ -629,9 +689,11 @@ def import_model_bundle(
     return {
         "imported": True,
         "model": _view_with_capabilities(record),
+        "model_family": family,
         "bundle": {
             "name": name,
             "task": task,
+            "model_family": family,
             "features": record.features,
             "target": meta.get("target"),
             "best_params": meta.get("best_params") or {},
@@ -647,475 +709,6 @@ def import_model_bundle(
         "version_warning": version_warning,
         "remaining": len(store.list()),
     }
-
-
-def _resolve_parallelism(
-    n_jobs: int, X: pd.DataFrame
-) -> tuple[int, dict]:
-    """part16 §5.3 -- the resource-aware parallelism lane.
-
-    part23 §1.2: the lane now delegates to the ONE shared policy
-    (``pharmaml.ml.parallelism.resolve_training_parallelism``) so the
-    API route and the library's ``train_model`` can never drift apart
-    -- the same memory-aware estimate, the same clamp discipline
-    (concurrency reduced, never rows/folds/search space), and the same
-    advisory shape (``requested``/``executed``/``reason``/
-    ``estimated_bytes``/``available_bytes``) the existing suite pins.
-    The estimator-internal worker parameter rides the SAME resolved
-    count inside ``train_model`` (the factories are safe-sequential
-    since the same fix).
-    """
-    from pharmaml.ml.parallelism import resolve_training_parallelism
-
-    return resolve_training_parallelism(n_jobs, X)
-
-
-def _matrix_bytes_estimate(X: pd.DataFrame) -> int:
-    """The central lane's RAM-estimate input (Phase 8, r608): the same
-    matrix-bytes estimator ``pharmaml.ml.parallelism`` itself uses —
-    one source, never a route-local re-derivation."""
-    from pharmaml.ml.parallelism import _matrix_bytes
-
-    return int(_matrix_bytes(X))
-
-
-def _ml_cv_matrix_bytes(X: pd.DataFrame) -> int:
-    """The cross-validation job family's RAM-estimate input — the
-    ``_matrix_bytes_estimate`` lane under its call-site name (the
-    audit seat's nested/stratified CV submissions and the train job's
-    own start both ride the one estimator; added r778 — the helper the
-    audit seat referenced but never defined)."""
-    return _matrix_bytes_estimate(X)
-
-
-def _train_split_slice(
-    spec: TrainSplitSpec,
-    frame: pd.DataFrame,
-    y_full: pd.Series,
-    target: str | None,
-    random_state: int,
-) -> tuple[np.ndarray, np.ndarray, dict]:
-    """ML-3: one strategy carve of the registered frame before the fit.
-
-    The carve runs over the FULL registered frame (the strategy inputs
-    -- SMILES, group labels -- are columns the loader's own feature
-    matrix legitimately excludes), through the same
-    :func:`pharmaml.ml.splits.split_indices` engine the CLI, the
-    in-backend templates and the Datasets split route ride -- never a
-    second splitter.  The prerequisites are the DS-1 lane's own honest
-    ``DataValidationError`` 422s (the scaffold smiles auto-pick, the
-    never-guessed group column, kennard_stone's numeric matrix with
-    the target column excluded).  Returns the positional train/heldout
-    index arrays plus the response/record block: the two sides' row
-    counts and, for the group-carrying strategies, the per-side group
-    census + the ``shared_groups`` leakage verdict (which the engine's
-    whole-group assignment guarantees is empty -- the census states
-    it, never assumes it).
-    """
-    strategy = spec.strategy
-    smiles_col: str | None = None
-    if strategy == "scaffold":
-        smiles_col = spec.smiles_column
-        if smiles_col is None:
-            # the same auto-pick the §15.4 quality card and DS-1 use;
-            # raises DataValidationError naming every column it tried
-            smiles_col = detect_smiles_column(frame)
-        elif smiles_col not in frame.columns:
-            raise DataValidationError(
-                f"smiles column {smiles_col!r} not found; available: "
-                f"{[str(c) for c in frame.columns][:20]}"
-            )
-    group_col: str | None = None
-    if strategy == "group":
-        group_col = spec.group_column
-        if group_col is None:
-            raise DataValidationError(
-                "the 'group' strategy needs an explicit group_column "
-                "(group labels are never guessed)"
-            )
-        if group_col not in frame.columns:
-            raise DataValidationError(
-                f"group column {group_col!r} not found; available: "
-                f"{[str(c) for c in frame.columns][:20]}"
-            )
-    feature_cols: list[str] = []
-    if strategy == "kennard_stone":
-        feature_cols = [
-            str(c) for c in frame.columns
-            if str(c) != target and pd.api.types.is_numeric_dtype(frame[c])
-        ]
-        if not feature_cols:
-            raise DataValidationError(
-                "kennard_stone needs at least one numeric feature column "
-                "(distances are computed on the numeric matrix)"
-            )
-    X_arg: object = (
-        frame[feature_cols].to_numpy(dtype=float)
-        if strategy == "kennard_stone"
-        else frame
-    )
-    y_arg: object = y_full if strategy == "stratified" else None
-    smiles = (
-        [str(v) for v in frame[smiles_col].tolist()]
-        if strategy == "scaffold"
-        else None
-    )
-    groups = frame[group_col].tolist() if strategy == "group" else None
-    train_idx, heldout_idx = split_indices(
-        X=X_arg,
-        y=y_arg,
-        strategy=strategy,
-        test_size=spec.test_size,
-        random_state=random_state,
-        smiles=smiles,
-        groups=groups,
-    )
-    n = len(frame)
-    block: dict[str, Any] = {
-        "strategy": strategy,
-        "smiles_column": smiles_col if strategy == "scaffold" else None,
-        "group_column": group_col if strategy == "group" else None,
-        "test_size": spec.test_size,
-        "random_state": random_state,
-        "n_rows": n,
-        "sides": {
-            "train": {"rows": len(train_idx)},
-            "heldout": {"rows": len(heldout_idx)},
-        },
-        "group_census": None,
-    }
-    if strategy in ("scaffold", "group"):
-        if strategy == "scaffold":
-            keys = scaffold_groups([str(v) for v in frame[smiles_col].tolist()])
-        else:
-            keys = [str(v) for v in frame[group_col].tolist()]
-        train_keys = [keys[int(i)] for i in train_idx]
-        heldout_keys = [keys[int(i)] for i in heldout_idx]
-
-        def _counts(side_keys: list[str]) -> dict[str, int]:
-            side_counts: dict[str, int] = {}
-            for key in side_keys:
-                side_counts[key] = side_counts.get(key, 0) + 1
-            return side_counts
-
-        train_counts = _counts(train_keys)
-        heldout_counts = _counts(heldout_keys)
-
-        def _top(counts: dict[str, int]) -> list[list[object]]:
-            return [
-                [key, count]
-                for key, count in sorted(
-                    counts.items(), key=lambda kv: (-kv[1], kv[0])
-                )[:8]
-            ]
-
-        block["group_census"] = {
-            "train": {
-                "n_groups": len(train_counts),
-                "top_groups": _top(train_counts),
-            },
-            "heldout": {
-                "n_groups": len(heldout_counts),
-                "top_groups": _top(heldout_counts),
-            },
-            "shared_groups": sorted(
-                set(train_counts) & set(heldout_counts)
-            ),
-        }
-    return train_idx, heldout_idx, block
-
-
-def _ml_now_iso() -> str:
-    from datetime import datetime, timezone
-
-    return datetime.now(timezone.utc).isoformat()
-
-
-def _record_run(
-    run_store,
-    status: str,
-    error: str,
-    mode: str,
-    job_id,
-    dataset_view,
-    model_name: str,
-    task: str,
-    tune: bool,
-    cv: int,
-    n_jobs: int,
-    preprocess: bool,
-    random_state: int,
-    model_params,
-    started_at: str,
-    split: dict | None = None,
-) -> None:
-    """The failure/cancellation exit's run record (§15.2's honest lane).
-
-    ``split`` is the ML-3 carve block as it stood at the failure: the
-    computed block when the carve had already run (the fit itself
-    failed), or the requested echo plus its ``error`` when the carve
-    was refused (a doomed split configuration is traceable "do not
-    re-run this" information, exactly like a doomed model_params).
-    """
-    if run_store is None:
-        return
-    run_store.register(build_ml_train_failed_run(
-        mode=mode,
-        job_id=job_id,
-        dataset_view=dataset_view or {},
-        model_name=model_name,
-        task=task,
-        tune=tune,
-        cv=cv,
-        n_jobs_requested=n_jobs,
-        preprocess=preprocess,
-        random_state=random_state,
-        model_params=model_params,
-        split=split,
-        environment=environment_snapshot(),
-        toolkit_version=_toolkit_version,
-        started_at=started_at,
-        completed_at=_ml_now_iso(),
-        error=error,
-        status=status,
-    ))
-
-
-def _ml_train_body(
-    dataset_id: str,
-    dataset_X: pd.DataFrame,
-    dataset_y: pd.Series,
-    target: str,
-    model_name: str,
-    task: str,
-    tune: bool,
-    cv: int,
-    n_jobs: int,
-    preprocess: bool,
-    random_state: int,
-    model_params: dict | None,
-    model_store,
-    dataset_view: dict | None = None,
-    run_store=None,
-    mode: str = "job",
-    cancel_event=None,
-    manager=None,
-    job_id: str | None = None,
-    split: TrainSplitSpec | None = None,
-    dataset_frame: pd.DataFrame | None = None,
-    compute_budget=None,
-) -> dict:
-    """Job/sync body: the REAL train_model call + store registration.
-
-    part16 §15.2: the body records the experiment run at both exits —
-    the completed run (the full §15.2 lineage view) and the
-    failed/cancelled run (the config that did not land, traceable so
-    it is not re-run blind).  The records are built from the very
-    objects this body already holds — no second source, no
-    re-derivation.
-
-    ML-3: with a ``split`` section the body carves the held-out side
-    through the shared ``ml/splits`` engine BEFORE the fit (the carve
-    itself can fail honestly — its 422 exits record the refused echo,
-    the same lane every other doomed configuration rides), and the
-    carve block rides the response and the §15.2 record's
-    ``cross_validation.split`` at both exits.
-    """
-    started_at = _ml_now_iso()
-    source_rows = len(dataset_X)
-    training_row_indices = np.arange(source_rows, dtype=np.int64)
-    split_echo: dict[str, Any] | None = None
-    if split is not None:
-        split_echo = {
-            "strategy": split.strategy,
-            "smiles_column": (
-                split.smiles_column if split.strategy == "scaffold" else None
-            ),
-            "group_column": (
-                split.group_column if split.strategy == "group" else None
-            ),
-            "test_size": split.test_size,
-            "random_state": random_state,
-            "n_rows": len(dataset_X),
-            "sides": None,
-            "group_census": None,
-            "error": None,
-        }
-    if cancel_event is not None and cancel_event.is_set():
-        _record_run(
-            run_store, "cancelled", "Cancelled before the fit stage.",
-            mode, job_id, dataset_view, model_name, task, tune, cv,
-            n_jobs, preprocess, random_state, model_params,
-            started_at, split=split_echo,
-        )
-        raise CancelledJob("Cancelled before the fit stage.")
-    split_block: dict[str, Any] | None = split_echo
-    if split is not None:
-        # the strategy inputs (SMILES / group labels) live in the FULL
-        # registered frame, not the loader's numeric feature matrix; the
-        # positional indices the engine returns slice both the same.
-        frame = dataset_frame if dataset_frame is not None else dataset_X
-        try:
-            train_idx, _heldout_idx, split_block = _train_split_slice(
-                split, frame, dataset_y, target, random_state
-            )
-            training_row_indices = training_row_indices[train_idx]
-            dataset_X = dataset_X.iloc[train_idx]
-            dataset_y = dataset_y.iloc[train_idx]
-        except DataValidationError as exc:
-            refused = dict(split_echo or {})
-            refused["error"] = str(exc)
-            _record_run(
-                run_store, "failed", f"{type(exc).__name__}: {exc}",
-                mode, job_id, dataset_view, model_name, task, tune, cv,
-                n_jobs, preprocess, random_state, model_params,
-                started_at, split=refused,
-            )
-            raise
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 10, "preparing features")
-    # part16 §5.3 -- resolve the effective parallelism BEFORE the fit
-    # (the memory-aware clamp; concurrency may reduce, the science
-    # never does, the decision is always reported).  The estimate runs
-    # over the carved train side -- the frame the fit actually sees.
-    effective_n_jobs, parallelism_advisory = _resolve_parallelism(
-        n_jobs, dataset_X
-    )
-    # part27 Phase 8 (r608) — the central lane's global cap: when the
-    # job drew a compute budget through the scheduler, the ADMITTED
-    # worker count is the honest ceiling over the per-job resolution
-    # (two heavy jobs sharing the machine, each resolved in isolation,
-    # is exactly the overcommit the scheduler exists to prevent).  The
-    # clamp lands in the advisory verbatim — the response always states
-    # the workers actually used, never a silent reduction.
-    if compute_budget is not None and compute_budget.workers < effective_n_jobs:
-        parallelism_advisory["compute_scheduler"] = {
-            "requested_workers": compute_budget.requested_workers,
-            "admitted_workers": compute_budget.workers,
-            "advisory": compute_budget.advisory,
-        }
-        effective_n_jobs = compute_budget.workers
-    try:
-        result = train_model(
-            model_name,
-            task=task,
-            X_train=dataset_X,
-            y_train=dataset_y,
-            tune=tune,
-            cv=cv,
-            n_jobs=effective_n_jobs,
-            preprocess=preprocess,
-            random_state=random_state,
-            model_params=model_params,
-            row_indices=training_row_indices,
-            source_rows=source_rows,
-        )
-    except CancelledJob:
-        _record_run(
-            run_store, "cancelled", "Cancelled during the fit stage.",
-            mode, job_id, dataset_view, model_name, task, tune, cv,
-            n_jobs, preprocess, random_state, model_params,
-            started_at, split=split_block,
-        )
-        raise
-    except Exception as exc:
-        _record_run(
-            run_store, "failed", f"{type(exc).__name__}: {exc}",
-            mode, job_id, dataset_view, model_name, task, tune, cv,
-            n_jobs, preprocess, random_state, model_params,
-            started_at, split=split_block,
-        )
-        raise
-    # part29 Phase B (r717) — the fit-end stage boundary: the sklearn fit
-    # itself is uninterruptible (the honest, documented limit), but the
-    # cooperative flag MUST be honoured the moment the fit releases — a
-    # cancel requested mid-fit ends the run CANCELLED here, BEFORE the
-    # model is registered, instead of silently completing and registering
-    # (pre-fix: the flag was only observed at body entry, so a mid-fit
-    # request was discarded and the record flipped back to COMPLETED).
-    if cancel_event is not None and cancel_event.is_set():
-        _record_run(
-            run_store, "cancelled",
-            "Cancelled after the fit stage; the trained model was not "
-            "registered.",
-            mode, job_id, dataset_view, model_name, task, tune, cv,
-            n_jobs, preprocess, random_state, model_params,
-            started_at, split=split_block,
-        )
-        raise CancelledJob(
-            "Cancelled after the fit stage; the trained model was not "
-            "registered."
-        )
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=result.model,
-        name=result.name,
-        task=result.task,
-        dataset_id=dataset_id,
-        target=target,
-        features=[str(c) for c in dataset_X.columns],
-        n_train_rows=len(dataset_X),
-        best_params=result.best_params,
-        cv_scores=(
-            [float(s) for s in result.cv_scores.tolist()]
-            if result.cv_scores is not None else None
-        ),
-        cv_mean=None if result.cv_mean is None else float(result.cv_mean),
-        cv_std=None if result.cv_std is None else float(result.cv_std),
-        fit_seconds=float(result.fit_seconds),
-    )
-    model_store.register(record)
-    # part23 §2.3 — the class distribution of the FULL target the fit
-    # saw (classification only; the honest None rides regression), and
-    # the effective search space (the registry grid minus the pinned
-    # slots) echoed so the lineage states exactly what was searched.
-    class_distribution: list[dict[str, Any]] | None = None
-    if result.task == "classification":
-        counts = dataset_y.value_counts()
-        class_distribution = [
-            {"label": str(k), "count": int(v)}
-            for k, v in sorted(counts.items(), key=lambda kv: str(kv[0]))
-        ]
-    search_space: dict[str, Any] | None = None
-    if tune:
-        spec = MODEL_REGISTRY[resolve_model_name(model_name)]
-        pinned = set(model_params or {})
-        search_space = {
-            k: list(v) for k, v in spec.param_grid.items() if k not in pinned
-        } or None
-    if run_store is not None:
-        run_store.register(build_ml_train_run(
-            mode=mode,
-            job_id=job_id,
-            dataset_view=dataset_view or {},
-            model_name=model_name,
-            task=task,
-            tune=tune,
-            cv=cv,
-            n_jobs_requested=n_jobs,
-            n_jobs_effective=effective_n_jobs,
-            parallelism_advisory=parallelism_advisory,
-            preprocess=preprocess,
-            random_state=random_state,
-            model_params=model_params,
-            split=split_block,
-            training_result=result,
-            convergence=getattr(result, "convergence", None),
-            model_view=record.view(),
-            environment=environment_snapshot(),
-            toolkit_version=_toolkit_version,
-            started_at=started_at,
-            completed_at=_ml_now_iso(),
-            class_distribution=class_distribution,
-            search_space=search_space,
-        ))
-    payload: dict[str, Any] = {
-        "model": record.view(),
-        "parallelism": parallelism_advisory,
-    }
-    if split_block is not None:
-        payload["split"] = split_block
-    return payload
 
 
 @router.post("/train")
