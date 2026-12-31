@@ -118,7 +118,7 @@ def _register_docx_artifact(
             content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             data=data,
             meta={
-                "rows": int(len(frame)),
+                "rows": len(frame),
                 "columns": int(frame.shape[1]),
                 "format": "docx",
                 **metadata,

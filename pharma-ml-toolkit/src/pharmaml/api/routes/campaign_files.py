@@ -344,7 +344,7 @@ def _execute_campaign_operation(root: Path, operation: str, options: dict[str, A
 
         def _reindex_bound(value: Any, label: str) -> int:
             if isinstance(value, bool):
-                raise TypeError(f"Reindex {label} must be a non-negative integer.)
+                raise TypeError(f"Reindex {label} must be a non-negative integer.")
             if isinstance(value, int):
                 parsed = value
             elif isinstance(value, str) and re.fullmatch(r"\d+", value.strip()):
