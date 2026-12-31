@@ -23,6 +23,8 @@ import { ActiveLearningPanel } from "./ActiveLearningPanel";
 import { DatasetTableUtilitiesLane } from "./DatasetTableUtilitiesLane";
 import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
+import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExplorer";
+import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";
 import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
 import { LegacyDatasetUtilitiesPanel } from "./LegacyDatasetUtilitiesPanel";
 import { TableToolsPanel } from "./TableToolsPanel";
@@ -630,6 +632,7 @@ export function DatasetsPage({
   const [registryError, setRegistryError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<DatasetView | null>(null);
+  const [imageLabStageResult, setImageLabStageResult] = useState<StageResultPayload | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const [preview, setPreview] = useState<FramePreview | null>(null);
   const [previewLimit, setPreviewLimit] = useState(10);
@@ -2017,6 +2020,15 @@ export function DatasetsPage({
     }
   }, [exportArtifact]);
 
+  const handleImageLabStageResult = useCallback((result: StageResultPayload | null) => {
+    setImageLabStageResult(result);
+  }, []);
+
+  const handleFreeformHeatmapResult = useCallback((_result: StageResultPayload | null) => {
+    // The freeform matrix explorer owns its ROI CSV download; its result
+    // remains local to the panel and does not replace the dataset artifact.
+  }, []);
+
   const selectedColumns = selected?.columns ?? [];
   const numericCandidates = selected?.feature_names ?? [];
 
@@ -2112,8 +2124,21 @@ export function DatasetsPage({
         chemFigureResult === null ? null : chemFigureResult.artifact,
         ...(imageLabResult?.artifacts ?? []),
       ].filter((artifact): artifact is ArtifactView => artifact !== null);
-      return rows.length > 0 || figures.length > 0 || artifacts.length > 0
-        ? { title: "Dataset visualization", rows, figures, artifacts }
+      const extraRows = imageLabStageResult?.rows ?? [];
+      const extraArtifacts = imageLabStageResult?.artifacts ?? [];
+      const mergedRows = [...rows, ...extraRows];
+      const mergedArtifacts = [...artifacts, ...extraArtifacts];
+      return (
+        mergedRows.length > 0 ||
+        figures.length > 0 ||
+        mergedArtifacts.length > 0
+      )
+        ? {
+            title: "Dataset visualization",
+            rows: mergedRows,
+            figures,
+            artifacts: mergedArtifacts,
+          }
         : null;
     }
     return null;
@@ -2131,7 +2156,7 @@ export function DatasetsPage({
     chemFigureResult,
     imageLabResult,
     similarityBenchmarkResult,
-  ]);
+    imageLabStageResult,  ]);
 
   return (
     <WorkflowShell
@@ -3859,6 +3884,18 @@ export function DatasetsPage({
 
       {stage === "visualize" && (
         <>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Dataset matrix tools</CardTitle>
+            <CardDescription>
+              Build an assay matrix from the selected dataset or inspect a pasted numeric matrix with a selectable region of interest.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ImageLabMatrixPanel selected={selected} onResult={handleImageLabStageResult} />
+            <HeatmapMatrixExplorer onResult={handleFreeformHeatmapResult} />
+          </CardContent>
+        </Card>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">

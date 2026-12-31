@@ -2557,6 +2557,25 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     ).toBeInTheDocument();
     expect(vizMocks.chem).not.toHaveBeenCalled();
   });
+
+  it("exposes the dataset matrix and ROI tools inside the Datasets Visualize stage", async () => {
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    await renderAtStage("Inspect");
+    await screen.findByText("solubility.csv");
+    await gotoStage("Visualize");
+
+    expect(
+      screen.getByRole("heading", { name: "Dataset matrix tools" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Image Lab — matrix explorer and ROI",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Matrix heatmap explorer" }),
+    ).toBeInTheDocument();
+  });
 });
 
 
