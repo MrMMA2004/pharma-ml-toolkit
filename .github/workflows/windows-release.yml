@@ -240,6 +240,25 @@ jobs:
           python tools/connection_audit.py --check
           if ($LASTEXITCODE -ne 0) { throw "Backend/frontend connection audit contains contract gaps or orphans" }
 
+      - name: "7d. Parse the installed GUI acceptance and process-restart scripts"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          node --check frontend/scripts/installed-studio-acceptance.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Installed WebView2 acceptance runner has a JavaScript syntax error" }
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            "frontend/scripts/restart-installed-studio-host.ps1",
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            throw "Installed host restart helper has a PowerShell syntax error"
+          }
+          Write-Host "Installed WebView2 runner and host restart helper parse successfully."
+
       - name: "8. Frontend type check (tsc --noEmit)"
         shell: pwsh
         run: |
