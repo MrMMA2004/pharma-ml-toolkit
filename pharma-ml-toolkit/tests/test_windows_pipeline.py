@@ -573,6 +573,10 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "Start-Process -FilePath $exePath",
         "new_host_pid",
         "persistent_data_directory_reused",
+        "PHARMAML_STUDIO_DATA",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "persistent_data_directory",
+        "webview2_user_data_directory_reused",
         "HostPidFile",
         "webview2_cdp_ready",
     ):
