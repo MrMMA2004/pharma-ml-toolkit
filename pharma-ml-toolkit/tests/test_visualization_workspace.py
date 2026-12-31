@@ -669,8 +669,9 @@ def test_dataset_matrix_tools_have_one_owner_and_generic_inspector_is_retained()
     assert "HeatmapMatrixExplorer" not in visualization_page, (
         "the freeform matrix editor must not be duplicated in Visualization"
     )
-    # This is a read-only generic result inspector, not a second matrix editor.
-    assert "HeatmapExplorerPanel" in visualization_page
+    # Generic inspection remains on generated statistical/interactive results;
+    # the freeform matrix editor is no longer mounted in the general workspace.
+    assert "HeatmapExplorerPanel" not in visualization_page
 
 
 def test_similarity_scan_emits_stage_owned_visualization_and_download_result() -> None:
