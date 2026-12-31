@@ -74,24 +74,28 @@ def _register_frame_artifact(
         path = Path(tmp) / filename
         frame.to_csv(path, index=False, encoding="utf-8")
         data = path.read_bytes()
-    record = request.app.state.artifact_store.register(
-        kind=kind,
-        filename=filename,
-        content_type="text/csv",
-        data=data,
-        meta={
-            "rows": int(len(frame)),
-            "columns": int(frame.shape[1]),
-            "column_names": [str(column) for column in frame.columns],
-            **metadata,
-        },
-        provenance={
-            "workflow": "datasets",
-            "utility": kind,
-            "source_dataset_ids": dataset_ids,
-            **metadata,
-        },
-    )
+    try:
+        record = request.app.state.artifact_store.register(
+            kind=kind,
+            filename=filename,
+            content_type="text/csv",
+            data=data,
+            meta={
+                "rows": int(len(frame)),
+                "columns": int(frame.shape[1]),
+                "column_names": [str(column) for column in frame.columns],
+                **metadata,
+            },
+            provenance={
+                "workflow": "datasets",
+                "dataset_id": dataset_ids[0],
+                "utility": kind,
+                "source_dataset_ids": dataset_ids,
+                **metadata,
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
     return record.view()
 
 
@@ -107,24 +111,27 @@ def _register_docx_artifact(
         path = Path(tmp) / filename
         export_docx(frame, path)
         data = path.read_bytes()
-    record = request.app.state.artifact_store.register(
-        kind="report",
-        filename=filename,
-        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        data=data,
-        meta={
-            "rows": int(len(frame)),
-            "columns": int(frame.shape[1]),
-            "format": "docx",
-            **metadata,
-        },
-        provenance={
-            "workflow": "datasets",
-            "utility": "approved-drugs-report",
-            "source_dataset_id": dataset_id,
-            **metadata,
-        },
-    )
+    try:
+        record = request.app.state.artifact_store.register(
+            kind="report",
+            filename=filename,
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            data=data,
+            meta={
+                "rows": int(len(frame)),
+                "columns": int(frame.shape[1]),
+                "format": "docx",
+                **metadata,
+            },
+            provenance={
+                "workflow": "datasets",
+                "dataset_id": dataset_id,
+                "utility": "approved-drugs-report",
+                **metadata,
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
     return record.view()
 
 
