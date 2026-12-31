@@ -331,7 +331,7 @@ function recordOfStringOrNull(
   return out;
 }
 
-function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
+export function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
   if (raw === null || raw === undefined) return null;
   const report = requireBlock(raw, "hyperparameters.hpo_report", ctx);
   if (report["schema"] !== "pharmaml-hpo-report/1") {
