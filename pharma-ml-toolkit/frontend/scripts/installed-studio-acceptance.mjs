@@ -718,7 +718,7 @@ async function runInstalledExperimentProvenanceSmoke(page, datasetName) {
   };
 }
 
-async function runInstalledNestedValidationRecovery(page, datasetName) {
+async function runInstalledNestedValidationRecovery(page, datasetName, restartOptions) {
   const machineLearning = page.getByRole("button", {
     name: workspacePattern("Machine Learning"),
   }).first();
@@ -786,21 +786,39 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
     throw new Error("Installed nested validation did not stop with a resumable partial checkpoint: " + String(checkpointText));
   }
 
-  // Leave the ML workspace so its React state is discarded, then mount
-  // it again. The cancelled run must be recovered from the backend's
-  // persisted run history, not an in-memory component reference.
-  await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
-    .click({ timeout: 15_000 });
+  // Close the installed host through its native window. The PowerShell
+  // helper waits for the Tauri host and backend sidecar to exit, verifies
+  // that the old WebView2 CDP listener is gone, then starts the same
+  // installed executable with the same user-data directory and session DB.
+  const previousHostPid = restartOptions.hostPid;
+  const restartEvidence = await restartInstalledStudioHost({
+    hostPid: previousHostPid,
+    hostExe: restartOptions.hostExe,
+    hostCwd: restartOptions.hostCwd,
+    cdpPort: restartOptions.port,
+    hostPidFile: restartOptions.hostPidFile,
+  });
+  const restartedHostPid = Number(restartEvidence.new_host_pid);
+  // The old CDP connection is expected to be closed by the host shutdown.
+  // Discard it without issuing Browser.close against the replacement host.
+  try { await restartOptions.browser.close(); } catch { /* old host has exited */ }
+  const reconnected = await connectInstalledWebView2(
+    restartOptions.port,
+    restartOptions.report,
+    restartOptions.jobResultPayloads,
+  );
+  page = reconnected.page;
+
   await page.getByRole("button", { name: workspacePattern("Machine Learning") }).first()
-    .click({ timeout: 15_000 });
+    .click({ timeout: 30_000 });
   await page.getByRole("button", { name: /Select Dataset/i }).first()
-    .click({ timeout: 15_000 });
+    .click({ timeout: 30_000 });
   const restoredDatasetRow = page.getByRole("row")
     .filter({ hasText: datasetName }).first();
-  await restoredDatasetRow.waitFor({ state: "visible", timeout: 45_000 });
+  await restoredDatasetRow.waitFor({ state: "visible", timeout: 60_000 });
   await restoredDatasetRow.click({ timeout: 30_000 });
   await page.getByRole("button", { name: /Evaluate.*Inspect Predictions/i }).first()
-    .click({ timeout: 15_000 });
+    .click({ timeout: 20_000 });
 
   const savedRuns = page.getByLabel("Saved nested-CV runs");
   await savedRuns.waitFor({ state: "visible", timeout: 45_000 });
@@ -824,13 +842,24 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
     .waitFor({ state: "visible", timeout: 30_000 });
 
   return {
-    run_id: runId,
-    state_after_cancel: "CANCELLED",
-    checkpoint_folds_before_resume: checkpointFoldsBeforeResume,
-    total_outer_folds: 5,
-    state_after_resume: "COMPLETED",
-    persistence_surface: "backend run history after ML workspace unmount/remount",
-    application_process_restarted: false,
+    evidence: {
+      run_id: runId,
+      state_after_cancel: "CANCELLED",
+      checkpoint_folds_before_resume: checkpointFoldsBeforeResume,
+      checkpoint_folds_after_restart: restoredCheckpointFolds,
+      total_outer_folds: 5,
+      state_after_resume: "COMPLETED",
+      persistence_surface: "SQLite-backed run history after Tauri host + backend sidecar process restart",
+      application_process_restarted: true,
+      host_process_before_restart: previousHostPid,
+      host_process_after_restart: restartedHostPid,
+      backend_sidecar_stopped_before_restart: true,
+      webview2_cdp_reconnected: true,
+      restart: restartEvidence,
+    },
+    page,
+    browser: reconnected.browser,
+    hostPid: restartedHostPid,
   };
 }
 
@@ -840,12 +869,20 @@ async function main() {
   }
   const args = argsFrom(process.argv.slice(2));
   const port = Number(args.port ?? 9223);
-  const hostPid = Number(args["host-pid"]);
+  let hostPid = Number(args["host-pid"]);
   const soakMinutes = Number(args["soak-minutes"] ?? 45);
   const intervalSeconds = Number(args["sample-interval-seconds"] ?? 10);
   const reportPath = path.resolve(String(args.report ?? "logs/installed-studio-acceptance.json"));
+  const hostExe = typeof args["host-exe"] === "string" ? path.resolve(args["host-exe"]) : "";
+  const hostCwd = typeof args["host-cwd"] === "string" ? path.resolve(args["host-cwd"]) : "";
+  const hostPidFile = typeof args["host-pid-file"] === "string"
+    ? path.resolve(args["host-pid-file"])
+    : "";
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid --port.");
   if (!Number.isInteger(hostPid) || hostPid < 1) throw new Error("A valid --host-pid is required.");
+  if (!hostExe || !hostCwd || !hostPidFile) {
+    throw new Error("The installed MSI acceptance requires --host-exe, --host-cwd and --host-pid-file for restart recovery.");
+  }
   if (!Number.isFinite(soakMinutes) || soakMinutes < 0 || soakMinutes > 240) throw new Error("Invalid --soak-minutes.");
   if (!Number.isInteger(intervalSeconds) || intervalSeconds < 5 || intervalSeconds > 60) throw new Error("Invalid --sample-interval-seconds.");
 
@@ -866,74 +903,12 @@ async function main() {
   };
 
   let browser;
+  let page;
+  const jobResultPayloads = [];
   try {
-    await waitForCdp(port);
-    browser = await chromium.connectOverCDP("http://127.0.0.1:" + port, {
-      timeout: 30_000,
-    });
-    const contexts = browser.contexts();
-    if (!contexts.length) throw new Error("WebView2 CDP exposed no browser context.");
-    const context = contexts[0];
-    const pageDeadline = Date.now() + 60_000;
-    let page = null;
-    while (Date.now() < pageDeadline) {
-      const pages = context.pages().filter((candidate) => !candidate.isClosed());
-      page = pages.find((candidate) => candidate.url().includes("tauri.localhost"))
-        ?? pages.find((candidate) => candidate.url() !== "about:blank")
-        ?? pages[0]
-        ?? null;
-      if (page) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    if (!page) throw new Error("No live page was exposed by the installed WebView2 host.");
-
-    const jobResultPayloads = [];
-    page.on("pageerror", (error) => report.pageErrors.push(error.message));
-    page.on("response", async (response) => {
-      const url = response.url();
-      if (
-        url.includes("/api/v1/jobs/") &&
-        /\/result(?:\?|$)/.test(url) &&
-        response.status() === 200
-      ) {
-        try {
-          const payload = await response.json();
-          if (payload && typeof payload === "object" && "result" in payload) {
-            jobResultPayloads.push(payload);
-          }
-        } catch (error) {
-          report.pageErrors.push("Unable to decode job result response: " + String(error));
-        }
-      }
-    });
-    page.on("console", (message) => {
-      if (message.type() === "error") report.consoleErrors.push(message.text());
-    });
-    page.on("response", (response) => {
-      const url = response.url();
-      const status = response.status();
-      if (url.includes("/api/v1/") && (status >= 400 || status === 422)) {
-        report.apiFailures.push({
-          at: new Date().toISOString(),
-          status,
-          url,
-        });
-      }
-      if (
-        url.includes("/api/v1/chemistry/fingerprints") ||
-        url.includes("/api/v1/ml/feature-selection") ||
-        url.includes("/api/v1/jobs/")
-      ) {
-        report.apiTrace ??= [];
-        report.apiTrace.push({
-          at: new Date().toISOString(),
-          status,
-          method: response.request().method(),
-          url,
-        });
-      }
-    });
-
+    const connected = await connectInstalledWebView2(port, report, jobResultPayloads);
+    browser = connected.browser;
+    page = connected.page;
     await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
       .waitFor({ state: "visible", timeout: 150_000 });
     report.checks.installedWebView2Attached = true;
@@ -992,11 +967,25 @@ async function main() {
       importedDataset.dataset_id,
       "QSAR regression set (pIC50)",
     );
-    report.checks.installedNestedValidationRecovery =
-      await runInstalledNestedValidationRecovery(
-        page,
-        "QSAR regression set (pIC50)",
-      );
+    const nestedRecovery = await runInstalledNestedValidationRecovery(
+      page,
+      "QSAR regression set (pIC50)",
+      {
+        hostPid,
+        hostExe,
+        hostCwd,
+        hostPidFile,
+        port,
+        browser,
+        report,
+        jobResultPayloads,
+      },
+    );
+    report.checks.installedNestedValidationRecovery = nestedRecovery.evidence;
+    page = nestedRecovery.page;
+    browser = nestedRecovery.browser;
+    hostPid = nestedRecovery.hostPid;
+    report.hostPid = hostPid;
     report.checks.installedExperimentProvenance =
       await runInstalledExperimentProvenanceSmoke(
         page,
