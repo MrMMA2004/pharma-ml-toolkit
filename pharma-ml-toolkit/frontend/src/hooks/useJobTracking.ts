@@ -32,7 +32,6 @@ import {
 import { jobsApi } from "@/services/jobs/client";
 import {
   getJobTracker,
-  type JobTracker,
   type TrackedJob,
 } from "@/services/jobs/tracker";
 import {
@@ -77,73 +76,65 @@ export interface UseJobResult {
   readonly refresh: () => Promise<void>;
 }
 
+interface TrackedJobState {
+  readonly jobId: string;
+  readonly snapshot: TrackedJob | null;
+}
+
 /** Track one job through its whole lifecycle (QUEUED → terminal). */
 export function useJob(jobId: string | null): UseJobResult {
-  // The tracker is acquired LAZILY, never at render with a null job: a
-  // lane mounted before any job exists (the isolated-component-test
-  // rule, and the app's own pre-handshake window) must not force the
-  // event-stream handshake — `getJobTracker()` throws the documented
-  // configure error until the Tauri host completes the startup
-  // handshake, and a null-job render has nothing to track anyway.
-  const trackerRef = useRef<JobTracker | null>(null);
-  const acquire = useCallback((): JobTracker => {
-    if (trackerRef.current === null) {
-      trackerRef.current = getJobTracker();
-    }
-    return trackerRef.current;
-  }, []);
+  // Tracker acquisition and subscription happen after commit, never while
+  // rendering. A null job therefore remains safe before the Tauri startup
+  // handshake, and no render-phase ref read is needed to cache the singleton.
+  const [trackedState, setTrackedState] = useState<TrackedJobState | null>(
+    null,
+  );
 
-  // the singleton starts exactly once, lazily, on first tracked job
-  const [started, setStarted] = useState(false);
   useEffect(() => {
-    if (jobId === null || started) {
+    if (jobId === null) {
       return;
     }
-    acquire().start();
-    setStarted(true);
-  }, [jobId, started, acquire]);
 
-  const [subscribe, getSnapshot] = useMemo(() => {
-    if (jobId === null) {
-      const noop = () => () => undefined;
-      return [noop, () => null] as const;
-    }
-    const tracker = acquire();
-    const sub = (cb: () => void) => {
-      // track() seeds the tracker entry (and kicks the authoritative
-      // REST read) BEFORE subscribe() registers this callback — the
-      // entry must exist when the callback is added, or the async
-      // refresh's notify() would reach an empty subscriber set and
-      // the store would never re-render the card (the REST-poll
-      // recovery path depends on this order as much as the WS path).
-      const untrack = tracker.track(jobId);
-      const unlisten = tracker.subscribe(jobId, cb);
-      return () => {
-        unlisten();
-        untrack();
-      };
+    const tracker = getJobTracker();
+    tracker.start();
+
+    // track() seeds the tracker entry (and starts the authoritative REST
+    // read) before subscribe() registers this callback. Subscribe before
+    // publishing the initial snapshot so a fast read cannot be missed.
+    const untrack = tracker.track(jobId);
+    const unsubscribe = tracker.subscribe(jobId, () => {
+      setTrackedState({ jobId, snapshot: tracker.snapshot(jobId) });
+    });
+
+    setTrackedState({ jobId, snapshot: tracker.snapshot(jobId) });
+
+    return () => {
+      unsubscribe();
+      untrack();
     };
-    const get = () => tracker.snapshot(jobId);
-    return [sub, get] as const;
-    // acquire is stable; the tracker rides the ref
-  }, [jobId, acquire]);
+  }, [jobId]);
 
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  // Do not display a previous job's snapshot for one render after jobId
+  // changes; the effect will publish the new job's initial tracker state.
+  const snapshot =
+    jobId !== null && trackedState?.jobId === jobId
+      ? trackedState.snapshot
+      : null;
 
   const cancel = useCallback(async () => {
     if (jobId === null) {
       return;
     }
     await jobsApi.cancel(jobId);
-    await acquire().refresh(jobId);
-  }, [jobId, acquire]);
+    await getJobTracker().refresh(jobId);
+  }, [jobId]);
 
   const refresh = useCallback(async () => {
     if (jobId === null) {
       return;
     }
-    await acquire().refresh(jobId);
-  }, [jobId, acquire]);
+    await getJobTracker().refresh(jobId);
+  }, [jobId]);
 
   return { snapshot, cancel, refresh };
 }
