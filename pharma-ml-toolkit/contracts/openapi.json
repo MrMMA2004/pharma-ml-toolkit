@@ -12723,6 +12723,25 @@
         "title": "ScoreTransformPreviewRequest",
         "type": "object"
       },
+      "SelfiesRoundtripRequest": {
+        "description": "Audit a bounded SMILES batch through the production SELFIES codec.",
+        "properties": {
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "SelfiesRoundtripRequest",
+        "type": "object"
+      },
       "SemiSupervisedEvaluateRequest": {
         "properties": {
           "dataset_id": {
@@ -22511,6 +22530,50 @@
           }
         },
         "summary": "Generative Score Transform Preview",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
+    "/api/v1/generative/selfies/roundtrip": {
+      "post": {
+        "description": "Encode and decode up to 50 SMILES and audit canonical round-trip fidelity.\n\nThe route exposes the same SELFIES codec used by the Generative AI\nprior/evolution engines. Every input row is retained in the response\nand CSV artifact, including rows rejected by RDKit or the encoder.",
+        "operationId": "generative_selfies_roundtrip_api_v1_generative_selfies_roundtrip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfiesRoundtripRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generative Selfies Roundtrip Api V1 Generative Selfies Roundtrip Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generative Selfies Roundtrip",
         "tags": [
           "generative"
         ]
