@@ -361,7 +361,7 @@ function TrainedDetail({ model }: { model: TrainedModelView }) {
         <DetailRow label="model_id" value={model.model_id} />
         <DetailRow label={strings.detailDatasetLabel} value={model.dataset_id || "—"} />
         <DetailRow label={strings.detailTargetLabel} value={model.target || "—"} />
-        <DetailRow label="Inference family" value={model.model_family ?? "tabular"} />
+        <DetailRow label="model_family" value={model.model_family ?? "tabular"} />
         <DetailRow label={strings.detailTrainRowsLabel} value={model.n_train_rows} />
         <DetailRow label={strings.detailFitSecondsLabel} value={model.fit_seconds.toFixed(2)} />
         <DetailRow label={strings.detailCreatedLabel} value={model.created_at} />
