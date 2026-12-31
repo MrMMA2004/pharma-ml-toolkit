@@ -77,8 +77,8 @@ export function StructureConverterPanel() {
               (!Number.isInteger(numConfs) || numConfs < 1 || numConfs > 20)
             ? "Conformers per molecule must be an integer from 1 to 20."
             : output === "sdf3d" &&
-                (!Number.isInteger(seed) || seed < 0 || seed > 2_147_483_647)
-              ? "The random seed must be an integer from 0 to 2,147,483,647."
+                (!Number.isInteger(seed) || seed < 1 || seed > 2_147_483_647)
+              ? "The random seed must be an integer from 1 to 2,147,483,647."
               : null;
 
   async function runConversion() {
@@ -213,7 +213,7 @@ export function StructureConverterPanel() {
                 <input
                   aria-label="ETKDGv3 random seed"
                   type="number"
-                  min={0}
+                  min={1}
                   max={2_147_483_647}
                   step={1}
                   value={seedText}
