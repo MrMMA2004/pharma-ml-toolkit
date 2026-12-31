@@ -210,6 +210,7 @@ describe("RunLineage (part16 §15.2)", () => {
         strategy: "seeded_random_holdout",
         training_rows: 96,
         validation_rows: 24,
+        fold_count: null,
         split_sha256: "s".repeat(64),
       },
       trial_counts: { requested: 6, completed: 6, failed: null, pruned: null },
