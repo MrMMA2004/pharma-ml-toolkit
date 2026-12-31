@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`420d518b` — the real app assembled in-memory, the committed contract
+`4b569655` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -168,7 +168,7 @@ of feature/hook modules importing the client).
 | 77 | POST | `/api/v1/distributions/quantiles` | `src/pharmaml/api/routes/distributions.py:113` | `services/ml/distributions.ts:212 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 78 | POST | `/api/v1/distributions/sample` | `src/pharmaml/api/routes/distributions.py:119` | `services/ml/distributions.ts:229 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 79 | POST | `/api/v1/distributions/summary` | `src/pharmaml/api/routes/distributions.py:131` | `services/ml/distributions.ts:248 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
-| 149 | POST | `/api/v1/dl/autoencoder-encode` | `src/pharmaml/api/routes/dl.py:1459` | `services/dl/client.ts:1328 dlApi()`<br>`services/dl/client.ts:2612 parseAutoencoderTrainResult()` *(indirect)* | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
+| 149 | POST | `/api/v1/dl/autoencoder-encode` | `src/pharmaml/api/routes/dl.py:1459` | `services/dl/client.ts:1328 dlApi()`<br>`services/dl/client.ts:2616 parseAutoencoderTrainResult()` *(indirect)* | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 148 | POST | `/api/v1/dl/autoencoder-train` | `src/pharmaml/api/routes/dl.py:1410` | `services/dl/client.ts:1294 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 147 | POST | `/api/v1/dl/cnn-predict` | `src/pharmaml/api/routes/dl.py:1320` | `services/dl/client.ts:1264 dlApi()`<br>`services/i18n/en.ts:1666 en()` *(indirect)*<br>`services/i18n/fa.ts:1408 <module>()` *(indirect)* | ✓ | ✓ | ✓ | 16 | **CONNECTED** |
 | 146 | POST | `/api/v1/dl/cnn-train` | `src/pharmaml/api/routes/dl.py:1230` | `services/dl/client.ts:1231 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `420d518b` — round 424 (the 217th recorded run).
+Generated at HEAD `4b569655` — round 424 (the 217th recorded run).
