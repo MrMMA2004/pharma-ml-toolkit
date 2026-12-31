@@ -355,6 +355,52 @@ def test_dataset_rest_surface_covered() -> None:
     )
 
 
+
+def test_legacy_dataset_utility_routes_are_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("legacy_data_tools.py")
+    expected = {
+        "/api/v1/datasets/{dataset_id}/compare": {"POST"},
+        "/api/v1/datasets/{dataset_id}/annotate-smiles": {"POST"},
+        "/api/v1/datasets/{dataset_id}/approved-drugs": {"POST"},
+    }
+    assert backend == expected, (
+        f"legacy Dataset utility routes moved: {backend}"
+    )
+
+    client = _read(SERVICES / "datasets" / "legacyTools.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, (
+        f"legacy Dataset utility client lost routes: {sorted(missing)}"
+    )
+
+
+def test_campaign_file_tools_route_and_upload_contract_are_covered() -> None:
+    backend = _backend_routes("campaign_files.py")
+    expected = {"/api/v1/docking/campaign-files": {"POST"}}
+    assert backend == expected, f"campaign file route moved: {backend}"
+
+    client = _read(SERVICES / "docking" / "campaignFiles.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, (
+        f"campaign file client lost routes: {sorted(missing)}"
+    )
+
+    route = _route_module("campaign_files.py")
+    upload_block = route.split("async def campaign_file_tools", 1)[1]
+    upload_block = upload_block.split(") -> dict[str, Any]:", 1)[0]
+    backend_fields = set(
+        re.findall(
+            r"(\\w+):\\s*[^\\n=]+=\\s*(?:File|Form)\\(",
+            upload_block,
+        )
+    )
+    assert backend_fields == {"request", "file", "operation", "action", "options_json"} - {"request"}
+    for field in sorted(backend_fields):
+        assert f'form.set("{field}"' in client, (
+            f"campaign ZIP upload lost form field {field!r}"
+        )
+    assert "api.postForm" in client
+
 def test_molecule_surgery_route_is_covered_by_the_frontend_client() -> None:
     backend = _backend_routes("generative.py")
     path = "/api/v1/generative/surgery"
