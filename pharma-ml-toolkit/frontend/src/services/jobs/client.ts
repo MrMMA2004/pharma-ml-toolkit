@@ -46,7 +46,7 @@ export const jobsApi = {
     return { ...view, result_ready: raw["result_ready"] === true };
   },
 
-  /** `GET /api/v1/jobs/{id}/result` — 409 until the job COMPLETED. */
+  /** `GET /api/v1/jobs/{id}/result` — completed or retained partial results. */
   async result(jobId: string): Promise<JobResultResponse> {
     const raw = await api.get<Record<string, unknown>>(
       `/api/v1/jobs/${encodeURIComponent(jobId)}/result`,
@@ -54,7 +54,11 @@ export const jobsApi = {
     if (raw["job_id"] !== jobId) {
       throw new Error(`result: job_id mismatch for ${jobId}`);
     }
-    return { job_id: jobId, result: raw["result"] };
+    return {
+      job_id: jobId,
+      partial: raw["partial"] === true,
+      result: raw["result"],
+    };
   },
 
   /** `POST /api/v1/jobs/{id}/cancel` — real cooperative cancellation. */

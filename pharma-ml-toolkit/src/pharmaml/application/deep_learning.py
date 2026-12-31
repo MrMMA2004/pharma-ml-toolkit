@@ -71,6 +71,7 @@ import numpy as np
 
 from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.exceptions import DataValidationError, PersistenceError
+from pharmaml.logger import get_logger
 from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import (
     SequenceCNNClassifier,
@@ -90,7 +91,6 @@ from pharmaml.ml.transformer import (
     TabularTransformerClassifier,
     TabularTransformerRegressor,
 )
-from pharmaml.logger import get_logger
 from pharmaml.runtime.events import EventType
 from pharmaml.runtime.stores import TrainedModelRecord, json_safe
 

@@ -63,7 +63,7 @@ Primary inspected sources:
 | Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | IMPLEMENTED — CI PENDING |
 | ML/DL score semantics | Tests prove CV vs holdout roles and direction metadata remain distinct | SOURCE AUDIT COMPLETE |
 | Sync/job lifecycle parity | API tests for equivalent final reports and cancellation | PARTIAL — existing tests cover report and CANCELLED state separately |
-| Frontend parity | Vitest page/client tests and typecheck | NOT STARTED |
+| Frontend parity | Vitest page/client tests and typecheck | PARTIAL — generic Job Center exposes retained cancellation results; ML/DL tuning-specific parity remains open |
 | Runtime verification | Focused pytest, API suite, Studio frontend suite and same-SHA CI | NOT RUN IN THIS SESSION |
 
 ## 6. Verification boundary
@@ -112,3 +112,16 @@ The new partial-report gate is not marked PASS until same-SHA API CI completes s
 - No local pytest, ruff, mypy, Vitest, typecheck or build was run because this session has no repository checkout/runtime. Do not treat source inspection or queued Actions runs as acceptance.
 
 The three DL HPO implementation gates above are implementation-complete at source level but remain acceptance-pending. No overall Phase 2 completion is claimed.
+
+
+## Phase 2 frontend handoff — retained cancellation results (2027-01-01)
+
+**Source implementation added; same-SHA verification pending.** The shared jobs client and global Job Center now recognize the cancellation result contract introduced above:
+
+- The typed `JobView` includes `partial_result_ready`, and `parseJobView` preserves the backend flag.
+- `JobResultResponse` and `jobsApi.result()` preserve the top-level `partial` discriminator instead of dropping it.
+- The global Job Center offers its result action for a `CANCELLED` row only when the backend says a partial result is retained and it has not been evicted. Ordinary cancelled jobs still do not offer a result action.
+- A component regression test exercises the cancelled-job path and checks that the retained trial count and partial marker are rendered.
+- The Python 3.10–3.12 Actions runs also exposed Ruff `I001` in the new DL imports; the import order is corrected in this follow-up.
+
+**Verification boundary:** the previous same-source CI run reported the frontend JobView drift and Ruff import-order errors described above. This follow-up addresses those specific failures; it is not marked PASS until the new head's workflows execute. The ML/DL tuning-specific frontend surfaces, common HPO report vocabulary and provenance remain open.

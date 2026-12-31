@@ -8,10 +8,10 @@
  * the list lane that had a typed, API-tested client and no consumer),
  * with the authoritative per-row actions:
  *
- * * the result lane — `GET /api/v1/jobs/{id}/result`, offered only
- *   for COMPLETED rows (the backend answers 409 for anything else;
- *   a non-completed row never offers the button, and a 409 that does
- *   arrive is surfaced verbatim, never swallowed);
+ * * the result lane — `GET /api/v1/jobs/{id}/result`, offered for
+ *   COMPLETED rows and CANCELLED rows with a retained partial result;
+ *   other unfinished rows do not offer it, and backend errors surface
+ *   verbatim, never swallowed;
  * * the cancellation lane — `POST /api/v1/jobs/{id}/cancel`, offered
  *   only for the live states (QUEUED / RUNNING /
  *   CANCELLATION_REQUESTED) behind a two-step confirmation: the row
@@ -302,7 +302,9 @@ export function JobCenterCard() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {job.state === "COMPLETED" && job.result_evicted !== true ? (
+                      {(job.state === "COMPLETED" ||
+                        (job.state === "CANCELLED" && job.partial_result_ready === true)) &&
+                      job.result_evicted !== true ? (
                         <Button
                           size="sm"
                           variant="outline"

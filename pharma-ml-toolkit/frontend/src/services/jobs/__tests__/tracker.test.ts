@@ -19,6 +19,7 @@ function makeJob(): JobStatusView {
     stage: "fit",
     configuration: {},
     cancellation: "none",
+    partial_result_ready: false,
     error: null,
     result_ready: false,
   };
