@@ -338,3 +338,59 @@ the 50-row guard, and verified artifact-save interaction.
 until the PR's API/OpenAPI, frontend component, typecheck, production-build,
 and Windows candidate MSI jobs have completed. A hosted Windows Server runner
 still does not replace separate Windows 10/11 consumer-device acceptance.
+
+
+## PK/PD quick-calculator parity — restore four missing arithmetic tools
+
+The legacy Web Playground `PharmaCalcs` module exposes eleven quick calculators.
+The installable Studio's `PKPDQuickCalculators` initially exposed four: renal
+dose scaling, IV infusion/distribution, TDM trough adjustment, and a
+dimension-aware unit converter. A source-level comparison identified four
+additional tools that did not have an equivalent quick-calculator surface.
+
+The existing PK/PD workflow already covers the Web quick-calculator AUC and
+Emax/Hill topics through its stronger model/data path: NCA runs against the
+user's actual concentration-time series and returns linear/log trapezoid AUC
+plus terminal-phase diagnostics; the PD model calls the backend `/pkpd/pd`
+route with the concentration grid, E0, Emax, EC50 and Hill coefficient.
+Those capabilities were not duplicated as a second browser-side calculation.
+
+### Restored in the installable Studio
+
+- **Creatinine clearance (Cockcroft–Gault):** adult-only age input (18–120,
+  integer), user-selected calculation weight, serum creatinine in mg/dL, and
+  the standard or 0.85 correction factor. The card explicitly says this is
+  not eGFR, does not select ideal/adjusted body weight, and is not a
+  drug-specific dosing instruction.
+- **Body surface area (Mosteller):** positive finite height in cm and weight
+  in kg; output is m².
+- **Loading and maintenance dose:** the loading-dose result explicitly
+  assumes IV administration (F = 1); maintenance dose uses the selected
+  bioavailability constrained to (0, 1]. The card states the one-compartment,
+  linear-PK and unit-consistency assumptions.
+- **Half-life ↔ elimination rate:** independent two-way conversion between
+  t½ and ke using ln(2), with positive finite input validation.
+
+The calculations remain in the existing PK/PD quick-calculator component and
+publish their result rows through its existing `onResultsChange` contract,
+so the workflow's current result/export path remains the owner. No duplicate
+backend engine or separate persistence path was added.
+
+### Deliberate clinical boundary
+
+The legacy **Pediatric dose** calculator was not copied. A generic mg/kg
+formula with a selectable adult cap and frequency is not a validated,
+drug-specific pediatric dosing system: safe use requires the intended drug,
+indication, age/weight context, maximum single/daily limits, frequency and a
+traceable dosing reference. It remains deferred until those inputs and
+source-of-truth safeguards can be designed and reviewed. The arithmetic-only
+cards added here are not patient-specific treatment recommendations.
+
+### Regression coverage
+
+The PKPDQuickCalculators component suite now exercises Cockcroft–Gault
+(including the 0.85 factor and refusal of under-18 input), Mosteller BSA,
+loading/maintenance arithmetic with explicit IV/F assumptions, and both
+half-life conversion directions, alongside the existing four calculator
+tests. CI typecheck, Vitest, workflow result relay, and Windows installer
+verification remain required before release acceptance.
