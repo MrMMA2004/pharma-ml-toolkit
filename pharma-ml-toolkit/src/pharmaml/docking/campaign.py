@@ -337,6 +337,9 @@ def distribute_files(
             raise DockingError(f"file to distribute not found: {src}")
         for sub in sub_directories:
             destination = sub / src.name
+            if src.resolve() == destination.resolve():
+                _LOG.debug("Skipping source already in destination: %s", destination)
+                continue
             if destination.exists() and not overwrite:
                 _LOG.debug("Skipping existing %s", destination)
                 continue
