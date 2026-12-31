@@ -831,7 +831,9 @@ def _dl_tune_body(
             job_id=job_id, cancel_event=cancel_event,
         )
     except UseCaseCancelled as exc:
-        raise CancelledJob(str(exc)) from exc
+        raise CancelledJob(
+            str(exc), partial_results=exc.partial_results
+        ) from exc
 
 
 # -- the GNN/MPNN lane (part13 Phase 5, the API leg) -----------------------
