@@ -324,3 +324,38 @@ def test_import_accepts_sequence_cnn_and_uses_sequence_predict(
         json={"model_id": model_id, "rows": [{"x": 1.0}]},
     )
     assert tabular.status_code == 422
+
+
+def test_import_accepts_dmpnn_and_uses_molecular_predict(
+    client, tmp_path: Path
+):
+    smiles = [
+        "C", "CC", "CCC", "CCCC", "CCO", "CCCO",
+        "c1ccccc1", "Cc1ccccc1", "CC(=O)O", "CCN", "CCCl", "CCBr",
+    ]
+    targets = np.asarray([float(i % 5) for i in range(len(smiles))])
+    model = DMPNN(hidden_size=8, depth=2, seed=17)
+    model.fit(
+        smiles, targets, epochs=2, lr=0.02, batch_size=12,
+        standardize=True, seed=17,
+    )
+    bundle = tmp_path / "dmpnn.joblib"
+    save_model(
+        model, bundle, name="dmpnn-import-test",
+        task="regression", features=["smiles"], target="pIC50",
+        best_params={"network": "dmpnn", "hidden_size": 8, "depth": 2},
+    )
+
+    imported = _import_saved_bundle(client, bundle, "dmpnn.joblib")
+    model_id = imported["model"]["model_id"]
+    assert imported["model_family"] == "dmpnn"
+    assert imported["model"]["features"] == ["smiles"]
+
+    response = client.post(
+        "/api/v1/dl/mpnn-predict",
+        headers=auth_headers(),
+        json={"model_id": model_id, "smiles": ["CCO", "c1ccccc1"]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["n_valid"] == 2
+    assert len(response.json()["predictions"]) == 2
