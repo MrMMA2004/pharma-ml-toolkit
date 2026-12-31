@@ -26,6 +26,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { parseTopKReport } from "@/services/ml/client";
 
 const featureSelectionMock = vi.hoisted(() => vi.fn());
 const projectFeaturesMock = vi.hoisted(() => vi.fn());
@@ -88,6 +89,8 @@ const DATASET = {
   sha256: "a".repeat(64),
   target: "activity",
   task: "classification",
+  feature_names: ["molwt", "logp", "tpsa"],
+  shape: [40, 4] as [number, number],
 } as unknown as DatasetView;
 
 const DERIVED_DATASET = {
@@ -100,45 +103,30 @@ const DERIVED_DATASET = {
   feature_names: ["molwt", "logp"],
 } as unknown as DatasetView;
 
-const SUPERVISED_REPORT = {
-  method: "f_classif",
-  k: 2,
-  cv: 5,
-  randomState: null,
-  featureIds: ["molwt", "logp", "tpsa"],
-  engineVersion: "1.2.291",
-  datasetId: "ds-20250601-0001",
-  perFold: [
-    {
-      fold: 0,
-      selected: ["molwt", "logp"],
-      scores: { molwt: 12.1, logp: 8.2, tpsa: 1.1 },
-    },
-  ],
-  frequency: [
-    { feature: "molwt", foldsSelected: 5 },
-    { feature: "logp", foldsSelected: 5 },
-    { feature: "tpsa", foldsSelected: 0 },
-  ],
-  selectedColumns: ["molwt", "logp"],
-  claimsPredictiveRelevance: true,
-  selectionNote:
-    "supervised scores are fit inside each CV fold (never on the full dataset); selected_columns lists the features chosen in EVERY fold",
-  scores: null,
-  fewerThanKReason: null,
-};
-
 const SUPERVISED_REPORT_RAW = {
   method: "f_classif",
   k: 2,
   cv: 5,
-  random_state: null,
+  random_state: 42,
   feature_ids: ["molwt", "logp", "tpsa"],
   engine_version: "1.2.291",
   dataset_id: "ds-20250601-0001",
-  per_fold: [
-    { fold: 0, selected: ["molwt", "logp"], scores: { molwt: 12.1, logp: 8.2, tpsa: 1.1 } },
-  ],
+  task: "classification",
+  target: "activity",
+  n_rows: 40,
+  source_dataset_sha256: "a".repeat(64),
+  split_strategy: "StratifiedKFold",
+  split_fingerprint: "f".repeat(64),
+  per_fold: Array.from({ length: 5 }, (_, fold) => ({
+    fold,
+    train_rows: 32,
+    validation_rows: 8,
+    train_indices_sha256: "b".repeat(63) + String(fold),
+    validation_indices_sha256: "c".repeat(63) + String(fold),
+    split_sha256: "d".repeat(63) + String(fold),
+    selected: ["molwt", "logp"],
+    scores: { molwt: 12.1 + fold / 10, logp: 8.2 + fold / 10, tpsa: 1.1 },
+  })),
   frequency: [
     { feature: "molwt", folds_selected: 5 },
     { feature: "logp", folds_selected: 5 },
@@ -146,10 +134,41 @@ const SUPERVISED_REPORT_RAW = {
   ],
   selected_columns: ["molwt", "logp"],
   claims_predictive_relevance: true,
-  selection_note: "supervised scores are fit inside each CV fold (never on the full dataset); selected_columns lists the features chosen in EVERY fold",
-  scores: null,
+  selection_note: "supervised scores are fit on each CV training fold only",
+  scores: { molwt: 12.3, logp: 8.4, tpsa: 1.1 },
+  score_spread: { molwt: 0.14, logp: 0.14, tpsa: 0 },
   fewer_than_k_reason: null,
 };
+const SUPERVISED_REPORT = parseTopKReport(SUPERVISED_REPORT_RAW, "supervised fixture");
+
+const UNSUPERVISED_REPORT_RAW = {
+  method: "redundancy",
+  k: 3,
+  cv: null,
+  random_state: 42,
+  feature_ids: ["a", "b", "c"],
+  engine_version: "1.2.291",
+  dataset_id: "ds-20250601-0001",
+  task: "classification",
+  target: "activity",
+  n_rows: 40,
+  source_dataset_sha256: "a".repeat(64),
+  split_strategy: null,
+  split_fingerprint: null,
+  per_fold: [],
+  frequency: [
+    { feature: "a", folds_selected: 1 },
+    { feature: "b", folds_selected: 1 },
+    { feature: "c", folds_selected: 0 },
+  ],
+  selected_columns: ["a", "b"],
+  claims_predictive_relevance: false,
+  selection_note: "unsupervised variance-ranked greedy correlation pruning — no predictive relevance",
+  scores: { a: 3.2, b: 1.1, c: 0.3 },
+  score_spread: null,
+  fewer_than_k_reason: "redundancy pruning returned 2 < k=3: correlated copies",
+};
+const UNSUPERVISED_REPORT = parseTopKReport(UNSUPERVISED_REPORT_RAW, "unsupervised fixture");
 
 const JOB = {
   job_id: "job-top-k",
