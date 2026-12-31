@@ -4,6 +4,79 @@ import { describe, expect, it, vi } from "vitest";
 import { PKPDQuickCalculators } from "@/features/pkpd/PKPDQuickCalculators";
 
 describe("PKPDQuickCalculators", () => {
+  it("calculates adult Cockcroft–Gault clearance and refuses paediatric ages", () => {
+    render(<PKPDQuickCalculators />);
+    fireEvent.change(screen.getByLabelText("Age (years (adult))"), {
+      target: { value: "60" },
+    });
+    fireEvent.change(screen.getByLabelText("Calculation weight (kg)"), {
+      target: { value: "70" },
+    });
+    fireEvent.change(screen.getByLabelText("Serum creatinine (mg/dL)"), {
+      target: { value: "1" },
+    });
+    expect(screen.getByText("77.777778")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Cockcroft–Gault correction"), {
+      target: { value: "female" },
+    });
+    expect(screen.getByText("66.111111")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Age (years (adult))"), {
+      target: { value: "17" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/18–120/);
+    expect(screen.queryByText("66.111111")).not.toBeInTheDocument();
+  });
+
+  it("calculates body surface area with the Mosteller equation", () => {
+    render(<PKPDQuickCalculators />);
+    fireEvent.change(screen.getByLabelText("Weight (kg)"), {
+      target: { value: "70" },
+    });
+    fireEvent.change(screen.getByLabelText("Height (cm)"), {
+      target: { value: "175" },
+    });
+    expect(screen.getByText("1.844664")).toBeInTheDocument();
+  });
+
+  it("calculates loading and maintenance doses with explicit IV and F assumptions", () => {
+    render(<PKPDQuickCalculators />);
+    fireEvent.change(screen.getByLabelText("Target concentration (mg/L)"), {
+      target: { value: "12" },
+    });
+    fireEvent.change(screen.getByLabelText("Volume of distribution (L)"), {
+      target: { value: "45" },
+    });
+    fireEvent.change(screen.getByLabelText("Clearance CL (L/h)"), {
+      target: { value: "3.2" },
+    });
+    fireEvent.change(screen.getByLabelText("Target Css (mg/L)"), {
+      target: { value: "6" },
+    });
+    fireEvent.change(screen.getByLabelText("Dosing interval tau (h)"), {
+      target: { value: "8" },
+    });
+    fireEvent.change(screen.getByLabelText("Bioavailability F (0–1)"), {
+      target: { value: "0.8" },
+    });
+    expect(screen.getByText("540")).toBeInTheDocument();
+    expect(screen.getByText("192")).toBeInTheDocument();
+    expect(screen.getByText(/loading-dose output assumes IV administration/i)).toBeInTheDocument();
+  });
+
+  it("converts half-life and elimination rate in either direction", () => {
+    render(<PKPDQuickCalculators />);
+    fireEvent.change(screen.getByLabelText("Half-life t½ (h)"), {
+      target: { value: "6" },
+    });
+    fireEvent.change(screen.getByLabelText("Elimination rate ke (h⁻¹)"), {
+      target: { value: "0.1" },
+    });
+    expect(screen.getByText("0.115525")).toBeInTheDocument();
+    expect(screen.getByText("6.931472")).toBeInTheDocument();
+  });
+
   it("calculates renal-adjusted dose with a 25% clearance floor", async () => {
     const onResultsChange = vi.fn();
     render(<PKPDQuickCalculators onResultsChange={onResultsChange} />);
