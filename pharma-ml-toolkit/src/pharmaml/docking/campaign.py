@@ -94,11 +94,10 @@ pharmaml.exceptions.DataValidationError: column 'nope' not found -- available co
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 import os
 import re
 import shutil
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
