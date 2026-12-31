@@ -3258,7 +3258,7 @@ export function GenerativePage({
                   value={rlTemperature}
                   onChange={(value) => { if (value !== null) setRlTemperature(value); }}
                   suggestions={[0.7, 0.9, 1, 1.2]}
-                  min={0.05}
+                  min={0.051}
                   max={3}
                   defaultValue={0.9}
                 />
@@ -3319,9 +3319,9 @@ export function GenerativePage({
                   explanation="Maximum token sequence length accepted by the generator."
                   value={rlMaxSmilesLength}
                   onChange={(value) => { if (value !== null) setRlMaxSmilesLength(value); }}
-                  suggestions={[80, 120, 160, 200]}
+                  suggestions={[80, 120, 160, 240]}
                   min={10}
-                  max={512}
+                  max={256}
                   integer
                   defaultValue={120}
                 />
