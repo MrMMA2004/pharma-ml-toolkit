@@ -65,8 +65,8 @@ export function CampaignFileToolsPanel() {
   const [targetDirectory, setTargetDirectory] = useState(".");
   const [overwrite, setOverwrite] = useState(false);
   const [deleteFilename, setDeleteFilename] = useState("r.gpf");
-  const [keepNames, setKeepNames] = useState("r.dlg\n*.pdbqt");
-  const [keepPattern, setKeepPattern] = useState("");
+  const [keepNames, setKeepNames] = useState("r.dlg");
+  const [keepPattern, setKeepPattern] = useState("^.*\\.pdbqt$");
   const [removeEmpty, setRemoveEmpty] = useState(false);
   const [reindexPath, setReindexPath] = useState("results.csv");
   const [reindexColumn, setReindexColumn] = useState("ligand");
@@ -78,7 +78,10 @@ export function CampaignFileToolsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CampaignFileResult | null>(null);
 
-  const mutatesOrDeletes = operation === "delete_named" || operation === "cleanup";
+  const requiresConfirmation =
+    operation === "delete_named" ||
+    operation === "cleanup" ||
+    (operation === "distribute" && overwrite);
 
   const buildOptions = (): Record<string, unknown> => {
     if (operation === "collect") {
@@ -122,7 +125,7 @@ export function CampaignFileToolsPanel() {
       setError("Campaign ZIP uploads are limited to 50 MB.");
       return;
     }
-    if (action === "execute" && mutatesOrDeletes && !confirmMutations) {
+    if (action === "execute" && requiresConfirmation && !confirmMutations) {
       setError("Confirm that deletion/cleanup will run only against a disposable archive copy.");
       return;
     }
@@ -241,17 +244,17 @@ export function CampaignFileToolsPanel() {
           </div>
         ) : null}
 
-        {mutatesOrDeletes ? (
+        {requiresConfirmation ? (
           <label className="flex items-start gap-2 rounded-md border border-[var(--color-border)] p-3 text-xs">
             <input type="checkbox" checked={confirmMutations} onChange={(event) => setConfirmMutations(event.target.checked)} />
-            <span>I understand the operation can delete files, but it runs only in a temporary extraction of the uploaded ZIP. The original ZIP and all files outside it remain untouched.</span>
+            <span>I understand this operation can delete files or overwrite existing copies, but it runs only in a temporary extraction of the uploaded ZIP. The original ZIP and all files outside it remain untouched.</span>
           </label>
         ) : null}
 
         {error !== null ? <p className="text-sm text-[var(--color-danger,#b42318)]" role="alert">{error}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void run("preview")} disabled={busy || file === null}>{busy ? "Processing…" : "Preview operation"}</Button>
-          <Button onClick={() => void run("execute")} disabled={busy || file === null || (mutatesOrDeletes && !confirmMutations)}>{busy ? "Processing…" : "Apply to ZIP copy and build output"}</Button>
+          <Button onClick={() => void run("execute")} disabled={busy || file === null || (requiresConfirmation && !confirmMutations)}>{busy ? "Processing…" : "Apply to ZIP copy and build output"}</Button>
         </div>
 
         {result !== null ? (
