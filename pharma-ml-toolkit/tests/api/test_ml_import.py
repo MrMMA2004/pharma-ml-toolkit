@@ -20,6 +20,8 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 from sklearn.linear_model import Ridge
@@ -27,6 +29,9 @@ from sklearn.linear_model import Ridge
 from pharmaml.api import create_app
 from pharmaml.ml.persistence import save_model
 from pharmaml.ml.gnn import GraphClassifier, synthetic_motif_graphs
+from pharmaml.ml.cnn import SequenceCNNClassifier
+from pharmaml.ml.autoencoder import TabularAutoencoder
+from pharmaml.ml.mpnn import DMPNN
 
 TEST_TOKEN = "test-session-token-0123456789"
 
