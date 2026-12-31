@@ -45,6 +45,16 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
+    branches: [main]
+    paths:
+      - "pharma-ml-toolkit/frontend/**"
+      - "pharma-ml-toolkit/src/**"
+      - "pharma-ml-toolkit/src-tauri/**"
+      - "pharma-ml-toolkit/packaging/windows/**"
+      - "pharma-ml-toolkit/pyproject.toml"
+      - "pharma-ml-toolkit/requirements.txt"
+      - ".github/workflows/windows-release.yml"
 
 permissions:
   contents: write
@@ -610,6 +620,164 @@ jobs:
           files: ${{ env.RELEASE_DIR }}/*
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+      # PR-only candidate acceptance on a fresh Windows Server 2022 runner.
+      # Installs the MSI, verifies the INSTALLED sidecar, launches the
+      # installed host, checks graceful close/no orphan, then uninstalls.
+      # This is not an interactive nine-workflow test or consumer Windows 10/11.
+      - name: "23c. Install and verify candidate MSI on a clean Windows runner"
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = Join-Path $env:RELEASE_DIR "PharmaML_Studio_v$version.msi"
+          if (-not (Test-Path $msi)) { throw "Candidate MSI missing: $msi" }
+          $root = Join-Path $env:ProgramFiles "PharmaML Studio"
+          $log = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-msi-install.log"
+          $p = Start-Process msiexec.exe -ArgumentList @(
+            "/i", $msi, "/qn", "/norestart", "/l*v", $log
+          ) -Wait -PassThru
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
+            throw "MSI install failed with exit $($p.ExitCode); log: $log"
+          }
+          $deadline = (Get-Date).AddSeconds(120)
+          while (-not (Test-Path $root) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 2
+          }
+          if (-not (Test-Path $root)) { throw "MSI install directory did not appear: $root" }
+          $hostExe = Join-Path $root "pharmaml-studio.exe"
+          if (-not (Test-Path $hostExe)) {
+            $hostExe = Get-ChildItem $root -Filter "*.exe" -File |
+              Where-Object { $_.Name -ne "pharmaml-backend.exe" -and
+                $_.VersionInfo.ProductVersion -like "$version*" } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $hostExe -or -not (Test-Path $hostExe)) {
+            throw "Installed Tauri host executable was not found beneath $root"
+          }
+          $productVersion = (Get-Item $hostExe).VersionInfo.ProductVersion
+          if ($productVersion -notlike "$version*") {
+            throw "Installed host version '$productVersion' does not match '$version'"
+          }
+          $sidecar = Get-ChildItem $root -Recurse -Filter "pharmaml-backend.exe" -File |
+            Select-Object -First 1
+          if (-not $sidecar) { throw "Installed pharmaml-backend.exe is missing" }
+          "CANDIDATE_INSTALL_ROOT=$root" >> $env:GITHUB_ENV
+          "CANDIDATE_HOST_EXE=$hostExe" >> $env:GITHUB_ENV
+          "CANDIDATE_SIDECAR_DIR=$($sidecar.DirectoryName)" >> $env:GITHUB_ENV
+          @(
+            "version=$version"
+            "host=$hostExe"
+            "sidecar=$($sidecar.FullName)"
+            "install_exit=$($p.ExitCode)"
+          ) | Set-Content (Join-Path $env:RUNNER_TEMP "pharmaml-candidate-installed-tree.txt")
+          Write-Host "CANDIDATE MSI INSTALL VERIFIED: $hostExe ($productVersion)"
+
+      - name: "23d. Verify the installed sidecar runtime and feature matrix"
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/verify_sidecar.py "$env:CANDIDATE_SIDECAR_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar handshake/health/auth/shutdown verification failed" }
+          python packaging/windows/frozen_feature_probe.py --dist "$env:CANDIDATE_SIDECAR_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar feature/resource probe failed" }
+
+      - name: "23e. Launch and close the installed Windows host"
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $proc = Start-Process -FilePath $env:CANDIDATE_HOST_EXE -WorkingDirectory $env:CANDIDATE_INSTALL_ROOT -PassThru
+          $deadline = (Get-Date).AddSeconds(150)
+          $backendSeen = $false
+          while ((Get-Date) -lt $deadline) {
+            if ($proc.HasExited) { throw "Installed Tauri host exited early: $($proc.ExitCode)" }
+            if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+              $backendSeen = $true
+              break
+            }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $backendSeen) { throw "Installed app did not spawn pharmaml-backend within 150 seconds" }
+          Start-Sleep -Seconds 20
+          $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+          if (-not $hostProcess) { throw "Installed host did not survive the 20-second sample interval" }
+          $sidecars = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+          $sample = [ordered]@{
+            sampledAt = (Get-Date -Format o)
+            host = [ordered]@{
+              pid = $hostProcess.Id
+              workingSetMB = [math]::Round($hostProcess.WorkingSet64 / 1MB, 1)
+              privateMB = [math]::Round($hostProcess.PrivateMemorySize64 / 1MB, 1)
+              cpuS = [math]::Round($hostProcess.CPU, 2)
+            }
+            sidecars = @($sidecars | ForEach-Object {
+              [ordered]@{
+                pid = $_.Id
+                workingSetMB = [math]::Round($_.WorkingSet64 / 1MB, 1)
+                cpuS = [math]::Round($_.CPU, 2)
+              }
+            })
+          }
+          $sample | ConvertTo-Json -Depth 5 |
+            Set-Content (Join-Path $env:RUNNER_TEMP "pharmaml-candidate-resource-sample.json")
+          $null = $proc.CloseMainWindow()
+          $deadline = (Get-Date).AddSeconds(45)
+          while (-not $proc.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
+          if (-not $proc.HasExited) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+            throw "Installed host did not close gracefully within 45 seconds"
+          }
+          $deadline = (Get-Date).AddSeconds(45)
+          $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+          while ($orphans.Count -gt 0 -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 3
+            $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+          }
+          if ($orphans.Count -gt 0) {
+            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+            throw "Installed backend sidecar survived graceful host close"
+          }
+          Write-Host "INSTALLED HOST LIFECYCLE VERIFIED: launch, sidecar, close, zero orphans"
+
+      - name: "23f. Uninstall candidate MSI and verify removal"
+        if: always() && github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not $env:CANDIDATE_INSTALL_ROOT) {
+            Write-Host "No candidate install directory was recorded; install did not complete."
+            exit 0
+          }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = Join-Path $env:RELEASE_DIR "PharmaML_Studio_v$version.msi"
+          $p = Start-Process msiexec.exe -ArgumentList @("/x", $msi, "/qn", "/norestart") -Wait -PassThru
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
+            throw "Candidate MSI uninstall failed with exit $($p.ExitCode)"
+          }
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Test-Path $env:CANDIDATE_INSTALL_ROOT) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 2
+          }
+          if (Test-Path $env:CANDIDATE_INSTALL_ROOT) {
+            throw "MSI uninstall left application files behind: $env:CANDIDATE_INSTALL_ROOT"
+          }
+          Write-Host "CANDIDATE MSI UNINSTALL VERIFIED: install tree removed"
+
+      - name: "23g. Upload candidate Windows installation evidence"
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pharmaml-candidate-msi-acceptance-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pharmaml-candidate-msi-install.log
+            ${{ runner.temp }}/pharmaml-candidate-installed-tree.txt
+            ${{ runner.temp }}/pharmaml-candidate-resource-sample.json
+          if-no-files-found: warn
+          retention-days: 14
 
       # ---- the honest closing note (part11_2 §10/§12) -----------
       - name: "24-25. Report the remaining unverified stages honestly"
