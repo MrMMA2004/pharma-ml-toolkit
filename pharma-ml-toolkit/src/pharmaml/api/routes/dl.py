@@ -173,7 +173,7 @@ from pharmaml.ml.quantization import quantization_report
 from pharmaml.viz.report import export_table
 
 from ..jobs import CancelledJob
-from ..runs import build_dl_cross_validation_run
+from ..runs import build_dl_cross_validation_run, build_dl_hpo_run
 from ..stores import json_safe
 
 router = APIRouter(prefix="/dl", tags=["dl"])
@@ -231,12 +231,70 @@ class DLTrainRequest(BaseModel):
     mode: Literal["job", "sync"] = "job"
 
 
+class HPOProtocolResponse(BaseModel):
+    kind: Literal["objective_holdout"]
+    strategy: Literal["seeded_random_holdout"]
+    training_rows: int = Field(ge=1)
+    validation_rows: int = Field(ge=2)
+    split_sha256: str
+
+
+class HPOTrialCountsResponse(BaseModel):
+    requested: int = Field(ge=1, le=50)
+    completed: int = Field(ge=0, le=50)
+    failed: int | None
+    pruned: int | None
+
+
+class HPOBestResponse(BaseModel):
+    params: dict[str, Any]
+    score: float
+
+
+class HPOResumeResponse(BaseModel):
+    exact_checkpoint_resume: bool
+    checkpoint_configured: bool
+    resumed_trials: int = Field(ge=0, le=50)
+    checkpoint_identity_sha256: str | None
+
+
+class HPOProvenanceResponse(BaseModel):
+    source_dataset_sha256: str | None
+    dataset_content_sha256: str
+    feature_order_sha256: str
+    split_sha256: str
+    configuration_sha256: str
+    implementation_sha256: str | None
+
+
+class HPOReportResponse(BaseModel):
+    """Versioned HPO envelope; protocol and score role remain explicit."""
+
+    schema: Literal["pharmaml-hpo-report/1"]
+    workflow_family: Literal["tabular_dl"]
+    search_algorithm: Literal["tpe", "random"]
+    objective_name: Literal["estimator.score"]
+    metric_direction: Literal["maximize"]
+    internal_objective_direction: Literal["minimize"]
+    trial_value_direction: Literal["minimize"]
+    score_role: Literal["hyperparameter_selection"]
+    protocol: HPOProtocolResponse
+    trial_counts: HPOTrialCountsResponse
+    best: HPOBestResponse
+    search_space: dict[str, dict[str, Any]]
+    seed: int = Field(ge=0, le=2**31 - 1)
+    resume: HPOResumeResponse
+    provenance: HPOProvenanceResponse
+    limitations: list[str]
+
+
 class DLObjectiveSplitResponse(BaseModel):
     """The actual seeded objective split used for HPO candidate ranking."""
 
     strategy: Literal["seeded_random_holdout"]
     training_rows: int = Field(ge=1)
     validation_rows: int = Field(ge=2)
+    fingerprint: str
 
 
 class DLTuneTrialResponse(BaseModel):
@@ -267,6 +325,7 @@ class DLTuneReportResponse(BaseModel):
     sampler: Literal["tpe", "random"]
     seed: int = Field(ge=0, le=2**31 - 1)
     searched: dict[str, dict[str, Any]]
+    hpo_report: HPOReportResponse
 
 
 class DLTrainSyncResponse(BaseModel):
@@ -714,6 +773,9 @@ def dl_train(
                 req.network, req.hyperparams, space,
                 req.n_trials, req.sampler, req.seed,
                 model_store, search_echo=req.search, bus=bus,
+                run_store=request.app.state.run_store,
+                dataset_view=dataset.view(), mode=req.mode,
+                source_dataset_sha256=dataset.sha256,
             )
             return DLTrainSyncResponse(
                 mode="sync",
@@ -748,6 +810,10 @@ def dl_train(
             search_echo=req.search,
             bus=bus,
             manager=manager,
+            run_store=request.app.state.run_store,
+            dataset_view=dataset.view(),
+            mode=req.mode,
+            source_dataset_sha256=dataset.sha256,
         )
         return DLTrainJobResponse(mode="job", job=record.public())
     if req.mode == "sync":
@@ -812,6 +878,10 @@ def _dl_tune_body(
     manager=None,
     job_id: str | None = None,
     cancel_event=None,
+    run_store=None,
+    dataset_view=None,
+    mode: str = "job",
+    source_dataset_sha256: str | None = None,
 ) -> dict:
     """Compatibility facade →
     :func:`pharmaml.application.deep_learning.tune_tabular_network`.
@@ -822,18 +892,68 @@ def _dl_tune_body(
 
     # part29 Phase H — the deferred application-layer import (the exception
     # resolves at runtime; importing it eagerly rode the 700 ms stack)
+    from datetime import datetime, timezone
+
     from pharmaml.application.descriptors import UseCaseCancelled
+
+    started_at = datetime.now(timezone.utc).isoformat()
+
+    def record_run(
+        status: str,
+        tune_report: dict[str, Any] | None = None,
+        model_view: dict[str, Any] | None = None,
+        error: str | None = None,
+    ) -> None:
+        if run_store is None or dataset_view is None:
+            return
+        run_store.register(
+            build_dl_hpo_run(
+                mode=mode,
+                job_id=job_id,
+                dataset_view=dataset_view,
+                network_name=network_name,
+                task=NETWORKS[network_name][1],
+                hyperparams=hyperparams,
+                tune_report=tune_report,
+                model_view=model_view,
+                random_seed=seed,
+                environment=environment_snapshot(),
+                toolkit_version=_toolkit_version,
+                started_at=started_at,
+                completed_at=datetime.now(timezone.utc).isoformat(),
+                status=status,
+                error=error,
+            )
+        )
+
     try:
-        return tune_tabular_network(
+        result = tune_tabular_network(
             dataset_id, dataset_X, dataset_y, target, network_name,
             hyperparams, space, n_trials, sampler, seed, model_store,
             search_echo=search_echo, bus=bus, manager=manager,
             job_id=job_id, cancel_event=cancel_event,
+            source_dataset_sha256=source_dataset_sha256,
         )
     except UseCaseCancelled as exc:
+        partial = exc.partial_results or {}
+        record_run(
+            "cancelled",
+            tune_report=partial.get("tune") if isinstance(partial, dict) else None,
+            error=f"{type(exc).__name__}: {exc}",
+        )
         raise CancelledJob(
             str(exc), partial_results=exc.partial_results
         ) from exc
+    except Exception as exc:
+        record_run("failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+
+    record_run(
+        "completed",
+        tune_report=result.get("tune"),
+        model_view=result.get("model"),
+    )
+    return result
 
 
 # -- the GNN/MPNN lane (part13 Phase 5, the API leg) -----------------------
