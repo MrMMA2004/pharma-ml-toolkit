@@ -40,3 +40,6 @@
 {"group":"api-j-m-part3","exit":0}
 {"group":"api-n-r","exit":0}
 {"group":"api-s-z","exit":0}
+{"group": "one", "files": 213, "exit": 1, "secs": 320.1, "counts": {}, "xdist": "serial", "summary": "FAILED tests/test_connection_audit.py::test_committed_report_matches_a_fresh_render"}
+{"group": "one", "files": 213, "exit": 0, "secs": 303.8, "counts": {}, "xdist": "serial", "summary": "...................                                                      [100%]"}
+{"group": "two", "files": 23, "exit": -9, "secs": 52.2, "counts": {}, "xdist": "serial", "summary": "...."}
