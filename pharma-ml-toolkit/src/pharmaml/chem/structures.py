@@ -61,7 +61,7 @@ def convert_structures(
     if not isinstance(num_confs, int) or isinstance(num_confs, bool) or not 1 <= num_confs <= 20:
         raise DataValidationError("num_confs must be an integer from 1 to 20.")
     if not isinstance(seed, int) or isinstance(seed, bool) or not 1 <= seed <= 2_147_483_647:
-        raise DataValidationError("seed must be an integer from 0 to 2,147,483,647.")
+        raise DataValidationError("seed must be an integer from 1 to 2,147,483,647.")
 
     clean_smiles: list[str] = []
     clean_names: list[str] = []
