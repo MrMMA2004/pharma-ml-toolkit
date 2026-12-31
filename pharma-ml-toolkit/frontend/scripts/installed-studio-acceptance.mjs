@@ -634,7 +634,7 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
     timeout: 180_000,
   });
   const checkpointText = await page.getByText(/^\d+ \/ 5 outer folds$/).textContent();
-  const checkpointFoldsBeforeResume = Number(checkpointText?.match(/^(\\d+) \\/ 5 outer folds$/)?.[1]);
+  const checkpointFoldsBeforeResume = Number(checkpointText?.match(/^(\d+) \/ 5 outer folds$/)?.[1]);
   if (!Number.isInteger(checkpointFoldsBeforeResume) ||
       checkpointFoldsBeforeResume < 1 ||
       checkpointFoldsBeforeResume >= 5) {
@@ -665,7 +665,7 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
     timeout: 60_000,
   });
   const restoredCheckpointText = await page.getByText(/^\d+ \/ 5 outer folds$/).textContent();
-  const restoredCheckpointFolds = Number(restoredCheckpointText?.match(/^(\\d+) \\/ 5 outer folds$/)?.[1]);
+  const restoredCheckpointFolds = Number(restoredCheckpointText?.match(/^(\d+) \/ 5 outer folds$/)?.[1]);
   if (restoredCheckpointFolds !== checkpointFoldsBeforeResume) {
     throw new Error("The saved nested-validation checkpoint did not survive the ML workspace remount.");
   }
