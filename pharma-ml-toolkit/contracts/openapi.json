@@ -24434,7 +24434,7 @@
     },
     "/api/v1/ml/import": {
       "post": {
-        "description": "Import a trusted PharmaML .joblib/.pkl model bundle through the shared model persistence engine and register its fitted estimator in the session registry.\n\nTabular ML and tabular DL estimators require an ordered feature contract and use POST /api/v1/ml/predict. GNN, sequence-CNN, D-MPNN and tabular-autoencoder estimators are classified from the loaded estimator type and retain their dedicated inference endpoints. The original training dataset is not embedded; inference runs against a newly selected registered dataset or the corresponding structured graph/sequence/SMILES input.\n\nThe import response reports model_family and any sklearn version-skew warning. Bundle size and suffix are validated. joblib/pickle deserialization can execute code: only import files created locally or received from a fully trusted source.",
+        "description": "Import a trusted PharmaML bundle and register its fitted estimator.\n\nTabular estimators retain the feature-contract requirement and use\n``POST /api/v1/ml/predict``. Dedicated DL families are also portable:\nGNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are\nregistered with their own ``model_family`` and continue through\ntheir native inference endpoint. The training dataset is never\nbundled; the user chooses a new dataset or supplies the family-\nspecific structured input after import.\n\nSecurity: joblib/pickle can execute code during deserialization.\nOnly import files created locally or received from a fully trusted\nsource.",
         "operationId": "import_model_bundle_api_v1_ml_import_post",
         "requestBody": {
           "content": {

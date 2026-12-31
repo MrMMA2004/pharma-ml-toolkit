@@ -4140,30 +4140,19 @@ export interface paths {
         put?: never;
         /**
          * Import Model Bundle
-         * @description r762 — the trained-model import lane (the save/import/apply ask).
+         * @description Import a trusted PharmaML bundle and register its fitted estimator.
          *
-         *     Imports a PharmaML model bundle (a ``.joblib`` written by
-         *     :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
-         *     lane, ``pharmaml ml save``, or another PharmaML session), loads it
-         *     through the SAME ``load_model`` engine, and registers the fitted
-         *     estimator into the session's trained-model registry: the imported
-         *     model then predicts on ANY registered dataset through the same
-         *     ``POST /api/v1/ml/predict`` lane a model trained here rides.
+         *     Tabular estimators retain the feature-contract requirement and use
+         *     ``POST /api/v1/ml/predict``. Dedicated DL families are also portable:
+         *     GNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are
+         *     registered with their own ``model_family`` and continue through
+         *     their native inference endpoint. The training dataset is never
+         *     bundled; the user chooses a new dataset or supplies the family-
+         *     specific structured input after import.
          *
-         *     Honesty rails:
-         *
-         *     * the training dataset itself is NOT transported — ``dataset_id``
-         *       stays ``None`` on the record and the answer says so (the
-         *       Evaluate lane pairs the imported model with a dataset the USER
-         *       selects);
-         *     * the bundle must record its feature contract (``features``) —
-         *       predict refuses without it, so import refuses first with the
-         *       same words;
-         *     * a version-skewed bundle (sklearn trained-then vs runtime-now)
-         *       imports with an explicit warning in the answer (never silently);
-         *     * ``n_train_rows``/``fit_seconds`` are 0 on the imported record —
-         *       metrics were measured on the exporting machine and ride the
-         *       ``bundle`` block verbatim instead of being re-claimed here.
+         *     Security: joblib/pickle can execute code during deserialization.
+         *     Only import files created locally or received from a fully trusted
+         *     source.
          */
         post: operations["import_model_bundle_api_v1_ml_import_post"];
         delete?: never;
