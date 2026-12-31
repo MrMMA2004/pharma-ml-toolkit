@@ -267,6 +267,90 @@ def test_campaign_inventory_and_reindex_generate_separate_reports(client):
         assert "campaign-tools-output/reports/results-reindexed.csv" in names
 
 
+
+def test_campaign_distribution_copies_only_into_selected_subfolders(client):
+    original = _zip_bytes({
+        "shared/receptor.pdbqt": "receptor payload",
+        "ligands/a/input.sdf": "ligand a",
+        "ligands/b/input.sdf": "ligand b",
+    })
+    preview = _campaign(
+        client,
+        original,
+        "distribute",
+        "preview",
+        {
+            "files": ["shared/receptor.pdbqt"],
+            "target_directory": "ligands",
+            "overwrite": False,
+        },
+    )
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["metrics"]["copies"] == 2
+    assert {
+        row["destination"] for row in preview.json()["rows"]
+    } == {
+        "ligands/a/receptor.pdbqt",
+        "ligands/b/receptor.pdbqt",
+    }
+
+    executed = _campaign(
+        client,
+        original,
+        "distribute",
+        "execute",
+        {
+            "files": ["shared/receptor.pdbqt"],
+            "target_directory": "ligands",
+            "overwrite": False,
+        },
+    )
+    assert executed.status_code == 200, executed.text
+    output = client.get(
+        f"/api/v1/artifacts/{executed.json()['artifact']['artifact_id']}/download",
+        headers=HEADERS,
+    )
+    assert output.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        assert archive.read("ligands/a/receptor.pdbqt") == b"receptor payload"
+        assert archive.read("ligands/b/receptor.pdbqt") == b"receptor payload"
+        assert archive.read("shared/receptor.pdbqt") == b"receptor payload"
+
+
+def test_campaign_cleanup_preserves_allowlisted_and_regex_matched_files(client):
+    original = _zip_bytes({
+        "ligands/a/r.dlg": "keep exact",
+        "ligands/a/ligand_01.pdbqt": "keep regex",
+        "ligands/a/debug.tmp": "remove",
+        "ligands/b/r.dlg": "keep exact",
+        "ligands/b/debug.tmp": "remove",
+    })
+    options = {
+        "keep": ["r.dlg"],
+        "keep_pattern": r"^.*\\.pdbqt$",
+        "remove_empty": True,
+    }
+    preview = _campaign(client, original, "cleanup", "preview", options)
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["metrics"]["files_to_delete"] == 2
+    assert "artifact" not in preview.json()
+
+    executed = _campaign(client, original, "cleanup", "execute", options)
+    assert executed.status_code == 200, executed.text
+    output = client.get(
+        f"/api/v1/artifacts/{executed.json()['artifact']['artifact_id']}/download",
+        headers=HEADERS,
+    )
+    assert output.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        names = set(archive.namelist())
+        assert "ligands/a/r.dlg" in names
+        assert "ligands/a/ligand_01.pdbqt" in names
+        assert "ligands/b/r.dlg" in names
+        assert "ligands/a/debug.tmp" not in names
+        assert "ligands/b/debug.tmp" not in names
+
+
 def test_campaign_upload_requires_session_token(client):
     payload = _zip_bytes({"a/r.dlg": "content"})
     response = client.post(
