@@ -92,7 +92,7 @@ The tracked inventory contains **60 tree entries: 53 files and 7 directories**. 
 | PDFs, prompts, DOCX, screenshots, `skill.txt`, `ظظظ.txt` and pasted notes | Historical requirements, blocker evidence, design reference and user-reported issues | Reference material only; adopt an item only after reconciliation with current architecture and tests. |
 | `autodock4.exe`, `autogrid4.exe`, `vina.exe`, duplicate Vina binaries and `vina_split.exe` | External engines whose API/process lifecycle is owned by maintained docking integration | No executable from `upload/` was run or added to the MSI. Verify origin, version, licence, signature, SHA-256, architecture and update/removal behavior through the release dependency inventory first. |
 
-This is an inventory disposition, not a claim that every historical script is runnable or that each archived binary is redistributable. For Deep Learning, the current Model Registry imports compatible tabular bundles; graph, sequence-CNN and autoencoder inference retain their dedicated workflow paths rather than pretending that every architecture is a generic tabular bundle.
+This is an inventory disposition, not a claim that every historical script is runnable or that each archived binary is redistributable. The Model Registry now imports trusted PharmaML bundles for tabular, GNN, sequence-CNN, D-MPNN and tabular-autoencoder estimators. Imported graph, sequence, molecular and autoencoder models keep their dedicated inference endpoints; they are never coerced into the generic tabular prediction route. Installed Windows acceptance and trusted-file handling remain separate release checks.
 
 ## Parity matrix
 
