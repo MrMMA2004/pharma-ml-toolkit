@@ -265,7 +265,9 @@ export function StructureConverterPanel() {
               </div>
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <div className="text-xs text-[var(--color-muted-foreground)]">3D models</div>
-                <div className="mt-1 text-lg font-semibold tabular-nums">{result.nModels}/30</div>
+                <div className="mt-1 text-lg font-semibold tabular-nums">
+                  {result.output === "sdf3d" ? `${result.nModels}/30` : "Not applicable"}
+                </div>
               </div>
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <div className="text-xs text-[var(--color-muted-foreground)]">Output</div>
