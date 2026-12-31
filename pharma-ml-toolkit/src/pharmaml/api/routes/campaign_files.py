@@ -198,7 +198,7 @@ def _archive_bytes(root: Path) -> bytes:
     return payload
 
 
-def _execute_operation(root: Path, operation: str, options: dict[str, Any], action: str) -> dict[str, Any]:
+def _execute_campaign_operation(root: Path, operation: str, options: dict[str, Any], action: str) -> dict[str, Any]:
     execute = action == "execute"
     report_rows: list[dict[str, Any]] = []
     summary = ""
@@ -416,7 +416,7 @@ async def campaign_file_tools(
             extracted = _extract_validated_archive(payload, root)
             if extracted == 0:
                 raise ValueError("The ZIP archive contains no files.")
-            result = _execute_operation(root, operation, options, action)
+            result = _execute_campaign_operation(root, operation, options, action)
             response: dict[str, Any] = {
                 "operation": operation,
                 "action": action,
