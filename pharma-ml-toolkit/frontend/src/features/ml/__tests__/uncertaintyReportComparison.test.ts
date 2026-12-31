@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { compareUncertaintyReports } from "../uncertaintyReportComparison";
+import {
+  compareUncertaintyReports,
+  comparisonDeltas,
+  crossRunVerdict,
+} from "../uncertaintyReportComparison";
 
 function report(overrides: {
   train?: string;
@@ -83,5 +87,56 @@ describe("compareUncertaintyReports", () => {
     delete (missingHash.provenance.inputs.train as { sha256?: string }).sha256;
     expect(() => compareUncertaintyReports(missingHash, report()))
       .toThrow("missing a valid train input SHA-256");
+  });
+});
+
+// r782 — the cross-run deltas and verdict (brainstorm item 9).
+describe("comparisonDeltas and crossRunVerdict", () => {
+  it("computes per-metric movement with the metric's own orientation", () => {
+    const compared = compareUncertaintyReports(
+      report({ coverage: 0.88, meanWidth: 0.85 }),
+      report({ coverage: 0.92, meanWidth: 0.9 }),
+    );
+    const deltas = comparisonDeltas(compared);
+    const coverage = deltas.find((row) => row.metric === "coverage");
+    expect(coverage).toMatchObject({ first: 0.88, second: 0.92, direction: "improved" });
+    expect(coverage?.delta).toBeCloseTo(0.04, 10);
+    const width = deltas.find((row) => row.metric === "mean_width");
+    expect(width).toMatchObject({ first: 0.85, second: 0.9, direction: "regressed" });
+    expect(width?.delta).toBeCloseTo(0.05, 10);
+    const nTest = deltas.find((row) => row.metric === "n_test");
+    expect(nTest).toMatchObject({ first: 35, second: 35, delta: 0, direction: "unchanged" });
+  });
+
+  it("marks unknown when a side is not a finite number", () => {
+    const second = report({ coverage: 0.9 });
+    (second as Record<string, unknown>)["coverage"] = "n/a";
+    const compared = compareUncertaintyReports(report({ coverage: 0.9 }), second);
+    const coverage = comparisonDeltas(compared).find((row) => row.metric === "coverage");
+    expect(coverage?.delta).toBeNull();
+    expect(coverage?.direction).toBe("unknown");
+  });
+
+  it("summarizes same-provenance runs with the improvement census", () => {
+    const compared = compareUncertaintyReports(
+      report({ coverage: 0.88, meanWidth: 0.9 }),
+      report({ coverage: 0.92, meanWidth: 0.85 }),
+    );
+    const verdict = crossRunVerdict(compared);
+    expect(verdict.same_provenance).toBe(true);
+    expect(verdict.improved).toBe(2);
+    expect(verdict.regressed).toBe(0);
+    expect(verdict.summary).toContain("Same inputs, workflow, parameters and environment");
+  });
+
+  it("honest verdict when the workflows differ (no comparable metrics)", () => {
+    const compared = compareUncertaintyReports(
+      report(),
+      report({ workflow: "split-conformal-logistic" }),
+    );
+    const verdict = crossRunVerdict(compared);
+    expect(verdict.same_provenance).toBe(false);
+    expect(verdict.improved).toBeNull();
+    expect(verdict.summary).toContain("not directly comparable");
   });
 });
