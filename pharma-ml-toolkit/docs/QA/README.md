@@ -7,6 +7,7 @@ purpose: every round keeps its evidence. This page is the way in.
 
 | Document | What it gives you |
 | --- | --- |
+| [PART37_PHASE0_BASELINE.md](PART37_PHASE0_BASELINE.md) | Part37 source-backed baseline, issue register, feature-selection/HPO maps, Visualization → Results Explorer migration map, and open phase gates |
 | [COMPREHENSIVE_CURRENT_STATE_AUDIT.md](COMPREHENSIVE_CURRENT_STATE_AUDIT.md) | The current-state audit and its open findings |
 | [DEFECT_REGISTER.md](DEFECT_REGISTER.md) | The defect ledger with status per row |
 | [MASTER_TEST_PLAN.md](MASTER_TEST_PLAN.md) | The test plan and the gates it maps |
