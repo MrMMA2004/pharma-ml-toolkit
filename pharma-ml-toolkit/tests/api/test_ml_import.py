@@ -359,3 +359,52 @@ def test_import_accepts_dmpnn_and_uses_molecular_predict(
     assert response.status_code == 200, response.text
     assert response.json()["n_valid"] == 2
     assert len(response.json()["predictions"]) == 2
+
+
+def test_import_accepts_autoencoder_and_validates_new_dataset_features(
+    client, tmp_path: Path
+):
+    training = pd.DataFrame({
+        "a": np.linspace(0.0, 1.0, 12),
+        "b": np.linspace(1.0, 2.0, 12),
+    })
+    model = TabularAutoencoder(
+        hidden_layers=(4,), latent_dim=2, epochs=2, batch_size=4,
+        patience=2, val_split=0.25, random_state=17, device="cpu",
+    ).fit(training)
+    bundle = tmp_path / "autoencoder.joblib"
+    save_model(
+        model, bundle, name="autoencoder-import-test",
+        task="unsupervised", features=["a", "b"],
+        best_params={"network": "tabular_autoencoder", "latent_dim": 2},
+    )
+
+    imported = _import_saved_bundle(client, bundle, "autoencoder.joblib")
+    model_id = imported["model"]["model_id"]
+    assert imported["model_family"] == "tabular_autoencoder"
+
+    # Column order differs from training but the same named features are aligned.
+    reordered_id = _register_dataset(
+        client,
+        "b,a,c\n1.5,0.5,0\n1.6,0.6,1\n1.7,0.7,0\n",
+    )
+    encoded = client.post(
+        "/api/v1/dl/autoencoder-encode",
+        headers=auth_headers(),
+        json={"model_id": model_id, "dataset_id": reordered_id, "top_k": 2},
+    )
+    assert encoded.status_code == 200, encoded.text
+    assert encoded.json()["n_rows"] == 3
+
+    # Matching width is insufficient when a trained feature is missing.
+    mismatched_id = _register_dataset(
+        client,
+        "a,c\n0.5,0\n0.6,1\n0.7,0\n",
+    )
+    mismatch = client.post(
+        "/api/v1/dl/autoencoder-encode",
+        headers=auth_headers(),
+        json={"model_id": model_id, "dataset_id": mismatched_id, "top_k": 2},
+    )
+    assert mismatch.status_code == 422
+    assert "feature contract does not match" in mismatch.json()["detail"]
