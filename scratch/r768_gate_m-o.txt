@@ -1,15 +1,15 @@
 ........................................................................ [  8%]
 ........................................................................ [ 17%]
-........................................................................ [ 26%]
-...........s............................................................ [ 35%]
-........................................................................ [ 44%]
-........................................................................ [ 53%]
-........................................................................ [ 62%]
-........................................................................ [ 71%]
-........................................................................ [ 80%]
-........................................................................ [ 89%]
-........................................................................ [ 98%]
-.........                                                                [100%]
+........................................................................ [ 25%]
+..............s......................................................... [ 34%]
+........................................................................ [ 43%]
+........................................................................ [ 51%]
+........................................................................ [ 60%]
+........................................................................ [ 68%]
+........................................................................ [ 77%]
+........................................................................ [ 86%]
+........................................................................ [ 94%]
+............................................                             [100%]
 =============================== warnings summary ===============================
 tests/test_manifold.py::TestManifoldEmbedding::test_every_method_returns_two_d_coords[isomap]
 tests/test_manifold.py::TestManifoldEmbedding::test_one_d_output_supported
@@ -103,7 +103,7 @@ tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_w
     warnings.warn(
 
 tests/test_ml_pipeline.py: 6 warnings
-tests/test_nested_classification.py: 220 warnings
+tests/test_nested_classification.py: 280 warnings
   /home/z/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
     warnings.warn(depr_msg, FutureWarning)
 
@@ -168,4 +168,4 @@ tests/test_ml_pipeline.py::TestGaussianProcessClassifierFamily::test_kernel_grid
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=m-o files=20 rc=0 duration=72s log=/home/z/my-project/scratch/r768_gate_m-o.txt
+[gate] leg=m-o files=22 rc=0 duration=64s log=/home/z/my-project/scratch/r768_gate_m-o.txt

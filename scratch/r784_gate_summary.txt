@@ -1,0 +1,51 @@
+=== r784 housekeeping gate receipt (r768 legs, one envelope) ===
+2026-12-31T22:17:47Z
+[21:14:11] LEG a-c START (71 paths)
+[21:14:26] LEG a-c rc=-9 15s :: (no summary)
+[21:14:26] GATE r768 BATCH ['a-c'] rc=-9
+[21:14:44] LEG a-c START (71 paths)
+[21:16:50] LEG a-c rc=0 126s :: (no summary)
+[21:16:50] GATE r768 BATCH ['a-c'] rc=0
+[21:16:53] LEG d-e START (36 paths)
+[21:18:30] LEG d-e rc=0 96s :: (no summary)
+[21:18:30] LEG f-g START (91 paths)
+[21:20:16] LEG f-g rc=0 106s :: (no summary)
+[21:20:16] GATE r768 BATCH ['d-e', 'f-g'] rc=0
+[21:20:19] LEG h-l START (15 paths)
+[21:20:37] LEG h-l rc=0 18s :: (no summary)
+[21:20:37] GATE r768 BATCH ['h-l'] rc=0
+[21:20:41] LEG m-o START (22 paths)
+[21:21:46] LEG m-o rc=0 64s ::   1 fits failed with the following error:
+[21:21:46] GATE r768 BATCH ['m-o'] rc=0
+[21:21:49] LEG p START (44 paths)
+[21:24:05] LEG p rc=0 135s :: (no summary)
+[21:24:05] LEG q-s START (48 paths)
+[21:25:50] LEG q-s rc=0 105s :: (no summary)
+[21:25:50] GATE r768 BATCH ['p', 'q-s'] rc=0
+[21:25:53] LEG t-v START (19 paths)
+[21:26:45] LEG t-v rc=0 52s ::   /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_mds.py:374: UserWarning: Explicit initial positions passed: performing only one init of the MDS instead of 4
+[21:26:45] LEG w-z START (8 paths)
+[21:28:21] LEG w-z rc=0 95s :: (no summary)
+[21:28:21] GATE r768 BATCH ['t-v', 'w-z'] rc=0
+[21:28:26] LEG api1a START (29 paths)
+[21:29:46] LEG api1a rc=0 80s :: (no summary)
+[21:29:46] LEG api1b1 START (15 paths)
+[21:31:04] LEG api1b1 rc=0 78s :: (no summary)
+[21:31:04] GATE r768 BATCH ['api1a', 'api1b1'] rc=0
+[21:31:07] LEG api1b2 START (14 paths)
+[21:32:27] LEG api1b2 rc=0 79s :: (no summary)
+[21:32:27] LEG api1b3 START (14 paths)
+[21:33:17] LEG api1b3 rc=0 50s :: (no summary)
+[21:33:17] GATE r768 BATCH ['api1b2', 'api1b3'] rc=0
+[21:33:20] LEG api2 START (61 paths)
+[22:17:15] LEG root START (5 paths)
+[22:17:27] LEG root rc=0 11s :: 69 passed in 8.95s
+[22:17:27] GATE r768 BATCH ['root'] rc=0
+=== api2 sub-batches (600s wall; scripts/api2_batch.sh, same run_leg envelope) ===
+api2 = 60 files in 12x5-file batches rc=0 each + test_ws_origin.py rc=0 (the 133rd api file, covered by sed 73,132 off-by-one)
+=== doctest lane ===
+src/pharmaml --doctest-modules: rc=0, 978 collected (976 passed + 2 skipped) — census-consistent with r783's 978
+=== vitest lane ===
+frontend: npx vitest run rc=0, 394 files (394 jsdom envs created), 511s — r783 pin 394 files / 2,535 tests unchanged (no frontend code delta)
+=== pytest census consistency ===
+test files: toolkit 487 unchanged (no test/code delta this round; only docs/QA re-render)
