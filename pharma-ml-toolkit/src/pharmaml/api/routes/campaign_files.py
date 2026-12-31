@@ -35,6 +35,8 @@ MAX_ARCHIVE_BYTES = 50 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 5_000
 MAX_ARCHIVE_UNPACKED_BYTES = 250 * 1024 * 1024
 MAX_ARCHIVE_MEMBER_BYTES = 100 * 1024 * 1024
+MAX_ARCHIVE_OUTPUT_MEMBERS = 10_000
+MAX_CAMPAIGN_COPIES = 10_000
 MAX_PREVIEW_ROWS = 100
 OPERATIONS = {"collect", "list", "distribute", "delete_named", "cleanup", "reindex"}
 
@@ -175,11 +177,18 @@ def _rows(frame: pd.DataFrame, root: Path) -> tuple[list[dict[str, Any]], bool]:
 
 
 def _archive_bytes(root: Path) -> bytes:
+    files = sorted(path for path in root.rglob("*") if path.is_file())
+    if len(files) > MAX_ARCHIVE_OUTPUT_MEMBERS:
+        raise ValueError(
+            f"The generated ZIP exceeds the {MAX_ARCHIVE_OUTPUT_MEMBERS:,}-file output limit."
+        )
+    unpacked_bytes = sum(path.stat().st_size for path in files)
+    if unpacked_bytes > MAX_ARCHIVE_UNPACKED_BYTES:
+        raise ValueError("The generated ZIP exceeds the 250 MB uncompressed output limit.")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(root.rglob("*")):
-            if path.is_file():
-                archive.write(path, path.relative_to(root).as_posix())
+        for path in files:
+            archive.write(path, path.relative_to(root).as_posix())
     payload = buffer.getvalue()
     if len(payload) > MAX_ARCHIVE_BYTES:
         raise ValueError("The generated ZIP exceeds the 50 MB download limit.")
@@ -246,11 +255,32 @@ def _execute_operation(root: Path, operation: str, options: dict[str, Any], acti
         subdirs = sorted(path for path in target.iterdir() if path.is_dir())
         overwrite = bool(options.get("overwrite", False))
         planned = [
-            {"source": source.relative_to(root).as_posix(), "destination": (folder / source.name).relative_to(root).as_posix()}
+            {
+                "source": source.relative_to(root).as_posix(),
+                "destination": (folder / source.name).relative_to(root).as_posix(),
+            }
             for source in sources
             for folder in subdirs
             if overwrite or not (folder / source.name).exists()
         ]
+        if len(planned) > MAX_CAMPAIGN_COPIES:
+            raise ValueError(
+                f"Distribution is limited to {MAX_CAMPAIGN_COPIES:,} file copies per operation."
+            )
+        existing_files = [path for path in root.rglob("*") if path.is_file()]
+        existing_bytes = sum(path.stat().st_size for path in existing_files)
+        planned_bytes = sum(
+            source.stat().st_size * sum(1 for row in planned if row["source"] == source.relative_to(root).as_posix())
+            for source in sources
+        )
+        if len(existing_files) + len(planned) > MAX_ARCHIVE_OUTPUT_MEMBERS:
+            raise ValueError(
+                f"Distribution would exceed the {MAX_ARCHIVE_OUTPUT_MEMBERS:,}-file output archive limit."
+            )
+        if existing_bytes + planned_bytes > MAX_ARCHIVE_UNPACKED_BYTES:
+            raise ValueError(
+                "Distribution would exceed the 250 MB uncompressed output limit."
+            )
         if execute:
             written = distribute_files(sources, target, overwrite=overwrite)
             summary = f"Distributed {len(written):,} file copy/copies into {len(subdirs):,} subfolder(s)."
