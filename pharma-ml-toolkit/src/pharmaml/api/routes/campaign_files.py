@@ -134,17 +134,37 @@ def _inside(root: Path, value: str | None, *, label: str, must_exist: bool = Tru
     return candidate
 
 
+def _portable_frame(frame: pd.DataFrame, root: Path) -> pd.DataFrame:
+    """Replace temporary absolute paths in reports with archive-relative paths."""
+    result = frame.copy()
+    root_resolved = root.resolve()
+    for column in result.columns:
+        if result[column].dtype != object:
+            continue
+        def _relative(value: Any) -> Any:
+            if isinstance(value, Path):
+                candidate = value
+            elif isinstance(value, str) and Path(value).is_absolute():
+                candidate = Path(value)
+            else:
+                return value
+            try:
+                return candidate.resolve().relative_to(root_resolved).as_posix()
+            except (OSError, ValueError):
+                return candidate.name
+        result[column] = result[column].map(_relative)
+    return result
+
+
 def _rows(frame: pd.DataFrame, root: Path) -> tuple[list[dict[str, Any]], bool]:
-    sample = frame.head(MAX_PREVIEW_ROWS).copy()
+    portable = _portable_frame(frame, root)
+    sample = portable.head(MAX_PREVIEW_ROWS).copy()
     rows: list[dict[str, Any]] = []
     for raw in sample.to_dict(orient="records"):
         row: dict[str, Any] = {}
         for key, value in raw.items():
             if isinstance(value, Path):
-                try:
-                    row[str(key)] = value.relative_to(root).as_posix()
-                except ValueError:
-                    row[str(key)] = value.name
+                row[str(key)] = value.name
             elif pd.isna(value) if not isinstance(value, (list, dict, tuple)) else False:
                 row[str(key)] = None
             elif hasattr(value, "item"):
@@ -152,7 +172,7 @@ def _rows(frame: pd.DataFrame, root: Path) -> tuple[list[dict[str, Any]], bool]:
             else:
                 row[str(key)] = value
         rows.append(row)
-    return rows, len(frame) > len(rows)
+    return rows, len(portable) > len(rows)
 
 
 def _archive_bytes(root: Path) -> bytes:
@@ -196,7 +216,7 @@ def _execute_operation(root: Path, operation: str, options: dict[str, Any], acti
         if execute:
             report_dir = root / "campaign-tools-output" / "reports"
             report_dir.mkdir(parents=True, exist_ok=True)
-            frame.to_csv(report_dir / "collect-report.csv", index=False)
+            _portable_frame(frame, root).to_csv(report_dir / "collect-report.csv", index=False)
 
     elif operation == "list":
         directory = _inside(root, options.get("directory", "."), label="Directory")
@@ -272,7 +292,7 @@ def _execute_operation(root: Path, operation: str, options: dict[str, Any], acti
         if execute:
             report_dir = root / "campaign-tools-output" / "reports"
             report_dir.mkdir(parents=True, exist_ok=True)
-            frame.to_csv(report_dir / "cleanup-report.csv", index=False)
+            _portable_frame(frame, root).to_csv(report_dir / "cleanup-report.csv", index=False)
 
     elif operation == "reindex":
         csv_path = _inside(root, options.get("csv_path"), label="CSV input")
@@ -284,12 +304,27 @@ def _execute_operation(root: Path, operation: str, options: dict[str, Any], acti
         column = options.get("column")
         if not isinstance(column, str) or not column:
             raise ValueError("Choose the column containing ligand identifiers.")
+        raw_start = options.get("start", 0)
+        raw_stop = options.get("stop", 300)
+        if isinstance(raw_start, bool) or isinstance(raw_stop, bool):
+            raise ValueError("Reindex bounds must be integer values.")
+        start_value = int(raw_start)
+        stop_value = int(raw_stop)
+        if (
+            start_value < 0
+            or stop_value < start_value
+            or stop_value - start_value + 1 > 100_000
+        ):
+            raise ValueError("Reindex range must be non-negative and contain at most 100,000 positions.")
+        raw_pattern = str(options.get("pattern", r"(\d+)"))
+        if len(raw_pattern) > 256:
+            raise ValueError("Reindex regex is limited to 256 characters.")
         result = reindex_by_number(
             frame,
             column=column,
-            start=int(options.get("start", 0)),
-            stop=int(options.get("stop", 300)),
-            pattern=str(options.get("pattern", r"(\d+)")),
+            start=start_value,
+            stop=stop_value,
+            pattern=raw_pattern,
         )
         report_rows, truncated = _rows(result.reset_index(), root)
         summary = f"Reindexed {len(frame):,} input row(s) onto {len(result):,} numbered ligand position(s)."
@@ -363,7 +398,7 @@ async def campaign_file_tools(
                 response["artifact"] = record.view()
                 response["output_bytes"] = len(archive_bytes)
             return response
-    except (ValueError, json.JSONDecodeError, DataValidationError, DockingError, OSError, zipfile.BadZipFile) as exc:
+    except (ValueError, json.JSONDecodeError, re.error, DataValidationError, DockingError, OSError, zipfile.BadZipFile) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
         await file.close()
