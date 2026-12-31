@@ -234,11 +234,11 @@ def convert_structures(
             row["error"] = f"3D generation failed: {exc}"
         rows.append(row)
 
-    if not any(row["ok"] for row in rows):
-        raise DataValidationError(
-            "No molecules could be converted. Check the row-level SMILES errors."
-        )
-    output_text = "\n".join(output_parts).rstrip() + "\n"
+    output_text = (
+        "\n".join(output_parts).rstrip() + "\n"
+        if output_parts
+        else ""
+    )
     return StructureConversionReport(
         output=output,
         rows=rows,
