@@ -516,6 +516,14 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "fingerprintDimensions",
         "runInstalledNestedValidationRecovery",
         "installedNestedValidationRecovery",
+        "restartInstalledStudioHost",
+        "restart-installed-studio-host.ps1",
+        "application_process_restarted: true",
+        "host_process_before_restart",
+        "host_process_after_restart",
+        "backend_sidecar_stopped_before_restart",
+        "webview2_cdp_reconnected",
+        "hostPidFile",
         "Cancel after current fold",
         "Resume from last checkpoint",
         "Saved nested-CV runs",
@@ -553,6 +561,25 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     assert "playwright.fullstack.config" not in source, (
         "the installed GUI acceptance runner must not silently fall back to Vite"
     )
+    restart_helper = FRONTEND / "scripts" / "restart-installed-studio-host.ps1"
+    assert restart_helper.is_file(), "installed host restart helper is missing"
+    restart_source = _read(restart_helper)
+    for token in (
+        "CloseMainWindow()",
+        "WaitForExit(",
+        "pharmaml-backend",
+        "Test-TcpListener",
+        "Test-WebViewEndpoint",
+        "Start-Process -FilePath $exePath",
+        "new_host_pid",
+        "persistent_data_directory_reused",
+        "HostPidFile",
+        "webview2_cdp_ready",
+    ):
+        assert token in restart_source, (
+            f"installed host restart helper is missing {token!r}"
+        )
+
     native_save = FRONTEND / "scripts" / "windows-native-save-dialog.ps1"
     assert native_save.is_file(), "native Windows save-dialog automation is missing"
     native_source = _read(native_save)
@@ -623,6 +650,11 @@ def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() 
         "--soak-minutes 0",
         "--sample-interval-seconds 5",
         "--report $acceptanceReport",
+        "--host-exe $env:CANDIDATE_HOST_EXE",
+        "--host-cwd $env:CANDIDATE_INSTALL_ROOT",
+        "--host-pid-file $hostPidFile",
+        "Get-Content $hostPidFile -Raw | ConvertFrom-Json",
+        "Final cleanup will close restarted installed host PID",
         "gracefulHostClose",
         "hostWasAliveBeforeClose",
         "remainingSidecarsBeforeCleanup",
@@ -641,3 +673,4 @@ def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() 
     assert "pharmaml-candidate-installed-acceptance.json" in evidence
     assert "pharmaml-installed-smoke-export.csv" in evidence
     assert "pharmaml-installed-provenance-manifest.json" in evidence
+    assert "pharmaml-candidate-host-after-restart.json" in evidence
