@@ -546,7 +546,13 @@ def tune_tabular_network(
                     "strategy": "seeded_random_holdout",
                     "training_rows": len(train_idx),
                     "validation_rows": len(val_idx),
+                    "fingerprint": split_fp,
                 },
+                "hpo_report": _build_hpo_report(
+                    best_params=dict(best_trial.params),
+                    best_score=-float(best_trial.value),
+                    completed_trials=len(study.trials),
+                ),
                 "sampler": sampler,
                 "seed": seed,
                 "searched": {
@@ -608,7 +614,7 @@ def tune_tabular_network(
             },
             "seed": int(seed),
             "resume": {
-                "exact_checkpoint_resume": True,
+                "exact_checkpoint_resume": checkpoint_store is not None,
                 "checkpoint_configured": checkpoint_store is not None,
                 "resumed_trials": int(resumed_trials),
                 "checkpoint_identity_sha256": checkpoint_identity,
@@ -875,7 +881,6 @@ def tune_tabular_network(
                 "strategy": "seeded_random_holdout",
                 "training_rows": len(train_idx),
                 "validation_rows": len(val_idx),
-                "fingerprint": split_fp,
                 "fingerprint": split_fp,
             },
             "hpo_report": _build_hpo_report(

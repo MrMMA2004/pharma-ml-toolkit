@@ -57,7 +57,7 @@ Primary inspected sources:
 
 | Gate | Required evidence | Status |
 |---|---|---|
-| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | NOT STARTED |
+| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | PARTIAL — versioned tabular-DL envelope is typed and persisted; classical ML envelope remains open |
 | DL partial cancellation report | Cancel-after-N application and API result-handoff tests | IMPLEMENTED — CI PENDING |
 | DL exact checkpoint resume | Interrupted/resumed study equals uninterrupted study for trial params/values/states and best result | IMPLEMENTED — CI PENDING |
 | Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | IMPLEMENTED — CI PENDING |
@@ -125,3 +125,17 @@ The three DL HPO implementation gates above are implementation-complete at sourc
 - The Python 3.10–3.12 Actions runs also exposed Ruff `I001` in the new DL imports; the import order is corrected in this follow-up.
 
 **Verification boundary:** the previous same-source CI run reported the frontend JobView drift and Ruff import-order errors described above. This follow-up addresses those specific failures; it is not marked PASS until the new head's workflows execute. The ML/DL tuning-specific frontend surfaces, common HPO report vocabulary and provenance remain open.
+
+
+## Phase 2 lineage and HPO report envelope — tabular DL (2027-01-01)
+
+**Source implementation pushed; same-SHA verification pending.**
+
+- Tuned tabular-DL sync requests and managed jobs now register a `dl.train` record in the existing `RunStore`; completion, failure and cooperative cancellation use the same builder.
+- The versioned `pharmaml-hpo-report/1` envelope carries external metric direction, internal trial-value direction, selection score role, explicit `objective_holdout` protocol, trial counts, best parameters/score, search definition, checkpoint/resume information, and non-reversible dataset/split/configuration/implementation fingerprints.
+- The source-byte SHA-256 is taken from the registered `DatasetRecord`. Split indices and row-level data are not emitted; only row counts and a split digest are recorded.
+- Run summaries expose `selection_score` separately. A DL-HPO record has null `cv_mean` and null CV fold count, and the existing comparison gate is not widened to accept it. This prevents objective-holdout selection scores from appearing as CV results.
+- Failed/pruned trial counts remain null because the active HPOStudy contract does not distinguish those states. They are not inferred as zero.
+- The API response model, RunStore record and API acceptance test include the same report vocabulary. Frontend Run Lineage DTO/detail rendering and generated OpenAPI artifact refresh remain required.
+
+**Verification boundary:** this source is not marked PASS until same-SHA API/Studio CI executes successfully. The existing CI jobs on the previous SHA remain queued; source inspection alone is not acceptance.

@@ -270,7 +270,7 @@ class HPOProvenanceResponse(BaseModel):
 class HPOReportResponse(BaseModel):
     """Versioned HPO envelope; protocol and score role remain explicit."""
 
-    schema: Literal["pharmaml-hpo-report/1"]
+    schema_version: Literal["pharmaml-hpo-report/1"] = Field(alias="schema")
     workflow_family: Literal["tabular_dl"]
     search_algorithm: Literal["tpe", "random"]
     objective_name: Literal["estimator.score"]
@@ -424,7 +424,7 @@ def _dl_cv_body(
                 job_id=job_id,
                 dataset_view=dataset_view,
                 network_name=network_name,
-                task=NETWORKS[network_name][1],
+                task=_NETWORKS[network_name][1],
                 hyperparams=hyperparams,
                 folds=folds,
                 strategy=strategy,
@@ -912,7 +912,7 @@ def _dl_tune_body(
                 job_id=job_id,
                 dataset_view=dataset_view,
                 network_name=network_name,
-                task=NETWORKS[network_name][1],
+                task=_NETWORKS[network_name][1],
                 hyperparams=hyperparams,
                 tune_report=tune_report,
                 model_view=model_view,
