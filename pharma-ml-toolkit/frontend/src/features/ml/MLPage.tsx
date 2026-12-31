@@ -17,6 +17,7 @@ import { InferentialTestsPanel } from "@/features/ml/InferentialTestsPanel";
 import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
 import { BestOfMLPanel } from "@/features/ml/BestOfMLPanel";
+import { ExperimentProvenancePanel } from "@/features/ml/ExperimentProvenancePanel";
 import { AdvancedValidationPanel } from "@/features/ml/AdvancedValidationPanel";
 import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
 import { MLCrossValidationLane } from "@/features/modelEvaluation/MLCrossValidationLane";
@@ -4372,19 +4373,22 @@ export function MLPage({
       )}
 
       {stage === "export" && (
-        <ExportStage
-          digestStatus={digestStatus}
-          exportArtifact={exportArtifact}
-          exportBusy={exportBusy}
-          exportError={exportError}
-          exportFormat={exportFormat}
-          exportSaveOutcome={exportSaveOutcome}
-          exportStrings={exportStrings}
-          handleDownload={handleDownload}
-          handleExport={handleExport}
-          predictResult={predictResult}
-          setExportFormat={setExportFormat}
-        />
+        <>
+          <ExportStage
+            digestStatus={digestStatus}
+            exportArtifact={exportArtifact}
+            exportBusy={exportBusy}
+            exportError={exportError}
+            exportFormat={exportFormat}
+            exportSaveOutcome={exportSaveOutcome}
+            exportStrings={exportStrings}
+            handleDownload={handleDownload}
+            handleExport={handleExport}
+            predictResult={predictResult}
+            setExportFormat={setExportFormat}
+          />
+          <ExperimentProvenancePanel datasets={datasets} />
+        </>
       )}
 
       {/* part18 §4.3 + §4.5 — the Unsupervised Learning section (the
