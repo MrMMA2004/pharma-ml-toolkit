@@ -35,7 +35,7 @@ jobs:
   frontend:
     name: Docking component tests, typecheck and build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
 
@@ -49,11 +49,13 @@ jobs:
       - name: Install locked frontend dependencies
         run: npm ci --prefix pharma-ml-toolkit/frontend
 
-      - name: Run the full Studio frontend component and service suite
-        run: npm test --prefix pharma-ml-toolkit/frontend
-
       - name: Run strict Studio frontend typecheck
         run: npm run typecheck --prefix pharma-ml-toolkit/frontend
 
       - name: Build the production Studio frontend
         run: npm run build --prefix pharma-ml-toolkit/frontend
+
+      - name: Run the full Studio frontend component and service suite
+        # Match the main CI's hosted-runner timing allowance; tests retain
+        # the same assertions and only receive more execution headroom.
+        run: npm test --prefix pharma-ml-toolkit/frontend -- --testTimeout=30000 --hookTimeout=30000
