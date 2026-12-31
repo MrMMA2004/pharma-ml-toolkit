@@ -24,11 +24,9 @@ def _upload(
     client: TestClient,
     filename: str,
     csv_text: str,
-    target: str | None = None,
+    target: str = "Target",
 ) -> dict:
-    form = {"mode": "sync"}
-    if target is not None:
-        form["target"] = target
+    form = {"mode": "sync", "target": target}
     response = client.post(
         "/api/v1/datasets",
         headers=HEADERS,
@@ -63,11 +61,11 @@ def _campaign(client: TestClient, payload: bytes, operation: str, action: str = 
 def test_compare_tables_uses_name_normalization_and_registers_complete_csv(client):
     first = _upload(
         client, "first.csv",
-        "Ligand\nAspirin.pdbqt\nWarfarin\n\n",
+        "Ligand,Target\nAspirin.pdbqt,0\nWarfarin,1\n",
     )
     second = _upload(
         client, "second.csv",
-        "Compound\naspirin\nCaffeine\n",
+        "Compound,Target\naspirin,0\nCaffeine,1\n",
     )
     response = client.post(
         f"/api/v1/datasets/{first['dataset_id']}/compare",
@@ -97,12 +95,11 @@ def test_compare_tables_uses_name_normalization_and_registers_complete_csv(clien
 def test_smiles_annotation_creates_new_artifact_without_mutating_source(client):
     source = _upload(
         client, "screen.csv",
-        "Ligand,score\nAspirin,1.2\nUnknown,2.4\n",
-        target="score",
+        "Ligand,score,Target\nAspirin,1.2,0\nUnknown,2.4,1\n",
     )
     reference = _upload(
         client, "reference.csv",
-        "Ligand,SMILES\naspirin,CC(=O)Oc1ccccc1C(=O)O\n",
+        "Ligand,SMILES,Target\naspirin,CC(=O)Oc1ccccc1C(=O)O,0\nwarfarin,CC(=O)N(CC1=CC=CC=C1)C(=O)c1ccccc1,1\n",
     )
     before = client.get(
         f"/api/v1/datasets/{source['dataset_id']}", headers=HEADERS
@@ -139,9 +136,9 @@ def test_smiles_annotation_creates_new_artifact_without_mutating_source(client):
 def test_approved_drugs_report_emits_csv_and_docx(client):
     source = _upload(
         client, "approvals.csv",
-        "Drug,Regulatory Approval,source\nAspirin,Approved,DB\n"
-        "Warfarin,approved,DB\nCaffeine,not approved,DB\n"
-        "Aspirin,APPROVED,Other\n",
+        "Drug,Regulatory Approval,source,Target\nAspirin,Approved,DB,0\n"
+        "Warfarin,approved,DB,1\nCaffeine,not approved,DB,0\n"
+        "Aspirin,APPROVED,Other,1\n",
     )
     response = client.post(
         f"/api/v1/datasets/{source['dataset_id']}/approved-drugs",
