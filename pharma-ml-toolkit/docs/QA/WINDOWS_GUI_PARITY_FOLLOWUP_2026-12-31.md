@@ -128,18 +128,33 @@ path, destructive-action confirmation, and generated artifact flow.
 
 ## Windows installer candidate acceptance
 
-The existing Windows release workflow now also runs for relevant pull requests.
+The existing Windows release workflow also runs for relevant pull requests.
 After producing and validating the candidate MSI, the PR lane installs it on a
 fresh Windows Server 2022 hosted runner, verifies the installed host and
-sidecar, runs the frozen-sidecar health/auth/shutdown and feature probes,
-launches the installed host, checks graceful close and absence of an orphan
-backend process, uninstalls the MSI, and uploads logs and resource samples.
+sidecar, runs the frozen-sidecar health/auth/shutdown and feature probes, and
+then attaches Playwright to the **installed WebView2 process** over a local CDP
+endpoint. It navigates all ten shipped workspaces, loads a curated Demo
+Dataset, checks Inspect/preview/visualization/download surfaces, exercises
+statistics and plots, validates Top-K feature selection, computes RDKit
+descriptors and Morgan fingerprints (including invalid-SMILES accounting),
+checks ethanol molecular weight against an independent reference, exercises
+the native Save As dialog and verifies the saved file's SHA-256 read-back, and
+runs the PK/PD ODE path. The runner records API errors, page errors and
+resource samples. The PR lane intentionally uses a zero-minute soak: the
+interactive functional smoke is required, while extended repeated workload
+soak remains a separate longer acceptance lane.
 
-This checks a real MSI installation lifecycle rather than only the build
-directory. It does not emulate consumer Windows 10/11 devices, validate
-offline WebView2 bootstrap on hardware without WebView2, click through all nine
-Studio workflows, or test upgrade/data-retention policy across existing user
-profiles. Those remain separate acceptance criteria.
+The wrapper now treats an early host exit as a lifecycle failure, always
+attempts graceful close in a `finally` block (even when the acceptance script
+throws), requires the host to have been alive before the close request, checks
+for orphan sidecars, uninstalls the MSI, and uploads the JSON acceptance report
+and native-export evidence.
+
+This is stronger than checking the build tree or merely launching the process.
+It still does not emulate consumer Windows 10/11 devices, validate offline
+WebView2 bootstrap on hardware without WebView2, or test upgrade/data-retention
+policy across existing user profiles. Windows Server 2022 hosted CI is not
+represented as those separate acceptance criteria.
 
 ## Deliberate non-port decisions
 
