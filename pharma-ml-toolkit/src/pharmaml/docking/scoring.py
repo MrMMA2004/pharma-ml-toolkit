@@ -341,8 +341,14 @@ def _normalised_evidence(
 def _weighted_consensus(
     normalised: list[pd.Series], weights: list[float]
 ) -> pd.Series:
-    """Weighted mean of the normalised units, clipped to [0, 1]."""
-    score = sum(w * s for w, s in zip(weights, normalised)) / sum(weights)
+    """Weighted mean of active evidence units, clipped to [0, 1].
+
+    A zero-weight column is disabled evidence and must not introduce NaNs
+    into the result through multiplication by zero.
+    """
+    active = [(weight, series) for weight, series in zip(weights, normalised) if weight > 0.0]
+    denominator = sum(weight for weight, _ in active)
+    score = sum(weight * series for weight, series in active) / denominator
     return score.clip(0.0, 1.0)
 
 
