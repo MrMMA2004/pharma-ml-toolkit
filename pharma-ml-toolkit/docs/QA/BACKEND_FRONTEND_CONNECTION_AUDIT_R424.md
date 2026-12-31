@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`077d6826` — the real app assembled in-memory, the committed contract
+`843d990c` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -181,7 +181,7 @@ of feature/hook modules importing the client).
 | 140 | GET | `/api/v1/dl/networks` | `src/pharmaml/api/routes/dl.py:507` | `services/dl/client.ts:810 dlApi()` | ✓ | — | ✓ | 13 | **CONNECTED** |
 | 142 | POST | `/api/v1/dl/train` | `src/pharmaml/api/routes/dl.py:669` | `services/dl/client.ts:894 dlApi()` | ✓ | ✓ | ✓ | 13 | **CONNECTED** |
 | 190 | POST | `/api/v1/docking/campaign` | `src/pharmaml/api/routes/docking.py:1903` | `services/docking/client.ts:1208 dockingApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 73 | POST | `/api/v1/docking/campaign-files` | `src/pharmaml/api/routes/campaign_files.py:391` | `services/docking/campaignFiles.ts:63 campaignFilesApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 73 | POST | `/api/v1/docking/campaign-files` | `src/pharmaml/api/routes/campaign_files.py:395` | `services/docking/campaignFiles.ts:63 campaignFilesApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 191 | GET | `/api/v1/docking/campaign/{campaign_id}/census` | `src/pharmaml/api/routes/docking.py:2071` | `services/docking/client.ts:1233 dockingApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 184 | POST | `/api/v1/docking/contacts` | `src/pharmaml/api/routes/docking.py:1053` | `services/docking/client.ts:1075 dockingApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 189 | POST | `/api/v1/docking/dock` | `src/pharmaml/api/routes/docking.py:1608` | `services/docking/client.ts:1133 dockingApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
@@ -454,4 +454,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `077d6826` — round 424 (the 217th recorded run).
+Generated at HEAD `843d990c` — round 424 (the 217th recorded run).
