@@ -92,52 +92,7 @@ export interface RunAlgorithmBlock {
 }
 
 /** Versioned HPO selection report persisted in an experiment run. */
-export interface HPOReport {
-  readonly schema: "pharmaml-hpo-report/1";
-  readonly workflow_family: string;
-  readonly search_algorithm: string;
-  readonly objective_name: string;
-  readonly metric_direction: string;
-  readonly internal_objective_direction: string;
-  readonly trial_value_direction: string;
-  readonly score_role: string;
-  readonly protocol: {
-    readonly kind: string;
-    readonly strategy: string;
-    readonly training_rows: number | null;
-    readonly validation_rows: number | null;
-    readonly fold_count: number | null;
-    readonly split_sha256: string;
-  };
-  readonly trial_counts: {
-    readonly requested: number;
-    readonly completed: number;
-    readonly failed: number | null;
-    readonly pruned: number | null;
-  };
-  readonly best: {
-    readonly params: Readonly<Record<string, unknown>>;
-    readonly score: number;
-  };
-  readonly search_space: Readonly<Record<string, unknown>>;
-  readonly seed: number;
-  readonly resume: {
-    readonly exact_checkpoint_resume: boolean;
-    readonly checkpoint_configured: boolean;
-    readonly resumed_trials: number;
-    readonly checkpoint_identity_sha256: string | null;
-  };
-  readonly provenance: {
-    readonly source_dataset_sha256: string | null;
-    readonly dataset_content_sha256: string;
-    readonly feature_order_sha256: string;
-    readonly split_sha256: string;
-    readonly configuration_sha256: string;
-    readonly implementation_sha256: string | null;
-  };
-  readonly limitations: readonly string[];
-}
-
+export type HPOReport = import("@/types/api.d").components["schemas"]["HPOReportResponse"];
 /** The hyperparameters block (requested AND tuned). */
 export interface RunHyperparametersBlock {
   readonly requested: Readonly<Record<string, unknown>>;
