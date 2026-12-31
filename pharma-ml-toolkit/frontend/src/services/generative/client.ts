@@ -51,6 +51,7 @@ type PriorTrainRequest = components["schemas"]["PriorTrainRequest"];
 type SampleRequest = components["schemas"]["SampleRequest"];
 type OptimizeRequest = components["schemas"]["OptimizeRequest"];
 type GenerationMetricsRequest = components["schemas"]["GenerationMetricsRequest"];
+type SelfiesRoundtripRequest = components["schemas"]["SelfiesRoundtripRequest"];
 type FigureRequest = components["schemas"]["FigureRequest"];
 type VisualizationTableRequest =
   components["schemas"]["VisualizationTableRequest"];
@@ -684,6 +685,155 @@ export function parseScoreTransformPreviewResult(
   };
 }
 
+
+export interface SelfiesRoundtripOptions {
+  readonly smiles: readonly string[];
+}
+
+export interface SelfiesRoundtripRow {
+  readonly index: number;
+  readonly smiles: string;
+  readonly selfies: string | null;
+  readonly decoded: string | null;
+  readonly canonicalMatch: boolean;
+  readonly ok: boolean;
+  readonly error: string | null;
+}
+
+/** The production SELFIES encode/decode audit and its registered CSV artifact. */
+export interface SelfiesRoundtripResult {
+  readonly nInput: number;
+  readonly nParsed: number;
+  readonly nEncoded: number;
+  readonly nDecoded: number;
+  readonly nCanonicalMatch: number;
+  readonly fidelity: number;
+  readonly alphabetSize: number;
+  readonly maxSelfiesLen: number;
+  readonly meanSelfiesLen: number;
+  readonly encodeErrors: readonly (readonly [number, string, string])[];
+  readonly mismatchExamples: readonly (readonly [string, string])[];
+  readonly rows: readonly SelfiesRoundtripRow[];
+  readonly rdkitVersion: string;
+  readonly artifact: ArtifactView;
+  readonly scientific_note: string;
+}
+
+export function parseSelfiesRoundtripResult(
+  raw: unknown,
+  what = "SELFIES round-trip audit",
+): SelfiesRoundtripResult {
+  const r = expectObject(raw, what);
+  const countKeys = [
+    "nInput",
+    "nParsed",
+    "nEncoded",
+    "nDecoded",
+    "nCanonicalMatch",
+    "alphabetSize",
+    "maxSelfiesLen",
+  ] as const;
+  const counts = Object.fromEntries(
+    countKeys.map((key) => {
+      const value = asNumber(r[key]);
+      if (value === null || !Number.isInteger(value) || value < 0) {
+        throw new Error(`${what}: ${key} must be a non-negative integer`);
+      }
+      return [key, value];
+    }),
+  ) as Record<(typeof countKeys)[number], number>;
+  const fidelity = asNumber(r["fidelity"]);
+  const meanSelfiesLen = asNumber(r["meanSelfiesLen"]);
+  const rdkitVersion = r["rdkitVersion"];
+  const scientificNote = r["scientific_note"];
+  if (
+    fidelity === null ||
+    fidelity < 0 ||
+    fidelity > 1 ||
+    meanSelfiesLen === null ||
+    meanSelfiesLen < 0 ||
+    typeof rdkitVersion !== "string" ||
+    typeof scientificNote !== "string"
+  ) {
+    throw new Error(`${what}: invalid fidelity, mean length, RDKit version or scientific note`);
+  }
+  const rowsRaw = r["rows"];
+  if (!Array.isArray(rowsRaw) || rowsRaw.length < 1 || rowsRaw.length > 50) {
+    throw new Error(`${what}: rows must contain 1…50 molecules`);
+  }
+  const rows: SelfiesRoundtripRow[] = rowsRaw.map((item, index) => {
+    const row = expectObject(item, `${what} rows[${index}]`);
+    const rowIndex = asNumber(row["index"]);
+    const smiles = row["smiles"];
+    const selfies = row["selfies"];
+    const decoded = row["decoded"];
+    const canonicalMatch = row["canonicalMatch"];
+    const ok = row["ok"];
+    const error = row["error"];
+    if (
+      rowIndex === null ||
+      !Number.isInteger(rowIndex) ||
+      typeof smiles !== "string" ||
+      (selfies !== null && typeof selfies !== "string") ||
+      (decoded !== null && typeof decoded !== "string") ||
+      typeof canonicalMatch !== "boolean" ||
+      typeof ok !== "boolean" ||
+      (error !== null && typeof error !== "string") ||
+      (ok && (!canonicalMatch || error !== null))
+    ) {
+      throw new Error(`${what}: rows[${index}] is malformed`);
+    }
+    return {
+      index: rowIndex,
+      smiles,
+      selfies,
+      decoded,
+      canonicalMatch,
+      ok,
+      error,
+    };
+  });
+  const encodeErrorsRaw = r["encodeErrors"];
+  const mismatchExamplesRaw = r["mismatchExamples"];
+  if (!Array.isArray(encodeErrorsRaw) || !Array.isArray(mismatchExamplesRaw)) {
+    throw new Error(`${what}: audit error examples are malformed`);
+  }
+  const encodeErrors = encodeErrorsRaw.map((item, index) => {
+    if (
+      !Array.isArray(item) ||
+      item.length !== 3 ||
+      asNumber(item[0]) === null ||
+      typeof item[1] !== "string" ||
+      typeof item[2] !== "string"
+    ) {
+      throw new Error(`${what}: encodeErrors[${index}] is malformed`);
+    }
+    return [asNumber(item[0]) as number, item[1], item[2]] as const;
+  });
+  const mismatchExamples = mismatchExamplesRaw.map((item, index) => {
+    if (
+      !Array.isArray(item) ||
+      item.length !== 2 ||
+      typeof item[0] !== "string" ||
+      typeof item[1] !== "string"
+    ) {
+      throw new Error(`${what}: mismatchExamples[${index}] is malformed`);
+    }
+    return [item[0], item[1]] as const;
+  });
+  return {
+    ...counts,
+    fidelity,
+    meanSelfiesLen,
+    encodeErrors,
+    mismatchExamples,
+    rows,
+    rdkitVersion,
+    artifact: parseArtifactView(r["artifact"], `${what} CSV artifact`),
+    scientific_note: scientificNote,
+  };
+}
+
 export const generativeApi = {
   /**
    * `POST /api/v1/generative/metrics` — the MOSES-lite audit over a
@@ -728,6 +878,23 @@ export const generativeApi = {
       },
     );
     return parseScoreTransformPreviewResult(raw);
+  },
+
+  /**
+   * `POST /api/v1/generative/selfies/roundtrip` — batch codec output,
+   * RDKit canonical-fidelity audit, row-level failures and a registered CSV.
+   */
+  async selfiesRoundtrip(
+    options: SelfiesRoundtripOptions,
+  ): Promise<SelfiesRoundtripResult> {
+    const request: SelfiesRoundtripRequest = {
+      smiles: [...options.smiles],
+    };
+    const raw = await api.post<unknown>(
+      "/api/v1/generative/selfies/roundtrip",
+      request,
+    );
+    return parseSelfiesRoundtripResult(raw);
   },
 
   async objectives(): Promise<ObjectivesResponse> {
