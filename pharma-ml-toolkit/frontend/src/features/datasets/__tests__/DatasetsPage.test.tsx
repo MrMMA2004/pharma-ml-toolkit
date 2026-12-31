@@ -2568,13 +2568,13 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       screen.getByRole("heading", { name: "Dataset matrix tools" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
+      screen.getAllByRole("heading", {
         name: "Image Lab — matrix explorer and ROI",
       }),
-    ).toBeInTheDocument();
+    ).toHaveLength(1);
     expect(
-      screen.getByRole("region", { name: "Matrix heatmap explorer" }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("region", { name: "Matrix heatmap explorer" }),
+    ).toHaveLength(1);
   });
 });
 
