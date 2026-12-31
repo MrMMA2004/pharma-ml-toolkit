@@ -54,7 +54,7 @@ def _dataset_or_404(request: Request, dataset_id: str):
     return record
 
 
-def _safe_stem(value: str, fallback: str) -> str:
+def _legacy_safe_stem(value: str, fallback: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", value).strip(" .-_")
     return (cleaned or fallback)[:72]
 
@@ -191,7 +191,7 @@ def compare_registered_tables(
         artifact = _register_frame_artifact(
             request,
             output,
-            filename=f"{_safe_stem(first.name, 'first')}-vs-{_safe_stem(second.name, 'second')}-comparison.csv",
+            filename=f"{_legacy_safe_stem(first.name, 'first')}-vs-{_legacy_safe_stem(second.name, 'second')}-comparison.csv",
             kind="table",
             dataset_ids=[dataset_id, req.second_dataset_id],
             metadata=metadata,
@@ -237,7 +237,7 @@ def annotate_registered_table(
         artifact = _register_frame_artifact(
             request,
             annotated,
-            filename=f"{_safe_stem(source.name, 'dataset')}-smiles-annotated.csv",
+            filename=f"{_legacy_safe_stem(source.name, 'dataset')}-smiles-annotated.csv",
             kind="table",
             dataset_ids=[dataset_id, req.reference_dataset_id],
             metadata=metadata,
@@ -280,7 +280,7 @@ def create_approved_drugs_report(
             "approval_status": req.approval_status.strip(),
             "approved_unique_count": len(names),
         }
-        stem = _safe_stem(source.name, "approved-drugs")
+        stem = _legacy_safe_stem(source.name, "approved-drugs")
         csv_artifact = _register_frame_artifact(
             request,
             frame,
