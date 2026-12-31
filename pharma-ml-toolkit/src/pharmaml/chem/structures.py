@@ -17,6 +17,7 @@ _MAX_INPUTS = 30
 _MAX_MODELS = 30
 _MAX_SMILES_LENGTH = 4096
 _MAX_NAME_LENGTH = 128
+_MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +102,7 @@ def convert_structures(
 
     rows: list[dict[str, Any]] = []
     output_parts: list[str] = []
+    output_bytes = 0
     notes: list[str] = []
     n_valid = 0
     n_models = 0
@@ -127,7 +129,12 @@ def convert_structures(
         if output == "smiles":
             row["output"] = canonical_smiles
             row["ok"] = True
-            output_parts.append(f"{canonical_smiles}\t{name}")
+            record = f"{canonical_smiles}\t{name}"
+            record_size = len(record.encode("utf-8")) + (1 if output_parts else 0)
+            if output_bytes + record_size > _MAX_OUTPUT_BYTES:
+                raise DataValidationError("The generated structure file exceeds the 8 MiB limit.")
+            output_parts.append(record)
+            output_bytes += record_size
             rows.append(row)
             continue
 
@@ -141,7 +148,12 @@ def convert_structures(
                 continue
             row["output"] = canonical
             row["ok"] = True
-            output_parts.append(f"{canonical}\t{name}")
+            record = f"{canonical}\t{name}"
+            record_size = len(record.encode("utf-8")) + (1 if output_parts else 0)
+            if output_bytes + record_size > _MAX_OUTPUT_BYTES:
+                raise DataValidationError("The generated structure file exceeds the 8 MiB limit.")
+            output_parts.append(record)
+            output_bytes += record_size
             rows.append(row)
             continue
 
@@ -195,15 +207,21 @@ def convert_structures(
                 notes.append(
                     f"Row {index + 1} conformers were embedded but not all force-field optimized."
                 )
-            written = 0
+            record_blocks: list[str] = []
             for conformer_number, conformer_id in enumerate(conformer_ids, start=1):
                 work.SetProp("_Name", f"{name}_conf{conformer_number}")
-                output_parts.append(
+                record_blocks.append(
                     Chem.MolToMolBlock(work, confId=int(conformer_id)).rstrip()
-                    + "\n$$$$"
+                    + "\n$$"
                 )
-                written += 1
-                n_models += 1
+            record_bytes = sum(len(block.encode("utf-8")) for block in record_blocks)
+            record_bytes += max(0, len(record_blocks) - 1)
+            if output_bytes + (1 if output_parts else 0) + record_bytes > _MAX_OUTPUT_BYTES:
+                raise DataValidationError("The generated structure file exceeds the 8 MiB limit.")
+            output_parts.extend(record_blocks)
+            output_bytes += record_bytes + (1 if output_parts[:-len(record_blocks)] else 0)
+            written = len(record_blocks)
+            n_models += written
             row["conformers"] = written
             row["atoms"] = int(work.GetNumAtoms())
             row["output"] = f"{written} conformer(s), {row['atoms']} atoms"
