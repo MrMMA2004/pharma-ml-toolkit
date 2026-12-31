@@ -3938,6 +3938,7 @@ export const en = {
     formatAmrfinderOption: "AMRFinderPlus TSV",
     formatResfinderOption: "ResFinder JSON",
     toolOutputLabel: "Tool output",
+    demoFixtureButton: "Load the demo AMRFinder fixture (3 genes, synthetic)",
     importButtonTemplate: "Import against {0} (demo cohort)",
     importingLabel: "Importing…",
     notAssessedTemplate: "NOT ASSESSED — {0}",

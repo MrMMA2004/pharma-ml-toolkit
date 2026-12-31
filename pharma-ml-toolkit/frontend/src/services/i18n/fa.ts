@@ -3334,6 +3334,7 @@ export const fa: Dictionary = {
     formatAmrfinderOption: "TSVِ AMRFinderPlus",
     formatResfinderOption: "JSONِ ResFinder",
     toolOutputLabel: "خروجیِ ابزار",
+    demoFixtureButton: "بارگذاریِ نمونهٔ نمایشیِ AMRFinder (3 ژن، مصنوعی)",
     importButtonTemplate: "درون‌ریزی رویِ {0} (هم‌گروهِ نمایشی)",
     importingLabel: "در حالِ درون‌ریزی…",
     notAssessedTemplate: "NOT ASSESSED — {0}",

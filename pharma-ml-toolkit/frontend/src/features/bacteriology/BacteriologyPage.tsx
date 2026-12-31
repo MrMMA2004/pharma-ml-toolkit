@@ -44,6 +44,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { amrApi } from "@/services/amr/client";
+import { samplesApi } from "@/services/samples/client";
 import type { ArtifactView } from "@/services/artifacts/client";
 // part27 Phase 16 (r684) — the AMR figures' download rides the REAL
 // save lane (the digest-verified, dialog-driven, read-back-verified
@@ -1275,6 +1276,7 @@ function GenomicsStage({
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [uploadResult, setUploadResult] = useState<StageResultPayload | null>(null);
   const [qcFigure, setQcFigure] = useState<ArtifactView | null>(null);
   const [concordanceFigure, setConcordanceFigure] = useState<ArtifactView | null>(null);
@@ -1341,6 +1343,23 @@ function GenomicsStage({
   }, [result, uploadResult, qcFigure, concordanceFigure, onResult]);
   useEffect(() => () => onResult?.(null), [onResult]);
 
+  const loadDemoFixture = () => {
+    setDemoBusy(true);
+    setError("");
+    samplesApi
+      .load("amr-demo-amrfinder")
+      .then((payload) => {
+        if (payload.kind !== "text_file") {
+          throw new Error("the AMRFinder demo fixture did not load as a text file");
+        }
+        setFormat("amrfinder_tsv");
+        setText(payload.content);
+        setResult(null);
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setDemoBusy(false));
+  };
+
   const run = () => {
     setBusy(true);
     setError("");
@@ -1376,6 +1395,16 @@ function GenomicsStage({
             <option value="amrfinder_tsv">{genomicsStrings.formatAmrfinderOption}</option>
             <option value="resfinder_json">{genomicsStrings.formatResfinderOption}</option>
           </select>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={loadDemoFixture}
+            disabled={demoBusy}
+          >
+            {demoBusy
+              ? genomicsStrings.loadingLabel
+              : genomicsStrings.demoFixtureButton}
+          </Button>
         </div>
         <label className="sr-only" htmlFor="genomics-text">
           {genomicsStrings.toolOutputLabel}

@@ -59,6 +59,19 @@ vi.mock("@/services/amr/client", () => ({
   },
 }));
 
+const samplesMocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  preview: vi.fn(),
+  load: vi.fn(),
+}));
+vi.mock("@/services/samples/client", () => ({
+  samplesApi: {
+    list: samplesMocks.list,
+    preview: samplesMocks.preview,
+    load: samplesMocks.load,
+  },
+}));
+
 const artifactsMocks = vi.hoisted(() => ({ download: vi.fn() }));
 vi.mock("@/services/artifacts/client", () => ({
   artifactsApi: { download: artifactsMocks.download, list: vi.fn(async () => []) },
@@ -228,6 +241,13 @@ beforeEach(() => {
   figureMock.mockReset();
   downloadMock.mockReset();
   saveMocks.save.mockReset();
+  samplesMocks.list.mockReset().mockResolvedValue({
+    count: 0,
+    workflow: null,
+    samples: [],
+  });
+  samplesMocks.preview.mockReset();
+  samplesMocks.load.mockReset();
   URL.createObjectURL = vi.fn(() => "blob:amr-figure");
   URL.revokeObjectURL = vi.fn();
   window.localStorage.clear();
@@ -361,6 +381,48 @@ describe("the Genomics stage lane under the live locale (phase 6 r556)", () => {
     expect(importMock).not.toHaveBeenCalled();
     expect(uploadMock).not.toHaveBeenCalled();
     expect(figureMock).not.toHaveBeenCalled();
+  });
+
+  it("loads the shipped demo AMRFinder fixture into the import lane", async () => {
+    samplesMocks.load.mockResolvedValueOnce({
+      mode: "sync",
+      kind: "text_file",
+      sample_id: "amr-demo-amrfinder",
+      filename: "amr_demo_amrfinder.txt",
+      file_type: "txt",
+      size_bytes: 512,
+      sha256: "b".repeat(64),
+      n_lines: 5,
+      content:
+        "## AMRFinderPlus version 4.0.3, database 2024-01-31.1 -- SYNTHETIC DEMO\n" +
+        "Protein identifier\tGene symbol\n" +
+        "WP_3\tblaKPC-2\n",
+      truncated: false,
+    });
+    await renderAtStage(stageLabel(en));
+    const importCard = (
+      screen.getByText(en.amrGenomics.importTitle)
+    ).closest("div.rounded-lg") as HTMLElement;
+    await userEvent.click(
+      within(importCard).getByRole("button", {
+        name: en.amrGenomics.demoFixtureButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(samplesMocks.load).toHaveBeenCalledWith("amr-demo-amrfinder");
+    });
+    const toolOutput = within(importCard).getByLabelText(
+      en.amrGenomics.toolOutputLabel,
+    ) as HTMLTextAreaElement;
+    await waitFor(() => {
+      expect(toolOutput.value).toContain("blaKPC-2");
+    });
+    expect(toolOutput.value).toContain("SYNTHETIC DEMO");
+    expect(within(importCard).getByLabelText(en.amrGenomics.formatLabel)).toHaveValue(
+      "amrfinder_tsv",
+    );
+    // loading the fixture never fires the import lane by itself
+    expect(importMock).not.toHaveBeenCalled();
   });
 
   it("drives the AMR genomics import: the machine report renders under the dictionary templates", async () => {
@@ -869,7 +931,7 @@ describe("the r556 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.amrGenomics).sort()).toEqual(
       Object.keys(en.amrGenomics).sort(),
     );
-    expect(Object.keys(en.amrGenomics)).toHaveLength(97);
+    expect(Object.keys(en.amrGenomics)).toHaveLength(98);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim)
