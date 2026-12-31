@@ -538,15 +538,6 @@ function ApplyLane({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ApplyResult | null>(null);
 
-  if (
-    model.model_family === "graph" ||
-    model.model_family === "sequence_cnn" ||
-    model.model_family === "tabular_autoencoder" ||
-    model.model_family === "dmpnn"
-  ) {
-    return <SpecializedApplyLane model={model} datasets={datasets} datasetsError={datasetsError} />;
-  }
-
   const runPredict = useCallback(async () => {
     if (datasetId === "") {
       return;
@@ -576,6 +567,15 @@ function ApplyLane({
       setBusy(false);
     }
   }, [datasetId, model.model_id]);
+
+  if (
+    model.model_family === "graph" ||
+    model.model_family === "sequence_cnn" ||
+    model.model_family === "tabular_autoencoder" ||
+    model.model_family === "dmpnn"
+  ) {
+    return <SpecializedApplyLane model={model} datasets={datasets} datasetsError={datasetsError} />;
+  }
 
   return (
     <section aria-label={strings.applySectionAria} className="mt-2 min-w-0">
