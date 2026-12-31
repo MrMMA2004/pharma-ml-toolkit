@@ -330,7 +330,7 @@ molecule ("where meaningful", not everywhere).
 | 02 | Datasets | `data`, `chemistry`, `utilities` | `utils.io`, `chem.*` | `test_nine_cards.py`, `test_io.py`, `test_structure_converter_workspace.py`, `StructureConverterPanel.test.tsx` |
 | 03 | Machine Learning | `models`, `mlworkbench`, `unsupervised`, `bestofml`, `foundations` | `ml.*` | `test_nine_cards.py`, `test_ml_pipeline.py` |
 | 04 | Deep Learning | `deep_learning` | `ml.neural`, `ml.pruning`/`ml.quantization`/`ml.harness` (Efficiency lab), `ml.geometric`/`ml.gnn`/`ml.gnnxai` (GNN lab) | `test_nine_cards.py`, `test_dl_efficiency_lab.py` |
-| 05 | Generative AI | `generative` | `generative.*`, `chem.selfies_codec` | `test_nine_cards.py`, `test_generative.py`, `tests/api/test_generative_selfies_roundtrip.py`, `SelfiesCodecPanel.test.tsx` |
+| 05 | Generative AI | `generative` | `generative.*`, `chem.selfies_codec` | `test_nine_cards.py`, `test_generative.py`, `tests/api/test_generative_selfies_roundtrip.py`, `SelfiesCodecPanel.test.tsx`, `RlLane.test.tsx` |
 | 06 | Molecular Docking | `docking` | `docking.*` (platform-dependent engine runtime) | `test_nine_cards.py`, `test_docking.py`, `test_docking_prep.py` |
 | 07 | PK/PD | `pkpd`, `biology`, `responseai` | `pkpd.*`, `pharma.*` | `test_nine_cards.py`, `test_pkpd_engines.py` |
 | 08 | Molecular Dynamics Analysis | `molecular_dynamics` | `md.*` (data external) | `test_nine_cards.py`, `test_md_analysis.py` |
