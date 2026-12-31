@@ -30,6 +30,7 @@ configuration:
 from __future__ import annotations
 
 import json
+import math
 import platform
 import time
 
@@ -451,7 +452,11 @@ class TestMLCrossValidationProvenance:
         assert report["protocol"]["fold_count"] == cv["cv_folds"]
         assert report["protocol"]["validation_rows"] is None
         assert report["protocol"]["split_sha256"] == cv["split_fingerprint"]
-        assert report["trial_counts"]["requested"] == report["trial_counts"]["completed"]
+        expected_candidates = math.prod(
+            len(values) for values in record["hyperparameters"]["search_space"].values()
+        )
+        assert report["trial_counts"]["requested"] == expected_candidates
+        assert report["trial_counts"]["completed"] == expected_candidates
         assert report["best"]["score"] == pytest.approx(record["evaluation"]["cv_mean"])
         assert report["best"]["params"] == record["hyperparameters"]["best_params"]
         assert report["search_space"] == record["hyperparameters"]["search_space"]
@@ -471,6 +476,7 @@ class TestMLCrossValidationProvenance:
         record = _run(client, run_id).json()
         assert record["evaluation"]["cv_executed"] is False
         assert record["cross_validation"]["split_fingerprint"] is None
+        assert record["hyperparameters"]["hpo_report"] is None
 
 
 class TestPart23ProvenanceCompleteness:
