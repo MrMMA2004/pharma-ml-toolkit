@@ -85,6 +85,151 @@ async function waitForCdp(port, timeoutMs = 180_000) {
   throw new Error("WebView2 CDP did not become ready: " + lastError);
 }
 
+function attachAcceptanceListeners(page, report, jobResultPayloads) {
+  page.on("pageerror", (error) => report.pageErrors.push(error.message));
+  page.on("response", async (response) => {
+    const url = response.url();
+    if (
+      url.includes("/api/v1/jobs/") &&
+      /\/result(?:\?|$)/.test(url) &&
+      response.status() === 200
+    ) {
+      try {
+        const payload = await response.json();
+        if (payload && typeof payload === "object" && "result" in payload) {
+          jobResultPayloads.push(payload);
+        }
+      } catch (error) {
+        report.pageErrors.push("Unable to decode job result response: " + String(error));
+      }
+    }
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") report.consoleErrors.push(message.text());
+  });
+  page.on("response", (response) => {
+    const url = response.url();
+    const status = response.status();
+    if (url.includes("/api/v1/") && (status >= 400 || status === 422)) {
+      report.apiFailures.push({
+        at: new Date().toISOString(),
+        status,
+        url,
+      });
+    }
+    if (
+      url.includes("/api/v1/chemistry/fingerprints") ||
+      url.includes("/api/v1/ml/feature-selection") ||
+      url.includes("/api/v1/jobs/")
+    ) {
+      report.apiTrace ??= [];
+      report.apiTrace.push({
+        at: new Date().toISOString(),
+        status,
+        method: response.request().method(),
+        url,
+      });
+    }
+  });
+}
+
+async function connectInstalledWebView2(port, report, jobResultPayloads) {
+  await waitForCdp(port);
+  const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port, {
+    timeout: 30_000,
+  });
+  const contexts = browser.contexts();
+  if (!contexts.length) {
+    await browser.close().catch(() => undefined);
+    throw new Error("WebView2 CDP exposed no browser context.");
+  }
+  const context = contexts[0];
+  const pageDeadline = Date.now() + 60_000;
+  let page = null;
+  while (Date.now() < pageDeadline) {
+    const pages = context.pages().filter((candidate) => !candidate.isClosed());
+    page = pages.find((candidate) => candidate.url().includes("tauri.localhost"))
+      ?? pages.find((candidate) => candidate.url() !== "about:blank")
+      ?? pages[0]
+      ?? null;
+    if (page) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  if (!page) {
+    await browser.close().catch(() => undefined);
+    throw new Error("No live page was exposed by the installed WebView2 host.");
+  }
+  attachAcceptanceListeners(page, report, jobResultPayloads);
+  await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
+    .waitFor({ state: "visible", timeout: 150_000 });
+  return { browser, page };
+}
+
+async function restartInstalledStudioHost({
+  hostPid,
+  hostExe,
+  hostCwd,
+  cdpPort,
+  hostPidFile,
+}) {
+  if (!Number.isInteger(hostPid) || hostPid < 1) {
+    throw new Error("A valid original installed host PID is required for process restart.");
+  }
+  if (!hostExe || !hostCwd || !hostPidFile) {
+    throw new Error("Installed host restart requires --host-exe, --host-cwd and --host-pid-file.");
+  }
+  const scriptPath = path.resolve("frontend/scripts/restart-installed-studio-host.ps1");
+  const child = spawn(
+    "powershell.exe",
+    [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      scriptPath,
+      "-HostPid",
+      String(hostPid),
+      "-HostExe",
+      hostExe,
+      "-WorkingDirectory",
+      hostCwd,
+      "-CdpPort",
+      String(cdpPort),
+      "-HostPidFile",
+      hostPidFile,
+      "-TimeoutSeconds",
+      "180",
+    ],
+    { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
+  child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+  const result = await new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code !== 0) {
+        reject(new Error("Installed host restart failed (" + code + "): " + stderr + stdout));
+        return;
+      }
+      const lines = stdout.trim().split(/\r?\n/).filter((line) => line.trim() !== "");
+      try {
+        resolve(JSON.parse(lines[lines.length - 1]));
+      } catch (error) {
+        reject(new Error("Installed host restart returned invalid JSON: " + String(error) + "; output=" + stdout));
+      }
+    });
+  });
+  const nextPid = Number(result?.new_host_pid);
+  if (!Number.isInteger(nextPid) || nextPid < 1 || nextPid === hostPid) {
+    throw new Error("Installed host restart returned an invalid replacement PID.");
+  }
+  return result;
+}
+
 function windowsProcessSnapshot(hostPid) {
   const command = [
     "$ErrorActionPreference='Stop'",
