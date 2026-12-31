@@ -75,6 +75,7 @@ const TUNE_ANSWER = {
       strategy: "seeded_random_holdout",
       training_rows: 48,
       validation_rows: 12,
+      fingerprint: "a".repeat(64),
     },
     sampler: "random",
     seed: 0,
@@ -136,6 +137,7 @@ describe("dlApi.train — the DL-1 search lane", () => {
       strategy: "seeded_random_holdout",
       training_rows: 48,
       validation_rows: 12,
+      fingerprint: "a".repeat(64),
     });
     expect(result.tune?.trials).toHaveLength(4);
     expect(result.tune?.trials[2]?.params).toEqual({ learning_rate: 0.2 });
@@ -232,6 +234,19 @@ describe("parseDLTuneReport — the strict parser", () => {
     const broken = { ...TUNE_ANSWER.tune } as Record<string, unknown>;
     delete broken["objective_split"];
     expect(() => parseDLTuneReport(broken, "tune")).toThrow(
+      /objective_split/,
+    );
+  });
+
+  it("rejects a malformed objective-split fingerprint", () => {
+    const malformed = {
+      ...TUNE_ANSWER.tune,
+      objective_split: {
+        ...TUNE_ANSWER.tune.objective_split,
+        fingerprint: "not-a-sha256",
+      },
+    };
+    expect(() => parseDLTuneReport(malformed, "tune")).toThrow(
       /objective_split/,
     );
   });

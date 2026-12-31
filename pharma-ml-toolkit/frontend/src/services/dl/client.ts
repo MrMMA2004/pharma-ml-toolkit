@@ -1552,6 +1552,7 @@ export function parseDLTuneReport(
   const strategy = split["strategy"];
   const trainingRows = split["training_rows"];
   const validationRows = split["validation_rows"];
+  const splitFingerprint = split["fingerprint"];
   if (
     strategy !== "seeded_random_holdout" ||
     typeof trainingRows !== "number" ||
@@ -1559,7 +1560,9 @@ export function parseDLTuneReport(
     trainingRows < 1 ||
     typeof validationRows !== "number" ||
     !Number.isInteger(validationRows) ||
-    validationRows < 2
+    validationRows < 2 ||
+    typeof splitFingerprint !== "string" ||
+    !/^[a-f0-9]{64}$/.test(splitFingerprint)
   ) {
     throw new Error(
       `${what}: objective_split must contain a supported strategy and ` +
@@ -1612,6 +1615,7 @@ export function parseDLTuneReport(
       strategy,
       training_rows: trainingRows,
       validation_rows: validationRows,
+      fingerprint: splitFingerprint,
     },
     sampler,
     seed,
