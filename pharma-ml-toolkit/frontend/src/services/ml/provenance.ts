@@ -11,6 +11,8 @@ import type { components } from "@/types/api.d";
 
 type DeclaredManifestRequest =
   components["schemas"]["DeclaredExperimentManifestRequest"];
+type CompareManifestRequest = components["schemas"]["CompareManifestRecordsRequest"];
+type CompareTrainingRecordsRequest = components["schemas"]["CompareTrainingRecordsRequest"];
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -120,9 +122,10 @@ export const mlProvenanceApi = {
     first: JsonRecord,
     second: JsonRecord,
   ): Promise<ManifestComparison> {
+    const request: CompareManifestRequest = { first, second };
     const raw = await api.post<unknown>(
       "/api/v1/ml/provenance/compare-manifests",
-      { first, second },
+      request,
     );
     return parseComparison(
       raw,
@@ -135,9 +138,10 @@ export const mlProvenanceApi = {
     first: JsonRecord,
     second: JsonRecord,
   ): Promise<TrainingRecordComparison> {
+    const request: CompareTrainingRecordsRequest = { first, second };
     const raw = await api.post<unknown>(
       "/api/v1/ml/provenance/compare-training-records",
-      { first, second },
+      request,
     );
     return parseComparison(
       raw,
