@@ -22,17 +22,15 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 
 import { jobsApi } from "@/services/jobs/client";
 import {
   getJobTracker,
-  type TrackedJob,
+  type JobTracker,
 } from "@/services/jobs/tracker";
 import {
   getEventStream,
@@ -69,57 +67,51 @@ export function useEventStreamState(): EventStreamStatus {
 
 export interface UseJobResult {
   /** The tracked view (null until the tracker entry exists). */
-  readonly snapshot: TrackedJob | null;
+  readonly snapshot: import("@/services/jobs/tracker").TrackedJob | null;
   /** POST the cooperative cancellation; the tracker follows the event. */
   readonly cancel: () => Promise<void>;
   /** Force the authoritative REST read now (§13's recovery path). */
   readonly refresh: () => Promise<void>;
 }
 
-interface TrackedJobState {
-  readonly jobId: string;
-  readonly snapshot: TrackedJob | null;
-}
-
 /** Track one job through its whole lifecycle (QUEUED → terminal). */
 export function useJob(jobId: string | null): UseJobResult {
-  // Tracker acquisition and subscription happen after commit, never while
-  // rendering. A null job therefore remains safe before the Tauri startup
-  // handshake, and no render-phase ref read is needed to cache the singleton.
-  const [trackedState, setTrackedState] = useState<TrackedJobState | null>(
-    null,
-  );
-
-  useEffect(() => {
+  // Keep the tracker in this subscription's closure rather than a ref.
+  // The closure is populated only when useSyncExternalStore subscribes
+  // after commit, so rendering a null job never forces the event-stream
+  // startup handshake and no ref is read during render.
+  const [subscribe, getSnapshot] = useMemo(() => {
     if (jobId === null) {
-      return;
+      const noop = () => () => undefined;
+      return [noop, () => null] as const;
     }
 
-    const tracker = getJobTracker();
-    tracker.start();
+    let tracker: JobTracker | null = null;
+    const sub = (cb: () => void) => {
+      const activeTracker = getJobTracker();
+      tracker = activeTracker;
+      activeTracker.start();
 
-    // track() seeds the tracker entry (and starts the authoritative REST
-    // read) before subscribe() registers this callback. Subscribe before
-    // publishing the initial snapshot so a fast read cannot be missed.
-    const untrack = tracker.track(jobId);
-    const unsubscribe = tracker.subscribe(jobId, () => {
-      setTrackedState({ jobId, snapshot: tracker.snapshot(jobId) });
-    });
+      // track() seeds the entry and starts the REST read before the
+      // subscriber is registered. useSyncExternalStore performs its
+      // post-subscribe snapshot check, so the newly seeded entry is
+      // visible without a render-phase read or a synthetic notification.
+      const untrack = activeTracker.track(jobId);
+      const unlisten = activeTracker.subscribe(jobId, cb);
 
-    setTrackedState({ jobId, snapshot: tracker.snapshot(jobId) });
-
-    return () => {
-      unsubscribe();
-      untrack();
+      return () => {
+        unlisten();
+        untrack();
+        if (tracker === activeTracker) {
+          tracker = null;
+        }
+      };
     };
+    const get = () => tracker?.snapshot(jobId) ?? null;
+    return [sub, get] as const;
   }, [jobId]);
 
-  // Do not display a previous job's snapshot for one render after jobId
-  // changes; the effect will publish the new job's initial tracker state.
-  const snapshot =
-    jobId !== null && trackedState?.jobId === jobId
-      ? trackedState.snapshot
-      : null;
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const cancel = useCallback(async () => {
     if (jobId === null) {
