@@ -317,6 +317,36 @@ def test_campaign_distribution_copies_only_into_selected_subfolders(client):
         assert archive.read("shared/receptor.pdbqt") == b"receptor payload"
 
 
+def test_campaign_distribution_skips_a_source_already_in_target(client):
+    original = _zip_bytes({
+        "ligands/a/receptor.pdbqt": "receptor payload",
+        "ligands/b/pose.dlg": "pose b",
+    })
+    options = {
+        "files": ["ligands/a/receptor.pdbqt"],
+        "target_directory": "ligands",
+        "overwrite": True,
+    }
+    preview = _campaign(client, original, "distribute", "preview", options)
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["metrics"]["copies"] == 1
+    assert preview.json()["rows"] == [{
+        "source": "ligands/a/receptor.pdbqt",
+        "destination": "ligands/b/receptor.pdbqt",
+    }]
+
+    executed = _campaign(client, original, "distribute", "execute", options)
+    assert executed.status_code == 200, executed.text
+    output = client.get(
+        f"/api/v1/artifacts/{executed.json()['artifact']['artifact_id']}/download",
+        headers=HEADERS,
+    )
+    assert output.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        assert archive.read("ligands/a/receptor.pdbqt") == b"receptor payload"
+        assert archive.read("ligands/b/receptor.pdbqt") == b"receptor payload"
+
+
 def test_campaign_cleanup_preserves_allowlisted_and_regex_matched_files(client):
     original = _zip_bytes({
         "ligands/a/r.dlg": "keep exact",
