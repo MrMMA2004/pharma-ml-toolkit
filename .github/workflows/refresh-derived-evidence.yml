@@ -33,10 +33,10 @@ jobs:
       run:
         working-directory: pharma-ml-toolkit
     steps:
-      - name: Checkout the PR head branch
+      - name: Checkout the exact PR source revision
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -84,15 +84,42 @@ jobs:
           set -euo pipefail
           current_sha="$(git rev-parse HEAD)"
           if [[ "$current_sha" != "$PR_HEAD_SHA" ]]; then
-            echo "::error::PR head moved during regeneration; refusing to commit against an unexpected revision."
+            echo "::error::The checked-out source revision does not match the PR event payload."
             exit 1
           fi
 
-          git add             contracts/openapi.json             frontend/src/types/api.d.ts             docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json             docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
+          generated_paths=(
+            contracts/openapi.json
+            frontend/src/types/api.d.ts
+            docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+            docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
+          )
+          git add "${generated_paths[@]}"
 
           if git diff --cached --quiet; then
             echo "Generated API and QA evidence is already current."
             exit 0
+          fi
+
+          # The Studio frontend CI lane can generate and publish the exact
+          # same outputs concurrently. Never overwrite a newer branch tip:
+          # continue only when the generated files already byte-match it.
+          git fetch --no-tags origin "refs/heads/$PR_BRANCH"
+          remote_sha="$(git rev-parse FETCH_HEAD)"
+          if [[ "$remote_sha" != "$PR_HEAD_SHA" ]]; then
+            remote_matches=true
+            for file in "${generated_paths[@]}"; do
+              if ! git show "$remote_sha:$file" | cmp -s - "$file"; then
+                remote_matches=false
+                break
+              fi
+            done
+            if [[ "$remote_matches" == true ]]; then
+              echo "PR branch advanced to $remote_sha; all generated API/QA files already match. Skipping the redundant commit."
+              exit 0
+            fi
+            echo "::error::PR branch advanced to $remote_sha and generated outputs differ; refusing to overwrite newer work."
+            exit 1
           fi
 
           git config user.name "github-actions[bot]"
