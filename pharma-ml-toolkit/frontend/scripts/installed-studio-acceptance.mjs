@@ -521,7 +521,7 @@ async function runInstalledExperimentProvenanceSmoke(page, datasetName) {
     throw new Error("The declared manifest artifact has no visible SHA-256 digest.");
   }
 
-  const outputDirectory = process.env.RUNNER_TEMP ?? path.dirname(reportPath);
+  const outputDirectory = process.env.RUNNER_TEMP ?? process.cwd();
   const manifestPath = path.join(outputDirectory, "pharmaml-installed-provenance-manifest.json");
   const saveAutomation = startNativeSaveDialogAutomation(manifestPath);
   await panel.getByRole("button", { name: "Save manifest JSON" })
