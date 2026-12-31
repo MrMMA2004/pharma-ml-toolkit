@@ -481,6 +481,110 @@ function startNativeSaveDialogAutomation(targetPath) {
   return { child, result };
 }
 
+async function runInstalledNestedValidationRecovery(page, datasetName) {
+  const machineLearning = page.getByRole("button", {
+    name: workspacePattern("Machine Learning"),
+  }).first();
+  await machineLearning.click({ timeout: 15_000 });
+
+  const selectDatasetStage = page.getByRole("button", {
+    name: /Select Dataset/i,
+  }).first();
+  await selectDatasetStage.click({ timeout: 15_000 });
+  const datasetRow = page.getByRole("row").filter({ hasText: datasetName }).first();
+  await datasetRow.waitFor({ state: "visible", timeout: 45_000 });
+  await datasetRow.click({ timeout: 30_000 });
+
+  const evaluationStage = page.getByRole("button", {
+    name: /Evaluate.*Inspect Predictions/i,
+  }).first();
+  await evaluationStage.click({ timeout: 15_000 });
+
+  const target = page.getByLabel("Target");
+  await target.waitFor({ state: "visible", timeout: 30_000 });
+  if (await target.inputValue() !== "pIC50") {
+    await target.selectOption("pIC50");
+  }
+  await page.getByLabel("Numeric feature columns (comma-separated)")
+    .fill("descr_000, descr_001, descr_002");
+  await page.getByLabel("Outer folds").fill("5");
+  await page.getByLabel("Inner folds").fill("3");
+
+  const startResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/ml/advanced-validation/nested/jobs") &&
+      response.request().method() === "POST",
+    { timeout: 60_000 },
+  );
+  await page.getByRole("button", { name: "Run analysis", exact: true })
+    .click({ timeout: 30_000 });
+  const startResponse = await startResponsePromise;
+  if (!startResponse.ok()) {
+    throw new Error(
+      "Installed nested-validation start returned HTTP " + startResponse.status(),
+    );
+  }
+  const started = await startResponse.json();
+  const runId = typeof started.run_id === "string" ? started.run_id : "";
+  if (!runId) throw new Error("Installed nested validation did not return a run ID.");
+
+  // Wait until the first outer fold is committed before requesting
+  // cancellation. The endpoint only stops between folds; this verifies
+  // that recovery has a persisted checkpoint to resume from.
+  await page.getByText(/1\s*\/\s*5 outer folds/).waitFor({
+    state: "visible",
+    timeout: 240_000,
+  });
+  await page.getByRole("button", { name: "Cancel after current fold" })
+    .click({ timeout: 30_000 });
+  await page.getByText("Nested CV run: CANCELLED").waitFor({
+    state: "visible",
+    timeout: 180_000,
+  });
+
+  // Leave the ML workspace so its React state is discarded, then mount
+  // it again. The cancelled run must be recovered from the backend's
+  // persisted run history, not an in-memory component reference.
+  await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: workspacePattern("Machine Learning") }).first()
+    .click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /Select Dataset/i }).first()
+    .click({ timeout: 15_000 });
+  const restoredDatasetRow = page.getByRole("row")
+    .filter({ hasText: datasetName }).first();
+  await restoredDatasetRow.waitFor({ state: "visible", timeout: 45_000 });
+  await restoredDatasetRow.click({ timeout: 30_000 });
+  await page.getByRole("button", { name: /Evaluate.*Inspect Predictions/i }).first()
+    .click({ timeout: 15_000 });
+
+  const savedRuns = page.getByLabel("Saved nested-CV runs");
+  await savedRuns.waitFor({ state: "visible", timeout: 45_000 });
+  await savedRuns.selectOption(runId);
+  await page.getByText("Nested CV run: CANCELLED").waitFor({
+    state: "visible",
+    timeout: 60_000,
+  });
+  await page.getByRole("button", { name: "Resume from last checkpoint" })
+    .click({ timeout: 30_000 });
+  await page.getByText("Nested CV run: COMPLETED").waitFor({
+    state: "visible",
+    timeout: 300_000,
+  });
+  await page.getByText("All outer folds completed and the result is persisted.")
+    .waitFor({ state: "visible", timeout: 30_000 });
+
+  return {
+    run_id: runId,
+    state_after_cancel: "CANCELLED",
+    checkpoint_folds_before_resume: 1,
+    total_outer_folds: 5,
+    state_after_resume: "COMPLETED",
+    persistence_surface: "backend run history after ML workspace unmount/remount",
+    application_process_restarted: false,
+  };
+}
+
 async function main() {
   if (process.platform !== "win32") {
     throw new Error("This acceptance runner must execute on Windows.");
@@ -639,6 +743,11 @@ async function main() {
       importedDataset.dataset_id,
       "QSAR regression set (pIC50)",
     );
+    report.checks.installedNestedValidationRecovery =
+      await runInstalledNestedValidationRecovery(
+        page,
+        "QSAR regression set (pIC50)",
+      );
     await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
       .click({ timeout: 15_000 });
     report.checks.importedDatasetStatPlotsPassed = true;
