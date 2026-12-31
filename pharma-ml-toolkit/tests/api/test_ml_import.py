@@ -277,3 +277,50 @@ def _import_saved_bundle(client, path: Path, filename: str) -> dict:
     )
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def test_import_accepts_sequence_cnn_and_uses_sequence_predict(
+    client, tmp_path: Path
+):
+    rng = np.random.default_rng(17)
+    X = rng.normal(size=(16, 8, 2)).astype(np.float32)
+    y = np.asarray([0, 1] * 8)
+    model = SequenceCNNClassifier(
+        channels=2, kernel=3, n_layers=1, epochs=2,
+        batch_size=4, learning_rate=0.01, weight_decay=0.0,
+        patience=2, val_split=0.25, random_state=17, device="cpu",
+    ).fit(X, y)
+    bundle = tmp_path / "sequence.joblib"
+    save_model(
+        model, bundle, name="sequence-cnn-import-test",
+        task="classification", features=[],
+        best_params={"network": "sequence_cnn", "channels": 2},
+    )
+
+    imported = _import_saved_bundle(client, bundle, "sequence.joblib")
+    model_id = imported["model"]["model_id"]
+    assert imported["model_family"] == "sequence_cnn"
+    assert imported["model"]["model_family"] == "sequence_cnn"
+
+    response = client.post(
+        "/api/v1/dl/cnn-predict",
+        headers=auth_headers(),
+        json={
+            "model_id": model_id,
+            "sequences": [
+                {"steps": X[0].tolist()},
+                {"steps": X[1].tolist()},
+            ],
+            "probabilities": True,
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert len(response.json()["predictions"]) == 2
+    assert len(response.json()["probabilities"]) == 2
+
+    tabular = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={"model_id": model_id, "rows": [{"x": 1.0}]},
+    )
+    assert tabular.status_code == 422
