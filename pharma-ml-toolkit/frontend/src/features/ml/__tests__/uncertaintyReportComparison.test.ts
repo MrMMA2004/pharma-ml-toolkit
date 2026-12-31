@@ -132,7 +132,7 @@ describe("comparisonDeltas and crossRunVerdict", () => {
 
   it("rejects missing or invalid alpha because target direction would be unknowable", () => {
     const missingAlpha = report();
-    delete missingAlpha.provenance.parameters.alpha;
+    delete (missingAlpha.provenance.parameters as { alpha?: number }).alpha;
     expect(() => compareUncertaintyReports(missingAlpha, report())).toThrow("invalid alpha");
     expect(() => compareUncertaintyReports(report({ alpha: 0 }), report())).toThrow("invalid alpha");
     expect(() => compareUncertaintyReports(report(), report({ alpha: Number.NaN }))).toThrow("invalid alpha");
