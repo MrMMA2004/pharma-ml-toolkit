@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`047696f6` — the real app assembled in-memory, the committed contract
+`9898ae34` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -147,7 +147,7 @@ of feature/hook modules importing the client).
 | 63 | DELETE | `/api/v1/datasets/{dataset_id}` | `src/pharmaml/api/routes/datasets.py:1363` | `services/datasets/client.ts:739 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 56 | GET | `/api/v1/datasets/{dataset_id}` | `src/pharmaml/api/routes/datasets.py:871` | `services/datasets/client.ts:597 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 71 | POST | `/api/v1/datasets/{dataset_id}/annotate-smiles` | `src/pharmaml/api/routes/legacy_data_tools.py:214` | `services/datasets/legacyTools.ts:142 legacyDatasetToolsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
-| 72 | POST | `/api/v1/datasets/{dataset_id}/approved-drugs` | `src/pharmaml/api/routes/legacy_data_tools.py:263` | `services/datasets/legacyTools.ts:167 legacyDatasetToolsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 72 | POST | `/api/v1/datasets/{dataset_id}/approved-drugs` | `src/pharmaml/api/routes/legacy_data_tools.py:267` | `services/datasets/legacyTools.ts:167 legacyDatasetToolsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 59 | GET | `/api/v1/datasets/{dataset_id}/column/{column}` | `src/pharmaml/api/routes/datasets.py:923` | `services/datasets/client.ts:681 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 61 | POST | `/api/v1/datasets/{dataset_id}/columns` | `src/pharmaml/api/routes/datasets.py:1112` | `services/datasets/client.ts:726 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 60 | POST | `/api/v1/datasets/{dataset_id}/columns/batch` | `src/pharmaml/api/routes/datasets.py:1004` | `services/datasets/client.ts:703 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
@@ -454,4 +454,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `047696f6` — round 424 (the 217th recorded run).
+Generated at HEAD `9898ae34` — round 424 (the 217th recorded run).
