@@ -132,7 +132,8 @@ describe("LegacyDatasetUtilitiesPanel", () => {
       expect(screen.getByLabelText("First name column")).toHaveValue("Ligand");
       expect(screen.getByLabelText("Second name column")).toHaveValue("Name");
     });
-    await user.click(screen.getByRole("button", { name: "Compare tables", exact: true }));
+    const compareButtons = screen.getAllByRole("button", { name: "Compare tables" });
+    await user.click(compareButtons[compareButtons.length - 1]!);
 
     await waitFor(() => {
       expect(utilityMocks.compare).toHaveBeenCalledWith(
