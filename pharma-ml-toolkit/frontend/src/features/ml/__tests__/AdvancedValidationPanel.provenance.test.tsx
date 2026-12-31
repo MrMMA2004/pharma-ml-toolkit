@@ -139,9 +139,7 @@ describe("the cross-run deltas and verdict (item 9)", () => {
   }
 
   function reportFile(report: unknown, name: string) {
-    const file = new File(["{}"], name, { type: "application/json" });
-    Object.defineProperty(file, "text", { value: vi.fn().mockResolvedValue(JSON.stringify(report)) });
-    return file;
+    return new File([JSON.stringify(report)], name, { type: "application/json" });
   }
 
   it("renders the delta and direction columns with the cross-run verdict", async () => {

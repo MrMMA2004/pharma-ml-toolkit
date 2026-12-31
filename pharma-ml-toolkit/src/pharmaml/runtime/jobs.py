@@ -43,6 +43,7 @@ from __future__ import annotations
 import copy
 import inspect
 import logging
+import operator
 import sys
 import threading
 import time
@@ -169,7 +170,7 @@ def _estimate_result_bytes(
             try:
                 usage = memory_usage(deep=False)
                 if hasattr(usage, "sum"):
-                    return int(usage.sum())
+                    return operator.index(usage.sum())
                 if isinstance(usage, (int, float)):
                     return int(usage)
             except (AttributeError, TypeError, ValueError, OverflowError) as exc:

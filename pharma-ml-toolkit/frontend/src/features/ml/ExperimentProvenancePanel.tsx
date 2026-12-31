@@ -488,9 +488,11 @@ export function ExperimentProvenancePanel({
           </Button>
           {comparisonError ? <p role="alert" className="text-sm text-[var(--color-destructive)]">{comparisonError}</p> : null}
           {comparison ? <ComparisonRows result={comparison} /> : null}
-          <p className="rounded-md border border-[var(--color-border)] p-3 text-xs text-[var(--color-muted-foreground)]">
-            These records are unsigned. Matching hashes or metadata do not prove reproducibility, independent evaluation, exchangeability, or scientific validity. Differences are descriptive, not a model-quality ranking.
-          </p>
+          {comparison === null ? (
+            <p className="rounded-md border border-[var(--color-border)] p-3 text-xs text-[var(--color-muted-foreground)]">
+              These records are unsigned. Matching hashes or metadata do not prove reproducibility, independent evaluation, exchangeability, or scientific validity. Differences are descriptive, not a model-quality ranking.
+            </p>
+          ) : null}
         </section>
       </CardContent>
     </Card>

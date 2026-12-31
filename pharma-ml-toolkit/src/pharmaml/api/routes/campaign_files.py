@@ -321,7 +321,7 @@ def _execute_campaign_operation(root: Path, operation: str, options: dict[str, A
         )
         rows, truncated = _rows(frame, root)
         report_rows = rows
-        count = int((frame["action"] == "deleted").sum()) if not frame.empty else 0
+        count = len(frame.loc[frame["action"] == "deleted"]) if not frame.empty else 0
         summary = f"{count:,} file(s) {'deleted from the working copy' if execute else 'would be deleted'}; {len(frame):,} action(s) in the report."
         metrics = {"files_to_delete": count, "actions": len(frame), "truncated": truncated}
         if execute:

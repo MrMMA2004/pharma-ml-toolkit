@@ -82,7 +82,7 @@ def _register_frame_artifact(
             data=data,
             meta={
                 "rows": len(frame),
-                "columns": int(frame.shape[1]),
+                "columns": frame.shape[1],
                 "column_names": [str(column) for column in frame.columns],
                 **metadata,
             },
@@ -119,7 +119,7 @@ def _register_docx_artifact(
             data=data,
             meta={
                 "rows": len(frame),
-                "columns": int(frame.shape[1]),
+                "columns": frame.shape[1],
                 "format": "docx",
                 **metadata,
             },
@@ -246,7 +246,11 @@ def annotate_registered_table(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     added_columns = [f"{column}{req.suffix}" for column in req.name_columns]
     mapped = sum(
-        int(annotated[column].fillna("").astype(str).str.strip().ne("").sum())
+        len(
+            annotated.loc[
+                annotated[column].fillna("").astype(str).str.strip().ne("")
+            ]
+        )
         for column in added_columns
     )
     return {

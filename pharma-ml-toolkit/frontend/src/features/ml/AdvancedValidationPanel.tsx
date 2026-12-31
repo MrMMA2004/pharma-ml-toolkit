@@ -693,7 +693,7 @@ export function AdvancedValidationPanel({
           </div>
         ) : null}
         {result !== null && resultMode === mode && typeof result["provenance"] === "object" && result["provenance"] !== null && !Array.isArray(result["provenance"]) ? (
-          <details className="rounded-md border border-[var(--color-border)] p-3" aria-label="Run provenance details">
+          <details className="rounded-md border border-[var(--color-border)] p-3" role="group" aria-label="Run provenance details">
             <summary className="cursor-pointer text-sm font-semibold">
               Run provenance (schema, inputs, environment)
             </summary>
