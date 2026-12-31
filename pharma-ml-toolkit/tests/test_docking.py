@@ -395,6 +395,11 @@ class TestScoring:
         assert scores.notna().all()
         assert ((scores >= 0) & (scores <= 1)).all()
 
+    def test_zero_weight_column_missing_values_do_not_poison_consensus(self) -> None:
+        frame = pd.DataFrame({"active": [1.0, 2.0, 3.0], "disabled": [float("nan"), 2.0, 3.0]})
+        scores = consensus_rescore(frame, ["active", "disabled"], weights=[1.0, 0.0])
+        assert scores.tolist() == pytest.approx([0.0, 0.5, 1.0])
+
     def test_consensus_zero_variance_handled(self) -> None:
         frame = pd.DataFrame({"e": [-9.0, -9.0, -9.0], "n": [1, 5, 9]})
         scores = consensus_rescore(frame, columns=["e", "n"])
