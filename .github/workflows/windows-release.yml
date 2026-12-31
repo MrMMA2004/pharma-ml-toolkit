@@ -220,6 +220,26 @@ jobs:
               traceback.print_exc()"
 
       # ---- 8. frontend type checking ----------------------------
+      # The candidate must be tested against regenerated contracts and
+      # measurements, not stale checked-in snapshots. Root CI also commits
+      # these outputs to same-repository PR branches; this local regeneration
+      # keeps the Windows release gate deterministic even when that separate
+      # CI workflow is not scheduled for a PR.
+      - name: "7c. Regenerate OpenAPI, TypeScript, architecture and connection evidence"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python tools/export_openapi.py
+          if ($LASTEXITCODE -ne 0) { throw "Live OpenAPI export failed" }
+          npm --prefix frontend run generate:types
+          if ($LASTEXITCODE -ne 0) { throw "Generated Studio API types failed" }
+          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          if ($LASTEXITCODE -ne 0) { throw "Architecture measurement refresh failed" }
+          python tools/connection_audit.py --report
+          if ($LASTEXITCODE -ne 0) { throw "Backend/frontend connection report generation failed" }
+          python tools/connection_audit.py --check
+          if ($LASTEXITCODE -ne 0) { throw "Backend/frontend connection audit contains contract gaps or orphans" }
+
       - name: "8. Frontend type check (tsc --noEmit)"
         shell: pwsh
         run: |
