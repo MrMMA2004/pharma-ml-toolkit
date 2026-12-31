@@ -147,16 +147,37 @@ jobs:
             const branch = pr.head.ref;
             const expectedHead = pr.head.sha;
             const currentRef = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-            if (currentRef.data.object.sha !== expectedHead) {
-              throw new Error(`PR head moved during generation (expected ${expectedHead}, found ${currentRef.data.object.sha}); refusing to overwrite newer work.`);
-            }
-            const mergeCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: context.sha });
             const generatedPaths = [
               'pharma-ml-toolkit/contracts/openapi.json',
               'pharma-ml-toolkit/frontend/src/types/api.d.ts',
               'pharma-ml-toolkit/docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json',
               'pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md',
             ];
+
+            // The standalone API/QA refresh workflow may commit these exact
+            // generated files while this job is building from the same PR
+            // head. If the branch moved, continue only when every generated
+            // artifact on the newer head byte-matches this job's output.
+            // This preserves the stale-write guard without turning a benign
+            // duplicate generator race into a failed frontend build.
+            if (currentRef.data.object.sha !== expectedHead) {
+              const remoteMatches = await Promise.all(generatedPaths.map(async (filePath) => {
+                const remote = await github.rest.repos.getContent({
+                  owner, repo, path: filePath, ref: currentRef.data.object.sha,
+                });
+                if (Array.isArray(remote.data) || !remote.data.content) return false;
+                const remoteContent = Buffer.from(remote.data.content, 'base64').toString('utf8');
+                const localContent = fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, filePath), 'utf8');
+                return remoteContent === localContent;
+              }));
+              if (remoteMatches.every(Boolean)) {
+                core.notice(`PR head advanced to ${currentRef.data.object.sha}; all generated API/QA files already match. Skipping only the redundant commit and continuing frontend verification.`);
+                return;
+              }
+              throw new Error(`PR head moved during generation (expected ${expectedHead}, found ${currentRef.data.object.sha}) and generated outputs differ; refusing to overwrite newer work.`);
+            }
+
+            const mergeCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: context.sha });
             const treeEntries = [];
             for (const filePath of generatedPaths) {
               const content = fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, filePath), 'utf8');
