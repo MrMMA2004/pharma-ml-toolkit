@@ -101,4 +101,39 @@ describe("HeatmapMatrixExplorer", () => {
     );
     expect(screen.getByRole("gridcell", { name: "MolWt · A: 300" })).toBeInTheDocument();
   });
+
+  it("loads CSV files locally and reports median in ROI statistics", async () => {
+    render(<HeatmapMatrixExplorer />);
+    const file = new File(
+      ["feature,A,B\nMolWt,300,400\nLogP,1.2,2.4"],
+      "matrix.csv",
+      { type: "text/csv" },
+    );
+    fireEvent.change(screen.getByLabelText("Load matrix file (CSV, TSV, TXT; max 1 MB)"), {
+      target: { files: [file] },
+    });
+
+    expect(await screen.findByRole("grid")).toHaveAttribute(
+      "aria-label",
+      "Numeric heatmap, 2 rows by 2 columns",
+    );
+    expect(screen.getByRole("gridcell", { name: "MolWt · A: 300" })).toBeInTheDocument();
+    expect(screen.getByText("Median")).toBeInTheDocument();
+  });
+
+  it("rejects matrix files larger than 1 MB without replacing the current matrix", async () => {
+    render(<HeatmapMatrixExplorer />);
+    const oversized = new File(["x".repeat(1_000_001)], "oversized.csv", {
+      type: "text/csv",
+    });
+    fireEvent.change(screen.getByLabelText("Load matrix file (CSV, TSV, TXT; max 1 MB)"), {
+      target: { files: [oversized] },
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/exceeds the 1 MB limit/i);
+    expect(screen.getByRole("grid")).toHaveAttribute(
+      "aria-label",
+      "Numeric heatmap, 6 rows by 6 columns",
+    );
+  });
 });
