@@ -60,7 +60,7 @@ def convert_structures(
         raise DataValidationError("names must contain exactly one value per SMILES row.")
     if not isinstance(num_confs, int) or isinstance(num_confs, bool) or not 1 <= num_confs <= 20:
         raise DataValidationError("num_confs must be an integer from 1 to 20.")
-    if not isinstance(seed, int) or isinstance(seed, bool) or not 0 <= seed <= 2_147_483_647:
+    if not isinstance(seed, int) or isinstance(seed, bool) or not 1 <= seed <= 2_147_483_647:
         raise DataValidationError("seed must be an integer from 0 to 2,147,483,647.")
 
     clean_smiles: list[str] = []
@@ -176,7 +176,7 @@ def convert_structures(
                 )
             work = Chem.AddHs(work)
             params = AllChem.ETKDGv3()
-            params.randomSeed = (seed + index) % 2_147_483_647
+            params.randomSeed = (seed + index - 1) % 2_147_483_647 + 1
             requested = min(num_confs, _MAX_MODELS - n_models)
             conformer_ids = list(
                 AllChem.EmbedMultipleConfs(work, numConfs=requested, params=params)
