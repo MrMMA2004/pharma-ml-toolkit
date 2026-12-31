@@ -522,6 +522,14 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "state_after_cancel",
         "checkpoint_folds_before_resume",
         "state_after_resume",
+        "runInstalledExperimentProvenanceSmoke",
+        "installedExperimentProvenance",
+        "Runtime environment card",
+        "Create declared manifest",
+        "Save manifest JSON",
+        "Compare records",
+        "matching records do not prove reproducibility",
+        "pharmaml-installed-provenance-manifest.json",
         "nativeSaveDialogInvoked",
         "nativeArtifactSave",
         "startNativeSaveDialogAutomation",
@@ -632,3 +640,4 @@ def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() 
     )[1].split("retention-days:", 1)[0]
     assert "pharmaml-candidate-installed-acceptance.json" in evidence
     assert "pharmaml-installed-smoke-export.csv" in evidence
+    assert "pharmaml-installed-provenance-manifest.json" in evidence
