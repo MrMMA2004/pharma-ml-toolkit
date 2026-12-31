@@ -212,7 +212,7 @@ def convert_structures(
                 work.SetProp("_Name", f"{name}_conf{conformer_number}")
                 record_blocks.append(
                     Chem.MolToMolBlock(work, confId=int(conformer_id)).rstrip()
-                    + "\n$$"
+                    + "\n" + "$" * 4
                 )
             record_bytes = sum(len(block.encode("utf-8")) for block in record_blocks)
             record_bytes += max(0, len(record_blocks) - 1)
