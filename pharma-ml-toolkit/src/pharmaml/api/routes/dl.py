@@ -282,7 +282,7 @@ class HPOReportResponse(BaseModel):
     protocol: HPOProtocolResponse
     trial_counts: HPOTrialCountsResponse
     best: HPOBestResponse
-    search_space: dict[str, Any>
+    search_space: dict[str, Any]
     seed: int = Field(ge=0, le=2**31 - 1)
     resume: HPOResumeResponse
     provenance: HPOProvenanceResponse
