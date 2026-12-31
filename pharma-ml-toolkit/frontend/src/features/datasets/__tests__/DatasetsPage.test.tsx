@@ -2545,7 +2545,6 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
   });
 
   it("exposes the dataset matrix and ROI tools inside the Datasets Visualize stage", async () => {
-    const user = userEvent.setup();
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     await renderAtStage("Inspect");
     await screen.findByText("solubility.csv");
