@@ -906,6 +906,41 @@ async function main() {
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     report.checks.soakCompleted = true;
+    if (process.env.PHARMAML_RESOURCE_PROFILE_HANDLES === "1" && soakMinutes >= 5) {
+      if (report.systemApiRequests.resources === 0) {
+        throw new Error("The soak recorded no system-resource responses to profile.");
+      }
+      await waitForCondition(
+        () => report.resourceHandleProfileSamples.length >= report.systemApiRequests.resources,
+        30_000,
+        "the per-request Windows resource-route handle profiles",
+      );
+      const requiredProfileFields = [
+        "before_job_manager",
+        "after_job_manager",
+        "before_cpu_temperature",
+        "after_cpu_temperature",
+        "after_system",
+        "after_process",
+        "after_gpu",
+      ];
+      const incompleteProfiles = report.resourceHandleProfileSamples.filter(
+        (sample) => requiredProfileFields.some((field) => !Number.isFinite(sample[field])),
+      ).length;
+      if (report.resourceHandleProfileSamples.length !== report.systemApiRequests.resources || incompleteProfiles > 0) {
+        throw new Error(
+          "Windows resource handle profiling is incomplete: " +
+          report.resourceHandleProfileSamples.length + "/" + report.systemApiRequests.resources +
+          " resource responses, " + incompleteProfiles + " incomplete stage records.",
+        );
+      }
+      report.checks.resourceHandleProfileComplete = {
+        expectedResponses: report.systemApiRequests.resources,
+        capturedProfiles: report.resourceHandleProfileSamples.length,
+        completeStageRecords: report.resourceHandleProfileSamples.length - incompleteProfiles,
+        stages: requiredProfileFields,
+      };
+    }
     report.checks.soakNavigationCycles = navigationIndex;
     report.checks.soakScientificRuns = scientificRunCount;
     report.checks.soakTopKRuns = topKRunCount;

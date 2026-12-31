@@ -842,3 +842,6 @@ The updated Windows MSI/WebView2 acceptance job [52936564218](https://github.com
 The WMI COM-proxy release and its regression test remain in place, and the Windows CPU sampler fallback is now verified, but **the leak must not be declared fixed**. The next installed run must identify which resource substage accumulates handles. If all stages are flat while the whole backend still grows, widen instrumentation to the API middleware/WSGI/ASGI lifetime and background timer/task paths. The original GUI freeze remains unreproduced.
 
 The previous CI docstring failure was the weighted consensus example's binary-float display (`0.8750000000000001` vs `0.875`); the example is now rounded to three decimals. The only unrelated overall-CI failure on run 52936564218 is root Next.js web-console lint in `frontend/src/hooks/useJobTracking.ts` (the root web console, not the nested Tauri Studio frontend). The Studio frontend, API tests and Windows Tauri compile/install/soak lanes passed on that run.
+
+
+The stage-profile gate is fail-closed: on an installed soak with the CI flag enabled, at least one system-resource response must exist, every response must have one captured profile, and all seven stage boundaries must be numeric. A passing report can no longer silently omit the resource-route attribution data.
