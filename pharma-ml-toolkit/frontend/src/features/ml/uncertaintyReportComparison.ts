@@ -111,3 +111,113 @@ export function compareUncertaintyReports(
     notice: "Unsigned records; matching metadata does not prove reproducibility, independence or validity.",
   };
 }
+
+/**
+ * r782 — the cross-run metric deltas (brainstorm item 9).
+ *
+ * The comparison table already carries the first/second metric values;
+ * these rows add the honest movement between the two saved runs:
+ * the numeric delta (second minus first) and its direction under the
+ * metric's own orientation. Coverage is better when it moves TOWARD the
+ * nominal target; widths, set sizes and empty sets are better when
+ * they shrink; n_test is a scale, not a quality, so it stays neutral.
+ */
+const LOWER_IS_BETTER = new Set(["mean_width", "mean_set_size", "n_empty_sets"]);
+const NEUTRAL_METRICS = new Set(["n_test"]);
+
+export type DeltaDirection = "improved" | "regressed" | "unchanged" | "unknown";
+
+/** One metric delta row for the cross-run comparison table. */
+export interface ComparisonMetricDelta {
+  readonly metric: string;
+  readonly first: number | null;
+  readonly second: number | null;
+  /** `second - first` when both sides are finite numbers, else null. */
+  readonly delta: number | null;
+  readonly direction: DeltaDirection;
+}
+
+function finiteNumberOr(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function deltaDirection(
+  metric: string,
+  delta: number | null,
+): DeltaDirection {
+  if (delta === null) return "unknown";
+  if (delta === 0) return "unchanged";
+  if (NEUTRAL_METRICS.has(metric)) return "unchanged";
+  const better = LOWER_IS_BETTER.has(metric) ? delta < 0 : delta > 0;
+  return better ? "improved" : "regressed";
+}
+
+/** Compute the per-metric movement between the two compared runs. */
+export function comparisonDeltas(
+  comparison: UncertaintyReportComparison,
+): readonly ComparisonMetricDelta[] {
+  if (comparison.metrics === null) return [];
+  return Object.entries(comparison.metrics).map(([metric, values]) => {
+    const first = finiteNumberOr(values.first);
+    const second = finiteNumberOr(values.second);
+    const delta =
+      first !== null && second !== null ? second - first : null;
+    return {
+      metric,
+      first,
+      second,
+      delta,
+      direction: deltaDirection(metric, delta),
+    };
+  });
+}
+
+/** The overall cross-run verdict for the comparison card. */
+export type CrossRunVerdict = Readonly<{
+  /** Every provenance lane matched (inputs, workflow, parameters, environment). */
+  readonly same_provenance: boolean;
+  /** How many metric rows moved in each direction (null when metrics are incomparable). */
+  readonly improved: number | null;
+  readonly regressed: number | null;
+  readonly unchanged: number | null;
+  /** One honest sentence for the card header. */
+  readonly summary: string;
+}>;
+
+/** Summarize the comparison: provenance parity plus metric movement. */
+export function crossRunVerdict(
+  comparison: UncertaintyReportComparison,
+): CrossRunVerdict {
+  const sameProvenance =
+    comparison.same_workflow &&
+    comparison.same_parameters &&
+    comparison.same_environment &&
+    comparison.same_input_bytes_by_partition.train &&
+    comparison.same_input_bytes_by_partition.calibration &&
+    comparison.same_input_bytes_by_partition.test;
+  const deltas = comparisonDeltas(comparison);
+  if (deltas.length === 0) {
+    return {
+      same_provenance: sameProvenance,
+      improved: null,
+      regressed: null,
+      unchanged: null,
+      summary: sameProvenance
+        ? "The two runs share identical provenance; no comparable metrics were reported."
+        : "The two runs differ in provenance; metrics are not directly comparable.",
+    };
+  }
+  const improved = deltas.filter((row) => row.direction === "improved").length;
+  const regressed = deltas.filter((row) => row.direction === "regressed").length;
+  const unchanged = deltas.filter((row) => row.direction === "unchanged").length;
+  const prefix = sameProvenance
+    ? "Same inputs, workflow, parameters and environment"
+    : "Provenance differs between the runs";
+  return {
+    same_provenance: sameProvenance,
+    improved,
+    regressed,
+    unchanged,
+    summary: `${prefix}: ${improved} metric(s) improved, ${regressed} regressed, ${unchanged} unchanged.`,
+  };
+}
