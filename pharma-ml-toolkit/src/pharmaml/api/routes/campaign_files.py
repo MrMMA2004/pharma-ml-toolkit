@@ -126,8 +126,11 @@ def _extract_validated_archive(payload: bytes, root: Path) -> int:
 
 def _inside(root: Path, value: str | None, *, label: str, must_exist: bool = True) -> Path:
     raw = (value or ".").strip()
-    relative = _safe_member_name(raw)
-    candidate = root.joinpath(*relative.parts).resolve()
+    if raw in {"", "."}:
+        candidate = root.resolve()
+    else:
+        relative = _safe_member_name(raw)
+        candidate = root.joinpath(*relative.parts).resolve()
     if root.resolve() not in candidate.parents and candidate != root.resolve():
         raise ValueError(f"{label} must remain inside the uploaded archive.")
     if must_exist and not candidate.exists():
