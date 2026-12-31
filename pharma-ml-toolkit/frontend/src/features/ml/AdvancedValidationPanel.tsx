@@ -69,6 +69,8 @@ function uncertaintyComparisonRows(
       return {
         section: "metrics", metric, first: values.first, second: values.second,
         delta: delta?.delta ?? null, direction: delta?.direction ?? "unknown",
+        nominal_coverage_target_first: delta?.nominal_target?.first ?? null,
+        nominal_coverage_target_second: delta?.nominal_target?.second ?? null,
       };
     })),
     { section: "limitations", notice: comparison.notice },
@@ -794,6 +796,7 @@ export function AdvancedValidationPanel({
                           <th scope="col" className="px-2 py-1">Second</th>
                           <th scope="col" className="px-2 py-1">Delta</th>
                           <th scope="col" className="px-2 py-1">Direction</th>
+                          <th scope="col" className="px-2 py-1">Nominal coverage target</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -804,6 +807,11 @@ export function AdvancedValidationPanel({
                             <td className="px-2 py-1 tabular-nums">{String(row.second ?? "—")}</td>
                             <td className="px-2 py-1 tabular-nums">{row.delta === null ? "—" : `${row.delta > 0 ? "+" : ""}${row.delta}`}</td>
                             <td className="px-2 py-1">{row.direction}</td>
+                            <td className="px-2 py-1 tabular-nums">
+                              {row.nominal_target === null
+                                ? "—"
+                                : `${row.nominal_target.first.toFixed(3)} / ${row.nominal_target.second.toFixed(3)}`}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

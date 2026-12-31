@@ -95,12 +95,17 @@ describe("comparisonDeltas and crossRunVerdict", () => {
   it("computes per-metric movement with the metric's own orientation", () => {
     const compared = compareUncertaintyReports(
       report({ coverage: 0.88, meanWidth: 0.85 }),
-      report({ coverage: 0.92, meanWidth: 0.9 }),
+      report({ coverage: 0.9, meanWidth: 0.9 }),
     );
     const deltas = comparisonDeltas(compared);
     const coverage = deltas.find((row) => row.metric === "coverage");
-    expect(coverage).toMatchObject({ first: 0.88, second: 0.92, direction: "improved" });
-    expect(coverage?.delta).toBeCloseTo(0.04, 10);
+    expect(coverage).toMatchObject({
+      first: 0.88,
+      second: 0.9,
+      direction: "improved",
+      nominal_target: { first: 0.9, second: 0.9 },
+    });
+    expect(coverage?.delta).toBeCloseTo(0.02, 10);
     const width = deltas.find((row) => row.metric === "mean_width");
     expect(width).toMatchObject({ first: 0.85, second: 0.9, direction: "regressed" });
     expect(width?.delta).toBeCloseTo(0.05, 10);
@@ -108,6 +113,30 @@ describe("comparisonDeltas and crossRunVerdict", () => {
     expect(nTest).toMatchObject({ first: 35, second: 35, delta: 0, direction: "unchanged" });
   });
 
+  it("does not reward coverage that moves farther above the nominal target", () => {
+    const overshoot = compareUncertaintyReports(report({ coverage: 0.9 }), report({ coverage: 0.92 }));
+    expect(comparisonDeltas(overshoot).find((row) => row.metric === "coverage")?.direction)
+      .toBe("regressed");
+
+    const shiftedTarget = compareUncertaintyReports(
+      report({ coverage: 0.92, alpha: 0.1 }),
+      report({ coverage: 0.82, alpha: 0.2 }),
+    );
+    expect(comparisonDeltas(shiftedTarget).find((row) => row.metric === "coverage"))
+      .toMatchObject({
+        delta: -0.1,
+        direction: "unchanged",
+        nominal_target: { first: 0.9, second: 0.8 },
+      });
+  });
+
+  it("rejects missing or invalid alpha because target direction would be unknowable", () => {
+    const missingAlpha = report();
+    delete missingAlpha.provenance.parameters.alpha;
+    expect(() => compareUncertaintyReports(missingAlpha, report())).toThrow("invalid alpha");
+    expect(() => compareUncertaintyReports(report({ alpha: 0 }), report())).toThrow("invalid alpha");
+    expect(() => compareUncertaintyReports(report(), report({ alpha: Number.NaN }))).toThrow("invalid alpha");
+  });
   it("marks unknown when a side is not a finite number", () => {
     const second = report({ coverage: 0.9 });
     (second as Record<string, unknown>)["coverage"] = "n/a";
@@ -120,12 +149,13 @@ describe("comparisonDeltas and crossRunVerdict", () => {
   it("summarizes same-provenance runs with the improvement census", () => {
     const compared = compareUncertaintyReports(
       report({ coverage: 0.88, meanWidth: 0.9 }),
-      report({ coverage: 0.92, meanWidth: 0.85 }),
+      report({ coverage: 0.9, meanWidth: 0.85 }),
     );
     const verdict = crossRunVerdict(compared);
     expect(verdict.same_provenance).toBe(true);
     expect(verdict.improved).toBe(2);
     expect(verdict.regressed).toBe(0);
+    expect(verdict.unchanged).toBe(1);
     expect(verdict.summary).toContain("Same inputs, workflow, parameters and environment");
   });
 
