@@ -822,6 +822,10 @@ async function runInstalledNestedValidationRecovery(page, datasetName, restartOp
 
   const savedRuns = page.getByLabel("Saved nested-CV runs");
   await savedRuns.waitFor({ state: "visible", timeout: 45_000 });
+  await savedRuns.locator(`option[value="${runId}"]`).waitFor({
+    state: "attached",
+    timeout: 60_000,
+  });
   await savedRuns.selectOption(runId);
   await page.getByText("Nested CV run: CANCELLED").waitFor({
     state: "visible",
