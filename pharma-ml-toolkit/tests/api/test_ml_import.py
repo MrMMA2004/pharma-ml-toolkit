@@ -261,3 +261,19 @@ def test_import_accepts_gnn_bundle_and_keeps_its_own_predict_lane(
     )
     assert tabular.status_code == 422
     assert "graph" in tabular.json()["detail"].lower()
+
+
+def _import_saved_bundle(client, path: Path, filename: str) -> dict:
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={
+            "file": (
+                filename,
+                path.read_bytes(),
+                "application/octet-stream",
+            )
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
