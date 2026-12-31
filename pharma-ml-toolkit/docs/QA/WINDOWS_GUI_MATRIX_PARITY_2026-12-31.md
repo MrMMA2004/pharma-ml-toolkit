@@ -22,7 +22,7 @@ This follow-up moves two legacy visualization capabilities into the installable 
 
 ## Validation status
 
-- GitHub branch comparison confirms this branch is five commits ahead of `main` and has no divergence at the time of this note.
+- GitHub branch comparison confirms this branch is six commits ahead of `main` and has no divergence at the time of this note.
 - The component-level regression test was added but has **not** been executed in this environment.
 - No GitHub Actions run was returned for this branch at the time of writing.
 - TypeScript build, Vitest, Playwright, packaged Tauri/WebView2 startup, MSI installation, and artifact download/ROI interaction remain pending CI or Windows-host validation.
