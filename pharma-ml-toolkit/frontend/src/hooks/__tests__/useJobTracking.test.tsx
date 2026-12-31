@@ -56,8 +56,10 @@ describe("useJob tracker lifecycle", () => {
   });
 
   it("keeps null-job renders inert and subscribes after a job is assigned", () => {
-    const { result, rerender } = renderHook(
-      ({ jobId }: { jobId: string | null }) => useJob(jobId),
+    const { result, rerender } = renderHook<
+      ReturnType<typeof useJob>,
+      { jobId: string | null }
+    >(({ jobId }) => useJob(jobId),
       { initialProps: { jobId: null } },
     );
 

@@ -139,15 +139,13 @@ describe("the cross-run deltas and verdict (item 9)", () => {
   }
 
   function reportFile(report: unknown, name: string) {
-    const file = new File(["{}"], name, { type: "application/json" });
-    Object.defineProperty(file, "text", { value: vi.fn().mockResolvedValue(JSON.stringify(report)) });
-    return file;
+    return new File([JSON.stringify(report)], name, { type: "application/json" });
   }
 
   it("renders the delta and direction columns with the cross-run verdict", async () => {
     await compareReports(
       reportFile(buildReport(0.88, 0.85), "first.json"),
-      reportFile(buildReport(0.92, 0.9), "second.json"),
+      reportFile(buildReport(0.9, 0.9), "second.json"),
     );
 
     expect(
@@ -155,6 +153,7 @@ describe("the cross-run deltas and verdict (item 9)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Delta")).toBeInTheDocument();
     expect(screen.getByText("Direction")).toBeInTheDocument();
+    expect(screen.getByText("Nominal coverage target")).toBeInTheDocument();
 
     const rows = screen.getAllByRole("row");
     const coverageRow = rows.find((row) => row.textContent?.startsWith("coverage"));
@@ -166,7 +165,7 @@ describe("the cross-run deltas and verdict (item 9)", () => {
   it("publishes the delta fields in the stage-result rows (the CSV export carries them)", async () => {
     const onResult = await compareReports(
       reportFile(buildReport(0.88, 0.85), "first.json"),
-      reportFile(buildReport(0.92, 0.9), "second.json"),
+      reportFile(buildReport(0.9, 0.9), "second.json"),
     );
 
     await waitFor(() => {
@@ -184,6 +183,8 @@ describe("the cross-run deltas and verdict (item 9)", () => {
               metric: "coverage",
               delta: expect.anything(),
               direction: "improved",
+              nominal_coverage_target_first: 0.9,
+              nominal_coverage_target_second: 0.9,
             }),
           ]),
         }),

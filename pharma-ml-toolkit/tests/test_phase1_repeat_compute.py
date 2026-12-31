@@ -18,7 +18,7 @@ from __future__ import annotations
 import gc
 import multiprocessing
 import os
-import resource
+import psutil
 import threading
 import time
 from pathlib import Path
@@ -50,7 +50,7 @@ def _rss_bytes() -> int:
             pages = int(handle.read().split()[1])
         return pages * os.sysconf("SC_PAGE_SIZE")
     except (OSError, ValueError):
-        return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
+        return int(psutil.Process().memory_info().rss)
 
 
 def _fd_count() -> int:

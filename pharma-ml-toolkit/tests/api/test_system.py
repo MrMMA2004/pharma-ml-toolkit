@@ -104,7 +104,9 @@ class TestSystemBlock:
         # pin the degradation logic itself: the optional-import helper
         # returning None must flip the answer's source and null the
         # psutil-only numbers with the explanatory note riding.
-        monkeypatch.setattr(system_route, "_psutil_system", lambda: None)
+        monkeypatch.setattr(
+            system_route, "_psutil_system", lambda handle_profile=None: None
+        )
         body = _get(client).json()
         assert body["source"] == "stdlib-fallback"
         system = body["system"]

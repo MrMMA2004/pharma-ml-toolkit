@@ -26,6 +26,11 @@ import { getSettingsStore, SETTINGS_VALIDATION_RANGES } from "@/services/setting
 import { THEME_FAMILIES } from "@/services/design/themeRegistry";
 import { getLastStartupInfo } from "@/services/api/startup";
 import { systemApi, type PresetsView } from "@/services/system/client";
+import {
+  checkForUpdate,
+  RELEASES_PAGE_URL,
+  type UpdateCheckResult,
+} from "@/services/updateCheck";
 
 /** One compact section heading. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -217,6 +222,20 @@ export function SettingsPanel() {
     String(settings.resourceMonitor.updateIntervalMs),
   );
   const backend = getLastStartupInfo();
+
+  // The software-update channel is strictly opt-in. Nothing checks on
+  // mount, navigation, or a timer; only the button invokes the service.
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const runUpdateCheck = async () => {
+    setUpdateBusy(true);
+    setUpdateResult(null);
+    try {
+      setUpdateResult(await checkForUpdate(APP_VERSION));
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
 
   // INT-4 — the execution-presets lane: the engine's own PRESETS
   // table + the live-memory recommendation, fetched once per panel
@@ -526,6 +545,64 @@ export function SettingsPanel() {
         <Row label={t.settings.diagnostics.settingsStorage} value={t.settings.diagnostics.settingsStorageValue} />
         <Row label={t.settings.diagnostics.dataLocation} value={t.settings.diagnostics.dataLocationValue} />
         <Row label={t.settings.diagnostics.privacy} value={t.settings.diagnostics.privacyValue} />
+      </Section>
+
+      <Section title={t.settings.update.title}>
+        <div className="flex items-center gap-2 py-1">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={updateBusy}
+            aria-label={t.settings.update.checkButton}
+            onClick={() => { void runUpdateCheck(); }}
+          >
+            {updateBusy ? t.settings.update.checking : t.settings.update.checkButton}
+          </Button>
+          <span className="text-[11px] text-[var(--color-muted-foreground)]">
+            {t.settings.update.note}
+          </span>
+        </div>
+        {updateResult !== null ? (
+          <div role="status" className="mt-1 space-y-1 text-xs">
+            <Row label={t.settings.update.currentVersion} value={APP_VERSION} />
+            {updateResult.status === "unavailable" ? (
+              <p className="text-[var(--color-muted-foreground)]">{t.settings.update.unavailable} ({updateResult.reason})</p>
+            ) : updateResult.status === "invalid" ? (
+              <p role="alert" className="text-[var(--color-muted-foreground)]">{t.settings.update.invalid} ({updateResult.reason})</p>
+            ) : (
+              <>
+                <Row
+                  label={t.settings.update.latestVersion}
+                  value={`${updateResult.latestVersion}${updateResult.latestReleased === null ? "" : ` · ${t.settings.update.releasedOn} ${updateResult.latestReleased}`}`}
+                />
+                {updateResult.status === "up-to-date" ? (
+                  <p className="text-[var(--color-muted-foreground)]">{t.settings.update.upToDate}</p>
+                ) : (
+                  <>
+                    <p className="font-medium text-[var(--color-foreground)]">{t.settings.update.available}</p>
+                    <ul className="list-disc space-y-0.5 ps-4">
+                      {updateResult.downloads.map((download) => (
+                        <li key={download.url} className="break-all">
+                          <a className="underline" href={download.url} rel="noreferrer" target="_blank">
+                            {download.label}
+                          </a>{" "}
+                          <span className="text-[var(--color-muted-foreground)]">
+                            ({download.sizeBytes.toLocaleString()} B · sha256 {download.sha256.slice(0, 16)}…)
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p>
+                      <a className="underline" href={updateResult.notesUrl ?? RELEASES_PAGE_URL} rel="noreferrer" target="_blank">
+                        {t.settings.update.openRelease}
+                      </a>
+                    </p>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        ) : null}
       </Section>
 
       {errors.length > 0 ? (

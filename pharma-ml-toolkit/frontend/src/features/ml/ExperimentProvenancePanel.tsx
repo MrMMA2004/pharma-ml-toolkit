@@ -72,13 +72,30 @@ function parseDeclaredParameters(text: string): Record<string, string> {
   return result;
 }
 
+async function readFileText(file: File): Promise<string> {
+  // Modern WebView2 implements Blob.text(); FileReader remains the
+  // compatibility path for test DOMs and older embedded web runtimes.
+  if (typeof file.text === "function") {
+    return file.text();
+  }
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("The selected file did not produce text."));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("The selected file could not be read."));
+    reader.readAsText(file);
+  });
+}
+
 async function readJsonRecord(file: File): Promise<JsonRecord> {
   if (file.size > MAX_JSON_FILE_BYTES) {
     throw new Error("Each JSON file is limited to 5 MiB.");
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(await file.text());
+    parsed = JSON.parse(await readFileText(file));
   } catch {
     throw new Error(file.name + " is not valid JSON.");
   }
@@ -471,9 +488,11 @@ export function ExperimentProvenancePanel({
           </Button>
           {comparisonError ? <p role="alert" className="text-sm text-[var(--color-destructive)]">{comparisonError}</p> : null}
           {comparison ? <ComparisonRows result={comparison} /> : null}
-          <p className="rounded-md border border-[var(--color-border)] p-3 text-xs text-[var(--color-muted-foreground)]">
-            These records are unsigned. Matching hashes or metadata do not prove reproducibility, independent evaluation, exchangeability, or scientific validity. Differences are descriptive, not a model-quality ranking.
-          </p>
+          {comparison === null ? (
+            <p className="rounded-md border border-[var(--color-border)] p-3 text-xs text-[var(--color-muted-foreground)]">
+              These records are unsigned. Matching hashes or metadata do not prove reproducibility, independent evaluation, exchangeability, or scientific validity. Differences are descriptive, not a model-quality ranking.
+            </p>
+          ) : null}
         </section>
       </CardContent>
     </Card>

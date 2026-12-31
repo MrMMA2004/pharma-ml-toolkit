@@ -664,11 +664,27 @@ def test_chemistry_requests_use_the_generated_contract_types() -> None:
 
 def test_hooks_bind_the_services_through_react_stores() -> None:
     hooks = _read(HOOKS / "useJobTracking.ts")
-    # §8.2: the store binding is React's own, no extra dependency
+    # §8.2: the store binding is React's own, no extra dependency.
     assert "useSyncExternalStore" in hooks
-    # the two documented actions reach the real API
-    assert "jobsApi.cancel" in hooks
-    assert "acquire().refresh" in hooks  # the lazy tracker acquisition (r778/r779)
-    # the singleton stream/tracker (§5.2's application services)
+    assert "useSyncExternalStore(subscribe, getSnapshot, getSnapshot)" in hooks
+
+    # The job tracker is acquired from inside the post-commit subscription,
+    # not from render. The returned external-store closures read the exact
+    # tracker instance whose lifetime is paired with track()/untrack().
+    job_hook = hooks.index("export function useJob(")
+    job_source = hooks[job_hook:]
+    subscription = job_source.index("const sub = (cb: () => void) => {")
+    acquisition = job_source.index("const activeTracker = getJobTracker();")
+    assert subscription < acquisition
+    assert "activeTracker.start();" in job_source
+    assert "activeTracker.track(jobId)" in job_source
+    assert "activeTracker.subscribe(jobId, cb)" in job_source
+    assert "tracker?.snapshot(jobId)" in job_source
+
+    # Cancellation and refresh still reach the real REST/service layer.
+    assert "jobsApi.cancel" in job_source
+    assert "await getJobTracker().refresh(jobId)" in job_source
+
+    # The shell status hook and job hook share the application singleton.
     assert "getEventStream" in hooks
     assert "getJobTracker" in hooks

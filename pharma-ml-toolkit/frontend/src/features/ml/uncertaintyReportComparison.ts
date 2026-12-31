@@ -14,6 +14,7 @@ export type UncertaintyReportComparison = Readonly<{
   same_workflow: boolean;
   same_parameters: boolean;
   same_environment: boolean;
+  nominal_coverage_targets: Readonly<{ first: number; second: number }>;
   metrics: Readonly<Record<string, Readonly<{ first: unknown; second: unknown }>>> | null;
   notice: string;
 }>;
@@ -26,6 +27,14 @@ const METRICS = ["coverage", "mean_width", "mean_set_size", "n_empty_sets", "n_t
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireNominalCoverageTarget(parameters: JsonRecord, label: string): number {
+  const alpha = parameters["alpha"];
+  if (typeof alpha !== "number" || !Number.isFinite(alpha) || alpha <= 0 || alpha >= 1) {
+    throw new Error(`${label} has an invalid alpha; a finite value between 0 and 1 is required.`);
+  }
+  return 1 - alpha;
 }
 
 function canonicalJson(value: unknown): string {
@@ -105,6 +114,10 @@ export function compareUncertaintyReports(
   return {
     same_input_bytes_by_partition: sameInputs,
     same_workflow: sameWorkflow,
+    nominal_coverage_targets: {
+      first: requireNominalCoverageTarget(firstParameters, "First report"),
+      second: requireNominalCoverageTarget(secondParameters, "Second report"),
+    },
     same_parameters: canonicalJson(firstParameters) === canonicalJson(secondParameters),
     same_environment: canonicalJson(firstEnvironment) === canonicalJson(secondEnvironment),
     metrics,
@@ -134,6 +147,8 @@ export interface ComparisonMetricDelta {
   readonly second: number | null;
   /** `second - first` when both sides are finite numbers, else null. */
   readonly delta: number | null;
+  /** Each run's nominal coverage target (1 - alpha); null for other metrics. */
+  readonly nominal_target: Readonly<{ first: number; second: number }> | null;
   readonly direction: DeltaDirection;
 }
 
@@ -144,10 +159,22 @@ function finiteNumberOr(value: unknown): number | null {
 function deltaDirection(
   metric: string,
   delta: number | null,
+  first: number | null,
+  second: number | null,
+  nominalTarget: Readonly<{ first: number; second: number }> | null,
 ): DeltaDirection {
+  if (metric === "coverage") {
+    if (first === null || second === null || nominalTarget === null) return "unknown";
+    // Coverage is a target-alignment diagnostic, not a monotonic reward.
+    // Increasing past 1-alpha can be over-coverage, not improvement.
+    const firstGap = Math.abs(first - nominalTarget.first);
+    const secondGap = Math.abs(second - nominalTarget.second);
+    const improvement = firstGap - secondGap;
+    if (Math.abs(improvement) <= 1e-12) return "unchanged";
+    return improvement > 0 ? "improved" : "regressed";
+  }
   if (delta === null) return "unknown";
-  if (delta === 0) return "unchanged";
-  if (NEUTRAL_METRICS.has(metric)) return "unchanged";
+  if (delta === 0 || NEUTRAL_METRICS.has(metric)) return "unchanged";
   const better = LOWER_IS_BETTER.has(metric) ? delta < 0 : delta > 0;
   return better ? "improved" : "regressed";
 }
@@ -162,12 +189,14 @@ export function comparisonDeltas(
     const second = finiteNumberOr(values.second);
     const delta =
       first !== null && second !== null ? second - first : null;
+    const nominalTarget = metric === "coverage" ? comparison.nominal_coverage_targets : null;
     return {
       metric,
       first,
       second,
       delta,
-      direction: deltaDirection(metric, delta),
+      nominal_target: nominalTarget,
+      direction: deltaDirection(metric, delta, first, second, nominalTarget),
     };
   });
 }

@@ -81,8 +81,8 @@ def _register_frame_artifact(
             content_type="text/csv",
             data=data,
             meta={
-                "rows": int(len(frame)),
-                "columns": int(frame.shape[1]),
+                "rows": len(frame),
+                "columns": frame.shape[1],
                 "column_names": [str(column) for column in frame.columns],
                 **metadata,
             },
@@ -118,8 +118,8 @@ def _register_docx_artifact(
             content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             data=data,
             meta={
-                "rows": int(len(frame)),
-                "columns": int(frame.shape[1]),
+                "rows": len(frame),
+                "columns": frame.shape[1],
                 "format": "docx",
                 **metadata,
             },
@@ -246,11 +246,15 @@ def annotate_registered_table(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     added_columns = [f"{column}{req.suffix}" for column in req.name_columns]
     mapped = sum(
-        int(annotated[column].fillna("").astype(str).str.strip().ne("").sum())
+        len(
+            annotated.loc[
+                annotated[column].fillna("").astype(str).str.strip().ne("")
+            ]
+        )
         for column in added_columns
     )
     return {
-        "rows": int(len(annotated)),
+        "rows": len(annotated),
         "added_columns": added_columns,
         "mapped_cells": mapped,
         "unmatched_cells": max(0, len(annotated) * len(added_columns) - mapped),

@@ -97,6 +97,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -291,7 +292,7 @@ def list_file_names(
 
 
 def distribute_files(
-    files: list[str | Path],
+    files: Sequence[str | Path],
     target_dir: str | Path,
     overwrite: bool = False,
 ) -> list[Path]:

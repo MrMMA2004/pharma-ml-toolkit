@@ -12,7 +12,12 @@ import {
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import type { DatasetView } from "@/services/datasets/client";
 import { parseMLNestedValidationResult } from "@/services/ml/client";
-import { compareUncertaintyReports, type UncertaintyReportComparison } from "@/features/ml/uncertaintyReportComparison";
+import {
+  compareUncertaintyReports,
+  comparisonDeltas,
+  crossRunVerdict,
+  type UncertaintyReportComparison,
+} from "@/features/ml/uncertaintyReportComparison";
 import {
   advancedValidationApi,
   nestedValidationJobsApi,
@@ -49,16 +54,25 @@ async function readUncertaintyReportFile(file: File, label: string): Promise<unk
 function uncertaintyComparisonRows(
   comparison: UncertaintyReportComparison,
 ): Record<string, unknown>[] {
+  const verdict = crossRunVerdict(comparison);
+  const deltas = comparisonDeltas(comparison);
   return [
+    { section: "verdict", metric: "Cross-run summary", value: verdict.summary },
     { section: "provenance", metric: "Train input bytes match", value: comparison.same_input_bytes_by_partition.train },
     { section: "provenance", metric: "Calibration input bytes match", value: comparison.same_input_bytes_by_partition.calibration },
     { section: "provenance", metric: "Test input bytes match", value: comparison.same_input_bytes_by_partition.test },
     { section: "provenance", metric: "Workflow matches", value: comparison.same_workflow },
     { section: "provenance", metric: "Parameters match", value: comparison.same_parameters },
     { section: "provenance", metric: "Environment matches", value: comparison.same_environment },
-    ...(comparison.metrics === null ? [] : Object.entries(comparison.metrics).map(([metric, values]) => ({
-      section: "metrics", metric, first: values.first, second: values.second,
-    }))),
+    ...(comparison.metrics === null ? [] : Object.entries(comparison.metrics).map(([metric, values]) => {
+      const delta = deltas.find((row) => row.metric === metric);
+      return {
+        section: "metrics", metric, first: values.first, second: values.second,
+        delta: delta?.delta ?? null, direction: delta?.direction ?? "unknown",
+        nominal_coverage_target_first: delta?.nominal_target?.first ?? null,
+        nominal_coverage_target_second: delta?.nominal_target?.second ?? null,
+      };
+    })),
     { section: "limitations", notice: comparison.notice },
   ];
 }
@@ -680,6 +694,26 @@ export function AdvancedValidationPanel({
             </p>
           </div>
         ) : null}
+        {result !== null && resultMode === mode && typeof result["provenance"] === "object" && result["provenance"] !== null && !Array.isArray(result["provenance"]) ? (
+          <details className="rounded-md border border-[var(--color-border)] p-3" role="group" aria-label="Run provenance details">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Run provenance (schema, inputs, environment)
+            </summary>
+            <div className="mt-3 space-y-2 text-xs">
+              {Object.entries(result["provenance"] as Record<string, unknown>).map(([lane, value]) => (
+                <div key={lane} className="break-all">
+                  <span className="font-medium capitalize">{lane.replace(/_/g, " ")}: </span>
+                  {typeof value === "object" && value !== null
+                    ? JSON.stringify(value)
+                    : String(value)}
+                </div>
+              ))}
+              <p className="text-[var(--color-muted-foreground)]">
+                Unsigned records captured by the backend at run time; matching metadata does not prove reproducibility, independence or validity.
+              </p>
+            </div>
+          </details>
+        ) : null}
         <details className="rounded-md border border-[var(--color-border)] p-3">
           <summary className="cursor-pointer text-sm font-semibold">
             Compare saved uncertainty reports (JSON)
@@ -740,6 +774,9 @@ export function AdvancedValidationPanel({
             {comparison !== null ? (
               <div role="status" className="space-y-3 rounded-md bg-[var(--color-muted)]/30 p-3 text-xs">
                 <p className="font-semibold">Comparison complete</p>
+                <p className="rounded-md bg-[var(--color-background)]/60 px-2 py-1">
+                  {crossRunVerdict(comparison).summary}
+                </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <p>Train input SHA-256: <strong>{comparison.same_input_bytes_by_partition.train ? "Match" : "Different"}</strong></p>
                   <p>Calibration input SHA-256: <strong>{comparison.same_input_bytes_by_partition.calibration ? "Match" : "Different"}</strong></p>
@@ -751,19 +788,30 @@ export function AdvancedValidationPanel({
                 {comparison.metrics !== null ? (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left">
+                      <caption className="sr-only">Cross-run uncertainty metric comparison with per-metric deltas</caption>
                       <thead>
                         <tr className="border-b border-[var(--color-border)]">
-                          <th className="px-2 py-1">Metric</th>
-                          <th className="px-2 py-1">First</th>
-                          <th className="px-2 py-1">Second</th>
+                          <th scope="col" className="px-2 py-1">Metric</th>
+                          <th scope="col" className="px-2 py-1">First</th>
+                          <th scope="col" className="px-2 py-1">Second</th>
+                          <th scope="col" className="px-2 py-1">Delta</th>
+                          <th scope="col" className="px-2 py-1">Direction</th>
+                          <th scope="col" className="px-2 py-1">Nominal coverage target</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {Object.entries(comparison.metrics).map(([metric, values]) => (
-                          <tr key={metric} className="border-b border-[var(--color-border)]/60">
-                            <td className="px-2 py-1 font-medium">{metric}</td>
-                            <td className="px-2 py-1 tabular-nums">{String(values.first ?? "—")}</td>
-                            <td className="px-2 py-1 tabular-nums">{String(values.second ?? "—")}</td>
+                        {comparisonDeltas(comparison).map((row) => (
+                          <tr key={row.metric} className="border-b border-[var(--color-border)]/60">
+                            <td className="px-2 py-1 font-medium">{row.metric}</td>
+                            <td className="px-2 py-1 tabular-nums">{String(row.first ?? "—")}</td>
+                            <td className="px-2 py-1 tabular-nums">{String(row.second ?? "—")}</td>
+                            <td className="px-2 py-1 tabular-nums">{row.delta === null ? "—" : `${row.delta > 0 ? "+" : ""}${row.delta}`}</td>
+                            <td className="px-2 py-1">{row.direction}</td>
+                            <td className="px-2 py-1 tabular-nums">
+                              {row.nominal_target === null
+                                ? "—"
+                                : `${row.nominal_target.first.toFixed(3)} / ${row.nominal_target.second.toFixed(3)}`}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

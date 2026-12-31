@@ -357,7 +357,7 @@ def test_campaign_cleanup_preserves_allowlisted_and_regex_matched_files(client):
     })
     options = {
         "keep": ["r.dlg"],
-        "keep_pattern": r"^.*\\.pdbqt$",
+        "keep_pattern": r"^.*\.pdbqt$",
         "remove_empty": True,
     }
     preview = _campaign(client, original, "cleanup", "preview", options)

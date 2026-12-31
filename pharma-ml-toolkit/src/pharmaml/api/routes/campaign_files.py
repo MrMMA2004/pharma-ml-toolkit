@@ -223,7 +223,7 @@ def _execute_campaign_operation(root: Path, operation: str, options: dict[str, A
         rows, truncated = _rows(frame, root)
         report_rows = rows
         summary = f"{len(frame):,} matching file(s) {'copied' if execute else 'ready to collect'}."
-        metrics = {"matched_files": int(len(frame)), "truncated": truncated}
+        metrics = {"matched_files": len(frame), "truncated": truncated}
         if execute:
             report_dir = root / "campaign-tools-output" / "reports"
             report_dir.mkdir(parents=True, exist_ok=True)
@@ -321,9 +321,9 @@ def _execute_campaign_operation(root: Path, operation: str, options: dict[str, A
         )
         rows, truncated = _rows(frame, root)
         report_rows = rows
-        count = int((frame["action"] == "deleted").sum()) if not frame.empty else 0
+        count = len(frame.loc[frame["action"] == "deleted"]) if not frame.empty else 0
         summary = f"{count:,} file(s) {'deleted from the working copy' if execute else 'would be deleted'}; {len(frame):,} action(s) in the report."
-        metrics = {"files_to_delete": count, "actions": int(len(frame)), "truncated": truncated}
+        metrics = {"files_to_delete": count, "actions": len(frame), "truncated": truncated}
         if execute:
             report_dir = root / "campaign-tools-output" / "reports"
             report_dir.mkdir(parents=True, exist_ok=True)
@@ -344,13 +344,17 @@ def _execute_campaign_operation(root: Path, operation: str, options: dict[str, A
 
         def _reindex_bound(value: Any, label: str) -> int:
             if isinstance(value, bool):
-                raise ValueError(f"Reindex {label} must be a non-negative integer.")
+                raise TypeError(f"Reindex {label} must be an integer, not a boolean.")
             if isinstance(value, int):
                 parsed = value
-            elif isinstance(value, str) and re.fullmatch(r"\d+", value.strip()):
+            elif isinstance(value, str):
+                if not re.fullmatch(r"\d+", value.strip()):
+                    raise ValueError(
+                        f"Reindex {label} must be a non-negative integer."
+                    )
                 parsed = int(value.strip())
             else:
-                raise ValueError(f"Reindex {label} must be a non-negative integer.")
+                raise TypeError(f"Reindex {label} must be an integer.")
             if parsed < 0:
                 raise ValueError(f"Reindex {label} must be non-negative.")
             return parsed
@@ -409,7 +413,7 @@ async def campaign_file_tools(
             raise ValueError("Campaign operation options are limited to 64 KiB.")
         options = json.loads(options_json)
         if not isinstance(options, dict):
-            raise ValueError("Operation options must be a JSON object.")
+            raise TypeError("Operation options must be a JSON object.")
         with tempfile.TemporaryDirectory(prefix="pharmaml-campaign-files-") as tmp:
             root = Path(tmp) / "campaign"
             root.mkdir(parents=True, exist_ok=True)
@@ -448,7 +452,7 @@ async def campaign_file_tools(
                 response["artifact"] = record.view()
                 response["output_bytes"] = len(archive_bytes)
             return response
-    except (ValueError, json.JSONDecodeError, re.error, DataValidationError, DockingError, OSError, zipfile.BadZipFile) as exc:
+    except (TypeError, ValueError, json.JSONDecodeError, re.error, DataValidationError, DockingError, OSError, zipfile.BadZipFile) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
         await file.close()
