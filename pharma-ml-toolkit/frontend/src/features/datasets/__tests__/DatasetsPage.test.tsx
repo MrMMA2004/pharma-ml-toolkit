@@ -2578,7 +2578,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     // The freeform matrix emits a stage result: both Plotly figures and
     // ROI rows must reach the shared workflow download surface.
     expect(
-      await screen.findByRole("heading", { name: /Dataset visualization/ }),
+      await screen.findByRole("heading", { name: "Visualization — Dataset visualization" }),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByTestId("plotly-stub").length).toBeGreaterThanOrEqual(2);
@@ -2648,7 +2648,7 @@ describe("Image Lab ownership — registered-dataset visualization", () => {
         ),
       ).toBe(true);
       expect(
-        screen.getByRole("heading", { name: /Dataset visualization/ }),
+        screen.getByRole("heading", { name: "Visualization — Dataset visualization" }),
       ).toBeInTheDocument();
     });
   });
