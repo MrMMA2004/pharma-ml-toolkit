@@ -3,6 +3,7 @@ param(
   [Parameter(Mandatory = $true)][ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$HostExe,
   [Parameter(Mandatory = $true)][ValidateScript({ Test-Path -LiteralPath $_ -PathType Container })][string]$WorkingDirectory,
   [Parameter(Mandatory = $true)][ValidateRange(1, 65535)][int]$CdpPort,
+  [Parameter(Mandatory = $true)][string]$HostPidFile,
   [ValidateRange(30, 300)][int]$TimeoutSeconds = 180
 )
 
@@ -34,8 +35,11 @@ function Test-WebViewEndpoint {
 }
 
 $old = Get-Process -Id $HostPid -ErrorAction Stop
-if ($old.ProcessName -ne "pharmaml-studio") {
-  throw "Refusing to restart unexpected host process '$($old.ProcessName)' (PID $HostPid)."
+$exePath = (Resolve-Path -LiteralPath $HostExe).Path
+$oldProcessInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $HostPid" -ErrorAction Stop
+if (-not $oldProcessInfo.ExecutablePath -or
+    [System.IO.Path]::GetFullPath($oldProcessInfo.ExecutablePath) -ine $exePath) {
+  throw "Refusing to restart PID $HostPid because its executable path does not match the candidate host."
 }
 $oldSidecarIds = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
 $closeRequested = $old.CloseMainWindow()
@@ -65,9 +69,15 @@ if (Test-TcpListener -Port $CdpPort) {
   throw "The old WebView2 CDP listener on port $CdpPort remained active after host shutdown."
 }
 
-$exePath = (Resolve-Path -LiteralPath $HostExe).Path
 $workingPath = (Resolve-Path -LiteralPath $WorkingDirectory).Path
 $newHost = Start-Process -FilePath $exePath -WorkingDirectory $workingPath -PassThru
+$pidDirectory = Split-Path -Parent $HostPidFile
+if ($pidDirectory) { New-Item -ItemType Directory -Force $pidDirectory | Out-Null }
+[ordered]@{
+  old_host_pid = $HostPid
+  new_host_pid = $newHost.Id
+  started_at = (Get-Date -Format o)
+} | ConvertTo-Json -Compress | Set-Content -LiteralPath $HostPidFile
 if ($newHost.Id -eq $HostPid) {
   throw "The restarted host unexpectedly reused the old process id."
 }
