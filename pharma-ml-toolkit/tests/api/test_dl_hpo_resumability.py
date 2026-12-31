@@ -104,11 +104,13 @@ def _run(
     *,
     seed: int = 17,
     cancel_event=None,
+    checkpoint_resume: bool = True,
 ) -> tuple[dict[str, Any] | None, _Store]:
     store = _Store()
     kwargs: dict[str, Any] = {}
     if checkpoint_dir is not None:
         kwargs["checkpoint_dir"] = checkpoint_dir
+    kwargs["checkpoint_resume"] = checkpoint_resume
     result = deep_learning.tune_tabular_network(
         dataset_id="dataset-hpo-resume",
         dataset_X=X,
@@ -155,7 +157,9 @@ def test_resumed_dl_hpo_study_is_bit_exact(
     assert saved.resumable
 
     resumed, resumed_store = _run(X, y, checkpoint_dir)
-    uninterrupted, uninterrupted_store = _run(X, y, None)
+    uninterrupted, uninterrupted_store = _run(
+        X, y, tmp_path / "uninterrupted", checkpoint_resume=False
+    )
 
     assert resumed is not None and uninterrupted is not None
     assert len(resumed_store.records) == len(uninterrupted_store.records) == 1
@@ -183,7 +187,9 @@ def test_dl_hpo_resume_refuses_a_different_seed(
         )
 
     restarted, _ = _run(X, y, checkpoint_dir, seed=18)
-    clean, _ = _run(X, y, None, seed=18)
+    clean, _ = _run(
+        X, y, tmp_path / "seed-18-clean", seed=18, checkpoint_resume=False
+    )
 
     assert restarted is not None and clean is not None
     assert _trial_identity(restarted) == _trial_identity(clean)
