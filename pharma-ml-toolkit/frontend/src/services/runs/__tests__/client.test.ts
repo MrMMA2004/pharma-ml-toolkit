@@ -397,6 +397,73 @@ describe("runsApi (the REST surface)", () => {
     );
   });
 
+  it("parses the versioned HPO report without treating its score as CV", () => {
+    const payload = fullPayload();
+    payload["cv_folds"] = null;
+    payload["metric"] = null;
+    payload["selection_score"] = 0.83;
+    payload["score_role"] = "hyperparameter_selection";
+    const hyperparameters = payload["hyperparameters"] as Record<string, unknown>;
+    hyperparameters["hpo_report"] = {
+      schema: "pharmaml-hpo-report/1",
+      workflow_family: "tabular_dl",
+      search_algorithm: "random",
+      objective_name: "estimator.score",
+      metric_direction: "maximize",
+      internal_objective_direction: "minimize",
+      trial_value_direction: "minimize",
+      score_role: "hyperparameter_selection",
+      protocol: {
+        kind: "objective_holdout",
+        strategy: "seeded_random_holdout",
+        training_rows: 96,
+        validation_rows: 24,
+        split_sha256: "s".repeat(64),
+      },
+      trial_counts: { requested: 6, completed: 6, failed: null, pruned: null },
+      best: { params: { learning_rate: 0.2 }, score: 0.83 },
+      search_space: { learning_rate: { low: 0.05, high: 0.5 } },
+      seed: 7,
+      resume: {
+        exact_checkpoint_resume: true,
+        checkpoint_configured: true,
+        resumed_trials: 2,
+        checkpoint_identity_sha256: "c".repeat(64),
+      },
+      provenance: {
+        source_dataset_sha256: "d".repeat(64),
+        dataset_content_sha256: "e".repeat(64),
+        feature_order_sha256: "f".repeat(64),
+        split_sha256: "s".repeat(64),
+        configuration_sha256: "g".repeat(64),
+        implementation_sha256: "i".repeat(64),
+      },
+      limitations: ["Not an unbiased estimate."],
+    };
+    const cv = payload["cross_validation"] as Record<string, unknown>;
+    cv["cv_folds"] = null;
+    cv["n_jobs_requested"] = null;
+    const evaluation = payload["evaluation"] as Record<string, unknown>;
+    evaluation["cv_scores"] = null;
+    evaluation["cv_mean"] = null;
+    evaluation["cv_std"] = null;
+    evaluation["primary_metric"] = null;
+    evaluation["selection_score"] = 0.83;
+    evaluation["score_role"] = "hyperparameter_selection";
+    evaluation["metric_name"] = "estimator.score";
+    evaluation["metric_direction"] = "maximize";
+
+    const parsed = parseExperimentRun(payload, "HPO fixture");
+
+    expect(parsed.metric).toBeNull();
+    expect(parsed.cv_folds).toBeNull();
+    expect(parsed.selection_score).toBe(0.83);
+    expect(parsed.hyperparameters.hpo_report?.schema).toBe("pharmaml-hpo-report/1");
+    expect(parsed.hyperparameters.hpo_report?.protocol.kind).toBe("objective_holdout");
+    expect(parsed.evaluation.cv_mean).toBeNull();
+    expect(parsed.evaluation.selection_score).toBe(0.83);
+  });
+
   it("surfaces a drifted detail payload as ApiSchemaError", async () => {
     getMock.mockResolvedValue({ nope: true });
     await expect(runsApi.detail("run-x")).rejects.toBeInstanceOf(ApiSchemaError);
