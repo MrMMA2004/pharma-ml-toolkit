@@ -107,15 +107,16 @@ export function StructureConverterPanel() {
   }
 
   async function downloadOutput() {
-    if (result === null) return;
+    if (result?.artifact == null) return;
+    const artifact = result.artifact;
     setSaveBusy(true);
     setError(null);
     setNotice(null);
     try {
       const saved = await saveArtifact({
-        artifact_id: result.artifact.artifact_id,
-        filename: result.artifact.filename,
-        sha256: result.artifact.sha256,
+        artifact_id: artifact.artifact_id,
+        filename: artifact.filename,
+        sha256: artifact.sha256,
       });
       setNotice(
         saved.saved
@@ -230,7 +231,7 @@ export function StructureConverterPanel() {
           <Button onClick={() => void runConversion()} disabled={busy || inputError !== null}>
             {busy ? "Converting…" : "Run structure conversion"}
           </Button>
-          {result !== null ? (
+          {result?.artifact != null ? (
             <Button variant="outline" onClick={() => void downloadOutput()} disabled={saveBusy}>
               {saveBusy ? "Preparing verified file…" : "Download " + result.artifact.filename}
             </Button>
@@ -267,7 +268,7 @@ export function StructureConverterPanel() {
               </div>
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <div className="text-xs text-[var(--color-muted-foreground)]">Output</div>
-                <div className="mt-1 text-sm font-semibold">{result.artifact.filename}</div>
+                <div className="mt-1 text-sm font-semibold">{result.artifact?.filename ?? "No valid output file"}</div>
               </div>
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <div className="text-xs text-[var(--color-muted-foreground)]">RDKit version</div>
@@ -307,9 +308,15 @@ export function StructureConverterPanel() {
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
               {result.scientificNote}
             </p>
-            <p className="text-[11px] text-[var(--color-muted-foreground)]">
-              SHA-256 {result.artifact.sha256.slice(0, 16)}… · seed {result.seed}
-            </p>
+            {result.artifact !== null ? (
+              <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                SHA-256 {result.artifact.sha256.slice(0, 16)}… · seed {result.seed}
+              </p>
+            ) : (
+              <p role="status" className="text-xs text-[var(--color-muted-foreground)]">
+                No structure artifact was created because every input row failed conversion.
+              </p>
+            )}
           </div>
         ) : null}
       </CardContent>
