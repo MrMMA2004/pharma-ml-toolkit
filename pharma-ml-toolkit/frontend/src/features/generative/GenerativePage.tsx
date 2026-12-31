@@ -610,6 +610,14 @@ export function GenerativePage({
   const [rlBatchSize, setRlBatchSize] = useState(32);
   const [rlSeed, setRlSeed] = useState(42);
   const [rlTopN, setRlTopN] = useState(20);
+  const [rlPriorEpochs, setRlPriorEpochs] = useState(2);
+  const [rlTemperature, setRlTemperature] = useState(0.9);
+  const [rlLearningRate, setRlLearningRate] = useState(0.003);
+  const [rlAnchorWeight, setRlAnchorWeight] = useState(0.1);
+  const [rlEntropyBonus, setRlEntropyBonus] = useState(0.02);
+  const [rlReplaySize, setRlReplaySize] = useState(64);
+  const [rlPatience, setRlPatience] = useState(5);
+  const [rlMaxSmilesLength, setRlMaxSmilesLength] = useState(120);
   const [rlBusy, setRlBusy] = useState(false);
   const [rlJobId, setRlJobId] = useState<string | null>(null);
   const [rlError, setRlError] = useState<string | null>(null);
@@ -1140,17 +1148,18 @@ export function GenerativePage({
       const response = await generativeApi.rlOptimize({
         objective: objectiveSpec,
         priorId: rlPriorId === "" ? null : rlPriorId,
-        smiles: null,
+        smiles:
+          rlPriorId === "" && corpusSource === "inline" ? inlineCorpus : null,
         iterations: rlIterations,
         batchSize: rlBatchSize,
-        priorEpochs: 8,
-        temperature: 0.9,
-        lr: 0.003,
-        anchorWeight: 0.1,
-        entropyBonus: 0.02,
-        replaySize: 64,
-        patience: 5,
-        maxSmilesLength: 120,
+        priorEpochs: rlPriorEpochs,
+        temperature: rlTemperature,
+        lr: rlLearningRate,
+        anchorWeight: rlAnchorWeight,
+        entropyBonus: rlEntropyBonus,
+        replaySize: rlReplaySize,
+        patience: rlPatience,
+        maxSmilesLength: rlMaxSmilesLength,
         seed: rlSeed,
         topN: rlTopN,
         mode: "job",
@@ -1163,7 +1172,24 @@ export function GenerativePage({
     } finally {
       setRlBusy(false);
     }
-  }, [objectiveSpec, rlPriorId, rlIterations, rlBatchSize, rlSeed, rlTopN]);
+  }, [
+    objectiveSpec,
+    rlPriorId,
+    corpusSource,
+    inlineCorpus,
+    rlIterations,
+    rlBatchSize,
+    rlPriorEpochs,
+    rlTemperature,
+    rlLearningRate,
+    rlAnchorWeight,
+    rlEntropyBonus,
+    rlReplaySize,
+    rlPatience,
+    rlMaxSmilesLength,
+    rlSeed,
+    rlTopN,
+  ]);
 
   const handleRlOptimizeResult = useCallback((result: unknown) => {
     try {
@@ -3198,6 +3224,109 @@ export function GenerativePage({
                   : generateStrings.runRlButton}
               </Button>
             </div>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+              {rlPriorId !== ""
+                ? "Corpus source: selected session prior. The inline corpus is ignored while a prior is selected."
+                : corpusSource === "inline"
+                  ? `Corpus source: ${inlineCorpus.length} SMILES from Define Starting Molecules.`
+                  : corpusSource === "dataset"
+                    ? "A dataset is selected in Define Starting Molecules. Train a session prior from that dataset first; direct RL corpus input currently uses the inline SMILES list."
+                    : "Corpus source: built-in default corpus. Enter at least five SMILES in Define Starting Molecules to use a custom RL corpus."}
+            </p>
+            <details className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+              <summary className="cursor-pointer text-sm font-medium text-[var(--color-foreground)]">
+                Advanced RL parameters
+              </summary>
+              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                These values are sent to the Python REINVENT-style optimizer. Defaults match the legacy Web GUI where applicable.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <SuggestedValueInput
+                  label="Prior training epochs"
+                  explanation="Epochs used to train an on-the-fly prior when no session prior is selected."
+                  value={rlPriorEpochs}
+                  onChange={(value) => { if (value !== null) setRlPriorEpochs(value); }}
+                  suggestions={[1, 2, 4, 8]}
+                  min={1}
+                  max={200}
+                  integer
+                  defaultValue={2}
+                />
+                <SuggestedValueInput
+                  label="Sampling temperature"
+                  explanation="Sampling temperature for the policy prior."
+                  value={rlTemperature}
+                  onChange={(value) => { if (value !== null) setRlTemperature(value); }}
+                  suggestions={[0.7, 0.9, 1, 1.2]}
+                  min={0.05}
+                  max={3}
+                  defaultValue={0.9}
+                />
+                <SuggestedValueInput
+                  label="Policy learning rate"
+                  explanation="Optimizer learning rate."
+                  value={rlLearningRate}
+                  onChange={(value) => { if (value !== null) setRlLearningRate(value); }}
+                  suggestions={[0.001, 0.003, 0.005, 0.01]}
+                  min={0.000001}
+                  max={1}
+                  defaultValue={0.003}
+                />
+                <SuggestedValueInput
+                  label="Prior anchor weight"
+                  explanation="Penalty weight for policy drift from the prior."
+                  value={rlAnchorWeight}
+                  onChange={(value) => { if (value !== null) setRlAnchorWeight(value); }}
+                  suggestions={[0, 0.05, 0.1, 0.5]}
+                  min={0}
+                  max={10}
+                  defaultValue={0.1}
+                />
+                <SuggestedValueInput
+                  label="Entropy bonus"
+                  explanation="Exploration regularization coefficient."
+                  value={rlEntropyBonus}
+                  onChange={(value) => { if (value !== null) setRlEntropyBonus(value); }}
+                  suggestions={[0, 0.01, 0.02, 0.05]}
+                  min={0}
+                  max={1}
+                  defaultValue={0.02}
+                />
+                <SuggestedValueInput
+                  label="Replay buffer size"
+                  explanation="Maximum number of experience-replay items."
+                  value={rlReplaySize}
+                  onChange={(value) => { if (value !== null) setRlReplaySize(value); }}
+                  suggestions={[16, 32, 64, 128]}
+                  min={1}
+                  max={1024}
+                  integer
+                  defaultValue={64}
+                />
+                <SuggestedValueInput
+                  label="Early-stopping patience"
+                  explanation="Number of iterations without the configured improvement before stopping."
+                  value={rlPatience}
+                  onChange={(value) => { if (value !== null) setRlPatience(value); }}
+                  suggestions={[3, 5, 8, 12]}
+                  min={1}
+                  max={100}
+                  integer
+                  defaultValue={5}
+                />
+                <SuggestedValueInput
+                  label="Maximum SMILES length"
+                  explanation="Maximum token sequence length accepted by the generator."
+                  value={rlMaxSmilesLength}
+                  onChange={(value) => { if (value !== null) setRlMaxSmilesLength(value); }}
+                  suggestions={[80, 120, 160, 200]}
+                  min={10}
+                  max={512}
+                  integer
+                  defaultValue={120}
+                />
+              </div>
+            </details>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
               {generateStrings.rlRouteNote}
             </p>
