@@ -20,12 +20,20 @@ def client():
         yield test_client
 
 
-def _upload(client: TestClient, filename: str, csv_text: str, target: str = "target") -> dict:
+def _upload(
+    client: TestClient,
+    filename: str,
+    csv_text: str,
+    target: str | None = None,
+) -> dict:
+    form = {"mode": "sync"}
+    if target is not None:
+        form["target"] = target
     response = client.post(
         "/api/v1/datasets",
         headers=HEADERS,
         files={"file": (filename, csv_text.encode("utf-8"), "text/csv")},
-        data={"mode": "sync", "target": target, "task": "regression"},
+        data=form,
     )
     assert response.status_code == 200, response.text
     return response.json()["dataset"]
