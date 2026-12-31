@@ -282,3 +282,59 @@ The legacy Image Lab performance tab used seeded binary fingerprint matrices wit
 The backend queues the work through JobManager/ComputeScheduler and reserves five output-matrix equivalents plus the bit matrix and bounded random-generation scratch space. At 4096 molecules the matrix alone is 128 MiB (float64); the response never serializes it. The result carries molecule count, bit length, density, seed, pair count, elapsed seconds, pairs/sec, million pairs/sec, matrix shape/dtype, diagonal check, off-diagonal mean and engine id. The results are passed to the Datasets Visualize StageVisualizationDownload table.
 
 Cancellation is cooperative: it is checked during seeded matrix generation and at the boundary after the NumPy matrix product; a running native matrix product is not forcibly interrupted. The benchmark uses synthetic seeded fingerprints and is not a throughput claim about a user's chemical library. API tests verify the managed job, real matrix-engine call boundary, result metrics, auth and input bounds; the frontend test verifies result relay and cancellation.
+
+
+## Additional Generative AI parity — standalone SELFIES codec audit
+
+The old Web Console Chemistry Lab includes a standalone **SELFIES codec &
+round-trip audit** card. It encodes a batch of SMILES, decodes each successful
+SELFIES result, compares RDKit canonical SMILES, retains row-level failures,
+and reports the input/parse/encode/decode/canonical-match funnel.
+
+The installable Studio already supported SELFIES as a molecular representation
+for the RNN prior and genetic optimizer, including the sample decoder accounting
+and a separate SELFIES-versus-SMILES corruption robustness experiment. Those
+features are related but are not a replacement for a user-invoked codec audit
+over an arbitrary pasted SMILES batch. This was a concrete Web-to-Windows GUI
+gap; no extra workflow or duplicate Visualization page was warranted.
+
+### Windows Studio implementation
+
+The standalone audit is now available in **Generative AI → SELFIES robustness**,
+alongside (and separate from) the existing corruption experiment:
+
+- The user pastes up to 50 SMILES, one per line; blank lines and comment lines
+  are ignored. Each submitted value is bounded to 4,096 characters.
+- The local FastAPI endpoint
+  `POST /api/v1/generative/selfies/roundtrip` calls the existing
+  `batch_smiles_to_selfies`, `selfies_to_smiles`, and
+  `selfies_roundtrip_report` functions. No JavaScript chemistry reimplementation
+  or parallel codec was introduced.
+- The table retains one output row per submitted molecule, with its input
+  SMILES, SELFIES, decoded SMILES, canonical-match status and row-local error.
+  The summary exposes parsed, encoded, decoded and canonical-equal counts,
+  round-trip fidelity, alphabet size, and SELFIES length statistics.
+- The CSV is registered as a Generative AI artifact with operation provenance.
+  Download reuses the Studio artifact broker: registry/download digest
+  comparison, format validation, native Save As in Tauri, and the existing
+  read-back verification where the native channel supports it.
+- Missing RDKit or SELFIES dependencies are reported as typed HTTP 422 errors;
+  malformed molecules remain visible rather than aborting the entire batch.
+
+The route, generated OpenAPI contract, generated TypeScript schema, runtime-
+narrowed service client, workflow panel and regression tests were added together.
+The endpoint is bounded and synchronous; it does not enqueue a JobManager task
+for a maximum of 50 short molecule strings.
+
+### Regression and release evidence
+
+Added API tests cover valid and invalid molecules, row retention, canonical
+fidelity, CSV artifact download and SHA-256, input bounds, and typed missing-
+dependency errors. Frontend tests cover the request payload, result display,
+the 50-row guard, and verified artifact-save interaction.
+
+**Verification boundary:** source changes are committed on
+`feat/windows-selfies-codec-parity-2027-01-01`. Passing status is not claimed
+until the PR's API/OpenAPI, frontend component, typecheck, production-build,
+and Windows candidate MSI jobs have completed. A hosted Windows Server runner
+still does not replace separate Windows 10/11 consumer-device acceptance.
