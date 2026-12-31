@@ -158,6 +158,9 @@ def test_resumed_dl_hpo_study_is_bit_exact(
     assert partial["partial"] is True
     assert partial["tune"]["n_trials"] == 2
     assert len(partial["tune"]["trials"]) == 2
+    assert partial["tune"]["hpo_report"]["schema"] == "pharmaml-hpo-report/1"
+    assert partial["tune"]["hpo_report"]["trial_counts"]["completed"] == 2
+    assert partial["tune"]["hpo_report"]["protocol"]["kind"] == "objective_holdout"
 
     saved_paths = list(checkpoint_dir.glob("*/dl-hpo-study.step-*.json"))
     assert saved_paths, "the cancelled run must persist a checkpoint"
