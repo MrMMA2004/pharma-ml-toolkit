@@ -45,6 +45,7 @@ __all__ = [
     "ExperimentRunRecord",
     "RunStore",
     "build_dl_cross_validation_run",
+    "build_dl_hpo_run",
     "build_ml_train_failed_run",
     "build_ml_train_run",
     "compare_run_records",
@@ -135,6 +136,8 @@ class ExperimentRunRecord:
             "task": self.algorithm.get("task"),
             "metric": self.evaluation.get("cv_mean"),
             "cv_folds": self.cross_validation.get("cv_folds"),
+            "selection_score": self.evaluation.get("selection_score"),
+            "score_role": self.evaluation.get("score_role"),
             "random_seed": self.random_seed,
             "created_at": self.created_at,
             "started_at": self.started_at,
@@ -729,6 +732,123 @@ def build_dl_cross_validation_run(
         completed_at=completed_at,
         error=error,
     )
+
+
+def build_dl_hpo_run(
+    *,
+    mode: str,
+    job_id: str | None,
+    dataset_view: dict[str, Any],
+    network_name: str,
+    task: str,
+    hyperparams: dict[str, Any] | None,
+    tune_report: dict[str, Any] | None,
+    model_view: dict[str, Any] | None,
+    random_seed: int,
+    environment: dict[str, Any],
+    toolkit_version: str,
+    started_at: str,
+    completed_at: str,
+    status: str = "completed",
+    error: str | None = None,
+) -> ExperimentRunRecord:
+    """Record tabular-DL HPO without disguising its objective holdout as CV."""
+    report = (tune_report or {}).get("hpo_report")
+    report = json_safe(report) if isinstance(report, dict) else None
+    best_params = (tune_report or {}).get("best_params")
+    best_score = (tune_report or {}).get("best_score")
+    score_role = (tune_report or {}).get("score_role")
+
+    artifact = None
+    if model_view is not None:
+        model_id = model_view.get("model_id")
+        if model_id:
+            artifact = {
+                "model_id": model_id,
+                "name": model_view.get("name", network_name),
+                "task": model_view.get("task", task),
+                "n_train_rows": model_view.get("n_train_rows"),
+                "fit_seconds": model_view.get("fit_seconds"),
+                "created_at": model_view.get("created_at"),
+                "fetch": f"GET /api/v1/ml/trained/{model_id}",
+            }
+
+    protocol = (report or {}).get("protocol") or {}
+    return ExperimentRunRecord(
+        run_id=f"run-{uuid_hex12()}",
+        family="dl.train",
+        mode=mode,
+        status=status,
+        job_id=job_id,
+        dataset=_dataset_lineage(dataset_view),
+        feature_configuration=_feature_configuration(dataset_view),
+        preprocessing={
+            "enabled": True,
+            "pipeline": (
+                "tabular neural estimator-managed feature/target standardization; "
+                "final refit uses all source rows"
+            ),
+        },
+        algorithm={
+            "name": network_name,
+            "task": task,
+            "engine": "torch",
+            "toolkit_version": toolkit_version,
+            "convergence": None,
+        },
+        hyperparameters={
+            "requested": json_safe(dict(hyperparams or {})),
+            "tuned": True,
+            "best_params": (
+                json_safe(best_params) if isinstance(best_params, dict) else None
+            ),
+            "hpo_report": report,
+        },
+        random_seed=int(random_seed),
+        cross_validation={
+            "cv_folds": None,
+            "tuning": True,
+            "n_jobs_requested": None,
+            "n_jobs_effective": None,
+            "parallelism_advisory": None,
+            "cv_executed": False,
+            "protocol": {
+                "kind": "objective_holdout",
+                "strategy": protocol.get("strategy", "seeded_random_holdout"),
+                "split_sha256": protocol.get("split_sha256"),
+            },
+        },
+        evaluation={
+            "cv_scores": None,
+            "cv_mean": None,
+            "cv_std": None,
+            "primary_metric": None,
+            "cv_executed": False,
+            "selection_score": (
+                float(best_score)
+                if isinstance(best_score, (int, float))
+                else None
+            ),
+            "score_role": score_role,
+            "metric_name": "estimator.score" if report is not None else None,
+            "metric_direction": "maximize" if report is not None else None,
+        },
+        model_artifact=artifact,
+        environment=environment,
+        logs={
+            "job_id": job_id,
+            "stage": status,
+            "history": (
+                f"GET /api/v1/jobs/{job_id}"
+                if job_id
+                else "sync mode (no job history)"
+            ),
+        },
+        started_at=started_at,
+        completed_at=completed_at,
+        error=error,
+    )
+
 
 def training_result_primary_metric(task: str) -> str:
     """The CV scorer the trainer used for this task (training.py pins it)."""
