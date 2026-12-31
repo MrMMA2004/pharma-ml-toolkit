@@ -26,6 +26,7 @@ from sklearn.linear_model import Ridge
 
 from pharmaml.api import create_app
 from pharmaml.ml.persistence import save_model
+from pharmaml.ml.gnn import GraphClassifier, synthetic_motif_graphs
 
 TEST_TOKEN = "test-session-token-0123456789"
 
@@ -187,3 +188,71 @@ def test_import_round_trips_the_version_skew_warning(client, tmp_path: Path):
     assert warning is not None
     assert "0.0.0-fake" in warning
     assert "re-validate" in warning
+
+
+def test_import_accepts_gnn_bundle_and_keeps_its_own_predict_lane(
+    client, tmp_path: Path
+):
+    """A portable GNN stays a graph model after import; never tabular predict."""
+    graphs, labels = synthetic_motif_graphs(12, seed=17)
+    model = GraphClassifier(
+        hidden=8, layers=1, conv="gcn", pool="mean", epochs=2, seed=17
+    ).fit(graphs, labels)
+    bundle_path = tmp_path / "graph.joblib"
+    save_model(
+        model,
+        bundle_path,
+        name="gnn-import-test",
+        task="classification",
+        features=[],
+        best_params={"network": "gnn", "hidden": 8, "layers": 1},
+    )
+
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={
+            "file": (
+                "graph.joblib",
+                bundle_path.read_bytes(),
+                "application/octet-stream",
+            )
+        },
+    )
+    assert response.status_code == 200, response.text
+    imported = response.json()
+    assert imported["imported"] is True
+    assert imported["model_family"] == "graph"
+    assert imported["model"]["model_family"] == "graph"
+    assert imported["model"]["features"] == []
+
+    # The graph family continues through its native prediction contract.
+    predict = client.post(
+        "/api/v1/dl/gnn-predict",
+        headers=auth_headers(),
+        json={
+            "model_id": imported["model"]["model_id"],
+            "graphs": [
+                {"x": graph.x.tolist(), "edge_index": graph.edge_index.tolist()}
+                for graph in graphs[:3]
+            ],
+            "probabilities": True,
+        },
+    )
+    assert predict.status_code == 200, predict.text
+    answer = predict.json()
+    assert answer["n_graphs"] == 3
+    assert len(answer["predictions"]) == 3
+    assert len(answer["probabilities"]) == 3
+
+    # The tabular endpoint must not accidentally accept this imported model.
+    tabular = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={
+            "model_id": imported["model"]["model_id"],
+            "rows": [{"feature": 1.0}],
+        },
+    )
+    assert tabular.status_code == 422
+    assert "graph" in tabular.json()["detail"].lower()
