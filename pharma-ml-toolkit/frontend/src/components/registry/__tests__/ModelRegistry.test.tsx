@@ -530,7 +530,7 @@ describe("ModelRegistry (part16 §15.3)", () => {
     expect(screen.getByText("2 / 16")).toBeTruthy();
   });
 
-  it("renders a focused reuse view without the ML catalog or management actions", async () => {
+  it("renders a focused reuse view without the ML catalog and retains save/delete actions", async () => {
     mlMocks.trained.mockResolvedValue({ models: [...TRAINED] });
     mlMocks.trainedView.mockResolvedValue(TRAINED[0]);
 
@@ -560,16 +560,22 @@ describe("ModelRegistry (part16 §15.3)", () => {
       within(trainedTable).getByLabelText("trained model mdl-20250601-0001"),
     ).toBeTruthy();
     expect(
-      within(trainedTable).queryByRole("columnheader", { name: /Actions/ }),
-    ).toBeNull();
+      within(trainedTable).getByRole("columnheader", { name: /Actions/ }),
+    ).toBeTruthy();
     expect(
-      screen.queryByRole("button", {
+      screen.getByRole("button", {
         name: "export logistic_regression as a joblib artifact",
       }),
-    ).toBeNull();
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "delete logistic_regression from the session registry",
+      }),
+    ).toBeTruthy();
+    // The focused DL reuse view omits ML-only report and model-card actions.
     expect(
       screen.queryByRole("button", {
-        name: "delete logistic_regression from the session registry",
+        name: "generate model report for logistic_regression",
       }),
     ).toBeNull();
 
