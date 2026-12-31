@@ -232,6 +232,7 @@ describe("the import model bundle lane (r762)", () => {
         ),
       ).toBeTruthy();
     });
+    expect(screen.getByText("model_family: tabular")).toBeInTheDocument();
     // the version caution renders as its own VISIBLE line, verbatim
     expect(
       screen.getByText(/trained with sklearn 1\.5\.0, runtime is 1\.4\.2/),
