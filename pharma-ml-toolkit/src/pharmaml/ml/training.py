@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -622,7 +623,38 @@ def train_model(
             ),
             target=y_train,
         )
+        # Fingerprint the exact feature/target payload consumed by GridSearchCV.
+        # The source-byte digest is added separately by the RunStore adapter.
+        feature_frame = (
+            X_train if isinstance(X_train, pd.DataFrame) else pd.DataFrame(X_train)
+        )
+        target_series = (
+            y_train if isinstance(y_train, pd.Series)
+            else pd.Series(np.asarray(y_train).reshape(-1))
+        )
+        content_digest = hashlib.sha256()
+        content_digest.update(
+            pd.util.hash_pandas_object(
+                feature_frame, index=True, categorize=True
+            ).to_numpy(dtype=np.uint64).tobytes()
+        )
+        content_digest.update(
+            pd.util.hash_pandas_object(
+                target_series, index=True, categorize=True
+            ).to_numpy(dtype=np.uint64).tobytes()
+        )
+        content_digest.update(json.dumps({
+            "feature_shape": list(feature_frame.shape),
+            "feature_columns": [str(column) for column in feature_frame.columns],
+            "feature_dtypes": [str(dtype) for dtype in feature_frame.dtypes],
+            "target_shape": list(target_series.shape),
+            "target_dtype": str(target_series.dtype),
+        }, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         cv_protocol.update({
+            "dataset_content_sha256": content_digest.hexdigest(),
+            "implementation_sha256": hashlib.sha256(
+                Path(__file__).read_bytes()
+            ).hexdigest(),
             "cv_strategy": type(splitter).__name__,
             "metric_contract": "pharmaml-ml-grid-cv/1",
             "metric_name": scorer,
