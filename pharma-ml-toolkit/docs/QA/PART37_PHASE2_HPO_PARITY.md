@@ -58,9 +58,9 @@ Primary inspected sources:
 | Gate | Required evidence | Status |
 |---|---|---|
 | Shared HPO report/protocol contract | Unit + API schema + generated client type tests | NOT STARTED |
-| DL partial cancellation report | Cancel-after-N API and application tests | NOT STARTED |
-| DL exact checkpoint resume | Interrupted/resumed study equals uninterrupted study for trial params/values/states and best result | NOT STARTED |
-| Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | NOT STARTED |
+| DL partial cancellation report | Cancel-after-N application and API result-handoff tests | IMPLEMENTED — CI PENDING |
+| DL exact checkpoint resume | Interrupted/resumed study equals uninterrupted study for trial params/values/states and best result | IMPLEMENTED — CI PENDING |
+| Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | IMPLEMENTED — CI PENDING |
 | ML/DL score semantics | Tests prove CV vs holdout roles and direction metadata remain distinct | SOURCE AUDIT COMPLETE |
 | Sync/job lifecycle parity | API tests for equivalent final reports and cancellation | PARTIAL — existing tests cover report and CANCELLED state separately |
 | Frontend parity | Vitest page/client tests and typecheck | NOT STARTED |
@@ -101,3 +101,14 @@ No Phase 2 acceptance gate is claimed complete by this entry.
 - The API regression test exercises cancellation-to-result handoff, while the application-level checkpoint test checks that the report includes exactly the two completed trials.
 
 The new partial-report gate is not marked PASS until same-SHA API CI completes successfully.
+
+
+## Phase 2 verification checkpoint — latest source revision
+
+- Latest source change: commit `fff630f18513c50ce539e7c5077850915745b527` on the Phase 2 branch.
+- Pull request: [#155](https://github.com/MrMMA2004/pharma-ml-toolkit/pull/155), open draft.
+- Skills validation, CI, derived API/QA refresh and Windows Release workflows have been scheduled for the preceding implementation revision; they have not yet produced same-SHA results for this latest revision.
+- The API suite includes the new exact-resume, changed-dataset and partial-cancellation handoff tests. Their presence in source is confirmed; execution remains pending.
+- No local pytest, ruff, mypy, Vitest, typecheck or build was run because this session has no repository checkout/runtime. Do not treat source inspection or queued Actions runs as acceptance.
+
+The three DL HPO implementation gates above are implementation-complete at source level but remain acceptance-pending. No overall Phase 2 completion is claimed.
