@@ -195,5 +195,5 @@ def test_dl_hpo_checkpoint_class_is_registered_with_this_exact_restore_proof() -
     assert entry.implementation == "pharmaml.application.deep_learning"
     assert entry.partial_results_policy == "preserve"
     assert entry.exact_restore_proof == (
-        "tests/test_dl_hpo_resumability.py::test_resumed_dl_hpo_study_is_bit_exact"
+        "tests/api/test_dl_hpo_resumability.py::test_resumed_dl_hpo_study_is_bit_exact"
     )
