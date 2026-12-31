@@ -655,6 +655,7 @@ export function DatasetsPage({
   const [stdError, setStdError] = useState<string | null>(null);
   const [stdBusy, setStdBusy] = useState(false);
   const [stdReport, setStdReport] = useState<StandardizeReport | null>(null);
+  const [similarityResult, setSimilarityResult] = useState<StageResultPayload | null>(null);
 
   // stage 4: the endpoint preparation lane (DS-5 — the potency-target
   // verb: IC50/Ki magnitudes -> the log-transformed regression target)
@@ -848,6 +849,7 @@ export function DatasetsPage({
     setChemJobId(null);
     setStdJobId(null);
     setStdReport(null);
+    setSimilarityResult(null);
     setEpReport(null);
     setEpError(null);
     setDescriptorFrame(null);
@@ -2052,9 +2054,11 @@ export function DatasetsPage({
       const rows = [
         ...metricRows(stdReport, "standardization"),
         ...metricRows(epReport, "endpoint preparation"),
+        ...(similarityResult?.rows ?? []),
       ];
-      return rows.length > 0
-        ? { title: "Cleaning report", rows }
+      const figures = [...(similarityResult?.figures ?? [])];
+      return rows.length > 0 || figures.length > 0
+        ? { title: "Cleaning and similarity results", rows, figures }
         : null;
     }
     if (stage === "descriptor-generation" && descriptorFrame !== null) {
@@ -2102,6 +2106,7 @@ export function DatasetsPage({
     computedExportArtifact,
     stdReport,
     epReport,
+    similarityResult,
     descriptorFrame,
     splitReport,
     statResult,
@@ -2867,7 +2872,7 @@ export function DatasetsPage({
                   <ScaffoldNetworkPanel datasetId={selectedId} columns={selectedColumns} />
                 </div>
                 <div className="mt-4">
-                  <SimilarityPanel datasetId={selectedId} columns={selectedColumns} />
+                  <SimilarityPanel datasetId={selectedId} columns={selectedColumns} onResult={setSimilarityResult} />
                 </div>
                 <div className="mt-4">
                   <ActiveLearningPanel datasets={datasets} selectedId={selectedId} />

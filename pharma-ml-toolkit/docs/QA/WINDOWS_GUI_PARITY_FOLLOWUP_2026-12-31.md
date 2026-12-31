@@ -216,3 +216,31 @@ the Python workspace guard pins the owner boundary.
 **Verification boundary:** this change is source-level until the current
 branch's Studio frontend tests, typecheck, production build and Windows
 installed-MSI acceptance complete.
+
+
+## Dataset similarity scan — producer-owned visualization and export
+
+The Datasets similarity scan previously rendered its summary and first 25
+matches inside the card and offered a standalone JSON download, but did not
+publish its computed result to the Datasets stage-owned result block. It now
+also emits the bounded pair table and a Plotly horizontal bar figure for the
+top 25 matches through the existing `StageVisualizationDownload` callback.
+
+- The chart is built only from the backend's sorted Tanimoto result; the
+  frontend does not fingerprint molecules or recompute similarity.
+- The stage table includes up to 2,000 returned pairs plus settings, counts,
+  and an explicit row-cap disclosure. The existing JSON action still downloads
+  the full API answer, so the display cap does not silently truncate the
+  original response.
+- A failed or replaced scan clears the prior stage result; changing the
+  selected dataset also clears it.
+- The scan's fingerprint, bit length, radius, threshold, target dataset, and
+  source SMILES column remain in the summary row.
+
+The frontend component test pins the callback payload, pair-row fields, chart
+orientation and backend-provided similarity values. The workspace guard pins
+the producer-to-stage wiring.
+
+**Verification boundary:** this remains source-level until the current PR's
+Studio frontend tests, typecheck, production build and Windows MSI acceptance
+complete.

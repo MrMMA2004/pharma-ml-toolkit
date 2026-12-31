@@ -15,6 +15,9 @@
 
 import { useEffect, useState } from "react";
 
+import type { StageFigureItem, StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
+import type { PlotTrace } from "@/components/charts/PlotlyFigure";
+
 import { Button } from "@/components/ui/button";
 import { downloadJson } from "@/services/downloadJson";
 import { ApiError } from "@/services/api/client";
@@ -29,6 +32,8 @@ export interface SimilarityPanelProps {
   readonly datasetId: string;
   /** The dataset's column names (the target SMILES selector). */
   readonly columns: readonly string[];
+  /** Publishes this producer result to the shared Clean-stage result block. */
+  readonly onResult?: (result: StageResultPayload | null) => void;
 }
 
 function describeError(error: unknown): string {
@@ -57,7 +62,67 @@ function parseQuerySmiles(text: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-export function SimilarityPanel({ datasetId, columns }: SimilarityPanelProps) {
+const STAGE_RESULT_ROW_LIMIT = 2000;
+const TOP_FIGURE_PAIR_LIMIT = 25;
+
+function stageResultFor(answer: SimilarityScanResult): StageResultPayload {
+  const visiblePairs = answer.pairs.slice(0, STAGE_RESULT_ROW_LIMIT);
+  const rows: Record<string, unknown>[] = [
+    {
+      section: "similarity scan",
+      mode: answer.mode,
+      target_kind: answer.targetKind,
+      dataset_id: answer.datasetId,
+      smiles_column: answer.smilesColumn,
+      fingerprint: answer.settings.fingerprint,
+      n_bits: answer.settings.nBits,
+      radius: answer.settings.radius,
+      threshold: answer.settings.threshold,
+      total_pairs: answer.counts.nPairs,
+      displayed_pairs: visiblePairs.length,
+      result_rows_capped: answer.pairs.length > visiblePairs.length,
+    },
+    ...visiblePairs.map((pair) => ({
+      section: "similarity pair",
+      reference_index: pair.referenceIndex,
+      reference_smiles: pair.reference,
+      target_index: pair.targetIndex,
+      target_smiles: pair.target,
+      tanimoto_similarity: pair.similarity,
+    })),
+  ];
+  const topPairs = answer.pairs.slice(0, TOP_FIGURE_PAIR_LIMIT);
+  const figure: StageFigureItem | null = topPairs.length === 0 ? null : {
+    id: "similarity-scan-top-pairs",
+    label: `Top ${topPairs.length} Tanimoto matches`,
+    description: `Top ${topPairs.length} matches returned by the backend, sorted by descending Tanimoto similarity. Values are not recomputed in the frontend.`,
+    plotly: {
+      data: [{
+        type: "bar",
+        orientation: "h",
+        name: "Tanimoto similarity",
+        x: topPairs.map((pair) => pair.similarity),
+        y: topPairs.map((pair) => `Ref ${pair.referenceIndex + 1} → target ${pair.targetIndex + 1}`),
+        customdata: topPairs.map((pair) => [pair.reference, pair.target]),
+        hovertemplate: "Reference: %{customdata[0]}<br>Target: %{customdata[1]}<br>Tanimoto: %{x:.4f}<extra></extra>",
+        marker: { color: "var(--chart-1)" },
+      } as PlotTrace],
+      layout: {
+        title: { text: "Top Tanimoto similarity matches" },
+        xaxis: { title: { text: "Tanimoto similarity" }, range: [0, 1] },
+        yaxis: { title: { text: "Molecular pair" }, autorange: "reversed" },
+        margin: { l: 170, r: 25, t: 45, b: 55 },
+      },
+    },
+  };
+  return {
+    title: "Molecular similarity scan",
+    rows,
+    ...(figure === null ? {} : { figures: [figure] }),
+  };
+}
+
+export function SimilarityPanel({ datasetId, columns, onResult }: SimilarityPanelProps) {
   const { t } = useTranslation();
   const s = t.datasetsSimilarity;
   const [query, setQuery] = useState("");
@@ -75,9 +140,19 @@ export function SimilarityPanel({ datasetId, columns }: SimilarityPanelProps) {
   const disabled =
     busy || smilesColumn === "" || referenceSmiles.length === 0;
 
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+    onResult?.(null);
+    // Dataset identity owns the scan result; the parent passes React's stable setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [datasetId]);
+
   async function handleRun(): Promise<void> {
     setBusy(true);
     setError(null);
+    setResult(null);
+    onResult?.(null);
     const thresholdNumber = Number(threshold);
     const nBitsNumber = Number(nBits);
     const radiusNumber = Number(radius);
@@ -99,9 +174,11 @@ export function SimilarityPanel({ datasetId, columns }: SimilarityPanelProps) {
         mode,
       });
       setResult(answer);
+      onResult?.(stageResultFor(answer));
     } catch (caught: unknown) {
       setError(describeError(caught));
       setResult(null);
+      onResult?.(null);
     } finally {
       setBusy(false);
     }

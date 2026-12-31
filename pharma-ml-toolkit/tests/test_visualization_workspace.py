@@ -656,3 +656,20 @@ def test_registered_dataset_image_lab_is_owned_by_datasets_visualize_stage() -> 
     # General-purpose matrices remain owned by the general Visualization workflow.
     assert "HeatmapMatrixExplorer" in visualization_page
     assert "HeatmapExplorerPanel" in visualization_page
+
+
+def test_similarity_scan_emits_stage_owned_visualization_and_download_result() -> None:
+    """The real RDKit/Tanimoto scan publishes pair rows and its top-match
+    figure through the same Datasets Clean stage result pipeline."""
+    panel = _read(FEATURES / "datasets" / "SimilarityPanel.tsx")
+    datasets_page = _read(FEATURES / "datasets" / "DatasetsPage.tsx")
+
+    assert "chemistryApi.similarityScan" in panel
+    assert "stageResultFor(answer)" in panel
+    assert "onResult?.(stageResultFor(answer))" in panel
+    assert 'id: "similarity-scan-top-pairs"' in panel
+    assert "tanimoto_similarity: pair.similarity" in panel
+    assert "Download JSON" in panel
+    assert '<SimilarityPanel datasetId={selectedId} columns={selectedColumns} onResult={setSimilarityResult} />' in datasets_page
+    assert "similarityResult?.rows" in datasets_page
+    assert "similarityResult?.figures" in datasets_page
