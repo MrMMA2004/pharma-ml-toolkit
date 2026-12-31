@@ -286,11 +286,18 @@ def build_ml_train_run(
         and isinstance(cv_mean, (int, float))
         and math.isfinite(float(cv_mean))
     ):
-        candidate_count = math.prod(
-            len(values)
-            for values in search_space.values()
-            if isinstance(values, list) and values
+        candidate_count = int(
+            cv_protocol.get("hpo_candidate_count")
+            or math.prod(
+                len(values)
+                for values in search_space.values()
+                if isinstance(values, list) and values
+            )
         )
+        completed_candidates = int(
+            cv_protocol.get("hpo_completed_candidates", candidate_count)
+        )
+        failed_candidates = cv_protocol.get("hpo_failed_candidates")
         if candidate_count > 0:
             config_payload = {
                 "model_name": model_name,
@@ -330,8 +337,8 @@ def build_ml_train_run(
                 },
                 "trial_counts": {
                     "requested": candidate_count,
-                    "completed": candidate_count,
-                    "failed": None,
+                    "completed": completed_candidates,
+                    "failed": failed_candidates,
                     "pruned": None,
                 },
                 "best": {

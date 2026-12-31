@@ -456,7 +456,10 @@ class TestMLCrossValidationProvenance:
             len(values) for values in record["hyperparameters"]["search_space"].values()
         )
         assert report["trial_counts"]["requested"] == expected_candidates
-        assert report["trial_counts"]["completed"] == expected_candidates
+        assert (
+            report["trial_counts"]["completed"] + report["trial_counts"]["failed"]
+            == expected_candidates
+        )
         assert report["best"]["score"] == pytest.approx(record["evaluation"]["cv_mean"])
         assert report["best"]["params"] == record["hyperparameters"]["best_params"]
         assert report["search_space"] == record["hyperparameters"]["search_space"]
