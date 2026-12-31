@@ -364,7 +364,7 @@
           "seed": {
             "default": 42,
             "maximum": 2147483647.0,
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Seed",
             "type": "integer"
           },
