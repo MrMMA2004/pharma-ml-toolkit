@@ -145,13 +145,19 @@ def test_resumed_dl_hpo_study_is_bit_exact(
     X, y = _inputs()
     checkpoint_dir = tmp_path / "resume"
 
-    with pytest.raises(UseCaseCancelled, match="after 2 of 14"):
+    with pytest.raises(UseCaseCancelled, match="after 2 of 14") as caught:
         _run(
             X,
             y,
             checkpoint_dir,
             cancel_event=_CancelAfterTwoTrials(),
         )
+
+    partial = caught.value.partial_results
+    assert partial is not None
+    assert partial["partial"] is True
+    assert partial["tune"]["n_trials"] == 2
+    assert len(partial["tune"]["trials"]) == 2
 
     saved_paths = list(checkpoint_dir.glob("*/dl-hpo-study.step-*.json"))
     assert saved_paths, "the cancelled run must persist a checkpoint"

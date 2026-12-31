@@ -36,6 +36,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
+from pharmaml.api.routes import dl as dl_routes
+from pharmaml.application.descriptors import UseCaseCancelled
 
 TEST_TOKEN = "test-session-token-0123456789"
 
@@ -368,3 +370,81 @@ def test_openapi_publishes_typed_tune_report_and_no_post_refit_metric(client):
     assert duration["anyOf"][1] == {"type": "null"}
     assert tune["anyOf"][1] == {"type": "null"}
     assert "default" not in duration and "default" not in tune
+
+
+def test_cancelled_tune_job_exposes_its_partial_trial_report(
+    client, monkeypatch
+):
+    """A cooperative stop exposes completed selection trials, not a model."""
+    dataset = _upload(client, _fixture_csv(), "tune-partial-cancel.csv")
+    partial_tune = {
+        "best_params": {"learning_rate": 0.2},
+        "best_score": 0.8,
+        "n_trials": 2,
+        "task": "classification",
+        "trials": [
+            {"number": 0, "params": {"learning_rate": 0.2}, "value": -0.8, "duration": 0.1},
+            {"number": 1, "params": {"learning_rate": 0.3}, "value": -0.7, "duration": 0.1},
+        ],
+        "score_role": "hyperparameter_selection",
+        "objective_split": {
+            "strategy": "seeded_random_holdout",
+            "training_rows": 48,
+            "validation_rows": 12,
+        },
+        "sampler": "random",
+        "seed": 0,
+        "searched": {"learning_rate": {"low": 0.05, "high": 0.5}},
+    }
+
+    def cancel_with_partial_report(*args, **kwargs):
+        raise UseCaseCancelled(
+            "Cancelled between trials (after 2 of 6)",
+            partial_results={"partial": True, "tune": partial_tune},
+        )
+
+    monkeypatch.setattr(
+        dl_routes, "tune_tabular_network", cancel_with_partial_report
+    )
+    response = client.post(
+        "/api/v1/dl/train",
+        headers=auth_headers(),
+        json={
+            "dataset_id": dataset["dataset_id"],
+            "network": "deep_mlp_classifier",
+            "hyperparams": BASE,
+            "tune": True,
+            "search": {"learning_rate": {"low": 0.05, "high": 0.5}},
+            "n_trials": 6,
+            "sampler": "random",
+            "seed": 0,
+            "mode": "job",
+        },
+    )
+    assert response.status_code == 200, response.text
+    job_id = response.json()["job"]["job_id"]
+
+    state = None
+    for _ in range(80):
+        state_response = client.get(
+            f"/api/v1/jobs/{job_id}", headers=auth_headers()
+        )
+        assert state_response.status_code == 200
+        state = state_response.json()
+        if state["state"] in ("COMPLETED", "FAILED", "CANCELLED"):
+            break
+        time.sleep(0.05)
+
+    assert state is not None and state["state"] == "CANCELLED"
+    assert state["partial_result_ready"] is True
+    assert state["result_ready"] is True
+
+    result_response = client.get(
+        f"/api/v1/jobs/{job_id}/result", headers=auth_headers()
+    )
+    assert result_response.status_code == 200, result_response.text
+    payload = result_response.json()
+    assert payload["partial"] is True
+    assert payload["result"]["partial"] is True
+    assert payload["result"]["tune"]["n_trials"] == 2
+    assert "model" not in payload["result"]
