@@ -710,6 +710,7 @@ jobs:
           $webviewData = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-webview"
           $studioData = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-data"
           $acceptanceReport = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-installed-acceptance.json"
+          $hostPidFile = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-host-after-restart.json"
           New-Item -ItemType Directory -Force $webviewData, $studioData | Out-Null
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
           $env:WEBVIEW2_USER_DATA_FOLDER = $webviewData
@@ -739,9 +740,21 @@ jobs:
             }
 
             Start-Sleep -Seconds 10
-            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
+            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $env:CANDIDATE_HOST_EXE --host-cwd $env:CANDIDATE_INSTALL_ROOT --host-pid-file $hostPidFile --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
             $acceptanceExit = $LASTEXITCODE
           } finally {
+            # The acceptance runner may have closed and restarted the installed
+            # host to prove that persisted nested-validation checkpoints survive
+            # a real process restart. Always close the replacement PID when the
+            # restart helper has recorded one, even if WebView2 reconnect fails.
+            if (Test-Path $hostPidFile) {
+              $restart = Get-Content $hostPidFile -Raw | ConvertFrom-Json
+              $replacementHost = Get-Process -Id ([int]$restart.new_host_pid) -ErrorAction SilentlyContinue
+              if ($replacementHost) {
+                $proc = $replacementHost
+                Write-Host "Final cleanup will close restarted installed host PID $($proc.Id)"
+              }
+            }
             $proc.Refresh()
             $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
             if ($hostProcess) {
@@ -804,7 +817,7 @@ jobs:
           if (-not $gracefulClose) { throw "Installed host crashed or did not close gracefully" }
           if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
           if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
-          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/workspace-remount/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes. The nested-validation smoke does not restart the host process."
+          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/native host + sidecar restart/history recovery/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes."
 
       - name: "23f. Uninstall candidate MSI and verify removal"
         if: always() && github.event_name == 'pull_request'
@@ -842,6 +855,7 @@ jobs:
             ${{ runner.temp }}/pharmaml-candidate-installed-acceptance.json
             ${{ runner.temp }}/pharmaml-installed-smoke-export.csv
             ${{ runner.temp }}/pharmaml-installed-provenance-manifest.json
+            ${{ runner.temp }}/pharmaml-candidate-host-after-restart.json
           if-no-files-found: warn
           retention-days: 14
 
