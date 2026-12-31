@@ -100,6 +100,7 @@ describe("HeatmapMatrixExplorer", () => {
       "Numeric heatmap, 2 rows by 2 columns",
     );
     expect(screen.getByRole("gridcell", { name: "MolWt · A: 300" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Heatmap colormap scale" })).toBeInTheDocument();
   });
 
   it("loads CSV files locally and reports median in ROI statistics", async () => {
