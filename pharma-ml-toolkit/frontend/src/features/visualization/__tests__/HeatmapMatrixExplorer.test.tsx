@@ -105,11 +105,15 @@ describe("HeatmapMatrixExplorer", () => {
 
   it("loads CSV files locally and reports median in ROI statistics", async () => {
     render(<HeatmapMatrixExplorer />);
-    const file = new File(
-      ["feature,A,B\nMolWt,300,400\nLogP,1.2,2.4"],
-      "matrix.csv",
-      { type: "text/csv" },
-    );
+    const file = new File([], "matrix.csv", { type: "text/csv" });
+    // jsdom's File.text() support varies by version; make the local file
+    // read deterministic while still exercising the input/change handler.
+    Object.defineProperty(file, "text", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue(
+        "feature,A,B\nMolWt,300,400\nLogP,1.2,2.4",
+      ),
+    });
     fireEvent.change(screen.getByLabelText("Load matrix file (CSV, TSV, TXT; max 1 MB)"), {
       target: { files: [file] },
     });
