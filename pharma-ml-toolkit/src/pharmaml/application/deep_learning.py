@@ -524,21 +524,24 @@ def tune_tabular_network(
             default_directory,
         )
 
+        implementation_module = inspect.getmodule(tune_tabular_network)
+        current_implementation_fp = implementation_fingerprint(
+            implementation_module
+        )
+        checkpoint_identity = hashlib.sha256(
+            f"{config_fp}:{current_implementation_fp}".encode("ascii")
+        ).hexdigest()
         checkpoint_home = (
-            os.path.join(os.fspath(checkpoint_dir), config_fp[:24])
+            os.path.join(os.fspath(checkpoint_dir), checkpoint_identity[:24])
             if checkpoint_dir is not None
-            else default_directory(f"dl-hpo-{config_fp[:24]}")
+            else default_directory(f"dl-hpo-{checkpoint_identity[:24]}")
         )
         checkpoint_store = CheckpointManager(
             checkpoint_home, name="dl-hpo-study"
         )
         operation_spec = OperationSpec(
             operation_type="deep_learning_hpo",
-            operation_id=config_fp,
-        )
-        implementation_module = inspect.getmodule(tune_tabular_network)
-        current_implementation_fp = implementation_fingerprint(
-            implementation_module
+            operation_id=checkpoint_identity,
         )
     except (ImportError, OSError, ValueError, TypeError, PersistenceError) as exc:
         _LOG.warning(
@@ -567,10 +570,11 @@ def tune_tabular_network(
             identity_matches = (
                 validation.ok
                 and envelope_operation.get("type") == "deep_learning_hpo"
-                and envelope_operation.get("id") == config_fp
+                and envelope_operation.get("id") == checkpoint_identity
                 and validation.envelope.get("implementation_fingerprint")
                 == current_implementation_fp
                 and state.get("config_fp") == config_fp
+                and state.get("implementation_fp") == current_implementation_fp
                 and state.get("dataset_fp") == dataset_fp
                 and state.get("split_fp") == split_fp
                 and state.get("n_trials") == int(n_trials)
@@ -651,6 +655,7 @@ def tune_tabular_network(
                     total=n_trials,
                     state={
                         "config_fp": config_fp,
+                        "implementation_fp": current_implementation_fp,
                         "dataset_fp": dataset_fp,
                         "split_fp": split_fp,
                         "n_trials": int(n_trials),
