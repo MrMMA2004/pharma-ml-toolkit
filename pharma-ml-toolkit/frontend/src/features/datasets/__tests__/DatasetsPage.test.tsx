@@ -2577,7 +2577,9 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     ).toHaveLength(1);
     // The freeform matrix emits a stage result: both Plotly figures and
     // ROI rows must reach the shared workflow download surface.
-    expect(await screen.findByText("Dataset visualization")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /Dataset visualization/ }),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByTestId("plotly-stub").length).toBeGreaterThanOrEqual(2);
     });
@@ -2645,7 +2647,9 @@ describe("Image Lab ownership — registered-dataset visualization", () => {
             "Image Lab numeric dataset heatmap; click a cell to inspect its value",
         ),
       ).toBe(true);
-      expect(screen.getByText("Dataset visualization")).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: /Dataset visualization/ }),
+      ).toBeInTheDocument();
     });
   });
 });

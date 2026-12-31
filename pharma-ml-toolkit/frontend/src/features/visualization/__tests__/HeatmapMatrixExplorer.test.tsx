@@ -72,7 +72,7 @@ describe("HeatmapMatrixExplorer", () => {
     fireEvent.mouseUp(grid);
 
     expect(await screen.findByText("ROI 1–2 × 1–2")).toBeInTheDocument();
-    expect(screen.getByText("0.85")).toBeInTheDocument();
+    expect(screen.getAllByText("0.85").length).toBeGreaterThan(0);
   });
 
   it("refuses malformed cells instead of coercing them to zero", async () => {

@@ -291,7 +291,8 @@ export function HeatmapMatrixExplorer({
   };
 
   return (
-    <Card className="mt-4" data-testid="freeform-heatmap-explorer">
+    <section role="region" aria-label="Matrix heatmap explorer">
+      <Card className="mt-4" data-testid="freeform-heatmap-explorer">
       <CardHeader>
         <CardTitle className="text-base">Free-form heatmap explorer</CardTitle>
         <CardDescription>
@@ -570,5 +571,6 @@ export function HeatmapMatrixExplorer({
         ) : null}
       </CardContent>
     </Card>
+    </section>
   );
 }

@@ -109,7 +109,7 @@ jobs:
           if [[ "$remote_sha" != "$PR_HEAD_SHA" ]]; then
             remote_matches=true
             for file in "${generated_paths[@]}"; do
-              if ! git show "$remote_sha:$file" | cmp -s - "$file"; then
+              if ! git show "$remote_sha:pharma-ml-toolkit/$file" | cmp -s - "$file"; then
                 remote_matches=false
                 break
               fi
