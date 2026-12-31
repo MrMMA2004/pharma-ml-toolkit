@@ -1,0 +1,111 @@
+param(
+  [Parameter(Mandatory = $true)][ValidateRange(1, 2147483647)][int]$HostPid,
+  [Parameter(Mandatory = $true)][ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$HostExe,
+  [Parameter(Mandatory = $true)][ValidateScript({ Test-Path -LiteralPath $_ -PathType Container })][string]$WorkingDirectory,
+  [Parameter(Mandatory = $true)][ValidateRange(1, 65535)][int]$CdpPort,
+  [ValidateRange(30, 300)][int]$TimeoutSeconds = 180
+)
+
+$ErrorActionPreference = "Stop"
+
+function Test-TcpListener {
+  param([int]$Port)
+  $client = [System.Net.Sockets.TcpClient]::new()
+  try {
+    $pending = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+    if (-not $pending.AsyncWaitHandle.WaitOne(500)) { return $false }
+    $client.EndConnect($pending)
+    return $true
+  } catch {
+    return $false
+  } finally {
+    $client.Dispose()
+  }
+}
+
+function Test-WebViewEndpoint {
+  param([int]$Port)
+  try {
+    $response = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/json/version" -TimeoutSec 3 -UseBasicParsing -ErrorAction Stop
+    return ($response.StatusCode -eq 200)
+  } catch {
+    return $false
+  }
+}
+
+$old = Get-Process -Id $HostPid -ErrorAction Stop
+if ($old.ProcessName -ne "pharmaml-studio") {
+  throw "Refusing to restart unexpected host process '$($old.ProcessName)' (PID $HostPid)."
+}
+$oldSidecarIds = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+$closeRequested = $old.CloseMainWindow()
+if (-not $closeRequested) {
+  throw "The installed host did not accept the graceful close request (PID $HostPid)."
+}
+if (-not $old.WaitForExit($TimeoutSeconds * 1000)) {
+  throw "The installed host did not exit within $TimeoutSeconds seconds after CloseMainWindow()."
+}
+
+$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+do {
+  $remaining = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+  $remainingOld = @($remaining | Where-Object { $oldSidecarIds -contains $_.Id })
+  if ($remainingOld.Count -eq 0 -and $remaining.Count -eq 0) { break }
+  Start-Sleep -Milliseconds 500
+} while ((Get-Date) -lt $deadline)
+if (@(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue).Count -gt 0) {
+  throw "The original backend sidecar did not exit with the installed host; restart was refused."
+}
+
+$deadline = (Get-Date).AddSeconds(30)
+while ((Get-Date) -lt $deadline -and (Test-TcpListener -Port $CdpPort)) {
+  Start-Sleep -Milliseconds 500
+}
+if (Test-TcpListener -Port $CdpPort) {
+  throw "The old WebView2 CDP listener on port $CdpPort remained active after host shutdown."
+}
+
+$exePath = (Resolve-Path -LiteralPath $HostExe).Path
+$workingPath = (Resolve-Path -LiteralPath $WorkingDirectory).Path
+$newHost = Start-Process -FilePath $exePath -WorkingDirectory $workingPath -PassThru
+if ($newHost.Id -eq $HostPid) {
+  throw "The restarted host unexpectedly reused the old process id."
+}
+
+$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+$backendSeen = $false
+$cdpSeen = $false
+while ((Get-Date) -lt $deadline) {
+  $newHost.Refresh()
+  if ($newHost.HasExited) {
+    throw "The restarted installed host exited during startup with code $($newHost.ExitCode)."
+  }
+  $backendSeen = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue).Count -gt 0
+  $cdpSeen = Test-WebViewEndpoint -Port $CdpPort
+  if ($backendSeen -and $cdpSeen) { break }
+  Start-Sleep -Seconds 2
+}
+$newHost.Refresh()
+if ($newHost.HasExited) {
+  throw "The restarted installed host exited before readiness verification."
+}
+if (-not $backendSeen) {
+  throw "The restarted installed host did not spawn pharmaml-backend within $TimeoutSeconds seconds."
+}
+if (-not $cdpSeen) {
+  throw "The restarted installed WebView2 host did not expose CDP port $CdpPort within $TimeoutSeconds seconds."
+}
+
+$result = [ordered]@{
+  old_host_pid = $HostPid
+  new_host_pid = $newHost.Id
+  old_host_exit_code = $old.ExitCode
+  old_sidecar_pids = @($oldSidecarIds)
+  backend_seen_after_restart = $backendSeen
+  webview2_cdp_ready = $cdpSeen
+  cdp_port = $CdpPort
+  restarted_at = (Get-Date -Format o)
+  persistent_data_directory_reused = $true
+  working_directory = $workingPath
+}
+Write-Output ($result | ConvertTo-Json -Compress -Depth 5)
