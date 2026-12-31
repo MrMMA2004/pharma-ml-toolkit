@@ -1275,7 +1275,14 @@ export function ModelRegistry({
                 importStatus.task,
                 String(importStatus.features),
               ])}
-              <span className="ml-2 font-mono">family: {importStatus.family}</span>
+            </p>
+          ) : null}
+          {importStatus !== null ? (
+            <p
+              role="status"
+              className="mt-1 text-[11px] font-mono text-[var(--color-muted-foreground)]"
+            >
+              model_family: {importStatus.family}
             </p>
           ) : null}
           {importStatus?.versionWarning != null ? (
