@@ -516,6 +516,45 @@ def tune_tabular_network(
     study = HPOStudy(
         objective=objective, space=space, sampler=sampler, seed=seed
     )
+
+    def _partial_tune_result() -> dict[str, Any] | None:
+        """Expose completed selection trials without claiming a trained model."""
+        if not study.trials:
+            return None
+        best_trial = study.best()
+        if best_trial.value is None:
+            return None
+        return {
+            "partial": True,
+            "tune": {
+                "best_params": dict(best_trial.params),
+                "best_score": -float(best_trial.value),
+                "n_trials": len(study.trials),
+                "task": task,
+                "trials": [
+                    {
+                        "number": trial.number,
+                        "params": dict(trial.params),
+                        "value": trial.value,
+                        "duration": trial_durations.get(trial.number),
+                    }
+                    for trial in study.trials
+                ],
+                "score_role": "hyperparameter_selection",
+                "objective_split": {
+                    "strategy": "seeded_random_holdout",
+                    "training_rows": len(train_idx),
+                    "validation_rows": len(val_idx),
+                },
+                "sampler": sampler,
+                "seed": seed,
+                "searched": {
+                    name: dict(spec)
+                    for name, spec in (search_echo or {}).items()
+                },
+            },
+        }
+
     trial_durations: dict[int, float] = {}
     completed = 0
     checkpoint_store = None
@@ -645,7 +684,8 @@ def tune_tabular_network(
     for _ in range(completed, n_trials):
         if cancel_event is not None and cancel_event.is_set():
             raise UseCaseCancelled(
-                f"Cancelled between trials (after {completed} of {n_trials})"
+                f"Cancelled between trials (after {completed} of {n_trials})",
+                partial_results=_partial_tune_result(),
             )
         trial_started = time.perf_counter()
         study.run(1)
@@ -698,7 +738,8 @@ def tune_tabular_network(
     # winner refit.  The complete study remains checkpointed for the retry.
     if cancel_event is not None and cancel_event.is_set():
         raise UseCaseCancelled(
-            f"Cancelled after {completed} of {n_trials} trials, before refit."
+            f"Cancelled after {completed} of {n_trials} trials, before refit.",
+            partial_results=_partial_tune_result(),
         )
     if not study.trials:
         raise RuntimeError("the search produced no trials")

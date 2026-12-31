@@ -39,7 +39,14 @@ def job_status(job_id: str, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="Unknown job_id.")
     view = record.public()
     view["result_ready"] = (
-        record.state.value == "COMPLETED" and not record.result_evicted
+        (
+            record.state.value == "COMPLETED"
+            or (
+                record.state.value == "CANCELLED"
+                and record.result is not None
+            )
+        )
+        and not record.result_evicted
     )
     return view
 
@@ -50,6 +57,20 @@ def job_result(job_id: str, request: Request) -> dict:
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown job_id.")
     if record.state.value == "CANCELLED":
+        if record.result_evicted:
+            raise HTTPException(
+                status_code=410,
+                detail=(
+                    "Partial job result was evicted from the in-memory "
+                    "retention budget; job history remains available."
+                ),
+            )
+        if record.result is not None:
+            return {
+                "job_id": job_id,
+                "partial": True,
+                "result": record.result,
+            }
         raise HTTPException(
             status_code=409, detail="Job was cancelled; no result."
         )
