@@ -167,6 +167,65 @@ describe("the GEN-3 RL lane of the Generative workspace", () => {
     expect(screen.getByLabelText("RL batch size")).toBeInTheDocument();
     expect(screen.getByLabelText("RL seed")).toBeInTheDocument();
     expect(screen.getByLabelText("RL top n")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Advanced RL parameters"));
+    for (const label of [
+      "Prior training epochs",
+      "Sampling temperature",
+      "Policy learning rate",
+      "Prior anchor weight",
+      "Entropy bonus",
+      "Replay buffer size",
+      "Early-stopping patience",
+      "Maximum SMILES length",
+    ]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+  });
+
+  it("uses the selected session prior instead of sending an inline corpus", async () => {
+    await renderAtStage("Select Generation Method");
+
+    const rlCard = await screen.findByRole("heading", {
+      name: "RL optimization (REINVENT-style)",
+    });
+    await userEvent.click(rlCard.closest("div")!);
+    await gotoStage("Generate");
+
+    await userEvent.selectOptions(
+      await screen.findByLabelText("the RL lane's prior"),
+      "prior-000111",
+    );
+    generativeMocks.rlOptimize.mockResolvedValue({
+      mode: "job",
+      job: {
+        job_id: "job-gen3-prior",
+        operation: "generative.rl-optimize",
+        category: "generative-ai",
+        state: "RUNNING",
+        progress: 0,
+        stage: "queued",
+        error: null,
+        created_at: "2026-11-29T00:00:00Z",
+        started_at: "2026-11-29T00:00:01Z",
+        finished_at: null,
+        configuration: {},
+        result_ready: false,
+      },
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Run the RL optimization/ }),
+    );
+    await waitFor(() => {
+      expect(generativeMocks.rlOptimize).toHaveBeenCalledTimes(1);
+    });
+    const options = generativeMocks.rlOptimize.mock.calls[0]![0] as {
+      priorId: string | null;
+      smiles: readonly string[] | null;
+    };
+    expect(options.priorId).toBe("prior-000111");
+    expect(options.smiles).toBeNull();
   });
 
   it("runs the RL optimization and renders the leaderboard + the step curve", async () => {
@@ -223,14 +282,38 @@ describe("the GEN-3 RL lane of the Generative workspace", () => {
     const options = generativeMocks.rlOptimize.mock.calls[0]![0] as {
       objective: Record<string, unknown>;
       priorId: string | null;
+      smiles: readonly string[] | null;
+      priorEpochs: number;
       iterations: number;
       batchSize: number;
+      temperature: number;
+      lr: number;
+      anchorWeight: number;
+      entropyBonus: number;
+      replaySize: number;
+      patience: number;
+      maxSmilesLength: number;
       seed: number;
       topN: number;
       mode: string;
     };
     expect(options.objective).toEqual({ kind: "qed" });
     expect(options.priorId).toBeNull();
+    expect(options.smiles).toEqual([
+      "CCO",
+      "CCN",
+      "CC(=O)O",
+      "c1ccccc1C",
+      "CC(C)Cc1ccc(O)cc1",
+    ]);
+    expect(options.priorEpochs).toEqual(2);
+    expect(options.temperature).toEqual(0.9);
+    expect(options.lr).toEqual(0.003);
+    expect(options.anchorWeight).toEqual(0.1);
+    expect(options.entropyBonus).toEqual(0.02);
+    expect(options.replaySize).toEqual(64);
+    expect(options.patience).toEqual(5);
+    expect(options.maxSmilesLength).toEqual(120);
     expect(options.iterations).toEqual(30);
     expect(options.batchSize).toEqual(32);
     expect(options.seed).toEqual(42);
