@@ -394,3 +394,59 @@ loading/maintenance arithmetic with explicit IV/F assumptions, and both
 half-life conversion directions, alongside the existing four calculator
 tests. CI typecheck, Vitest, workflow result relay, and Windows installer
 verification remain required before release acceptance.
+
+
+## Datasets chemistry parity — bounded structure converter and 3D SDF writer
+
+The legacy Web Chemistry Lab Structure Converter exposes three outputs:
+canonical SMILES, canonical tautomer SMILES, and ETKDGv3 multi-conformer
+SDF. The installed Datasets workflow already had REINVENT standardization,
+canonical-tautomer passes and ligand preparation, but no dedicated user-facing
+batch structure-output card with selectable conformer count and a reusable
+registered SDF artifact.
+
+### Windows Studio implementation
+
+The new **Datasets → Clean → Molecular structure converter** card now offers:
+
+- Canonical SMILES (.smi).
+- Canonical tautomer SMILES (.smi).
+- Deterministic ETKDGv3 3D multi-conformer SDF (.sdf) with a selectable
+  conformer count (1–20), seed and canonical-tautomer toggle.
+- One SMILES per line with an optional name; invalid input rows remain in the
+  result table with row-specific errors.
+- Explicit bounds: at most 30 molecules, 4,096 characters per SMILES,
+  128 characters per name, 500 heavy atoms per generated molecule, 30 SDF
+  models total and an 8 MiB registered artifact.
+- MMFF optimization is preferred; UFF is attempted when MMFF does not converge.
+  The response records non-convergence rather than presenting an unoptimized
+  embedded conformer as an optimized structure.
+- The output is registered with dataset-workflow provenance and SHA-256, then
+  downloaded using the common artifact broker/native Tauri Save As path. No
+  arbitrary output path or temporary Web bridge file is used.
+
+The engine is implemented in pharmaml.chem.structures, with a bounded
+FastAPI route, generated OpenAPI request DTO, runtime-narrowed chemistry
+client, workflow panel and tests. Canonicalization is RDKit-based; the browser
+does not duplicate any chemistry calculations.
+
+### Parity boundary
+
+The converter currently accepts a pasted SMILES list (with optional names).
+The legacy Web Lab also parsed table/CSV and SDF text directly. The installed
+Datasets workflow already imports CSV/SDF/MOL files through its general dataset
+ingestion path, but direct drag/drop of a CSV/SDF file into this conversion
+card is not claimed as complete parity in this pass. The conversion card is
+not a replacement for REINVENT standardization, docking ligand preparation,
+or a force-field/solvent-aware conformational sampling workflow.
+
+### Regression coverage
+
+Added API coverage for canonical SMILES, keto/enol tautomer normalization,
+multi-conformer SDF record count, registered artifact digest, row errors,
+input limits, session authentication and typed missing-RDKit errors. Frontend
+coverage pins the Clean-stage mount, request options, maximum-row guard and
+verified native save path. The chemistry route-inventory test and generated
+OpenAPI contract were updated. CI and the Windows candidate MSI still provide
+the required final evidence; no consumer-device acceptance is inferred from
+source-level tests alone.
