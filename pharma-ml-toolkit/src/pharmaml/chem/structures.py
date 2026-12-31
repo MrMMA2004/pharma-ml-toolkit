@@ -6,8 +6,9 @@ remains optional and invalid input rows remain visible.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, Sequence
+from typing import Any, Literal
 
 from pharmaml.chem.standardize import canonicalize_tautomer, require_rdkit_standardize
 from pharmaml.exceptions import DataValidationError, DependencyError
