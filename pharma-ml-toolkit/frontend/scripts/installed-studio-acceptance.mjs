@@ -107,7 +107,7 @@ function attachAcceptanceListeners(page, report, jobResultPayloads) {
   page.on("console", (message) => {
     if (message.type() === "error") report.consoleErrors.push(message.text());
   });
-  page.on("response", (response) => {
+  page.on("response", async (response) => {
     const url = response.url();
     const status = response.status();
     if (url.includes("/api/v1/") && (status >= 400 || status === 422)) {
@@ -117,6 +117,51 @@ function attachAcceptanceListeners(page, report, jobResultPayloads) {
         url,
       });
     }
+
+    // Count completed responses, not requests: this is the denominator for
+    // the per-response profiler completeness gate below.
+    if (url.includes("/api/v1/system/resources")) {
+      report.systemApiRequests.resources += 1;
+      if (process.env.PHARMAML_RESOURCE_PROFILE_HANDLES === "1") {
+        if (status !== 200) {
+          report.resourceHandleProfileErrors.push({
+            at: new Date().toISOString(),
+            status,
+            reason: "The resource endpoint returned a non-200 response.",
+          });
+        } else {
+          try {
+            const payload = await response.json();
+            const profile = payload && typeof payload === "object"
+              ? payload.resource_profile
+              : null;
+            if (profile && typeof profile === "object" && !Array.isArray(profile)) {
+              report.resourceHandleProfileSamples.push({
+                observedAt: new Date().toISOString(),
+                status,
+                ...profile,
+              });
+            } else {
+              report.resourceHandleProfileErrors.push({
+                at: new Date().toISOString(),
+                status,
+                reason: "The response omitted the resource_profile object.",
+              });
+            }
+          } catch (error) {
+            report.resourceHandleProfileErrors.push({
+              at: new Date().toISOString(),
+              status,
+              reason: "Unable to decode resource-profile response: " + String(error),
+            });
+          }
+        }
+      }
+    }
+    if (url.includes("/api/v1/system/compute-scheduler")) {
+      report.systemApiRequests.computeScheduler += 1;
+    }
+
     if (
       url.includes("/api/v1/chemistry/fingerprints") ||
       url.includes("/api/v1/ml/feature-selection") ||
@@ -913,6 +958,7 @@ async function main() {
     javascriptHeapSamples: [],
     systemApiRequests: { resources: 0, computeScheduler: 0 },
     resourceHandleProfileSamples: [],
+    resourceHandleProfileErrors: [],
     checks: {},
     verdict: "running",
   };
@@ -1246,9 +1292,9 @@ async function main() {
         throw new Error("The soak recorded no system-resource responses to profile.");
       }
       await waitForCondition(
-        () => report.resourceHandleProfileSamples.length >= report.systemApiRequests.resources,
+        () => report.resourceHandleProfileSamples.length + report.resourceHandleProfileErrors.length >= report.systemApiRequests.resources,
         30_000,
-        "the per-request Windows resource-route handle profiles",
+        "the per-request Windows resource-route handle profiles or explicit capture errors",
       );
       const requiredProfileFields = [
         "before_job_manager",
@@ -1262,11 +1308,17 @@ async function main() {
       const incompleteProfiles = report.resourceHandleProfileSamples.filter(
         (sample) => requiredProfileFields.some((field) => !Number.isFinite(sample[field])),
       ).length;
-      if (report.resourceHandleProfileSamples.length !== report.systemApiRequests.resources || incompleteProfiles > 0) {
+      if (
+        report.resourceHandleProfileSamples.length !== report.systemApiRequests.resources ||
+        report.resourceHandleProfileErrors.length > 0 ||
+        incompleteProfiles > 0
+      ) {
         throw new Error(
           "Windows resource handle profiling is incomplete: " +
           report.resourceHandleProfileSamples.length + "/" + report.systemApiRequests.resources +
-          " resource responses, " + incompleteProfiles + " incomplete stage records.",
+          " profiled resource responses, " + report.resourceHandleProfileErrors.length +
+          " capture errors, " + incompleteProfiles + " incomplete stage records. " +
+          "Recent capture errors: " + JSON.stringify(report.resourceHandleProfileErrors.slice(-3)),
         );
       }
       report.checks.resourceHandleProfileComplete = {
@@ -1350,6 +1402,7 @@ async function main() {
     }
     report.resourceHandleProfileSummary = {
       sampleCount: report.resourceHandleProfileSamples.length,
+      errorCount: report.resourceHandleProfileErrors.length,
       stages: handleProfileDeltas,
       note: report.resourceHandleProfileSamples.length
         ? "per-request GetProcessHandleCount deltas; positive stage deltas identify the route section retaining Windows handles"

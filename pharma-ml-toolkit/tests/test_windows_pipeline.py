@@ -712,3 +712,24 @@ def test_root_workflow_files_have_no_unresolved_merge_conflict_markers() -> None
                 unresolved.append(f"{workflow.relative_to(REPO_ROOT)}:{line_number}: {line.strip()}")
 
     assert not unresolved, "unresolved merge-conflict markers in GitHub Actions workflows:\\n" + "\\n".join(unresolved)
+
+@pytest.mark.checkout_only
+def test_installed_resource_route_handle_profiles_are_captured() -> None:
+    """The Windows soak must collect the API profile, not only count requests."""
+    source = _read(
+        FRONTEND / "scripts" / "installed-studio-acceptance.mjs"
+    )
+    for token in (
+        'url.includes("/api/v1/system/resources")',
+        "report.systemApiRequests.resources += 1",
+        'url.includes("/api/v1/system/compute-scheduler")',
+        "report.systemApiRequests.computeScheduler += 1",
+        "payload.resource_profile",
+        "report.resourceHandleProfileSamples.push",
+        "resourceHandleProfileErrors",
+        "resourceHandleProfileComplete",
+    ):
+        assert token in source, (
+            f"installed resource handle profiling is missing {token!r}"
+        )
+
