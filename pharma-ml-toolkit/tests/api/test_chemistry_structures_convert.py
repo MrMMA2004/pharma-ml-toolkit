@@ -131,6 +131,7 @@ def test_all_invalid_rows_are_returned_without_an_empty_artifact(client):
         {"smiles": ["CCO"], "names": ["a", "b"]},
         {"smiles": ["CCO"], "num_confs": 21},
         {"smiles": ["CCO"], "seed": -1},
+        {"smiles": ["CCO"], "seed": 0},
         {"smiles": ["CCO"], "num_confs": True},
     ],
 )
