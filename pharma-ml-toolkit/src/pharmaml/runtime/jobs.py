@@ -172,8 +172,11 @@ def _estimate_result_bytes(
                     return int(usage.sum())
                 if isinstance(usage, (int, float)):
                     return int(usage)
-            except Exception:  # pragma: no cover - defensive fallback
-                pass
+            except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+                _logger.debug(
+                    "Could not estimate pandas-like result memory usage: %s",
+                    exc,
+                )
     if depth >= 12:
         return sys.getsizeof(value)
     if seen is None:
