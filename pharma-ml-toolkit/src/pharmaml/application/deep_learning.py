@@ -373,6 +373,7 @@ def tune_tabular_network(
     checkpoint_dir: str | os.PathLike[str] | None = None,
     checkpoint_every: int = 1,
     checkpoint_resume: bool = True,
+    source_dataset_sha256: str | None = None,
 ) -> dict:
     """Run tabular DL HPO with exact, checkpoint-backed trial recovery.
 
@@ -560,6 +561,73 @@ def tune_tabular_network(
     checkpoint_store = None
     operation_spec = None
     current_implementation_fp = None
+    checkpoint_identity = None
+    resumed_trials = 0
+
+    def _build_hpo_report(
+        *,
+        best_params: dict[str, Any],
+        best_score: float,
+        completed_trials: int,
+    ) -> dict[str, Any]:
+        """Build the versioned HPO envelope without exposing row indices."""
+        feature_names = [str(name) for name in dataset_X.columns]
+        feature_order_fp = hashlib.sha256(
+            json.dumps(
+                feature_names, ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")
+        ).hexdigest()
+        return {
+            "schema": "pharmaml-hpo-report/1",
+            "workflow_family": "tabular_dl",
+            "search_algorithm": sampler,
+            "objective_name": "estimator.score",
+            "metric_direction": "maximize",
+            "internal_objective_direction": "minimize",
+            "trial_value_direction": "minimize",
+            "score_role": "hyperparameter_selection",
+            "protocol": {
+                "kind": "objective_holdout",
+                "strategy": "seeded_random_holdout",
+                "training_rows": len(train_idx),
+                "validation_rows": len(val_idx),
+                "split_sha256": split_fp,
+            },
+            "trial_counts": {
+                "requested": int(n_trials),
+                "completed": int(completed_trials),
+                "failed": None,
+                "pruned": None,
+            },
+            "best": {
+                "params": dict(best_params),
+                "score": float(best_score),
+            },
+            "search_space": {
+                name: dict(spec) for name, spec in (search_echo or {}).items()
+            },
+            "seed": int(seed),
+            "resume": {
+                "exact_checkpoint_resume": True,
+                "checkpoint_configured": checkpoint_store is not None,
+                "resumed_trials": int(resumed_trials),
+                "checkpoint_identity_sha256": checkpoint_identity,
+            },
+            "provenance": {
+                "source_dataset_sha256": source_dataset_sha256,
+                "dataset_content_sha256": dataset_fp,
+                "feature_order_sha256": feature_order_fp,
+                "split_sha256": split_fp,
+                "configuration_sha256": config_fp,
+                "implementation_sha256": current_implementation_fp,
+            },
+            "limitations": [
+                "The objective holdout is repeatedly queried during hyperparameter selection.",
+                "This selection score is not an unbiased generalization estimate and is not directly comparable to cross-validation scores.",
+                "The winning estimator is refit on all source rows; no post-refit score on this holdout is reported.",
+            ],
+        }
+
     try:
         from pharmaml.utils.checkpoint_schema import (
             OperationSpec,
@@ -653,6 +721,7 @@ def tune_tabular_network(
                         for number, duration in durations.items()
                     }
                     completed = restored
+                    resumed_trials = restored
                 except (AttributeError, KeyError, TypeError, ValueError, OverflowError) as exc:
                     _LOG.warning(
                         "DL HPO checkpoint state is malformed; starting fresh: %s",
@@ -785,6 +854,11 @@ def tune_tabular_network(
         "tune": {
             "best_params": dict(best.params),
             "best_score": -float(best.value),
+            "hpo_report": _build_hpo_report(
+                best_params=dict(best.params),
+                best_score=-float(best.value),
+                completed_trials=completed,
+            ),
             "n_trials": completed,
             "task": task,
             "trials": [
@@ -801,7 +875,14 @@ def tune_tabular_network(
                 "strategy": "seeded_random_holdout",
                 "training_rows": len(train_idx),
                 "validation_rows": len(val_idx),
+                "fingerprint": split_fp,
+                "fingerprint": split_fp,
             },
+            "hpo_report": _build_hpo_report(
+                best_params=dict(best_trial.params),
+                best_score=-float(best_trial.value),
+                completed_trials=len(study.trials),
+            ),
             "sampler": sampler,
             "seed": seed,
             "searched": {
