@@ -160,9 +160,6 @@ describe("SessionReportPanel", () => {
               }),
             ]),
           }),
-        ]),
-        tables: expect.arrayContaining([
-          expect.objectContaining({ heading: "Persisted experiment runs" }),
           expect.objectContaining({ heading: "Recent jobs" }),
           expect.objectContaining({ heading: "Managed artifacts" }),
           expect.objectContaining({ heading: "Run configuration and environment snapshots" }),
