@@ -233,7 +233,10 @@ def _supervised_report(
         folds.split(frame.to_numpy(), y.to_numpy() if task == "classification" else None)
     ):
         selector = FoldAwareTopK(
-            k=k, method=method, random_state=random_state, task=task
+            k=k,
+            method=method,
+            random_state=random_state,
+            task=None if task == "legacy" else task,
         )
         # The selector is fitted on training rows only. Neither validation
         # features nor validation labels influence its ranking.
@@ -392,7 +395,7 @@ def top_k_report(
             )
         if isinstance(cv, bool) or not isinstance(cv, (int, np.integer)) or cv < 2:
             raise DataValidationError(f"cv must be an integer >= 2, got {cv!r}")
-        resolved_task = _resolve_task(y_series, task)
+        resolved_task = _resolve_task(y_series, task) if task is not None else None
         body = _supervised_report(
             frame,
             y_series,
@@ -400,7 +403,7 @@ def top_k_report(
             method=method,
             cv=int(cv),
             random_state=random_state,
-            task=resolved_task or "classification",
+            task=resolved_task or "legacy",
         )
         task = resolved_task
     else:
