@@ -633,6 +633,13 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
     state: "visible",
     timeout: 180_000,
   });
+  const checkpointText = await page.getByText(/^\\d+ \\/ 5 outer folds$/).textContent();
+  const checkpointFoldsBeforeResume = Number(checkpointText?.match(/^(\\d+) \\/ 5 outer folds$/)?.[1]);
+  if (!Number.isInteger(checkpointFoldsBeforeResume) ||
+      checkpointFoldsBeforeResume < 1 ||
+      checkpointFoldsBeforeResume >= 5) {
+    throw new Error("Installed nested validation did not stop with a resumable partial checkpoint: " + String(checkpointText));
+  }
 
   // Leave the ML workspace so its React state is discarded, then mount
   // it again. The cancelled run must be recovered from the backend's
@@ -657,6 +664,11 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
     state: "visible",
     timeout: 60_000,
   });
+  const restoredCheckpointText = await page.getByText(/^\\d+ \\/ 5 outer folds$/).textContent();
+  const restoredCheckpointFolds = Number(restoredCheckpointText?.match(/^(\\d+) \\/ 5 outer folds$/)?.[1]);
+  if (restoredCheckpointFolds !== checkpointFoldsBeforeResume) {
+    throw new Error("The saved nested-validation checkpoint did not survive the ML workspace remount.");
+  }
   await page.getByRole("button", { name: "Resume from last checkpoint" })
     .click({ timeout: 30_000 });
   await page.getByText("Nested CV run: COMPLETED").waitFor({
@@ -669,7 +681,7 @@ async function runInstalledNestedValidationRecovery(page, datasetName) {
   return {
     run_id: runId,
     state_after_cancel: "CANCELLED",
-    checkpoint_folds_before_resume: 1,
+    checkpoint_folds_before_resume: checkpointFoldsBeforeResume,
     total_outer_folds: 5,
     state_after_resume: "COMPLETED",
     persistence_surface: "backend run history after ML workspace unmount/remount",
