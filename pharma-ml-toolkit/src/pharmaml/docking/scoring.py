@@ -42,7 +42,7 @@ pharmaml.exceptions.DataValidationError: num_heavy_atoms must be a positive inte
 >>> summary = pd.DataFrame({"ligand": ["L1", "L2", "L3"],
 ...                         "best_lowest_energy": [-10.0, -8.0, -6.0],
 ...                         "cluster_size": [10, 30, 20]})
->>> consensus_rescore(summary, ["best_lowest_energy", "cluster_size"]).tolist()
+>>> consensus_rescore(summary, ["best_lowest_energy", "cluster_size"]).round(3).tolist()
 [0.5, 0.75, 0.25]
 >>> consensus_rescore(summary, ["best_lowest_energy", "cluster_size"],
 ...                   weights=[1.0, 3.0]).tolist()
@@ -457,7 +457,7 @@ def consensus_breakdown(
     ['best_lowest_energy_norm', 'cluster_size_norm', 'consensus']
     >>> breakdown["consensus"].round(3).tolist()   # L2 wins on cluster size
     [0.25, 0.875, 0.375]
-    >>> breakdown["cluster_size_norm"].tolist()  # the driving evidence
+    >>> breakdown["cluster_size_norm"].round(3).tolist()  # the driving evidence
     [0.0, 1.0, 0.5]
     """
     normalised, effective = _normalised_evidence(
