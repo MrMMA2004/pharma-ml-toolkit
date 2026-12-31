@@ -156,7 +156,7 @@ class StructureConvertRequest(BaseModel):
     output: Literal["smiles", "tautomer", "sdf3d"] = "smiles"
     num_confs: StrictInt = Field(default=3, ge=1, le=20)
     canonicalize: bool = True
-    seed: StrictInt = Field(default=0xF00D, ge=0, le=2_147_483_647)
+    seed: StrictInt = Field(default=0xF00D, ge=1, le=2_147_483_647)
 
     @field_validator("smiles")
     @classmethod
