@@ -126,6 +126,38 @@ describe("StructureConverterPanel", () => {
     });
   });
 
+  it("shows all-invalid row details and does not offer an empty artifact download", async () => {
+    const user = userEvent.setup();
+    mocks.convertStructures.mockResolvedValueOnce({
+      ...RESULT,
+      rows: [
+        {
+          index: 0,
+          name: "bad",
+          input: "C1(",
+          output: null,
+          ok: false,
+          error: "RDKit could not parse SMILES at row 1.",
+          conformers: 0,
+          atoms: 0,
+        },
+      ],
+      nInput: 1,
+      nValid: 0,
+      nModels: 0,
+      artifact: null,
+    });
+    render(<StructureConverterPanel />);
+    fireEvent.change(screen.getByLabelText("Structure converter SMILES input"), {
+      target: { value: "C1( bad" },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Run structure conversion" }));
+    expect(await screen.findByText("RDKit could not parse SMILES at row 1.")).toBeTruthy();
+    expect(screen.getByText("No structure artifact was created because every input row failed conversion.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
+  });
+
   it("prevents more than thirty rows from reaching the chemistry engine", () => {
     render(<StructureConverterPanel />);
     fireEvent.change(screen.getByLabelText("Structure converter SMILES input"), {
