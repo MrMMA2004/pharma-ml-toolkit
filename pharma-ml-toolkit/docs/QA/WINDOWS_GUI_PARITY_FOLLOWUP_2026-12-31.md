@@ -71,9 +71,13 @@ covers:
 - refusal of row limits outside the 1–500 request bound before any data pull;
 - retaining pasted input when the registry request fails.
 
-The test is submitted before the implementation in the branch's commit sequence.
-The first test-only CI result and the subsequent implementation CI result must
-be checked separately; source changes alone are not verification.
+The test-only commit precedes the implementation commit in the branch history.
+The repository's push workflow is restricted to `main`, so the feature-branch
+push run created no jobs and is not a RED test result. The separate Skills
+workflow passed on the initial PR commit, but it does not execute Studio
+frontend tests. The PR must be placed in the ready-for-review state and the
+actual Studio frontend test/typecheck/build jobs must be inspected before any
+green verification claim.
 
 ## Deliberate non-port decisions
 

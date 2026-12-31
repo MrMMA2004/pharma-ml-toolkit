@@ -208,7 +208,7 @@ function DatasetSourceFields({
   const title = side === "reference" ? "Reference library" : "Incoming library";
   return (
     <section className="min-w-0 space-y-2 rounded-md border border-[var(--color-border)] p-3">
-      <h4 className="text-sm font-semibold">{title}</h4>
+      <p className="text-sm font-semibold">{title}</p>
       <label className={LABEL_CLASS} htmlFor={side + "-dataset"}>
         Registered dataset
         <select
@@ -226,7 +226,7 @@ function DatasetSourceFields({
         </select>
       </label>
       <label className={LABEL_CLASS} htmlFor={side + "-smiles-column"}>
-        SMILES column
+        {side === "reference" ? "Reference SMILES column" : "Incoming SMILES column"}
         <select
           id={side + "-smiles-column"}
           className={FIELD_CLASS}
@@ -243,7 +243,9 @@ function DatasetSourceFields({
         </select>
       </label>
       <label className={LABEL_CLASS} htmlFor={side + "-name-column"}>
-        Display-name column (optional)
+        {side === "reference"
+          ? "Reference display-name column (optional)"
+          : "Incoming display-name column (optional)"}
         <select
           id={side + "-name-column"}
           className={FIELD_CLASS}
