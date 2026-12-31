@@ -483,6 +483,8 @@ def test_ml_provenance_rest_surface_covered() -> None:
         "declared-manifest request must use the generated OpenAPI DTO"
     )
     assert 'components["schemas"]["DeclaredExperimentManifestRequest"]' in client
+    assert 'components["schemas"]["CompareManifestRecordsRequest"]' in client
+    assert 'components["schemas"]["CompareTrainingRecordsRequest"]' in client
     assert "parseArtifactView" in client, (
         "declared manifests must use the registered artifact contract"
     )
