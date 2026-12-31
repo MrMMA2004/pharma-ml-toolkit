@@ -305,16 +305,29 @@ def _execute_operation(root: Path, operation: str, options: dict[str, Any], acti
             raise ValueError("Choose the column containing ligand identifiers.")
         raw_start = options.get("start", 0)
         raw_stop = options.get("stop", 300)
-        if isinstance(raw_start, bool) or isinstance(raw_stop, bool):
-            raise ValueError("Reindex bounds must be integer values.")
-        start_value = int(raw_start)
-        stop_value = int(raw_stop)
-        if (
-            start_value < 0
-            or stop_value < start_value
-            or stop_value - start_value + 1 > 100_000
-        ):
-            raise ValueError("Reindex range must be non-negative and contain at most 100,000 positions.")
+
+        def _reindex_bound(value: Any, label: str) -> int:
+            if isinstance(value, bool):
+                raise ValueError(f"Reindex {label} must be a non-negative integer.")
+            if isinstance(value, int):
+                parsed = value
+            elif isinstance(value, str) and re.fullmatch(r"\d+", value.strip()):
+                parsed = int(value.strip())
+            else:
+                raise ValueError(f"Reindex {label} must be a non-negative integer.")
+            if parsed < 0:
+                raise ValueError(f"Reindex {label} must be non-negative.")
+            return parsed
+
+        start_value = _reindex_bound(raw_start, "start")
+        stop_value = _reindex_bound(raw_stop, "stop")
+        position_count = stop_value - start_value + 1
+        if position_count <= 0 or position_count > 100_000:
+            raise ValueError("Reindex range must contain between 1 and 100,000 positions.")
+        if position_count * max(1, frame.shape[1]) > 5_000_000:
+            raise ValueError(
+                "The reindexed output would exceed the 5-million-cell safety limit."
+            )
         raw_pattern = str(options.get("pattern", r"(\d+)"))
         if len(raw_pattern) > 256:
             raise ValueError("Reindex regex is limited to 256 characters.")
@@ -356,6 +369,8 @@ async def campaign_file_tools(
             raise ValueError("Select a non-empty ZIP campaign archive.")
         if len(payload) > MAX_ARCHIVE_BYTES:
             raise ValueError("Campaign ZIP uploads are limited to 50 MB.")
+        if len(options_json.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Campaign operation options are limited to 64 KiB.")
         options = json.loads(options_json)
         if not isinstance(options, dict):
             raise ValueError("Operation options must be a JSON object.")
