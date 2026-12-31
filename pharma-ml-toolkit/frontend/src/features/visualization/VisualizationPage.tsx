@@ -34,7 +34,6 @@ import {
 import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { getEventStream } from "@/services/websocket/client";
 import { PlotlyFigure, type PlotLayout, type PlotTrace } from "@/components/charts/PlotlyFigure";
-import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExplorer";
 import {
@@ -1030,7 +1029,6 @@ export function VisualizationPage({
   const bridgeBusy = bridgeBusyLane !== null;
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [bridgeNote, setBridgeNote] = useState<string | null>(null);
-  const [imageLabResult, setImageLabResult] = useState<StageResultPayload | null>(null);
 
   // part33 Phase 3.1 — the Imported dataset StatPlots lane: ONE
   // bounded batch-columns request aligns the selected columns, keeps
@@ -2311,8 +2309,6 @@ export function VisualizationPage({
         reportBody === null ? null : reportBody.artifact,
       ].filter((artifact): artifact is ArtifactView => artifact !== null);
       const rows: Record<string, unknown>[] = [];
-      const figures = [...(imageLabResult?.figures ?? [])];
-      if (imageLabResult?.rows) rows.push(...imageLabResult.rows);
       if (statResult !== null) {
         for (const [key, value] of statsEntries(statResult.stats)) {
           rows.push({ section: "stat", metric: key, value });
@@ -2337,11 +2333,10 @@ export function VisualizationPage({
           figures: reportBody.figures,
         });
       }
-      return rows.length > 0 || figures.length > 0 || artifacts.length > 0
+      return rows.length > 0 || artifacts.length > 0
         ? {
-            title: imageLabResult?.title ?? (stage === "generate" ? "Generated visualization" : "Visualization result"),
+            title: stage === "generate" ? "Generated visualization" : "Visualization result",
             rows,
-            figures,
             artifacts,
           }
         : null;
@@ -2376,7 +2371,6 @@ export function VisualizationPage({
     reportBody,
     comparePair,
     selectedArtifact,
-    imageLabResult,
     freeformHeatmapResult,
   ]);
 
@@ -3811,14 +3805,13 @@ export function VisualizationPage({
               </div>
             ) : null}
             {statResult === null && interactiveResult === null &&
-            tableResult === null && reportBody === null && imageLabResult === null ? (
+            tableResult === null && reportBody === null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 {inspectStrings.emptyState}
               </p>
             ) : null}
           </CardContent>
         </Card>
-          <ImageLabMatrixPanel selected={bridgeDataset} onResult={setImageLabResult} />
         <Card>
           <CardContent>
             <HeatmapExplorerPanel />

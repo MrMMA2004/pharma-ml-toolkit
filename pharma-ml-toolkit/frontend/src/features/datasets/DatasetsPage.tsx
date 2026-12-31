@@ -45,6 +45,7 @@ import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
+import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";
 import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
@@ -771,6 +772,9 @@ export function DatasetsPage({
   const [chemFigureError, setChemFigureError] = useState<string | null>(null);
   const [chemFigureResult, setChemFigureResult] = useState<ChemFigureResponse | null>(null);
   const [chemFigureDigestStatus, setChemFigureDigestStatus] = useState<string | null>(null);
+  // Registered-dataset Image Lab is owned by this workflow; its matrix and
+  // assay results join the same stage-level visualization/download pipeline.
+  const [imageLabResult, setImageLabResult] = useState<StageResultPayload | null>(null);
 
   // stage 8: export
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -859,6 +863,7 @@ export function DatasetsPage({
     setSplitSmilesColumn("");
     setSplitGroupColumn("");
     setStatResult(null);
+    setImageLabResult(null);
     setVizDigestStatus(null);
     // part23 §5.1 — the chemistry figures lane follows the selection
     setChemDatasetId(datasetId);
@@ -2075,13 +2080,18 @@ export function DatasetsPage({
         : null;
     }
     if (stage === "visualize") {
-      const rows = statResult === null ? [] : metricRows(statResult.stats, "stat");
+      const rows = [
+        ...(statResult === null ? [] : metricRows(statResult.stats, "stat")),
+        ...(imageLabResult?.rows ?? []),
+      ];
+      const figures = [...(imageLabResult?.figures ?? [])];
       const artifacts = [
         statResult === null ? null : statResult.artifact,
         chemFigureResult === null ? null : chemFigureResult.artifact,
+        ...(imageLabResult?.artifacts ?? []),
       ].filter((artifact): artifact is ArtifactView => artifact !== null);
-      return rows.length > 0 || artifacts.length > 0
-        ? { title: "Dataset visualization", rows, artifacts }
+      return rows.length > 0 || figures.length > 0 || artifacts.length > 0
+        ? { title: "Dataset visualization", rows, figures, artifacts }
         : null;
     }
     return null;
@@ -2096,6 +2106,7 @@ export function DatasetsPage({
     splitReport,
     statResult,
     chemFigureResult,
+    imageLabResult,
   ]);
 
   return (
@@ -4033,6 +4044,9 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
+        {/* The numeric matrix and plate-assay tools operate on the selected
+            registered dataset, so they belong beside its other figures. */}
+        <ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />
         </>
       )}
 

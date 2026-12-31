@@ -631,3 +631,28 @@ def test_report_job_lane_rides_the_real_tracker() -> None:
     assert "parseReportBody" in client, (
         "the report body parser vanished from the client"
     )
+
+
+
+def test_registered_dataset_image_lab_is_owned_by_datasets_visualize_stage() -> None:
+    """The registered-dataset matrix/assay belongs to Datasets, while
+    general paste/upload matrix exploration stays in Visualization."""
+    datasets_page = _read(FEATURES / "datasets" / "DatasetsPage.tsx")
+    visualization_page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
+
+    assert 'import { ImageLabMatrixPanel } from "@/features/visualization/ImageLabMatrixPanel";' in datasets_page
+    assert '<ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />' in datasets_page
+    assert "const [imageLabResult, setImageLabResult]" in datasets_page
+    assert "imageLabResult?.rows" in datasets_page
+    assert "imageLabResult?.figures" in datasets_page
+
+    visualize_start = datasets_page.index('{stage === "visualize" && (')
+    export_start = datasets_page.index('{stage === "export" && (', visualize_start)
+    datasets_visualize = datasets_page[visualize_start:export_start]
+    assert "<ImageLabMatrixPanel" in datasets_visualize
+
+    assert "ImageLabMatrixPanel" not in visualization_page
+    assert "imageLabResult" not in visualization_page
+    # General-purpose matrices remain owned by the general Visualization workflow.
+    assert "HeatmapMatrixExplorer" in visualization_page
+    assert "HeatmapExplorerPanel" in visualization_page

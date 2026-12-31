@@ -183,3 +183,36 @@ represented as those separate acceptance criteria.
   A future full-library operation should use a bounded managed job with
   checkpoint/cancellation and a complete provenance record, not raise the
   synchronous API cap without resource analysis.
+
+
+## Image Lab ownership correction: registered datasets stay in Datasets
+
+The source-to-GUI review found that the installable Studio had a working
+registered-dataset Image Lab panel, but it was mounted under the generic
+Visualization workspace. That separated a dataset-owned analysis from the
+dataset selection and its other figures.
+
+The panel is now mounted in **Datasets → Visualize**, using the selected
+registered dataset directly. It retains the existing bounded
+`/api/v1/visualization/matrix` request, stable row/column identity, missing
+cells, optional per-column z-score, click-to-inspect heatmap, and half-open ROI
+statistics. The nested plate-assay panel remains with it; plate/cell-line/
+treatment/control columns and normalization conventions remain explicit user
+selections, never inferred scientific metadata.
+
+The matrix and assay callbacks feed the existing Datasets
+`StageVisualizationDownload` pipeline. Their result rows and figures become
+available immediately in the producing stage for the standard table/figure
+export controls. Changing the selected dataset clears the previous Image Lab
+result. No new endpoint, storage format, scientific calculation or parallel
+artifact registry was introduced.
+
+The general-purpose pasted/uploaded matrix explorers remain in
+**Visualization**. This is an ownership correction, not retirement of generic
+matrix exploration. Frontend integration coverage exercises dataset selection,
+the exact bounded matrix request, rendered heatmap and stage-result handoff;
+the Python workspace guard pins the owner boundary.
+
+**Verification boundary:** this change is source-level until the current
+branch's Studio frontend tests, typecheck, production build and Windows
+installed-MSI acceptance complete.

@@ -2544,3 +2544,69 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     expect(vizMocks.chem).not.toHaveBeenCalled();
   });
 });
+
+
+describe("Image Lab ownership — registered-dataset visualization", () => {
+  it("builds a bounded matrix from the selected dataset and publishes it to the Datasets result/download stage", async () => {
+    const user = userEvent.setup();
+    const matrixDataset: DatasetView = {
+      ...DATASET,
+      columns: ["smiles", "sample_id", "cell_line_a", "cell_line_b"],
+      target: "cell_line_a",
+      n_features: 2,
+      feature_names: ["cell_line_a", "cell_line_b"],
+      categorical_columns: ["smiles", "sample_id"],
+    };
+    datasetsMocks.list.mockResolvedValue({ datasets: [matrixDataset] });
+    datasetsMocks.view.mockResolvedValue(matrixDataset);
+    datasetsMocks.preview.mockResolvedValue({
+      ...FRAME,
+      columns: matrixDataset.columns,
+    });
+    vi.mocked(api.post).mockResolvedValueOnce({
+      dataset_id: "ds-1",
+      dataset_name: "solubility.csv",
+      columns: ["cell_line_a", "cell_line_b"],
+      row_labels: ["compound-01", "compound-02"],
+      matrix: [[1, 2], [2, null]],
+      source_rows: 2,
+      n_rows: 2,
+      n_columns: 2,
+      missing_cells: 1,
+      truncated: false,
+      standardization: "none",
+      notes: [],
+      source_immutable: true,
+    });
+
+    await renderAtStage("Inspect");
+    await user.click(await screen.findByText("solubility.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+    await gotoStage("Visualize");
+
+    await user.click(screen.getByLabelText("cell_line_a"));
+    await user.click(screen.getByLabelText("cell_line_b"));
+    await user.click(screen.getByRole("button", { name: "Build matrix" }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/visualization/matrix", {
+        dataset_id: "ds-1",
+        columns: ["cell_line_a", "cell_line_b"],
+        row_label: null,
+        row_limit: 200,
+        standardize: false,
+      });
+    });
+    await waitFor(() => {
+      expect(
+        screen.getAllByTestId("plotly-stub").some(
+          (node) => node.getAttribute("data-aria-label") ===
+            "Image Lab numeric dataset heatmap; click a cell to inspect its value",
+        ),
+      ).toBe(true);
+      expect(screen.getByText("Dataset visualization")).toBeInTheDocument();
+    });
+  });
+});
