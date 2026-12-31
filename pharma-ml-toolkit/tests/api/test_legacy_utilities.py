@@ -208,7 +208,7 @@ def test_campaign_delete_is_previewed_and_only_changes_the_archive_copy(client):
     preview = _campaign(client, original, "delete_named", "preview", {"filename": "r.gpf"})
     assert preview.status_code == 200, preview.text
     assert preview.json()["metrics"]["matched_files"] == 2
-    assert preview.json()["artifact"] if "artifact" in preview.json() else True
+    assert "artifact" not in preview.json()
 
     executed = _campaign(client, original, "delete_named", "execute", {"filename": "r.gpf"})
     assert executed.status_code == 200, executed.text
