@@ -210,19 +210,64 @@ function RunDetail({ run }: { run: ExperimentRun }) {
         <JsonBlock value={run.hyperparameters.best_params} />
       </DetailSection>
 
+      {run.hyperparameters.hpo_report !== null ? (
+        <DetailSection title="HPO report">
+          <DetailRow label="Score role" value={run.hyperparameters.hpo_report.score_role} />
+          <DetailRow
+            label="Evaluation protocol"
+            value={`${run.hyperparameters.hpo_report.protocol.kind} · ${run.hyperparameters.hpo_report.protocol.strategy}`}
+          />
+          <DetailRow label="Search algorithm" value={run.hyperparameters.hpo_report.search_algorithm} />
+          <DetailRow label="Best selection score" value={run.hyperparameters.hpo_report.best.score.toFixed(4)} />
+          <DetailRow label="Metric direction" value={run.hyperparameters.hpo_report.metric_direction} />
+          <DetailRow
+            label="Trials completed / requested"
+            value={`${run.hyperparameters.hpo_report.trial_counts.completed} / ${run.hyperparameters.hpo_report.trial_counts.requested}`}
+          />
+          <DetailRow
+            label="Exact checkpoint resume"
+            value={run.hyperparameters.hpo_report.resume.exact_checkpoint_resume ? "available" : "unavailable"}
+          />
+          <DetailRow label="Trials resumed" value={run.hyperparameters.hpo_report.resume.resumed_trials} />
+          <DetailRow
+            label="Dataset content SHA-256"
+            value={run.hyperparameters.hpo_report.provenance.dataset_content_sha256}
+          />
+          <DetailRow
+            label="Split SHA-256"
+            value={run.hyperparameters.hpo_report.provenance.split_sha256}
+          />
+          <DetailRow
+            label="Configuration SHA-256"
+            value={run.hyperparameters.hpo_report.provenance.configuration_sha256}
+          />
+          <p className="mt-1 text-[10px] text-[var(--color-muted-foreground)]">search_space</p>
+          <JsonBlock value={run.hyperparameters.hpo_report.search_space} />
+          {run.hyperparameters.hpo_report.limitations.map((limitation) => (
+            <p key={limitation} className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+              {limitation}
+            </p>
+          ))}
+        </DetailSection>
+      ) : null}
+
       <DetailSection title={strings.crossValidationTitle}>
         <DetailRow label={strings.labelRandomSeed} value={run.random_seed} />
-        <DetailRow label={strings.labelFolds} value={run.cross_validation.cv_folds} />
+        <DetailRow label={strings.labelFolds} value={run.cross_validation.cv_folds ?? "—"} />
         <DetailRow
           label={strings.labelTuning}
           value={run.cross_validation.tuning ? strings.onWord : strings.offWord}
         />
         <DetailRow
           label="n_jobs"
-          value={fmtN(strings.nJobsTemplate, [
-            String(run.cross_validation.n_jobs_requested),
-            String(run.cross_validation.n_jobs_effective ?? "—"),
-          ])}
+          value={
+            run.cross_validation.n_jobs_requested === null
+              ? "—"
+              : fmtN(strings.nJobsTemplate, [
+                  String(run.cross_validation.n_jobs_requested),
+                  String(run.cross_validation.n_jobs_effective ?? "—"),
+                ])
+          }
         />
         <DetailRow
           label={strings.labelParallelism}
@@ -250,6 +295,15 @@ function RunDetail({ run }: { run: ExperimentRun }) {
           }
         />
         <DetailRow label={strings.labelPrimaryMetric} value={run.evaluation.primary_metric ?? "—"} />
+        <DetailRow
+          label="Selection score"
+          value={
+            run.evaluation.selection_score === null
+              ? "—"
+              : run.evaluation.selection_score.toFixed(4)
+          }
+        />
+        <DetailRow label="Score role" value={run.evaluation.score_role ?? "—"} />
       </DetailSection>
 
       <DetailSection title={strings.modelArtifactTitle}>
