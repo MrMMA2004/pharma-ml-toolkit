@@ -18442,7 +18442,7 @@
     },
     "/api/v1/chemistry/structures/convert": {
       "post": {
-        "description": "Convert up to 30 SMILES to canonical SMILES, canonical tautomers or deterministic ETKDGv3 multi-conformer SDF. Invalid input rows remain visible.",
+        "description": "Convert up to 30 pasted SMILES using the maintained RDKit structure engine.\n\nThe generated file is a normal session artifact and is downloaded through\nthe same SHA-256-verified Tauri Save As path as other workflow outputs.\nNo user-supplied filesystem path is accepted.",
         "operationId": "structures_convert_api_v1_chemistry_structures_convert_post",
         "requestBody": {
           "content": {
