@@ -224,11 +224,12 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       report: SUPERVISED_REPORT,
     });
     render(<FeatureSelectionLane selected={DATASET} />);
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
 
     await userEvent.clear(screen.getByLabelText("The top-k bound"));
     await userEvent.type(screen.getByLabelText("The top-k bound"), "2");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     await waitFor(() => {
@@ -256,8 +257,8 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     featureSelectionMock.mockResolvedValue({ mode: "job", job: JOB });
     trackerState.state = "COMPLETED";
     render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.click(screen.getByRole("button", { name: "Run the selection (sync)" }));
-    await waitFor(() => expect(featureSelectionMock).toHaveBeenCalledWith(expect.objectContaining({ mode: "sync" })));
+    await userEvent.click(screen.getByRole("button", { name: "Run selection" }));
+    await waitFor(() => expect(featureSelectionMock).toHaveBeenCalledWith(expect.objectContaining({ mode: "job" })));
     await waitFor(() => expect(jobsResultMock).toHaveBeenCalledWith(JOB.job_id));
     await waitFor(() => expect(screen.getByText(/2 column\(s\) selected in every fold/)).toBeInTheDocument());
     expect(screen.getAllByText("molwt").length).toBeGreaterThanOrEqual(2);
@@ -267,7 +268,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     featureSelectionMock.mockResolvedValue({ mode: "job", job: JOB });
     trackerState.state = "RUNNING";
     render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.click(screen.getByRole("button", { name: "Run the selection (sync)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Run selection" }));
     expect(await screen.findByRole("progressbar", { name: "Feature-selection progress" })).toHaveAttribute("aria-valuenow", "42");
     await userEvent.click(screen.getByRole("button", { name: "Cancel job" }));
     await waitFor(() => expect(cancelJobMock).toHaveBeenCalledOnce());
@@ -299,10 +300,11 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       />,
     );
 
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
     await userEvent.clear(screen.getByLabelText("The top-k bound"));
     await userEvent.type(screen.getByLabelText("The top-k bound"), "2");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
     await screen.findByText(/2 column\(s\) selected in every fold/);
     await userEvent.click(
@@ -317,7 +319,8 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
         method: "f_classif",
         k: 2,
         cv: 5,
-        randomState: null,
+        randomState: 42,
+        selectionReport: SUPERVISED_REPORT_RAW,
       });
     });
     expect(onDerivedDataset).toHaveBeenCalledWith(DERIVED_DATASET);
@@ -347,13 +350,14 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       screen.getByLabelText("The selection method"),
       "redundancy",
     );
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     await waitFor(() => {
       expect(featureSelectionMock).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "redundancy", k: 5 }),
+        expect.objectContaining({ method: "redundancy", k: 5, cv: null, mode: "sync" }),
       );
     });
     await waitFor(() => {
@@ -368,12 +372,23 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     await userEvent.clear(screen.getByLabelText("The top-k bound"));
     await userEvent.type(screen.getByLabelText("The top-k bound"), "0");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     expect(featureSelectionMock).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
       /k must be a positive integer/,
+    );
+  });
+
+  it("rejects k above the available feature count without submitting", async () => {
+    render(<FeatureSelectionLane selected={DATASET} />);
+    await userEvent.clear(screen.getByLabelText("The top-k bound"));
+    await userEvent.type(screen.getByLabelText("The top-k bound"), "4");
+    await userEvent.click(screen.getByRole("button", { name: "Run selection" }));
+    expect(featureSelectionMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /cannot exceed the number of available feature columns/,
     );
   });
 
@@ -383,7 +398,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       screen.getByText(/Select a dataset first/, { selector: "p" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     ).toBeDisabled();
   });
 
@@ -396,7 +411,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     render(<FeatureSelectionLane selected={DATASET} />);
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     await waitFor(() => {
