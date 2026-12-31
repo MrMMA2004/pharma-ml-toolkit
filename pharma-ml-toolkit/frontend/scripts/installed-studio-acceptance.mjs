@@ -97,8 +97,14 @@ function windowsProcessSnapshot(hostPid) {
     "foreach($p in $webview){$rows += [pscustomobject]@{Name='webview2-runtime';Id=$p.Id;CpuSeconds=$p.CPU;WorkingSetBytes=$p.WorkingSet64;PrivateBytes=$p.PrivateMemorySize64;Handles=$p.HandleCount;Threads=$p.Threads.Count}}",
     "$os=Get-CimInstance Win32_OperatingSystem",
     "$cpu=$null",
-    "try{$cpuSample=Get-Counter -Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop;if($cpuSample.CounterSamples.Count -gt 0){$cpu=[double]$cpuSample.CounterSamples[0].CookedValue}}catch{}",
-    "$snapshot=[pscustomobject]@{Processes=$rows;System=[pscustomobject]@{CpuPercent=$cpu;TotalRamBytes=[int64]$os.TotalVisibleMemorySize*1024;FreeRamBytes=[int64]$os.FreePhysicalMemory*1024}}",
+    "$cpuProvider=$null",
+    "$cpuProviderNote=$null",
+    "$cpuError=$null",
+    "try{$cpuSample=Get-Counter -Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop;if($cpuSample.CounterSamples.Count -gt 0){$cpu=[double]$cpuSample.CounterSamples[0].CookedValue;$cpuProvider='Get-Counter'}else{$cpuProviderNote='Get-Counter returned no samples'}}catch{$cpuProviderNote='Get-Counter: '+$_.Exception.Message}",
+    "if($null -eq $cpu){try{$cpuSample=Get-CimInstance -ClassName Win32_PerfFormattedData_PerfOS_Processor -Filter \"Name='_Total'\" -ErrorAction Stop;if($null -ne $cpuSample -and $null -ne $cpuSample.PercentProcessorTime){$cpu=[double]$cpuSample.PercentProcessorTime;$cpuProvider='Win32_PerfFormattedData_PerfOS_Processor'}else{$cpuProviderNote=($cpuProviderNote+'; Win32_PerfFormattedData_PerfOS_Processor returned no value').Trim('; ')}}catch{$cpuProviderNote=($cpuProviderNote+'; Win32_PerfFormattedData_PerfOS_Processor: '+$_.Exception.Message).Trim('; ')}}",
+    "if($null -eq $cpu){try{$cpuRows=@(Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop | Where-Object {$null -ne $_.LoadPercentage});if($cpuRows.Count -gt 0){$cpu=[double](($cpuRows | Measure-Object -Property LoadPercentage -Average).Average);$cpuProvider='Win32_Processor.LoadPercentage'}else{$cpuProviderNote=($cpuProviderNote+'; Win32_Processor.LoadPercentage returned no value').Trim('; ')}}catch{$cpuProviderNote=($cpuProviderNote+'; Win32_Processor.LoadPercentage: '+$_.Exception.Message).Trim('; ')}}",
+    "if($null -eq $cpu){$cpuError=$cpuProviderNote}",
+    "$snapshot=[pscustomobject]@{Processes=$rows;System=[pscustomobject]@{CpuPercent=$cpu;CpuProvider=$cpuProvider;CpuError=$cpuError;CpuProviderNote=$cpuProviderNote;TotalRamBytes=[int64]$os.TotalVisibleMemorySize*1024;FreeRamBytes=[int64]$os.FreePhysicalMemory*1024}}",
     "ConvertTo-Json -InputObject $snapshot -Compress",
   ].join("; ");
   const output = execFileSync(
@@ -129,6 +135,9 @@ function windowsProcessSnapshot(hostPid) {
     })),
     system: {
       cpuPercent: parsed.System?.CpuPercent == null ? null : Number(parsed.System.CpuPercent),
+      cpuProvider: typeof parsed.System?.CpuProvider === "string" ? parsed.System.CpuProvider : null,
+      cpuError: typeof parsed.System?.CpuError === "string" ? parsed.System.CpuError : null,
+      cpuProviderNote: typeof parsed.System?.CpuProviderNote === "string" ? parsed.System.CpuProviderNote : null,
       totalRamBytes: Number(parsed.System?.TotalRamBytes ?? 0),
       freeRamBytes: Number(parsed.System?.FreeRamBytes ?? 0),
     },
@@ -508,6 +517,7 @@ async function main() {
     consoleErrors: [],
     resourceSamples: [],
     javascriptHeapSamples: [],
+    systemApiRequests: { resources: 0, computeScheduler: 0 },
     checks: {},
     verdict: "running",
   };
@@ -565,6 +575,12 @@ async function main() {
           status,
           url,
         });
+      }
+      if (url.includes("/api/v1/system/resources")) {
+        report.systemApiRequests.resources += 1;
+      }
+      if (url.includes("/api/v1/system/compute-scheduler")) {
+        report.systemApiRequests.computeScheduler += 1;
       }
       if (
         url.includes("/api/v1/chemistry/fingerprints") ||
@@ -920,20 +936,31 @@ async function main() {
     const totalRamSamples = report.resourceSamples
       .map((sample) => sample.system?.totalRamBytes)
       .filter((value) => Number.isFinite(value) && value > 0);
-    if (cpuSamples.length === 0) {
-      throw new Error("System CPU performance-counter samples were unavailable.");
-    }
-    if (freeRamSamples.length === 0 || totalRamSamples.length === 0) {
-      throw new Error("System RAM performance samples were unavailable.");
+    const cpuProviderCounts = {};
+    for (const sample of report.resourceSamples) {
+      const provider = sample.system?.cpuProvider ?? "unavailable";
+      cpuProviderCounts[provider] = (cpuProviderCounts[provider] ?? 0) + 1;
     }
     report.systemResourceSummary = {
       sampleCount: report.resourceSamples.length,
       cpuSampleCount: cpuSamples.length,
-      cpuMedianPercent: median(cpuSamples),
-      cpuPeakPercent: Math.max(...cpuSamples),
-      freeRamMinimumBytes: Math.min(...freeRamSamples),
-      totalRamBytes: median(totalRamSamples),
+      cpuMedianPercent: cpuSamples.length ? median(cpuSamples) : null,
+      cpuPeakPercent: cpuSamples.length ? Math.max(...cpuSamples) : null,
+      cpuProviderCounts,
+      cpuUnavailableReasons: report.resourceSamples
+        .map((sample) => sample.system?.cpuError)
+        .filter((value) => typeof value === "string" && value.length > 0)
+        .slice(-10),
+      cpuProviderFallbackNotes: report.resourceSamples
+        .map((sample) => sample.system?.cpuProviderNote)
+        .filter((value) => typeof value === "string" && value.length > 0)
+        .slice(-10),
+      freeRamMinimumBytes: freeRamSamples.length ? Math.min(...freeRamSamples) : null,
+      totalRamBytes: totalRamSamples.length ? median(totalRamSamples) : null,
     };
+    if (freeRamSamples.length === 0 || totalRamSamples.length === 0) {
+      throw new Error("System RAM performance samples were unavailable.");
+    }
     if (report.systemResourceSummary.freeRamMinimumBytes < 512 * MB) {
       throw new Error("System free physical memory fell below the 512 MiB CI acceptance floor.");
     }
@@ -964,6 +991,12 @@ async function main() {
       const threadBaseline = median(metrics.threads.slice(0, 10));
       const threadEnding = median(metrics.threads.slice(-10));
       const threadPeak = Math.max(...metrics.threads);
+      const handleIncreaseTransitions = metrics.handles.slice(1).filter(
+        (value, index) => value > metrics.handles[index],
+      ).length;
+      const handleNondecreasingTransitions = metrics.handles.slice(1).filter(
+        (value, index) => value >= metrics.handles[index],
+      ).length;
       report.resourceSummary[name] = {
         sampleCount: values.length,
         baselinePrivateBytes: baseline,
@@ -974,6 +1007,9 @@ async function main() {
         endingHandles: handleEnding,
         handlesDelta: handleEnding - handleBaseline,
         peakHandles: handlePeak,
+        handleIncreaseTransitions,
+        handleNondecreasingTransitions,
+        handleTrendSamples: metrics.handles.length,
         baselineThreads: threadBaseline,
         endingThreads: threadEnding,
         threadsDelta: threadEnding - threadBaseline,
@@ -993,6 +1029,14 @@ async function main() {
       }
     }
 
+    if (cpuSamples.length === 0) {
+      const lastError = report.systemResourceSummary.cpuUnavailableReasons.at(-1);
+      throw new Error(
+        "System CPU utilization was unavailable from all configured providers." +
+        (lastError ? " Last provider error: " + lastError : ""),
+      );
+    }
+    report.checks.systemCpuMeasured = true;
     report.checks.zeroPageErrors = report.pageErrors.length === 0;
     report.checks.zeroApiServerOrValidationFailures = report.apiFailures.length === 0;
     if (report.pageErrors.length) throw new Error("Installed Studio produced page errors.");

@@ -351,6 +351,14 @@ def _wmi_thermal_zone_probe(
                 bridge_factory = wmi.WMI
 
     def _query() -> _WmiProbeResult:
+        # Release every pywin32 COM proxy while the querying thread's
+        # apartment is still initialized. Calling CoUninitialize while
+        # bridge/zone wrappers remain referenced can defer IUnknown
+        # Release until after apartment teardown and retain process
+        # handles across repeated Resource Monitor probes.
+        bridge = None
+        zones = None
+        zone = None
         try:
             com_module.CoInitialize()
             try:
@@ -369,8 +377,6 @@ def _wmi_thermal_zone_probe(
                 zone = zones[0]
                 kelvin_tenths = float(zone.CurrentTemperature)
                 if kelvin_tenths == _WMI_SENTINEL_TENTHS_KELVIN:
-                    # the documented firmware "no reading" sentinel —
-                    # 0.05 °C is a sentinel, not a die temperature
                     return _WmiProbeResult(
                         failure_code="no-usable-reading",
                         failure_reason=(
@@ -390,11 +396,11 @@ def _wmi_thermal_zone_probe(
                     )
                 return _WmiProbeResult(reading=(celsius, "MSAcpi_ThermalZoneTemperature"))
             finally:
+                zone = None
+                zones = None
+                bridge = None
                 com_module.CoUninitialize()
         except Exception:  # noqa: BLE001 — optional lane, never fatal:
-            # a missing WMI class, a permissions refusal, a malformed
-            # firmware row — every crash class answers its own typed
-            # failure, never a fatal route
             return _WmiProbeResult(
                 failure_code="provider-crash",
                 failure_reason=(

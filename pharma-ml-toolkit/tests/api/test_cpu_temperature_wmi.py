@@ -98,6 +98,43 @@ class TestTheWmiThermalZoneProbe:
         assert com.events[0] == "init", "CoInitialize must precede the query"
         assert com.events[-1] == "uninit"
 
+
+    def test_com_wrappers_are_released_before_apartment_uninitialization(self):
+        events = []
+
+        class _TrackedZone:
+            CurrentTemperature = 3100
+
+            def __del__(self):
+                events.append("zone-released")
+
+        class _TrackedBridge:
+            def MSAcpi_ThermalZoneTemperature(self):
+                return [_TrackedZone()]
+
+            def __del__(self):
+                events.append("bridge-released")
+
+        class _TrackedCom:
+            def CoInitialize(self):
+                events.append("init")
+
+            def CoUninitialize(self):
+                assert "zone-released" in events
+                assert "bridge-released" in events
+                events.append("uninit")
+
+        outcome = ct._wmi_thermal_zone_probe(
+            bridge_factory=lambda namespace=None: _TrackedBridge(),
+            com_module=_TrackedCom(),
+        )
+
+        assert outcome.reading is not None
+        assert events[0] == "init"
+        assert events.index("zone-released") < events.index("uninit")
+        assert events.index("bridge-released") < events.index("uninit")
+        assert events[-1] == "uninit"
+
     def test_the_acpi_sentinel_is_rejected(self):
         # 2732 tenths-K = 0.05 °C — the documented firmware "no reading"
         outcome = ct._wmi_thermal_zone_probe(
