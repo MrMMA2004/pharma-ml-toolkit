@@ -3925,6 +3925,10 @@
       "DLObjectiveSplitResponse": {
         "description": "The actual seeded objective split used for HPO candidate ranking.",
         "properties": {
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
           "strategy": {
             "const": "seeded_random_holdout",
             "title": "Strategy",
@@ -3944,7 +3948,8 @@
         "required": [
           "strategy",
           "training_rows",
-          "validation_rows"
+          "validation_rows",
+          "fingerprint"
         ],
         "title": "DLObjectiveSplitResponse",
         "type": "object"
@@ -4103,6 +4108,9 @@
             "title": "Best Score",
             "type": "number"
           },
+          "hpo_report": {
+            "$ref": "#/components/schemas/HPOReportResponse"
+          },
           "n_trials": {
             "maximum": 50.0,
             "minimum": 1.0,
@@ -4165,7 +4173,8 @@
           "trials",
           "sampler",
           "seed",
-          "searched"
+          "searched",
+          "hpo_report"
         ],
         "title": "DLTuneReportResponse",
         "type": "object"
@@ -7381,6 +7390,330 @@
           "method"
         ],
         "title": "GridSiteRequest",
+        "type": "object"
+      },
+      "HPOBestResponse": {
+        "properties": {
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "params",
+          "score"
+        ],
+        "title": "HPOBestResponse",
+        "type": "object"
+      },
+      "HPOProtocolResponse": {
+        "properties": {
+          "fold_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fold Count"
+          },
+          "kind": {
+            "enum": [
+              "objective_holdout",
+              "cross_validation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "split_sha256": {
+            "title": "Split Sha256",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "training_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Rows"
+          },
+          "validation_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Rows"
+          }
+        },
+        "required": [
+          "kind",
+          "strategy",
+          "split_sha256"
+        ],
+        "title": "HPOProtocolResponse",
+        "type": "object"
+      },
+      "HPOProvenanceResponse": {
+        "properties": {
+          "configuration_sha256": {
+            "title": "Configuration Sha256",
+            "type": "string"
+          },
+          "dataset_content_sha256": {
+            "title": "Dataset Content Sha256",
+            "type": "string"
+          },
+          "feature_order_sha256": {
+            "title": "Feature Order Sha256",
+            "type": "string"
+          },
+          "implementation_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Sha256"
+          },
+          "source_dataset_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dataset Sha256"
+          },
+          "split_sha256": {
+            "title": "Split Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_dataset_sha256",
+          "dataset_content_sha256",
+          "feature_order_sha256",
+          "split_sha256",
+          "configuration_sha256",
+          "implementation_sha256"
+        ],
+        "title": "HPOProvenanceResponse",
+        "type": "object"
+      },
+      "HPOReportResponse": {
+        "description": "Versioned HPO envelope; protocol and score role remain explicit.",
+        "properties": {
+          "best": {
+            "$ref": "#/components/schemas/HPOBestResponse"
+          },
+          "internal_objective_direction": {
+            "enum": [
+              "maximize",
+              "minimize"
+            ],
+            "title": "Internal Objective Direction",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "metric_direction": {
+            "enum": [
+              "maximize",
+              "minimize"
+            ],
+            "title": "Metric Direction",
+            "type": "string"
+          },
+          "objective_name": {
+            "title": "Objective Name",
+            "type": "string"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/HPOProtocolResponse"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/HPOProvenanceResponse"
+          },
+          "resume": {
+            "$ref": "#/components/schemas/HPOResumeResponse"
+          },
+          "schema": {
+            "const": "pharmaml-hpo-report/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "score_role": {
+            "const": "hyperparameter_selection",
+            "title": "Score Role",
+            "type": "string"
+          },
+          "search_algorithm": {
+            "enum": [
+              "tpe",
+              "random",
+              "grid_search_cv"
+            ],
+            "title": "Search Algorithm",
+            "type": "string"
+          },
+          "search_space": {
+            "additionalProperties": true,
+            "title": "Search Space",
+            "type": "object"
+          },
+          "seed": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "trial_counts": {
+            "$ref": "#/components/schemas/HPOTrialCountsResponse"
+          },
+          "trial_value_direction": {
+            "enum": [
+              "maximize",
+              "minimize"
+            ],
+            "title": "Trial Value Direction",
+            "type": "string"
+          },
+          "workflow_family": {
+            "enum": [
+              "tabular_dl",
+              "classical_ml"
+            ],
+            "title": "Workflow Family",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "workflow_family",
+          "search_algorithm",
+          "objective_name",
+          "metric_direction",
+          "internal_objective_direction",
+          "trial_value_direction",
+          "score_role",
+          "protocol",
+          "trial_counts",
+          "best",
+          "search_space",
+          "seed",
+          "resume",
+          "provenance",
+          "limitations"
+        ],
+        "title": "HPOReportResponse",
+        "type": "object"
+      },
+      "HPOResumeResponse": {
+        "properties": {
+          "checkpoint_configured": {
+            "title": "Checkpoint Configured",
+            "type": "boolean"
+          },
+          "checkpoint_identity_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Identity Sha256"
+          },
+          "exact_checkpoint_resume": {
+            "title": "Exact Checkpoint Resume",
+            "type": "boolean"
+          },
+          "resumed_trials": {
+            "minimum": 0.0,
+            "title": "Resumed Trials",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exact_checkpoint_resume",
+          "checkpoint_configured",
+          "resumed_trials",
+          "checkpoint_identity_sha256"
+        ],
+        "title": "HPOResumeResponse",
+        "type": "object"
+      },
+      "HPOTrialCountsResponse": {
+        "properties": {
+          "completed": {
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed"
+          },
+          "pruned": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pruned"
+          },
+          "requested": {
+            "minimum": 1.0,
+            "title": "Requested",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requested",
+          "completed",
+          "failed",
+          "pruned"
+        ],
+        "title": "HPOTrialCountsResponse",
         "type": "object"
       },
       "HTTPValidationError": {
