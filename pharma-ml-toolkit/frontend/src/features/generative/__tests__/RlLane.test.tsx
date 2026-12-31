@@ -272,6 +272,12 @@ describe("the GEN-3 RL lane of the Generative workspace", () => {
       },
     };
 
+    await userEvent.click(screen.getByText("Advanced RL parameters"));
+    await userEvent.clear(screen.getByLabelText("Sampling temperature"));
+    await userEvent.type(screen.getByLabelText("Sampling temperature"), "1.2");
+    await userEvent.clear(screen.getByLabelText("Prior training epochs"));
+    await userEvent.type(screen.getByLabelText("Prior training epochs"), "4");
+
     await userEvent.click(
       screen.getByRole("button", { name: /Run the RL optimization/ }),
     );
@@ -306,8 +312,8 @@ describe("the GEN-3 RL lane of the Generative workspace", () => {
       "c1ccccc1C",
       "CC(C)Cc1ccc(O)cc1",
     ]);
-    expect(options.priorEpochs).toEqual(2);
-    expect(options.temperature).toEqual(0.9);
+    expect(options.priorEpochs).toEqual(4);
+    expect(options.temperature).toEqual(1.2);
     expect(options.lr).toEqual(0.003);
     expect(options.anchorWeight).toEqual(0.1);
     expect(options.entropyBonus).toEqual(0.02);
