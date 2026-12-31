@@ -40,6 +40,12 @@ test("the advanced validation panel paints its modes and comparison disclosure",
     .first()
     .click();
 
+  // Advanced validation is owned by the evaluation stage, not the
+  // workspace overview. Navigate through the same stage rail a user sees.
+  await page
+    .getByRole("button", { name: /Evaluate — Inspect Predictions/ })
+    .click();
+
   // The three analysis modes ship with the panel.
   const analysisSelect = page.getByLabel("Analysis");
   await expect(analysisSelect).toBeVisible({ timeout: 30_000 });
