@@ -144,6 +144,7 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
         "5. Set up Python",
         "6. Set up the Rust toolchain",
         "7. Install the pinned backend stack",
+        "7d. Parse the installed GUI acceptance",
         "8. Frontend type check",
         "9. Frontend contract tests",
         "10. Backend unit tests",
@@ -188,6 +189,23 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
         "the closing note must label the clean-machine stages BLOCKED — "
         "a runner build is not a clean-machine verification"
     )
+
+
+def test_windows_release_parses_the_installed_acceptance_scripts() -> None:
+    workflow = _read(WORKFLOWS / "windows-release.yml")
+    step = workflow.split(
+        'name: "7d. Parse the installed GUI acceptance and process-restart scripts"',
+        1,
+    )[1].split('name: "8. Frontend type check', 1)[0]
+    for token in (
+        "node --check frontend/scripts/installed-studio-acceptance.mjs",
+        "[System.Management.Automation.Language.Parser]::ParseFile",
+        "frontend/scripts/restart-installed-studio-host.ps1",
+        "Installed host restart helper has a PowerShell syntax error",
+    ):
+        assert token in step, (
+            f"the Windows build must parse both acceptance scripts before tests: {token}"
+        )
 
 
 def test_no_workflow_pins_a_nonexistent_rust_toolchain() -> None:
