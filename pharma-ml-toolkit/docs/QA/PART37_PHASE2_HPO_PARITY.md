@@ -87,3 +87,17 @@ No Phase 2 acceptance gate is claimed complete by this entry.
 - A new API-suite test file, `tests/api/test_dl_hpo_resumability.py`, proves the integration-level bit-exact restore, changed-dataset refusal, and operation registry proof pointer. The test has been pushed but no current CI job has completed it yet.
 
 **Remaining in Phase 2:** partial cancellation report handoff through JobManager/API, typed HPO provenance and common report semantics, frontend parity, and same-SHA test/build/Windows evidence. Exact resume must remain UNVERIFIED until the API test and relevant suite complete successfully.
+
+
+## Phase 2 follow-up — partial DL tune results on Stop (2027-01-01)
+
+**Source changes pushed; CI verification pending.** Cooperative cancellation now carries the completed DL HPO trial prefix through the application/API boundary:
+
+- `UseCaseCancelled` and runtime `CancelledJob` accept an optional `partial_results` payload.
+- The DL tune use case returns a selection-only partial report (best-so-far parameters/score, completed trials, holdout semantics, sampler, seed and search echo) when cancelled between trials or after the final trial before full-data refit.
+- The DL route facade preserves the payload while translating the application cancellation signal into `CancelledJob`.
+- JobManager retains the JSON-safe partial payload within its existing result-byte budget. The job remains `CANCELLED`; no final model is registered or reported.
+- `GET /api/v1/jobs/{job_id}` marks a retained partial as `result_ready` / `partial_result_ready`. The result endpoint returns `partial: true`; cancelled jobs without a partial continue returning 409, and evicted partial payloads return 410.
+- The API regression test exercises cancellation-to-result handoff, while the application-level checkpoint test checks that the report includes exactly the two completed trials.
+
+The new partial-report gate is not marked PASS until same-SHA API CI completes successfully.

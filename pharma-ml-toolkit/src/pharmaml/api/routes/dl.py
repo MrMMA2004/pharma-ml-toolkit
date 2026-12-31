@@ -388,7 +388,9 @@ def _dl_cv_body(
         )
     except UseCaseCancelled as exc:
         record_run("cancelled", error=f"{type(exc).__name__}: {exc}")
-        raise CancelledJob(str(exc)) from exc
+        raise CancelledJob(
+            str(exc), partial_results=exc.partial_results
+        ) from exc
     except Exception as exc:
         record_run("failed", error=f"{type(exc).__name__}: {exc}")
         raise
