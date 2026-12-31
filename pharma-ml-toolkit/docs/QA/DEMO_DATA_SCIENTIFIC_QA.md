@@ -76,6 +76,42 @@ All changes regenerate from `tools/build_example_data.py`
 - `tests/api/test_samples.py` + `tests/api/test_samples_packaging.py`
   — the catalog + manifest parity, green over the new reality.
 
+## Part 36 — installable-GUI demo asset improvements
+
+The shipped Windows GUI demo set was extended without changing any
+byte-pinned notebook default:
+
+- **`examples/data/ligand_library_extended.csv`** — 24 named drugs
+  (the starter eight plus 16 chemically diverse drugs such as
+  metformin, warfarin, fluconazole, ciprofloxacin, captopril and
+  omeprazole). Every row is RDKit-valid with a unique name and unique
+  canonical SMILES; served as `docking-ligand-library-extended`.
+- **`examples/data/aspirin_demo_ligand.pdbqt`** — a genuine 3D
+  aspirin ligand PDBQT generated once with the toolkit's own
+  `smiles_to_pdbqt` (RDKit ETKDG + Meeko, seed 0): 14 atoms, 4
+  rotatable bonds, Gasteiger charges and AD4 types; served as
+  `aspirin-ligand-pdbqt`.
+- **`examples/data/lysozyme_1aki_clean.pdb`** — protein-only chain A
+  copy of real PDB 1AKI (1,001 atoms, water/HETATM/CONECT records
+  removed, coordinates and header unchanged); served as
+  `lysozyme-receptor-clean`.
+- **Catalog honesty** — `demo-ligand-pdbqt` now names
+  `contacts_demo_ligand.pdbqt` as what it is (a SYNTHETIC ten-atom
+  contact-geometry fixture, not a bonded molecule) and points to the
+  real aspirin ligand; the raw 1AKI entry discloses its 78 crystal
+  waters and points to the cleaned variant.
+- **GUI handoff** (`DockingPage.tsx`) — loading a demo receptor PDB
+  now sets the receptor filename and selects the `pdb` (Meeko) lane
+  with a cleared cached result; loading a ligand PDBQT fills the 3D
+  ligand viewer rather than overwriting the receptor lane. Only
+  `lysozyme_1aki.pdb`, `lysozyme_1aki_clean.pdb` and the ligand PDBQTs
+  changed in the catalog/manifest; all prior pins stay green.
+
+Guards: `tests/test_part36_demo_assets.py`, the builder `--check`
+round-trip, the samples catalog/manifest suite and the docking
+component tests. Windows installer runtime checks remain not runtime
+tested in this Linux sandbox.
+
 ## Part 35 Phase 2 — catalog honesty and workspace discoverability
 
 A fresh catalog audit (2026-12-25) found no change in the shipped CSV bytes
@@ -211,14 +247,68 @@ The shipped tree holds 48 files under `examples/data/`.
   clipped); `pk_profile.csv` hours and ng/mL; AMR `unit` is method-specific
   (`mm` for disk diffusion, `mg/L` for broth microdilution); descriptor values
   are RDKit-computed dimensionless/logP/TPSA fields as named.
-- **Catalogs, manifest, notebooks**: manifest regenerated with 20 entries;
+- **Catalogs, manifest, notebooks**: manifest regenerated with 42 entries;
   catalog/manifest parity and synthetic disclosure are pinned by
-  `tests/test_part35_demo_data.py` and `tests/api/test_samples*.py`.
+  `tests/test_part35_demo_data.py`, `tests/test_part37_demo_assets.py`, and
+  `tests/api/test_samples*.py`.
   Notebooks consume the shipped files (canonical source-of-truth checks in
   `tests/test_data_provenance.py` and `tests/test_notebook_variants.py`).
   The full notebook re-execution lane was not run in this session; the
   freshness/source/version checks were run and the shipped CSV bytes are
   unchanged in this pass.
+
+## Part 37 — demo-asset follow-ups (2026-12-31)
+
+The catalog grew from 24 to 42 entries; `examples/samples_manifest.json` was
+regenerated and `tools/build_example_data.py --check` stays byte-clean. The
+builder verifies every immutable source under `tools/demo_sources/` by size
+and SHA-256 before copying it into `examples/data/`.
+
+- **Real docking pair**: `lysozyme_1aki.pdbqt` is the Meeko-prepared chain-A
+  1AKI receptor (1,262 atoms); `aspirin_docked_1aki_vina.pdbqt` is a real
+  AutoDock Vina 1.2.7 run (seed 42, exhaustiveness 8, 9 poses, top score
+  -5.204 kcal/mol). Contacts against `lysozyme_1aki_clean.pdb` reproduce 170
+  records (155 vdw, 8 hydrophobic, 7 hbond, min distance 2.963 Å). The
+  synthetic `contacts_demo_ligand.pdbqt` remains as an audit fixture; the
+  catalog description now points to the real docked pose.
+- **Docking campaign visibility**: the campaign `README.md`, the ibuprofen
+  DLG, the incomplete nicotine log, and the benzocaine MISSING_LOG README
+  are catalog entries. The GUI routes only PDB/PDBQT text to the receptor
+  lane, ligand PDBQT to the 3D ligand lane, DLG to the log lane, and leaves
+  README text copy-only.
+- **Real experimental ML data**: `delaney_solubility.csv` holds all 1,144
+  Delaney ESOL rows (MIT-licensed `PatWalters/solubility` mirror; original
+  Delaney 2004, doi:10.1021/ci034243x), renamed to `compound_id`, `SMILES`,
+  `logS_measured`, `logS_esol_predicted`. All values are unchanged; the 21
+  repeated SMILES rows (two named measurements for one structure) are kept
+  and disclosed rather than silently merged. Every SMILES is RDKit-valid.
+- **MD demo files**: `md_demo_topology.pdb` (60 atoms), 
+  `md_demo_trajectory.pdb` (8 models x 60 atoms), and `md_demo_colvar.xvg`
+  (41 time points, 0–10 ns, C-alpha RMSD and Rg) are deterministic and
+  clearly labelled synthetic. The MD page now routes the topology and
+  trajectory samples into the real-file lane and the COLVAR sample into
+  the XVG paste lane.
+- **Ready ligand structures**: `ibuprofen`, `naproxen`, `paracetamol`, and
+  `caffeine` PDBQTs (16/18/13/14 atoms) are shipped and catalogued as real
+  3D ligand inputs. The existing aspirin and campaign ligands are unchanged.
+- **Extended AMR demo**: `EXTENDED_DEMO_AST_PANEL` adds 10 interpreted
+  cells to the core 16-row panel (26 rows over 12 isolates; S=13, R=8,
+  NO_BREAKPOINT=5) without touching `amr_demo_cohort.csv`. All rows are
+  `SYNTHETIC_DEMO`. `amr_demo_amrfinder.txt` is a synthetic three-hit
+  AMRFinderPlus-style TSV (TEM-1, CTX-M-15, KPC-2).
+- **PK/PD enrichment**: `pk_profile_iv.csv` adds a 49-point IV bolus
+  series alongside the unchanged oral profile; `pk_population_covariates.csv`
+  adds 12 subjects x 10 times with dose, weight, age, sex, and creatinine
+  clearance. The PK/PD page refreshes its dataset bridge after a demo
+  tabular load.
+- **Tests and checks run in this pass**: builder regeneration + `--check`;
+  focused pytest suites `test_part37_demo_assets.py`, `test_part35_demo_audit.py`,
+  `test_data_provenance.py`, `test_database_audit.py`,
+  `tests/api/test_samples.py`, `tests/api/test_samples_packaging.py`;
+  frontend `npx tsc --noEmit` and vitest tests for docking and MD demo
+  routing. Not runtime-tested: Windows installer/Tauri/WebView2 packaged
+  sidecar, and a live MDAnalysis trajectory decode (MDAnalysis is not
+  installed in this sandbox; the MD files were validated structurally).
 
 ## Honest remaining work
 

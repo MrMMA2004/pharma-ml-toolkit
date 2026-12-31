@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { demoMdTextTarget } from "@/features/md/MDPage";
 import { renderAtStage } from "./mdStageNav";
 
 /**
@@ -59,9 +60,9 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
-const samplesMocks = vi.hoisted(() => ({ list: vi.fn() }));
+const samplesMocks = vi.hoisted(() => ({ list: vi.fn(), load: vi.fn() }));
 vi.mock("@/services/samples/client", () => ({
-  samplesApi: { list: samplesMocks.list },
+  samplesApi: { list: samplesMocks.list, load: samplesMocks.load },
 }));
 
 /** The load answer, as the route shapes it (crambin's own counts). */
@@ -114,6 +115,67 @@ beforeEach(() => {
     ],
   });
   samplesMocks.list.mockResolvedValue({ samples: [] });
+});
+
+describe("MDPage — demo file routing", () => {
+  function demoSample(sampleId: string, filename: string, fileType: string) {
+    return {
+      sample_id: sampleId,
+      title: sampleId,
+      filename,
+      kind: "text_file" as const,
+      file_type: fileType,
+      series_columns: null,
+      library_columns: null,
+      description: "demo",
+      scientific_context: "synthetic demo",
+      workflows: ["molecular-dynamics"],
+      target: null,
+      task: null,
+      size_bytes: 100,
+      sha256: "a".repeat(64),
+      available: true,
+      cleanup: "nothing registered",
+    };
+  }
+
+  it("classifies MD demo samples without misrouting other PDBs", () => {
+    expect(demoMdTextTarget({ sample_id: "md-demo-topology", file_type: "pdb" })).toBe("topology");
+    expect(demoMdTextTarget({ sample_id: "md-demo-trajectory", file_type: "pdb" })).toBe("trajectory");
+    expect(demoMdTextTarget({ sample_id: "md-demo-colvar", file_type: "xvg" })).toBe("xvg");
+    expect(demoMdTextTarget({ sample_id: "lysozyme-receptor-clean", file_type: "pdb" })).toBe("copy");
+  });
+
+  it("loads the MD demo trajectory into the real-file lane", async () => {
+    const sample = demoSample("md-demo-trajectory", "md_demo_trajectory.pdb", "pdb");
+    samplesMocks.list.mockResolvedValue({ samples: [sample] });
+    samplesMocks.load.mockResolvedValue({
+      mode: "sync",
+      kind: "text_file",
+      sample_id: sample.sample_id,
+      filename: sample.filename,
+      file_type: "pdb",
+      size_bytes: 100,
+      sha256: sample.sha256,
+      content: "MODEL        1\nENDMDL\nEND\n",
+      n_lines: 3,
+      truncated: false,
+    });
+    mdMocks.loadTrajectory.mockResolvedValue(LOAD_ANSWER);
+    const user = userEvent.setup();
+    await renderAtStage();
+    await user.click(await screen.findByRole("button", { name: "Load demo" }));
+    await user.click(screen.getByRole("button", { name: "Confirm load" }));
+    await screen.findByText(/delivered .* of pdb content/i);
+    await user.click(
+      screen.getByRole("button", { name: /\d+ · Load Topology\/Trajectory$/ }),
+    );
+    await user.click(screen.getByRole("button", { name: /Load and analyze/ }));
+    await screen.findByText(/session trajectory mdtraj-1a2b3c4d5e6f/);
+    const options = mdMocks.loadTrajectory.mock.calls[0]![0]!;
+    expect(options.trajectory?.name).toBe("md_demo_trajectory.pdb");
+    expect(options.topology).toBeNull();
+  });
 });
 
 describe("MDPage — the MD-5 trajectory file lane", () => {

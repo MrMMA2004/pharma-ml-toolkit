@@ -95,6 +95,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]  # .../pharma-ml-toolkit
 DATA_DIR = ROOT / "examples" / "data"
 TESTS_DATA_DIR = ROOT / "tests" / "data"
+DEMO_SOURCES_DIR = ROOT / "tools" / "demo_sources"
 _SRC = ROOT / "src"
 if _SRC.is_dir() and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
@@ -122,6 +123,35 @@ PIN_ASPIRIN_SUMMARY = {  # parse_dlg_summary(01_aspirin/r.dlg), notebook cell 31
 }
 PIN_LYSOZYME_BYTES = 116_397
 PIN_CRN_BYTES = 49_491
+PIN_EXTENDED_LIGANDS = 24
+PIN_ASPIRIN_LIGAND_BYTES = 1411
+PIN_CLEAN_RECEPTOR_BYTES = 109_412
+
+# part37 -- immutable build inputs under tools/demo_sources (path -> (size, sha256)).
+PIN_DEMO_SOURCES = {
+    "lysozyme_1aki.pdbqt": (
+        100_960, "f854bae704449ad016bacab4efd829b93d836ba93c692a23af620e0a5ab0ba12"
+    ),
+    "aspirin_docked_1aki_vina.pdbqt": (
+        14_670, "9f8d9533dd811914a8a59a02026dc98a2c9ec7838f052630a6411e960e968f32"
+    ),
+    "ibuprofen_demo_ligand.pdbqt": (
+        1_639, "df08a675feda71cd3ad386def1db5be5ccd7fb7a429b769679912bc9e075a0b3"
+    ),
+    "naproxen_demo_ligand.pdbqt": (
+        1_780, "3a91ce2f3768c934afd217618fce253e94105e2ee61842824528038d5087b920"
+    ),
+    "paracetamol_demo_ligand.pdbqt": (
+        1_254, "477bbe7229934440f9e41facfc23c9609ad8ec1207fb1b6160678b9088c80f7c"
+    ),
+    "caffeine_demo_ligand.pdbqt": (
+        1_302, "f41ed70cd1cb062c8632825ec5aba81df33924db7240306cf94bd06800703167"
+    ),
+    "delaney.csv": (
+        60_034, "c12da8daa5b6867794c925b7df64d4c883f3f9bc1799a5ae9113bc3f586b3899"
+    ),
+}
+PIN_DELANEY_ROWS = 1144
 
 STATS = {
     "written": 0,
@@ -825,6 +855,147 @@ def build_ligand_library() -> None:
 
 
 # ---------------------------------------------------------------------------
+# part36 -- real 3D ligand PDBQT (generated once with the toolkit's own
+# smiles_to_pdbqt: RDKit ETKDG + Meeko, seed 0) and the cleaned receptor.
+# ---------------------------------------------------------------------------
+ASPIRIN_DEMO_LIGAND_PDBQT = (
+    b"REMARK SMILES CC(=O)Oc1ccccc1C(=O)O\n"
+    b"REMARK SMILES IDX 5 1 6 2 7 3 8 4 9 5 10 6 4 7 2 8 3 9 1 10 11 11 12 12 13 13\n"
+    b"REMARK H PARENT 13 14\n"
+    b"ROOT\n"
+    b"ATOM      1  C   UNL     1      -0.057  -0.533  -0.220  1.00  0.00    +0.145 A \n"
+    b"ATOM      2  C   UNL     1      -0.103  -1.931  -0.237  1.00  0.00    +0.048 A \n"
+    b"ATOM      3  C   UNL     1      -1.153  -2.594   0.395  1.00  0.00    +0.004 A \n"
+    b"ATOM      4  C   UNL     1      -2.156  -1.863   1.030  1.00  0.00    +0.001 A \n"
+    b"ATOM      5  C   UNL     1      -2.117  -0.464   1.029  1.00  0.00    +0.019 A \n"
+    b"ATOM      6  C   UNL     1      -1.067   0.219   0.396  1.00  0.00    +0.102 A \n"
+    b"ENDROOT\n"
+    b"BRANCH   1   7\n"
+    b"ATOM      7  O   UNL     1       1.007   0.069  -0.898  1.00  0.00    -0.426 OA\n"
+    b"BRANCH   7   8\n"
+    b"ATOM      8  C   UNL     1       2.032   0.461  -0.044  1.00  0.00    +0.308 C \n"
+    b"ATOM      9  O   UNL     1       2.103   0.246   1.159  1.00  0.00    -0.252 OA\n"
+    b"ATOM     10  C   UNL     1       3.078   1.183  -0.840  1.00  0.00    +0.139 C \n"
+    b"ENDBRANCH   7   8\n"
+    b"ENDBRANCH   1   7\n"
+    b"BRANCH   6  11\n"
+    b"ATOM     11  C   UNL     1      -1.034   1.705   0.366  1.00  0.00    +0.339 C \n"
+    b"ATOM     12  O   UNL     1      -0.229   2.411  -0.214  1.00  0.00    -0.246 OA\n"
+    b"BRANCH  11  13\n"
+    b"ATOM     13  O   UNL     1      -2.036   2.259   1.076  1.00  0.00    -0.478 OA\n"
+    b"ATOM     14  H   UNL     1      -1.883   3.222   0.983  1.00  0.00    +0.297 HD\n"
+    b"ENDBRANCH  11  13\n"
+    b"ENDBRANCH   6  11\n"
+    b"TORSDOF 4\n"
+)
+
+
+@_owned
+def build_aspirin_demo_ligand() -> None:
+    data = ASPIRIN_DEMO_LIGAND_PDBQT
+    _check(len(data) == PIN_ASPIRIN_LIGAND_BYTES,
+           f"aspirin_demo_ligand.pdbqt is {len(data)} B, pinned {PIN_ASPIRIN_LIGAND_BYTES} B")
+    _write_if_changed(DATA_DIR / "aspirin_demo_ligand.pdbqt", data)
+
+
+@_owned
+def build_lysozyme_clean_receptor() -> None:
+    """Protein-only chain A copy of the pinned raw 1AKI receptor PDB.
+
+    Removes the 78 crystallographic waters (HETATM), CONECT/MASTER records
+    and keeps the original header + all 1,001 protein ATOM lines unchanged.
+    """
+    raw_path = DATA_DIR / "lysozyme_1aki.pdb"
+    if not raw_path.is_file():
+        # empty/--check tree: record the clean file as drift instead of
+        # crashing on the missing source PDB
+        _write_if_changed(DATA_DIR / "lysozyme_1aki_clean.pdb", b"")
+        return
+    raw = raw_path.read_text(encoding="utf-8").splitlines()
+    header: list[str] = []
+    atoms: list[str] = []
+    for line in raw:
+        if line.startswith("ATOM"):
+            atoms.append(line)
+        elif not atoms and line[:6].strip() not in {
+            "HETATM", "CONECT", "MASTER", "END", "TER",
+        }:
+            header.append(line)
+    remarks = [
+        "REMARK   1 CLEANED DEMO RECEPTOR: protein-only chain A copy of PDB 1AKI",
+        "REMARK   1 (hen egg-white lysozyme, 1.5 A). 78 crystallographic waters",
+        "REMARK   1 removed; protein coordinates unchanged; original header kept.",
+    ]
+    data = ("\n".join(header + remarks + atoms + ["TER", "END"]) + "\n").encode("utf-8")
+    _check(len(atoms) == 1001,
+           f"lysozyme_1aki_clean.pdb protein atoms {len(atoms)} != 1001")
+    _check(len(data) == PIN_CLEAN_RECEPTOR_BYTES,
+           f"lysozyme_1aki_clean.pdb is {len(data)} B, pinned {PIN_CLEAN_RECEPTOR_BYTES} B")
+    _write_if_changed(DATA_DIR / "lysozyme_1aki_clean.pdb", data)
+
+
+# ---------------------------------------------------------------------------
+# part36 demo-asset improvement -- extended ligand library (24 real drugs)
+# ---------------------------------------------------------------------------
+EXTENDED_LIGAND_TABLE = [
+    ("aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
+    ("ibuprofen", "CC(C)Cc1ccc(cc1)C(C)C(=O)O"),
+    ("paracetamol", "CC(=O)Nc1ccc(O)cc1"),
+    ("caffeine", "Cn1cnc2c1c(=O)n(C)c(=O)n2C"),
+    ("naproxen", "COc1ccc2cc(ccc2c1)C(C)C(=O)O"),
+    ("benzocaine", "CCOC(=O)c1ccc(N)cc1"),
+    ("coumarin", "O=C1Oc2ccccc2C=C1"),
+    ("vanillin", "COc1cc(C=O)ccc1O"),
+    ("metformin", "CN(C)C(=N)N=C(N)N"),
+    ("nicotine", "CN1CCCC1c1cccnc1"),
+    ("warfarin", "CC(=O)CC(c1ccccc1)c1c(O)c2ccccc2oc1=O"),
+    ("theophylline", "Cn1cnc2c1c(=O)[nH]c(=O)n2C"),
+    ("diclofenac", "O=C(O)Cc1ccccc1Nc1c(Cl)cccc1Cl"),
+    ("propranolol", "CC(C)NCC(O)COc1cccc2ccccc12"),
+    ("lidocaine", "CCN(CC)CC(=O)Nc1c(C)cccc1C"),
+    ("fluconazole", "OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F"),
+    ("captopril", "CC(CS)C(=O)N1CCCC1C(=O)O"),
+    ("omeprazole", "COc1ccc2[nH]c(S(=O)Cc3ncc(C)c(OC)c3C)nc2c1"),
+    ("sulfamethoxazole", "Cc1cc(NS(=O)(=O)c2ccc(N)cc2)no1"),
+    ("trimethoprim", "COc1cc(Cc2cnc(N)nc2N)cc(OC)c1OC"),
+    ("chloroquine", "CCN(CC)CCCC(C)Nc1ccnc2cc(Cl)ccc12"),
+    ("ciprofloxacin", "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O"),
+    ("acetazolamide", "CC(=O)Nc1nnc(S(N)(=O)=O)s1"),
+    ("furosemide", "NS(=O)(=O)c1cc(C(=O)O)c(NCc2ccco2)cc1Cl"),
+]
+
+
+@_owned
+def build_ligand_library_extended() -> None:
+    """24 RDKit-valid, canonical-unique named drugs for broader docking demos.
+
+    The 8-row ``ligand_library.csv`` stays byte-pinned for the notebooks;
+    this companion table adds 16 chemically diverse drugs (antimicrobials,
+    cardiovascular, CNS, metabolic) for ligand-preparation and screening
+    demos.
+    """
+    from rdkit import Chem
+
+    names = [name for name, _ in EXTENDED_LIGAND_TABLE]
+    smiles = [smi for _, smi in EXTENDED_LIGAND_TABLE]
+    mols = [Chem.MolFromSmiles(smi) for smi in smiles]
+    _check(all(mol is not None for mol in mols),
+           "ligand_library_extended.csv contains an invalid SMILES")
+    canonical = [Chem.MolToSmiles(mol) for mol in mols if mol is not None]
+    _check(len(set(names)) == len(names),
+           "ligand_library_extended.csv names must be unique")
+    _check(len(set(canonical)) == len(canonical),
+           "ligand_library_extended.csv canonical SMILES must be unique")
+    _check(len(names) == PIN_EXTENDED_LIGANDS,
+           f"ligand_library_extended.csv has {len(names)} rows, pinned {PIN_EXTENDED_LIGANDS}")
+    _write_frame(
+        DATA_DIR / "ligand_library_extended.csv",
+        pd.DataFrame({"name": names, "SMILES": smiles}),
+        index=False,
+    )
+
+
+# ---------------------------------------------------------------------------
 # complete_generative_workflow.ipynb -- cell 8 (embedded seed table)
 # ---------------------------------------------------------------------------
 SEED_TABLE = {
@@ -1206,6 +1377,88 @@ def verify() -> None:
     _check(invalid == {"not_a_smiles"},
            f"data_audit/ligand_library_planted.csv planted-invalid set {invalid}")
 
+    ext = read("ligand_library_extended.csv")
+    _check(ext.shape == (PIN_EXTENDED_LIGANDS, 2),
+           f"ligand_library_extended.csv shape {ext.shape} != ({PIN_EXTENDED_LIGANDS}, 2)")
+    _check(ext["name"].is_unique, "ligand_library_extended.csv names must be unique")
+    ext_mols = [Chem.MolFromSmiles(str(s)) for s in ext["SMILES"]]
+    _check(all(m is not None for m in ext_mols),
+           "ligand_library_extended.csv carries an invalid SMILES")
+    ext_canon = [Chem.MolToSmiles(m) for m in ext_mols if m is not None]
+    _check(len(set(ext_canon)) == len(ext_canon),
+           "ligand_library_extended.csv canonical SMILES must be unique")
+    _check(set(lig["SMILES"]) <= set(ext["SMILES"]),
+           "ligand_library_extended.csv must include the starter 8 ligands")
+
+    from pharmaml.docking.contacts import read_pdb_atoms, read_pdbqt_atoms
+    aspirin_pose = read_pdbqt_atoms(DATA_DIR / "aspirin_demo_ligand.pdbqt")
+    _check(len(aspirin_pose) == 14,
+           f"aspirin_demo_ligand.pdbqt has {len(aspirin_pose)} atoms, expected 14")
+    aspirin_text = (DATA_DIR / "aspirin_demo_ligand.pdbqt").read_text(encoding="utf-8")
+    _check("REMARK SMILES CC(=O)Oc1ccccc1C(=O)O" in aspirin_text
+           and "TORSDOF 4" in aspirin_text,
+           "aspirin_demo_ligand.pdbqt lost its SMILES remark or torsdof count")
+    clean_atoms = read_pdb_atoms(DATA_DIR / "lysozyme_1aki_clean.pdb")
+    _check(len(clean_atoms) == 1001,
+           f"lysozyme_1aki_clean.pdb has {len(clean_atoms)} atoms, expected 1001")
+    _check(all(atom.resname != "HOH" for atom in clean_atoms),
+           "lysozyme_1aki_clean.pdb must contain no waters")
+
+    # part37 -- real docking pair, ready ligands, real solubility, MD files,
+    # extended AMR and PK/PD demo assets.
+    receptor_pdbqt = (DATA_DIR / "lysozyme_1aki.pdbqt").read_text(encoding="utf-8")
+    _check(receptor_pdbqt.count("ATOM") == 1262,
+           "lysozyme_1aki.pdbqt must hold 1,262 prepared receptor atoms")
+    _check("HD" in receptor_pdbqt, "lysozyme_1aki.pdbqt lost its polar hydrogens")
+    vina_pose = read_pdbqt_atoms(DATA_DIR / "aspirin_docked_1aki_vina.pdbqt")
+    _check(len(vina_pose) == 14,
+           f"aspirin_docked_1aki_vina.pdbqt has {len(vina_pose)} atoms, expected 14")
+    vina_text = (DATA_DIR / "aspirin_docked_1aki_vina.pdbqt").read_text(encoding="utf-8")
+    _check("REMARK VINA RESULT:" in vina_text and vina_text.count("MODEL") == 9,
+           "aspirin_docked_1aki_vina.pdbqt must hold nine Vina poses")
+    for drug, expected_atoms in (
+        ("ibuprofen", 16), ("naproxen", 18), ("paracetamol", 13), ("caffeine", 14),
+    ):
+        atoms = read_pdbqt_atoms(DATA_DIR / f"{drug}_demo_ligand.pdbqt")
+        _check(len(atoms) == expected_atoms,
+               f"{drug}_demo_ligand.pdbqt has {len(atoms)} atoms, expected {expected_atoms}")
+        text = (DATA_DIR / f"{drug}_demo_ligand.pdbqt").read_text(encoding="utf-8")
+        _check("REMARK SMILES" in text and "TORSDOF" in text,
+               f"{drug}_demo_ligand.pdbqt lost its SMILES remark or torsdof")
+    solubility = read("delaney_solubility.csv")
+    _check(solubility.shape == (PIN_DELANEY_ROWS, 4),
+           f"delaney_solubility.csv shape {solubility.shape} != ({PIN_DELANEY_ROWS}, 4)")
+    _check(list(solubility.columns) == [
+        "compound_id", "SMILES", "logS_measured", "logS_esol_predicted"],
+        "delaney_solubility.csv columns drifted")
+    _check(solubility["logS_measured"].between(-12.0, 2.0).all(),
+           "delaney_solubility.csv measured values outside the physical range")
+    md_top = (DATA_DIR / "md_demo_topology.pdb").read_text(encoding="utf-8")
+    md_traj = (DATA_DIR / "md_demo_trajectory.pdb").read_text(encoding="utf-8")
+    _check(md_top.count("\nATOM") == 60 and md_traj.count("\nATOM") == 480,
+           "MD demo PDB atom counts drifted (expected 60 topology / 480 trajectory)")
+    _check(md_traj.count("MODEL") == 8,
+           "md_demo_trajectory.pdb must hold eight models")
+    from pharmaml.md.xvg import parse_xvg
+    colvar = parse_xvg(DATA_DIR / "md_demo_colvar.xvg")
+    _check(len(colvar.time) == 41, "md_demo_colvar.xvg must hold 41 rows")
+    amr_ext = read("amr_demo_cohort_extended.csv")
+    _check(len(amr_ext) == 26 and amr_ext["isolate_id"].nunique() == 12,
+           "amr_demo_cohort_extended.csv must hold 26 cells over 12 isolates")
+    _check(set(amr_ext["data_status"]) == {"SYNTHETIC_DEMO"},
+           "amr_demo_cohort_extended.csv must stay labelled SYNTHETIC_DEMO")
+    amr_text = (DATA_DIR / "amr_demo_amrfinder.txt").read_text(encoding="utf-8")
+    _check("blaCTX-M-15" in amr_text and "blaKPC-2" in amr_text,
+           "amr_demo_amrfinder.txt lost its resistance-gene rows")
+    pk_iv = read("pk_profile_iv.csv")
+    _check(len(pk_iv) == 49 and pk_iv["conc_ng_ml"].iloc[0] > 0,
+           "pk_profile_iv.csv must hold 49 rows starting at a positive C0")
+    pk_cov = read("pk_population_covariates.csv")
+    _check(len(pk_cov) == 120 and pk_cov["subject"].nunique() == 12,
+           "pk_population_covariates.csv must hold 12 subjects x 10 times")
+    _check({"age_years", "sex", "creatinine_clearance_ml_min"} <= set(pk_cov.columns),
+           "pk_population_covariates.csv lost its covariate columns")
+
     import json as _json
     selection = _json.loads((DATA_DIR / "selection_metadata.json").read_text())
     _check(selection.get("method") == "variance",
@@ -1430,6 +1683,276 @@ def build_amr_demo_cohort() -> None:
     _write_frame(DATA_DIR / "amr_demo_cohort.csv", frame, index=False)
 
 
+# ---------------------------------------------------------------------------
+# part37 -- remaining demo-asset follow-ups (real docking pair, real
+# solubility data, MD file demo, extended AMR + PK/PD, ready 3D ligands).
+# Immutable build inputs live under tools/demo_sources (pinned above).
+# ---------------------------------------------------------------------------
+def _source_bytes(name: str) -> bytes:
+    """Read an immutable build input and enforce its size + SHA-256 pin."""
+    source = DEMO_SOURCES_DIR / name
+    if not source.is_file():
+        _fail(f"immutable demo source missing: {source}")
+    data = source.read_bytes()
+    expected_size, expected_sha = PIN_DEMO_SOURCES[name]
+    _check(len(data) == expected_size,
+           f"{name} source is {len(data)} B, pinned {expected_size} B")
+    _check(hashlib.sha256(data).hexdigest() == expected_sha,
+           f"{name} source sha256 differs from its pin")
+    return data
+
+
+def _copy_demo_source(source_name: str, dest_name: str) -> None:
+    _write_if_changed(DATA_DIR / dest_name, _source_bytes(source_name))
+
+
+@_owned
+def build_prepared_receptor_pdbqt() -> None:
+    """Meeko-prepared chain-A 1AKI receptor PDBQT (ready for Vina/AD4)."""
+    _copy_demo_source("lysozyme_1aki.pdbqt", "lysozyme_1aki.pdbqt")
+
+
+@_owned
+def build_aspirin_docked_pose() -> None:
+    """Real Vina 1.2.7 output: nine aspirin poses in the 1AKI cleft."""
+    _copy_demo_source(
+        "aspirin_docked_1aki_vina.pdbqt", "aspirin_docked_1aki_vina.pdbqt"
+    )
+
+
+@_owned
+def build_ready_ligand_pdbqts() -> None:
+    """Four real 3D drug ligands (ibuprofen, naproxen, paracetamol, caffeine)."""
+    for name in ("ibuprofen", "naproxen", "paracetamol", "caffeine"):
+        dest = f"{name}_demo_ligand.pdbqt"
+        _copy_demo_source(dest, dest)
+
+
+@_owned
+def build_delaney_solubility() -> None:
+    """Real Delaney ESOL measured solubility (MIT-licensed source mirror).
+
+    Source: tools/demo_sources/delaney.csv (PatWalters/solubility, MIT,
+    Delaney 2004). CRLF is normalised and columns are renamed; values are
+    unchanged. Repeated structures exist in the source and stay visible
+    (they are part of the real data, not silently deduplicated).
+    """
+    raw = _source_bytes("delaney.csv").replace(b"\r\n", b"\n")
+    frame = pd.read_csv(io.BytesIO(raw))
+    frame = frame.rename(columns={
+        "Compound ID": "compound_id",
+        "measured log(solubility:mol/L)": "logS_measured",
+        "ESOL predicted log(solubility:mol/L)": "logS_esol_predicted",
+    })
+    frame = frame[["compound_id", "SMILES", "logS_measured", "logS_esol_predicted"]]
+    frame["compound_id"] = frame["compound_id"].astype(str).str.strip()
+    frame["SMILES"] = frame["SMILES"].astype(str).str.strip()
+    _check(len(frame) == PIN_DELANEY_ROWS,
+           f"delaney_solubility.csv has {len(frame)} rows, pinned {PIN_DELANEY_ROWS}")
+    _check(not frame.isna().any().any(), "delaney_solubility.csv has missing cells")
+    _write_frame(DATA_DIR / "delaney_solubility.csv", frame, index=False)
+
+
+def _md_demo_pdb(frames: list[np.ndarray]) -> str:
+    """Minimal valid PDB for 12 ALA residues x 5 atoms; one or many models."""
+    names = ("N", "CA", "C", "O", "CB")
+    offsets = ((0.0, 0.0, -0.8), (0.0, 0.0, 0.0), (0.0, 0.0, 0.8),
+               (0.0, 0.7, 1.0), (0.0, -0.7, 0.1))
+    lines: list[str] = []
+    if len(frames) > 1:
+        lines.append("REMARK   1 SYNTHETIC MD demo trajectory (12 ALA residues, 60 atoms)")
+    else:
+        lines.append("REMARK   1 SYNTHETIC MD demo topology (12 ALA residues, 60 atoms)")
+    for model_index, coords in enumerate(frames):
+        if len(frames) > 1:
+            lines.append(f"MODEL     {model_index + 1:4d}")
+        serial = 0
+        for residue in range(12):
+            for atom_index, (atom_name, offset) in enumerate(zip(names, offsets)):
+                serial += 1
+                x, y, z = coords[serial - 1]
+                lines.append(
+                    f"ATOM  {serial:5d} {atom_name:^4s} ALA A{residue + 1:4d}    "
+                    f"{x:8.3f}{y:8.3f}{z:8.3f}  1.00  0.00          "
+                    f"{atom_name[0]:>2s}"
+                )
+        lines.append("TER")
+        if len(frames) > 1:
+            lines.append("ENDMDL")
+    lines.append("END")
+    return "\n".join(lines) + "\n"
+
+
+@_owned
+def build_md_demo_assets() -> None:
+    """Synthetic but format-valid MD topology, multi-model trajectory, COLVAR."""
+    offsets = np.array(((0.0, 0.0, -0.8), (0.0, 0.0, 0.0), (0.0, 0.0, 0.8),
+                        (0.0, 0.7, 1.0), (0.0, -0.7, 0.1)))
+    base = np.zeros((60, 3), dtype=float)
+    for residue in range(12):
+        angle = np.deg2rad(residue * 100.0)
+        ca = np.array((2.3 * np.cos(angle), 2.3 * np.sin(angle), 1.5 * residue))
+        for atom_index in range(5):
+            base[residue * 5 + atom_index] = ca + offsets[atom_index]
+    topology = _md_demo_pdb([base])
+    frames: list[np.ndarray] = []
+    for frame_index in range(8):
+        phase = 2.0 * np.pi * frame_index / 8.0
+        motion = np.zeros_like(base)
+        for atom in range(base.shape[0]):
+            residue = atom // 5
+            amplitude = 0.12 + 0.035 * residue
+            motion[atom, 0] = amplitude * np.cos(phase + residue * 0.45)
+            motion[atom, 1] = amplitude * np.sin(phase + residue * 0.45)
+            motion[atom, 2] = 0.08 * np.sin(phase * 0.5 + residue * 0.3)
+        frames.append(base + motion)
+    trajectory = _md_demo_pdb(frames)
+    _write_if_changed(DATA_DIR / "md_demo_topology.pdb", topology.encode("utf-8"))
+    _write_if_changed(DATA_DIR / "md_demo_trajectory.pdb", trajectory.encode("utf-8"))
+    colvar_lines = [
+        "#! FIELDS time rmsd_A rg_A",
+        "#! SET min_rmsd_A 0.12",
+        "#! SET synthetic_demo true -- generated for the shipped MD demo",
+        "@ s0 legend \"C-alpha RMSD (A)\"",
+        "@ s1 legend \"Radius of gyration (A)\"",
+    ]
+    for step in range(41):
+        time_ns = 0.25 * step
+        rmsd = 0.18 + 0.55 * (1.0 - np.exp(-time_ns / 3.0)) + 0.05 * np.sin(time_ns * 2.2)
+        rg = 9.35 + 0.12 * np.sin(time_ns / 2.5) + 0.03 * np.cos(time_ns * 1.7)
+        colvar_lines.append(f"{time_ns:.2f} {rmsd:.4f} {rg:.4f}")
+    _write_if_changed(DATA_DIR / "md_demo_colvar.xvg",
+                      ("\n".join(colvar_lines) + "\n").encode("utf-8"))
+
+
+def make_pk_profile_iv(
+    dose: float = 250.0, vd: float = 35.0, ke: float = 0.35,
+    duration_h: float = 24.0, step_h: float = 0.5,
+    error_pct: float = 0.04, seed: int = 17,
+) -> pd.DataFrame:
+    """Synthetic one-compartment IV bolus profile (seeded, 4% noise)."""
+    rng = np.random.default_rng(seed)
+    times = np.arange(0.0, duration_h + step_h, step_h)
+    conc = (dose / vd) * np.exp(-ke * times)
+    conc *= 1.0 + rng.normal(scale=error_pct, size=times.size)
+    conc = np.clip(conc, 0.0, None)
+    return pd.DataFrame({"time_h": times, "conc_ng_ml": conc})
+
+
+def make_pk_population_covariates(
+    n_subjects: int = 12, seed: int = 23,
+) -> pd.DataFrame:
+    """Synthetic oral population PK with age, sex and creatinine clearance."""
+    rng = np.random.default_rng(seed)
+    times = np.array([0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 24.0])
+    ka = 1.2
+    cl_ref, v_ref = 4.2, 35.0
+    rows: list[dict[str, object]] = []
+    for index in range(n_subjects):
+        subject = f"S{index + 1:02d}"
+        weight = round(float(rng.uniform(52.0, 98.0)), 1)
+        age = int(rng.integers(24, 78))
+        sex = "female" if index % 2 == 0 else "male"
+        crcl = round(float(np.clip(95.0 - 0.55 * (age - 30) + rng.normal(0, 12), 35.0, 130.0)), 1)
+        dose = float((200.0, 250.0, 300.0)[index % 3])
+        rel = weight / 70.0
+        cl = cl_ref * rel**0.75 * (crcl / 100.0) ** 0.25 * float(np.exp(rng.normal(0.0, 0.12)))
+        vol = v_ref * rel * float(np.exp(rng.normal(0.0, 0.10)))
+        ke = cl / vol
+        conc = (
+            dose * ka / (vol * (ka - ke))
+            * (np.exp(-ke * times) - np.exp(-ka * times))
+        )
+        conc = conc * (1.0 + rng.normal(scale=0.05, size=times.size))
+        conc = np.clip(conc, 0.0, None)
+        for t, c in zip(times, conc, strict=False):
+            rows.append({
+                "subject": subject,
+                "time_h": float(t),
+                "conc_ng_ml": round(float(c), 6),
+                "dose_mg": dose,
+                "weight_kg": weight,
+                "age_years": age,
+                "sex": sex,
+                "creatinine_clearance_ml_min": crcl,
+            })
+    return pd.DataFrame(rows)
+
+
+@_owned
+def build_pkpd_extended() -> None:
+    """IV series + covariate-rich population table for PK/PD demos."""
+    _write_frame(DATA_DIR / "pk_profile_iv.csv", make_pk_profile_iv(), index=False)
+    _write_frame(
+        DATA_DIR / "pk_population_covariates.csv",
+        make_pk_population_covariates(), index=False,
+    )
+
+
+AMR_FINDER_EXTENDED_TEXT = (
+    "## AMRFinderPlus version 4.0.3, database 2024-01-31.1 -- SYNTHETIC DEMO\n"
+    "Protein identifier\tContig id\tStart\tStop\tStrand\tGene symbol\tSequence name\tElement type\tElement symbol\tClass\tSubclass\tMethod\tTarget length\tReference length\tCoverage\tIdentity\n"
+    "WP_1\tc1\t100\t200\t+\tTEM-1\tTEM-1\tAMR\tblaTEM-1\tBETA-LACTAM\tBETA-LACTAM\tEXACTX\t296\t296\t100.0\t100.0\n"
+    "WP_2\tc2\t400\t520\t+\tCTX-M-15\tCTX-M-15\tAMR\tblaCTX-M-15\tBETA-LACTAM\tCEPHALOSPORIN\tEXACTX\t291\t291\t100.0\t100.0\n"
+    "WP_3\tc3\t700\t980\t-\tKPC-2\tKPC-2\tAMR\tblaKPC-2\tBETA-LACTAM\tCARBAPENEM\tEXACTX\t293\t293\t99.7\t100.0\n"
+)
+
+
+def _amr_frame_from_panel(panel: tuple[tuple[str, str, str, str, str], ...]) -> pd.DataFrame:
+    from pharmaml.amr.ast import parse_reported_value
+    from pharmaml.amr.breakpoints import default_registry, interpret
+    from pharmaml.amr.isolates import IsolateRegistry
+    from pharmaml.amr.models import ASTMethod, ASTObservation, ASTValueUnit
+    from pharmaml.amr.taxonomy import get_organism
+
+    registry = IsolateRegistry()
+    registry.load_demo_cohort()
+    breakpoints = default_registry()
+    records: list[dict[str, object]] = []
+    for isolate_id, antimicrobial, method, reported, unit in panel:
+        iso = registry.get(isolate_id)
+        organism = get_organism(iso.tax_id)
+        value, operator = parse_reported_value(reported)
+        observation = ASTObservation(
+            isolate_id=isolate_id, antimicrobial=antimicrobial,
+            method=ASTMethod(method), value=value,
+            unit=ASTValueUnit(unit), operator=operator,
+        )
+        scope = ";".join(
+            s for s in (organism.scientific_name, organism.organism_group) if s
+        )
+        verdict = interpret(observation, scope, breakpoints)
+        records.append({
+            "isolate_id": iso.isolate_id,
+            "organism": organism.scientific_name,
+            "tax_id": iso.tax_id,
+            "specimen": iso.specimen.kind,
+            "source_site": iso.specimen.source_site,
+            "collected_at": iso.specimen.collected_at.isoformat(),
+            "subject_label": iso.subject_label,
+            "antimicrobial": antimicrobial,
+            "method": method,
+            "reported_value": reported,
+            "unit": unit,
+            "interpretation": verdict.category.value,
+            "data_status": "SYNTHETIC_DEMO",
+        })
+    return pd.DataFrame.from_records(records, columns=AMR_COHORT_COLUMNS)
+
+
+@_owned
+def build_amr_demo_extended() -> None:
+    """Extended synthetic AMR panel + multi-record AMRFinder demo fixture."""
+    from pharmaml.amr.isolates import EXTENDED_DEMO_AST_PANEL
+
+    frame = _amr_frame_from_panel(EXTENDED_DEMO_AST_PANEL)
+    _check(len(frame) == 26 and frame["isolate_id"].nunique() >= 10,
+           f"extended AMR cohort shape drifted: {frame.shape}")
+    _write_frame(DATA_DIR / "amr_demo_cohort_extended.csv", frame, index=False)
+    _write_if_changed(DATA_DIR / "amr_demo_amrfinder.txt",
+                      AMR_FINDER_EXTENDED_TEXT.encode("utf-8"))
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else list(argv)
     unknown = [a for a in argv if a != "--check"]
@@ -1439,8 +1962,16 @@ def main(argv: list[str] | None = None) -> None:
     _reset_stats()
     CHECK_ONLY["active"] = check_only
     ensure_pdbs()
+    build_lysozyme_clean_receptor()
     build_contacts_demo_ligand()
+    build_aspirin_demo_ligand()
+    build_prepared_receptor_pdbqt()
+    build_aspirin_docked_pose()
+    build_ready_ligand_pdbqts()
+    build_delaney_solubility()
+    build_md_demo_assets()
     build_amr_demo_cohort()
+    build_amr_demo_extended()
     build_qsar_classification()
     build_screening_library()
     build_library_with_descriptors()
@@ -1448,8 +1979,10 @@ def main(argv: list[str] | None = None) -> None:
     build_cellline_data()
     build_pk_profile()
     build_pk_population()
+    build_pkpd_extended()
     build_walkthrough_tables()
     build_ligand_library()
+    build_ligand_library_extended()
     build_seed_molecules()
     build_selection_metadata()
     build_docking_campaign()

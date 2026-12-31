@@ -178,3 +178,22 @@ DEMO_AST_PANEL: tuple[tuple[str, str, str, str, str], ...] = (
     ("ISO-000012", "ciprofloxacin", "broth_microdilution", "32", "mg/L"),
     ("ISO-000012", "erythromycin", "disk_diffusion", "6", "mm"),
 )
+
+#: Extended synthetic demo panel for the shipped ``amr_demo_cohort_extended.csv``
+#: catalog fixture (part37). The core 16-row ``DEMO_AST_PANEL`` above stays
+#: byte-identical for the /amr/isolates/demo-cohort lane and its tests; this
+#: adds 10 interpreted cells that cover more of the same synthetic isolates
+#: (A. baumannii, P. aeruginosa, a second S. aureus) and more antimicrobials.
+EXTENDED_DEMO_AST_PANEL: tuple[tuple[str, str, str, str, str], ...] = (
+    *DEMO_AST_PANEL,
+    ("ISO-000001", "ampicillin", "broth_microdilution", "8", "mg/L"),
+    ("ISO-000002", "ampicillin", "broth_microdilution", "8", "mg/L"),
+    ("ISO-000003", "gentamicin", "broth_microdilution", "1", "mg/L"),
+    ("ISO-000004", "gentamicin", "broth_microdilution", "1", "mg/L"),
+    ("ISO-000005", "ceftriaxone", "broth_microdilution", "1", "mg/L"),
+    ("ISO-000006", "meropenem", "broth_microdilution", "64", "mg/L"),
+    ("ISO-000007", "meropenem", "broth_microdilution", "64", "mg/L"),
+    ("ISO-000009", "vancomycin", "broth_microdilution", "1", "mg/L"),
+    ("ISO-000010", "linezolid", "broth_microdilution", "1", "mg/L"),
+    ("ISO-000011", "ceftriaxone", "broth_microdilution", "1", "mg/L"),
+)

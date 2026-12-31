@@ -149,6 +149,27 @@ describe("JobCenterCard", () => {
     expect(await screen.findByText(/"cv_mean": 0\.87/)).toBeInTheDocument();
   });
 
+  it("explains an evicted result and does not offer the Result button", async () => {
+    jobsMocks.list.mockResolvedValue({
+      jobs: [
+        job({
+          job_id: "job-102",
+          state: "COMPLETED",
+          progress: 100,
+          completed_at: "2026-11-25T09:10:00Z",
+          result_evicted: true,
+        }),
+      ],
+    });
+    render(<JobCenterCard />);
+    expect(
+      await screen.findByText(/evicted from the in-memory retention budget/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Fetch the result of/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("the result lane surfaces the backend's own 409 verbatim", async () => {
     jobsMocks.list.mockResolvedValue({
       jobs: [

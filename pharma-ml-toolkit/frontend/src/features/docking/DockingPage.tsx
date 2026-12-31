@@ -272,6 +272,28 @@ const SAMPLE_RECEPTOR_ATOMS_CSV = [
   "12 CB C PHE A 31 40.0 0.0 0.0 C",
 ].join("\n");
 
+const PDB_ONLY_RECORD_PREFIXES = [
+  "HEADER",
+  "TITLE ",
+  "CRYST1",
+  "SEQRES",
+  "COMPND",
+  "SOURCE ",
+] as const;
+
+/** PDB-only header records found in receptor text (empty for PDBQT). */
+function pdbOnlyRecordNames(text: string): string[] {
+  const hits = new Set<string>();
+  for (const line of text.split("\n")) {
+    for (const prefix of PDB_ONLY_RECORD_PREFIXES) {
+      if (line.startsWith(prefix)) {
+        hits.add(prefix.trim());
+      }
+    }
+  }
+  return [...hits].sort();
+}
+
 type DockMode = "job" | "sync";
 
 type ExportSource = "vina-poses" | "dock-rows";
@@ -1106,6 +1128,24 @@ export interface DockStageRequest {
   readonly nonce: number;
 }
 
+/** Route a loaded demo text-file sample to the lane it can actually fill. */
+export function demoTextTarget(payload: {
+  readonly sample_id: string;
+  readonly file_type: string;
+}): "dlg" | "ligand3d" | "receptor" | "copy" {
+  if (payload.file_type === "dlg") {
+    return "dlg";
+  }
+  if (payload.sample_id.endsWith("ligand-pdbqt")) {
+    return "ligand3d";
+  }
+  if (payload.file_type === "pdb" || payload.file_type === "pdbqt") {
+    return "receptor";
+  }
+  // README/overview or other text samples: copy-only, never a receptor
+  return "copy";
+}
+
 export interface DockingPageProps {
   /** The pending search request (null when none is pending). */
   readonly stageRequest?: DockStageRequest | null;
@@ -1582,6 +1622,32 @@ export function DockingPage({  stageRequest = null,
   }, [selectedSmiles, ligName, ligCharge, ligSeed]);
 
   // stage 3: the receptor preparation lane
+  const receptorPrepareOptions = useCallback(
+    (confirmBadRes: boolean) => ({
+      pdbqtText: receptorText,
+      format: receptorFormat,
+      filename: receptorFilename.trim() === "" ? "receptor.pdbqt" : receptorFilename.trim(),
+      removeWaters,
+      keepHetatm,
+      chain: receptorChain.trim() === "" ? null : receptorChain.trim(),
+      stripHydrogens,
+      // part25 Phase 5: the opt-in fallback + the grid-box center of
+      // stage 4 as the proximity reference (radius = half the box's
+      // largest dimension).
+      allowBadRes: receptorFormat === "pdb" && allowBadRes,
+      bindingSite: {
+        center: [centerX, centerY, centerZ] as [number, number, number],
+        radius: Math.max(sizeX, sizeY, sizeZ) / 2,
+      },
+      confirmBadRes,
+    }),
+    [
+      receptorText, receptorFormat, receptorFilename, removeWaters, keepHetatm,
+      receptorChain, stripHydrogens, allowBadRes, centerX, centerY, centerZ,
+      sizeX, sizeY, sizeZ,
+    ],
+  );
+
   const runReceptorPrepare = useCallback(
     async (confirmBadRes: boolean) => {
       setReceptorBusy(true);
@@ -1589,22 +1655,7 @@ export function DockingPage({  stageRequest = null,
       setBadResConfirm(null);
       try {
         const response = await dockingApi.receptorPrepare({
-          pdbqtText: receptorText,
-          format: receptorFormat,
-          filename: receptorFilename.trim() === "" ? "receptor.pdbqt" : receptorFilename.trim(),
-          removeWaters,
-          keepHetatm,
-          chain: receptorChain.trim() === "" ? null : receptorChain.trim(),
-          stripHydrogens,
-          // part25 Phase 5: the opt-in fallback + the grid-box center of
-          // stage 4 as the proximity reference (radius = half the box's
-          // largest dimension).
-          allowBadRes: receptorFormat === "pdb" && allowBadRes,
-          bindingSite: {
-            center: [centerX, centerY, centerZ],
-            radius: Math.max(sizeX, sizeY, sizeZ) / 2,
-          },
-          confirmBadRes,
+          ...receptorPrepareOptions(confirmBadRes),
         });
         setReceptorResult(response);
         setReceptorDigest(null);
@@ -1626,11 +1677,7 @@ export function DockingPage({  stageRequest = null,
         setReceptorBusy(false);
       }
     },
-    [
-      receptorText, receptorFormat, receptorFilename, removeWaters, keepHetatm,
-      receptorChain, stripHydrogens, allowBadRes, centerX, centerY, centerZ,
-      sizeX, sizeY, sizeZ,
-    ],
+    [receptorPrepareOptions],
   );
 
   const handleReceptorPrepare = useCallback(() => {
@@ -1708,6 +1755,11 @@ export function DockingPage({  stageRequest = null,
         // the same derived-from-text scene the paste lane renders)
         setReceptorText(await receptorImport.file.text());
         setReceptorFilename(receptorImport.name);
+        setReceptorResult({
+          report: response.receptor.report,
+          artifact: response.receptor.cleaned_artifact,
+        });
+        setReceptorDigest(null);
         const suffix = fileSuffixOf(receptorImport.name);
         if (suffix === ".pdb") {
           setReceptorFormat("pdb");
@@ -1900,6 +1952,52 @@ export function DockingPage({  stageRequest = null,
     }
   }, [objectiveName, objectiveScoresText, objectiveQed]);
 
+  // part36 follow-up — Run Docking and the campaign lane must hand the
+  // engine a genuine PDBQT receptor. An imported or prepared receptor's
+  // cleaned artifact is read back as text; a PDB receptor is prepared
+  // through the Meeko lane first; raw PDB in the PDBQT passthrough lane
+  // is refused before any job starts, with the corrective action named.
+  const resolveDockReceptor = useCallback(async (): Promise<string> => {
+    const pdbRecords = pdbOnlyRecordNames(receptorText);
+    if (receptorFormat === "pdbqt" && pdbRecords.length > 0) {
+      throw new Error(
+        `the receptor text is a PDB file, not a PDBQT structure — detected ` +
+          `PDB-only records (${pdbRecords.join(", ")}); select the pdb (Meeko) ` +
+          "preparation lane and prepare the receptor before docking",
+      );
+    }
+    if (receptorResult !== null) {
+      const download = await artifactsApi.download(
+        receptorResult.artifact.artifact_id,
+      );
+      const cleaned = await download.blob.text();
+      if (cleaned.trim() === "") {
+        throw new Error(
+          "the prepared receptor artifact is empty; prepare the receptor again",
+        );
+      }
+      return cleaned;
+    }
+    if (receptorFormat === "pdb") {
+      const prepared = await dockingApi.receptorPrepare(
+        receptorPrepareOptions(false),
+      );
+      setReceptorResult(prepared);
+      setReceptorDigest(null);
+      const download = await artifactsApi.download(
+        prepared.artifact.artifact_id,
+      );
+      const cleaned = await download.blob.text();
+      if (cleaned.trim() === "") {
+        throw new Error(
+          "receptor preparation returned an empty PDBQT artifact",
+        );
+      }
+      return cleaned;
+    }
+    return receptorText;
+  }, [receptorText, receptorFormat, receptorResult, receptorPrepareOptions]);
+
   // stage 6: the dock lane (job by default; sync answers directly)
   const handleDock = useCallback(async () => {
     if (spacingProblem !== null) {
@@ -1915,9 +2013,10 @@ export function DockingPage({  stageRequest = null,
     setDockJobId(null);
     setDockProgress([]);
     try {
+      const receptorPdbqt = await resolveDockReceptor();
       const response = await dockingApi.dock({
         smiles: ligands,
-        receptorPdbqt: receptorText,
+        receptorPdbqt,
         engine: dockEngine,
         center: [centerX, centerY, centerZ],
         size: [sizeX, sizeY, sizeZ],
@@ -1943,9 +2042,9 @@ export function DockingPage({  stageRequest = null,
     }
   }, [
     spacingProblem,
-    ligands, receptorText, dockEngine, centerX, centerY, centerZ,
-    sizeX, sizeY, sizeZ, gridSpacing, exhaustiveness, numModes, workers, dockSeed,
-    timeoutS, dockMode, gridProvenance,
+    ligands, receptorText, resolveDockReceptor, dockEngine, centerX, centerY,
+    centerZ, sizeX, sizeY, sizeZ, gridSpacing, exhaustiveness, numModes, workers,
+    dockSeed, timeoutS, dockMode, gridProvenance,
   ]);
 
   const handleDockResult = useCallback((result: unknown) => {
@@ -2029,10 +2128,11 @@ export function DockingPage({  stageRequest = null,
       if (typeof entries === "string") {
         throw new Error(entries);
       }
+      const receptorPdbqt = await resolveDockReceptor();
       const response = await dockingApi.campaignSubmit({
         campaignId: campaignIdInput.trim() === "" ? null : campaignIdInput.trim(),
         ligands: entries,
-        receptorPdbqt: receptorText,
+        receptorPdbqt,
         center: [centerX, centerY, centerZ],
         size: [sizeX, sizeY, sizeZ],
         spacing: gridSpacing,
@@ -2059,7 +2159,7 @@ export function DockingPage({  stageRequest = null,
   }, [
     parseCampaignEntries,
     campaignIdInput,
-    receptorText,
+    resolveDockReceptor,
     centerX,
     centerY,
     centerZ,
@@ -3022,12 +3122,25 @@ export function DockingPage({  stageRequest = null,
               setLigandText(payload.smiles.join("\n"));
             }}
             onTextLoaded={(payload) => {
-              if (payload.file_type === "dlg") {
+              const target = demoTextTarget(payload);
+              if (target === "dlg") {
                 setDlgText(payload.content);
-              } else {
-                // a PDB/PDBQT text sample fills the receptor lane
+              } else if (target === "ligand3d") {
+                // a ligand PDBQT feeds the 3D ligand viewer, never the
+                // receptor lane
+                setLigand3dText(payload.content);
+              } else if (target === "receptor") {
+                // a receptor PDB/PDBQT fills the receptor lane; set the
+                // lane's format + filename so the Meeko prepare and the
+                // dock preflight see the same structure the user loaded
                 setReceptorText(payload.content);
+                setReceptorFilename(payload.filename);
+                setReceptorFormat(payload.file_type === "pdb" ? "pdb" : "pdbqt");
+                setReceptorResult(null);
+                setReceptorDigest(null);
               }
+              // target === "copy": README/overview text — the dialog's own
+              // copy button handles it; do not misroute it into the receptor lane
             }}
           />
           {/* the §11.5 orientation lane — the page's own honesty
@@ -3329,7 +3442,11 @@ export function DockingPage({  stageRequest = null,
             <CardContent>
               <textarea
                 value={receptorText}
-                onChange={(event) => setReceptorText(event.target.value)}
+                onChange={(event) => {
+                  setReceptorText(event.target.value);
+                  setReceptorResult(null);
+                  setReceptorDigest(null);
+                }}
                 rows={8}
                 spellCheck={false}
                 aria-label={receptorStrings.receptorTextAria}
@@ -3341,7 +3458,11 @@ export function DockingPage({  stageRequest = null,
                   {receptorStrings.filenameLabel}
                   <input
                     value={receptorFilename}
-                    onChange={(event) => setReceptorFilename(event.target.value)}
+                    onChange={(event) => {
+                      setReceptorFilename(event.target.value);
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   />
                 </label>
@@ -3350,9 +3471,11 @@ export function DockingPage({  stageRequest = null,
                   <select
                     aria-label={receptorStrings.receptorFormatAria}
                     value={receptorFormat}
-                    onChange={(event) =>
-                      setReceptorFormat(event.target.value as "pdbqt" | "pdb")
-                    }
+                    onChange={(event) => {
+                      setReceptorFormat(event.target.value as "pdbqt" | "pdb");
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   >
                     <option value="pdbqt">
@@ -3365,7 +3488,11 @@ export function DockingPage({  stageRequest = null,
                   {receptorStrings.chainLabel}
                   <input
                     value={receptorChain}
-                    onChange={(event) => setReceptorChain(event.target.value)}
+                    onChange={(event) => {
+                      setReceptorChain(event.target.value);
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                     placeholder="A"
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   />
@@ -3374,7 +3501,11 @@ export function DockingPage({  stageRequest = null,
                   <input
                     type="checkbox"
                     checked={removeWaters}
-                    onChange={(event) => setRemoveWaters(event.target.checked)}
+                    onChange={(event) => {
+                      setRemoveWaters(event.target.checked);
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                   />
                   {receptorStrings.removeWatersCheck}
                 </label>
@@ -3382,7 +3513,11 @@ export function DockingPage({  stageRequest = null,
                   <input
                     type="checkbox"
                     checked={keepHetatm}
-                    onChange={(event) => setKeepHetatm(event.target.checked)}
+                    onChange={(event) => {
+                      setKeepHetatm(event.target.checked);
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                   />
                   {receptorStrings.keepHetatmCheck}
                 </label>
@@ -3390,7 +3525,11 @@ export function DockingPage({  stageRequest = null,
                   <input
                     type="checkbox"
                     checked={stripHydrogens}
-                    onChange={(event) => setStripHydrogens(event.target.checked)}
+                    onChange={(event) => {
+                      setStripHydrogens(event.target.checked);
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                   />
                   {receptorStrings.stripHydrogensCheck}
                 </label>
@@ -3406,7 +3545,11 @@ export function DockingPage({  stageRequest = null,
                     type="checkbox"
                     checked={allowBadRes}
                     disabled={receptorFormat !== "pdb"}
-                    onChange={(event) => setAllowBadRes(event.target.checked)}
+                    onChange={(event) => {
+                      setAllowBadRes(event.target.checked);
+                      setReceptorResult(null);
+                      setReceptorDigest(null);
+                    }}
                   />
                   {receptorStrings.badResiduesCheck}
                 </label>

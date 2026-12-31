@@ -371,3 +371,32 @@ def test_worker_system_exit_does_not_abort_manager_shutdown() -> None:
     assert record.state is JobState.FAILED
     assert manager.is_shutdown
 
+
+
+def test_completed_result_payloads_are_evicted_by_memory_budget() -> None:
+    """Phase 1: the 500-job metadata cap alone leaves result payloads unbounded."""
+    manager = JobManager(EventBus(), worker_threads=2, max_result_bytes=250_000)
+    records = []
+    try:
+        for index in range(4):
+            records.append(
+                manager.submit(
+                    "test.result-budget",
+                    "ml",
+                    lambda value=index: {"index": value, "blob": "x" * 100_000},
+                    expensive=False,
+                )
+            )
+        assert _wait_for(
+            lambda: all(record.state is JobState.COMPLETED for record in records),
+            timeout=10.0,
+        )
+        assert manager._retained_result_bytes <= 250_000
+        assert records[0].result is None
+        assert records[0].result_evicted is True
+        assert manager.get(records[-1].job_id) is records[-1]
+        assert records[-1].result is not None
+        assert records[-1].result["index"] == 3
+        assert records[-1].result_evicted is False
+    finally:
+        manager.shutdown(drain_timeout=3.0)

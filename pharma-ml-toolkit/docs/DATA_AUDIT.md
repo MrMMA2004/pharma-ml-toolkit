@@ -1,7 +1,8 @@
 # Data Audit — the shipped example-data database (1.2.46)
 
-The toolkit's `examples/data/` inventory is a small database: **13 CSVs, a
-14-folder docking campaign, and 2 PDB structures** — 43 files, ~720 KB.
+The toolkit's `examples/data/` inventory is a small database: **23 CSVs, a
+14-folder docking campaign, PDB structures, MD demo files, and PDBQT
+ligands/receptor** — 66 files, ~776 KB.
 Round **100x-103** audited every one of them for **gaps** (missing cells,
 ragged rows, coverage holes) and **errors** (invalid chemistry, impossible
 values, duplicate identities, drifted pins) with a 526-check independent

@@ -43,6 +43,7 @@ from __future__ import annotations
 import copy
 import inspect
 import logging
+import sys
 import threading
 import time
 import uuid
@@ -91,6 +92,7 @@ class JobRecord:
     progress: int = 0
     stage: str = "queued"
     result: Any = None
+    result_evicted: bool = False
     error: str | None = None
     attempts: int = 0
 
@@ -108,6 +110,7 @@ class JobRecord:
             "stage": self.stage,
             "configuration": self.configuration,
             "cancellation": self.cancellation,
+            "result_evicted": self.result_evicted,
             "error": self.error,
         }
 
@@ -121,16 +124,79 @@ class _JobHandle:
     record: JobRecord
     future: _Future | None = None
     cancel_event: threading.Event = field(default_factory=threading.Event)
+    result_bytes: int = 0
 
 
 _logger = logging.getLogger(__name__)
 
 _MAX_IN_MEMORY_JOBS = 500
+#: Total in-memory bytes of completed job result payloads. The 500-job
+#: metadata cap alone lets repeated large results accumulate without
+#: bound; terminal results are evicted oldest-first when this budget is
+#: crossed, while job metadata and the persisted SQLite history remain.
+_MAX_IN_MEMORY_RESULT_BYTES = 64 * 1024 * 1024
 _TERMINAL_JOB_STATES = {
     JobState.COMPLETED,
     JobState.FAILED,
     JobState.CANCELLED,
 }
+
+
+def _estimate_result_bytes(
+    value: Any,
+    depth: int = 0,
+    seen: set[int] | None = None,
+) -> int:
+    """Cheap bounded size estimate for one JSON-facing job result.
+
+    The estimate protects the live process without serialising the
+    payload a second time. Requests and numpy/pandas payloads expose
+    their byte sizes directly; plain containers are walked up to a
+    fixed depth with cycle protection.
+    """
+    if value is None:
+        return 0
+    if isinstance(value, (str, bytes, bytearray, memoryview)):
+        return sys.getsizeof(value)
+    if isinstance(value, (bool, int, float)):
+        return 28
+    nbytes = getattr(value, "nbytes", None)
+    if isinstance(nbytes, int):
+        return max(0, nbytes)
+    if value.__class__.__module__.startswith("pandas"):
+        memory_usage = getattr(value, "memory_usage", None)
+        if callable(memory_usage):
+            try:
+                usage = memory_usage(deep=False)
+                if hasattr(usage, "sum"):
+                    return int(usage.sum())
+                if isinstance(usage, (int, float)):
+                    return int(usage)
+            except Exception:  # pragma: no cover - defensive fallback
+                pass
+    if depth >= 12:
+        return sys.getsizeof(value)
+    if seen is None:
+        seen = set()
+    value_id = id(value)
+    if value_id in seen:
+        return 0
+    seen.add(value_id)
+    try:
+        if isinstance(value, dict):
+            total = 64
+            for key, child in value.items():
+                total += _estimate_result_bytes(key, depth + 1, seen)
+                total += _estimate_result_bytes(child, depth + 1, seen)
+            return total
+        if isinstance(value, (list, tuple, set, frozenset)):
+            total = 56
+            for child in value:
+                total += _estimate_result_bytes(child, depth + 1, seen)
+            return total
+        return sys.getsizeof(value)
+    finally:
+        seen.discard(value_id)
 
 
 class JobManager:
@@ -161,9 +227,12 @@ class JobManager:
         worker_threads: int = 4,
         persistence: Any = None,
         compute_scheduler: Any = None,
+        max_result_bytes: int = _MAX_IN_MEMORY_RESULT_BYTES,
     ) -> None:
         self._bus = bus
         self._jobs: dict[str, _JobHandle] = {}
+        self._max_result_bytes = max(0, int(max_result_bytes))
+        self._retained_result_bytes = 0
         # the deterministic eviction order (the r774 run-130 catch: the
         # wall-clock created_at string collapses on a fast runner where
         # hundreds of tiny submissions share one tick, turning the
@@ -222,30 +291,66 @@ class JobManager:
         first as soon as capacity is needed.
         """
         excess = len(self._jobs) - _MAX_IN_MEMORY_JOBS
-        if excess <= 0:
-            return
-        terminal = sorted(
-            (
+        if excess > 0:
+            terminal = sorted(
+                (
+                    handle
+                    for handle in self._jobs.values()
+                    if (
+                        handle.record.state in _TERMINAL_JOB_STATES
+                    )
+                ),
+                key=lambda handle: (
+                    self._submit_seq.get(handle.record.job_id, 0),
+                    handle.record.created_at,
+                    handle.record.job_id,
+                ),
+            )
+            for handle in terminal:
+                if excess <= 0:
+                    break
+                job_id = handle.record.job_id
+                if self._jobs.get(job_id) is handle:
+                    self._release_result_locked(handle)
+                    self._jobs.pop(job_id, None)
+                    self._submit_seq.pop(job_id, None)
+                    excess -= 1
+
+        # Result payloads carry their own byte budget: metadata retention
+        # alone cannot bound repeated large results. Evict oldest terminal
+        # payloads first; the job row, state and SQLite history stay.
+        while self._retained_result_bytes > self._max_result_bytes:
+            candidates = [
                 handle
                 for handle in self._jobs.values()
                 if (
                     handle.record.state in _TERMINAL_JOB_STATES
+                    and handle.result_bytes > 0
+                    and not handle.record.result_evicted
                 )
-            ),
-            key=lambda handle: (
-                self._submit_seq.get(handle.record.job_id, 0),
-                handle.record.created_at,
-                handle.record.job_id,
-            ),
-        )
-        for handle in terminal:
-            if excess <= 0:
+            ]
+            if not candidates:
                 break
-            job_id = handle.record.job_id
-            if self._jobs.get(job_id) is handle:
-                self._jobs.pop(job_id, None)
-                self._submit_seq.pop(job_id, None)
-                excess -= 1
+            oldest = min(
+                candidates,
+                key=lambda handle: (
+                    self._submit_seq.get(handle.record.job_id, 0),
+                    handle.record.created_at,
+                    handle.record.job_id,
+                ),
+            )
+            self._release_result_locked(oldest)
+
+    def _release_result_locked(self, handle: _JobHandle) -> None:
+        """Drop one terminal result payload while preserving job metadata."""
+        if handle.result_bytes <= 0:
+            return
+        self._retained_result_bytes = max(
+            0, self._retained_result_bytes - handle.result_bytes
+        )
+        handle.result_bytes = 0
+        handle.record.result = None
+        handle.record.result_evicted = True
 
     # -- submission ---------------------------------------------------
 
@@ -369,12 +474,15 @@ class JobManager:
                 )
 
                 result = fn(**run_kwargs)
+                result_bytes = _estimate_result_bytes(result)
                 with self._lock:
                     record.state = JobState.COMPLETED
                     record.completed_at = _now_iso()
                     record.stage = "completed"
                     record.progress = 100
                     record.result = result
+                    handle.result_bytes = result_bytes
+                    self._retained_result_bytes += result_bytes
                     self._prune_terminal_jobs_locked()
                 self._persist(record)
                 self._bus.publish(

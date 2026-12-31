@@ -162,9 +162,26 @@ export class JobTracker {
         void this.refreshNonTerminal(); // §13 reconnection recovery
       }
     });
+    if (this.entries.size > 0) {
+      this.startPollTimer();
+    }
+  }
+
+  private startPollTimer(): void {
+    if (!this.running || this.pollTimer !== null) {
+      return;
+    }
     this.pollTimer = setInterval(() => {
       void this.pollTick();
     }, this.opts.pollMs);
+  }
+
+  private stopPollTimerIfIdle(): void {
+    if (this.entries.size > 0 || this.pollTimer === null) {
+      return;
+    }
+    clearInterval(this.pollTimer);
+    this.pollTimer = null;
   }
 
   /** Stop tracking (idempotent; the stream itself is untouched). */
@@ -206,6 +223,7 @@ export class JobTracker {
         subscribers: new Set(),
       };
       this.entries.set(jobId, entry);
+      this.startPollTimer();
       void this.refresh(jobId);
     }
     entry.owners += 1;
@@ -218,6 +236,7 @@ export class JobTracker {
       if (tracked.owners <= 0) {
         tracked.subscribers.clear();
         this.entries.delete(jobId);
+        this.stopPollTimerIfIdle();
       }
     };
   }
