@@ -351,6 +351,45 @@ def test_campaign_cleanup_preserves_allowlisted_and_regex_matched_files(client):
         assert "ligands/b/debug.tmp" not in names
 
 
+
+def test_campaign_root_directory_is_a_valid_scope_for_inventory_and_distribution(client):
+    payload = _zip_bytes({
+        "results.csv": "name\\nroot\\n",
+        "shared/receptor.pdbqt": "receptor",
+        "ligand_a/pose.dlg": "pose a",
+        "ligand_b/pose.dlg": "pose b",
+    })
+    inventory = _campaign(
+        client,
+        payload,
+        "list",
+        "preview",
+        {"directory": ".", "extension": ".csv"},
+    )
+    assert inventory.status_code == 200, inventory.text
+    assert inventory.json()["rows"] == [{"name": "results"}]
+
+    distribution = _campaign(
+        client,
+        payload,
+        "distribute",
+        "preview",
+        {
+            "files": ["shared/receptor.pdbqt"],
+            "target_directory": ".",
+            "overwrite": False,
+        },
+    )
+    assert distribution.status_code == 200, distribution.text
+    assert distribution.json()["metrics"]["copies"] == 2
+    assert {
+        row["destination"] for row in distribution.json()["rows"]
+    } == {
+        "ligand_a/receptor.pdbqt",
+        "ligand_b/receptor.pdbqt",
+    }
+
+
 def test_campaign_upload_requires_session_token(client):
     payload = _zip_bytes({"a/r.dlg": "content"})
     response = client.post(
