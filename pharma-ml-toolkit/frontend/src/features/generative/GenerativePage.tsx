@@ -80,6 +80,7 @@ import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsC
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { MoleculeSurgeryPanel } from "@/features/generative/MoleculeSurgeryPanel";
 import { ReinventScoreTransformPanel } from "@/features/generative/ReinventScoreTransformPanel";
+import { SelfiesCodecPanel } from "@/features/generative/SelfiesCodecPanel";
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
  * workflow:
@@ -4453,7 +4454,9 @@ export function GenerativePage({
        * why the generative lanes over SELFIES need no validity filter.
        */}
       {stage === "selfies-robustness" && (
-      <section className="mt-12">
+      <>
+        <SelfiesCodecPanel />
+        <section className="mt-12">
         <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
           <span className="text-xs text-[var(--color-muted-foreground)]">
             VIZ-3&apos;s chem lane (kind selfies-robustness) over a
@@ -4601,7 +4604,8 @@ export function GenerativePage({
             ) : null}
           </CardContent>
         </Card>
-      </section>
+        </section>
+      </>
       )}
 
       {/*
