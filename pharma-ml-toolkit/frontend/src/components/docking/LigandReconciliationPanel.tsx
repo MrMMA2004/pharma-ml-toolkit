@@ -210,7 +210,7 @@ function DatasetSourceFields({
     <section className="min-w-0 space-y-2 rounded-md border border-[var(--color-border)] p-3">
       <p className="text-sm font-semibold">{title}</p>
       <label className={LABEL_CLASS} htmlFor={side + "-dataset"}>
-        Registered dataset
+        {side === "reference" ? "Reference dataset" : "Incoming dataset"}
         <select
           id={side + "-dataset"}
           className={FIELD_CLASS}
