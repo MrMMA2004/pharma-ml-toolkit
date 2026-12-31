@@ -579,3 +579,45 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     assert runner_labels == workspace_labels, (
         "installed GUI navigation inventory must match the shipped workspace registry"
     )
+
+
+@pytest.mark.checkout_only
+def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() -> None:
+    """The MSI PR gate must exercise the actual installed WebView2 host.
+
+    The process-only launch smoke is not enough: the installed bundle must
+    navigate the shipped workspace registry, load a demo Dataset, exercise
+    the scientific calculation and native save paths, and emit evidence
+    before the candidate is uninstalled.
+    """
+    src = _read(WORKFLOWS / "windows-release.yml")
+    step = src.split(
+        'name: "23e. Launch the installed host and run the installed WebView2 acceptance suite"',
+        1,
+    )[1].split('name: "23f. Uninstall candidate MSI and verify removal"', 1)[0]
+
+    for token in (
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "PHARMAML_STUDIO_DATA",
+        "node frontend/scripts/installed-studio-acceptance.mjs",
+        "--soak-minutes 0",
+        "--sample-interval-seconds 5",
+        "--report $acceptanceReport",
+        "gracefulHostClose",
+        "hostWasAliveBeforeClose",
+        "remainingSidecarsBeforeCleanup",
+        "if ($acceptanceExit -ne 0)",
+        "if (-not $gracefulClose)",
+        "if ($orphanCount -ne 0)",
+    ):
+        assert token in step, (
+            f"the installed WebView2 acceptance lane is missing {token!r}"
+        )
+
+    evidence = src.split(
+        'name: "23g. Upload candidate Windows installation evidence"',
+        1,
+    )[1].split("retention-days:", 1)[0]
+    assert "pharmaml-candidate-installed-acceptance.json" in evidence
+    assert "pharmaml-installed-smoke-export.csv" in evidence
