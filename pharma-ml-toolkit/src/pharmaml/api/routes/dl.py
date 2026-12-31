@@ -1355,6 +1355,31 @@ def autoencoder_encode(req: AutoencoderEncodeRequest, request: Request) -> dict:
         if dataset is None:
             raise HTTPException(status_code=404, detail="Unknown dataset_id.")
         X = dataset.X
+        expected_features = [str(column) for column in model_record.features]
+        actual_features = (
+            [str(column) for column in X.columns]
+            if hasattr(X, "columns")
+            else []
+        )
+        if expected_features and actual_features:
+            missing = [column for column in expected_features if column not in actual_features]
+            extra = [column for column in actual_features if column not in expected_features]
+            if missing or extra:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "the new dataset's autoencoder feature contract does not match "
+                        f"the trained model; missing={missing}, extra={extra}"
+                    ),
+                )
+            # Names, not just width, establish feature identity. Align a
+            # reordered dataset to the exact training order before inference.
+            X = X.loc[:, expected_features]
+        elif expected_features and not actual_features:
+            raise HTTPException(
+                status_code=422,
+                detail="the selected dataset does not expose feature column names required by this autoencoder",
+            )
         X_arr = X.to_numpy() if hasattr(X, "to_numpy") else np.asarray(X)
     else:
         try:
