@@ -716,39 +716,47 @@ jobs:
           $env:PHARMAML_STUDIO_DATA = $studioData
 
           $proc = Start-Process -FilePath $env:CANDIDATE_HOST_EXE -WorkingDirectory $env:CANDIDATE_INSTALL_ROOT -PassThru
-          $deadline = (Get-Date).AddSeconds(150)
-          $backendSeen = $false
-          while ((Get-Date) -lt $deadline) {
-            if ($proc.HasExited) { throw "Installed Tauri host exited early: $($proc.ExitCode)" }
-            if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
-              $backendSeen = $true
-              break
-            }
-            Start-Sleep -Seconds 3
-          }
-          if (-not $backendSeen) { throw "Installed app did not spawn pharmaml-backend within 150 seconds" }
-
           $acceptanceExit = -1
           $gracefulClose = $false
+          $hostWasAliveBeforeClose = $false
           $orphanCount = -1
           try {
+            $deadline = (Get-Date).AddSeconds(150)
+            $backendSeen = $false
+            while ((Get-Date) -lt $deadline) {
+              $proc.Refresh()
+              if ($proc.HasExited) {
+                throw "Installed Tauri host exited early: $($proc.ExitCode)"
+              }
+              if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+                $backendSeen = $true
+                break
+              }
+              Start-Sleep -Seconds 3
+            }
+            if (-not $backendSeen) {
+              throw "Installed app did not spawn pharmaml-backend within 150 seconds"
+            }
+
             Start-Sleep -Seconds 10
             node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
             $acceptanceExit = $LASTEXITCODE
           } finally {
+            $proc.Refresh()
             $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
             if ($hostProcess) {
+              $hostWasAliveBeforeClose = $true
               $null = $proc.CloseMainWindow()
               $deadline = (Get-Date).AddSeconds(45)
               while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
                 Start-Sleep -Seconds 2
+                $proc.Refresh()
               }
             }
-            if ($proc.HasExited) {
-              $gracefulClose = $true
-            } else {
+            $proc.Refresh()
+            $gracefulClose = $hostWasAliveBeforeClose -and $proc.HasExited
+            if (-not $proc.HasExited) {
               Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-              Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
             }
 
             $deadline = (Get-Date).AddSeconds(45)
@@ -760,20 +768,23 @@ jobs:
             $orphanCount = $orphans.Count
             if ($orphans.Count -gt 0) {
               Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 2
             }
 
             $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            $hostSample = $null
+            if ($hostProcess) {
+              $hostSample = [ordered]@{
+                pid = $hostProcess.Id
+                workingSetMB = [math]::Round($hostProcess.WorkingSet64 / 1MB, 1)
+                privateMB = [math]::Round($hostProcess.PrivateMemorySize64 / 1MB, 1)
+                cpuS = [math]::Round($hostProcess.CPU, 2)
+              }
+            }
             $sidecars = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
             $sample = [ordered]@{
               sampledAt = (Get-Date -Format o)
-              host = if ($hostProcess) {
-                [ordered]@{
-                  pid = $hostProcess.Id
-                  workingSetMB = [math]::Round($hostProcess.WorkingSet64 / 1MB, 1)
-                  privateMB = [math]::Round($hostProcess.PrivateMemorySize64 / 1MB, 1)
-                  cpuS = [math]::Round($hostProcess.CPU, 2)
-                }
-              } else { $null }
+              host = $hostSample
               sidecars = @($sidecars | ForEach-Object {
                 [ordered]@{
                   pid = $_.Id
@@ -782,6 +793,7 @@ jobs:
                 }
               })
               installedGuiAcceptanceExit = $acceptanceExit
+              hostWasAliveBeforeClose = $hostWasAliveBeforeClose
               gracefulHostClose = $gracefulClose
               remainingSidecarsBeforeCleanup = $orphanCount
             }
@@ -789,7 +801,7 @@ jobs:
           }
 
           if ($acceptanceExit -ne 0) { throw "Installed WebView2 acceptance failed with exit $acceptanceExit; see $acceptanceReport" }
-          if (-not $gracefulClose) { throw "Installed host required forced termination instead of graceful close" }
+          if (-not $gracefulClose) { throw "Installed host crashed or did not close gracefully" }
           if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
           if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
           Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspace navigation, dataset import/inspect, plots, Top-K, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes."
