@@ -57,6 +57,7 @@ import { ApiError } from "@/services/api/client";
 import { datasetsApi } from "@/services/datasets/client";
 import type { DatasetView } from "@/services/datasets/client";
 import { mlApi } from "@/services/ml/client";
+import { dlApi, parseGnnInlineGraphs } from "@/services/dl/client";
 import type {
   ImportBundleResponse,
   ModelCatalogEntry,
@@ -537,6 +538,15 @@ function ApplyLane({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ApplyResult | null>(null);
 
+  if (
+    model.model_family === "graph" ||
+    model.model_family === "sequence_cnn" ||
+    model.model_family === "tabular_autoencoder" ||
+    model.model_family === "dmpnn"
+  ) {
+    return <SpecializedApplyLane model={model} datasets={datasets} datasetsError={datasetsError} />;
+  }
+
   const runPredict = useCallback(async () => {
     if (datasetId === "") {
       return;
@@ -619,6 +629,235 @@ function ApplyLane({
       <p className="mt-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
         {strings.applyNote}
       </p>
+    </section>
+  );
+}
+
+/**
+ * Specialized DL import/apply lane. The model family decides the input
+ * contract; graph tensors, sequence tensors, molecular SMILES and
+ * tabular autoencoder rows never fall through to /ml/predict.
+ */
+function SpecializedApplyLane({
+  model,
+  datasets,
+  datasetsError,
+}: {
+  readonly model: TrainedModelView;
+  readonly datasets: readonly DatasetView[] | null;
+  readonly datasetsError: string | null;
+}) {
+  const { t } = useTranslation();
+  const strings = t.modelRegistry;
+  const family = model.model_family ?? "";
+  const [datasetId, setDatasetId] = useState("");
+  const [columns, setColumns] = useState<readonly string[]>([]);
+  const [smilesColumn, setSmilesColumn] = useState(model.features[0] ?? "");
+  const [inputText, setInputText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (family !== "dmpnn" || datasetId === "") {
+      setColumns([]);
+      return;
+    }
+    let active = true;
+    datasetsApi.view(datasetId).then((view) => {
+      if (!active) return;
+      setColumns(view.columns);
+      setSmilesColumn((previous) => {
+        if (previous !== "" && view.columns.includes(previous)) return previous;
+        return model.features.find((feature) => view.columns.includes(feature))
+          ?? "";
+      });
+    }).catch((err) => {
+      if (active) setError(describeError(err));
+    });
+    return () => {
+      active = false;
+    };
+  }, [datasetId, family, model.features]);
+
+  const runPredict = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      let answer: unknown;
+      if (family === "tabular_autoencoder") {
+        if (datasetId === "") throw new Error("Select a new dataset first.");
+        answer = await dlApi.autoencoderEncode({
+          modelId: model.model_id,
+          datasetId,
+          topK: 10,
+        });
+      } else if (family === "dmpnn") {
+        if (datasetId === "" || smilesColumn === "") {
+          throw new Error("Select a dataset and its SMILES column.");
+        }
+        const column = await datasetsApi.column(datasetId, smilesColumn, 500);
+        if (column.truncated) {
+          throw new Error(
+            "This dataset exceeds the 500-row prediction limit for this lane. Create a smaller registered dataset; no partial prediction was submitted.",
+          );
+        }
+        const smiles = column.values.map((value) =>
+          typeof value === "string" ? value : String(value ?? ""),
+        );
+        answer = await dlApi.mpnnPredict({ modelId: model.model_id, smiles });
+      } else if (family === "graph") {
+        const inline = parseGnnInlineGraphs(inputText, "predict");
+        if (inline === null || inline.graphs.length === 0) {
+          throw new Error('Provide graph JSON in the form {"graphs":[{"x":[...],"edge_index":[...]}]}.');
+        }
+        answer = await dlApi.gnnPredict({
+          modelId: model.model_id,
+          graphs: inline.graphs,
+          probabilities: true,
+        });
+      } else if (family === "sequence_cnn") {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(inputText);
+        } catch {
+          throw new Error("Sequence input must be valid JSON.");
+        }
+        const root = typeof parsed === "object" && parsed !== null
+          ? parsed as Record<string, unknown>
+          : null;
+        const rows = Array.isArray(parsed)
+          ? parsed
+          : (root && Array.isArray(root["sequences"]) ? root["sequences"] : null);
+        if (rows === null || rows.length === 0) {
+          throw new Error('Provide sequence JSON in the form {"sequences":[{"steps":[[0.1,0.2],[0.3,0.4]]}]} .');
+        }
+        const sequences = rows.map((row, index) => {
+          const item = typeof row === "object" && row !== null
+            ? row as Record<string, unknown>
+            : null;
+          const steps = Array.isArray(row) ? row : item?.["steps"];
+          if (!Array.isArray(steps) || steps.length === 0) {
+            throw new Error(`Sequence ${index + 1} has no steps array.`);
+          }
+          return steps.map((step, stepIndex) => {
+            if (
+              !Array.isArray(step) ||
+              step.length === 0 ||
+              step.some((value) => typeof value !== "number" || !Number.isFinite(value))
+            ) {
+              throw new Error(`Sequence ${index + 1}, step ${stepIndex + 1} must be a non-empty finite numeric vector.`);
+            }
+            return step as number[];
+          });
+        });
+        answer = await dlApi.cnnPredict({
+          modelId: model.model_id,
+          sequences,
+          probabilities: model.task === "classification",
+        });
+      } else {
+        throw new Error(`Unsupported imported model family: ${family || "unknown"}.`);
+      }
+      const serialized = JSON.stringify(answer, null, 2);
+      setResult(serialized.length > 2500 ? serialized.slice(0, 2500) + "\\n… output preview truncated" : serialized);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setBusy(false);
+    }
+  }, [datasetId, family, inputText, model.features, model.model_id, model.task, smilesColumn]);
+
+  const datasetPicker = (
+    <label className="text-xs text-[var(--color-muted-foreground)]">
+      {strings.applyDatasetLabel}
+      <select
+        value={datasetId}
+        onChange={(event) => setDatasetId(event.target.value)}
+        className="mt-1 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+      >
+        <option value="">{strings.applyDatasetPlaceholder}</option>
+        {(datasets ?? []).map((dataset) => (
+          <option key={dataset.dataset_id} value={dataset.dataset_id}>
+            {dataset.name} · {dataset.dataset_id}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <section aria-label={strings.applySectionAria} className="mt-2 min-w-0">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+        {strings.applyHeading} · {family}
+      </div>
+      {datasetsError !== null ? <ErrorBanner message={datasetsError} /> : null}
+      {family === "tabular_autoencoder" ? (
+        datasetPicker
+      ) : family === "dmpnn" ? (
+        <div className="flex flex-wrap items-end gap-2">
+          {datasetPicker}
+          <label className="text-xs text-[var(--color-muted-foreground)]">
+            SMILES column
+            <select
+              value={smilesColumn}
+              onChange={(event) => setSmilesColumn(event.target.value)}
+              disabled={datasetId === "" || columns.length === 0}
+              className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+            >
+              <option value="">Select column</option>
+              {columns.map((column) => <option key={column} value={column}>{column}</option>)}
+            </select>
+          </label>
+          <p className="basis-full text-[11px] text-[var(--color-muted-foreground)]">
+            The complete selected column is read before prediction. This UI lane accepts at most 500 rows and refuses truncated data.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <label className="block text-xs text-[var(--color-muted-foreground)]">
+            {family === "graph" ? "New graph batch (JSON)" : "New sequence batch (JSON)"}
+          </label>
+          <textarea
+            value={inputText}
+            onChange={(event) => setInputText(event.target.value)}
+            rows={5}
+            placeholder={
+              family === "graph"
+                ? '{"graphs":[{"x":[[1,0],[0,1]],"edge_index":[[0,1],[1,0]]}]}'
+                : '{"sequences":[{"steps":[[0.1,0.2],[0.3,0.4]]}]}'
+            }
+            aria-label={family === "graph" ? "new graph batch JSON" : "new sequence batch JSON"}
+            className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+          />
+          <p className="text-[11px] text-[var(--color-muted-foreground)]">
+            Preserve the input shape used during training: graph node-feature width or sequence channel count and step layout must match.
+          </p>
+        </div>
+      )}
+      <div className="mt-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={
+            busy ||
+            ((family === "tabular_autoencoder") && datasetId === "") ||
+            (family === "dmpnn" && (datasetId === "" || smilesColumn === "")) ||
+            ((family === "graph" || family === "sequence_cnn") && inputText.trim() === "")
+          }
+          onClick={() => void runPredict()}
+          className="h-7 px-2 text-[11px]"
+        >
+          {busy ? strings.applyPredictingLabel : strings.applyPredictButton}
+        </Button>
+      </div>
+      {error !== null ? <div className="mt-2"><ErrorBanner message={error} /></div> : null}
+      {result !== null ? (
+        <pre role="status" className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-2 text-[10px] leading-relaxed text-[var(--color-muted-foreground)]">
+          {result}
+        </pre>
+      ) : null}
     </section>
   );
 }
