@@ -701,11 +701,20 @@ jobs:
           python packaging/windows/frozen_feature_probe.py --dist "$env:CANDIDATE_SIDECAR_DIR"
           if ($LASTEXITCODE -ne 0) { throw "Installed sidecar feature/resource probe failed" }
 
-      - name: "23e. Launch and close the installed Windows host"
+      - name: "23e. Launch the installed host and run the installed WebView2 acceptance suite"
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $cdpPort = 9223
+          $webviewData = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-webview"
+          $studioData = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-data"
+          $acceptanceReport = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-installed-acceptance.json"
+          New-Item -ItemType Directory -Force $webviewData, $studioData | Out-Null
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
+          $env:WEBVIEW2_USER_DATA_FOLDER = $webviewData
+          $env:PHARMAML_STUDIO_DATA = $studioData
+
           $proc = Start-Process -FilePath $env:CANDIDATE_HOST_EXE -WorkingDirectory $env:CANDIDATE_INSTALL_ROOT -PassThru
           $deadline = (Get-Date).AddSeconds(150)
           $backendSeen = $false
@@ -718,47 +727,72 @@ jobs:
             Start-Sleep -Seconds 3
           }
           if (-not $backendSeen) { throw "Installed app did not spawn pharmaml-backend within 150 seconds" }
-          Start-Sleep -Seconds 20
-          $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-          if (-not $hostProcess) { throw "Installed host did not survive the 20-second sample interval" }
-          $sidecars = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
-          $sample = [ordered]@{
-            sampledAt = (Get-Date -Format o)
-            host = [ordered]@{
-              pid = $hostProcess.Id
-              workingSetMB = [math]::Round($hostProcess.WorkingSet64 / 1MB, 1)
-              privateMB = [math]::Round($hostProcess.PrivateMemorySize64 / 1MB, 1)
-              cpuS = [math]::Round($hostProcess.CPU, 2)
-            }
-            sidecars = @($sidecars | ForEach-Object {
-              [ordered]@{
-                pid = $_.Id
-                workingSetMB = [math]::Round($_.WorkingSet64 / 1MB, 1)
-                cpuS = [math]::Round($_.CPU, 2)
+
+          $acceptanceExit = -1
+          $gracefulClose = $false
+          $orphanCount = -1
+          try {
+            Start-Sleep -Seconds 10
+            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
+            $acceptanceExit = $LASTEXITCODE
+          } finally {
+            $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            if ($hostProcess) {
+              $null = $proc.CloseMainWindow()
+              $deadline = (Get-Date).AddSeconds(45)
+              while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
+                Start-Sleep -Seconds 2
               }
-            })
-          }
-          $sample | ConvertTo-Json -Depth 5 |
-            Set-Content (Join-Path $env:RUNNER_TEMP "pharmaml-candidate-resource-sample.json")
-          $null = $proc.CloseMainWindow()
-          $deadline = (Get-Date).AddSeconds(45)
-          while (-not $proc.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
-          if (-not $proc.HasExited) {
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
-            throw "Installed host did not close gracefully within 45 seconds"
-          }
-          $deadline = (Get-Date).AddSeconds(45)
-          $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
-          while ($orphans.Count -gt 0 -and (Get-Date) -lt $deadline) {
-            Start-Sleep -Seconds 3
+            }
+            if ($proc.HasExited) {
+              $gracefulClose = $true
+            } else {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+            }
+
+            $deadline = (Get-Date).AddSeconds(45)
             $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            while ($orphans.Count -gt 0 -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Seconds 3
+              $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            }
+            $orphanCount = $orphans.Count
+            if ($orphans.Count -gt 0) {
+              Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+            }
+
+            $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            $sidecars = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            $sample = [ordered]@{
+              sampledAt = (Get-Date -Format o)
+              host = if ($hostProcess) {
+                [ordered]@{
+                  pid = $hostProcess.Id
+                  workingSetMB = [math]::Round($hostProcess.WorkingSet64 / 1MB, 1)
+                  privateMB = [math]::Round($hostProcess.PrivateMemorySize64 / 1MB, 1)
+                  cpuS = [math]::Round($hostProcess.CPU, 2)
+                }
+              } else { $null }
+              sidecars = @($sidecars | ForEach-Object {
+                [ordered]@{
+                  pid = $_.Id
+                  workingSetMB = [math]::Round($_.WorkingSet64 / 1MB, 1)
+                  cpuS = [math]::Round($_.CPU, 2)
+                }
+              })
+              installedGuiAcceptanceExit = $acceptanceExit
+              gracefulHostClose = $gracefulClose
+              remainingSidecarsBeforeCleanup = $orphanCount
+            }
+            $sample | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $env:RUNNER_TEMP "pharmaml-candidate-resource-sample.json")
           }
-          if ($orphans.Count -gt 0) {
-            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
-            throw "Installed backend sidecar survived graceful host close"
-          }
-          Write-Host "INSTALLED HOST LIFECYCLE VERIFIED: launch, sidecar, close, zero orphans"
+
+          if ($acceptanceExit -ne 0) { throw "Installed WebView2 acceptance failed with exit $acceptanceExit; see $acceptanceReport" }
+          if (-not $gracefulClose) { throw "Installed host required forced termination instead of graceful close" }
+          if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
+          if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
+          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspace navigation, dataset import/inspect, plots, Top-K, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes."
 
       - name: "23f. Uninstall candidate MSI and verify removal"
         if: always() && github.event_name == 'pull_request'
@@ -793,6 +827,8 @@ jobs:
             ${{ runner.temp }}/pharmaml-candidate-msi-install.log
             ${{ runner.temp }}/pharmaml-candidate-installed-tree.txt
             ${{ runner.temp }}/pharmaml-candidate-resource-sample.json
+            ${{ runner.temp }}/pharmaml-candidate-installed-acceptance.json
+            ${{ runner.temp }}/pharmaml-installed-smoke-export.csv
           if-no-files-found: warn
           retention-days: 14
 
