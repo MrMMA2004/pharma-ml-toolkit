@@ -123,11 +123,9 @@ describe("ExperimentProvenancePanel", () => {
 
     await user.clear(screen.getByLabelText("Declared split strategy"));
     await user.type(screen.getByLabelText("Declared split strategy"), "scaffold-grouped");
-    await user.clear(screen.getByLabelText("Declared parameters JSON"));
-    await user.type(
-      screen.getByLabelText("Declared parameters JSON"),
-      '{"model":"ridge","seed":"42"}',
-    );
+    fireEvent.change(screen.getByLabelText("Declared parameters JSON"), {
+      target: { value: '{"model":"ridge","seed":"42"}' },
+    });
     await user.click(screen.getByRole("button", { name: "Create declared manifest" }));
 
     await waitFor(() => expect(mocks.declaredManifest).toHaveBeenCalledWith({
