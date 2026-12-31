@@ -721,6 +721,11 @@ export function DatasetsPage({
   // the same derived-registration lane)
   const [regFeaturization, setRegFeaturization] = useState<RegisterFeaturization>("descriptors");
   const [ffFamilies, setFfFamilies] = useState<readonly FeatureFrameFamily[]>(["ecfp"]);
+  // The 3D shape family exposes the backend ETKDG conformer count (1–10).
+  const [ffConformerText, setFfConformerText] = useState("3");
+  const ffConformerCount = Number(ffConformerText);
+  const ffConformerCountValid = Number.isInteger(ffConformerCount) && ffConformerCount >= 1 && ffConformerCount <= 10;
+  const ffNeedsConformers = ffFamilies.includes("shape_3d");
   const [ffReport, setFfReport] = useState<FeatureFrameReport | null>(null);
   // part27 Phase 9 — the pre-run plan estimate for the feature-frame
   // lane: which knobs each family actually consumes, the planned
@@ -1575,6 +1580,10 @@ export function DatasetsPage({
           setRegError("pick at least one feature family first");
           return;
         }
+        if (ffNeedsConformers && !ffConformerCountValid) {
+          setRegError("3D conformers must be an integer from 1 to 10.");
+          return;
+        }
         const response = await chemistryApi.registerFeatureFrames(selectedId, {
           column: smilesColumn,
           families: ffFamilies,
@@ -1582,7 +1591,7 @@ export function DatasetsPage({
           morganBits: nBits,
           asCounts,
           includeChirality,
-          nConformers: 3,
+          nConformers: ffNeedsConformers ? ffConformerCount : 3,
           nJobs: 1,
           target: null,
           mode: "job",
@@ -1612,7 +1621,7 @@ export function DatasetsPage({
     } finally {
       setRegBusy(false);
     }
-  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, regBusy]);
+  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, ffConformerText, ffConformerCount, ffConformerCountValid, ffNeedsConformers, regBusy]);
 
   // part27 Phase 9 — the pre-run estimate for the feature-frame card:
   // the engine's own plan answers the per-family widths, the control
@@ -1624,7 +1633,13 @@ export function DatasetsPage({
     if (regFeaturization !== "feature-frame" || ffFamilies.length === 0 || selected === null) {
       return;
     }
+    if (ffNeedsConformers && !ffConformerCountValid) {
+      setFfEstimate(null);
+      setFfEstimateError("3D conformers must be an integer from 1 to 10.");
+      return;
+    }
     const nRows = selected.shape[0];
+    const conformerCount = ffNeedsConformers ? ffConformerCount : 3;
     let cancelled = false;
     chemistryApi
       .featureFramesEstimate(ffFamilies, nRows, {
@@ -1632,7 +1647,7 @@ export function DatasetsPage({
         morganBits: nBits,
         asCounts,
         includeChirality,
-        nConformers: 3,
+        nConformers: conformerCount,
       })
       .then((estimate) => {
         if (!cancelled) {
@@ -1649,7 +1664,7 @@ export function DatasetsPage({
     return () => {
       cancelled = true;
     };
-  }, [regFeaturization, ffFamilies, selected, radius, nBits, asCounts, includeChirality]);
+  }, [regFeaturization, ffFamilies, selected, radius, nBits, asCounts, includeChirality, ffConformerCount, ffNeedsConformers, ffConformerCountValid]);
 
   const handleRegisterFramesResult = useCallback(
     (result: unknown) => {
@@ -3408,7 +3423,7 @@ export function DatasetsPage({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid || (regFeaturization === "feature-frame" && ffFamilies.length === 0)}
+                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid || (regFeaturization === "feature-frame" && (ffFamilies.length === 0 || (ffNeedsConformers && !ffConformerCountValid)))}
                   onClick={() => void handleRegisterFrames()}
                 >
                   {regBusy ? "Registering…" : "Register as derived dataset"}
@@ -3444,6 +3459,33 @@ export function DatasetsPage({
                       );
                     })}
                   </div>
+                  {ffNeedsConformers ? (
+                    <div className="mt-3 max-w-xs">
+                      <label className="block text-xs text-[var(--color-muted-foreground)]">
+                        3D conformers per molecule (1–10)
+                        <input
+                          aria-label="3D conformers per molecule (1–10)"
+                          type="number"
+                          min={1}
+                          max={10}
+                          step={1}
+                          inputMode="numeric"
+                          value={ffConformerText}
+                          onChange={(event) => setFfConformerText(event.target.value)}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                        />
+                      </label>
+                      {!ffConformerCountValid ? (
+                        <p role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+                          3D conformers must be an integer from 1 to 10.
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                          Used by shape_3d only. Higher counts increase per-molecule embedding and optimization cost.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
                   {/* part27 Phase 9 — the pre-run plan estimate: the
                       engine's own widths, the family-aware control
                       schema, the honest memory arithmetic */}

@@ -244,3 +244,32 @@ the producer-to-stage wiring.
 **Verification boundary:** this remains source-level until the current PR's
 Studio frontend tests, typecheck, production build and Windows MSI acceptance
 complete.
+
+
+## 3D feature-factory parity — expose the existing conformer control
+
+The upload notebook's ETKDGv3/MMFF94s 3D-shape path is already implemented by
+the 20-family FeatureConfig engine as `shape_3d` (nine RDKit shape descriptors).
+The installable Datasets Feature Factory already exposes that family, its
+estimated width and its expensive-per-molecule cost class. However, the UI
+previously hard-coded `n_conformers=3` even though the session-guarded backend
+contract accepts 1–10 and the notebook helper exposed the count as a parameter.
+
+The Datasets Feature Factory now shows **3D conformers per molecule (1–10)**
+only when `shape_3d` is selected. The selected count feeds both the pre-run
+family/memory estimate and the managed registration job. Invalid, fractional,
+empty or out-of-range input blocks the request. `rism` is not coupled to this
+setting because its engine does not consume the ETKDG conformer count.
+
+The 3D shape pipeline remains deterministic under the engine's existing
+ETKDGv3 seed and MMFF94s → UFF fallback. The registration response continues
+to preserve failed 3D rows as NaN with per-family failure accounting; no
+failed molecule is silently dropped by this 3D family.
+
+**Explicit remaining distinction:** the uploaded notebook's optional Mordred
+3D descriptor branch is not the same family as RDKit `shape_3d`. The installed
+Mordred descriptor path currently uses `ignore_3D=True`; the current 20-family
+engine exposes RDKit 3D shape and 3D-RISM-KH, but does not claim to compute
+Mordred WHIM/RDF 3D descriptors. That branch remains dependency-/version-gated
+until its exact descriptor inventory, conformer contract, missing-value
+semantics and test vectors are verified.

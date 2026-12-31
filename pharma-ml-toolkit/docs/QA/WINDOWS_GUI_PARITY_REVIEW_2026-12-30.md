@@ -544,3 +544,14 @@ Pure helper tests cover table parsing, PDBQT REMARK parsing, scientific notation
 The first Windows Tauri attempt on commit `d10c153` did not reach Rust compilation because the workflow requested the nonexistent toolchain `1.120.0` and rustup returned HTTP 404. The pin was corrected to `1.90.0`, which allowed Rust setup, frontend build, backend-stack installation, source inventory audit, PyInstaller sidecar freeze, frozen-sidecar runtime verification and all declared feature probes to succeed. The subsequent actual Tauri dependency resolution then identified the real minimum: the resolved `tauri 2.13.1`, `wry 0.58.3`, `muda 0.22.3`, `tao 0.38.1` and related crates require rustc 1.92.0. Cargo therefore rejected the build before compiling the Tauri host.
 
 The CI toolchain is aligned with the repository's current `main` workflow pin `dtolnay/rust-toolchain@1.92.0`, and `src-tauri/Cargo.toml`'s `rust-version` is raised from 1.90 to the evidence-backed 1.92 minimum. This is a dependency/MSRV correction, not a workaround to suppress Cargo's compatibility check. The current run proves the frozen sidecar and all declared feature probes work, but MSI creation, MSI installation, installed-sidecar audit, WebView2 picker/Save dialog acceptance and 45-minute soak remain unaccepted until the new Rust 1.92 run completes.
+
+
+### 3D feature-factory control correction
+
+The installable Feature Factory already has the 20-family engine including
+`shape_3d` and `rism`; the `shape_3d` family's conformer-count control was
+previously fixed at 3 in the Datasets UI. It now exposes backend-valid
+`n_conformers` (1–10) for `shape_3d` and forwards the exact selection to the
+pre-run estimate and managed registration job. Mordred WHIM/RDF 3D descriptors
+remain a separately disclosed non-parity item; the installed Mordred 2D path
+uses `ignore_3D=True`.

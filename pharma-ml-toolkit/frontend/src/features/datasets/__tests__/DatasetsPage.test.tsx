@@ -1279,17 +1279,17 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
       result: {
         source_dataset_id: "ds-1",
         column: "smiles",
-        families: ["estate", "erg"],
-        families_columns: { estate: 79, erg: 315 },
-        families_failures: { estate: 0, erg: 2 },
-        counts: { n_rows: 8, n_kept: 7, n_rejected: 1, n_features: 394 },
+        families: ["estate", "erg", "shape_3d"],
+        families_columns: { estate: 79, erg: 315, shape_3d: 9 },
+        families_failures: { estate: 0, erg: 2, shape_3d: 0 },
+        counts: { n_rows: 8, n_kept: 7, n_rejected: 1, n_features: 403 },
         rejected: [
           { row: 1, input: "not-a-smiles", reason: "unparseable-or-computation-failure" },
         ],
         dataset: {
           dataset_id: "ds-2-ff",
           name: "solubility.csv (feature-frame)",
-          shape: [7, 396],
+          shape: [7, 405],
           columns: ["smiles", "solubility"],
           target: "solubility",
         },
@@ -1315,18 +1315,22 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     // the two playground count families
     await userEvent.click(screen.getByRole("checkbox", { name: "estate" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "erg" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "shape_3d" }));
+    const conformerInput = screen.getByRole("spinbutton", { name: "3D conformers per molecule (1–10)" });
+    await userEvent.clear(conformerInput);
+    await userEvent.type(conformerInput, "5");
     await userEvent.click(
       screen.getByRole("button", { name: "Register as derived dataset" }),
     );
     await waitFor(() => {
       expect(chemistryMocks.registerFeatureFrames).toHaveBeenCalledWith("ds-1", {
         column: "smiles",
-        families: ["ecfp", "estate", "erg"],
+        families: ["ecfp", "estate", "erg", "shape_3d"],
         morganRadius: 2,
         morganBits: 2048,
         asCounts: false,
         includeChirality: false,
-        nConformers: 3,
+        nConformers: 5,
         nJobs: 1,
         target: null,
         mode: "job",
@@ -1341,7 +1345,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     });
     expect(
       await screen.findByText(
-        /8 rows → 7 kept · 1 rejected · 394 feature columns appended/,
+        /8 rows → 7 kept · 1 rejected · 403 feature columns appended/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("estate: 79 columns")).toBeInTheDocument();
@@ -1428,6 +1432,9 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     // add the fixed-width and the 3D family: the estimate re-fires
     await userEvent.click(screen.getByRole("checkbox", { name: "maccs" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "shape_3d" }));
+    const conformerInput = screen.getByRole("spinbutton", { name: "3D conformers per molecule (1–10)" });
+    await userEvent.clear(conformerInput);
+    await userEvent.type(conformerInput, "5");
     await waitFor(() => {
       expect(chemistryMocks.featureFramesEstimate).toHaveBeenCalledWith(
         ["ecfp", "maccs", "shape_3d"],
@@ -1437,7 +1444,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
           morganBits: 2048,
           asCounts: false,
           includeChirality: false,
-          nConformers: 3,
+          nConformers: 5,
         },
       );
     });
@@ -1457,6 +1464,13 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     expect(estimate).toHaveTextContent(
       /shape_3d: 9 columns \(knobs: n_conformers\) — EXPENSIVE per molecule/,
     );
+
+    await userEvent.clear(conformerInput);
+    await userEvent.type(conformerInput, "11");
+    expect(screen.getByRole("button", { name: "Register as derived dataset" })).toBeDisabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("3D conformers must be an integer from 1 to 10.");
+    await userEvent.clear(conformerInput);
+    await userEvent.type(conformerInput, "5");
 
     // the honest degradation: a failing estimate degrades to the
     // note, never blocks the card
