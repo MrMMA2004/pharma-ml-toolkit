@@ -526,15 +526,17 @@ async function verifyArtifactFormat(
         );
       }
       const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      const records = text.split("$$");
-      const completedRecords = records.slice(0, -1).filter((record) => record.trim().length > 0);
+      const records = text.split("$".repeat(4));
+      const completedRecords = records
+        .slice(0, -1)
+        .filter((record) => record.trim().length > 0);
       if (
         completedRecords.length === 0 ||
         completedRecords.some((record) => !record.includes("M  END"))
       ) {
         throw new ArtifactFormatMismatchError(
           filename,
-          "one or more complete MDL records ending in M  END and $$",
+          "complete MDL records ending in M  END and a four-dollar delimiter",
         );
       }
       return;
