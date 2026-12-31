@@ -35,7 +35,6 @@ import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { getEventStream } from "@/services/websocket/client";
 import { PlotlyFigure, type PlotLayout, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
-import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExplorer";
 import {
   assertInteractiveBounds,
   assertReportBounds,
@@ -995,8 +994,6 @@ export function VisualizationPage({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
   const [valuesText, setValuesText] = useState(SAMPLE_VALUES);
-  const [freeformHeatmapResult, setFreeformHeatmapResult] =
-    useState<StageResultPayload | null>(null);
   const [xText, setXText] = useState("");
   const [yText, setYText] = useState("");
   const [matrixText, setMatrixText] = useState("");
@@ -2298,9 +2295,6 @@ export function VisualizationPage({
   );
 
   const visualizationStageResult = useMemo<StageResultPayload | null>(() => {
-    if (stage === "variables" && freeformHeatmapResult !== null) {
-      return freeformHeatmapResult;
-    }
     if (stage === "generate" || stage === "inspect") {
       const artifacts = [
         statResult === null ? null : statResult.artifact,
@@ -2371,7 +2365,6 @@ export function VisualizationPage({
     reportBody,
     comparePair,
     selectedArtifact,
-    freeformHeatmapResult,
   ]);
 
   // -- the render ------------------------------------------------------
@@ -3581,7 +3574,6 @@ export function VisualizationPage({
             </CardContent>
           </Card>
         ) : null}
-        <HeatmapMatrixExplorer onResult={setFreeformHeatmapResult} />
         </>
       )}
 
