@@ -69,7 +69,6 @@ from typing import Any
 
 import numpy as np
 
-
 from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.exceptions import DataValidationError, PersistenceError
 from pharmaml.ml.autoencoder import TabularAutoencoder
@@ -509,7 +508,6 @@ def tune_tabular_network(
     )
     trial_durations: dict[int, float] = {}
     completed = 0
-    resumed_trials = 0
     checkpoint_store = None
     operation_spec = None
     current_implementation_fp = None
@@ -606,7 +604,6 @@ def tune_tabular_network(
                         for number, duration in durations.items()
                     }
                     completed = restored
-                    resumed_trials = restored
                 except (AttributeError, KeyError, TypeError, ValueError, OverflowError) as exc:
                     _LOG.warning(
                         "DL HPO checkpoint state is malformed; starting fresh: %s",
@@ -618,7 +615,6 @@ def tune_tabular_network(
                     )
                     trial_durations = {}
                     completed = 0
-                    resumed_trials = 0
                     checkpoint_store.clear()
             else:
                 _LOG.warning(

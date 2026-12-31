@@ -111,7 +111,6 @@ def _run(
     if checkpoint_dir is not None:
         kwargs["checkpoint_dir"] = checkpoint_dir
     kwargs["checkpoint_resume"] = checkpoint_resume
-    kwargs["checkpoint_resume"] = checkpoint_resume
     result = deep_learning.tune_tabular_network(
         dataset_id="dataset-hpo-resume",
         dataset_X=X,
