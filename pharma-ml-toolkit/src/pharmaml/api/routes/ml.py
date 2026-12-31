@@ -69,7 +69,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from pharmaml import __version__ as _toolkit_version
 from pharmaml.application.ml_cv import cross_validate_classical_model
@@ -251,10 +251,10 @@ class FeatureSelectionRequest(BaseModel):
     """
 
     dataset_id: str
-    k: int = Field(gt=0)
+    k: StrictInt = Field(ge=1, le=5000)
     method: Literal["f_classif", "mutual_info", "variance", "redundancy"]
-    cv: int = Field(default=5, ge=2, le=10)
-    random_state: int | None = None
+    cv: StrictInt | None = Field(default=5, ge=2, le=10)
+    random_state: StrictInt | None = Field(default=42, ge=0, le=2**32 - 1)
     mode: Literal["job", "sync"] = "job"
 
 
@@ -2692,8 +2692,11 @@ def _feature_selection_body(
     dataset_y: pd.Series | None,
     k: int,
     method: str,
-    cv: int,
+    cv: int | None,
     random_state: int | None,
+    task: str | None,
+    target: str | None,
+    source_sha256: str | None,
     cancel_event=None,
 ) -> dict:
     """part25 Phase 3 items 21-23 — the real top_k_report call over the
@@ -2706,10 +2709,15 @@ def _feature_selection_body(
         dataset_y if method in ("f_classif", "mutual_info") else None,
         k=k,
         method=method,
-        cv=cv,
+        cv=cv if cv is not None else 5,
         random_state=random_state,
+        task=task,
     )
     report["dataset_id"] = dataset_id
+    report["source_dataset_sha256"] = source_sha256
+    report["target"] = target
+    report["task"] = task
+    report["n_rows"] = int(len(dataset_X))
     return report
 
 
@@ -2728,7 +2736,10 @@ def feature_selection(
             "mode": "sync",
             "report": _feature_selection_body(
                 req.dataset_id, dataset.X, dataset.y,
-                req.k, req.method, req.cv, req.random_state,
+                req.k, req.method,
+                req.cv if req.method in {"f_classif", "mutual_info"} else None,
+                req.random_state if req.random_state is not None else 42,
+                dataset.task, dataset.target, dataset.sha256,
             ),
         }
     record = manager.submit(
@@ -2739,15 +2750,20 @@ def feature_selection(
             "dataset_id": req.dataset_id,
             "k": req.k,
             "method": req.method,
-            "cv": req.cv,
+            "cv": req.cv if req.method in {"f_classif", "mutual_info"} else None,
+            "random_state": req.random_state if req.random_state is not None else 42,
+            "task": dataset.task,
         },
         dataset_id=req.dataset_id,
         dataset_X=dataset.X,
         dataset_y=dataset.y,
         k=req.k,
         method=req.method,
-        cv=req.cv,
-        random_state=req.random_state,
+        cv=req.cv if req.method in {"f_classif", "mutual_info"} else None,
+        random_state=req.random_state if req.random_state is not None else 42,
+        task=dataset.task,
+        target=dataset.target,
+        source_sha256=dataset.sha256,
     )
     return {"mode": "job", "job": record.public()}
 
