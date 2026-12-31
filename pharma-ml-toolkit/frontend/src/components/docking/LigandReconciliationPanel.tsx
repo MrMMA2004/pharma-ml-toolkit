@@ -164,7 +164,7 @@ async function readDatasetLibrary(
       blankSmilesSkipped += 1;
       continue;
     }
-    const rawName = nameValues === null ? null : nameValues[index];
+    const rawName = nameValues?.[index] ?? null;
     const displayName =
       rawName === null || rawName === undefined || String(rawName).trim() === ""
         ? "row " + String(pulled.row_index[index])
