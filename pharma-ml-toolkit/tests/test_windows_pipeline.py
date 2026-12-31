@@ -579,3 +579,18 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     assert runner_labels == workspace_labels, (
         "installed GUI navigation inventory must match the shipped workspace registry"
     )
+
+@pytest.mark.checkout_only
+def test_root_workflow_files_have_no_unresolved_merge_conflict_markers() -> None:
+    """Keep broken conflict syntax out of the Actions workflow registry."""
+    marker_prefixes = ("<<<<<<<", "=======", ">>>>>>>")
+    workflow_files = sorted(WORKFLOWS.glob("*.yml")) + sorted(WORKFLOWS.glob("*.yaml"))
+    assert workflow_files, "the repository-root GitHub Actions workflow directory is missing"
+
+    unresolved = []
+    for workflow in workflow_files:
+        for line_number, line in enumerate(_read(workflow).splitlines(), start=1):
+            if line.lstrip().startswith(marker_prefixes):
+                unresolved.append(f"{workflow.relative_to(REPO_ROOT)}:{line_number}: {line.strip()}")
+
+    assert not unresolved, "unresolved merge-conflict markers in GitHub Actions workflows:\\n" + "\\n".join(unresolved)
