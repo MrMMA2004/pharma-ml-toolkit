@@ -41,6 +41,8 @@ const RUN = {
   task: "regression",
   metric: 0.81,
   cv_folds: 5,
+  selection_score: 0.83,
+  score_role: "hyperparameter_selection",
   random_seed: 42,
   created_at: "2026-12-30T00:00:00Z",
   started_at: "2026-12-30T00:00:01Z",
@@ -146,6 +148,19 @@ describe("SessionReportPanel", () => {
           jobs_total: 1,
           artifacts_total: 1,
         }),
+        tables: expect.arrayContaining([
+          expect.objectContaining({
+            heading: "Persisted experiment runs",
+            rows: expect.arrayContaining([
+              expect.objectContaining({
+                primary_metric: 0.81,
+                cv_folds: 5,
+                selection_score: 0.83,
+                score_role: "hyperparameter_selection",
+              }),
+            ]),
+          }),
+        ]),
         tables: expect.arrayContaining([
           expect.objectContaining({ heading: "Persisted experiment runs" }),
           expect.objectContaining({ heading: "Recent jobs" }),
