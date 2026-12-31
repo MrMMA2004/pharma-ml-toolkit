@@ -158,6 +158,10 @@ def convert_structures(
             work = Chem.MolFromSmiles(working_smiles)
             if work is None:
                 raise DataValidationError("Canonicalized SMILES could not be parsed by RDKit.")
+            if work.GetNumHeavyAtoms() > 500:
+                raise DataValidationError(
+                    "A molecule exceeds the 500-heavy-atom structure-generation limit."
+                )
             work = Chem.AddHs(work)
             params = AllChem.ETKDGv3()
             params.randomSeed = (seed + index) % 2_147_483_647
@@ -169,17 +173,27 @@ def convert_structures(
                 raise DataValidationError("RDKit could not embed a 3D conformer.")
             optimized = False
             try:
-                AllChem.MMFFOptimizeMoleculeConfs(work, maxIters=200)
-                optimized = True
+                mmff_status = AllChem.MMFFOptimizeMoleculeConfs(work, maxIters=200)
+                optimized = bool(mmff_status) and all(
+                    int(status) == 0 for status, _energy in mmff_status
+                )
             except Exception:  # noqa: BLE001 - UFF is the documented fallback
+                optimized = False
+            if not optimized:
                 try:
-                    AllChem.UFFOptimizeMoleculeConfs(work, maxIters=200)
-                    optimized = True
+                    uff_status = AllChem.UFFOptimizeMoleculeConfs(work, maxIters=200)
+                    optimized = bool(uff_status) and all(
+                        int(status) == 0 for status, _energy in uff_status
+                    )
+                    if not optimized:
+                        notes.append(
+                            f"UFF did not converge for every conformer at row {index + 1}."
+                        )
                 except Exception as exc:  # noqa: BLE001 - retain embedded conformers
                     notes.append(f"UFF optimization failed for row {index + 1}: {exc}")
             if not optimized:
                 notes.append(
-                    f"Row {index + 1} conformers were embedded but not force-field optimized."
+                    f"Row {index + 1} conformers were embedded but not all force-field optimized."
                 )
             written = 0
             for conformer_number, conformer_id in enumerate(conformer_ids, start=1):
