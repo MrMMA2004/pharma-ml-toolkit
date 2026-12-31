@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`5fc411f4` — the real app assembled in-memory, the committed contract
+`307b2c68` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -102,7 +102,7 @@ of feature/hook modules importing the client).
 | 131 | POST | `/api/v1/artifacts/figure` | `src/pharmaml/api/routes/artifacts.py:349` | `services/dl/client.ts:1155 dlApi()`<br>`services/docking/client.ts:1290 dockingApi()`<br>`services/generative/client.ts:1039 generativeApi()`<br>`services/generative/client.ts:1092 generativeApi()`<br>`services/pkpd/client.ts:912 pkpdApi()`<br>`services/pkpd/client.ts:961 pkpdApi()` | ✓ | ✓ | ✓ | 39 | **CONNECTED** |
 | 135 | POST | `/api/v1/artifacts/import-bundle` | `src/pharmaml/api/routes/artifacts.py:462` | `services/artifacts/client.ts:337 artifactsApi()` | ✓ | — | ✓ | 55 | **CONNECTED** |
 | 133 | POST | `/api/v1/artifacts/model` | `src/pharmaml/api/routes/artifacts.py:367` | `services/dl/client.ts:1182 dlApi()`<br>`services/ml/client.ts:3234 mlApi()`<br>`services/ml/client.ts:4147 mlApi()`<br>`services/ml/client.ts:4289 mlApi()` | ✓ | ✓ | ✓ | 80 | **CONNECTED** |
-| 132 | POST | `/api/v1/artifacts/table` | `src/pharmaml/api/routes/artifacts.py:358` | `features/datasets/DatasetsPage.tsx:1981 DatasetsPage()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
+| 132 | POST | `/api/v1/artifacts/table` | `src/pharmaml/api/routes/artifacts.py:358` | `features/datasets/DatasetsPage.tsx:1980 DatasetsPage()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
 | 137 | GET | `/api/v1/artifacts/workflow-summary` | `src/pharmaml/api/routes/artifacts.py:677` | `services/artifacts/client.ts:246 artifactsApi()` | ✓ | — | ✓ | 55 | **CONNECTED** |
 | 140 | DELETE | `/api/v1/artifacts/{artifact_id}` | `src/pharmaml/api/routes/artifacts.py:800` | `services/artifacts/client.ts:285 artifactsApi()` | ✓ | ✓ | ✓ | 55 | **CONNECTED** |
 | 138 | GET | `/api/v1/artifacts/{artifact_id}` | `src/pharmaml/api/routes/artifacts.py:689` | `services/artifacts/client.ts:277 artifactsApi()` | ✓ | ✓ | ✓ | 55 | **CONNECTED** |
@@ -361,8 +361,8 @@ of feature/hook modules importing the client).
 | 227 | POST | `/api/v1/visualization/matrix` | `src/pharmaml/api/routes/visualization.py:1274` | `services/visualization/imageLab.ts:108 imageLabApi()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
 | 225 | POST | `/api/v1/visualization/md-series` | `src/pharmaml/api/routes/visualization.py:982` | `services/md/client.ts:1131 mdApi()`<br>`services/visualization/client.ts:629 vizApi()` | ✓ | — | ✓ | 13 | **CONNECTED** |
 | 230 | POST | `/api/v1/visualization/report` | `src/pharmaml/api/routes/visualization.py:1652` | `services/visualization/client.ts:731 vizApi()` | ✓ | — | ✓ | 8 | **CONNECTED** |
-| 221 | POST | `/api/v1/visualization/stat` | `src/pharmaml/api/routes/visualization.py:557` | `features/datasets/DatasetsPage.tsx:1803 DatasetsPage()`<br>`services/visualization/client.ts:522 vizApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
-| 229 | POST | `/api/v1/visualization/table` | `src/pharmaml/api/routes/visualization.py:1513` | `features/datasets/DatasetsPage.tsx:1524 DatasetsPage()`<br>`features/dl/DLPage.tsx:1987 DLPage()`<br>`features/ml/MLPage.tsx:3542 MLPage()`<br>`services/docking/client.ts:1384 dockingApi()`<br>`services/generative/client.ts:1125 generativeApi()`<br>`services/md/client.ts:1164 mdApi()`<br>`services/pkpd/client.ts:998 pkpdApi()`<br>`services/visualization/client.ts:698 vizApi()` | ✓ | ✓ | ✓ | 46 | **CONNECTED** |
+| 221 | POST | `/api/v1/visualization/stat` | `src/pharmaml/api/routes/visualization.py:557` | `features/datasets/DatasetsPage.tsx:1802 DatasetsPage()`<br>`services/visualization/client.ts:522 vizApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
+| 229 | POST | `/api/v1/visualization/table` | `src/pharmaml/api/routes/visualization.py:1513` | `features/datasets/DatasetsPage.tsx:1523 DatasetsPage()`<br>`features/dl/DLPage.tsx:1987 DLPage()`<br>`features/ml/MLPage.tsx:3542 MLPage()`<br>`services/docking/client.ts:1384 dockingApi()`<br>`services/generative/client.ts:1125 generativeApi()`<br>`services/md/client.ts:1164 mdApi()`<br>`services/pkpd/client.ts:998 pkpdApi()`<br>`services/visualization/client.ts:698 vizApi()` | ✓ | ✓ | ✓ | 46 | **CONNECTED** |
 | 278 | POST | `/api/v1/workflow/assets` | `src/pharmaml/api/routes/workflow.py:386` | `services/ml/client.ts:4491 mlApi()` | ✓ | ✓ | ✓ | 69 | **CONNECTED** |
 | 288 | POST | `/api/v1/workflow/compare` | `src/pharmaml/api/routes/workflow.py:820` | `services/ml/client.ts:4458 mlApi()` | ✓ | — | ✓ | 69 | **CONNECTED** |
 | 277 | POST | `/api/v1/workflow/preflight` | `src/pharmaml/api/routes/workflow.py:371` | `services/ml/client.ts:4475 mlApi()` | ✓ | ✓ | ✓ | 69 | **CONNECTED** |
@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `5fc411f4` — round 424 (the 217th recorded run).
+Generated at HEAD `307b2c68` — round 424 (the 217th recorded run).
