@@ -251,7 +251,7 @@ export function CampaignFileToolsPanel() {
           </label>
         ) : null}
 
-        {error !== null ? <p className="text-sm text-[var(--color-danger,#b42318)]" role="alert">{error}</p> : null}
+        {error !== null ? <p className="text-sm text-[var(--color-destructive,#b42318)]" role="alert">{error}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void run("preview")} disabled={busy || file === null}>{busy ? "Processing…" : "Preview operation"}</Button>
           <Button onClick={() => void run("execute")} disabled={busy || file === null || (requiresConfirmation && !confirmMutations)}>{busy ? "Processing…" : "Apply to ZIP copy and build output"}</Button>
