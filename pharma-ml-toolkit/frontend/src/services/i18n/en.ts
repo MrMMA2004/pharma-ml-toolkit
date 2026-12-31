@@ -5794,6 +5794,37 @@ export const en = {
     retrainSummaryTemplate: "Model retrained · round {0} · {1} labeled row(s) · {2} pool row(s) · {3}",
   },
 
+  datasetsConnectors: {
+    title: "External connectors (offline PubChem CSV)",
+    methodNote: "Map a local PubChem compound CSV dump to the canonical schema with the offline connector. No remote service is called; the mapped table is cached as a downloadable CSV.",
+    fileLabel: "Local PubChem CSV file",
+    mappingNote: "Source column names in the dump; standard PubChem headers are prefilled. Optional columns that are not present in the file are skipped.",
+    smilesColumnLabel: "SMILES column",
+    cidColumnLabel: "CID column",
+    nameColumnLabel: "Name column",
+    molecularFormulaColumnLabel: "Formula column",
+    molecularWeightColumnLabel: "Weight column",
+    inchiColumnLabel: "InChI column",
+    inchiKeyColumnLabel: "InChIKey column",
+    targetLabel: "Target column (optional)",
+    targetPlaceholder: "blank = cache only",
+    taskLabel: "Task",
+    taskAutoOption: "auto",
+    taskClassificationOption: "classification",
+    taskRegressionOption: "regression",
+    importButton: "Map and cache CSV",
+    importingLabel: "Mapping…",
+    summaryTemplate: "{0} row(s) read · {1} mapped row(s) · {2} dropped (missing SMILES)",
+    mappedColumnsLabel: "Mapped columns",
+    artifactLabel: "Cached mapped CSV",
+    downloadButton: "Download mapped CSV",
+    downloadingLabel: "Saving…",
+    datasetLabel: "Registered dataset",
+    selectDatasetButton: "Select dataset",
+    noDatasetNote: "No target column was chosen, so no dataset was registered. The mapped table is cached above; import again with a target to register a dataset.",
+    previewTitle: "Mapped preview (first 10 rows)",
+  },
+
 } as const;
 
 /**

@@ -21,6 +21,7 @@ import { ScaffoldNetworkPanel } from "./ScaffoldNetworkPanel";
 import { SimilarityPanel } from "./SimilarityPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
 import { MultitaskPanel } from "./MultitaskPanel";
+import { ConnectorsPanel } from "./ConnectorsPanel";
 import { TransferPanel } from "./TransferPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
@@ -2187,6 +2188,14 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
+        <div className="mt-4">
+          <ConnectorsPanel
+            onImported={(datasetId) => {
+              void refreshRegistry();
+              void selectDataset(datasetId);
+            }}
+          />
+        </div>
         </>
       )}
 

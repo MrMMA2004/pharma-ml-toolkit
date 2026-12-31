@@ -987,6 +987,67 @@
         "title": "Body_import_model_bundle_api_v1_ml_import_post",
         "type": "object"
       },
+      "Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post": {
+        "properties": {
+          "cid_column": {
+            "default": "CID",
+            "title": "Cid Column",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Local PubChem compound CSV export",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "inchi_column": {
+            "default": "InChI",
+            "title": "Inchi Column",
+            "type": "string"
+          },
+          "inchi_key_column": {
+            "default": "InChIKey",
+            "title": "Inchi Key Column",
+            "type": "string"
+          },
+          "molecular_formula_column": {
+            "default": "MolecularFormula",
+            "title": "Molecular Formula Column",
+            "type": "string"
+          },
+          "molecular_weight_column": {
+            "default": "MolecularWeight",
+            "title": "Molecular Weight Column",
+            "type": "string"
+          },
+          "name_column": {
+            "default": "IUPACName",
+            "title": "Name Column",
+            "type": "string"
+          },
+          "smiles_column": {
+            "default": "SMILES",
+            "title": "Smiles Column",
+            "type": "string"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
+            "type": "string"
+          },
+          "task": {
+            "default": "",
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post",
+        "type": "object"
+      },
       "Body_import_structures_api_v1_docking_import_post": {
         "properties": {
           "allow_bad_res": {
@@ -16510,6 +16571,50 @@
         "summary": "Undo",
         "tags": [
           "cleaning"
+        ]
+      }
+    },
+    "/api/v1/connectors/pubchem/import": {
+      "post": {
+        "description": "Map a local PubChem CSV dump through :mod:`pharmaml.connectors`.\n\nThe mapped table is cached as a downloadable CSV artifact.  When\n``target`` names a column present in the mapped table, the same\ntable is registered as a dataset through the normal loader; blank\n``target`` registers nothing (a compound dump has no endpoint, so\nno target is invented).  A missing SMILES source column, an\nunknown target column and an unparseable table are typed 422s.",
+        "operationId": "import_pubchem_csv_api_v1_connectors_pubchem_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Pubchem Csv Api V1 Connectors Pubchem Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Pubchem Csv",
+        "tags": [
+          "connectors"
         ]
       }
     },

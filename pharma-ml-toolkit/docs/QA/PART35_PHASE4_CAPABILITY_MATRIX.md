@@ -36,7 +36,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Probability calibration / conformal prediction | `ml/calibration.py`, `ml/conformal*.py`, `api/routes/model_evaluation.py`, `ExplainabilityStage` | V |
 | Applicability domain / uncertainty | `ml/applicability.py`, `ml/ad_space.py`, `api/routes/applicability_domain.py`, `CompareApplicabilityLane.tsx` | V |
 | Group / scaffold / time-aware splits | split registry + `ml/splits` surface, ML Configure Split/CV stage | V |
-| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels`, `POST /ml/active-learning/retrain` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`, `mlApi.retrainActiveLearning`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–6; real query, label-import, and retrain paths run without RDKit) |
+| Active learning | `ml/active_learning.py` (`ActiveLearningLoop`, `QUERY_STRATEGIES`, `QueryRecord`), `runtime/stores.py` (`ActiveLearningRunStore`) | `POST /ml/active-learning/query`, `POST /ml/active-learning/import-labels`, `POST /ml/active-learning/retrain` | `ActiveLearningPanel.tsx` in Datasets Clean stage (`mlApi.activeLearningQuery`, `mlApi.importActiveLearningLabels`, `mlApi.retrainActiveLearning`) | `tests/test_active_learning.py`, `tests/api/test_active_learning_api.py`, `tests/api/test_active_learning_persistence.py` (run-store write-through + restart recovery), `tests/test_frontend_active_learning.py`, `ActiveLearningPanel.test.tsx` | V (Phase 4 slices 4–6; real query, label-import, and retrain paths run without RDKit; browser-verified 2026-12-31) |
 | Bayesian optimization | `ml/bayesopt.py`, consumed by `ml/multiobjective.py` | V (through MPO) |
 | Transfer learning / domain adaptation | `ml/metalearn.py` (`TaskFamily`, `fomaml_train`, `adapt`, `few_shot_report`), `POST /api/v1/ml/transfer/evaluate`, `TransferPanel.tsx` in Datasets Clean stage (`mlApi.transferEvaluate`), `tests/api/test_transfer_api.py`, `tests/test_frontend_transfer.py` | V (Phase 4 slice: dataset-backed task family, real engine path, typed refusals) |
 | Multi-task learning | `ml/multitask.py` (`label_mask`, `label_mask_summary`, `train_multitask`), lazy `pharmaml.ml` exports; `POST /api/v1/ml/multitask/train` + `POST /api/v1/ml/multitask/analyze` (r776), `mlApi.multitaskTrain` + `mlApi.multitaskAnalyze` (r776), `MultitaskPanel.tsx` in Datasets Clean stage (`DatasetsPage.tsx`, bilingual since r776 — both lanes render the per-task table + the analyze lane renders the label-mask verdict); `tests/test_multitask.py`, `tests/test_part35_followups.py`, `MultitaskPanel.test.tsx`, `tests/api/test_multitask_api.py` | V (engine + API + typed client + React panel, both the train and the analyze lane; the r773-registered SPA panel shipped r776) |
@@ -81,7 +81,7 @@ frontend feature files, tests, and demo data. Classifications:
 | Workflow engine + templates | `workflow/templates.py`, `workflow/runners.py`, `api/routes/workflow.py` (`/run-batch`), Workflow Builder UI | V |
 | Docking + MD handoff template | `docking-md` template (r768): `docking.score` + `md.timeseries` → report | V |
 | Real engine workflow steps | `docking.vina` (real Vina run), `md.trajectory` (real file read over MDAnalysis), `pkpd.ode` (real ODE solver), `pkpd.nlme` (real population NLME fit, optional `dose_column`/`weight_column`) — `tests/test_phase5_real_engines.py`, `tests/test_part35_followups.py` | V (engine steps); Vina binary path verified with a stub executable, not the real binary in this sandbox; `.github/workflows/vina-acceptance.yml` + `tools/vina_acceptance.py` are the unrun real-binary lane |
-| Workflow preflight / uploaded assets / persisted runs / saved specs | `workflow/preflight.py`, `workflow/assets.py`, migration v5 (`workflow_runs`, `workflow_specs`), node cache + telemetry + file-digest provenance; routes `/workflow/preflight`, `/workflow/assets`, `/workflow/specs`; Workflow Builder controls | V (engine + API + typed client + builder controls tested by source pins/Vitest); no browser run; asset store is a process-local temp folder |
+| Workflow preflight / uploaded assets / persisted runs / saved specs | `workflow/preflight.py`, `workflow/assets.py`, migration v5 (`workflow_runs`, `workflow_specs`), node cache + telemetry + file-digest provenance; routes `/workflow/preflight`, `/workflow/assets`, `/workflow/specs`; Workflow Builder controls | V (engine + API + typed client + builder controls; browser-verified 2026-12-31 in a Linux dev session — preflight, asset upload, saved spec, replay — no Windows/Tauri run); asset store is a process-local temp folder |
 | Report export | `POST /ml/report`, `POST /visualization/report`, `POST /amr/export/report` | V |
 | Full compound → docking → MD → PK/PD → report as one typed chain | `research-pipeline` template (import → standardize → docking.score + md.timeseries + pkpd.nca + pkpd.scenario + pkpd.ode + pkpd.nlme + admet.scorecard → report, typed edge contracts); the real Vina/trajectory file steps are separate steps, not wired into the table-only chain | V (table chain + real ODE/NLME); real docking binary / trajectory read are separate steps |
 
@@ -97,7 +97,7 @@ frontend feature files, tests, and demo data. Classifications:
 
 | Source | Evidence | Class |
 | --- | --- | --- |
-| ChEMBL / PubChem / DepMap / GDSC connectors | `pharmaml.connectors.map_pubchem_compounds` (offline PubChem CSV mapper) + `tests/test_pubchem_connector.py`; live connectors still absent (offline-first) | E (engine only) |
+| ChEMBL / PubChem / DepMap / GDSC connectors | `pharmaml.connectors.map_pubchem_compounds` (offline PubChem CSV mapper); `POST /api/v1/connectors/pubchem/import` (cache mapped CSV artifact + optional dataset registration); `ConnectorsPanel.tsx` in Datasets Import stage (`connectorsApi.importPubchemCsv`); `tests/test_pubchem_connector.py`, `tests/api/test_connectors_api.py`, `tests/test_frontend_connectors.py`, `ConnectorsPanel.test.tsx`; live online connectors still absent (offline-first, no remote calls) | V (offline cached import only; live connectors remain absent by design) |
 
 ## Implementation queue (vertical slices)
 
@@ -189,8 +189,29 @@ existing engines.
    one feature space (support/query splits), with one held-out task
    scored zero-shot / K-shot / from-scratch. Client, `TransferPanel.tsx`,
    contract/types, and tests ship with it. Engine remains pure NumPy.
-8. **External connectors** — offline-first cached import only; no mandatory
-   online calls and no restricted data bundled.
+8. **External connectors** — DELIVERED (2026-12-31, offline cached import only).
+   `POST /api/v1/connectors/pubchem/import` wraps
+   `pharmaml.connectors.map_pubchem_compounds`: a local PubChem CSV
+   dump is mapped to canonical columns and cached as a downloadable CSV
+   artifact; an explicit `target` column also registers the mapped table
+   as a dataset through `load_dataset` + `DatasetStore.register` (no
+   target is fabricated). `ConnectorsPanel.tsx` in the Datasets Import
+   stage calls the route via `connectorsApi.importPubchemCsv`. Verified
+   by `tests/api/test_connectors_api.py`,
+   `tests/test_frontend_connectors.py`, `ConnectorsPanel.test.tsx`, and
+   `tools/connection_audit.py --check`. No online ChEMBL/PubChem/DepMap/
+   GDSC clients exist (offline-first, no mandatory online calls, no
+   restricted data bundled).
+
+## Drift guard (2026-12-31)
+
+The capability matrix is guarded by `tools/capability_matrix_guard.py`
+(pinned by `tests/test_part35_capability_matrix.py`): every backticked
+file path in a table row must exist, every cited `VERB /path` must be a
+live path in `contracts/openapi.json`, every Class cell must be
+`V` / `E` / `P` / `M`, and a `P`/`M` row that cites an existing UI file
+and route is flagged for re-checking. Run
+`python tools/capability_matrix_guard.py` (or `--check`).
 
 ## Slice 6 delivery notes (2026-12-27)
 

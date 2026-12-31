@@ -21,6 +21,7 @@ from . import (
     capabilities,
     chemistry,
     cleaning,
+    connectors,
     database,
     datasets,
     distributions,
@@ -76,6 +77,9 @@ api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
 api_router.include_router(distributions.router)
 api_router.include_router(cleaning.router)
+# part35 Phase 4 queue item 8 — the offline-first external connector:
+# a local PubChem CSV dump is mapped by pharmaml.connectors and cached.
+api_router.include_router(connectors.router)
 api_router.include_router(sampling.router)
 api_router.include_router(ml.router)
 api_router.include_router(artifacts.router)

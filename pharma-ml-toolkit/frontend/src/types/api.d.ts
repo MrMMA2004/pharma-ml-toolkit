@@ -1358,6 +1358,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/pubchem/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Pubchem Csv
+         * @description Map a local PubChem CSV dump through :mod:`pharmaml.connectors`.
+         *
+         *     The mapped table is cached as a downloadable CSV artifact.  When
+         *     ``target`` names a column present in the mapped table, the same
+         *     table is registered as a dataset through the normal loader; blank
+         *     ``target`` registers nothing (a compound dump has no endpoint, so
+         *     no target is invented).  A missing SMILES source column, an
+         *     unknown target column and an unparseable table are typed 422s.
+         */
+        post: operations["import_pubchem_csv_api_v1_connectors_pubchem_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/database": {
         parameters: {
             query?: never;
@@ -6104,6 +6131,60 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post */
+        Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post: {
+            /**
+             * Cid Column
+             * @default CID
+             */
+            cid_column: string;
+            /**
+             * File
+             * Format: binary
+             * @description Local PubChem compound CSV export
+             */
+            file: string;
+            /**
+             * Inchi Column
+             * @default InChI
+             */
+            inchi_column: string;
+            /**
+             * Inchi Key Column
+             * @default InChIKey
+             */
+            inchi_key_column: string;
+            /**
+             * Molecular Formula Column
+             * @default MolecularFormula
+             */
+            molecular_formula_column: string;
+            /**
+             * Molecular Weight Column
+             * @default MolecularWeight
+             */
+            molecular_weight_column: string;
+            /**
+             * Name Column
+             * @default IUPACName
+             */
+            name_column: string;
+            /**
+             * Smiles Column
+             * @default SMILES
+             */
+            smiles_column: string;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
+             * Task
+             * @default
+             */
+            task: string;
         };
         /** Body_import_structures_api_v1_docking_import_post */
         Body_import_structures_api_v1_docking_import_post: {
@@ -14107,6 +14188,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CleaningUndoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_pubchem_csv_api_v1_connectors_pubchem_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post"];
             };
         };
         responses: {
