@@ -277,7 +277,7 @@ describe("RunLineage (part16 §15.2)", () => {
     expect(within(row as HTMLTableRowElement).getByText("—")).toBeInTheDocument();
     await userEvent.click(row as HTMLTableRowElement);
 
-    const hpo = await screen.findByRole("region", { name: "HPO report" });
+    const hpo = await screen.findByRole("region", { name: en.runLineage.hpoReportTitle });
     expect(within(hpo).getByText("objective_holdout · seeded_random_holdout")).toBeInTheDocument();
     expect(within(hpo).getByText("hyperparameter_selection")).toBeInTheDocument();
     expect(within(hpo).getByText("0.8300")).toBeInTheDocument();
