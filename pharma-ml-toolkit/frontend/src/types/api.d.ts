@@ -3182,6 +3182,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/generative/selfies/roundtrip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generative Selfies Roundtrip
+         * @description Encode and decode up to 50 SMILES and audit canonical round-trip fidelity.
+         *
+         *     The route exposes the same SELFIES codec used by the Generative AI
+         *     prior/evolution engines. Every input row is retained in the response
+         *     and CSV artifact, including rows rejected by RDKit or the encoder.
+         */
+        post: operations["generative_selfies_roundtrip_api_v1_generative_selfies_roundtrip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/generative/surgery": {
         parameters: {
             query?: never;
@@ -12214,6 +12238,14 @@ export interface components {
              */
             transform: string;
         };
+        /**
+         * SelfiesRoundtripRequest
+         * @description Audit a bounded SMILES batch through the production SELFIES codec.
+         */
+        SelfiesRoundtripRequest: {
+            /** Smiles */
+            smiles: string[];
+        };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
             /** Dataset Id */
@@ -18807,6 +18839,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScoreTransformPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generative_selfies_roundtrip_api_v1_generative_selfies_roundtrip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfiesRoundtripRequest"];
             };
         };
         responses: {
