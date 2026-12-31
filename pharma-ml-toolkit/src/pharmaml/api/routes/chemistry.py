@@ -1563,6 +1563,7 @@ def similarity_benchmark(req: SimilarityBenchmarkRequest, request: Request) -> d
     boundaries; a running NumPy matrix product is not forcibly interrupted.
     """
     from time import perf_counter
+
     from numpy.random import default_rng
 
     from pharmaml.chem.similarity import tanimoto_matrix
