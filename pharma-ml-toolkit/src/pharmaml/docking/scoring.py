@@ -463,7 +463,7 @@ def consensus_breakdown(
     ['best_lowest_energy_norm', 'cluster_size_norm', 'consensus']
     >>> breakdown["consensus"].round(3).tolist()   # L2 wins on cluster size
     [0.25, 0.875, 0.375]
-    >>> breakdown["cluster_size_norm"].tolist()  # the driving evidence
+    >>> breakdown["cluster_size_norm"].round(3).tolist()  # the driving evidence
     [0.0, 1.0, 0.5]
     """
     normalised, effective = _normalised_evidence(
