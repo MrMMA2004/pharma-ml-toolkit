@@ -16,8 +16,8 @@ def test_structure_converter_is_mounted_in_datasets_clean_stage() -> None:
     panel = _read(
         FRONTEND / "features" / "datasets" / "StructureConverterPanel.tsx"
     )
-    stage = page.index('stage === "clean"')
-    next_stage = page.index('stage === "descriptor-generation"', stage)
+    stage = page.index('{stage === "clean" && (')
+    next_stage = page.index('{stage === "descriptor-generation" && (', stage)
     clean_source = page[stage:next_stage]
 
     assert 'import { StructureConverterPanel } from "./StructureConverterPanel";' in page
