@@ -551,6 +551,11 @@ def tune_tabular_network(
         checkpoint_store = None
         operation_spec = None
 
+    if checkpoint_store is not None and not checkpoint_resume:
+        # An explicit fresh-run request must not leave an older, higher-step
+        # checkpoint ahead of the newly written trial prefix.
+        checkpoint_store.clear()
+
     if checkpoint_store is not None and checkpoint_resume:
         try:
             latest = checkpoint_store.latest()
@@ -602,7 +607,7 @@ def tune_tabular_network(
                     }
                     completed = restored
                     resumed_trials = restored
-                except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                except (AttributeError, KeyError, TypeError, ValueError, OverflowError) as exc:
                     _LOG.warning(
                         "DL HPO checkpoint state is malformed; starting fresh: %s",
                         exc,
@@ -614,12 +619,14 @@ def tune_tabular_network(
                     trial_durations = {}
                     completed = 0
                     resumed_trials = 0
+                    checkpoint_store.clear()
             else:
                 _LOG.warning(
                     "DL HPO checkpoint at %s does not match this dataset, "
                     "configuration, operation or implementation; starting fresh",
                     latest.path,
                 )
+                checkpoint_store.clear()
 
     if manager is not None and job_id is not None and completed:
         manager.report_progress(
