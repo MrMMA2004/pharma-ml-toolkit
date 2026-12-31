@@ -450,3 +450,40 @@ verified native save path. The chemistry route-inventory test and generated
 OpenAPI contract were updated. CI and the Windows candidate MSI still provide
 the required final evidence; no consumer-device acceptance is inferred from
 source-level tests alone.
+
+
+## Generative AI RL parity — restore editable corpus and optimizer controls
+
+A further parameter-level comparison of the legacy Web `RLCard` and Windows
+`GenerativePage` found that the Windows route client and Python API already
+supported the full REINVENT-style request schema, but the UI exposed only
+iterations, batch size, seed, Top-N and the prior selector. The UI sent
+`smiles: null` and hard-coded the other optimizer parameters.
+
+The Windows Generate → RL lane now:
+
+- Reuses the existing **Define Starting Molecules** inline SMILES corpus when
+  no session prior is selected and the corpus meets the workflow's five-row
+  arming rule. It sends no inline corpus when a session prior is selected.
+- Displays the active corpus source (selected session prior, inline corpus,
+  built-in default corpus, or a dataset requiring prior training first).
+- Adds a collapsed **Advanced RL parameters** section for prior epochs,
+  sampling temperature, policy learning rate, prior-anchor weight, entropy
+  bonus, replay buffer size, early-stopping patience, and maximum SMILES
+  length.
+- Uses schema-aligned bounds: 1–200 prior epochs, temperature >0.05–3,
+  learning rate >0–1, anchor weight 0–10, entropy bonus 0–1, replay size
+  1–1,024, patience 1–100, and maximum sequence length 10–256.
+- Preserves the existing objective catalog, JobManager execution, progress
+  reporting, leaderboard, and per-iteration curve. No new RL algorithm or
+  backend request schema was introduced.
+
+Defaults for the legacy Web optimizer knobs are retained where applicable:
+2 prior epochs, temperature 0.9, learning rate 0.003, anchor weight 0.1,
+entropy bonus 0.02, replay size 64, patience 5 and maximum SMILES length 120.
+A selected registered prior takes precedence over the inline corpus; the UI
+explicitly communicates that precedence.
+
+Regression coverage extends the real-page RL lane test to assert the default
+inline corpus is passed to the engine, selecting a session prior suppresses
+the inline corpus, and all eight advanced controls render with the lane.
