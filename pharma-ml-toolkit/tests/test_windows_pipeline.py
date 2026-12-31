@@ -527,6 +527,7 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "Cancel after current fold",
         "Resume from last checkpoint",
         "Saved nested-CV runs",
+        'option[value="${runId}"]',
         "state_after_cancel",
         "checkpoint_folds_before_resume",
         "state_after_resume",
