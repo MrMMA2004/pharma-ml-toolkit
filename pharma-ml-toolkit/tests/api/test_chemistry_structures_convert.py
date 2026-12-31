@@ -106,6 +106,21 @@ def test_sdf3d_uses_bounded_etkdgv3_models_and_real_sdf_artifact(client):
     assert b"ethylamine_conf2" in download.content
 
 
+def test_all_invalid_rows_are_returned_without_an_empty_artifact(client):
+    response = client.post(
+        "/api/v1/chemistry/structures/convert",
+        headers=auth_headers(),
+        json={"smiles": ["C1(", "not-a-smiles"], "output": "smiles"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["nInput"] == 2
+    assert body["nValid"] == 0
+    assert body["artifact"] is None
+    assert len(body["rows"]) == 2
+    assert all(row["ok"] is False and row["error"] for row in body["rows"])
+
+
 @pytest.mark.parametrize(
     "payload",
     [
