@@ -1057,9 +1057,10 @@ class StructureSvgRequest(BaseModel):
 def structures_convert(req: StructureConvertRequest, request: Request) -> dict:
     """Convert up to 30 pasted SMILES using the maintained RDKit structure engine.
 
-    The generated file is a normal session artifact and is downloaded through
-    the same SHA-256-verified Tauri Save As path as other workflow outputs.
-    No user-supplied filesystem path is accepted.
+    When at least one row converts, the generated file is a normal session
+    artifact and is downloaded through the same SHA-256-verified Tauri Save As
+    path as other workflow outputs. All-invalid batches return their row errors
+    without registering an empty file. No user-supplied path is accepted.
     """
     from pharmaml.chem.structures import convert_structures
 
@@ -1093,27 +1094,29 @@ def structures_convert(req: StructureConvertRequest, request: Request) -> dict:
             status_code=422,
             detail="The generated structure file exceeds the 8 MiB artifact limit.",
         )
-    artifact = request.app.state.artifact_store.register(
-        kind="table",
-        filename=filename,
-        content_type=content_type,
-        data=data,
-        meta={
-            "format": "sdf" if is_sdf else "smi",
-            "output": report.output,
-            "molecule_count": report.n_valid,
-            "input_count": report.n_input,
-            "model_count": report.n_models,
-            "seed": req.seed,
-            "num_conformers_per_molecule": req.num_confs if is_sdf else None,
-            "canonicalize_tautomer": req.canonicalize if is_sdf else None,
-            "rdkit_version": report.rdkit_version,
-        },
-        provenance={
-            "workflow": "datasets",
-            "source": "structure-converter",
-        },
-    )
+    artifact = None
+    if data:
+        artifact = request.app.state.artifact_store.register(
+            kind="table",
+            filename=filename,
+            content_type=content_type,
+            data=data,
+            meta={
+                "format": "sdf" if is_sdf else "smi",
+                "output": report.output,
+                "molecule_count": report.n_valid,
+                "input_count": report.n_input,
+                "model_count": report.n_models,
+                "seed": req.seed,
+                "num_conformers_per_molecule": req.num_confs if is_sdf else None,
+                "canonicalize_tautomer": req.canonicalize if is_sdf else None,
+                "rdkit_version": report.rdkit_version,
+            },
+            provenance={
+                "workflow": "datasets",
+                "source": "structure-converter",
+            },
+        )
     return {
         "output": report.output,
         "rows": report.rows,
@@ -1123,7 +1126,7 @@ def structures_convert(req: StructureConvertRequest, request: Request) -> dict:
         "notes": report.notes,
         "rdkitVersion": report.rdkit_version,
         "seed": req.seed,
-        "artifact": artifact.view(),
+        "artifact": artifact.view() if artifact is not None else None,
         "scientific_note": (
             "ETKDGv3 conformers are generated reproducibly from the supplied seed. "
             "MMFF is preferred and UFF is attempted as a fallback; force-field "
