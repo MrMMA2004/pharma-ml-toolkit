@@ -1,0 +1,185 @@
+# Windows GUI Parity Follow-up — 2026-12-31
+
+## Scope
+
+This follow-up continues the source-to-installable-Studio review recorded in
+`WINDOWS_GUI_PARITY_REVIEW_2026-12-30.md`. It targets the concrete gap between
+the old Utilities / Web Console ligand-list reconciliation interactions and
+the current installable Docking workflow.
+
+The supported Windows product remains the React + TypeScript frontend hosted by
+Tauri 2 with the local FastAPI/Python service. The archived Tkinter Playground
+and PySide6 Studio remain evidence sources, not installer entry points.
+
+## Evidence and gap
+
+- The retired Qt Utilities workbench exposed name-column comparison
+  (`compare_tables`) and SMILES annotation (`annotate_with_smiles`) for
+  spreadsheet inputs.
+- The separate Web Console `ligand-reconciler.tsx` also performs normalized
+  name-list comparison and optional name-to-SMILES annotation in browser state.
+- The installed Studio already has a stronger Docking panel,
+  `LigandReconciliationPanel`, that submits SMILES to
+  `POST /api/v1/docking/ligands/reconcile` and groups structures using exact
+  RDKit Standard InChI 1S identity. However, before this follow-up it accepted
+  only manually pasted SMILES; users could not select the two tables already
+  registered in the Datasets workflow.
+- Name, file-name, and formula matching are not molecular identity. This
+  follow-up therefore does not silently replace the Standard InChI rule with
+  the Web Console's name-only matching. Names remain display metadata.
+
+## Windows Studio change
+
+The existing Docking panel now provides two input modes:
+
+1. **Paste SMILES** — retains the existing text entry and sample workflow.
+2. **Use registered datasets** — select a reference and incoming dataset from
+   the session Dataset Registry, select the SMILES column independently on
+   each side, and optionally select a display-name column.
+
+The dataset mode reuses `datasetsApi.list()` and
+`datasetsApi.columns()`; it does not introduce a parallel upload store or
+new backend endpoint. Column values are fetched together per dataset using
+the existing aligned-column contract and `sampling: "head"`, preserving row
+identity and order.
+
+### Bounds and provenance disclosure
+
+- Each side is capped at 500 submitted molecular records, matching the
+  canonical reconciliation request contract.
+- The user can choose a row window from 1 to 500.
+- If a dataset is larger than the selected window, the UI explicitly reports
+  the number of omitted rows; it does not claim to have compared the full
+  dataset.
+- Blank or null SMILES cells are skipped and counted separately.
+- Display names come from the chosen name column; otherwise the original
+  dataset row index is shown.
+- Both source datasets remain unchanged. The result continues through the
+  existing exact Standard InChI identity implementation.
+- The sample/paste path remains available even if the Dataset Registry request
+  fails.
+
+## Tests added
+
+`frontend/src/components/docking/__tests__/LigandReconciliationPanel.test.tsx`
+covers:
+
+- selecting two registered datasets and auto-detecting common SMILES/name
+  column labels;
+- aligned extraction, blank-SMILES skipping, and exact request payloads;
+- disclosure when the source dataset contains rows beyond the selected window;
+- refusal of row limits outside the 1–500 request bound before any data pull;
+- retaining pasted input when the registry request fails.
+
+The test-only commit precedes the implementation commit in the branch history.
+The repository's push workflow is restricted to `main`, so the feature-branch
+push run created no jobs and is not a RED test result. The separate Skills
+workflow passed on the initial PR commit, but it does not execute Studio
+frontend tests. The PR must be placed in the ready-for-review state and the
+actual Studio frontend test/typecheck/build jobs must be inspected before any
+green verification claim.
+
+## Additional utility parity: Datasets
+
+The old Qt Utilities page exposed a direct table comparison, SMILES annotation,
+and an approved-drug report path. These operations are now available in the
+installable Datasets workflow through a separate **Compare, annotate and
+approved-drug reports** panel.
+
+- **Compare tables** selects two registered datasets and independent name
+  columns, with explicit normalization, filename-extension, and case options.
+  The complete three-way set difference is retained in a registered CSV
+  artifact; the UI preview is capped at 50 rows per category.
+- **Annotate with SMILES** maps one or more columns in a source dataset against
+  a reference dataset's name and SMILES columns. The result is a new CSV
+  artifact; the source dataset is not edited. Unmatched values remain blank
+  and are counted.
+- **Approved drugs** lets the user choose the drug column, regulatory status
+  column, and exact approval value, then emits both CSV and DOCX artifacts.
+
+The APIs reuse `compare_tables`, `annotate_with_smiles`,
+`filter_approved_drugs`, and the maintained DOCX exporter. Artifact metadata
+and provenance record the input dataset IDs and operation parameters.
+Normalized name matching is explicitly metadata matching, never chemical
+identity. Exact structure grouping remains in the separate RDKit
+Standard InChI 1S reconciliation workflow.
+
+## Additional utility parity: Campaign File Tools
+
+The legacy campaign collect/list/distribute/delete/cleanup/reindex actions are
+now available in the Docking workflow against a user-selected ZIP archive.
+No host filesystem path is accepted by the API. ZIP entries are validated
+before extraction; traversal, absolute or drive-qualified paths, symlinks,
+encrypted entries, special files, duplicate/case-colliding names, Windows
+device names, oversized content, and suspicious compression ratios are
+rejected.
+
+Preview is the default action. Delete and cleanup require explicit
+confirmation; overwrite distribution also requires confirmation. Execution
+operates only on a temporary extracted copy and returns a separately registered
+ZIP artifact. The uploaded source archive is never overwritten. Campaign
+reports use archive-relative paths so temporary runner/host paths are not
+leaked into downloadable output.
+
+API regression coverage exercises preview and execute, artifact downloads,
+source-dataset immutability, session-token enforcement, archive traversal
+rejection, inventory, and reindex. Frontend component tests cover the preview
+path, destructive-action confirmation, and generated artifact flow.
+
+## Windows installer candidate acceptance
+
+The existing Windows release workflow also runs for relevant pull requests.
+After producing and validating the candidate MSI, the PR lane installs it on a
+fresh Windows Server 2022 hosted runner, verifies the installed host and
+sidecar, runs the frozen-sidecar health/auth/shutdown and feature probes, and
+then attaches Playwright to the **installed WebView2 process** over a local CDP
+endpoint. It navigates all ten shipped workspaces, loads a curated Demo
+Dataset, checks Inspect/preview/visualization/download surfaces, exercises
+statistics and plots, validates Top-K feature selection, computes RDKit
+descriptors and Morgan fingerprints (including invalid-SMILES accounting),
+checks ethanol molecular weight against an independent reference, exercises
+the native Save As dialog and verifies the saved file's SHA-256 read-back, and
+runs the PK/PD ODE path. The runner records API errors, page errors and
+resource samples. The PR lane intentionally uses a zero-minute soak: the
+interactive functional smoke is required, while extended repeated workload
+soak remains a separate longer acceptance lane.
+
+The wrapper now treats an early host exit as a lifecycle failure, always
+attempts graceful close in a `finally` block (even when the acceptance script
+throws), requires the host to have been alive before the close request, checks
+for orphan sidecars, uninstalls the MSI, and uploads the JSON acceptance report
+and native-export evidence.
+
+This is stronger than checking the build tree or merely launching the process.
+It still does not emulate consumer Windows 10/11 devices, validate offline
+WebView2 bootstrap on hardware without WebView2, or test upgrade/data-retention
+policy across existing user profiles. Windows Server 2022 hosted CI is not
+represented as those separate acceptance criteria.
+
+## Deliberate non-port decisions
+
+- Name-only comparison remains distinct from molecular identity and is not
+  represented as an exact structure match.
+- Uploaded legacy Vina / AutoDock executables and hard-coded wrapper scripts
+  remain excluded from the installer. Binary provenance, licensing, checksum,
+  architecture, signature, and lifecycle must be established before any
+  executable is bundled.
+- The old Tk / Qt window chrome, worker implementation, and persistence model
+  are not copied into the Tauri app.
+- The source notebook's pre-split feature selection/scaling remains rejected
+  because it can leak information across validation partitions.
+
+## Remaining acceptance
+
+- The final PR head must pass the hosted Studio frontend component,
+  typecheck, and production-build gates, plus the backend API/OpenAPI and
+  generated TypeScript contract checks.
+- The pull-request Windows candidate MSI lane must pass its install, installed
+  sidecar, launch/close, uninstall, and evidence-upload stages.
+- Real Windows 10/11 device acceptance and interactive verification of all
+  workflows remain additional sign-off items; Windows Server 2022 CI is not
+  represented as that wider acceptance.
+- Reconciliation above 500 records per side is not included in this change.
+  A future full-library operation should use a bounded managed job with
+  checkpoint/cancellation and a complete provenance record, not raise the
+  synchronous API cap without resource analysis.

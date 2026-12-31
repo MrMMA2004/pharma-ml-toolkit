@@ -45,9 +45,19 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
+    branches: [main]
+    paths:
+      - "pharma-ml-toolkit/frontend/**"
+      - "pharma-ml-toolkit/src/**"
+      - "pharma-ml-toolkit/src-tauri/**"
+      - "pharma-ml-toolkit/packaging/windows/**"
+      - "pharma-ml-toolkit/pyproject.toml"
+      - "pharma-ml-toolkit/requirements.txt"
+      - ".github/workflows/windows-release.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   PYTHON_VERSION: "3.12"
@@ -210,6 +220,45 @@ jobs:
               traceback.print_exc()"
 
       # ---- 8. frontend type checking ----------------------------
+      # The candidate must be tested against regenerated contracts and
+      # measurements, not stale checked-in snapshots. Root CI also commits
+      # these outputs to same-repository PR branches; this local regeneration
+      # keeps the Windows release gate deterministic even when that separate
+      # CI workflow is not scheduled for a PR.
+      - name: "7c. Regenerate OpenAPI, TypeScript, architecture and connection evidence"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python tools/export_openapi.py
+          if ($LASTEXITCODE -ne 0) { throw "Live OpenAPI export failed" }
+          npm --prefix frontend run generate:types
+          if ($LASTEXITCODE -ne 0) { throw "Generated Studio API types failed" }
+          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          if ($LASTEXITCODE -ne 0) { throw "Architecture measurement refresh failed" }
+          python tools/connection_audit.py --report
+          if ($LASTEXITCODE -ne 0) { throw "Backend/frontend connection report generation failed" }
+          python tools/connection_audit.py --check
+          if ($LASTEXITCODE -ne 0) { throw "Backend/frontend connection audit contains contract gaps or orphans" }
+
+      - name: "7d. Parse the installed GUI acceptance and process-restart scripts"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          node --check frontend/scripts/installed-studio-acceptance.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Installed WebView2 acceptance runner has a JavaScript syntax error" }
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            "frontend/scripts/restart-installed-studio-host.ps1",
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            throw "Installed host restart helper has a PowerShell syntax error"
+          }
+          Write-Host "Installed WebView2 runner and host restart helper parse successfully."
+
       - name: "8. Frontend type check (tsc --noEmit)"
         shell: pwsh
         run: |
@@ -561,35 +610,40 @@ jobs:
           # retries; every asset the local directory does not own gets its
           # digest entry, so the smoke lane's coverage gate can never ride a
           # flaky download again.
-          $assets = @()
-          foreach ($attempt in 1..3) {
-            $assets = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v$version" `
-              --jq '.assets[] | [.digest, .name] | @tsv' 2>$null
-            if ($assets) { break }
-            Start-Sleep -Seconds 5
-          }
-          $owned = Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt" |
-            ForEach-Object { ($_ -split "  ", 2)[1] }
-          # r738 — the sums-file self-entry defect (the v1.2.303 smoke
-          # catch, run 50890160718): the merge below walked the release's
-          # OWN asset list -- which carries the SHA256SUMS.txt that the
-          # Release lane had already attached -- and appended ITS digest
-          # as an entry inside the NEW sums file. A checksum file can
-          # never carry its own hash (the smoke's coverage rule documents
-          # the same exclusion: "a checksum file can never contain its own
-          # hash; the release pipeline's step 22 excludes it at generation
-          # with the same rule" -- the generation-side filter above
-          # honors it, the merge-side filter below now does too). The
-          # self-entry produced a guaranteed MISMATCH at verification
-          # (expected = the OLD sums file's digest, actual = the NEW
-          # file's) and killed the Install Smoke lane. The merge now
-          # skips the sums file itself: same class as the step-22
-          # generation filter, never a weakened check.
-          foreach ($line in @($assets)) {
-            $dg, $n = $line -split "`t", 2
-            if ($n -and ($n -ne "SHA256SUMS.txt") -and ($owned -notcontains $n) -and $dg -match '^sha256:([0-9a-f]{64})$') {
-              Add-Content "$env:RELEASE_DIR/SHA256SUMS.txt" "$($dg.Substring(7))  $n"
+          if ($env:GITHUB_EVENT_NAME -eq "pull_request") {
+            Write-Host "PR candidate build: checksum only the locally built artifacts; do not merge assets from a pre-existing tagged release."
+          } else {
+            $assets = @()
+            foreach ($attempt in 1..3) {
+              $assets = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v$version" `
+                --jq '.assets[] | [.digest, .name] | @tsv' 2>$null
+              if ($assets) { break }
+              Start-Sleep -Seconds 5
             }
+            $owned = Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt" |
+              ForEach-Object { ($_ -split "  ", 2)[1] }
+            # r738 — the sums-file self-entry defect (the v1.2.303 smoke
+            # catch, run 50890160718): the merge below walked the release's
+            # OWN asset list -- which carries the SHA256SUMS.txt that the
+            # Release lane had already attached -- and appended ITS digest
+            # as an entry inside the NEW sums file. A checksum file can
+            # never carry its own hash (the smoke's coverage rule documents
+            # the same exclusion: "a checksum file can never contain its own
+            # hash; the release pipeline's step 22 excludes it at generation
+            # with the same rule" -- the generation-side filter above
+            # honors it, the merge-side filter below now does too). The
+            # self-entry produced a guaranteed MISMATCH at verification
+            # (expected = the OLD sums file's digest, actual = the NEW
+            # file's) and killed the Install Smoke lane. The merge now
+            # skips the sums file itself: same class as the step-22
+            # generation filter, never a weakened check.
+            foreach ($line in @($assets)) {
+              $dg, $n = $line -split "`t", 2
+              if ($n -and ($n -ne "SHA256SUMS.txt") -and ($owned -notcontains $n) -and $dg -match '^sha256:([0-9a-f]{64})$') {
+                Add-Content "$env:RELEASE_DIR/SHA256SUMS.txt" "$($dg.Substring(7))  $n"
+              }
+            }
+  
           }
           Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt"
 
@@ -603,13 +657,226 @@ jobs:
           path: ${{ env.RELEASE_DIR }}
           if-no-files-found: error
 
-      - name: "23b. Attach to the GitHub Release (tag builds only)"
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      # PR-only candidate acceptance on a fresh Windows Server 2022 runner.
+      # Installs the MSI, verifies the INSTALLED sidecar, launches the
+      # installed host, checks graceful close/no orphan, then uninstalls.
+      # This is not an interactive nine-workflow test or consumer Windows 10/11.
+      - name: "23c. Install and verify candidate MSI on a clean Windows runner"
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = Join-Path $env:RELEASE_DIR "PharmaML_Studio_v$version.msi"
+          if (-not (Test-Path $msi)) { throw "Candidate MSI missing: $msi" }
+          $root = Join-Path $env:ProgramFiles "PharmaML Studio"
+          $log = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-msi-install.log"
+          $p = Start-Process msiexec.exe -ArgumentList @(
+            "/i", $msi, "/qn", "/norestart", "/l*v", $log
+          ) -Wait -PassThru
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
+            throw "MSI install failed with exit $($p.ExitCode); log: $log"
+          }
+          $deadline = (Get-Date).AddSeconds(120)
+          while (-not (Test-Path $root) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 2
+          }
+          if (-not (Test-Path $root)) { throw "MSI install directory did not appear: $root" }
+          $hostExe = Join-Path $root "pharmaml-studio.exe"
+          if (-not (Test-Path $hostExe)) {
+            $hostExe = Get-ChildItem $root -Filter "*.exe" -File |
+              Where-Object { $_.Name -ne "pharmaml-backend.exe" -and
+                $_.VersionInfo.ProductVersion -like "$version*" } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $hostExe -or -not (Test-Path $hostExe)) {
+            throw "Installed Tauri host executable was not found beneath $root"
+          }
+          $productVersion = (Get-Item $hostExe).VersionInfo.ProductVersion
+          if ($productVersion -notlike "$version*") {
+            throw "Installed host version '$productVersion' does not match '$version'"
+          }
+          $sidecar = Get-ChildItem $root -Recurse -Filter "pharmaml-backend.exe" -File |
+            Select-Object -First 1
+          if (-not $sidecar) { throw "Installed pharmaml-backend.exe is missing" }
+          "CANDIDATE_INSTALL_ROOT=$root" >> $env:GITHUB_ENV
+          "CANDIDATE_HOST_EXE=$hostExe" >> $env:GITHUB_ENV
+          "CANDIDATE_SIDECAR_DIR=$($sidecar.DirectoryName)" >> $env:GITHUB_ENV
+          @(
+            "version=$version"
+            "host=$hostExe"
+            "sidecar=$($sidecar.FullName)"
+            "install_exit=$($p.ExitCode)"
+          ) | Set-Content (Join-Path $env:RUNNER_TEMP "pharmaml-candidate-installed-tree.txt")
+          Write-Host "CANDIDATE MSI INSTALL VERIFIED: $hostExe ($productVersion)"
+
+      - name: "23d. Verify the installed sidecar runtime and feature matrix"
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/verify_sidecar.py "$env:CANDIDATE_SIDECAR_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar handshake/health/auth/shutdown verification failed" }
+          python packaging/windows/frozen_feature_probe.py --dist "$env:CANDIDATE_SIDECAR_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar feature/resource probe failed" }
+
+      - name: "23e. Launch the installed host and run the installed WebView2 acceptance suite"
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cdpPort = 9223
+          $webviewData = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-webview"
+          $studioData = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-data"
+          $acceptanceReport = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-installed-acceptance.json"
+          $hostPidFile = Join-Path $env:RUNNER_TEMP "pharmaml-candidate-host-after-restart.json"
+          New-Item -ItemType Directory -Force $webviewData, $studioData | Out-Null
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
+          $env:WEBVIEW2_USER_DATA_FOLDER = $webviewData
+          $env:PHARMAML_STUDIO_DATA = $studioData
+
+          $proc = Start-Process -FilePath $env:CANDIDATE_HOST_EXE -WorkingDirectory $env:CANDIDATE_INSTALL_ROOT -PassThru
+          $acceptanceExit = -1
+          $gracefulClose = $false
+          $hostWasAliveBeforeClose = $false
+          $orphanCount = -1
+          try {
+            $deadline = (Get-Date).AddSeconds(150)
+            $backendSeen = $false
+            while ((Get-Date) -lt $deadline) {
+              $proc.Refresh()
+              if ($proc.HasExited) {
+                throw "Installed Tauri host exited early: $($proc.ExitCode)"
+              }
+              if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+                $backendSeen = $true
+                break
+              }
+              Start-Sleep -Seconds 3
+            }
+            if (-not $backendSeen) {
+              throw "Installed app did not spawn pharmaml-backend within 150 seconds"
+            }
+
+            Start-Sleep -Seconds 10
+            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $env:CANDIDATE_HOST_EXE --host-cwd $env:CANDIDATE_INSTALL_ROOT --host-pid-file $hostPidFile --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
+            $acceptanceExit = $LASTEXITCODE
+          } finally {
+            # The acceptance runner may have closed and restarted the installed
+            # host to prove that persisted nested-validation checkpoints survive
+            # a real process restart. Always close the replacement PID when the
+            # restart helper has recorded one, even if WebView2 reconnect fails.
+            if (Test-Path $hostPidFile) {
+              $restart = Get-Content $hostPidFile -Raw | ConvertFrom-Json
+              $replacementHost = Get-Process -Id ([int]$restart.new_host_pid) -ErrorAction SilentlyContinue
+              if ($replacementHost) {
+                $proc = $replacementHost
+                Write-Host "Final cleanup will close restarted installed host PID $($proc.Id)"
+              }
+            }
+            $proc.Refresh()
+            $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            if ($hostProcess) {
+              $hostWasAliveBeforeClose = $true
+              $null = $proc.CloseMainWindow()
+              $deadline = (Get-Date).AddSeconds(45)
+              while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
+                Start-Sleep -Seconds 2
+                $proc.Refresh()
+              }
+            }
+            $proc.Refresh()
+            $gracefulClose = $hostWasAliveBeforeClose -and $proc.HasExited
+            if (-not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
+
+            $deadline = (Get-Date).AddSeconds(45)
+            $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            while ($orphans.Count -gt 0 -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Seconds 3
+              $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            }
+            $orphanCount = $orphans.Count
+            if ($orphans.Count -gt 0) {
+              Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 2
+            }
+
+            $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            $hostSample = $null
+            if ($hostProcess) {
+              $hostSample = [ordered]@{
+                pid = $hostProcess.Id
+                workingSetMB = [math]::Round($hostProcess.WorkingSet64 / 1MB, 1)
+                privateMB = [math]::Round($hostProcess.PrivateMemorySize64 / 1MB, 1)
+                cpuS = [math]::Round($hostProcess.CPU, 2)
+              }
+            }
+            $sidecars = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            $sample = [ordered]@{
+              sampledAt = (Get-Date -Format o)
+              host = $hostSample
+              sidecars = @($sidecars | ForEach-Object {
+                [ordered]@{
+                  pid = $_.Id
+                  workingSetMB = [math]::Round($_.WorkingSet64 / 1MB, 1)
+                  cpuS = [math]::Round($_.CPU, 2)
+                }
+              })
+              installedGuiAcceptanceExit = $acceptanceExit
+              hostWasAliveBeforeClose = $hostWasAliveBeforeClose
+              gracefulHostClose = $gracefulClose
+              remainingSidecarsBeforeCleanup = $orphanCount
+            }
+            $sample | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $env:RUNNER_TEMP "pharmaml-candidate-resource-sample.json")
+          }
+
+          if ($acceptanceExit -ne 0) { throw "Installed WebView2 acceptance failed with exit $acceptanceExit; see $acceptanceReport" }
+          if (-not $gracefulClose) { throw "Installed host crashed or did not close gracefully" }
+          if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
+          if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
+          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/native host + sidecar restart/history recovery/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes."
+
+      - name: "23f. Uninstall candidate MSI and verify removal"
+        if: always() && github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not $env:CANDIDATE_INSTALL_ROOT) {
+            Write-Host "No candidate install directory was recorded; install did not complete."
+            exit 0
+          }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = Join-Path $env:RELEASE_DIR "PharmaML_Studio_v$version.msi"
+          $p = Start-Process msiexec.exe -ArgumentList @("/x", $msi, "/qn", "/norestart") -Wait -PassThru
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
+            throw "Candidate MSI uninstall failed with exit $($p.ExitCode)"
+          }
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Test-Path $env:CANDIDATE_INSTALL_ROOT) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 2
+          }
+          if (Test-Path $env:CANDIDATE_INSTALL_ROOT) {
+            throw "MSI uninstall left application files behind: $env:CANDIDATE_INSTALL_ROOT"
+          }
+          Write-Host "CANDIDATE MSI UNINSTALL VERIFIED: install tree removed"
+
+      - name: "23g. Upload candidate Windows installation evidence"
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
         with:
-          files: ${{ env.RELEASE_DIR }}/*
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+          name: pharmaml-candidate-msi-acceptance-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pharmaml-candidate-msi-install.log
+            ${{ runner.temp }}/pharmaml-candidate-installed-tree.txt
+            ${{ runner.temp }}/pharmaml-candidate-resource-sample.json
+            ${{ runner.temp }}/pharmaml-candidate-installed-acceptance.json
+            ${{ runner.temp }}/pharmaml-installed-smoke-export.csv
+            ${{ runner.temp }}/pharmaml-installed-provenance-manifest.json
+            ${{ runner.temp }}/pharmaml-candidate-host-after-restart.json
+          if-no-files-found: warn
+          retention-days: 14
 
       # ---- the honest closing note (part11_2 §10/§12) -----------
       - name: "24-25. Report the remaining unverified stages honestly"
@@ -627,3 +894,26 @@ jobs:
           Write-Host "  BLOCKED: offline launch flows (dataset import -> descriptors -> ML -> plots)"
           Write-Host "  BLOCKED: upgrade + uninstall behavior (user data retention)"
           Write-Host "Run packaging/windows/TAURI_RELEASE_PIPELINE.md section 'clean-machine smoke test' on a real clean machine before any standalone claim."
+  # Publishing is split out so the PR build/install job runs with
+  # contents:read. Only a signed/tagged release job receives write access.
+  publish-release:
+    name: Attach verified Windows artifacts to the tagged release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the exact build's Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: pharmaml-studio-windows-${{ github.sha }}
+          path: release/windows
+
+      - name: Attach MSI, NSIS, manifests, SBOM and checksums to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/windows/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+

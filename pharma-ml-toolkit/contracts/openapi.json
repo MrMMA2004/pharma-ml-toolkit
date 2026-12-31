@@ -516,6 +516,52 @@
         "title": "AnnSearchRequest",
         "type": "object"
       },
+      "AnnotateSmilesRequest": {
+        "properties": {
+          "name_columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Name Columns",
+            "type": "array"
+          },
+          "reference_dataset_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Reference Dataset Id",
+            "type": "string"
+          },
+          "reference_name_column": {
+            "default": "Ligand",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reference Name Column",
+            "type": "string"
+          },
+          "reference_smiles_column": {
+            "default": "SMILES",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reference Smiles Column",
+            "type": "string"
+          },
+          "suffix": {
+            "default": "_SMILES",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Suffix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference_dataset_id",
+          "name_columns"
+        ],
+        "title": "AnnotateSmilesRequest",
+        "type": "object"
+      },
       "AnomalyRequest": {
         "description": "POST /api/v1/unsupervised/anomaly \u2014 Isolation Forest.",
         "properties": {
@@ -602,6 +648,33 @@
           }
         },
         "title": "AntibiogramRequest",
+        "type": "object"
+      },
+      "ApprovedDrugsRequest": {
+        "properties": {
+          "approval_column": {
+            "default": "regulatory approval",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Approval Column",
+            "type": "string"
+          },
+          "approval_status": {
+            "default": "approved",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Approval Status",
+            "type": "string"
+          },
+          "drug_column": {
+            "default": "drug",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Drug Column",
+            "type": "string"
+          }
+        },
+        "title": "ApprovedDrugsRequest",
         "type": "object"
       },
       "ArtifactBundleRequest": {
@@ -1104,6 +1177,48 @@
           "radius"
         ],
         "title": "BindingSiteSpec",
+        "type": "object"
+      },
+      "Body_campaign_file_tools_api_v1_docking_campaign_files_post": {
+        "properties": {
+          "action": {
+            "default": "preview",
+            "enum": [
+              "preview",
+              "execute"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "operation": {
+            "enum": [
+              "collect",
+              "list",
+              "distribute",
+              "delete_named",
+              "cleanup",
+              "reindex"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "options_json": {
+            "default": "{}",
+            "title": "Options Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "operation"
+        ],
+        "title": "Body_campaign_file_tools_api_v1_docking_campaign_files_post",
         "type": "object"
       },
       "Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post": {
@@ -2529,6 +2644,55 @@
           "second"
         ],
         "title": "CompareManifestRecordsRequest",
+        "type": "object"
+      },
+      "CompareTablesRequest": {
+        "properties": {
+          "column": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "lowercase": {
+            "default": true,
+            "title": "Lowercase",
+            "type": "boolean"
+          },
+          "normalize": {
+            "default": true,
+            "title": "Normalize",
+            "type": "boolean"
+          },
+          "second_column": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Column"
+          },
+          "second_dataset_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Second Dataset Id",
+            "type": "string"
+          },
+          "strip_extension": {
+            "default": true,
+            "title": "Strip Extension",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "second_dataset_id",
+          "column"
+        ],
+        "title": "CompareTablesRequest",
         "type": "object"
       },
       "CompareTrainingRecordsRequest": {
@@ -18990,6 +19154,116 @@
         ]
       }
     },
+    "/api/v1/datasets/{dataset_id}/annotate-smiles": {
+      "post": {
+        "description": "Add reference SMILES columns by normalized ligand-name lookup.",
+        "operationId": "annotate_registered_table_api_v1_datasets__dataset_id__annotate_smiles_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotateSmilesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Annotate Registered Table Api V1 Datasets  Dataset Id  Annotate Smiles Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Annotate Registered Table",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/approved-drugs": {
+      "post": {
+        "description": "Build CSV and DOCX approved-drug reports from a registered table.",
+        "operationId": "create_approved_drugs_report_api_v1_datasets__dataset_id__approved_drugs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovedDrugsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Create Approved Drugs Report Api V1 Datasets  Dataset Id  Approved Drugs Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Approved Drugs Report",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
     "/api/v1/datasets/{dataset_id}/column/{column}": {
       "get": {
         "description": "One column's values \u2014 the \u00a711.1 chemistry-stage bridge.\n\nBounded by the chemistry request models' own ``max_length`` cap and\nexplicit about it: ``n_rows`` + ``truncated`` state the dataset's\nreal size so a bounded view never masquerades as the whole column\n(\u00a717.3's \"a display limit must never silently truncate\" rule).\nValues ride ``json_safe`` (NaN/Inf \u2192 ``null``).",
@@ -19159,6 +19433,61 @@
           }
         },
         "summary": "Dataset Columns Batch",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/compare": {
+      "post": {
+        "description": "Compare two registered name columns using the maintained table engine.",
+        "operationId": "compare_registered_tables_api_v1_datasets__dataset_id__compare_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareTablesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compare Registered Tables Api V1 Datasets  Dataset Id  Compare Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Registered Tables",
         "tags": [
           "datasets"
         ]
@@ -20533,6 +20862,50 @@
           }
         },
         "summary": "Campaign Submit",
+        "tags": [
+          "docking"
+        ]
+      }
+    },
+    "/api/v1/docking/campaign-files": {
+      "post": {
+        "description": "Preview or apply a legacy campaign file operation to an uploaded ZIP copy.",
+        "operationId": "campaign_file_tools_api_v1_docking_campaign_files_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_campaign_file_tools_api_v1_docking_campaign_files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Campaign File Tools Api V1 Docking Campaign Files Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Campaign File Tools",
         "tags": [
           "docking"
         ]

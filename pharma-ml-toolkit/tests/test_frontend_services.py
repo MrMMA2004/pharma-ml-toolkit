@@ -355,6 +355,53 @@ def test_dataset_rest_surface_covered() -> None:
     )
 
 
+
+def test_legacy_dataset_utility_routes_are_covered_by_the_frontend_client() -> None:
+    backend = _backend_routes("legacy_data_tools.py")
+    expected = {
+        "/api/v1/datasets/{dataset_id}/compare": {"POST"},
+        "/api/v1/datasets/{dataset_id}/annotate-smiles": {"POST"},
+        "/api/v1/datasets/{dataset_id}/approved-drugs": {"POST"},
+    }
+    assert backend == expected, (
+        f"legacy Dataset utility routes moved: {backend}"
+    )
+
+    client = _read(SERVICES / "datasets" / "legacyTools.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, (
+        f"legacy Dataset utility client lost routes: {sorted(missing)}"
+    )
+
+
+def test_campaign_file_tools_route_and_upload_contract_are_covered() -> None:
+    backend = _backend_routes("campaign_files.py")
+    expected = {"/api/v1/docking/campaign-files": {"POST"}}
+    assert backend == expected, f"campaign file route moved: {backend}"
+
+    client = _read(SERVICES / "docking" / "campaignFiles.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, (
+        f"campaign file client lost routes: {sorted(missing)}"
+    )
+
+    route = _route_module("campaign_files.py")
+    upload_block = route.split("async def campaign_file_tools", 1)[1]
+    upload_block = upload_block.split(") -> dict[str, Any]:", 1)[0]
+    backend_fields = set(
+        re.findall(
+            r"(\w+):\s*[^\n=]+=\s*(?:File|Form)\(",
+            upload_block,
+        )
+    )
+    assert backend_fields == {"file", "operation", "action", "options_json"}
+    for field in sorted(backend_fields):
+        assert f'form.set("{field}"' in client, (
+            f"campaign ZIP upload lost form field {field!r}"
+        )
+    assert "api.postForm" in client
+
+
 def test_molecule_surgery_route_is_covered_by_the_frontend_client() -> None:
     backend = _backend_routes("generative.py")
     path = "/api/v1/generative/surgery"
@@ -412,6 +459,35 @@ def test_best_of_ml_rest_surface_covered() -> None:
     client = _read(SERVICES / "ml" / "bestOfMl.ts")
     missing = expected.keys() - _frontend_path_set(client)
     assert not missing, f"Best-of-ML frontend client lost routes: {sorted(missing)}"
+
+
+def test_ml_provenance_rest_surface_covered() -> None:
+    backend = _backend_routes("ml.py")
+    expected = {
+        "/api/v1/ml/provenance/environment": {"GET"},
+        "/api/v1/ml/provenance/declared-manifest": {"POST"},
+        "/api/v1/ml/provenance/compare-manifests": {"POST"},
+        "/api/v1/ml/provenance/compare-training-records": {"POST"},
+    }
+    for path, methods in expected.items():
+        assert backend.get(path) == methods, (
+            f"the ML provenance backend route moved: {path} -> {backend.get(path)}"
+        )
+
+    client = _read(SERVICES / "ml" / "provenance.ts")
+    missing = expected.keys() - _frontend_path_set(client)
+    assert not missing, (
+        f"the Studio provenance client lost routes: {sorted(missing)}"
+    )
+    assert 'from "@/types/api.d"' in client, (
+        "declared-manifest request must use the generated OpenAPI DTO"
+    )
+    assert 'components["schemas"]["DeclaredExperimentManifestRequest"]' in client
+    assert 'components["schemas"]["CompareManifestRecordsRequest"]' in client
+    assert 'components["schemas"]["CompareTrainingRecordsRequest"]' in client
+    assert "parseArtifactView" in client, (
+        "declared manifests must use the registered artifact contract"
+    )
 
 
 def test_inferential_analysis_rest_surface_covered() -> None:

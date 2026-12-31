@@ -24,6 +24,7 @@ import { DatasetTableUtilitiesLane } from "./DatasetTableUtilitiesLane";
 import { MultitaskPanel } from "./MultitaskPanel";
 import { TransferPanel } from "./TransferPanel";
 import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
+import { LegacyDatasetUtilitiesPanel } from "./LegacyDatasetUtilitiesPanel";
 import { TableToolsPanel } from "./TableToolsPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
@@ -2576,6 +2577,9 @@ export function DatasetsPage({
                 await selectDataset(datasetId);
               }}
             />
+          </div>
+          <div className="mt-4">
+            <LegacyDatasetUtilitiesPanel datasets={datasets} selected={selected} />
           </div>
         </>
       )}

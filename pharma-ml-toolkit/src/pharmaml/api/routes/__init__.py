@@ -54,6 +54,8 @@ from . import (
     semi_supervised,
     system,
     table_tools,
+    legacy_data_tools,
+    campaign_files,
     unsupervised,
     visualization,
     workflow,
@@ -81,6 +83,8 @@ api_router.include_router(algorithms.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
 api_router.include_router(table_tools.router)
+api_router.include_router(legacy_data_tools.router)
+api_router.include_router(campaign_files.router)
 api_router.include_router(distributions.router)
 api_router.include_router(inferential.router)
 api_router.include_router(cleaning.router)

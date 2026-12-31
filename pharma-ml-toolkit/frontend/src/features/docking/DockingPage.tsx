@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { VinaFolderScanPanel } from "@/components/docking/VinaFolderScanPanel";
 import { LigandReconciliationPanel } from "@/components/docking/LigandReconciliationPanel";
+import { CampaignFileToolsPanel } from "@/features/docking/CampaignFileToolsPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -4882,6 +4883,7 @@ export function DockingPage({  stageRequest = null,
             ) : null}
           </CardContent>
         </Card>
+        <CampaignFileToolsPanel />
         </>
       )}
 

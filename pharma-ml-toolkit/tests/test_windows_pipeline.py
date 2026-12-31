@@ -118,7 +118,10 @@ def test_windows_release_workflow_is_registered_for_the_repo_topology() -> None:
     # (workspace root) resolve the SAME directory
     assert "RELEASE_DIR: ${{ github.workspace }}/pharma-ml-toolkit/release/windows" in src
     assert "path: ${{ env.RELEASE_DIR }}" in src
-    assert "files: ${{ env.RELEASE_DIR }}/*" in src
+    # The tag-only publish job downloads the build artifact into
+    # release/windows before attaching files; it is intentionally not
+    # the absolute workspace path used by the build job upload above.
+    assert "files: release/windows/*" in src
     # and no unprefixed leftover of the old relative form remains
     assert "path: release/windows/" not in src, (
         "upload-artifact resolves paths against the workspace root — the "
@@ -141,6 +144,7 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
         "5. Set up Python",
         "6. Set up the Rust toolchain",
         "7. Install the pinned backend stack",
+        "7d. Parse the installed GUI acceptance",
         "8. Frontend type check",
         "9. Frontend contract tests",
         "10. Backend unit tests",
@@ -185,6 +189,23 @@ def test_windows_release_workflow_walks_the_documented_order() -> None:
         "the closing note must label the clean-machine stages BLOCKED — "
         "a runner build is not a clean-machine verification"
     )
+
+
+def test_windows_release_parses_the_installed_acceptance_scripts() -> None:
+    workflow = _read(WORKFLOWS / "windows-release.yml")
+    step = workflow.split(
+        'name: "7d. Parse the installed GUI acceptance and process-restart scripts"',
+        1,
+    )[1].split('name: "8. Frontend type check', 1)[0]
+    for token in (
+        "node --check frontend/scripts/installed-studio-acceptance.mjs",
+        "[System.Management.Automation.Language.Parser]::ParseFile",
+        "frontend/scripts/restart-installed-studio-host.ps1",
+        "Installed host restart helper has a PowerShell syntax error",
+    ):
+        assert token in step, (
+            f"the Windows build must parse both acceptance scripts before tests: {token}"
+        )
 
 
 def test_no_workflow_pins_a_nonexistent_rust_toolchain() -> None:
@@ -511,6 +532,31 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "invalidSmilesReportedForDescriptors",
         "installedMorganFingerprints",
         "fingerprintDimensions",
+        "runInstalledNestedValidationRecovery",
+        "installedNestedValidationRecovery",
+        "restartInstalledStudioHost",
+        "restart-installed-studio-host.ps1",
+        "application_process_restarted: true",
+        "host_process_before_restart",
+        "host_process_after_restart",
+        "backend_sidecar_stopped_before_restart",
+        "webview2_cdp_reconnected",
+        "hostPidFile",
+        "Cancel after current fold",
+        "Resume from last checkpoint",
+        "Saved nested-CV runs",
+        'option[value="${runId}"]',
+        "state_after_cancel",
+        "checkpoint_folds_before_resume",
+        "state_after_resume",
+        "runInstalledExperimentProvenanceSmoke",
+        "installedExperimentProvenance",
+        "Runtime environment card",
+        "Create declared manifest",
+        "Save manifest JSON",
+        "Compare records",
+        "matching records do not prove reproducibility",
+        "pharmaml-installed-provenance-manifest.json",
         "nativeSaveDialogInvoked",
         "nativeArtifactSave",
         "startNativeSaveDialogAutomation",
@@ -534,6 +580,29 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     assert "playwright.fullstack.config" not in source, (
         "the installed GUI acceptance runner must not silently fall back to Vite"
     )
+    restart_helper = FRONTEND / "scripts" / "restart-installed-studio-host.ps1"
+    assert restart_helper.is_file(), "installed host restart helper is missing"
+    restart_source = _read(restart_helper)
+    for token in (
+        "CloseMainWindow()",
+        "WaitForExit(",
+        "pharmaml-backend",
+        "Test-TcpListener",
+        "Test-WebViewEndpoint",
+        "Start-Process -FilePath $exePath",
+        "new_host_pid",
+        "persistent_data_directory_reused",
+        "PHARMAML_STUDIO_DATA",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "persistent_data_directory",
+        "webview2_user_data_directory_reused",
+        "HostPidFile",
+        "webview2_cdp_ready",
+    ):
+        assert token in restart_source, (
+            f"installed host restart helper is missing {token!r}"
+        )
+
     native_save = FRONTEND / "scripts" / "windows-native-save-dialog.ps1"
     assert native_save.is_file(), "native Windows save-dialog automation is missing"
     native_source = _read(native_save)
@@ -579,3 +648,52 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
     assert runner_labels == workspace_labels, (
         "installed GUI navigation inventory must match the shipped workspace registry"
     )
+
+
+@pytest.mark.checkout_only
+def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() -> None:
+    """The MSI PR gate must exercise the actual installed WebView2 host.
+
+    The process-only launch smoke is not enough: the installed bundle must
+    navigate the shipped workspace registry, load a demo Dataset, exercise
+    the scientific calculation and native save paths, and emit evidence
+    before the candidate is uninstalled.
+    """
+    src = _read(WORKFLOWS / "windows-release.yml")
+    step = src.split(
+        'name: "23e. Launch the installed host and run the installed WebView2 acceptance suite"',
+        1,
+    )[1].split('name: "23f. Uninstall candidate MSI and verify removal"', 1)[0]
+
+    for token in (
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "PHARMAML_STUDIO_DATA",
+        "node frontend/scripts/installed-studio-acceptance.mjs",
+        "--soak-minutes 0",
+        "--sample-interval-seconds 5",
+        "--report $acceptanceReport",
+        "--host-exe $env:CANDIDATE_HOST_EXE",
+        "--host-cwd $env:CANDIDATE_INSTALL_ROOT",
+        "--host-pid-file $hostPidFile",
+        "Get-Content $hostPidFile -Raw | ConvertFrom-Json",
+        "Final cleanup will close restarted installed host PID",
+        "gracefulHostClose",
+        "hostWasAliveBeforeClose",
+        "remainingSidecarsBeforeCleanup",
+        "if ($acceptanceExit -ne 0)",
+        "if (-not $gracefulClose)",
+        "if ($orphanCount -ne 0)",
+    ):
+        assert token in step, (
+            f"the installed WebView2 acceptance lane is missing {token!r}"
+        )
+
+    evidence = src.split(
+        'name: "23g. Upload candidate Windows installation evidence"',
+        1,
+    )[1].split("retention-days:", 1)[0]
+    assert "pharmaml-candidate-installed-acceptance.json" in evidence
+    assert "pharmaml-installed-smoke-export.csv" in evidence
+    assert "pharmaml-installed-provenance-manifest.json" in evidence
+    assert "pharmaml-candidate-host-after-restart.json" in evidence

@@ -178,6 +178,105 @@ describe("AdvancedValidationPanel", () => {
     );
   });
 
+  it("cancels a nested run, reloads it from saved history, and resumes the persisted run", async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    let persistedState: "RUNNING" | "CANCELLED" | "COMPLETED" = "RUNNING";
+    const snapshot = () => ({
+      run_id: "ncv-recovered-run",
+      state: persistedState,
+      completed_folds: persistedState === "COMPLETED" ? 3 : 1,
+      total_folds: 3,
+      progress: {
+        completed: persistedState === "COMPLETED" ? 3 : 1,
+        total: 3,
+        percent: persistedState === "COMPLETED" ? 100 : 33,
+      },
+      ...(persistedState === "COMPLETED" ? { result: NESTED_RESULT } : {}),
+    });
+
+    nestedJobsMock.start.mockResolvedValueOnce({
+      run_id: "ncv-recovered-run",
+      job_id: "job-recovered-run",
+      state: "QUEUED",
+      completed_folds: 0,
+      total_folds: 3,
+      request_hash: "persisted-request-hash",
+    });
+    nestedJobsMock.status.mockImplementation(async () => snapshot());
+    nestedJobsMock.cancel.mockImplementation(async () => {
+      persistedState = "CANCELLED";
+      return snapshot();
+    });
+    nestedJobsMock.resume.mockImplementation(async () => {
+      persistedState = "COMPLETED";
+      return {
+        run_id: "ncv-recovered-run",
+        job_id: "job-resumed-run",
+        state: "QUEUED",
+        completed_folds: 1,
+        total_folds: 3,
+        request_hash: "persisted-request-hash",
+      };
+    });
+
+    const firstMount = render(
+      <AdvancedValidationPanel
+        datasets={DATASETS}
+        selected={SELECTED}
+        onResult={onResult}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Run analysis" }));
+    await screen.findByRole("button", { name: "Cancel after current fold" });
+    await user.click(screen.getByRole("button", { name: "Cancel after current fold" }));
+
+    await waitFor(() => {
+      expect(nestedJobsMock.cancel).toHaveBeenCalledWith("ncv-recovered-run");
+    });
+    expect(await screen.findByText("Nested CV run: CANCELLED")).toBeInTheDocument();
+    firstMount.unmount();
+
+    // A new panel instance has no in-memory run ID. It must recover the
+    // cancelled run from the persisted backend history, not from React state.
+    nestedJobsMock.list.mockResolvedValueOnce([{
+      run_id: "ncv-recovered-run",
+      state: "CANCELLED",
+      completed_folds: 1,
+      total_folds: 3,
+    }]);
+    render(
+      <AdvancedValidationPanel
+        datasets={DATASETS}
+        selected={SELECTED}
+        onResult={onResult}
+      />,
+    );
+
+    const savedRunSelect = await screen.findByLabelText("Saved nested-CV runs");
+    await waitFor(() => {
+      expect(savedRunSelect).toHaveValue("");
+    });
+    await user.selectOptions(savedRunSelect, "ncv-recovered-run");
+    expect(await screen.findByText("Nested CV run: CANCELLED")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Resume from last checkpoint" }));
+
+    await waitFor(() => {
+      expect(nestedJobsMock.resume).toHaveBeenCalledWith("ncv-recovered-run");
+    });
+    expect(await screen.findByText("Analysis completed")).toBeInTheDocument();
+    expect(onResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Nested validation",
+        rows: expect.arrayContaining([
+          expect.objectContaining({ section: "folds", fold: 1, mae: 0.12 }),
+        ]),
+      }),
+    );
+    expect(nestedJobsMock.start).toHaveBeenCalledTimes(1);
+  });
+
   it("requires three distinct registered partitions before uncertainty analysis", async () => {
     const user = userEvent.setup();
     const onResult = vi.fn();

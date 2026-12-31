@@ -104,12 +104,14 @@ jobs:
       - name: Preserve committed API types for exact drift comparison
         run: cp frontend/src/types/api.d.ts "$RUNNER_TEMP/api-types-committed.d.ts"
 
-      - name: Regenerate the API contract and TypeScript types from the live app
+      - name: Regenerate API, architecture and connection evidence from the live app
         id: regenerate-api-contract
         run: |
           python tools/export_openapi.py
           npm --prefix frontend run generate:types
-          if git diff --quiet -- contracts/openapi.json frontend/src/types/api.d.ts; then
+          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          python tools/connection_audit.py --report
+          if git diff --quiet -- contracts/openapi.json frontend/src/types/api.d.ts docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -152,6 +154,8 @@ jobs:
             const generatedPaths = [
               'pharma-ml-toolkit/contracts/openapi.json',
               'pharma-ml-toolkit/frontend/src/types/api.d.ts',
+              'pharma-ml-toolkit/docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json',
+              'pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md',
             ];
             const treeEntries = [];
             for (const filePath of generatedPaths) {
@@ -164,14 +168,14 @@ jobs:
             });
             const commit = await github.rest.git.createCommit({
               owner, repo,
-              message: 'chore(api): regenerate OpenAPI contract and Studio API types',
+              message: 'chore(ci): refresh API contract, architecture metrics and connection audit',
               tree: tree.data.sha,
               parents: [pr.head.sha, pr.base.sha],
             });
             await github.rest.git.updateRef({
               owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false,
             });
-            core.notice(`Committed generated API contract and TypeScript declarations: ${commit.data.sha}`);
+            core.notice(`Committed generated API contract/types and refreshed architecture/connection evidence: ${commit.data.sha}`);
             await github.rest.actions.createWorkflowDispatch({
               owner, repo, workflow_id: 'ci.yml', ref: branch,
             });
