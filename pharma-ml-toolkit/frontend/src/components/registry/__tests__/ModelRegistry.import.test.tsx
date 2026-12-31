@@ -361,6 +361,7 @@ describe("specialized DL import/apply lanes", () => {
       features: [],
     };
     mlMocks.trained.mockResolvedValue({ models: [graphModel] });
+    mlMocks.trainedView.mockResolvedValue(graphModel);
     render(<ModelRegistry variant="reuse" />);
     await waitFor(() => {
       expect(screen.getByText("1 / 16")).toBeTruthy();
