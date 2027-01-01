@@ -1515,29 +1515,29 @@
   "duplicate_route_helper_names": {},
   "layer_edge_counts": {
     "api": {
-      "cross-cutting": 54,
-      "runtime": 7,
-      "domain": 196,
       "api": 8,
-      "application": 12
+      "application": 12,
+      "cross-cutting": 54,
+      "domain": 196,
+      "runtime": 7
     },
     "application": {
       "application": 10,
-      "runtime": 6,
+      "cross-cutting": 6,
       "domain": 31,
-      "cross-cutting": 6
+      "runtime": 6
     },
     "cross-cutting": {
       "cross-cutting": 77,
       "domain": 62
     },
     "domain": {
-      "domain": 298,
-      "cross-cutting": 403
+      "cross-cutting": 403,
+      "domain": 298
     },
     "runtime": {
-      "runtime": 6,
-      "cross-cutting": 5
+      "cross-cutting": 5,
+      "runtime": 6
     }
   },
   "forbidden_direction_edges": [],
