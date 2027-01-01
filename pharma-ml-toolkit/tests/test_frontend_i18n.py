@@ -10682,7 +10682,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
     ):
         assert pin in src, f"the lane lookup left the page: {pin}"
 
-    # the lookup render sites — the delegated panel's thirty-seven (the
+    # the lookup render sites — the delegated panel's thirty-six (the
     # same branch's other half)
     for pin in (
         "catalogStrings.panelAria",
