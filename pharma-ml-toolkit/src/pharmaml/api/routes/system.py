@@ -48,6 +48,7 @@ import pharmaml
 from pharmaml.runtime.cpu_temperature import (
     cpu_temperature_block as _monitored_cpu_temperature_block,
 )
+from pharmaml.runtime.compute_devices import probe_torch_cuda_device
 
 from ..observability import recent_log_ring, redact_text
 
@@ -1103,8 +1104,12 @@ _BOOSTING_PROBE_LOCK = threading.Lock()
 
 
 def _dl_device_block() -> dict:
-    """The torch family's measured device report (auto|cpu|cuda — the
-    train route's own token vocabulary, never a wider one)."""
+    """The torch family's measured device report (auto|cpu|cuda[:index]).
+
+    Each advertised CUDA token is backed by a real per-device FP32
+    allocation, kernel execution, synchronization and result check. The
+    presence of a card or torch.cuda.is_available() alone is insufficient.
+    """
     try:
         import torch
     except Exception as exc:  # noqa: BLE001 — the absence is the answer
@@ -1125,8 +1130,8 @@ def _dl_device_block() -> dict:
                 "device claim is made"
             ),
             "probe": (
-                "import torch / torch.tensor([1,2]) + torch.tensor([1,1]) "
-                "/ torch.cuda.is_available() / torch.cuda.device_count()"
+                "import torch / CPU tensor operation / per-device CUDA "
+                "FP32 allocation + addition + synchronize + result check"
             ),
         }
     version = str(torch.__version__)
@@ -1137,49 +1142,56 @@ def _dl_device_block() -> dict:
     except Exception:  # noqa: BLE001 — a failed op is a reported state
         cpu_ok = False
     try:
-        cuda_ok = bool(torch.cuda.is_available())
+        cuda_visible = bool(torch.cuda.is_available())
     except Exception:  # noqa: BLE001 — a broken stack is a reported state
-        cuda_ok = False
+        cuda_visible = False
+
     devices: list[dict] = []
     count = 0
-    if cuda_ok:
+    if cuda_visible:
         try:
-            count = int(torch.cuda.device_count())
-        except Exception:  # noqa: BLE001
+            count = max(0, int(torch.cuda.device_count()))
+        except Exception:  # noqa: BLE001 — report no visible devices
             count = 0
         for index in range(count):
-            try:
-                name = str(torch.cuda.get_device_name(index))
-            except Exception:  # noqa: BLE001 — the name stays an honest null
-                name = None
-            # part30 phase 7 §9: the per-device VRAM record —
-            # torch.cuda.get_device_properties().total_memory, an
-            # honest null when the properties probe fails (never a
-            # fabricated capacity)
-            try:
-                vram = int(
-                    torch.cuda.get_device_properties(index).total_memory
-                )
-            except Exception:  # noqa: BLE001 — the capacity stays honest
-                vram = None
-            devices.append({
-                "index": index,
-                "name": name,
-                "vramBytes": vram,
-            })
+            devices.append(probe_torch_cuda_device(torch, index))
+
+    usable_devices = [item for item in devices if item["available"]]
+    cuda_ok = bool(usable_devices)
     tokens: list[str] = ["auto", "cpu"] if cpu_ok else []
-    if cuda_ok:
-        tokens.append("cuda")
-    auto_resolves = "cuda" if cuda_ok else ("cpu" if cpu_ok else None)
+    for device in usable_devices:
+        index = int(device["index"])
+        tokens.append("cuda" if index == 0 else f"cuda:{index}")
+    auto_resolves = (
+        ("cuda" if usable_devices[0]["index"] == 0
+         else f"cuda:{usable_devices[0]['index']}")
+        if usable_devices else ("cpu" if cpu_ok else None)
+    )
+
     if cuda_ok:
         names = ", ".join(
-            str(d["name"]) for d in devices if d["name"]
-        ) or "device names unavailable"
-        reason = (
-            f"torch.cuda.is_available() is True — {count} CUDA device(s) "
-            f"visible to torch ({names}); the cuda token is offered and an "
-            "explicit cuda request runs on the measured device"
+            f"device {item['index']} ({item['name'] or 'name unavailable'})"
+            for item in usable_devices
         )
+        failed = len(devices) - len(usable_devices)
+        suffix = f"; {failed} visible device(s) failed the runtime probe" if failed else ""
+        reason = (
+            f"real CUDA FP32 execution probes passed on {names}{suffix}; "
+            "only those tested device tokens are offered"
+        )
+    elif cuda_visible:
+        failures = sorted({
+            item.get("errorCode") or "cuda-execution-failed"
+            for item in devices
+        })
+        reason = (
+            "torch.cuda.is_available() is True, but no visible CUDA device "
+            "passed the per-device FP32 allocation/kernel probe "
+            f"({', '.join(failures) if failures else 'no visible devices'}); "
+            "no CUDA token is offered"
+        )
+        if cpu_ok:
+            reason += " and auto resolves to CPU"
     elif cpu_ok:
         build_note = (
             f"the build's CUDA version is {cuda_build}"
@@ -1188,9 +1200,9 @@ def _dl_device_block() -> dict:
         )
         reason = (
             f"torch.cuda.is_available() is False on this host (torch "
-            f"{version}; {build_note}) — the cuda token is NOT offered; an "
-            "explicit cuda request would fail honestly (never a silent CPU "
-            "fallback), and auto resolves to cpu here"
+            f"{version}; {build_note}) — no CUDA token is offered; an "
+            "explicit CUDA request would fail honestly (never a silent CPU "
+            "fallback), and auto resolves to CPU"
         )
     else:
         reason = (
@@ -1211,9 +1223,9 @@ def _dl_device_block() -> dict:
         "autoResolvesTo": auto_resolves,
         "reason": reason,
         "probe": (
-            "torch.tensor([1,2]) + torch.tensor([1,1]) / "
-            "torch.cuda.is_available() / torch.cuda.device_count() + "
-            "torch.cuda.get_device_name(i)"
+            "torch CPU tensor operation / torch.cuda.is_available() / "
+            "torch.cuda.device_count() / per-device CUDA FP32 allocation + "
+            "kernel execution + synchronize + result check; optional FP16/BF16"
         ),
     }
 
@@ -1537,9 +1549,9 @@ _COMPUTE_SCOPE = {
     "implemented": [
         (
             "the DL family's measured device report (torch import + a "
-            "tiny CPU tensor op + torch.cuda.is_available() + the device "
-            "count and names; deviceTokens offers cuda ONLY when torch "
-            "reports a device)"
+            "tiny CPU tensor op + per-device CUDA FP32 allocation/kernel "
+            "execution/synchronization/result checks; only passing device "
+            "indices are offered, with per-device VRAM and precision probes)"
         ),
         (
             "the boosting family's measured per-engine GPU report "
