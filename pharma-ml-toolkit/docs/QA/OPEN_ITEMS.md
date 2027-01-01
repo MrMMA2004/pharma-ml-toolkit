@@ -86,6 +86,14 @@ together with the guard and contract pins. The job is pinned by
   in this Linux sandbox (`tools/benchmark_connector_import.py --rows 100000`):
   100,000 rows / 3.36 MB in 0.117 s (27.46 MiB/s) parse+map; not a
   target-hardware measurement.
+- Cross-workflow comparison export: implemented as the G-7 `POST /api/v1/runs/compare` lane plus a Download JSON button in `RunLineage.tsx` (matrix §4.9, V).
+- Workflow replay route is backend-only by design (no UI caller).
+- Transporter prediction (data-blocked; policy in TRANSPORTER_ENDPOINT_POLICY.md).
+- External connectors: offline PubChem/ChEMBL import APIs and the Datasets Import UI are implemented on `feat/windows-offline-connectors-parity-2027-01-01`; hosted CI and installed-MSI acceptance remain pending.
+- Persisted workflow runs do not serve raw frames or fitted models.
+- Uploaded workflow assets now default to a durable folder under the
+  user's home directory; `PHARMAML_STUDIO_DATA` still overrides it.
+- Active-learning run store is in-memory and session-scoped (32 runs).
 
 ## Platform and measurement — DEFERRED (hardware/runner-bound)
 

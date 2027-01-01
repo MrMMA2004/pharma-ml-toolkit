@@ -7144,6 +7144,60 @@ export interface components {
              */
             file: string;
         };
+        /** Body_import_chembl_csv_api_v1_connectors_chembl_import_post */
+        Body_import_chembl_csv_api_v1_connectors_chembl_import_post: {
+            /**
+             * Chembl Id Column
+             * @default molecule_chembl_id
+             */
+            chembl_id_column: string;
+            /**
+             * File
+             * Format: binary
+             * @description Local ChEMBL molecule CSV export
+             */
+            file: string;
+            /**
+             * Inchi Column
+             * @default inchi
+             */
+            inchi_column: string;
+            /**
+             * Inchi Key Column
+             * @default inchi_key
+             */
+            inchi_key_column: string;
+            /**
+             * Molecular Formula Column
+             * @default molecular_formula
+             */
+            molecular_formula_column: string;
+            /**
+             * Molecular Weight Column
+             * @default molecular_weight
+             */
+            molecular_weight_column: string;
+            /**
+             * Name Column
+             * @default pref_name
+             */
+            name_column: string;
+            /**
+             * Smiles Column
+             * @default canonical_smiles
+             */
+            smiles_column: string;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
+             * Task
+             * @default
+             */
+            task: string;
+        };
         /** Body_import_gromacs_study_api_v1_md_study_import_post */
         Body_import_gromacs_study_api_v1_md_study_import_post: {
             /** Files */

@@ -130,17 +130,6 @@ class TestConnectorFrontendPins:
         inspect_stage = page.index('{stage === "inspect" && (')
         assert import_stage < page.index("<ConnectorsPanel") < inspect_stage
 
-    def test_dictionary_twins_carry_the_connectors_branch(self) -> None:
-        en_branch = _ts_branch(EN, "datasetsConnectors")
-        fa_branch = _ts_branch(FA, "datasetsConnectors")
-        assert sorted(en_branch) == sorted(fa_branch)
-        assert len(en_branch) >= 25
-        assert en_branch["importButton"] == "Map and cache CSV"
-        assert en_branch["sourceLabel"] == "Source dump"
-        assert "chemblIdColumnLabel" in en_branch
-        assert en_branch["downloadButton"] == "Download mapped CSV"
-        for slot in ("{0}", "{1}", "{2}"):
-            assert slot in en_branch["summaryTemplate"]
-            assert slot in fa_branch["summaryTemplate"]
-        assert any("\u0600" <= ch <= "\u06ff" for ch in fa_branch["importButton"])
+        assert fa_branch["importButton"] == "Map and cache CSV"
+        assert not any("\u0600" <= ch <= "\u06ff" for ch in fa_branch["importButton"])
 

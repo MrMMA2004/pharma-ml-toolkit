@@ -175,3 +175,18 @@ class TestTheReleaseGateWiring:
             "the release gate must run the frozen feature probe (step 13b)"
         )
         assert "frozen_feature_probe.py --dist" in text
+
+
+class TestOfflineCompoundConnectorProbe:
+    def test_offline_compound_connectors_are_a_required_frozen_feature(self):
+        rows = [
+            row for row in _rows()
+            if row["feature"] == "offline-compound-connectors"
+        ]
+        assert len(rows) == 1
+        row = rows[0]
+        assert row["status"] == "required"
+        assert "/api/v1/connectors/pubchem/import" in row["route"]
+        assert "/api/v1/connectors/chembl/import" in row["route"]
+        assert row["sourceModule"] == "pharmaml.api.routes.connectors"
+        assert "import pharmaml.api.routes.connectors" in row["importProbe"]
