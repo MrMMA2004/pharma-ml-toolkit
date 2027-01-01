@@ -7046,19 +7046,7 @@ export interface components {
              */
             file: string;
         };
-        /** Body_import_gromacs_study_api_v1_md_study_import_post */
-        Body_import_gromacs_study_api_v1_md_study_import_post: {
-            /** Files */
-            files: string[];
-            /** Paths */
-            paths: string[];
-            /**
-             * Smooth Hbonds
-             * @default true
-             */
-            smooth_hbonds: boolean;
-        };
-        /** Body_import_model_bundle_api_v1_ml_import_post */
+        /** Body_import_chembl_csv_api_v1_connectors_chembl_import_post */
         Body_import_chembl_csv_api_v1_connectors_chembl_import_post: {
             /**
              * Chembl Id Column
@@ -7112,6 +7100,19 @@ export interface components {
              */
             task: string;
         };
+        /** Body_import_gromacs_study_api_v1_md_study_import_post */
+        Body_import_gromacs_study_api_v1_md_study_import_post: {
+            /** Files */
+            files: string[];
+            /** Paths */
+            paths: string[];
+            /**
+             * Smooth Hbonds
+             * @default true
+             */
+            smooth_hbonds: boolean;
+        };
+        /** Body_import_model_bundle_api_v1_ml_import_post */
         Body_import_model_bundle_api_v1_ml_import_post: {
             /**
              * File
@@ -7119,7 +7120,7 @@ export interface components {
              */
             file: string;
         };
-        /** Body_import_structures_api_v1_docking_import_post */
+        /** Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post */
         Body_import_pubchem_csv_api_v1_connectors_pubchem_import_post: {
             /**
              * Cid Column
@@ -7173,6 +7174,7 @@ export interface components {
              */
             task: string;
         };
+        /** Body_import_structures_api_v1_docking_import_post */
         Body_import_structures_api_v1_docking_import_post: {
             /**
              * Allow Bad Res
