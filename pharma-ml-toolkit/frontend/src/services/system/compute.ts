@@ -85,10 +85,17 @@ function requireStringArray(
   return value as readonly string[];
 }
 
-/** One measured CUDA device (torch's own name, or the honest null). */
+/** One CUDA device with its own allocation/kernel and precision probes. */
 export interface DlDeviceEntry {
   readonly index: number;
   readonly name: string | null;
+  readonly available: boolean;
+  readonly errorCode: string | null;
+  readonly reason: string;
+  readonly computeCapability: string | null;
+  readonly vramBytes: number | null;
+  readonly freeVramBytes: number | null;
+  readonly supportedPrecisions: readonly string[];
 }
 
 /** The DL family's measured device block (engine: torch). */
@@ -192,6 +199,23 @@ function parseDlBlock(raw: unknown, what: string): DlComputeBlock {
     devices.push({
       index: requireNumber(entry, "index", `${what}: dl.devices entry`),
       name: optionalString(entry, "name", `${what}: dl.devices entry`),
+      available: requireBoolean(entry, "available", `${what}: dl.devices entry`),
+      errorCode: optionalString(entry, "errorCode", `${what}: dl.devices entry`),
+      reason: requireString(entry, "reason", `${what}: dl.devices entry`),
+      computeCapability: optionalString(entry, "computeCapability", `${what}: dl.devices entry`),
+      vramBytes:
+        entry["vramBytes"] === null
+          ? null
+          : requireNumber(entry, "vramBytes", `${what}: dl.devices entry`),
+      freeVramBytes:
+        entry["freeVramBytes"] === null
+          ? null
+          : requireNumber(entry, "freeVramBytes", `${what}: dl.devices entry`),
+      supportedPrecisions: requireStringArray(
+        entry,
+        "supportedPrecisions",
+        `${what}: dl.devices entry`,
+      ),
     });
   }
   return {
@@ -381,17 +405,14 @@ export function dlDeviceOptions(report: ComputeDevicesReport): DeviceOption[] {
     // torch absent: no device claim — an empty list with the reason
     return [];
   }
-  const cudaNames = dl.devices
-    .map((device) => device.name)
-    .filter((name): name is string => name !== null);
   return dl.deviceTokens.map((token) => {
     if (token === "auto") {
       return {
         value: "auto",
         label:
-          dl.autoResolvesTo === "cuda"
-            ? "auto (CUDA available)"
-            : "auto (CPU — no CUDA device visible)",
+          dl.autoResolvesTo?.startsWith("cuda")
+            ? `auto (${dl.autoResolvesTo} passed the runtime probe)`
+            : "auto (CPU — no CUDA device passed the runtime probe)",
         available: true,
         reason: null,
       };
@@ -399,18 +420,26 @@ export function dlDeviceOptions(report: ComputeDevicesReport): DeviceOption[] {
     if (token === "cpu") {
       return { value: "cpu", label: "cpu", available: true, reason: null };
     }
-    if (token === "cuda") {
+    if (token === "cuda" || /^cuda:[1-9][0-9]*$/.test(token)) {
+      const index = token === "cuda" ? 0 : Number(token.slice(5));
+      const device = dl.devices.find((item) => item.index === index);
       return {
-        value: "cuda",
+        value: token,
         label:
-          cudaNames.length > 0 ? `cuda — ${cudaNames.join(", ")}` : "cuda",
-        available: true,
-        reason: null,
+          device?.name
+            ? `${token} — ${device.name}`
+            : `${token} — device ${index}`,
+        available: device?.available === true,
+        reason: device?.reason ?? "the device has no passing runtime probe",
       };
     }
-    // a token outside the known vocabulary still rides verbatim —
-    // the report is the source of truth, never the frontend's guess
-    return { value: token, label: token, available: true, reason: null };
+    // A future backend token is retained visibly but never inferred available.
+    return {
+      value: token,
+      label: token,
+      available: false,
+      reason: "the frontend does not recognize this measured device token",
+    };
   });
 }
 
