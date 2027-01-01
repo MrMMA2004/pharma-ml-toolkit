@@ -1,28 +1,36 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
+import {
+  Activity,
+  Atom,
+  BarChart3,
+  BookOpen,
+  BrainCircuit,
+  ChevronDown,
+  Database,
+  Dna,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WORKSPACES, type WorkspaceId } from "@/app/workspaces";
 import { useWorkflowSectionContext } from "@/components/workflow/WorkflowSectionContext";
 import { fmt, useTranslation } from "@/services/i18n";
 
 /**
- * The horizontal workspace navigation — part11 §10.1, updated by part33
- * Phase 5.
+ * Responsive workspace navigation for the installable Studio.
  *
- * Requirements implemented here: exactly nine primary entries in the
- * exact order, Introduction selected at startup, a visually clear
- * active state, mouse AND keyboard operation, and a responsive wrapped
- * strip (flex-wrap) — the old horizontal-scrolling container and
- * non-wrapping buttons are gone, so every workspace stays discoverable
- * at narrow widths with zero page-level horizontal scroll.
+ * The desktop breakpoint follows the Part 3 reference: a persistent
+ * vertical workspace rail with icon + label rows. Compact windows keep
+ * the wrapped horizontal strip so all ten destinations remain reachable
+ * without horizontal page scrolling.
  *
- * The section/stage menu is anchored to the ACTIVE workspace tab (a
- * fixed popover positioned from the tab's bounding box, repositioned on
- * scroll/resize, with internal vertical scroll when the stage list
- * exceeds the viewport). Its items come from the active workflow's own
- * WorkflowShell registration through WorkflowSectionContext (the single
- * source — Overview first, then every stage in display order); the old
- * in-page H1 dropdown is removed.
+ * The section/stage menu remains attached to the ACTIVE workspace row.
+ * It opens beside the row in the desktop rail and below it in the compact
+ * strip; resize/scroll repositioning, keyboard operation, outside-close,
+ * focus restoration and workflow-owned stage order remain unchanged.
  */
 interface MenuPosition {
   readonly left: number;
@@ -37,6 +45,19 @@ const MENU_MAX_WIDTH = 320;
 const VIEWPORT_MARGIN = 8;
 const MENU_MAX_HEIGHT = 360;
 
+const WORKSPACE_ICONS: Record<WorkspaceId, LucideIcon> = {
+  introduction: BookOpen,
+  datasets: Database,
+  "machine-learning": BrainCircuit,
+  "deep-learning": Layers,
+  "generative-ai": Sparkles,
+  "molecular-docking": Atom,
+  pkpd: Activity,
+  "molecular-dynamics": Dna,
+  "bacteriology-amr": ShieldCheck,
+  visualization: BarChart3,
+};
+
 export function WorkspaceNav({
   active,
   onSelect,
@@ -47,9 +68,8 @@ export function WorkspaceNav({
   // part27 Phase 6 — the labels come from the live dictionary (the
   // registry's English label stays the single source of truth for the
   // ID contract + the parity suite; the nav renders the translated
-  // surface). The strip is a flex-wrap row inside the document
-  // direction: under RTL it flows right-to-left natively, no layout
-  // change.
+  // surface). Compact mode is a flex-wrap row; desktop mode is a
+  // direction-aware vertical rail (the same markup serves both).
   const { t } = useTranslation();
   const chrome = t.workflowChrome;
   const { registration } = useWorkflowSectionContext();
@@ -98,14 +118,38 @@ export function WorkspaceNav({
       MENU_MAX_WIDTH,
       Math.max(MENU_MIN_WIDTH, Math.min(rect.width, MENU_MAX_WIDTH)),
     );
-    let left = rect.left;
+    const sidebarLayout = window.innerWidth >= 1024;
+    const direction = window.getComputedStyle(trigger).direction;
+    let left = sidebarLayout
+      ? direction === "rtl"
+        ? rect.left - width - MENU_GAP
+        : rect.right + MENU_GAP
+      : rect.left;
     if (left + width > viewportWidth - VIEWPORT_MARGIN) {
-      left = Math.max(VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN);
+      // Keep the menu adjacent to the active row where possible; fall
+      // back to the visible viewport edge only when neither side fits.
+      if (
+        sidebarLayout &&
+        direction !== "rtl" &&
+        rect.left - width - MENU_GAP >= VIEWPORT_MARGIN
+      ) {
+        left = rect.left - width - MENU_GAP;
+      } else {
+        left = Math.max(VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN);
+      }
     }
     if (left < VIEWPORT_MARGIN) {
-      left = VIEWPORT_MARGIN;
+      if (
+        sidebarLayout &&
+        direction === "rtl" &&
+        rect.right + width + MENU_GAP <= viewportWidth - VIEWPORT_MARGIN
+      ) {
+        left = rect.right + MENU_GAP;
+      } else {
+        left = VIEWPORT_MARGIN;
+      }
     }
-    let top = rect.bottom + MENU_GAP;
+    let top = sidebarLayout ? rect.top : rect.bottom + MENU_GAP;
     let available = viewportHeight - top - VIEWPORT_MARGIN;
     if (available < 160) {
       // Near the bottom edge: open above the tab when there is room.
@@ -199,13 +243,17 @@ export function WorkspaceNav({
   return (
     <nav
       aria-label={t.nav.ariaLabel}
-      className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)]"
+      className="w-full shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)] lg:min-h-0 lg:w-60 lg:border-b-0 lg:border-e"
     >
-      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-1 px-4 py-2 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-1 px-4 py-2 sm:px-6 lg:mx-0 lg:max-w-none lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-1.5 lg:px-3 lg:py-4">
+        <div className="hidden px-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)] lg:block">
+          {t.nav.ariaLabel}
+        </div>
         {WORKSPACES.map((workspace) => {
           const isActive = workspace.id === active;
           const hasMenu = isActive && activeRegistration !== null;
           const menuId = `workspace-section-menu-${workspace.id}`;
+          const WorkspaceIcon = WORKSPACE_ICONS[workspace.id];
           return (
             <button
               key={workspace.id}
@@ -257,17 +305,21 @@ export function WorkspaceNav({
                   : undefined
               }
               className={cn(
-                "relative whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]",
+                "relative inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-start text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] lg:flex lg:w-full lg:whitespace-normal lg:py-2",
                 isActive
-                  ? "text-[var(--color-primary)]"
+                  ? "text-[var(--color-primary)] lg:bg-[var(--color-accent)] lg:text-[var(--color-accent-foreground)]"
                   : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-foreground)]",
               )}
             >
-              {t.workspaces[workspace.id].label}
+              <WorkspaceIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">{t.workspaces[workspace.id].label}</span>
+              {hasMenu ? (
+                <ChevronDown className="ms-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : null}
               {isActive ? (
                 <motion.span
                   layoutId="workspace-nav-underline"
-                  className="absolute inset-x-2 -bottom-[9px] h-0.5 rounded-full bg-[var(--color-primary)]"
+                  className="absolute inset-x-2 -bottom-[9px] h-0.5 rounded-full bg-[var(--color-primary)] lg:inset-x-auto lg:inset-y-2 lg:start-0 lg:h-auto lg:w-0.5"
                   transition={{ type: "spring", stiffness: 500, damping: 40 }}
                 />
               ) : null}
