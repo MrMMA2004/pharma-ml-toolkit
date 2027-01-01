@@ -507,16 +507,14 @@ interface ApplyResult {
   readonly datasetId: string;
   readonly nRows: number;
   readonly preview: readonly string[];
+  readonly kind: "single" | "multiresponse";
+  readonly nTargets?: number;
 }
 
 /**
- * r762 — the per-model "Apply to dataset" lane (the expanded record's
- * own row): a dataset select over the registry's own dataset listing
- * + the Predict button riding the SAME POST /api/v1/ml/predict lane
- * the Evaluate stage uses, answered with the bounded summary (the row
- * count + the first few predictions) — the full table stays the
- * Evaluate stage's job. The imported model's dataset_id is null by
- * design, so the dataset is always the user's own pick here.
+ * Apply a stored model to a user-selected dataset. Scalar estimators use
+ * the shared ML predictor; MultiResponseBundle models use their dedicated
+ * predictor so target order and inverse-scaled units remain intact.
  */
 function ApplyLane({
   model,
@@ -527,9 +525,6 @@ function ApplyLane({
   readonly datasets: readonly DatasetView[] | null;
   readonly datasetsError: string | null;
 }) {
-  // (r578/r762) the lane's chrome rides the live locale; the machine
-  // values (the dataset ids/names, the model id, the prediction
-  // numbers, the backend's own error payloads) stay machine.
   const { t } = useTranslation();
   const strings = t.modelRegistry;
   const [datasetId, setDatasetId] = useState("");
@@ -537,35 +532,49 @@ function ApplyLane({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ApplyResult | null>(null);
 
+  const isMultiresponse = model.task === "multiresponse-regression";
   const runPredict = useCallback(async () => {
-    if (datasetId === "") {
-      return;
-    }
+    if (datasetId === "") return;
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      const answer = await mlApi.predict({
-        modelId: model.model_id,
-        datasetId,
-        predictProba: false,
-      });
-      setResult({
-        modelId: answer.model_id,
-        datasetId,
-        nRows: answer.n_rows,
-        preview: answer.predictions
-          .slice(0, 5)
-          .map((value) => String(value)),
-      });
+      if (isMultiresponse) {
+        const answer = await mlApi.multiresponsePredict({
+          model_id: model.model_id,
+          dataset_id: datasetId,
+        });
+        const first = answer.predictions[0] ?? {};
+        setResult({
+          modelId: answer.model_id,
+          datasetId,
+          nRows: answer.n_rows,
+          kind: "multiresponse",
+          nTargets: answer.target_names.length,
+          preview: answer.target_names.slice(0, 5).map(
+            (target) => `${target}: ${String(first[target])}`,
+          ),
+        });
+      } else {
+        const answer = await mlApi.predict({
+          modelId: model.model_id,
+          datasetId,
+          predictProba: false,
+        });
+        setResult({
+          modelId: answer.model_id,
+          datasetId,
+          nRows: answer.n_rows,
+          kind: "single",
+          preview: answer.predictions.slice(0, 5).map((value) => String(value)),
+        });
+      }
     } catch (err) {
-      // the backend's own refusal (feature mismatch, wrong task, ...)
-      // surfaces verbatim — never a fabricated summary
       setError(describeError(err));
     } finally {
       setBusy(false);
     }
-  }, [datasetId, model.model_id]);
+  }, [datasetId, isMultiresponse, model.model_id]);
 
   return (
     <section aria-label={strings.applySectionAria} className="mt-2 min-w-0">
@@ -609,15 +618,21 @@ function ApplyLane({
           role="status"
           className="mt-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]"
         >
-          {fmtN(strings.applyResultTemplate, [
-            String(result.nRows),
-            String(result.preview.length),
-            result.preview.join(", "),
-          ])}
+          {result.kind === "multiresponse"
+            ? fmtN(strings.applyMultiresponseResultTemplate, [
+                String(result.nRows),
+                String(result.nTargets ?? 0),
+                result.preview.join(", "),
+              ])
+            : fmtN(strings.applyResultTemplate, [
+                String(result.nRows),
+                String(result.preview.length),
+                result.preview.join(", "),
+              ])}
         </p>
       ) : null}
       <p className="mt-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-        {strings.applyNote}
+        {isMultiresponse ? strings.applyMultiresponseNote : strings.applyNote}
       </p>
     </section>
   );
