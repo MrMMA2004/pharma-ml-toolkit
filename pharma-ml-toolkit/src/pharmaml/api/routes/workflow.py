@@ -51,7 +51,7 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml.exceptions import DataValidationError
@@ -71,6 +71,10 @@ from pharmaml.workflow.engine import (
     inspect_run,
 )
 from pharmaml.workflow.preflight import preflight_workflow
+from pharmaml.workflow.run_artifacts import (
+    load_run_raw_artifact,
+    store_run_raw_artifacts,
+)
 from pharmaml.workflow.templates import TEMPLATE_REGISTRY, list_templates
 
 router = APIRouter(prefix="/workflow", tags=["workflow"])
@@ -259,6 +263,10 @@ def _optional_persistence(request: Request) -> Any:
 def _persist_run(persistence: Any, record: RunRecord) -> None:
     if persistence is None:
         return
+    try:
+        store_run_raw_artifacts(persistence, record)
+    except Exception:
+        _logger.debug("workflow raw output store failed", exc_info=True)
     try:
         persistence.save_workflow_run(record.public())
     except Exception:
@@ -561,6 +569,7 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
             initial_inputs=initial_inputs,
             seed=body.seed,
             use_cache=body.use_cache,
+            capture_outputs=True,
         )
         _persist_run(persistence, run_record)
         return {"mode": "sync", "run": run_record.public()}
@@ -586,6 +595,7 @@ def run(request: Request, body: WorkflowRunRequest) -> dict:
             cancel_event=cancel_event,
             progress=_progress,
             use_cache=body.use_cache,
+            capture_outputs=True,
         )
         _persist_run(persistence, record)
         return record.public()
@@ -682,6 +692,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
                 resolved,
                 initial_inputs={"records": records},
                 seed=seed,
+                capture_outputs=True,
             )
             _persist_run(persistence, record)
             batches.append({"label": label, "seed": seed, "run": record.public()})
@@ -712,6 +723,7 @@ def run_batch(request: Request, body: WorkflowBatchRequest) -> dict:
                 seed=_seed,
                 cancel_event=cancel_event,
                 progress=_progress,
+                capture_outputs=True,
             )
             _persist_run(persistence, record)
             return record.public()
@@ -815,6 +827,90 @@ def run_inspect(request: Request, run_id: str) -> dict:
             ),
         )
     return inspect_run(record)
+
+
+@router.get("/runs/{run_id}/nodes/{node_id}/artifacts/{port}/download")
+def download_run_raw_artifact(
+    request: Request, run_id: str, node_id: str, port: str
+) -> Response:
+    """Download one raw node output (frame CSV or fitted-model joblib).
+
+    Only artifacts stored by a persisted run with raw capture are served;
+    every other artifact keeps its summary and answers a typed 404.
+    """
+    record = _get_run(request, run_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"unknown run_id {run_id!r}",
+        )
+    artifact = None
+    for node in record.nodes:
+        if node.node_id != node_id:
+            continue
+        for candidate in node.artifacts:
+            if candidate.port == port:
+                artifact = candidate
+                break
+    if artifact is None:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"run {run_id!r} has no artifact {port!r} on node "
+                f"{node_id!r}"
+            ),
+        )
+    if not isinstance(artifact.raw, dict) or not artifact.raw.get(
+        "storage_rel"
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "raw output is not stored for this artifact; raw downloads "
+                "exist for dataframe and fitted-model artifacts of runs "
+                "saved with persistence on"
+            ),
+        )
+    persistence = _optional_persistence(request)
+    if persistence is None:
+        raise HTTPException(
+            status_code=404,
+            detail="raw output storage requires persistence (data_dir)",
+        )
+    try:
+        data, raw = load_run_raw_artifact(persistence, artifact)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    audit = getattr(request.app.state, "audit_store", None)
+    if audit is not None:
+        try:
+            audit.record(
+                "workflow.raw_download",
+                "workflow_run",
+                run_id,
+                detail={
+                    "node_id": node_id,
+                    "port": port,
+                    "filename": raw.get("filename"),
+                    "sha256": raw.get("sha256"),
+                },
+            )
+        except Exception:
+            _logger.debug("raw download audit failed", exc_info=True)
+    headers = {
+        "Content-Disposition": (
+            f'attachment; filename="{raw.get("filename", "artifact")}"'
+        ),
+        "ETag": f'"{raw.get("sha256", "")}"',
+        "X-Artifact-SHA256": str(raw.get("sha256", "")),
+        "X-Artifact-Kind": artifact.kind,
+        "X-Raw-Kind": str(raw.get("kind", "")),
+    }
+    return Response(
+        content=data,
+        media_type=str(raw.get("content_type") or "application/octet-stream"),
+        headers=headers,
+    )
 
 
 @router.post("/compare")
@@ -925,6 +1021,7 @@ def replay_run(request: Request, run_id: str, body: WorkflowReplayRequest) -> di
             initial_inputs={"records": records},
             seed=seed,
             use_cache=body.use_cache,
+            capture_outputs=True,
         )
         _persist_run(persistence, new_run)
         return {"mode": "sync", "replayed_from": run_id, "run": new_run.public()}
@@ -950,6 +1047,7 @@ def replay_run(request: Request, run_id: str, body: WorkflowReplayRequest) -> di
             cancel_event=cancel_event,
             progress=_progress,
             use_cache=body.use_cache,
+            capture_outputs=True,
         )
         _persist_run(persistence, new_run)
         return new_run.public()

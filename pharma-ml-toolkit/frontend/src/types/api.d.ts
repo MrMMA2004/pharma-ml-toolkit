@@ -5577,6 +5577,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/runs/{run_id}/nodes/{node_id}/artifacts/{port}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Run Raw Artifact
+         * @description Download one raw node output (frame CSV or fitted-model joblib).
+         *
+         *     Only artifacts stored by a persisted run with raw capture are served;
+         *     every other artifact keeps its summary and answers a typed 404.
+         */
+        get: operations["download_run_raw_artifact_api_v1_workflow_runs__run_id__nodes__node_id__artifacts__port__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/runs/{run_id}/replay": {
         parameters: {
             query?: never;
@@ -21018,6 +21041,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_run_raw_artifact_api_v1_workflow_runs__run_id__nodes__node_id__artifacts__port__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                node_id: string;
+                port: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

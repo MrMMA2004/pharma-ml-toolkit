@@ -20,6 +20,7 @@ import {
   formatValue,
 } from "@/components/evaluation/EvaluationCharts";
 import { ApiError } from "@/services/api/client";
+import { saveDownloadedBlob } from "@/services/artifacts/download";
 import { jobsApi } from "@/services/jobs/client";
 import { useJob } from "@/hooks/useJobTracking";
 import {
@@ -33,7 +34,9 @@ import {
   type TrainedModelView,
   type WilliamsFrameRow,
   type WilliamsResultPayload,
+  mlApi,
   type WilliamsTestRow,
+  type WorkflowArtifactView,
   type WorkflowRunRecordView,
 } from "@/services/ml/client";
 import {
@@ -1209,6 +1212,39 @@ export function WilliamsScatter({
 export function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) {
   const { t } = useTranslation();
   const builderStrings = t.mlWorkflowBuilder;
+  const [rawBusyKey, setRawBusyKey] = useState<string | null>(null);
+  const [rawMessages, setRawMessages] = useState<Record<string, string>>({});
+  const handleRawDownload = async (
+    nodeId: string,
+    artifact: WorkflowArtifactView,
+  ) => {
+    if (artifact.raw === null) return;
+    const key = `${nodeId}:${artifact.port}`;
+    setRawBusyKey(key);
+    setRawMessages((prev) => ({ ...prev, [key]: "" }));
+    try {
+      const download = await mlApi.workflowRunRawArtifactDownload(
+        run.run_id,
+        nodeId,
+        artifact.port,
+      );
+      const outcome = await saveDownloadedBlob(
+        download,
+        artifact.raw.filename,
+        { filename: artifact.raw.filename, artifact_id: key },
+      );
+      setRawMessages((prev) => ({
+        ...prev,
+        [key]: outcome.saved
+          ? fmtN(builderStrings.rawDownloadSavedTemplate, [outcome.filename])
+          : builderStrings.rawDownloadCancelled,
+      }));
+    } catch (error) {
+      setRawMessages((prev) => ({ ...prev, [key]: describeError(error) }));
+    } finally {
+      setRawBusyKey(null);
+    }
+  };
   return (
     <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-3">
       <p className="text-xs font-medium text-[var(--color-foreground)]">
@@ -1243,11 +1279,44 @@ export function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) 
                   {node.duration_ms === null ? "—" : `${node.duration_ms} ms`}
                 </td>
                 <td className="font-mono">
-                  {node.artifacts.length > 0
-                    ? node.artifacts
-                        .map((a) => `${a.kind}:${a.port}`)
-                        .join(", ")
-                    : "—"}
+                  {node.artifacts.length > 0 ? (
+                    <div className="space-y-0.5">
+                      {node.artifacts.map((a) => {
+                        const key = `${node.node_id}:${a.port}`;
+                        return (
+                          <div key={key}>
+                            <span>{`${a.kind}:${a.port}`}</span>
+                            {a.raw !== null ? (
+                              <>
+                                {" "}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    void handleRawDownload(node.node_id, a)
+                                  }
+                                  disabled={rawBusyKey === key}
+                                >
+                                  {rawBusyKey === key
+                                    ? builderStrings.rawDownloadBusyLabel
+                                    : builderStrings.rawDownloadButton}
+                                </Button>
+                                {rawMessages[key] ? (
+                                  <span
+                                    className="ml-1 text-[10px] text-[var(--color-muted-foreground)]"
+                                  >
+                                    {rawMessages[key]}
+                                  </span>
+                                ) : null}
+                              </>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="text-[var(--color-muted-foreground)]">
                   {node.error !== null ? (

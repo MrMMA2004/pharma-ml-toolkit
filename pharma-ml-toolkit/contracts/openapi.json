@@ -25252,6 +25252,65 @@
         ]
       }
     },
+    "/api/v1/workflow/runs/{run_id}/nodes/{node_id}/artifacts/{port}/download": {
+      "get": {
+        "description": "Download one raw node output (frame CSV or fitted-model joblib).\n\nOnly artifacts stored by a persisted run with raw capture are served;\nevery other artifact keeps its summary and answers a typed 404.",
+        "operationId": "download_run_raw_artifact_api_v1_workflow_runs__run_id__nodes__node_id__artifacts__port__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "port",
+            "required": true,
+            "schema": {
+              "title": "Port",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Run Raw Artifact",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
     "/api/v1/workflow/runs/{run_id}/replay": {
       "post": {
         "description": "Replay a stored workflow run (item 12): reuse its spec, re-execute.\n\nThe run's stored spec is required; a run without one is refused\nverbatim.  Optional overrides change the seed/records/params.",

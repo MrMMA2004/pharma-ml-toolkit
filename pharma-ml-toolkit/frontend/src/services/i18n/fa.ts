@@ -1975,6 +1975,10 @@ export const fa: Dictionary = {
     replayNote: "اجرای دوباره، مشخصاتِ ذخیره‌شدهٔ اجرا {0} را دوباره اجرا می‌کند — همان زنجیره، با اعتبارسنجی دوباره؛ بازنویسی بذر/رکوردها اختیاری است.",
     replayResultTemplate: "اجرای دوباره → اجرا {0} · {1} · {2} · بذر {3} · {4} کامل / {5} ناموفق",
     replayJobResultLabel: "رکورد اجرای دوباره‌شده",
+    rawDownloadButton: "دریافت خروجی خام",
+    rawDownloadBusyLabel: "در حال ذخیره…",
+    rawDownloadSavedTemplate: "ذخیره شد {0}",
+    rawDownloadCancelled: "ذخیره لغو شد",
   },
 
   mlSemiSupervised: {

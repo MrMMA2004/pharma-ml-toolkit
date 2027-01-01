@@ -67,9 +67,13 @@ together with the guard and contract pins. The job is pinned by
   dataset registration, no fabricated target); the panel has a source
   selector for PubChem or ChEMBL with matching default headers. Live online
   fetch is decided **not planned** for now; see `docs/CONNECTORS_POLICY.md`.
-- Persisted workflow runs still serve summaries, artifact digests and
-  params only — not the raw node frames or fitted models. Serving those
-  needs the engine to persist node output bytes; it stays open.
+- Persisted workflow runs now store raw dataframe and fitted-model outputs
+  in the persistence vault (`workflow/run_artifacts.py`) when persistence is
+  on. `GET /api/v1/workflow/runs/{run_id}/nodes/{node_id}/artifacts/{port}/
+  download` serves one artifact's bytes (CSV frame, joblib model bundle) with
+  sha256 headers, survives a restart, and has a Download raw caller in the
+  Workflow Builder run detail. Other artifact kinds keep summaries only and
+  answer a typed 404.
 - Uploaded workflow assets default to a durable folder under the user's
   home directory; `PHARMAML_STUDIO_DATA` still overrides it.
 - Active-learning run store is durable when persistence is on (migration 6

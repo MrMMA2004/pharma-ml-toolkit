@@ -2775,12 +2775,21 @@ export interface WorkflowValidateResponse {
 
 /** One output artifact + its honest lineage (§8's artifact lineage —
  * the digest_kind says what the digest is, never pretends). */
+export interface WorkflowRawArtifactView {
+  readonly kind: string;
+  readonly filename: string;
+  readonly content_type: string;
+  readonly sha256: string;
+  readonly size_bytes: number;
+}
+
 export interface WorkflowArtifactView {
   readonly node: string;
   readonly port: string;
   readonly kind: string;
   readonly digest: string;
   readonly digest_kind: string;
+  readonly raw: WorkflowRawArtifactView | null;
   readonly lineage: readonly {
     readonly node: string;
     readonly port: string;
@@ -4356,6 +4365,52 @@ export const mlApi = {
       `/api/v1/workflow/runs/${encodeURIComponent(runId)}/inspect`,
     );
     return parseWorkflowRunInspect(raw, `workflow run inspect ${runId}`);
+  },
+
+  /**
+   * `GET /api/v1/workflow/runs/{run_id}/nodes/{node_id}/artifacts/
+   * {port}/download` — the raw node output (frame CSV or fitted-model
+   * joblib bundle) for one saved run artifact, with the route's
+   * sha256 promise and local re-computation when the context allows.
+   */
+  async workflowRunRawArtifactDownload(
+    runId: string,
+    nodeId: string,
+    port: string,
+  ): Promise<{
+    readonly blob: Blob;
+    readonly filename: string | null;
+    readonly sha256: string;
+    readonly actual_sha256: string | null;
+    readonly digest_verified: boolean | null;
+  }> {
+    const response = await api.raw(
+      `/api/v1/workflow/runs/${encodeURIComponent(runId)}/nodes/${encodeURIComponent(nodeId)}/artifacts/${encodeURIComponent(port)}/download`,
+    );
+    const sha256 = response.headers.get("X-Artifact-SHA256") ?? "";
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const filename =
+      /filename="([^"]+)"/.exec(disposition)?.[1] ?? null;
+    const blob = await response.blob();
+    let actual: string | null = null;
+    let verified: boolean | null = null;
+    if (typeof crypto !== "undefined" && crypto.subtle !== undefined) {
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        await blob.arrayBuffer(),
+      );
+      actual = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      verified = actual === sha256;
+    }
+    return {
+      blob,
+      filename,
+      sha256,
+      actual_sha256: actual,
+      digest_verified: verified,
+    };
   },
 
   /**
@@ -9815,12 +9870,29 @@ function parseWorkflowArtifactView(
     throw new Error(`${what}: node/port/digest are not strings`);
   }
   const lineageRaw = r["lineage"];
+  const rawMeta = r["raw"];
+  const rawView: WorkflowRawArtifactView | null =
+    typeof rawMeta === "object" && rawMeta !== null && !Array.isArray(rawMeta)
+      ? (() => {
+          const rm = rawMeta as Record<string, unknown>;
+          const filename = asString(rm["filename"]);
+          if (filename === null) return null;
+          return {
+            kind: asString(rm["kind"]) ?? "",
+            filename,
+            content_type: asString(rm["content_type"]) ?? "application/octet-stream",
+            sha256: asString(rm["sha256"]) ?? "",
+            size_bytes: asNumber(rm["size_bytes"]) ?? 0,
+          };
+        })()
+      : null;
   return {
     node,
     port,
     kind: asString(r["kind"]) ?? "",
     digest,
     digest_kind: asString(r["digest_kind"]) ?? "",
+    raw: rawView,
     lineage: Array.isArray(lineageRaw)
       ? (lineageRaw as unknown[])
           .map((l, i) => {

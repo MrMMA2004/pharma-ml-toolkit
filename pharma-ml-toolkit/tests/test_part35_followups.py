@@ -335,6 +335,96 @@ class TestPersistedRunsAndSpecs:
             "r5", "r4", "r3",
         ]
 
+    def test_persisted_run_serves_raw_frames_and_fitted_models(
+        self, tmp_path, monkeypatch
+    ):
+        import io
+
+        from pharmaml.api.routes import workflow as workflow_route
+        from pharmaml.ml.persistence import load_model
+
+        data_dir = tmp_path / "data"
+        app = create_app(token=TOKEN, data_dir=str(data_dir))
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            r = client.post(
+                "/api/v1/workflow/run",
+                headers=AUTH,
+                json={"template": "minimal-regression", "mode": "sync"},
+            )
+            assert r.status_code == 200, r.text
+            run = r.json()["run"]
+            run_id = run["run_id"]
+            by_node = {node["node_id"]: node for node in run["nodes"]}
+            frame_artifact = next(
+                a for a in by_node["import"]["artifacts"]
+                if a["kind"] == "dataframe"
+            )
+            model_artifact = next(
+                a for a in by_node["train"]["artifacts"]
+                if a["kind"] == "model"
+            )
+            assert frame_artifact["raw"]["kind"] == "frame"
+            assert model_artifact["raw"]["kind"] == "model"
+
+            frame_url = (
+                f"/api/v1/workflow/runs/{run_id}/nodes/import/"
+                "artifacts/dataset/download"
+            )
+            resp = client.get(frame_url, headers=AUTH)
+            assert resp.status_code == 200, resp.text
+            assert resp.headers["content-type"].startswith("text/csv")
+            assert resp.headers["x-raw-kind"] == "frame"
+            assert len(resp.headers["x-artifact-sha256"]) == 64
+            frame = pd.read_csv(io.BytesIO(resp.content))
+            assert len(frame) == frame_artifact["summary"]["rows"]
+
+            model_url = (
+                f"/api/v1/workflow/runs/{run_id}/nodes/train/"
+                "artifacts/model/download"
+            )
+            model_resp = client.get(model_url, headers=AUTH)
+            assert model_resp.status_code == 200, model_resp.text
+            assert model_resp.headers["x-raw-kind"] == "model"
+            assert model_resp.content
+            bundle_path = tmp_path / "downloaded.joblib"
+            bundle_path.write_bytes(model_resp.content)
+            estimator, metadata = load_model(bundle_path)
+            assert hasattr(estimator, "predict")
+            assert metadata["task"] == "regression"
+            assert len(frame) > 0
+
+            # non-raw artifact kind stays summary-only with a typed 404
+            split_url = (
+                f"/api/v1/workflow/runs/{run_id}/nodes/split/"
+                "artifacts/split/download"
+            )
+            assert client.get(split_url, headers=AUTH).status_code == 404
+            missing = client.get(
+                f"/api/v1/workflow/runs/{run_id}/nodes/nope/"
+                "artifacts/dataset/download",
+                headers=AUTH,
+            )
+            assert missing.status_code == 404
+            assert (
+                client.get(
+                    "/api/v1/workflow/runs/no-such-run/nodes/import/"
+                    "artifacts/dataset/download",
+                    headers=AUTH,
+                ).status_code
+                == 404
+            )
+
+        # a fresh process picture: downloads still work from the vault
+        monkeypatch.setattr(workflow_route, "_ENGINE", WorkflowEngine())
+        app2 = create_app(token=TOKEN, data_dir=str(data_dir))
+        with TestClient(app2, base_url="http://127.0.0.1") as client:
+            again = client.get(frame_url, headers=AUTH)
+            assert again.status_code == 200, again.text
+            assert again.content == resp.content
+            again_model = client.get(model_url, headers=AUTH)
+            assert again_model.status_code == 200, again_model.text
+            assert again_model.content == model_resp.content
+
     def test_custom_specs_crud_and_persistence(self, tmp_path):
         data_dir = tmp_path / "data"
         spec = TEMPLATE_REGISTRY["minimal-regression"].to_dict()

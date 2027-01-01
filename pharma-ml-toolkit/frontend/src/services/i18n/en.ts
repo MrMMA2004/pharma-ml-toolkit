@@ -2233,6 +2233,10 @@ export const en = {
     replayNote: "Replay re-executes run {0}'s stored spec — the same chain, validated again; the seed/records overrides are optional.",
     replayResultTemplate: "replayed → run {0} · {1} · {2} · seed {3} · {4} completed / {5} failed",
     replayJobResultLabel: "the replayed run record",
+    rawDownloadButton: "Download raw",
+    rawDownloadBusyLabel: "Saving…",
+    rawDownloadSavedTemplate: "saved {0}",
+    rawDownloadCancelled: "save cancelled",
   },
 
   mlSemiSupervised: {
