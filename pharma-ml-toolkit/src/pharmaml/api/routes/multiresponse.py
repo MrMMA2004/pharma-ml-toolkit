@@ -128,10 +128,13 @@ class TrainMultiResponseRequest(BaseModel):
 
 
 class PredictMultiResponseRequest(BaseModel):
-    """Inline rows -> multi-column predictions in the contract order."""
+    """Inline rows or a registered dataset -> multi-column predictions."""
 
     model_id: str
-    rows: list[dict[str, Any]] = Field(min_length=1, max_length=_MAX_ROWS_PREDICT)
+    rows: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ROWS_PREDICT
+    )
+    dataset_id: str | None = None
 
 
 def _resolve_frame(
@@ -368,6 +371,18 @@ def multiresponse_train(req: TrainMultiResponseRequest, request: Request) -> dic
 
 @router.post("/predict")
 def multiresponse_predict(req: PredictMultiResponseRequest, request: Request) -> dict:
+    """Predict from explicit rows or a compatible registered dataset.
+
+    The dataset path keeps the feature selection on the server and applies
+    the bundle's exact ordered feature contract. It never includes target
+    columns in the estimator input and refuses datasets above the bounded
+    prediction row cap rather than silently truncating them.
+    """
+    if (req.rows is None) == (req.dataset_id is None):
+        raise HTTPException(
+            status_code=422,
+            detail="provide exactly one prediction source: rows or dataset_id",
+        )
     record = request.app.state.model_store.get(req.model_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown model_id.")
@@ -379,7 +394,52 @@ def multiresponse_predict(req: PredictMultiResponseRequest, request: Request) ->
                 f"(task={record.task!r}); use the ml predict lane for it"
             ),
         )
-    rows = pd.DataFrame(req.rows)
+    from pharmaml.ml.multiresponse import MultiResponseBundle
+
+    if not isinstance(record.model, MultiResponseBundle):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"model {req.model_id} does not contain a compatible "
+                "MultiResponseBundle"
+            ),
+        )
+    if list(record.features) != list(record.model.feature_names):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the stored model feature contract does not match the "
+                "MultiResponseBundle's ordered feature names"
+            ),
+        )
+    if req.dataset_id is not None:
+        dataset = request.app.state.dataset_store.get(req.dataset_id)
+        if dataset is None:
+            raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+        if len(dataset.frame) > _MAX_ROWS_PREDICT:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the selected dataset has {len(dataset.frame)} rows; "
+                    f"multi-response prediction is bounded to "
+                    f"{_MAX_ROWS_PREDICT} rows and will not truncate silently"
+                ),
+            )
+        missing = [
+            column for column in record.model.feature_names
+            if column not in dataset.frame.columns
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the selected dataset is missing model input features: "
+                    + ", ".join(missing)
+                ),
+            )
+        rows = dataset.frame
+    else:
+        rows = pd.DataFrame(req.rows)
     try:
         result = predict_multi_response(record.model, rows)
     except ValueError as exc:
