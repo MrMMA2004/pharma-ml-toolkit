@@ -2,7 +2,7 @@ name: Refresh derived API and QA evidence
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/part37-phase3-topk-selected-features-2027-01-01]
     paths:
       - "pharma-ml-toolkit/src/pharmaml/api/routes/**"
       - "pharma-ml-toolkit/frontend/src/services/**"
