@@ -551,6 +551,7 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "traceEntry.jobState",
         "traceEntry.jobStage",
         "traceEntry.jobProgress",
+        "traceEntry.jobHasError",
         "traceEntry.activeJobs",
         "traceEntry.jobStates",
         "restartInstalledStudioHost",
