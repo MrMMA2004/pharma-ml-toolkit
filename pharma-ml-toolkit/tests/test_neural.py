@@ -264,6 +264,13 @@ class TestDeterminism:
         second = fast_classifier(random_state=7).fit(X_train, y_train)
         assert np.array_equal(first.predict(X_test), second.predict(X_test))
         assert np.array_equal(first.predict_proba(X_test), second.predict_proba(X_test))
+        assert first.device_ == first.training_summary_["device_used"]
+        assert first.execution_["device_requested"] == "auto"
+        assert first.execution_["device_used"] == first.device_
+        assert first.execution_["engine"] == "pytorch"
+        assert first.execution_["engine_version"]
+        assert first.execution_["precision_used"] == "float32"
+        assert first.execution_["runtime_probe"]
 
     def test_regressor_same_seed_identical_predictions(
         self, regression_data: tuple
