@@ -165,6 +165,7 @@ function attachAcceptanceListeners(page, report, jobResultPayloads) {
     if (
       url.includes("/api/v1/chemistry/fingerprints") ||
       url.includes("/api/v1/ml/feature-selection") ||
+      url.includes("/api/v1/ml/advanced-validation/nested") ||
       url.includes("/api/v1/jobs/")
     ) {
       report.apiTrace ??= [];
