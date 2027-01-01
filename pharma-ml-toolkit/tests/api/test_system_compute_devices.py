@@ -191,8 +191,15 @@ class TestDlBlock:
             for device in usable
         )
         assert dl["deviceTokens"] == expected_tokens
+        first_cuda = next(
+            (
+                "cuda" if device["index"] == 0
+                else f"cuda:{device['index']}"
+            )
+            for device in usable
+        , None)
         assert dl["autoResolvesTo"] == (
-            expected_tokens[2] if len(expected_tokens) > 2
+            first_cuda if first_cuda is not None
             else ("cpu" if dl["cpuAvailable"] else None)
         )
 
