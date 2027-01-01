@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `936a4de2` — round 424 (the 217th recorded run).
+Generated at HEAD `<HEAD>` — round 424 (the 217th recorded run).
