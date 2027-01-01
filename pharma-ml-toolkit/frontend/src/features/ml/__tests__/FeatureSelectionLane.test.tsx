@@ -185,28 +185,6 @@ const JOB = {
   error: null,
 };
 
-const UNSUPERVISED_REPORT = {
-  method: "redundancy",
-  k: 3,
-  cv: null,
-  randomState: null,
-  featureIds: ["a", "b", "c"],
-  engineVersion: "1.2.291",
-  datasetId: "ds-20250601-0001",
-  perFold: [],
-  frequency: [
-    { feature: "a", foldsSelected: 0 },
-    { feature: "b", foldsSelected: 0 },
-  ],
-  selectedColumns: ["a", "b"],
-  claimsPredictiveRelevance: false,
-  selectionNote:
-    "unsupervised variance-ranked greedy correlation pruning (|r| >= 0.95 counts as a copy) — NO predictive relevance is claimed",
-  scores: { a: 3.2, b: 1.1 },
-  fewerThanKReason:
-    "redundancy pruning returned 2 < k=3: the remaining candidates are correlated copies of selected features (an honest count, not an error)",
-};
-
 beforeEach(() => {
   featureSelectionMock.mockReset();
   projectFeaturesMock.mockReset();
