@@ -1378,6 +1378,12 @@ def project_selected_features(
             task=source.task,
             drop_cols=metadata_columns,
         )
+    if len(derived_dataset.frame) != len(source.frame):
+        raise HTTPException(
+            status_code=422,
+            detail="The derived dataset loader changed the row count; the source was left untouched.",
+        )
+
     # Preserve the source's non-feature columns as metadata, not predictors.
     derived_dataset.dropped_columns = list(metadata_columns)
 
@@ -1388,12 +1394,6 @@ def project_selected_features(
     derived_dataset.frame.index = source_row_index.copy()
     derived_dataset.X.index = source_row_index.copy()
     derived_dataset.y.index = source_row_index.copy()
-
-    if len(derived_dataset.frame) != len(source.frame):
-        raise HTTPException(
-            status_code=422,
-            detail="The derived dataset loader changed the row count; the source was left untouched.",
-        )
     if list(derived_dataset.X.columns) != req.selected_columns:
         raise HTTPException(
             status_code=422,
