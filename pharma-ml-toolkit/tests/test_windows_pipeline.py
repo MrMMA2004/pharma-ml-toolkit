@@ -540,6 +540,7 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "fingerprintDimensions",
         "runInstalledNestedValidationRecovery",
         "installedNestedValidationRecovery",
+        "/api/v1/ml/advanced-validation/nested",
         "restartInstalledStudioHost",
         "restart-installed-studio-host.ps1",
         "application_process_restarted: true",
