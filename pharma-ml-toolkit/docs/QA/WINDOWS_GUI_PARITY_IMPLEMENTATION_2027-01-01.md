@@ -42,7 +42,7 @@ The new bounded route and desktop panel restore that capability without implemen
 - Invalid SMILES are retained in an explicit rejected-row report and are not silently misaligned with heatmap labels.
 - The response includes the square matrix, original source row indices, SMILES labels, unique upper-triangle pairs at or above the chosen threshold, summary statistics, and engine/settings provenance.
 - The Datasets → Visualize workflow now has controls for SMILES column, threshold, fingerprint family, bit count and Morgan radius.
-- The inline heatmap, thresholded pair table and rejected-row table are exposed through the workflow's existing `StageResultPayload` so the shared stage-level export/download section remains the single export path.
+- The inline heatmap, thresholded pair table and rejected-row table are exposed through the workflow's existing `StageResultPayload` so the shared stage-level export/download section remains the single export path. Docking pose summary metrics and cluster membership are likewise attached to the existing Interactions stage export.
 
 ### Scientific and runtime boundaries
 
@@ -51,6 +51,23 @@ The new bounded route and desktop panel restore that capability without implemen
 - The cap is an explicit product constraint, not a claim that 64 is the mathematical maximum. Larger all-vs-all work should be a separately designed managed/chunked job with measured memory reservation and cancellation semantics, not an unbounded synchronous API call.
 - The matrix values are not recomputed in the frontend.
 - The endpoint's typed dependency error is surfaced if RDKit is unavailable.
+
+### Docking pose evaluation and clustering
+
+A second parameter-level difference was confirmed between the Web Playground and the installable Windows GUI:
+
+- The Playground's pose-RMSD lane returned more than the per-pose RMSD vector. It surfaced mean/median and P25/P75, the fractions below 2 Å and 5 Å, best RMSD, centroid-distance summary, minimum intra-ligand distance, self-clash fraction, and the greedy pose clusters at a user-selected threshold.
+- The Windows GUI previously called the same backend endpoint but rendered only the raw RMSD vector. The scientific implementation `pose_evaluation_report` already existed in `pharmaml.docking.pose_rmsd`; the missing piece was API exposure and desktop presentation.
+
+The feature branch now:
+- Adds a validated `cluster_threshold` request field (default 2.0 Å, maximum 15 Å).
+- Returns the same Python engine's detailed metrics and zero-based cluster membership alongside the existing per-pose RMSD values.
+- Adds a threshold input, KPI summary, per-pose table, cluster membership view, and the engine's text summary to the Windows Docking workflow.
+- Includes the detailed metric rows and cluster membership in the existing Docking interaction-stage export.
+- Keeps the one-atom compatibility case: raw RMSD remains supported, while clash-based diagnostics are explicitly `null` because a one-atom ligand has no intra-ligand atom pair to evaluate.
+- Adds API tests for full metrics/clustering, threshold sensitivity, and the one-atom compatibility path, plus frontend parser tests for report validity and complete cluster partitioning.
+
+The implementation reuses the existing scientific engine; it does not reimplement RMSD, centroid, self-clash or clustering calculations in the UI.
 
 ## Files changed
 
@@ -62,6 +79,12 @@ The new bounded route and desktop panel restore that capability without implemen
 - `frontend/src/features/datasets/SimilarityMatrixPanel.tsx` — interactive heatmap, pair table, rejected-row details and bounded controls.
 - `frontend/src/features/datasets/DatasetsPage.tsx` — mount the panel in Visualize and merge its rows/figure into the shared stage export.
 - `frontend/src/features/datasets/__tests__/SimilarityMatrixPanel.test.tsx` — UI contract and bounds/error tests.
+- `src/pharmaml/api/routes/docking.py` — expose the existing full pose-evaluation report and configurable cluster threshold.
+- `tests/api/test_docking_pkpd_md_viz_ad.py` — API coverage for pose metrics, threshold-controlled clusters and single-atom compatibility.
+- `frontend/src/services/docking/client.ts` — typed pose-evaluation response and strict cluster/statistics validation.
+- `frontend/src/services/docking/__tests__/poseRmsd.test.ts` — frontend response-parser tests.
+- `frontend/src/features/docking/DockingPage.tsx` — threshold control, pose metrics, cluster view and stage-export rows.
+- `contracts/openapi.json` and `frontend/src/types/api.d.ts` — documented cluster-threshold request field.
 
 ## Upload-folder handling
 
@@ -85,7 +108,7 @@ These are separate workstreams; some are represented by open PRs rather than cod
 
 ## Validation status
 
-This change adds backend route tests and frontend component tests, updates the OpenAPI contract and TypeScript types, and keeps all product UI text English-only. The repository was not available as a local checkout in this execution environment, so local `pytest`, `vitest`, TypeScript build, and Windows installer smoke tests were not executed here. CI results must be checked on the pull request before merge. The packaged WebView2/Tauri installer still requires a Windows runner or device for end-to-end validation.
+This change adds backend tests and frontend component/parser tests for both the bounded Tanimoto matrix and the Docking pose-evaluation diagnostics, updates the OpenAPI contract and TypeScript types, and keeps all product UI text English-only. The repository was not available as a local checkout in this execution environment, so local `pytest`, `vitest`, TypeScript build, and Windows installer smoke tests were not executed here. CI results must be checked on the pull request before merge. The packaged WebView2/Tauri installer still requires a Windows runner or device for end-to-end validation.
 
 ## Engineering guidance consulted
 
