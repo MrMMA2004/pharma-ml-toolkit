@@ -1578,11 +1578,21 @@ export function DatasetsPage({
       if (entries.length === 0) return;
       const route = entries[0].apply_route;
       const params = entries.map((entry) => entry.params);
-      const firstParams = params[0] ?? {};
-      const numberValue = (name: string, fallback: number) =>
-        typeof firstParams[name] === "number" ? firstParams[name] as number : fallback;
-      const booleanValue = (name: string, fallback: boolean) =>
-        typeof firstParams[name] === "boolean" ? firstParams[name] as boolean : fallback;
+      // The backend merges shared FeatureConfig controls across selected
+      // families. Mirror that merge here: the first selected family may
+      // not declare a control that a later selected family does declare.
+      const numberValue = (name: string, fallback: number) => {
+        const value = params
+          .map((entry) => entry[name])
+          .find((item): item is number => typeof item === "number");
+        return value ?? fallback;
+      };
+      const booleanValue = (name: string, fallback: boolean) => {
+        const value = params
+          .map((entry) => entry[name])
+          .find((item): item is boolean => typeof item === "boolean");
+        return value ?? fallback;
+      };
 
       setCatalogColumns(null);
       setCatalogFingerprintSelection(
