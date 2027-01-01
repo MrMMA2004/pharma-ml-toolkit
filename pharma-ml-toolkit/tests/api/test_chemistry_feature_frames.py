@@ -314,6 +314,57 @@ class TestFeatureFramesRegister:
         assert "valid families" in detail
         assert "morgan_scaffold" in detail  # the parity families named
 
+    def test_catalog_morgan_selection_uses_quick_fingerprint_registration(self, client):
+        ds = _upload_smiles(client)
+        selection = [
+            {
+                "id": "fp.morgan",
+                "params": {
+                    "radius": 3,
+                    "n_bits": 512,
+                    "counts": True,
+                    "chirality": True,
+                },
+            }
+        ]
+        r = client.post(
+            "/api/v1/chemistry/frames/register",
+            headers=auth_headers(),
+            json={
+                "dataset_id": ds["dataset_id"],
+                "column": "smiles",
+                "featurization": "fingerprints",
+                "kind": "morgan",
+                "radius": 3,
+                "n_bits": 512,
+                "as_counts": True,
+                "include_chirality": True,
+                "catalog_selection": selection,
+                "mode": "sync",
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        derived = body["dataset"]["derived"]
+        assert body["featurization"] == "fingerprints"
+        assert derived["kind"] == "derived-fingerprints"
+        assert derived["radius"] == 3
+        assert derived["n_bits"] == 512
+        assert derived["as_counts"] is True
+        assert derived["include_chirality"] is True
+        assert derived["catalog_selection"] == [
+            {
+                "id": "fp.morgan",
+                "engine_family": "ecfp",
+                "params": {
+                    "radius": 3,
+                    "n_bits": 512,
+                    "counts": True,
+                    "chirality": True,
+                },
+            }
+        ]
+
     def test_catalog_fcfp_selection_registers_and_retains_provenance(self, client):
         ds = _upload_smiles(client)
         selection = [
