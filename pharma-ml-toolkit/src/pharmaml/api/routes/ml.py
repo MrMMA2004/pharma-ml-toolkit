@@ -579,13 +579,18 @@ def import_model_bundle(
         except PersistenceError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     task = str(meta.get("task") or "")
-    if task not in {"classification", "regression"}:
+    if task not in {
+        "classification",
+        "regression",
+        "multiresponse-regression",
+    }:
         raise HTTPException(
             status_code=422,
             detail=(
-                "the bundle's task must be 'classification' or "
-                f"'regression' for the predict lane; got {task!r} — "
-                "re-save the model with pharmaml.ml.persistence.save_model"
+                "the bundle's task must be 'classification', 'regression' "
+                "or 'multiresponse-regression'; got "
+                f"{task!r} — re-save the model with "
+                "pharmaml.ml.persistence.save_model"
             ),
         )
     features = meta.get("features")
@@ -598,6 +603,37 @@ def import_model_bundle(
                 "re-save the model with save_model(features=[...])"
             ),
         )
+    if task == "multiresponse-regression":
+        # The multi-response bundle has its own inverse-scaled predictor;
+        # accepting a generic estimator under this task would register a
+        # model the dedicated lane cannot safely interpret.
+        from pharmaml.ml.multiresponse import MultiResponseBundle
+
+        if not isinstance(model, MultiResponseBundle):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle declares multiresponse-regression but does "
+                    "not contain a MultiResponseBundle"
+                ),
+            )
+        model_features = list(model.feature_names)
+        if [str(column) for column in features] != model_features:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle feature contract does not match the "
+                    "MultiResponseBundle's ordered feature names"
+                ),
+            )
+        if not model.target_names or len(set(model.target_names)) != len(model.target_names):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the MultiResponseBundle has no valid ordered target "
+                    "contract; re-export the fitted PharmaML model"
+                ),
+            )
     name = str(meta.get("name") or Path(filename).stem)
     record = TrainedModelRecord(
         model_id=f"mdl-{uuid.uuid4().hex[:12]}",
