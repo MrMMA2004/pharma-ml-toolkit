@@ -703,7 +703,10 @@ class _BaseDeepEstimator(BaseEstimator):
                     probe = probe_torch_cuda_device(torch, index)
                     if probe["available"]:
                         self._device_probe_ = probe
-                        return "cuda" if index == 0 else f"cuda:{index}"
+                        # Always pin an index: bare "cuda" follows the
+                        # process-global current device and may not be
+                        # CUDA:0 if another component changed that state.
+                        return f"cuda:{index}"
             if cpu_runtime_available():
                 self._device_probe_ = {
                     "available": True,
@@ -741,7 +744,9 @@ class _BaseDeepEstimator(BaseEstimator):
                 f"{probe['reason']}"
             )
         self._device_probe_ = probe
-        return "cuda" if index == 0 else f"cuda:{index}"
+        # Resolve aliases to an explicit index so execution cannot drift
+        # with torch.cuda.set_device() elsewhere in the process.
+        return f"cuda:{index}"
 
     def _train_val_split(
         self, y_enc: np.ndarray, n: int, rng: np.random.Generator
