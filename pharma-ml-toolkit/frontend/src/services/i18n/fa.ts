@@ -4339,9 +4339,9 @@ export const fa: Dictionary = {
     applyPredictButton: "پیش‌بینی",
     applyPredictingLabel: "در حالِ پیش‌بینی…",
     applyResultTemplate: "{0} ردیف پیش‌بینی شد — نخستین {1}: {2}",
-    applyMultiresponseNote: "POST /api/v1/multiresponse/predict — مدل را با قراردادِ مرتب‌شدهٔ ویژگی‌هایِ ورودی اجرا می‌کند و همهٔ هدف‌ها را در واحدهایِ اصلیِ خروجی برمی‌گرداند. مجموعه‌دادهٔ انتخابی باید همهٔ ویژگی‌هایِ مدل را داشته باشد؛ مسیر، مجموعه‌داده‌هایِ بیش از سقفِ ۵۰۰ ردیف را بدونِ برشِ خاموش رد می‌کند.",
-    applyMultiresponseResultTemplate: "{0} ردیف × {1} هدف پیش‌بینی شد — ردیفِ نخست: {2}",
-    applyUnsupportedNote: "این خانوادهٔ مدل مسیرِ استنتاجِ اختصاصیِ خود را دارد؛ پیش‌بینیِ آن عمداً از کنشِ عمومیِ اعمالِ مدلِ جدولی عبور داده نمی‌شود.",
+    applyMultiresponseNote: "POST /api/v1/multiresponse/predict — applies the model's ordered feature contract and returns every target in its original output units. The selected dataset must contain all model features; the route refuses datasets above its 500-row limit instead of truncating silently.",
+    applyMultiresponseResultTemplate: "{0} rows × {1} targets predicted — first row: {2}",
+    applyUnsupportedNote: "This model family uses a dedicated inference workflow. Its predictions are intentionally not routed through the generic tabular apply action.",
   },
   /**
    * Persian twin of ``runLineage`` (a real translation; the machine
