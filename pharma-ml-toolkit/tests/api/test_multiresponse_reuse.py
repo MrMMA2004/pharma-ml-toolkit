@@ -110,6 +110,39 @@ def test_dataset_prediction_validates_source_and_uses_feature_contract(client):
     assert "exactly one prediction source" in no_source.json()["detail"]
     assert "exactly one prediction source" in both_sources.json()["detail"]
 
+    incompatible = client.post(
+        "/api/v1/datasets",
+        headers=HEADERS,
+        files={
+            "file": (
+                "incompatible.csv",
+                b"a,b,y\\n0.1,0.2,0.3\\n0.4,0.5,0.6\\n",
+                "text/csv",
+            )
+        },
+        data={"target": "y", "mode": "sync"},
+    )
+    assert incompatible.status_code == 200, incompatible.text
+    missing_features = client.post(
+        PREDICT,
+        headers=HEADERS,
+        json={
+            "model_id": model_id,
+            "dataset_id": incompatible.json()["dataset"]["dataset_id"],
+        },
+    )
+    assert missing_features.status_code == 422
+    assert "missing model input features" in missing_features.json()["detail"]
+
+    oversized_id = _upload(client, _csv_bytes(rows=501), "oversized.csv")
+    oversized = client.post(
+        PREDICT,
+        headers=HEADERS,
+        json={"model_id": model_id, "dataset_id": oversized_id},
+    )
+    assert oversized.status_code == 422
+    assert "will not truncate silently" in oversized.json()["detail"]
+
 
 def test_model_artifact_imports_and_predicts_with_multiresponse_contract(client):
     dataset_id = _upload(client, _csv_bytes())
