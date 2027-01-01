@@ -5837,7 +5837,7 @@ export function DockingPage({  stageRequest = null,
                   ) : (
                     <>
                       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                        {[
+                        {([
                           ["Mean RMSD", rmsdResult.evaluation.rmsd_mean],
                           ["Median RMSD", rmsdResult.evaluation.rmsd_median],
                           ["Best RMSD", rmsdResult.evaluation.best_rmsd],
@@ -5850,7 +5850,7 @@ export function DockingPage({  stageRequest = null,
                           ["Self-clash fraction", (rmsdResult.evaluation.self_clash_fraction * 100).toFixed(1) + "%"],
                           ["Pose clusters", rmsdResult.evaluation.clusters.length],
                           ["Cluster threshold", rmsdResult.evaluation.cluster_threshold],
-                        ] as const.map(([label, value]) => (
+                        ] as const).map(([label, value]) => (
                           <div key={label} className="rounded-md border border-[var(--color-border)] p-2">
                             <p className="text-[11px] text-[var(--color-muted-foreground)]">{label}</p>
                             <p className="mt-1 text-sm font-semibold tabular-nums">
