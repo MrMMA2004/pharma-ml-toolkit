@@ -95,7 +95,7 @@ function stageResultFor(answer: SimilarityMatrixResult): StageResultPayload {
 export function SimilarityMatrixPanel({ selected, onResult }: SimilarityMatrixPanelProps) {
   const datasetId = selected?.dataset_id ?? null;
   const columns = selected?.columns ?? [];
-  const columnsKey = columns.join("\\u0000");
+  const columnsKey = JSON.stringify(columns);
   const sourceRows = selected?.shape[0] ?? 0;
   const [smilesColumn, setSmilesColumn] = useState("");
   const [thresholdText, setThresholdText] = useState("0.7");
