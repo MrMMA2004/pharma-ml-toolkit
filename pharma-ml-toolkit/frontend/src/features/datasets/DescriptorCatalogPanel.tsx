@@ -28,6 +28,8 @@ import { fmt, fmt3, useTranslation } from "@/services/i18n";
 import {
   catalogApi,
   type CatalogEntryView,
+  type CatalogControlValue,
+  type SelectedCatalogEntry,
   type EstimateResponse,
 } from "@/services/chemistry/client";
 
@@ -40,13 +42,19 @@ function formatBytes(bytes: number): string {
 export interface DescriptorCatalogPanelProps {
   /** Row count for the item-20 estimate (the compute lane's input). */
   readonly nRows: number;
-  /** Apply the selected rdkit descriptor ids to the compute lane. */
+  /** Apply selected exact RDKit descriptor IDs to the quick-compute lane. */
   readonly onApplyColumns: (ids: readonly string[]) => void;
+  /** Apply fingerprint catalog entries through the existing registration routes. */
+  readonly onApplyCatalogFeatures: (entries: readonly SelectedCatalogEntry[]) => void;
+  /** Fingerprint catalog Apply requires a registered dataset and a selected SMILES column. */
+  readonly catalogApplyReady: boolean;
 }
 
 export function DescriptorCatalogPanel({
   nRows,
   onApplyColumns,
+  onApplyCatalogFeatures,
+  catalogApplyReady,
 }: DescriptorCatalogPanelProps) {
   // (part27 Phase 6, r540) the delegated lane component binds the
   // stage's own ``datasetsDescriptorGeneration`` branch itself — the
@@ -70,7 +78,11 @@ export function DescriptorCatalogPanel({
   const [family, setFamily] = useState("");
   const [kind, setKind] = useState("");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<readonly string[]>([]);
+  const [selectedEntries, setSelectedEntries] = useState<readonly SelectedCatalogEntry[]>([]);
+  const selected = useMemo(
+    () => selectedEntries.map((entry) => entry.id),
+    [selectedEntries],
+  );
   const [estimate, setEstimate] = useState<EstimateResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,11 +112,35 @@ export function DescriptorCatalogPanel({
     };
   }, [family, kind, query]);
 
-  const toggle = useCallback((id: string) => {
-    setSelected((current) =>
-      current.includes(id) ? current.filter((c) => c !== id) : [...current, id],
-    );
+  const toggle = useCallback((entry: CatalogEntryView) => {
+    setSelectedEntries((current) => {
+      if (current.some((item) => item.id === entry.id)) {
+        return current.filter((item) => item.id !== entry.id);
+      }
+      const params: Record<string, CatalogControlValue> = {};
+      for (const [name, rawSchema] of Object.entries(entry.controls)) {
+        if (typeof rawSchema !== "object" || rawSchema === null) continue;
+        const defaultValue = (rawSchema as Record<string, unknown>)["default"];
+        if (typeof defaultValue === "number" || typeof defaultValue === "boolean") {
+          params[name] = defaultValue;
+        }
+      }
+      return [...current, { ...entry, params }];
+    });
   }, []);
+
+  const updateParameter = useCallback(
+    (id: string, name: string, value: CatalogControlValue) => {
+      setSelectedEntries((current) =>
+        current.map((entry) =>
+          entry.id === id
+            ? { ...entry, params: { ...entry.params, [name]: value } }
+            : entry,
+        ),
+      );
+    },
+    [],
+  );
 
   useEffect(() => {
     if (selected.length === 0) {
@@ -113,7 +149,10 @@ export function DescriptorCatalogPanel({
     }
     let cancelled = false;
     catalogApi
-      .estimate(selected, Math.max(1, nRows))
+      .estimate(
+        selectedEntries.map((entry) => ({ id: entry.id, params: entry.params })),
+        Math.max(1, nRows),
+      )
       .then((response) => {
         if (!cancelled) setEstimate(response);
       })
@@ -125,12 +164,32 @@ export function DescriptorCatalogPanel({
     return () => {
       cancelled = true;
     };
-  }, [selected, nRows]);
+  }, [selectedEntries, nRows]);
 
-  const selectionIsComputable = useMemo(
-    () => selected.length > 0 && selected.every((id) => id.startsWith("rdkit.")),
-    [selected],
-  );
+  const selectedRoute = selectedEntries[0]?.apply_route ?? null;
+  const sameRoute = selectedEntries.length > 0 &&
+    selectedEntries.every((entry) => entry.apply_route === selectedRoute);
+  const isDescriptorSelection =
+    sameRoute &&
+    selectedRoute === "descriptors" &&
+    selectedEntries.every((entry) => entry.id.startsWith("rdkit."));
+  const isQuickFingerprintSelection =
+    sameRoute &&
+    selectedRoute === "frames" &&
+    selectedEntries.length === 1;
+  const isFeatureFrameSelection =
+    sameRoute &&
+    selectedRoute === "feature-frames" &&
+    selectedEntries.every((entry) => entry.engine_family !== null);
+  const selectionIsComputable =
+    isDescriptorSelection ||
+    (catalogApplyReady &&
+      (isQuickFingerprintSelection || isFeatureFrameSelection));
+  const showDatasetRequirement =
+    selectedEntries.length > 0 &&
+    sameRoute &&
+    selectedRoute !== "descriptors" &&
+    !catalogApplyReady;
 
   return (
     <section
@@ -220,7 +279,7 @@ export function DescriptorCatalogPanel({
                   <input
                     type="checkbox"
                     checked={selected.includes(entry.id)}
-                    onChange={() => toggle(entry.id)}
+                    onChange={() => toggle(entry)}
                     aria-label={fmt(catalogStrings.selectRowTemplate, entry.label)}
                     className="h-5 w-5 align-middle accent-[var(--color-ring)]"
                   />
@@ -240,6 +299,61 @@ export function DescriptorCatalogPanel({
         </table>
       </div>
 
+      {selectedEntries.some((entry) => Object.keys(entry.controls).length > 0) ? (
+        <div className="space-y-2 rounded-md border border-border p-3">
+          <p className="text-xs font-medium">{catalogStrings.catalogControlsTitle}</p>
+          {selectedEntries.filter((entry) => Object.keys(entry.controls).length > 0).map((entry) => (
+            <fieldset key={entry.id} className="space-y-2">
+              <legend className="text-xs text-muted-foreground">{entry.id}</legend>
+              <div className="flex flex-wrap gap-3">
+                {Object.entries(entry.controls).map(([name, rawSchema]) => {
+                  const schema =
+                    typeof rawSchema === "object" && rawSchema !== null
+                      ? (rawSchema as Record<string, unknown>)
+                      : {};
+                  const defaultValue = schema["default"];
+                  const value = entry.params[name] ?? defaultValue;
+                  const controlLabel = fmt(catalogStrings.catalogControlLabelTemplate, name);
+                  if (typeof defaultValue === "boolean") {
+                    return (
+                      <label key={name} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={value === true}
+                          onChange={(event) => updateParameter(entry.id, name, event.target.checked)}
+                          className="h-4 w-4"
+                        />
+                        {controlLabel}
+                      </label>
+                    );
+                  }
+                  if (typeof defaultValue === "number") {
+                    return (
+                      <label key={name} className="flex items-center gap-2 text-xs">
+                        <span>{controlLabel}</span>
+                        <input
+                          type="number"
+                          min={typeof schema["min"] === "number" ? schema["min"] : undefined}
+                          max={typeof schema["max"] === "number" ? schema["max"] : undefined}
+                          step={1}
+                          value={typeof value === "number" ? value : defaultValue}
+                          onChange={(event) => {
+                            const next = Number(event.target.value);
+                            updateParameter(entry.id, name, Number.isFinite(next) ? next : 0);
+                          }}
+                          className="w-24 rounded-md border border-border bg-background px-2 py-1 text-xs"
+                        />
+                      </label>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      ) : null}
+
       {estimate ? (
         <p className="text-xs" data-testid="catalog-estimate">
           {fmt3(
@@ -252,8 +366,10 @@ export function DescriptorCatalogPanel({
       ) : null}
 
       {!selectionIsComputable && selected.length > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {catalogStrings.exactColumnNote}
+        <p className="text-xs text-muted-foreground" role="status">
+          {showDatasetRequirement
+            ? catalogStrings.fingerprintCatalogNeedsDataset
+            : catalogStrings.exactColumnNote}
         </p>
       ) : null}
 
@@ -266,7 +382,13 @@ export function DescriptorCatalogPanel({
       <Button
         size="sm"
         disabled={!selectionIsComputable}
-        onClick={() => onApplyColumns(selected)}
+        onClick={() => {
+          if (isDescriptorSelection) {
+            onApplyColumns(selected);
+          } else if (selectionIsComputable) {
+            onApplyCatalogFeatures(selectedEntries);
+          }
+        }}
       >
         {selected.length > 0
           ? fmt(catalogStrings.applyCountTemplate, String(selected.length))
