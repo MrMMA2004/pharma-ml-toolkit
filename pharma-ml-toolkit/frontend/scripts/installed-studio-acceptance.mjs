@@ -923,7 +923,7 @@ async function runInstalledNestedValidationRecovery(page, datasetName, restartOp
   };
 }
 
-async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDirectory) {
+async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDirectory, restartOptions) {
   await mkdir(outputDirectory, { recursive: true });
 
   // Train a real multi-target model through the installed ML workflow's
@@ -1063,7 +1063,49 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
   const reuseResult = page.getByText(/24 rows × 3 targets predicted/i);
   await reuseResult.waitFor({ state: "visible", timeout: 180_000 });
 
-  report.checks.installedMultiresponseModelReuse = {
+  const beforeRestartSummary = await reuseResult.textContent();
+
+  // Restart the installed Tauri host and its frozen Python sidecar with
+  // the same Studio data directory, then assert that both the imported
+  // model bundle and the selected dataset are still usable.
+  const previousHostPid = restartOptions.hostPid;
+  const restartEvidence = await restartInstalledStudioHost({
+    hostPid: previousHostPid,
+    hostExe: restartOptions.hostExe,
+    hostCwd: restartOptions.hostCwd,
+    cdpPort: restartOptions.port,
+    hostPidFile: restartOptions.hostPidFile,
+  });
+  try {
+    await restartOptions.browser.close();
+  } catch {
+    // the old host has exited; its CDP session is expected to close
+  }
+  const reconnected = await connectInstalledWebView2(
+    restartOptions.port,
+    report,
+    restartOptions.jobResultPayloads,
+  );
+  page = reconnected.page;
+  await page.getByRole("button", { name: workspacePattern("Machine Learning") })
+    .first().click({ timeout: 30_000 });
+  await page.getByRole("button", { name: /Compare$/i }).first()
+    .click({ timeout: 20_000 });
+  const recoveredRegistry = page.getByLabel("Trained models");
+  const recoveredRow = recoveredRegistry.getByLabel(
+    "trained model " + importedModelId,
+  );
+  await recoveredRow.waitFor({ state: "visible", timeout: 90_000 });
+  await recoveredRow.click({ timeout: 30_000 });
+  const recoveredDatasetSelect = page.getByLabel("the dataset");
+  await recoveredDatasetSelect.waitFor({ state: "visible", timeout: 60_000 });
+  await recoveredDatasetSelect.selectOption(datasetId);
+  await page.getByRole("button", { name: "Predict", exact: true })
+    .click({ timeout: 180_000 });
+  const recoveredResult = page.getByText(/24 rows × 3 targets predicted/i);
+  await recoveredResult.waitFor({ state: "visible", timeout: 180_000 });
+
+  const evidence = {
     original_model_id: originalModelId,
     imported_model_id: importedModelId,
     task: "multiresponse-regression",
@@ -1073,11 +1115,26 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
     native_save_dialog: saveEvidence,
     dataset_id: datasetId,
     dataset_file: datasetName,
-    prediction_summary: await reuseResult.textContent(),
+    prediction_summary: beforeRestartSummary,
+    prediction_summary_after_restart: await recoveredResult.textContent(),
     prediction_route: "POST /api/v1/multiresponse/predict",
+    restart: {
+      process_before: previousHostPid,
+      process_after: Number(restartEvidence.new_host_pid),
+      application_process_restarted: true,
+      backend_sidecar_stopped_before_restart: true,
+      webview2_cdp_reconnected: true,
+      recovery: restartEvidence,
+    },
     verified: true,
   };
-  return report.checks.installedMultiresponseModelReuse;
+  report.checks.installedMultiresponseModelReuse = evidence;
+  return {
+    evidence,
+    page,
+    browser: reconnected.browser,
+    hostPid: Number(restartEvidence.new_host_pid),
+  };
 }
 
 async function main() {
@@ -1211,12 +1268,25 @@ async function main() {
         page,
         "QSAR regression set (pIC50)",
       );
-    report.checks.installedMultiresponseModelReuse =
-      await runInstalledMultiresponseModelReuseSmoke(
-        page,
-        report,
-        path.dirname(reportPath),
-      );
+    const multiresponseReuse = await runInstalledMultiresponseModelReuseSmoke(
+      page,
+      report,
+      path.dirname(reportPath),
+      {
+        hostPid,
+        hostExe,
+        hostCwd,
+        port,
+        hostPidFile,
+        browser,
+        jobResultPayloads,
+      },
+    );
+    page = multiresponseReuse.page;
+    browser = multiresponseReuse.browser;
+    hostPid = multiresponseReuse.hostPid;
+    report.hostPid = hostPid;
+    report.checks.installedMultiresponseModelReuse = multiresponseReuse.evidence;
     await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
       .click({ timeout: 15_000 });
     report.checks.importedDatasetStatPlotsPassed = true;
