@@ -533,10 +533,22 @@ function ApplyLane({
   const [result, setResult] = useState<ApplyResult | null>(null);
 
   const isMultiresponse = model.task === "multiresponse-regression";
+  // The shared store also contains specialist estimators whose task is
+  // "classification" or "regression" but whose input is not a tabular
+  // feature matrix (graph batches, sequence tensors, molecular graphs).
+  // These records either have no feature-column contract or advertise a
+  // dedicated family name; do not misroute them through /ml/predict.
+  const hasDedicatedInference =
+    model.name === "gnn_graph_classifier" ||
+    model.name.startsWith("sequence_cnn_") ||
+    model.name === "dmpnn_molecular_regressor";
   const supportsRegistryApply =
     isMultiresponse ||
-    model.task === "classification" ||
-    model.task === "regression";
+    (
+      (model.task === "classification" || model.task === "regression") &&
+      model.features.length > 0 &&
+      !hasDedicatedInference
+    );
   const runPredict = useCallback(async () => {
     if (datasetId === "") return;
     setBusy(true);
