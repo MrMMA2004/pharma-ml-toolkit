@@ -234,6 +234,7 @@ __all__ = [
     "ATOMPAIR_BITS",
     "AVALON_BITS",
     "D3D_DESCRIPTOR_COUNT",
+    "DEFAULT_FEATURE_FAMILIES",
     "ECFP3_BITS",
     "ECFP3_RADIUS",
     "ECFP_BITS",
@@ -242,7 +243,6 @@ __all__ = [
     "FAMILY_PREFIXES",
     "FCFP_BITS",
     "FEATURE_FAMILIES",
-    "DEFAULT_FEATURE_FAMILIES",
     "LAYERED_BITS",
     "MACCS_BITS",
     "MORGAN_BITS",
@@ -257,10 +257,10 @@ __all__ = [
     "VarianceFilterResult",
     "compute_feature_frame",
     "descriptor_catalog",
-    "mordred_3d_descriptor_names",
     "family_estimate",
     "family_of_column",
     "filter_low_variance",
+    "mordred_3d_descriptor_names",
     "rank_features",
     "select_top_features",
     "selection_metadata",
@@ -729,6 +729,10 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
     global _MORDRED_3D_NAMES_CACHE
     if _MORDRED_3D_NAMES_CACHE is None:
         try:
+            # Python 3.12 removed stdlib distutils. The installer pins
+            # setuptools<81 so its compatibility shim can serve Mordred 1.2.0.
+            import setuptools  # noqa: F401
+
             from mordred import Calculator, descriptors
         except ImportError as exc:
             from pharmaml.exceptions import DependencyError
