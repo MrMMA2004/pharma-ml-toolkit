@@ -200,6 +200,49 @@ class TestTheWmiThermalZoneProbe:
         assert outcome.failure_code == "provider-crash"
 
 
+class TestWindowsWmiProbeCadence:
+
+    def test_windows_default_cadence_avoids_reprobing_wmi_every_ui_poll(
+        self, monkeypatch
+    ):
+        monkeypatch.setattr("sys.platform", "win32")
+        monkeypatch.setattr(
+            ct,
+            "probe_psutil",
+            lambda _psutil: ct._unavailable(
+                "psutil",
+                "CPU sensor API is unsupported on this Windows host",
+                error_code="platform-unsupported",
+            ),
+        )
+        wmi_calls = []
+        unavailable = ct._unavailable(
+            "wmi-thermal-zone",
+            "the ACPI thermal-zone table exposed no usable sensor",
+            error_code="sensor-table-empty",
+        )
+
+        def probe_wmi(_psutil):
+            wmi_calls.append(1)
+            return unavailable
+
+        monkeypatch.setattr(ct, "_probe_wmi_thermal_zone", probe_wmi)
+        monitor = ct.CpuTemperatureMonitor(object())
+
+        first = monitor.probe()
+        second = monitor.probe()
+
+        assert first.error_code == "sensor-table-empty"
+        assert second.error_code == "sensor-table-empty"
+        assert monitor._min_interval == 60.0
+        assert len(wmi_calls) == 1
+
+    def test_non_windows_default_cadence_remains_two_seconds(self, monkeypatch):
+        monkeypatch.setattr("sys.platform", "linux")
+        monitor = ct.CpuTemperatureMonitor(object())
+        assert monitor._min_interval == 2.0
+
+
 class TestTheUnavailableReason:
 
     def test_the_windows_unavailable_reason_carries_the_next_action(
