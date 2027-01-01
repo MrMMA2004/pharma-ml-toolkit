@@ -1452,7 +1452,11 @@ export function MLPage({
 
   // stage 10: assemble x_test through the bounded column bridge
   const handleAssembleXTest = useCallback(async () => {
-    if (selectedTrained === null || adAssembleBusy) {
+    if (
+      selectedTrained === null ||
+      predictDatasetId === null ||
+      adAssembleBusy
+    ) {
       return;
     }
     setAdAssemblyError(null);
@@ -1463,7 +1467,7 @@ export function MLPage({
     const controller = new AbortController();
     adAssembleAbort.current = controller;
     try {
-      const datasetId = selectedTrained.dataset_id;
+      const datasetId = predictDatasetId;
       const features = selectedTrained.features;
       if (features.length === 0) {
         throw new Error("the trained model's view carries no feature list");
@@ -1517,7 +1521,11 @@ export function MLPage({
 
   // stage 10: the AD analyze (job mode — the route's default lane)
   const handleAnalyze = useCallback(async () => {
-    if (selectedTrained === null || (adXTest === null && adDatasetXTest === null)) {
+    if (
+      selectedTrained === null ||
+      predictDatasetId === null ||
+      (adXTest === null && adDatasetXTest === null)
+    ) {
       return;
     }
     setAdBusy(true);
@@ -1528,7 +1536,7 @@ export function MLPage({
     try {
       const response = await mlApi.analyze({
         modelId: selectedTrained.model_id,
-        datasetId: selectedTrained.dataset_id,
+        datasetId: predictDatasetId,
         xTest: adDatasetXTest !== null ? null : adXTest,
         useDatasetXTest: adDatasetXTest !== null,
         k: adK,
@@ -1553,6 +1561,7 @@ export function MLPage({
     }
   }, [
     selectedTrained,
+    predictDatasetId,
     adXTest,
     adDatasetXTest,
     adK,
@@ -1579,7 +1588,7 @@ export function MLPage({
     selectedTrained !== null && selectedTrained.task === "regression";
 
   const handleWilliams = useCallback(async () => {
-    if (selectedTrained === null) {
+    if (selectedTrained === null || predictDatasetId === null) {
       return;
     }
     setWilliamsBusy(true);
@@ -1590,7 +1599,7 @@ export function MLPage({
     try {
       const response = await mlApi.williams({
         modelId: selectedTrained.model_id,
-        datasetId: selectedTrained.dataset_id,
+        datasetId: predictDatasetId,
         xTest: adDatasetXTest !== null ? null : adXTest,
         useDatasetXTest: adDatasetXTest !== null,
         residualLimit: williamsResidualLimit,
@@ -1612,6 +1621,7 @@ export function MLPage({
     }
   }, [
     selectedTrained,
+    predictDatasetId,
     adXTest,
     adDatasetXTest,
     williamsResidualLimit,
