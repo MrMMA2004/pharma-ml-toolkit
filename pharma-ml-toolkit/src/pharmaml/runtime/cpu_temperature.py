@@ -515,8 +515,16 @@ class CpuTemperatureMonitor:
     value with ``stale=True`` and the failure's own reason/error_code.
     """
 
-    def __init__(self, psutil_module, min_interval: float = 2.0) -> None:
+    def __init__(self, psutil_module, min_interval: float | None = None) -> None:
         self._psutil = psutil_module
+        if min_interval is None:
+            # The installed Windows Resource Monitor polls every 2 seconds.
+            # Stage-level GetProcessHandleCount profiling on the real MSI
+            # showed the WMI CPU-temperature stage retaining a median of
+            # nine handles per probe. A 60-second Windows default keeps
+            # hardware temperature telemetry useful without activating
+            # the COM/WMI fallback at the UI's full polling cadence.
+            min_interval = 60.0 if sys.platform == "win32" else 2.0
         self._min_interval = max(0.0, float(min_interval))
         self._lock = threading.Lock()
         self._cached: CpuTemperatureReading | None = None
