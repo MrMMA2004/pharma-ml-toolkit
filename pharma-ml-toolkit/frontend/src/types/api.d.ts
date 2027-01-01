@@ -4070,6 +4070,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ml/feature-family-benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ml Feature Family Benchmark
+         * @description Compare feature families with one fixed model on a registered SMILES dataset.
+         */
+        post: operations["ml_feature_family_benchmark_api_v1_ml_feature_family_benchmark_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ml/feature-permutation": {
         parameters: {
             query?: never;
@@ -10183,6 +10203,40 @@ export interface components {
              * @enum {string}
              */
             strategy: "auto" | "stratified" | "kfold" | "group" | "scaffold";
+        };
+        /**
+         * MLFeatureFamilyBenchmarkRequest
+         * @description One fixed estimator scored across independently computed feature families.
+         */
+        MLFeatureFamilyBenchmarkRequest: {
+            /**
+             * Cv
+             * @default 3
+             */
+            cv: number;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Families */
+            families?: string[] | null;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /** Model */
+            model?: string | null;
+            /**
+             * N Jobs
+             * @default 1
+             */
+            n_jobs: number;
+            /** Scoring */
+            scoring?: string | null;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /** Three D Families */
+            three_d_families?: string[];
         };
         /**
          * MLFigureRequest
@@ -20209,6 +20263,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ml_feature_family_benchmark_api_v1_ml_feature_family_benchmark_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MLFeatureFamilyBenchmarkRequest"];
             };
         };
         responses: {
