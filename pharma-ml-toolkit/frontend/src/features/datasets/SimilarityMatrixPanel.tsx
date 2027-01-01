@@ -249,8 +249,8 @@ export function SimilarityMatrixPanel({ selected, onResult }: SimilarityMatrixPa
                 z: result.matrix,
                 customdata: result.smiles.map((smilesA, row) =>
                   result.smiles.map((smilesB, column) =>
-                    "Row " + (result.sourceRowIndices[row] + 1) + ": " + smilesA +
-                    " → Row " + (result.sourceRowIndices[column] + 1) + ": " + smilesB,
+                    "Row " + ((result.sourceRowIndices[row] ?? -1) + 1) + ": " + smilesA +
+                    " → Row " + ((result.sourceRowIndices[column] ?? -1) + 1) + ": " + smilesB,
                   ),
                 ),
                 zmin: 0,
