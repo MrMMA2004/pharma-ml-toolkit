@@ -126,8 +126,12 @@ class TestDeliverableSet:
 
 class TestLedgerAgreement:
     def test_worklog_newest_round_matches_the_counter(self):
+        # scratch/data/100runs-counter.json is a deliberately frozen
+        # pre-R782 archive. The live ledger is scratch/100runs-counter.json;
+        # reading the archive made CI compare the current worklog against
+        # round 781b / run 576 instead of the canonical round 784 / run 579.
         counter = json.loads(
-            (ROOT / "scratch" / "data" / "100runs-counter.json").read_text(
+            (ROOT / "scratch" / "100runs-counter.json").read_text(
                 encoding="utf-8"
             )
         )
