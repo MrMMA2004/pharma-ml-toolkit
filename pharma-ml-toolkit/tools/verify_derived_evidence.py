@@ -19,6 +19,8 @@ GENERATED_PATHS: Final[tuple[str, ...]] = (
     "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json",
     "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md",
 )
+
+
 def _replace_revision_after(content: str, marker: str) -> str:
     """Replace an eight-character hexadecimal revision after a fixed marker."""
     marker_at = content.find(marker)
@@ -50,9 +52,25 @@ def normalize_audit(content: str) -> str:
 
 def committed_content(relative_path: str) -> str:
     """Read a file from the checked-out commit, not the modified worktree."""
+    repository_root = Path(
+        subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout.strip()
+    )
+    project_prefix = ROOT.relative_to(repository_root)
+    git_path = (
+        (project_prefix / relative_path).as_posix()
+        if project_prefix != Path(".")
+        else relative_path
+    )
     completed = subprocess.run(
-        ["git", "show", f"HEAD:{relative_path}"],
-        cwd=ROOT,
+        ["git", "show", f"HEAD:{git_path}"],
+        cwd=repository_root,
         check=True,
         capture_output=True,
         text=True,
