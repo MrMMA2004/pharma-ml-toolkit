@@ -72,7 +72,10 @@ export function FeatureSelectionLane({
     selected?.task === "regression" ? "mutual_info" : "f_classif",
   );
   const [runMode, setRunMode] = useState<"job" | "sync">("job");
-  const [kText, setKText] = useState("5");
+  const [kText, setKText] = useState(() =>
+    String(Math.min(5, selected?.feature_names.length ?? 5)),
+  );
+  const [kTouched, setKTouched] = useState(false);
   const [cvText, setCvText] = useState("5");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +98,20 @@ export function FeatureSelectionLane({
     } else if (selected.task === "regression" && method === "f_classif") {
       setMethod("mutual_info");
     }
-  }, [selected?.dataset_id, selected?.task, selected?.target, method, supervised]);
+    // Only adjust the untouched default when a dataset is first selected or
+    // replaced. A user-entered k is never silently clamped.
+    if (selected !== null && !kTouched) {
+      setKText(String(Math.min(5, selected.feature_names.length)));
+    }
+  }, [
+    selected?.dataset_id,
+    selected?.feature_names.length,
+    selected?.task,
+    selected?.target,
+    method,
+    supervised,
+    kTouched,
+  ]);
 
   // (r778 heal — the part36 lane lifecycle restored onto the topk apply base,
   // the r777 union resolution) the job lane: the run may return a job ticket
@@ -388,7 +404,10 @@ export function FeatureSelectionLane({
             k
             <input
               value={kText}
-              onChange={(event) => setKText(event.target.value)}
+              onChange={(event) => {
+                  setKTouched(true);
+                  setKText(event.target.value);
+                }}
               className={`ml-2 ${INPUT_CLASS}`}
               aria-label={featureSelectionStrings.topKAria}
             />
