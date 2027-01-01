@@ -838,6 +838,7 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
     // compatibility notices and this scalar-only qualification are
     // deliberately English-only under the Studio UI policy.
     const englishOnlyKeys = new Set([
+      "modelLineTemplate",
       "unpairedModelNote",
       "adUnsupportedModelNote",
       "williamsNoTrainingDatasetNote",
